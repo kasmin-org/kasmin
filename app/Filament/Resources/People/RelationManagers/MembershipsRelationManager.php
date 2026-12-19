@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
+use App\Filament\Resources\Events\EventResource;
 use App\Filament\Support\Money;
 use App\Models\Invoice;
 use App\Models\Membership;
@@ -29,8 +30,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Memberships of a person with their history (V2): add, end, correct. People (view) see them, people (edit) change them.
- * The rules (one membership on any day, a change of the type) are those of Memberships (02b).
+ * The memberships of a person at a glance, newest first, each with its exact days: add, correct (type and days), end. A membership
+ * for the duration of an event names its event and is changed there – it follows the registration. People (view) see them,
+ * people (edit) change them. The rules (one membership on any day, a change of the type) are those of Memberships.
  */
 class MembershipsRelationManager extends RelationManager
 {
@@ -61,74 +63,113 @@ class MembershipsRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
+        $joiningFee = fn (Get $get): bool => (int) MembershipType::query()->whereKey((int) self::number($get('membership_type_id')))->value('joining_fee_cents') > 0;
+
         return $schema->components([
-            // Types for the duration of an event come only from registrations (V3); on edit the type of the record is shown.
-            Select::make('membership_type_id')->searchable()->label(__('memberships.type'))->required()->disabledOn('edit')->live()
-                ->options(fn (?Membership $record) => MembershipType::query()->where(fn ($q) => $q->where('validity', 'year')->when($record !== null, fn ($q) => $q->orWhere('id', $record?->membership_type_id)))
-                    ->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
-                // The joining fee of the type, which can be waived or changed for this membership (V18).
+            Select::make('membership_type_id')->searchable()->label(__('memberships.type'))->required()->live()
+                ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
+                // The joining fee of the type, which can be waived or changed for this membership.
                 ->afterStateUpdated(function ($state, $set): void {
-                    $type = MembershipType::query()->find((int) $state);
-                    // Package 17: the joining fee has its own switch, independent of the membership fee.
+                    $type = MembershipType::query()->find((int) self::number($state));
                     $set('joining_fee_cents', $type !== null ? number_format($type->joining_fee_cents / 100, 2, '.', '') : '0.00');
                     $set('joining_fee_installments', $type->joining_fee_installments ?? 1);
                 }),
             DatePicker::make('starts_on')->label(__('memberships.starts_on'))->required()->default(LocalTime::today())->helperText(fn (?Membership $record) => $record === null ? __('memberships.one_at_a_time_hint') : null),
-            // Follow-up N1 (165B): a membership that never came into effect ends on the day before its first day (end on non-payment);
-            // editing it keeps exactly that day – nothing earlier.
+            // A membership that never came into effect ends on the day before its first day (end on non-payment); editing it keeps
+            // exactly that day – nothing earlier.
             DatePicker::make('ends_on')->label(__('memberships.ends_on'))
                 ->afterOrEqual(fn (?Membership $record, Get $get) => $record !== null && is_string($starts = $get('starts_on')) && $starts !== '' ? Carbon::parse($starts)->subDay()->toDateString() : 'starts_on')
                 ->validationMessages(['after_or_equal' => fn (?Membership $record) => __($record !== null ? 'memberships.end_before_start_edit' : 'memberships.end_before_start')])
                 ->helperText(fn (?Membership $record) => $record !== null ? __('memberships.end_hint').' '.__('memberships.never_valid_hint') : __('memberships.end_hint')),
-            Money::input('joining_fee_cents', __('memberships.joining_fee'))->hiddenOn('edit')->helperText(__('memberships.joining_fee_membership_hint')),
-            TextInput::make('joining_fee_installments')->label(__('memberships.joining_fee_installments'))->hiddenOn('edit')->numeric()->integer()->minValue(1)->maxValue(20)->default(1),
+            // Only where the type has a joining fee: nothing to decide otherwise.
+            Money::input('joining_fee_cents', __('memberships.joining_fee'))->hiddenOn('edit')->visible($joiningFee)->helperText(__('memberships.joining_fee_membership_hint')),
+            TextInput::make('joining_fee_installments')->label(__('memberships.joining_fee_installments'))->hiddenOn('edit')->visible($joiningFee)->numeric()->integer()->minValue(1)->maxValue(20)->default(1),
         ]);
     }
 
     public function table(Table $table): Table
     {
-        return $table->modelLabel(__('memberships.singular'))->pluralModelLabel(__('memberships.plural'))->description(__('memberships.history_hint'))->defaultSort('starts_on', 'desc')->modifyQueryUsing(fn ($query) => $query->with('type', 'participation.event'))->columns([
-            TextColumn::make('membership_type_id')->label(__('memberships.type'))->formatStateUsing(fn (Membership $record) => $record->type?->label())
-                // For the duration of an event (V3): which event.
-                ->description(fn (Membership $record) => $record->participation?->event !== null ? __('event_memberships.for_event', ['event' => $record->participation->event->title]) : null),
-            TextColumn::make('starts_on')->label(__('memberships.starts_on'))->date()->sortable(),
-            TextColumn::make('ends_on')->label(__('memberships.ends_on'))->date()->placeholder('–')->sortable(),
-            TextColumn::make('joining_fee_cents')->label(__('memberships.joining_fee'))->toggleable(isToggledHiddenByDefault: true)->alignEnd()
-                ->formatStateUsing(fn ($state, Membership $record) => (int) $state === 0 ? '–' : Invoice::money((int) $state).($record->joining_fee_installments > 1 ? ' / '.$record->joining_fee_installments : '')),
-            TextColumn::make('status')->label(__('memberships.status'))->badge()->state(fn (Membership $record) => Memberships::status($record))
-                ->formatStateUsing(fn (string $state) => __('memberships.statuses.'.$state))
-                ->color(fn (string $state) => match ($state) {
-                    'running' => 'success', 'future' => 'info', default => 'gray',
-                }),
-        ])->headerActions([
-            CreateAction::make()->label(__('memberships.add'))->visible(fn () => Permissions::current('people', 'edit'))
-                ->using(function (array $data): Membership {
-                    $type = MembershipType::query()->findOrFail((int) $data['membership_type_id']);
+        $mayEdit = fn (Membership $record): bool => Permissions::current('people', 'edit') && ! $record->isForEvent();
 
-                    $membership = $this->guarded(fn () => Memberships::add($this->person(), $type, (string) $data['starts_on'], $data['ends_on'] ?? null,
-                        (int) ($data['joining_fee_cents'] ?? 0), (int) ($data['joining_fee_installments'] ?? 1)));
-                    // 02b: a change of the type ends the running membership the day before – say which.
-                    foreach ($membership->replaced as $ended) {
-                        Notification::make()->title(__('memberships.type_changed', ['type' => $ended->type?->label() ?? '?', 'date' => $ended->getAttribute('ends_on')?->isoFormat('L')]))->info()->send();
-                    }
-                    if ($membership->joiningFeeWaived) {
-                        Notification::make()->title(__('memberships.joining_fee_waived'))->info()->send();
-                    }
+        return $table->modelLabel(__('memberships.singular'))->pluralModelLabel(__('memberships.plural'))->description(__('memberships.history_hint'))->defaultSort('starts_on', 'desc')
+            ->modifyQueryUsing(fn ($query) => $query->with('type', 'participation.event'))->columns([
+                // For the duration of an event: the event first, with a link, and the type behind it.
+                TextColumn::make('membership_type_id')->label(__('memberships.singular'))->state(fn (Membership $record) => self::name($record))
+                    ->url(fn (Membership $record) => self::eventUrl($record)),
+                TextColumn::make('starts_on')->label(__('memberships.period'))->state(fn (Membership $record) => self::period($record))->sortable(),
+                TextColumn::make('joining_fee_cents')->label(__('memberships.joining_fee'))->toggleable(isToggledHiddenByDefault: true)->alignEnd()->visibleFrom('md')
+                    ->formatStateUsing(fn ($state, Membership $record) => (int) $state === 0 ? '–' : Invoice::money((int) $state).($record->joining_fee_installments > 1 ? ' / '.$record->joining_fee_installments : '')),
+                TextColumn::make('status')->label(__('memberships.status'))->badge()->state(fn (Membership $record) => Memberships::status($record))
+                    ->formatStateUsing(fn (string $state) => __('memberships.statuses.'.$state))
+                    ->color(fn (string $state) => match ($state) {
+                        'running' => 'success', 'future' => 'info', default => 'gray',
+                    }),
+            ])->headerActions([
+                CreateAction::make()->label(__('memberships.add'))->visible(fn () => Permissions::current('people', 'edit'))
+                    ->using(function (array $data): Membership {
+                        $type = MembershipType::query()->findOrFail((int) $data['membership_type_id']);
 
-                    return $membership;
-                }),
-        ])->recordActions([
-            Action::make('end')->label(__('memberships.end'))->icon('heroicon-o-stop-circle')->color('warning')
-                ->visible(fn (Membership $record) => Permissions::current('people', 'edit') && Memberships::status($record) !== 'ended' && ($record->getAttribute('ends_on') === null || $record->getAttribute('ends_on')->isFuture()))
-                ->schema([DatePicker::make('ends_on')->label(__('memberships.ends_on'))->required()->default(LocalTime::today())->helperText(__('memberships.end_hint'))])
-                ->action(function (Membership $record, array $data): void {
-                    $this->guarded(fn () => Memberships::end($record, (string) $data['ends_on']));
-                    Notification::make()->title(__('memberships.ended'))->success()->send();
-                }),
-            EditAction::make()->visible(fn () => Permissions::current('people', 'edit'))
-                ->using(fn (Membership $record, array $data): Membership => $this->guarded(fn () => Memberships::change($record, (string) $data['starts_on'], $data['ends_on'] ?? null))),
-            DeleteAction::make()->visible(fn () => Permissions::current('people', 'edit')),
-        ]);
+                        // Without the fields of the joining fee (the type has none) the membership takes what the type says.
+                        $membership = $this->guarded(fn () => Memberships::add($this->person(), $type, (string) $data['starts_on'], $data['ends_on'] ?? null,
+                            isset($data['joining_fee_cents']) ? (int) $data['joining_fee_cents'] : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null));
+                        // A change of the type ends the running membership the day before – say which.
+                        foreach ($membership->replaced as $ended) {
+                            Notification::make()->title(__('memberships.type_changed', ['type' => $ended->type?->label() ?? '?', 'date' => $ended->getAttribute('ends_on')?->isoFormat('L')]))->info()->send();
+                        }
+                        if ($membership->joiningFeeWaived) {
+                            Notification::make()->title(__('memberships.joining_fee_waived'))->info()->send();
+                        }
+
+                        return $membership;
+                    }),
+            ])->recordActions([
+                Action::make('end')->label(__('memberships.end'))->icon('heroicon-o-stop-circle')->color('warning')
+                    ->visible(fn (Membership $record) => $mayEdit($record) && Memberships::status($record) !== 'ended' && ($record->getAttribute('ends_on') === null || $record->getAttribute('ends_on')->isFuture()))
+                    ->schema([DatePicker::make('ends_on')->label(__('memberships.ends_on'))->required()->default(LocalTime::today())->helperText(__('memberships.end_hint'))])
+                    ->action(function (Membership $record, array $data): void {
+                        $this->guarded(fn () => Memberships::end($record, (string) $data['ends_on']));
+                        Notification::make()->title(__('memberships.ended'))->success()->send();
+                    }),
+                EditAction::make()->visible($mayEdit)
+                    ->using(fn (Membership $record, array $data): Membership => $this->guarded(fn () => Memberships::change($record, (string) $data['starts_on'], $data['ends_on'] ?? null,
+                        MembershipType::query()->findOrFail((int) $data['membership_type_id'])))),
+                DeleteAction::make()->visible($mayEdit),
+                // It follows the registration: cancelled, moved or given another role there.
+                Action::make('event')->label(__('event_memberships.to_event'))->icon('heroicon-o-calendar-days')->color('gray')
+                    ->visible(fn (Membership $record) => self::eventUrl($record) !== null)->url(fn (Membership $record) => self::eventUrl($record)),
+            ]);
+    }
+
+    /** "Regular member", or for the duration of an event "Holiday camp 2015 (Associate member)". */
+    public static function name(Membership $membership): string
+    {
+        $type = $membership->type?->label() ?? '–';
+        $event = $membership->participation?->event?->title;
+
+        return $membership->isForEvent() ? ($event ?? (string) __('event_memberships.for_an_event')).' ('.$type.')' : $type;
+    }
+
+    /** "since 01/03/2023" while it has no last day, else "01/09/2018 to 28/02/2023". */
+    public static function period(Membership $membership): string
+    {
+        $from = $membership->getAttribute('starts_on')?->isoFormat('L');
+        $until = $membership->getAttribute('ends_on')?->isoFormat('L');
+
+        return (string) ($until === null ? __('memberships.period_since', ['from' => $from]) : __('memberships.period_until', ['from' => $from, 'until' => $until]));
+    }
+
+    /** The page of the event of a membership for its duration, for who may open it. */
+    private static function eventUrl(Membership $membership): ?string
+    {
+        $event = $membership->participation?->event;
+        $viewer = auth()->user();
+
+        return $event !== null && $viewer instanceof Person && Permissions::allowsEvent($viewer, $event->id, 'edit') ? EventResource::getUrl('edit', ['record' => $event]) : null;
+    }
+
+    private static function number(mixed $state): float
+    {
+        return is_numeric($state) ? (float) $state : 0.0;
     }
 
     /**

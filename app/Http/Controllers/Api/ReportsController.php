@@ -25,7 +25,7 @@ class ReportsController extends ApiController
      * distribution, age groups for activities (groups = how many, default 3), income, discounts and the costs from the bookings
      * that name the event, per expense account – null without the accounting (finance:read),
      * and participants per year; with people:read the members on a day (members_on, default today) by type, members for the duration of an
-     * event only with event_members=true (V3). role limits the ages: "participants" (default, the roles of the kind participant), "all", or one
+     * event as rows of their own (for_event) only with event_members=true. role limits the ages: "participants" (default, the roles of the kind participant), "all", or one
      * role of the event by its id or exact name (V4).
      */
     public function statistics(Request $request): JsonResponse

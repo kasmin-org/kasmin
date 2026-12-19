@@ -106,9 +106,8 @@ class PersonFields
             if (! $person instanceof Person) {
                 return;
             }
-            // A membership for the duration of an event (V3) counts only for the mode "any membership" (P7, 0.43).
-            $forEvent = MembershipType::query()->whereKey((int) $membership->getAttribute('membership_type_id'))->value('validity') === 'event';
-            app(self::class)->assignOnEvent($person, $forEvent ? ['any_membership'] : ['year_membership', 'any_membership']);
+            // A membership for the duration of an event counts only for the mode "any membership".
+            app(self::class)->assignOnEvent($person, $membership->isForEvent() ? ['any_membership'] : ['year_membership', 'any_membership']);
         });
     }
 
@@ -865,7 +864,7 @@ class PersonFields
      */
     private static function countingFor(PersonField $field, Builder $memberships): Builder
     {
-        return $memberships->when($field->auto_assign === 'year_membership', fn (Builder $q) => $q->whereHas('type', fn (Builder $t) => $t->where('validity', 'year')))
+        return $memberships->when($field->auto_assign === 'year_membership', fn (Builder $q) => $q->whereNull('participation_id'))
             ->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})')));
     }
 
@@ -1034,7 +1033,7 @@ class PersonFields
         return Person::query()->whereNull('anonymised_at')
             ->when($personIds !== null, fn (Builder $q) => $q->whereKey($personIds ?? []))
             // Members of a yearly type: a membership for the duration of an event counts only with "any membership" (V3, P7).
-            ->when($personIds === null && $field->auto_assign === 'year_membership', fn (Builder $q) => $q->whereHas('memberships', fn ($m) => $m->whereHas('type', fn ($t) => $t->where('validity', 'year'))))
+            ->when($personIds === null && $field->auto_assign === 'year_membership', fn (Builder $q) => $q->whereHas('memberships', fn ($m) => $m->whereNull('participation_id')))
             ->when($personIds === null && $field->auto_assign === 'any_membership', fn (Builder $q) => $q->whereHas('memberships'))
             ->when($field->type === 'date', fn (Builder $q) => $q->whereIn('id', self::countingFor($field, Membership::query())->select('person_id')))
             ->whereNotIn('id', PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id));

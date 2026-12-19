@@ -29,7 +29,6 @@ return new class extends Migration
                 $table->string('first_year', 10)->default('full');
                 $table->string('first_year_from', 5)->default('07-01');
                 $table->unsignedTinyInteger('first_year_percent')->default(50);
-                $table->string('validity', 8)->default('year');
                 $table->text('consent_text')->nullable();
                 $table->string('fee_interval', 16)->default('year');
                 $table->string('fee_run', 16)->default('manual');
@@ -271,6 +270,7 @@ return new class extends Migration
                 $table->string('kind', 16)->default('participant'); // participant, team
                 $table->unsignedSmallInteger('sort')->default(0);
                 $table->foreignId('event_membership_type_id')->nullable()->constrained('membership_types')->nullOnDelete();
+                $table->unsignedInteger('event_membership_fee_cents')->default(0); // what a membership for the duration of the event costs in this role
                 $table->unsignedInteger('member_discount_cents')->default(0);
                 $table->unsignedTinyInteger('member_discount_percent')->default(0);
                 $table->datetimes();

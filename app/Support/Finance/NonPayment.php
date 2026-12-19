@@ -52,7 +52,7 @@ class NonPayment
     public function pending(?Carbon $today = null): array
     {
         $today ??= LocalTime::today();
-        $types = MembershipType::query()->where('validity', 'year')->where('pays_fee', true)->where('nonpayment_end_days', '>', 0)->pluck('id')->all();
+        $types = MembershipType::query()->where('pays_fee', true)->where('nonpayment_end_days', '>', 0)->pluck('id')->all();
         if ($types === []) {
             return [];
         }
@@ -60,7 +60,7 @@ class NonPayment
         $people = InvoiceLine::query()->whereIn('membership_type_id', $types)->whereNull('kind')->whereNull('participation_id')
             ->whereHas('invoice', fn ($q) => self::feeInvoices($q)->where('status', 'issued')->where('paid_cents', 0))->distinct()->pluck('person_id')->filter()->all();
         $result = [];
-        $memberships = Membership::query()->with('type', 'person')->whereIn('membership_type_id', $types)->whereIn('person_id', $people)
+        $memberships = Membership::query()->lasting()->with('type', 'person')->whereIn('membership_type_id', $types)->whereIn('person_id', $people)
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->orderBy('starts_on')->orderBy('id')->get();
         foreach ($memberships as $membership) {
             $candidate = $this->candidate($membership, $today);
@@ -88,7 +88,7 @@ class NonPayment
         $ends = self::day($membership->getAttribute('ends_on'));
         // Review of package 18: a membership that has ended already (before today) is not ended again – its last day is not moved
         // back and its claims stay; a human decides.
-        if (! $type instanceof MembershipType || $days <= 0 || $type->validity !== 'year' || ! (bool) $type->getAttribute('pays_fee') || $starts === null
+        if (! $type instanceof MembershipType || $days <= 0 || $membership->isForEvent() || ! (bool) $type->getAttribute('pays_fee') || $starts === null
             || ($ends !== null && ($ends < $starts || $ends < $today->toDateString())) || $membership->person === null || $membership->person->getAttribute('anonymised_at') !== null) {
             return null;
         }

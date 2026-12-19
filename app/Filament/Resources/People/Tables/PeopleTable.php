@@ -73,7 +73,7 @@ class PeopleTable
                     ->query(fn (Builder $query) => $query->whereHas('guardians')),
                 Filter::make('guardians')->label(__('admin.person.filter_guardians'))->visible(fn () => Children::used())
                     ->query(fn (Builder $query) => $query->whereHas('wards')),
-                MembershipColumns::filter(), // V2
+                MembershipColumns::filter(), MembershipColumns::yearsFilter(),
                 // Package 16: the button of the system notification about overlapping memberships opens the list with this filter;
                 // offered while there are any (or while it is on).
                 Filter::make(MembershipOverlaps::FILTER)->label(__('memberships.overlaps.filter'))

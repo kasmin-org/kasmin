@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\People\EventMemberships;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -12,7 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $membership_type_id
  * @property int $joining_fee_cents what the member owes for joining, taken from the type when the membership is added (V18)
  * @property int $joining_fee_installments
- * @property int|null $participation_id the registration a membership for the duration of an event belongs to (V3)
+ * @property int|null $participation_id the registration a membership for the duration of an event belongs to; without one the
+ *                                       membership lasts until it is ended. The type says nothing about it: the same type can be
+ *                                       held for good or for one event.
  */
 class Membership extends BaseModel
 {
@@ -38,8 +41,8 @@ class Membership extends BaseModel
         static::deleted(fn (Membership $m) => app(EventMemberships::class)->memberChanged($m));
         // A new membership owes the joining fee of its type as it is today (V18); changing the type later changes nothing.
         static::creating(function (Membership $membership): void {
-            // A membership for the duration of an event owes no joining fee (V3).
-            if (MembershipType::query()->whereKey((int) $membership->getAttribute('membership_type_id'))->value('validity') === 'event') {
+            // A membership for the duration of an event owes no joining fee.
+            if ($membership->isForEvent()) {
                 $membership->setAttribute('joining_fee_cents', 0);
                 $membership->setAttribute('joining_fee_installments', 1);
             }
@@ -55,6 +58,33 @@ class Membership extends BaseModel
     protected function casts(): array
     {
         return ['starts_on' => 'date', 'ends_on' => 'date', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer'];
+    }
+
+    /** Whether the membership is only for the duration of an event: made by a registration, never part of the fee runs. */
+    public function isForEvent(): bool
+    {
+        return $this->getAttribute('participation_id') !== null;
+    }
+
+    /**
+     * The memberships that last until they are ended – who has one is a member of the organisation: owes the fees, gets the member
+     * discount and needs no membership for the duration of an event.
+     *
+     * @param  Builder<Membership>  $query
+     */
+    public function scopeLasting(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('participation_id'));
+    }
+
+    /**
+     * The memberships for the duration of an event.
+     *
+     * @param  Builder<Membership>  $query
+     */
+    public function scopeForEvent(Builder $query): void
+    {
+        $query->whereNotNull($query->qualifyColumn('participation_id'));
     }
 
     /** @return BelongsTo<Person, $this> */

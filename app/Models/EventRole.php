@@ -28,6 +28,7 @@ use Illuminate\Validation\ValidationException;
  * @property int $member_discount_cents member discount as an amount (V5), 0 = none
  * @property int $member_discount_percent member discount as a percentage of the price (V5), 0 = none
  * @property int|null $event_membership_type_id who is no member at the start becomes a member of this type for the duration (V3)
+ * @property int $event_membership_fee_cents what that membership costs, a line of its own on the first invoice; 0 = nothing
  * @property int|null $capacity
  * @property int $reserve_places
  * @property bool $waitlist_first new registrations go to the waitlist, also while places are free; the team gives the places
@@ -64,12 +65,16 @@ class EventRole extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'waitlist_first' => false, 'price_cents' => 0, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
+    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'waitlist_first' => false, 'price_cents' => 0, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0, 'event_membership_fee_cents' => 0];
 
     protected static function booted(): void
     {
         static::saving(function (EventRole $role) {
             $role->name = trim((string) preg_replace('/\s+/u', ' ', (string) $role->getAttribute('name')));
+            // No fee without the membership it is for: it could not be seen in the form and would come back with the next type.
+            if ($role->event_membership_type_id === null) {
+                $role->event_membership_fee_cents = 0;
+            }
         });
         // Registrations and prices refer to the key: a role with registrations is never removed and keeps its key (V4),
         // whatever the form or request sends.
@@ -102,7 +107,7 @@ class EventRole extends BaseModel
 
     protected function casts(): array
     {
-        return ['waitlist_first' => 'boolean', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
+        return ['waitlist_first' => 'boolean', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer', 'event_membership_fee_cents' => 'integer'];
     }
 
     /**

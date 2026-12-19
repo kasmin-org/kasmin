@@ -763,7 +763,7 @@ class PeopleImporter
             return; // reported by the check of the row
         }
         // A membership of the type from an earlier import (or entered by hand) is not imported again.
-        if ($type === null || $person->memberships()->where('membership_type_id', $type->id)->exists()) {
+        if ($type === null || $person->memberships()->lasting()->where('membership_type_id', $type->id)->exists()) {
             return;
         }
         // The rules of every other way in (02b): at most one membership per person on any day; one of another type that runs on
@@ -1204,6 +1204,6 @@ class PeopleImporter
     private static function membershipType(mixed $value): ?MembershipType
     {
         // Types for a calendar year only: memberships for the duration of an event come from registrations (V3).
-        return is_scalar($value) && trim((string) $value) !== '' ? Records::find(MembershipType::query()->where('validity', 'year'), trim((string) $value), 'membership_type') : null;
+        return is_scalar($value) && trim((string) $value) !== '' ? Records::find(MembershipType::query(), trim((string) $value), 'membership_type') : null;
     }
 }

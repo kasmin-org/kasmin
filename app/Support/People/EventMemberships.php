@@ -15,9 +15,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Memberships for the duration of an event (V3/P2). A role of an event can name a membership type that is valid for the
- * duration of an event: whoever is not a member on the first day (no running membership of a yearly type) becomes a member of
- * that type from the first to the last day of the event.
+ * Memberships for the duration of an event. A role of an event can name a membership type: whoever is not a member on the first
+ * day (no running lasting membership) becomes a member of that type from the first to the last day of the event. Any type can be
+ * named – the same type can be held for good or for one event; what tells them apart is the registration of the membership
+ * (memberships.participation_id).
  *
  * - The membership is made as soon as the registration is accepted (registered or confirmed; not on the waitlist, not as an
  *   open request or an offer), but it begins only on the first day.
@@ -28,7 +29,9 @@ use Illuminate\Support\Facades\DB;
  *   is charged all the same (RL3). Another membership that begins during the event cuts it: it ends the day before (4B), also
  *   when the event is moved, with an audit entry (membership.ended_before_other). When that other membership goes away or
  *   begins later, the cut is taken back – also while the event is running (84B, audit entry membership.cut_taken_back).
- * - The fee is a line of its own on the invoice of the first instalment (Billing); none for members and for a place of 0.
+ * - The fee is entered with the role (event_roles.event_membership_fee_cents), not taken from the type: the type has the fee of a
+ *   lasting membership. It is a line of its own on the invoice of the first instalment (Billing); none for members and for a
+ *   place of 0.
  */
 class EventMemberships
 {
@@ -62,36 +65,36 @@ class EventMemberships
         }
     }
 
-    /** Whether there is a membership type for the duration of an event: without one, nothing about it is shown (N11, S14). */
-    public static function offered(): bool
-    {
-        return MembershipType::query()->where('validity', 'event')->exists();
-    }
-
     /** The membership type the role of the participation makes non-members a member of, or null. */
     public static function typeOf(Participation $participation): ?MembershipType
     {
-        if (self::$memo !== null) {
-            $key = 'type|'.$participation->event_id.'|'.$participation->role_key;
-            if (! array_key_exists($key, self::$memo)) {
-                self::$memo[$key] = self::findType($participation);
-            }
-
-            return self::$memo[$key];
-        }
-
-        return self::findType($participation);
+        return self::roleOf($participation)['type'];
     }
 
-    private static function findType(Participation $participation): ?MembershipType
+    /**
+     * The type and the fee of the membership for the duration, from the role of the participation.
+     *
+     * @return array{type: ?MembershipType, fee: int}
+     */
+    private static function roleOf(Participation $participation): array
+    {
+        if (self::$memo !== null) {
+            return self::$memo['role|'.$participation->event_id.'|'.$participation->role_key] ??= self::findRole($participation);
+        }
+
+        return self::findRole($participation);
+    }
+
+    /** @return array{type: ?MembershipType, fee: int} */
+    private static function findRole(Participation $participation): array
     {
         $role = EventRole::query()->where('event_id', $participation->event_id)->where('role_key', $participation->role_key)->first();
         $type = $role?->event_membership_type_id !== null ? MembershipType::query()->find($role->event_membership_type_id) : null;
 
-        return $type !== null && $type->validity === 'event' ? $type : null;
+        return ['type' => $type, 'fee' => $type !== null ? max(0, (int) $role?->event_membership_fee_cents) : 0];
     }
 
-    /** Whether the person is a member on that day: a running membership of a yearly type (also one without a fee, V3). */
+    /** Whether the person is a member on that day: a running lasting membership (also one without a fee). */
     public static function isMember(Person|int $person, Carbon $day): bool
     {
         $date = $day->toDateString();
@@ -119,7 +122,7 @@ class EventMemberships
     {
         $members = [];
         foreach (Membership::query()->whereIntegerInRaw('person_id', $people)->whereDate('starts_on', '<=', $date)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $date))
-            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->distinct()->pluck('person_id') as $id) {
+            ->lasting()->distinct()->pluck('person_id') as $id) {
             $members[is_numeric($id) ? (int) $id : 0] = true;
         }
 
@@ -135,7 +138,7 @@ class EventMemberships
     }
 
     /**
-     * The fee of the membership as a line on the invoice of the first instalment (V3): the fee of the type, for who is no
+     * The fee of the membership as a line on the invoice of the first instalment: the fee of the role, for who is no
      * member on the first day, never for a place of 0; part of the price, never more than the price.
      */
     public static function fee(Event $event, Participation $participation, int $price): int
@@ -143,11 +146,10 @@ class EventMemberships
         if ($price <= 0) {
             return 0;
         }
-        $type = self::typeOf($participation);
-        if ($type === null || ! (bool) $type->getAttribute('pays_fee') || self::isMember($participation->person_id, $event->starts_at)) {
+        $fee = self::roleOf($participation)['fee'];
+        if ($fee === 0 || self::isMember($participation->person_id, $event->starts_at)) {
             return 0;
         }
-        $fee = max(0, (int) $type->fee_cents);
 
         // Part of the price: at most the price, e.g. a reduced place of 3.00 with a fee of 5.00 costs 3.00 (all of it the fee).
         return $event->getAttribute('membership_fee') === 'extra' ? $fee : min($fee, $price);
@@ -161,7 +163,7 @@ class EventMemberships
     {
         $role = $event->roles->firstWhere('role_key', $roleKey);
         $type = $role?->event_membership_type_id !== null ? MembershipType::query()->find($role->event_membership_type_id) : null;
-        if ($type === null || $type->validity !== 'event') {
+        if ($type === null) {
             return null;
         }
 

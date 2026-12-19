@@ -247,25 +247,32 @@ class Statistics
     }
 
     /**
-     * Members on a day by membership type (V3): running memberships, each person once per type. Members for the duration of an
-     * event can be left out.
+     * Members by membership type on a day, or – with $until – in a period: everybody who was a member on at least one of its days
+     * ("who was a member in 2015?"). Each person once per row. Memberships for the duration of an event are rows of their own, so
+     * that they can be told apart, and only with $withEventMembers; the total counts the people with a lasting membership, and
+     * event_only those who were members for the duration of an event only.
      *
-     * @return array{on: string, types: list<array{type: string, validity: string, count: int}>, total: int}
+     * @return array{on: string, until: string|null, types: list<array{type: string, for_event: bool, count: int}>, total: int, event_only: int}
      */
-    public function members(?Carbon $on = null, bool $withEventMembers = false): array
+    public function members(?Carbon $on = null, bool $withEventMembers = false, ?Carbon $until = null): array
     {
-        $day = ($on ?? LocalTime::today())->toDateString();
-        $rows = Membership::query()->whereDate('starts_on', '<=', $day)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
+        $from = ($on ?? LocalTime::today())->toDateString();
+        $to = $until !== null ? max($from, $until->toDateString()) : $from;
+        $rows = Membership::query()->whereDate('starts_on', '<=', $to)
+            // Ended on the day before its first day: it never came into effect and runs on no day.
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $from)->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))))
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))
-            ->when(! $withEventMembers, fn ($q) => $q->whereHas('type', fn ($t) => $t->where('validity', 'year')))->with('type')->get();
+            ->when(! $withEventMembers, fn ($q) => $q->lasting())->with('type')->get();
         $types = [];
-        foreach ($rows->groupBy('membership_type_id') as $group) {
-            $type = $group->first()?->type;
-            $types[] = ['type' => (string) $type?->label(), 'validity' => (string) ($type->validity ?? 'year'), 'count' => $group->unique('person_id')->count()];
+        foreach ($rows->groupBy(fn (Membership $m): string => $m->membership_type_id.'|'.(int) $m->isForEvent()) as $group) {
+            $first = $group->first();
+            $types[] = ['type' => (string) $first?->type?->label(), 'for_event' => $first?->isForEvent() === true, 'count' => $group->unique('person_id')->count()];
         }
-        usort($types, fn (array $a, array $b) => [$a['validity'] === 'event', $a['type']] <=> [$b['validity'] === 'event', $b['type']]);
+        usort($types, fn (array $a, array $b) => [$a['for_event'], $a['type']] <=> [$b['for_event'], $b['type']]);
+        $lasting = $rows->reject(fn (Membership $m): bool => $m->isForEvent())->pluck('person_id')->unique();
 
-        return ['on' => $day, 'types' => $types, 'total' => $rows->unique('person_id')->count()];
+        return ['on' => $from, 'until' => $until !== null ? $to : null, 'types' => $types, 'total' => $lasting->count(),
+            'event_only' => $rows->pluck('person_id')->unique()->diff($lasting)->count()];
     }
 
     /**

@@ -20,13 +20,14 @@ use Illuminate\Validation\ValidationException;
  * (and so MCP), the import and the application forms. A membership runs from its first day (starts_on) to its last day
  * (ends_on, empty = open). Ending never deletes: the history shows who was a member, of which type, from when to when.
  *
- * At most one membership per person on any day (02b, review 0.50 / 3B), whatever its type – also one for the duration of an
- * event. The rules, all checked here under a lock of the person:
+ * At most one membership per person on any day, whatever its type – also one for the duration of an event (a membership with a
+ * registration; every other one lasts until it is ended and is called "lasting" here). The rules, all checked here under a lock
+ * of the person:
  * - Adding a membership of another type while one runs on its first day is a change of the type: the running one ends the
  *   day before (plan()). The same type again is refused, as before.
  * - A membership that begins on or after the new first day is never ended or deleted by itself: refused, with its type and
  *   days in the message. Exception: a membership for the duration of an event that has not begun, whose first day the new
- *   yearly membership covers – the person is a member then and needs none (EventMemberships deletes it, as before).
+ *   lasting membership covers – the person is a member then and needs none (EventMemberships deletes it, as before).
  * - Correcting the days (change()) ends nothing: an overlap is refused.
  * Overlaps from before 02b are reported on the system status page (MembershipOverlaps), never changed.
  */
@@ -51,18 +52,18 @@ final class Memberships
         return self::overlapping($person, $startsOn, $endsOn, $except)->where('membership_type_id', $typeId)->exists();
     }
 
-    /** Whether a yearly membership of the person runs on $day or begins later (02b: an application then adds none). */
+    /** Whether a lasting membership of the person runs on $day or begins later (an application then adds none). */
     public static function isMemberFrom(Person $person, string $day): bool
     {
         return $person->memberships()->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $day)->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))))
-            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->exists();
+            ->lasting()->exists();
     }
 
-    /** Whether a membership of a yearly type of the person runs on $day (a new one from the day after changes the type, 3B). */
-    private static function memberOnYearly(Person $person, string $day): bool
+    /** Whether a lasting membership of the person runs on $day (a new one from the day after changes the type). */
+    private static function memberOn(Person $person, string $day): bool
     {
         return $person->memberships()->whereDate('starts_on', '<=', $day)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
-            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->exists();
+            ->lasting()->exists();
     }
 
     /**
@@ -95,10 +96,11 @@ final class Memberships
         }
         $ending = new Collection;
         foreach (self::overlapping($person, $startsOn, $endsOn, null)->with('type')->oldest('starts_on')->orderBy('id')->get() as $other) {
-            if (self::givesWay($other, $type, $startsOn, $endsOn)) {
+            if (self::givesWay($other, $startsOn, $endsOn)) {
                 continue;
             }
-            if ((int) $other->membership_type_id === $type->id) {
+            // The same type again is refused; one for the duration of an event that has begun is cut like any other type.
+            if (! $other->isForEvent() && (int) $other->membership_type_id === $type->id) {
                 throw ValidationException::withMessages(['type' => [__('memberships.overlap')]]);
             }
             if ((string) $other->getAttribute('starts_on')?->toDateString() >= $startsOn) {
@@ -111,15 +113,14 @@ final class Memberships
     }
 
     /**
-     * A membership for the duration of an event that has not begun gives way to a yearly membership that covers its first
+     * A membership for the duration of an event that has not begun gives way to a lasting membership that covers its first
      * day: whoever is a member on the first day needs none, and EventMemberships deletes it once the new one is saved.
      */
-    private static function givesWay(Membership $other, MembershipType $type, string $startsOn, ?string $endsOn): bool
+    private static function givesWay(Membership $other, string $startsOn, ?string $endsOn): bool
     {
         $first = (string) $other->getAttribute('starts_on')?->toDateString();
 
-        return $type->validity === 'year' && $other->type?->validity === 'event' && $other->participation_id !== null
-            && $first > LocalTime::today()->toDateString() && $startsOn <= $first && ($endsOn === null || $endsOn >= $first);
+        return $other->isForEvent() && $first > LocalTime::today()->toDateString() && $startsOn <= $first && ($endsOn === null || $endsOn >= $first);
     }
 
     /** "Overlaps the membership Member from 01.01.2020 (open)": which one, so that it can be found and corrected. */
@@ -134,22 +135,19 @@ final class Memberships
     }
 
     /**
-     * A new membership; $startsOn defaults to today. Memberships of a type for the duration of an event only come from
-     * registrations (V3, EventMemberships), never by hand, from an application form or an import. A membership of another
+     * A new lasting membership; $startsOn defaults to today. Memberships for the duration of an event only come from
+     * registrations (EventMemberships), never by hand, from an application form or an import. A membership of another
      * type that runs on the first day ends the day before (02b, plan()); the returned membership names them in "replaced", for
      * the message.
      *
-     * A change of the type owes no joining fee (decision 3B): whoever is a member of a yearly type on the day before the new
+     * A change of the type owes no joining fee: whoever has a lasting membership on the day before the new
      * first day – the membership that ends now, or one that ended that day – does not join, whatever $joiningFeeCents says.
-     * Only a real new entry (no yearly membership on the day before) owes it; "joining_fee_waived" says so, for the message.
+     * Only a real new entry (no lasting membership on the day before) owes it; "joining_fee_waived" says so, for the message.
      *
      * @throws ValidationException
      */
     public static function add(Person $person, MembershipType $type, ?string $startsOn = null, ?string $endsOn = null, ?int $joiningFeeCents = null, ?int $installments = null): Membership
     {
-        if ($type->validity === 'event') {
-            throw ValidationException::withMessages(['type' => [(string) __('event_memberships.by_registration_only')]]);
-        }
         $startsOn = Carbon::parse($startsOn ?? LocalTime::today())->toDateString();
         $endsOn = $endsOn !== null && $endsOn !== '' ? Carbon::parse($endsOn)->toDateString() : null;
         // Without a joining fee of its own the membership takes the one of the type (Membership::booted).
@@ -164,7 +162,7 @@ final class Memberships
                 $old->update(['ends_on' => $dayBefore]);
                 Audit::record('membership.type_changed', $old, null, ['ends_on' => $dayBefore, 'new_type' => $type->id]);
             }
-            $continues = self::memberOnYearly($person, $dayBefore);
+            $continues = self::memberOn($person, $dayBefore);
             if ($continues) {
                 $fee = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1];
             }
@@ -183,20 +181,22 @@ final class Memberships
     }
 
     /**
-     * Corrects the first and the last day; null for $endsOn lets the membership run again.
+     * Corrects the first and the last day, and with $type the type (it was entered wrongly; a change of the type from a day on is a
+     * new membership, add()); null for $endsOn lets the membership run again. What the membership owes for joining stays.
      *
      * @throws ValidationException
      */
-    public static function change(Membership $membership, ?string $startsOn, ?string $endsOn): Membership
+    public static function change(Membership $membership, ?string $startsOn, ?string $endsOn, ?MembershipType $type = null): Membership
     {
         $person = $membership->person ?? throw ValidationException::withMessages(['person' => ['The person is missing.']]);
         $startsOn = Carbon::parse($startsOn ?? $membership->getAttribute('starts_on'))->toDateString();
         $endsOn = $endsOn !== null && $endsOn !== '' ? Carbon::parse($endsOn)->toDateString() : null;
-        DB::transaction(function () use ($person, $membership, $startsOn, $endsOn): void {
+        DB::transaction(function () use ($person, $membership, $startsOn, $endsOn, $type): void {
             Person::query()->whereKey($person->id)->lockForUpdate()->first();
-            self::check($person, (int) $membership->getAttribute('membership_type_id'), $startsOn, $endsOn, (int) $membership->getKey());
-            $membership->update(['starts_on' => $startsOn, 'ends_on' => $endsOn]);
+            self::check($person, $membership, $startsOn, $endsOn);
+            $membership->update(['starts_on' => $startsOn, 'ends_on' => $endsOn] + ($type !== null ? ['membership_type_id' => $type->id] : []));
         });
+        $membership->unsetRelation('type');
 
         return $membership;
     }
@@ -243,27 +243,25 @@ final class Memberships
 
     /**
      * Correcting the days ends nothing (02b): every other membership must lie outside them, except one for the duration of an
-     * event that gives way to a yearly membership (givesWay()).
+     * event that gives way to a lasting membership (givesWay()).
      *
      * @throws ValidationException
      */
-    private static function check(Person $person, int $typeId, string $startsOn, ?string $endsOn, ?int $except): void
+    private static function check(Person $person, Membership $membership, string $startsOn, ?string $endsOn): void
     {
         // Follow-up N1 (165B): a membership that exists already may end on the day before its first day – it never came into effect
         // (end on non-payment) and other changes to it can be saved; nothing earlier, and a new one never.
-        $earliest = $except !== null ? Carbon::parse($startsOn)->subDay()->toDateString() : $startsOn;
-        if ($endsOn !== null && $endsOn < $earliest) {
-            throw ValidationException::withMessages(['ends_on' => [__($except !== null ? 'memberships.end_before_start_edit' : 'memberships.end_before_start')]]);
+        if ($endsOn !== null && $endsOn < Carbon::parse($startsOn)->subDay()->toDateString()) {
+            throw ValidationException::withMessages(['ends_on' => [__('memberships.end_before_start_edit')]]);
         }
         if ($endsOn !== null && $endsOn < $startsOn) {
             return; // never valid: runs on no day, overlaps nothing (package 18)
         }
-        $type = MembershipType::query()->find($typeId);
-        foreach (self::overlapping($person, $startsOn, $endsOn, $except)->with('type')->oldest('starts_on')->orderBy('id')->get() as $other) {
-            if ($type !== null && self::givesWay($other, $type, $startsOn, $endsOn)) {
+        foreach (self::overlapping($person, $startsOn, $endsOn, (int) $membership->getKey())->with('type')->oldest('starts_on')->orderBy('id')->get() as $other) {
+            if (! $membership->isForEvent() && self::givesWay($other, $startsOn, $endsOn)) {
                 continue;
             }
-            throw (int) $other->membership_type_id === $typeId ? ValidationException::withMessages(['type' => [__('memberships.overlap')]]) : self::overlapError($other);
+            throw (int) $other->membership_type_id === (int) $membership->membership_type_id ? ValidationException::withMessages(['type' => [__('memberships.overlap')]]) : self::overlapError($other);
         }
     }
 }

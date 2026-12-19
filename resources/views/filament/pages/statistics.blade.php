@@ -115,19 +115,26 @@
         </div>
     </x-filament::section>
     @if ($members !== null)
-        {{-- Members on a day (V3); members for the duration of an event only when asked for. --}}
-        <x-filament::section :heading="__('reports.members')">
+        {{-- Members on a day or in a period; who is a member only for the duration of an event has rows of its own. --}}
+        <x-filament::section :heading="__('reports.members')" :description="__('reports.members_hint')">
             <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end" class="text-sm">
                 <div><label for="members-on">{{ __('reports.members_on') }}</label><x-admin-date wire:ignore id="members-on" :name="__('reports.members_on')" state="$wire.entangle('membersOn', true)" :message="\App\Support\Input\DateText::message()" /></div>
-                @if ($eventTypes)
-                    <label style="display:flex;align-items:center;gap:.4rem"><input type="checkbox" wire:model.live="eventMembers"> {{ __('reports.members_with_event') }}</label>
-                @endif
+                <div><label for="members-until">{{ __('reports.members_until') }}</label><x-admin-date wire:ignore id="members-until" :name="__('reports.members_until')" state="$wire.entangle('membersUntil', true)" :message="\App\Support\Input\DateText::message()" /></div>
+                <div><label for="members-year">{{ __('reports.members_year') }}</label>
+                    <x-filament::input.wrapper><x-filament::input.select id="members-year" x-on:change="$wire.membersInYear($event.target.value); $event.target.value = ''">
+                        <option value="">–</option>
+                        @foreach ($memberYears as $year)<option value="{{ $year }}">{{ $year }}</option>@endforeach
+                    </x-filament::input.select></x-filament::input.wrapper>
+                </div>
             </div>
             <table class="mt-2 w-full text-sm" data-members>
                 @foreach ($members['types'] as $t)
-                    <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4">{{ $t['type'] }}@if ($t['validity'] === 'event') <span class="text-gray-500">({{ __('event_memberships.durations.event') }})</span>@endif</td><td class="py-1 ps-4" style="text-align:right">{{ $t['count'] }}</td></tr>
+                    <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4">{{ $t['type'] }}@if ($t['for_event']) <span class="text-gray-500">({{ __('event_memberships.for_an_event') }})</span>@endif</td><td class="py-1 ps-4" style="text-align:right">{{ $t['count'] }}</td></tr>
                 @endforeach
                 <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4"><strong>{{ __('reports.members_total') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong>{{ $members['total'] }}</strong></td></tr>
+                @if ($members['event_only'] > 0)
+                    <tr><td class="py-1 pe-4">{{ __('reports.members_event_only') }}</td><td class="py-1 ps-4" style="text-align:right">{{ $members['event_only'] }}</td></tr>
+                @endif
             </table>
         </x-filament::section>
     @endif

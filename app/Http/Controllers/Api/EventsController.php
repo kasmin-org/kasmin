@@ -544,7 +544,8 @@ class EventsController extends ApiController
             'roles.*.id' => ['sometimes', 'nullable', 'integer'],
             'roles.*.name' => ['sometimes', 'string', 'max:100'],
             'roles.*.kind' => ['sometimes', Rule::in(EventRole::KINDS)],
-            'roles.*.event_membership_type' => ['sometimes', 'nullable'], // V3: id or exact name of a type for the duration of an event
+            'roles.*.event_membership_type' => ['sometimes', 'nullable'], // id or exact name of the type non-members get for the duration of the event
+            'roles.*.event_membership_fee' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'roles.*.member_discount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'roles.*.member_discount_percent' => ['nullable', 'integer', 'between:0,100'], // V5
             'membership_fee' => ['sometimes', Rule::in(['included', 'extra'])],
             'roles.*.capacity' => ['nullable', 'integer', 'min:0', 'max:100000'],
@@ -664,8 +665,7 @@ class EventsController extends ApiController
                 $errors["roles.{$i}.member_discount"][] = 'Give the member discount as an amount or as a percentage, not both.';
             }
             if (($role['event_membership_type'] ?? null) !== null) {
-                $type = Records::require(MembershipType::query(), $role['event_membership_type'], "roles.{$i}.event_membership_type");
-                $type->validity === 'event' ? $roles[$i]['event_membership_type'] = $type->id : $errors["roles.{$i}.event_membership_type"][] = (string) __('event_memberships.event_types_only');
+                $roles[$i]['event_membership_type'] = Records::require(MembershipType::query(), $role['event_membership_type'], "roles.{$i}.event_membership_type")->id;
             }
             if (($role['registration_form'] ?? null) !== null) {
                 $roles[$i]['registration_form'] = Records::require(Form::query()->where('kind', 'registration'), $role['registration_form'], "roles.{$i}.registration_form")->id;
@@ -689,11 +689,7 @@ class EventsController extends ApiController
             }
             $names[] = $name;
             if (($installment['membership_type'] ?? null) !== null) {
-                $type = Records::require(MembershipType::query(), $installment['membership_type'], "installments.{$i}.membership_type");
-                $installments[$i]['membership_type'] = $type->id;
-                if ($type->validity !== 'year') { // V3: a type for the duration of an event is charged by its role
-                    $errors["installments.{$i}.membership_type"][] = (string) __('event_memberships.open_ended_types_only');
-                }
+                $installments[$i]['membership_type'] = Records::require(MembershipType::query(), $installment['membership_type'], "installments.{$i}.membership_type")->id;
             }
             if (($installment['kind'] ?? $known->kind ?? 'fixed') === 'member' && ! isset($installment['membership_type']) && $known?->membership_type_id === null) {
                 $errors["installments.{$i}.membership_type"][] = 'An instalment for the membership fee needs the membership type.';
@@ -809,7 +805,7 @@ class EventsController extends ApiController
                     $values[$key] = $role[$key];
                 }
             }
-            foreach (['price' => 'price_cents', 'member_discount' => 'member_discount_cents'] as $key => $column) {
+            foreach (['price' => 'price_cents', 'member_discount' => 'member_discount_cents', 'event_membership_fee' => 'event_membership_fee_cents'] as $key => $column) {
                 if (isset($role[$key])) {
                     $values[$column] = Amount::cents($role[$key]);
                 }

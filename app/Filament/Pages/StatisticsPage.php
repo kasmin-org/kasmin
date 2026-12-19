@@ -4,11 +4,13 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Event;
+use App\Models\Membership;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
-use App\Support\People\EventMemberships;
+use App\Support\LocalTime;
 use App\Support\Reports\Statistics;
 use BackedEnum;
+use Carbon\Exceptions\InvalidFormatException;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
@@ -33,10 +35,18 @@ class StatisticsPage extends Page
 
     public string $role = 'participants';
 
-    /** Members on a day (V3); members for the duration of an event are left out unless asked for. */
+    /** Members on a day (empty: today), or with $membersUntil everybody who was a member between the two days. */
     public ?string $membersOn = null;
 
-    public bool $eventMembers = false;
+    public ?string $membersUntil = null;
+
+    /** "Whole year": the period from 1 January to 31 December of that year. */
+    public function membersInYear(mixed $year): void
+    {
+        if (is_numeric($year) && (int) $year >= 1900 && (int) $year <= 2100) {
+            [$this->membersOn, $this->membersUntil] = [sprintf('%04d-01-01', (int) $year), sprintf('%04d-12-31', (int) $year)];
+        }
+    }
 
     public static function getNavigationLabel(): string
     {
@@ -63,6 +73,25 @@ class StatisticsPage extends Page
             ?? Event::query()->latest('starts_at')->value('id');
     }
 
+    /** A day typed into the page; null for an empty field and for anything that is no date. */
+    private static function day(?string $value): ?Carbon
+    {
+        try {
+            return filled($value) ? Carbon::parse((string) $value) : null;
+        } catch (InvalidFormatException) {
+            return null;
+        }
+    }
+
+    /** @return list<int> the years with memberships, newest first, for "Whole year" */
+    private static function memberYears(): array
+    {
+        $first = Membership::query()->min('starts_on');
+        $now = (int) LocalTime::today()->format('Y');
+
+        return range($now, min($now, is_string($first) ? (int) substr($first, 0, 4) : $now));
+    }
+
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
@@ -80,8 +109,8 @@ class StatisticsPage extends Page
             'costs' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->costs($event) : null,
             'discounts' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->discounts($event) : null,
             'years' => $stats->years(),
-            'eventTypes' => EventMemberships::offered(),
-            'members' => Permissions::current('people') ? $stats->members(filled($this->membersOn) ? Carbon::parse((string) $this->membersOn) : null, $this->eventMembers) : null,
+            'members' => Permissions::current('people') ? $stats->members(self::day($this->membersOn), true, self::day($this->membersUntil)) : null,
+            'memberYears' => Permissions::current('people') ? self::memberYears() : [],
             'mayExport' => Permissions::current('events') && Permissions::current('people'),
             'exportFields' => Statistics::AGE_GROUP_FIELDS,
         ];

@@ -88,7 +88,7 @@ class Presenter
                 'price' => $r->price_cents / 100, 'registered_by' => $r->registered_by,
                 'member_discount' => $r->member_discount_cents / 100, 'member_discount_percent' => $r->member_discount_percent, // V5
                 'registration_form' => $r->registration_form_id,
-                'event_membership_type' => $r->event_membership_type_id, // V3
+                'event_membership_type' => $r->event_membership_type_id, 'event_membership_fee' => $r->event_membership_fee_cents / 100,
             ])->values()->all();
             $centers = CostCenter::query()->pluck('name', 'id');
             $accounts = Account::query()->where('type', 'income')->pluck('name', 'id');

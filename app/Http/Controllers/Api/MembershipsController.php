@@ -45,9 +45,6 @@ class MembershipsController extends ApiController
             'joining_fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
         ]);
         $type = Records::require(MembershipType::query(), $data['type'], 'type');
-        if ($type->validity === 'event') {
-            throw ValidationException::withMessages(['type' => [(string) __('event_memberships.by_registration_only')]]);
-        }
         Memberships::add($model, $type, $data['starts_on'] ?? null, $data['ends_on'] ?? null,
             isset($data['joining_fee']) ? Amount::cents($data['joining_fee']) : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null);
 
@@ -102,8 +99,8 @@ class MembershipsController extends ApiController
             'id' => (int) $m->getKey(), 'type' => $m->getAttribute('membership_type_id'), 'name' => $m->type?->label(),
             'starts_on' => $m->getAttribute('starts_on')?->toDateString(), 'ends_on' => $m->getAttribute('ends_on')?->toDateString(),
             'status' => Memberships::status($m), 'joining_fee' => $m->joining_fee_cents / 100, 'joining_fee_installments' => $m->joining_fee_installments,
-            // For the duration of an event (V3): the type says so, the registration names the event.
-            'validity' => $m->type->validity ?? 'year', 'participation' => $m->participation_id, 'event' => $m->participation?->event?->public_id, 'event_title' => $m->participation?->event?->title,
+            // For the duration of an event: the registration it came from, and its event.
+            'participation' => $m->participation_id, 'event' => $m->participation?->event?->public_id, 'event_title' => $m->participation?->event?->title,
         ])->values()], $status);
     }
 }

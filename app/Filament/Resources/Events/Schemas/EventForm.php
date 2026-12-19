@@ -21,7 +21,6 @@ use App\Support\Events\Cancellation;
 use App\Support\Events\EventTemplates;
 use App\Support\Finance\Currency;
 use App\Support\People\Children;
-use App\Support\People\EventMemberships;
 use App\Support\People\GroupTree;
 use App\Support\Records\Records;
 use Closure;
@@ -91,6 +90,7 @@ class EventForm
                         ], ['sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_cap_position' => null, 'sibling_min_children' => 2], ['sibling_mode' => 'staggered', 'sibling_min_children' => 2],
                             available: fn (): bool => Children::used(), filled: fn (callable $get): bool => ! in_array($get('sibling_mode'), [null, 'none'], true)),
                         self::memberDiscount(),
+                        self::eventMembership(),
                         new FormFunction('cancellation', __('admin.finance.cancellation'), [
                             Money::input('cancellation_fee_cents', __('admin.finance.cancellation_fee'))->helperText(__('admin.finance.cancellation_fee_hint')),
                             Textarea::make('cancellation_text')->label(__('admin.finance.cancellation_text'))->rows(3)->helperText(__('admin.finance.cancellation_text_hint')),
@@ -224,13 +224,11 @@ class EventForm
                 Checkbox::make('waitlist_first')->label(__('events.waitlist_first'))->helperText(__('events.waitlist_first_hint')),
                 TextInput::make('reserve_places')->label(__('admin.event.reserve_places'))->numeric()->minValue(0)->default(0)->dehydrateStateUsing(fn (mixed $state) => (int) self::number($state))
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.reserve_hint')),
-                // V3: who is no member at the start becomes a member of this type for the duration.
-                Select::make('event_membership_type_id')->searchable()->label(__('event_memberships.role_type'))->placeholder(__('admin.event.placeholders.membership'))->columnSpanFull()
-                    ->options(fn () => MembershipType::query()->where('validity', 'event')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_help'))->visible(fn () => self::eventMembershipsOffered()),
-                // V5: entered with the prices (memberDiscount()), stored with the role.
+                // Entered with the prices (memberDiscount(), eventMembership()), stored with the role.
                 Money::asCents(Hidden::make('member_discount_cents')),
                 Hidden::make('member_discount_percent')->dehydrateStateUsing(fn (mixed $state) => (int) self::number($state)),
+                Hidden::make('event_membership_type_id')->dehydrateStateUsing(fn (mixed $state) => self::number($state) > 0 ? (int) self::number($state) : null),
+                Money::asCents(Hidden::make('event_membership_fee_cents')),
             ]);
     }
 
@@ -270,10 +268,6 @@ class EventForm
             TagsInput::make('reminder_days_before')->label(__('admin.finance.reminder_days'))->placeholder('3')->visible(fn (Get $get) => (array) $get('installments') !== [])
                 ->helperText(__('admin.finance.reminder_days_hint'))
                 ->dehydrateStateUsing(fn (?array $state) => filled($state) ? array_values(array_map(fn (mixed $days): int => (int) self::number($days), $state)) : null),
-            // V3: only where a role makes people members for the duration.
-            Select::make('membership_fee')->label(__('event_memberships.fee_mode'))->options(__('event_memberships.fee_modes'))->default('included')->required()
-                ->visible(fn (Get $get) => collect(self::formRows($get('roles')))->contains(fn (array $role) => filled($role['event_membership_type_id'] ?? null)))
-                ->helperText(__('event_memberships.fee_mode_hint')),
             Repeater::make('prices')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, '2xl' => 6])
                 ->orderColumn('sort')->addActionLabel(__('admin.finance.add_price'))->defaultItems(0)->helperText(__('admin.finance.prices_hint'))
                 ->schema([
@@ -307,12 +301,41 @@ class EventForm
             Text::make(__('event_memberships.member_discount_help'))->columnSpanFull(),
             Group::make(fn (Get $get) => collect(self::formRows($get('roles')))->map(fn (array $role, int|string $key) => $fields((string) $key, self::text($role['name'] ?? __('admin.event.role'))))->values()->all())->columnSpanFull(),
         ],
-            available: fn (callable $get): bool => self::formRows($get('roles')) !== [] && self::yearlyMembersPossible(),
+            available: fn (callable $get): bool => self::formRows($get('roles')) !== [] && self::membershipTypes() !== [],
             filled: fn (callable $get): bool => collect(self::formRows($get('roles')))->contains(fn (array $role) => self::number($role['member_discount_cents'] ?? null) > 0 || self::number($role['member_discount_percent'] ?? null) > 0),
             clear: function (callable $get, callable $set): void {
                 foreach (array_keys(self::formRows($get('roles'))) as $key) {
                     $set("roles.{$key}.member_discount_cents", null);
                     $set("roles.{$key}.member_discount_percent", null);
+                }
+            },
+            mayEdit: fn (?Event $record): bool => self::mayEdit($record)); // as the roles: who may change the prices only sees it
+    }
+
+    /**
+     * Who is no member on the first day becomes one for the duration of the event: per role the membership type and what it costs, for the event
+     * whether that is part of the price. Stored like the member discount – the type and the fee with each role.
+     */
+    private static function eventMembership(): FormFunction
+    {
+        $fields = fn (string $key, string $name): Fieldset => Fieldset::make($name)->statePath('roles.'.$key)->columns(['md' => 2])->schema([
+            Select::make('event_membership_type_id')->label(__('admin.finance.membership_type'))->placeholder(__('admin.event.placeholders.membership'))->options(fn () => self::membershipTypes())
+                ->live()->dehydrated(false),
+            Money::typed('event_membership_fee_cents', __('event_memberships.fee'))->dehydrated(false)->visible(fn (Get $get) => filled($get('event_membership_type_id'))),
+        ]);
+
+        return new FormFunction('event_membership', __('event_memberships.title'), [
+            Text::make(__('event_memberships.role_type_help'))->columnSpanFull(),
+            Group::make(fn (Get $get) => collect(self::formRows($get('roles')))->map(fn (array $role, int|string $key) => $fields((string) $key, self::text($role['name'] ?? __('admin.event.role'))))->values()->all())->columnSpanFull(),
+            Select::make('membership_fee')->label(__('event_memberships.fee_mode'))->options(__('event_memberships.fee_modes'))->required()->selectablePlaceholder(false)
+                ->helperText(__('event_memberships.fee_mode_hint'))->columnSpanFull(),
+        ], ['membership_fee' => 'included'], ['membership_fee' => 'included'],
+            available: fn (callable $get): bool => self::formRows($get('roles')) !== [] && self::membershipTypes() !== [],
+            filled: fn (callable $get): bool => collect(self::formRows($get('roles')))->contains(fn (array $role) => filled($role['event_membership_type_id'] ?? null)),
+            clear: function (callable $get, callable $set): void {
+                foreach (array_keys(self::formRows($get('roles'))) as $key) {
+                    $set("roles.{$key}.event_membership_type_id", null);
+                    $set("roles.{$key}.event_membership_fee_cents", null);
                 }
             },
             mayEdit: fn (?Event $record): bool => self::mayEdit($record)); // as the roles: who may change the prices only sees it
@@ -324,18 +347,13 @@ class EventForm
     /** @return array<int, string> the membership types with a fee per year */
     private static function yearlyTypes(): array
     {
-        return once(fn (): array => MembershipType::query()->where('validity', 'year')->where('fee_interval', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all());
+        return once(fn (): array => MembershipType::query()->where('fee_interval', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all());
     }
 
-    /** Whether somebody can be a member for longer than an event, and get a member discount. */
-    private static function yearlyMembersPossible(): bool
+    /** @return array<int, string> every membership type: without one nobody is a member, and nothing about members is offered */
+    private static function membershipTypes(): array
     {
-        return once(fn (): bool => MembershipType::query()->where('validity', 'year')->exists());
-    }
-
-    private static function eventMembershipsOffered(): bool
-    {
-        return once(fn (): bool => EventMemberships::offered());
+        return once(fn (): array => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all());
     }
 
     /** Whether a form with health data is asked for for events. */

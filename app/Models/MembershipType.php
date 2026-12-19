@@ -27,8 +27,8 @@ use App\Support\Settings;
  * @property bool $fee_approval package 17b (148B): the invoices Kasmin makes by itself for this type wait for the approvers
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
- * @property string $validity the duration: year (open-ended, a fee per calendar year in the yearly run) or event (the duration of an event, V3)
- * @property string|null $consent_text what people consent to when they become members for the duration of an event; null = the standard text
+ * @property string|null $consent_text what people consent to when a registration makes them members of this type for the duration of
+ *                                    an event; null = the standard text
  */
 class MembershipType extends BaseModel
 {
@@ -37,10 +37,8 @@ class MembershipType extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'first_year' => 'full', 'first_year_from' => '07-01', 'first_year_percent' => 50, 'validity' => 'year',
+    protected $attributes = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'first_year' => 'full', 'first_year_from' => '07-01', 'first_year_percent' => 50,
         'fee_interval' => 'year', 'fee_run' => 'manual', 'fee_run_days' => 0, 'first_period' => 'months', 'fee_approval' => true];
-
-    public const VALIDITIES = ['year', 'event'];
 
     /** Package 17: the period one fee is for (FeePeriod::INTERVALS). */
     public const INTERVALS = ['month', 'quarter', 'half_year', 'year'];
@@ -57,14 +55,7 @@ class MembershipType extends BaseModel
         static::creating(function (MembershipType $type): void {
             $type->revenue_account_id ??= self::defaultRevenueAccountId();
         });
-        // Valid for the duration of an event (V3): never a joining fee or a rule for the year of joining.
         static::saving(function (MembershipType $type): void {
-            if ($type->validity === 'event') {
-                $type->joining_fee_cents = 0;
-                $type->joining_fee_installments = 1;
-                $type->first_year = 'full';
-                $type->fee_interval = 'year';
-            }
             // Package 17: without a membership fee there is nothing to invoice per period; the joining fee does not need it.
             if (! (bool) $type->getAttribute('pays_fee')) {
                 $type->fee_interval = 'year';
@@ -76,9 +67,9 @@ class MembershipType extends BaseModel
             if ($type->fee_run !== 'before') {
                 $type->fee_run_days = 0;
             }
-            // Package 18: ending on non-payment needs an open-ended type with a membership fee; 0 and empty both mean off.
+            // Package 18: ending on non-payment needs a membership fee; 0 and empty both mean off.
             $days = $type->getAttributes()['nonpayment_end_days'] ?? null;
-            if ($days !== null && ($type->validity === 'event' || ! (bool) $type->getAttribute('pays_fee') || ! is_numeric($days) || (int) $days <= 0)) {
+            if ($days !== null && (! (bool) $type->getAttribute('pays_fee') || ! is_numeric($days) || (int) $days <= 0)) {
                 $type->setAttribute('nonpayment_end_days', null);
             }
         });
@@ -92,7 +83,7 @@ class MembershipType extends BaseModel
         return is_numeric($id) ? (int) $id : null;
     }
 
-    /** The consent to the membership for the duration of an event, as it is shown in the forms (V3). */
+    /** The consent to a membership of this type for the duration of an event, as it is shown in the forms. */
     public function consentText(): string
     {
         $text = trim((string) $this->consent_text);

@@ -325,11 +325,10 @@ class PublicForms
             GroupMembers::join($group, $person->id, 'public_form', trigger: false);
         }
         if ($form->kind === 'application') {
-            // A member whose yearly membership still runs or begins later (also one that ends later, e.g. after giving notice) –
+            // A member whose lasting membership still runs or begins later (also one that ends later, e.g. after giving notice) –
             // of any type since 02b – gets no second one and no second joining fee: a form never changes the type of a member,
             // the office does. Otherwise a new one from today, checked like every other (V2, Memberships::add()).
-            // Only a type for a calendar year: one for the duration of an event comes from registrations (V3).
-            $type = $form->membership_type_id !== null ? MembershipType::query()->whereKey($form->membership_type_id)->where('validity', 'year')->first() : null;
+            $type = $form->membership_type_id !== null ? MembershipType::query()->find($form->membership_type_id) : null;
             if ($type !== null && ! Memberships::isMemberFrom($person, LocalTime::today()->toDateString())) {
                 try {
                     Memberships::add($person, $type);

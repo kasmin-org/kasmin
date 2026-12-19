@@ -62,7 +62,7 @@ class MembershipFees
         $today ??= LocalTime::today();
         /** @var array<string, Collection<int, Membership>> $groups */
         $groups = [];
-        $types = MembershipType::query()->where('validity', 'year')->where('fee_run', '!=', 'manual')->orderBy('sort')->orderBy('id')->get();
+        $types = MembershipType::query()->where('fee_run', '!=', 'manual')->orderBy('sort')->orderBy('id')->get();
         foreach ($types as $type) {
             $periods = $only !== null ? self::approvedPeriod($type, $only, $today) : self::duePeriods($type, $today);
             // 153B (package 18): in January also the last period of the previous year – only for memberships added in the last 31
@@ -180,7 +180,7 @@ class MembershipFees
         $type = $membership->type;
         $person = $membership->person;
         $startsOn = self::day($membership->getAttribute('starts_on'));
-        if (! $type instanceof MembershipType || ! $person instanceof Person || $startsOn === null || $type->validity !== 'year'
+        if (! $type instanceof MembershipType || ! $person instanceof Person || $startsOn === null || $membership->isForEvent()
             || ! $period->runs($startsOn, self::day($membership->getAttribute('ends_on')))) {
             return [];
         }
@@ -205,7 +205,7 @@ class MembershipFees
     public function joiningPending(?int $membership = null): Collection
     {
         return Membership::query()->with('type', 'person')->where('joining_fee_cents', '>', 0)->when($membership !== null, fn ($q) => $q->whereKey($membership))
-            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))
+            ->lasting()->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))
             ->oldest('starts_on')->orderBy('id')->get()->filter(fn (Membership $m) => $this->joiningLine($m) !== null)->values();
     }
 
@@ -225,7 +225,7 @@ class MembershipFees
         $startsOn = self::day($membership->getAttribute('starts_on'));
         $endsOn = self::day($membership->getAttribute('ends_on'));
         // Package 18: a membership that ended on the day before its first day (never paid) never began – no joining fee.
-        if ($startsOn === null || $membership->type?->validity !== 'year' || ($endsOn !== null && $endsOn->lt($startsOn))) {
+        if ($startsOn === null || $membership->isForEvent() || ($endsOn !== null && $endsOn->lt($startsOn))) {
             return null;
         }
         $year = $startsOn->year;
@@ -338,7 +338,7 @@ class MembershipFees
         $startsOn = self::day($membership->getAttribute('starts_on'))?->toDateString() ?? '';
         $earlier = Membership::query()->with('type')->where('person_id', $membership->person_id)->whereKeyNot($membership->id)
             ->where(fn ($q) => $q->whereDate('starts_on', '<', $startsOn)->orWhere(fn ($q) => $q->whereDate('starts_on', $startsOn)->where('id', '<', $membership->id)))
-            ->whereHas('type', fn ($q) => $q->where('pays_fee', true)->where('validity', 'year')->where('fee_cents', '>', 0))->get();
+            ->lasting()->whereHas('type', fn ($q) => $q->where('pays_fee', true)->where('fee_cents', '>', 0))->get();
         foreach ($earlier as $other) {
             $interval = $other->type->fee_interval ?? 'year';
             for ($own = FeePeriod::containing($interval, $period->start); $own->start->lte($period->end); $own = $own->next()) {
@@ -364,7 +364,7 @@ class MembershipFees
     }
 
     /**
-     * The open-ended memberships with a fee or a joining fee that run in the period, of people who are not anonymised.
+     * The lasting memberships (none for the duration of an event) with a fee or a joining fee that run in the period, of people who are not anonymised.
      *
      * @return Builder<Membership>
      */
@@ -376,7 +376,7 @@ class MembershipFees
             ->whereDate('starts_on', '<=', $period->end->toDateString())
             // Package 18: a membership that ended on the day before its first day (never paid) runs in no period.
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $period->start->toDateString())->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))))
-            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))
+            ->lasting()
             ->where(fn ($q) => $q->where('joining_fee_cents', '>', 0)->orWhereHas('type', fn ($q) => $q->where('pays_fee', true)->where('fee_cents', '>', 0)))
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->orderBy('starts_on')->orderBy('id');
     }

@@ -27,7 +27,7 @@ class Tasks
     {
         $tasks = [];
         $forms = Form::withSetting('track_missing')->with('fields')->get(); // N4: the forms asked for for events
-        // G27: the other forms of a person (e.g. "General information") are asked for always, not only for an event.
+        // G27: the other forms of a person (e.g. "Travel details") are asked for always, not only for an event.
         $other = Form::query()->where('kind', 'person')->where('active', true)->where('track_missing', false)->orderBy('sort')->get();
         foreach ([$person, ...$person->wards()->get()->all()] as $member) {
             $active = $member->participations()->with('event')->get()->filter(fn (Participation $p) => $p->shownInPortal($person) && $p->event !== null && $p->event->ends_at->isFuture());

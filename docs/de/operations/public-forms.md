@@ -102,12 +102,12 @@ eigenes Logo: *Administration → Organisation → Öffentliches Logo*.
 ```text
  ┌ Bitte erledigen ────────────────────────────────────┐   alle offenen Aufgaben, Dringendes zuerst:
  │ Sicherheitsblatt von Kim fehlt …        (fett)       │   · Formulare für Veranstaltungen, solange angemeldet
- │ Allgemeine Angaben von Kim fehlt …                   │   · auch die anderen Formulare jedes Kindes
- │ Rechnung R1 (50,00 €) bis 15.01.2027 bezahlen        │     und der erwachsenen Person, immer (z. B. „Allgemeine Angaben“)
+ │ Anreise von Kim fehlt …                              │   · auch die anderen Formulare jedes Kindes
+ │ Rechnung R1 (50,00 €) bis 15.01.2027 bezahlen        │     und der erwachsenen Person, immer (z. B. „Anreise“)
  └──────────────────────────────────────────────────────┘   · Rechnungen, fehlende Telefonnummern, die Adresse
  ┌ Kim Ash                         Details → ┐
  │ Sicherheitsblatt: Bestätigt                 │  die Karte ist ein Link und sagt es; unter dem Namen
- │ Allgemeine Angaben: Fehlt noch              │  jedes andere fehlende Formular des Kindes
+ │ Anreise: Fehlt noch                         │  jedes andere fehlende Formular des Kindes
  └─────────────────────────────────────────────┘
  Meine Daten · Eigene Anmeldungen (Erwachsene) · Auslagen …
 ```

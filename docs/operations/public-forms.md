@@ -102,12 +102,12 @@ its own: *Administration → Organisation → Public logo*.
 ```text
  ┌ Please do ─────────────────────────────────────────┐   all open tasks, most urgent first:
  │ Safety sheet of Kim is missing …       (bold)       │   · forms asked for for events, while registered
- │ General information of Kim is missing …             │   · also the other forms of each child and of
- │ Pay invoice R1 (50,00 €) by 15.01.2027              │     the adult itself, always (e.g. "General information")
+ │ Travel details of Kim is missing …                  │   · also the other forms of each child and of
+ │ Pay invoice R1 (50,00 €) by 15.01.2027              │     the adult itself, always (e.g. "Travel details")
  └─────────────────────────────────────────────────────┘   · invoices, missing phone numbers, the address
  ┌ Kim Ash                          Details → ┐
  │ Safety sheet: Confirmed                     │  the card is a link and says so; below the name
- │ General information: Still missing          │  every other missing form of the child
+ │ Travel details: Still missing               │  every other missing form of the child
  └─────────────────────────────────────────────┘
  My data · Own registrations (adults) · Expenses …
 ```

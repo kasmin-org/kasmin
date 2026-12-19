@@ -45,7 +45,7 @@ After the login you land on the **overview** (address `…/portal`). From top to
 
 - **Please do** collects what is waiting for you: a place offered from the waitlist, questions of a registration that
   are still open, a safety sheet that is missing or has to be confirmed, every other missing form of your children and of
-  you (e.g. *General information*), an invoice to pay, a missing address. Each task is a link to the page where you do it.
+  you (e.g. *Travel details*), an invoice to pay, a missing address. Each task is a link to the page where you do it.
   Urgent ones (an offer, an overdue invoice, a missing safety sheet) are bold and come first.
 - **Children** shows a card per child with its age, the state of its safety sheet, other missing forms (*General
   information: Still missing*) and its registrations. The whole card is a link (**Details →**) to the page of the child.

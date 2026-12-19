@@ -65,7 +65,7 @@ class PortalController extends Controller
     }
 
     /**
-     * G27: the other forms of each child that are missing or have to be confirmed again (e.g. "General information"), shown on
+     * G27: the other forms of each child that are missing or have to be confirmed again (e.g. "Travel details"), shown on
      * its card on the start page – the first form asked for for events (the safety sheet) has its own line ($sheets).
      *
      * @param  Collection<array-key, mixed>  $children

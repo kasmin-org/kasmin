@@ -10,11 +10,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 
 /**
- * The value of an own field for one person (V8); a field with several choices has one row per chosen option.
+ * The value of an own field for one person (V8). A choice has one row per choice of the person, with the id of the choice; its text_value is
+ * only the text the choice asks for (N11, 47).
  *
  * @property int $id
  * @property int $person_id
  * @property int $person_field_id
+ * @property int|null $choice_id
  * @property string|null $text_value
  * @property string|null $number_value
  * @property Carbon|null $date_value

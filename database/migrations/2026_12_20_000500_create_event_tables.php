@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 /*
  * Events: series and recurrences, roles with places, ages and prices, instalments, registrations, divisions into units
- * and documents; membership types, roles and groups, which events refer to, and forms with their fields.
+ * and documents; membership types, roles and groups, which events refer to, and forms with their fields. The choices of the fields of
+ * forms and people, and the values of people, which refer to them.
  */
 return new class extends Migration
 {
@@ -72,7 +73,7 @@ return new class extends Migration
                 $table->string('type', 24);
                 $table->string('label', 500);
                 $table->text('help')->nullable(); // tooltip / description
-                $table->longText('options')->nullable(); // choices, limits … (JSON, the order of the choices stays)
+                $table->longText('options')->nullable(); // multiline, multiple, limits, columns … (JSON, the order of the columns stays)
                 $table->boolean('required')->default(false);
                 $table->string('sensitivity', 16)->default('normal'); // normal, health, identity
                 $table->boolean('carry_over')->default(true);
@@ -81,6 +82,36 @@ return new class extends Migration
                 $table->string('scope', 16)->default('participant');
                 $table->datetimes();
                 $table->unique(['form_id', 'key']);
+            });
+
+            Schema::create('field_choices', function (Blueprint $table) {
+                $table->id(); // answers and values hold it
+                $table->foreignId('form_field_id')->nullable()->constrained()->cascadeOnDelete(); // exactly one of the two fields
+                $table->foreignId('person_field_id')->nullable()->constrained()->cascadeOnDelete();
+                $table->string('label', 200);
+                $table->boolean('with_text')->default(false); // asks for a text as well: "Yes, namely:"
+                $table->boolean('means_none')->default(false); // answered, but nothing to report: "None"
+                $table->boolean('active')->default(true); // false: no longer offered, kept for the answers there are
+                $table->unsignedInteger('sort')->default(0);
+                $table->datetimes();
+            });
+
+            Schema::create('person_field_values', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('person_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('person_field_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('choice_id')->nullable()->constrained('field_choices')->cascadeOnDelete(); // one row per choice
+                $table->string('text_value', 2000)->nullable(); // of a choice: only the text it asks for
+                $table->decimal('number_value', 18, 4)->nullable();
+                $table->date('date_value')->nullable();
+                $table->string('unique_value')->nullable();
+                $table->date('reminded_for')->nullable();
+                $table->datetimes();
+                $table->index(['person_field_id', 'date_value']);
+                $table->index(['person_field_id', 'number_value']);
+                $table->index(['person_field_id', 'choice_id']);
+                $table->unique(['person_field_id', 'unique_value']);
+                $table->index(['person_id', 'person_field_id']);
             });
 
             Schema::create('event_series', function (Blueprint $table) {

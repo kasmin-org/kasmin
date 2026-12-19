@@ -3,19 +3,26 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasChoices;
 use App\Models\Concerns\HasInternalKey;
-use App\Support\Forms\ChoiceLists;
 use App\Support\Forms\SensitivityGuard;
+use App\Support\Forms\YearSinceBirth;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * A question of a form.
+ *
+ * @property int $id
  * @property int $form_id
  * @property string $key
- * @property string $type
+ * @property string $type one of TYPES
  * @property string|null $label
  * @property string|null $help
- * @property array<string, mixed>|null $options
+ * @property array<string, mixed>|null $options by type – text: multiline, format; choice: multiple; number, date: min, max; person: number (asks for it), format;
+ *                                              repeater: fields (key => label of a column); person_field: person_field (key of the custom field)
+ * @property-read Collection<int, FieldChoice> $choices
  * @property bool $required
  * @property string $scope
  * @property string $sensitivity
@@ -25,15 +32,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class FormField extends BaseModel
 {
     use Auditable;
+    use HasChoices;
     use HasInternalKey;
 
-    public const TYPES = ['text', 'textarea', 'select', 'multiselect', 'yes_no', 'number', 'date', 'year_or_no', 'year_since_birth', 'phone', 'email', 'none_or_text', 'repeater', 'person', 'consent', 'person_field'];
-
-    /** Value of a "none" answer (distinct from "not answered", SF03). */
-    public const NONE = ':none';
-
-    /** Start of a free answer to a choice with "other" (SF02). */
-    public const OTHER = ':other:';
+    public const TYPES = ['text', 'choice', 'number', 'date', YearSinceBirth::TYPE, 'phone', 'email', 'person', 'consent', 'repeater', 'person_field'];
 
     protected $guarded = ['id'];
 
@@ -87,20 +89,31 @@ class FormField extends BaseModel
         return $this->help ?: null;
     }
 
-    /** @return array<string, string> choice value => label */
-    public function choices(): array
+    /** A year since birth has choices besides the years, e.g. "No" and "Unknown". */
+    public function takesChoices(): bool
     {
-        $choices = ChoiceLists::get((string) ($this->options['list'] ?? ''));
-        foreach ((array) ($this->options['choices'] ?? []) as $value => $label) {
-            $choices[(string) $value] = is_scalar($label) ? (string) $label : (string) $value;
-        }
-
-        return $choices;
+        return in_array($this->type, ['choice', YearSinceBirth::TYPE], true);
     }
 
-    public function allowsOther(): bool
+    /** A text of several lines. */
+    public function isMultiline(): bool
     {
-        return (bool) ($this->options['other'] ?? false);
+        return $this->type === 'text' && (bool) ($this->options['multiline'] ?? false);
+    }
+
+    /** Several choices at once. */
+    public function isMultiple(): bool
+    {
+        return $this->type === 'choice' && (bool) ($this->options['multiple'] ?? false);
+    }
+
+    /**
+     * Whether the question without an answer is open: it is required, or it offers a choice for "nothing to report" – who has nothing to say could
+     * have said so. Only then an empty answer is a missing one, never a "no" (N11, 47).
+     */
+    public function expectsAnswer(): bool
+    {
+        return $this->required || $this->asAsked()->choices->contains(fn (FieldChoice $choice): bool => $choice->active && $choice->means_none);
     }
 
     /** @return list<string> sub-field keys of a repeater */
@@ -116,35 +129,52 @@ class FormField extends BaseModel
         return is_scalar($label) && (string) $label !== '' ? (string) $label : $key;
     }
 
-    /**
-     * A question that writes into a custom field (V8, type person_field): the field, by its internal key in
-     * options.person_field; null if it is gone or switched off.
-     */
-    public function personField(): ?PersonField
-    {
-        $key = $this->options['person_field'] ?? null;
+    private PersonField|false|null $custom = false;
 
-        return $this->type === 'person_field' && is_string($key) && $key !== '' ? PersonField::query()->where('key', $key)->where('active', true)->first() : null;
+    /**
+     * The custom field of a question that writes into one (V8, type person_field), also one that is switched off – its answers can still be read;
+     * null when it is gone. Read once per question, with its choices: the lists of an event ask for every person.
+     */
+    public function customField(): ?PersonField
+    {
+        if ($this->custom === false) {
+            $key = $this->type === 'person_field' ? ($this->options['person_field'] ?? null) : null;
+            $this->custom = is_string($key) && $key !== '' ? PersonField::query()->where('key', $key)->with('choices')->first() : null;
+        }
+
+        return $this->custom;
     }
 
+    /** The custom field the question can be asked for: not one that is switched off. */
+    public function personField(): ?PersonField
+    {
+        $field = $this->customField();
+
+        return $field?->active === true ? $field : null;
+    }
+
+    private ?self $asked = null;
+
     /**
-     * How the question is asked: a question on a custom field is asked like a question of the matching type (text,
-     * number, date, choice), with the choices of the field. Other questions as they are.
+     * How the question is asked: one on a custom field like a question of the matching type (text, number, date, choice), with the choices of the
+     * field. Other questions as they are.
      */
     public function asAsked(): self
     {
         if ($this->type !== 'person_field') {
             return $this;
         }
-        $field = $this->personField();
-        $asked = $this->replicate();
-        $asked->setAttribute('id', $this->getKey());
-        $asked->type = match ($field?->type) {
-            'number' => 'number', 'date' => 'date', 'choice' => 'select', 'choices' => 'multiselect', default => 'text',
-        };
-        $asked->options = in_array($field?->type, ['choice', 'choices'], true) ? ['choices' => array_combine($field->choiceList(), $field->choiceList())] : null;
-        $asked->help = $this->help ?: $field?->help;
+        if ($this->asked === null) {
+            $field = $this->personField();
+            $asked = $this->replicate();
+            $asked->setAttribute('id', $this->getKey());
+            $asked->type = in_array($field?->type, ['number', 'date', 'choice'], true) ? $field->type : 'text';
+            $asked->options = $field?->isMultiple() === true ? ['multiple' => true] : null;
+            $asked->help = $this->help ?: $field?->help;
+            $asked->setRelation('choices', $field->choices ?? new Collection);
+            $this->asked = $asked;
+        }
 
-        return $asked;
+        return $this->asked;
     }
 }

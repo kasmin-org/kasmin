@@ -5,7 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * People: their data, legal guardians, emergency contacts, consents and the own fields of the organisation.
+ * People: their data, legal guardians, emergency contacts, consents and the own fields of the organisation (the values of these fields
+ * come with the choices of fields, after the forms).
  */
 return new class extends Migration
 {
@@ -121,8 +122,8 @@ return new class extends Migration
             $table->id();
             $table->string('key', 64)->unique(); // internal (B8): placeholders of mails, never shown
             $table->string('name', 150);
-            $table->string('type', 16); // text, number, date, choice, choices, auto_number
-            $table->json('choices')->nullable();
+            $table->string('type', 16); // text, number, date, choice, auto_number
+            $table->boolean('multiple')->default(false); // choice: several at once
             $table->string('help')->nullable();
             $table->boolean('required')->default(false);
             $table->boolean('is_unique')->default(false);
@@ -139,23 +140,6 @@ return new class extends Migration
             $table->string('applies_to', 8)->default('all');
             $table->foreignId('section_id')->nullable()->constrained('person_field_sections')->nullOnDelete();
             $table->datetimes();
-        });
-
-        Schema::create('person_field_values', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('person_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('person_field_id')->constrained()->cascadeOnDelete();
-            $table->string('text_value')->nullable();
-            $table->decimal('number_value', 18, 4)->nullable();
-            $table->date('date_value')->nullable();
-            $table->string('unique_value')->nullable();
-            $table->date('reminded_for')->nullable();
-            $table->datetimes();
-            $table->index(['person_field_id', 'date_value']);
-            $table->index(['person_field_id', 'number_value']);
-            $table->index(['person_field_id', 'text_value']);
-            $table->unique(['person_field_id', 'unique_value']);
-            $table->index(['person_id', 'person_field_id']);
         });
     }
 };

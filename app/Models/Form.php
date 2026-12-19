@@ -54,10 +54,22 @@ class Form extends BaseModel
         static::deleting(fn (Form $form) => SensitivityGuard::form($form, deleting: true));
     }
 
-    /** @return HasMany<FormField, $this> */
+    /** @return HasMany<FormField, $this> with their choices, so that showing the answers of many people asks for them once (N11, 47) */
     public function fields(): HasMany
     {
-        return $this->hasMany(FormField::class)->orderBy('sort');
+        return $this->hasMany(FormField::class)->orderBy('sort')->with('choices');
+    }
+
+    /**
+     * Whether anybody has answered the form: filled it in, answered its questions with a registration, or sent them with a public form that is
+     * not carried out yet (what is in there is encrypted; any of them counts). Read under a lock: an answer given at the same moment counts too.
+     */
+    public function hasAnswers(): bool
+    {
+        $any = fn (Builder $query): bool => $query->lockForUpdate()->value('id') !== null;
+
+        return $any(FormResponse::query()->where('form_id', $this->id))
+            || ($this->kind === 'registration' && ($any(RegistrationAnswer::query()->where('form_id', $this->id)) || $any(PublicSubmission::query()->whereNotNull('data'))));
     }
 
     /** @return BelongsToMany<Group, $this> the groups whose members the form is for (with applies_to "groups", P8) */

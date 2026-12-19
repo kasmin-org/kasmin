@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasChoices;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\LocalTime;
 use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,15 +17,16 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * An own field for people (V8): text, number, date, a choice of one (choice) or several (choices), or an automatic
- * number (auto_number, e.g. the member number). Administration decides the name, whether it is required, the order and
+ * An own field for people (V8): text, number, date, a choice (of one or several) or an automatic number (auto_number, e.g. the
+ * member number). Administration decides the name, whether it is required, the order and
  * who sees and edits it (an area of the permissions). Unencrypted: confidential data belong into forms.
  *
  * @property int $id
  * @property string $key
  * @property string $name
- * @property string $type text, number, date, choice, choices, auto_number – or core: a fixed field of Kasmin (N7, CoreFields)
- * @property list<string>|null $choices
+ * @property string $type text, number, date, choice, auto_number – or core: a fixed field of Kasmin (N7, CoreFields)
+ * @property bool $multiple a choice of several at once
+ * @property-read Collection<int, FieldChoice> $choices
  * @property string|null $help
  * @property bool $required
  * @property bool $is_unique
@@ -44,9 +47,10 @@ use Illuminate\Validation\ValidationException;
 class PersonField extends BaseModel
 {
     use Auditable;
+    use HasChoices;
     use HasInternalKey;
 
-    public const TYPES = ['text', 'number', 'date', 'choice', 'choices', 'auto_number'];
+    public const TYPES = ['text', 'number', 'date', 'choice', 'auto_number'];
 
     /**
      * When an automatic number is given out (P7, 0.43): to every new person, with the first yearly membership (default),
@@ -66,7 +70,7 @@ class PersonField extends BaseModel
 
     protected $guarded = ['id', 'key'];
 
-    protected $attributes = ['view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden', 'applies_to' => 'all'];
+    protected $attributes = ['multiple' => false, 'view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden', 'applies_to' => 'all'];
 
     /** N7 (204A): the global scope that leaves out the fixed fields (type "core", CoreFields) – everything else sees own fields only. */
     public const string CUSTOM = 'custom';
@@ -106,7 +110,7 @@ class PersonField extends BaseModel
 
     protected function casts(): array
     {
-        return ['choices' => 'array', 'required' => 'boolean', 'is_unique' => 'boolean', 'active' => 'boolean', 'sort' => 'integer', 'reminder_days' => 'integer', 'next_number' => 'integer', 'numbers_pending' => 'array'];
+        return ['multiple' => 'boolean', 'required' => 'boolean', 'is_unique' => 'boolean', 'active' => 'boolean', 'sort' => 'integer', 'reminder_days' => 'integer', 'next_number' => 'integer', 'numbers_pending' => 'array'];
     }
 
     /** N7 (204A): a fixed field of Kasmin (first name, …), not an own field. */
@@ -155,9 +159,14 @@ class PersonField extends BaseModel
         return $this->name;
     }
 
+    public function takesChoices(): bool
+    {
+        return $this->type === 'choice';
+    }
+
     public function isMultiple(): bool
     {
-        return $this->type === 'choices';
+        return $this->type === 'choice' && $this->multiple;
     }
 
     /** Unique values: always for automatic numbers, for text and numbers when chosen. */
@@ -172,14 +181,9 @@ class PersonField extends BaseModel
         return match ($this->type) {
             'number' => 'number_value',
             'date' => 'date_value',
+            'choice' => 'choice_id',
             default => 'text_value',
         };
-    }
-
-    /** @return list<string> */
-    public function choiceList(): array
-    {
-        return array_values(array_filter(array_map(fn ($c) => trim((string) $c), $this->choices ?? []), fn (string $c) => $c !== ''));
     }
 
     /**

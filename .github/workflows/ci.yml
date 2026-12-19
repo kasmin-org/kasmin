@@ -5,7 +5,8 @@ name: CI
 #   8.5, the PHP of the Docker image, each with MariaDB 11 and MySQL 8.4). Until 1.0 the maintainers release through a
 #   pull request develop -> main, so this run is the test of a release; it reports every required check of main.
 # - push to develop: the quick run – one test job (PHP 8.5, MySQL 8.4, prefix kasmin_), code style/static analysis/audit,
-#   the replay and the documentation check. Everything else of develop is tested by the nightly run.
+#   the replay and the documentation check, and the image of the commit (:sha-… only). Everything else of develop is
+#   tested by the nightly run.
 # - nightly run: nightly.yml starts this workflow on develop (workflow_dispatch, input nightly) when develop has a commit
 #   no full run has passed yet: everything, the full matrix plus the oldest supported MariaDB, npm audit, the image
 #   :develop and the badges of develop; an issue when it fails. A manual run (Run workflow) is the same without the issue.
@@ -596,10 +597,11 @@ jobs:
     name: Docker image
     # Starts at once (0.47): the image needs no test result, and the GUI, container and Trivy jobs that need the image no
     # longer wait for the slowest test job. A failing test still fails the run; on main and on tags the pull request
-    # tested the commit before. Skipped when only documentation changed: nothing in the image changes that matters, and on
-    # a push to develop (the quick run): the nightly run builds :develop.
+    # tested the commit before. Skipped when only documentation changed: nothing in the image changes that matters.
+    # A push to develop (the quick run) publishes the image of its commit only as :sha-…, next to the tests: the tag
+    # :develop is set by the nightly run, whose container and GUI tests try the image out.
     needs: [changes]
-    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     # 98B: no id-token here – this job also runs for pull requests; the signature is the job "docker-sign".
     permissions:
@@ -634,7 +636,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           flavor: latest=false
           tags: |
-            type=ref,event=branch
+            type=ref,event=branch,enable=${{ !(github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
             type=raw,value=${{ steps.publish.outputs.branch }},enable=${{ github.event_name == 'pull_request' && steps.publish.outputs.branch != '' }}
             type=sha,prefix=sha-,format=short,enable=${{ github.event_name != 'pull_request' }}
             type=semver,pattern={{version}}
@@ -655,11 +657,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           load: ${{ steps.publish.outputs.push != 'true' }}
+      # For the jobs that try the image out (container, GUI tests, Trivy); the quick run of develop has none of them.
       - name: Save image for GUI tests
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
         run: |
           docker buildx build --load -t kasmin:ci --cache-from type=gha . >/dev/null
           docker save kasmin:ci -o /tmp/kasmin-image.tar
       - uses: actions/upload-artifact@v7
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
         with: { name: image, path: /tmp/kasmin-image.tar, retention-days: 1 }
 
   # Package 10: a keyless signature (Sigstore) of every image published from main, develop or a tag (also the weekly and the
@@ -770,6 +775,7 @@ jobs:
   security:
     name: Container scan (Trivy)
     needs: [docker]
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     outputs:
       findings: ${{ steps.count.outputs.findings }}
@@ -790,7 +796,7 @@ jobs:
 
   badges:
     name: Update badges
-    # develop: after all jobs of the nightly (or a manual) run – a push to develop runs neither the coverage nor the image.
+    # develop: after all jobs of the nightly (or a manual) run – a push to develop runs neither the coverage nor the scan.
     # main: the tests ran in the pull request, so the coverage comes from the CI run of the pull request that brought the
     # commit; the security badge from the container scan of this run.
     if: >-

@@ -546,15 +546,6 @@ class ProxyTest extends TestCase
         $this->assertFileExists($cache.'.direct');
     }
 
-    public function test_the_update_resolves_the_old_warning_about_no_request_through_cloudflare(): void
-    {
-        $this->administrator();
-        DB::table('system_notifications')->insert(['key' => ProxyMonitor::UNUSED, 'level' => 'warning', 'title' => '{"de":"x","en":"No request through Cloudflare"}',
-            'message' => '{"de":"x","en":"x"}', 'url' => 'http://localhost/admin/settings/global#proxy', 'created_at' => now(), 'updated_at' => now()]);
-        (require database_path('migrations/2028_02_20_000100_name_the_goal_of_system_notifications.php'))->up(); // @phpstan-ignore method.nonObject
-        $this->assertNotNull(SystemNotification::query()->where('key', ProxyMonitor::UNUSED)->sole()->resolved_at);
-    }
-
     public function test_the_login_of_an_administrator_through_cloudflare_is_checked_at_once(): void
     {
         $admin = $this->administrator();

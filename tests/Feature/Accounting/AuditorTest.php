@@ -46,7 +46,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -195,42 +194,5 @@ class AuditorTest extends TestCase
         $this->assertSame('api', AuditEvent::query()->where('action', 'journal.receipt_viewed')->sole()->actor_type);
         $this->withToken($token)->get('/api/v1/accounting/bookings/'.JournalEntry::query()->whereNull('receipt_path')->value('id').'/receipt')->assertNotFound();
         $this->withToken(ApiToken::issue($admin, 'other', ['people:read'])['plain'])->get('/api/v1/accounting/bookings/'.$entry->id.'/receipt')->assertForbidden();
-    }
-
-    public function test_the_update_gives_existing_installations_the_new_standard(): void
-    {
-        $migration = require database_path('migrations/2027_02_10_000000_auditors_read_only_the_accounting.php');
-        $role = Role::query()->where('key', 'auditor')->firstOrFail();
-        // Saved unchanged with the old standard: gets the new one.
-        DB::table('roles')->where('id', $role->id)->update(['permissions' => json_encode(['privacy' => 'view', 'finance' => 'view', 'audit' => 'view'])]);
-        $migration->up();
-        $this->assertNull($role->refresh()->permissions);
-        // Changed by an administrator: stays.
-        $role->update(['permissions' => ['finance' => 'view', 'audit' => 'view']]);
-        $migration->up();
-        $this->assertEqualsCanonicalizing(['finance' => 'view', 'audit' => 'view'], $role->refresh()->permissions, 'MySQL reorders the keys of JSON');
-        // Missing: created in the language of the installation.
-        $role->delete();
-        Settings::set('default_locale', 'de');
-        $migration->up();
-        $created = Role::query()->where('key', 'auditor')->firstOrFail();
-        $this->assertSame(['Rechnungsprüfung', true, true, 'all', null], [$created->name, $created->is_admin, $created->requires_second_factor, $created->scope, $created->permissions]);
-    }
-
-    public function test_the_update_also_knows_the_old_standard_as_the_role_form_stores_it(): void
-    {
-        // The role form stores every area, the ones without access as empty (0.32 and before).
-        $asSaved = ['finance' => 'view', 'audit' => 'view', 'privacy' => 'view'] + array_fill_keys(Permissions::AREAS, null);
-        $migration = require database_path('migrations/2027_03_25_000000_auditors_saved_in_the_role_form.php');
-        $role = Role::query()->where('key', 'auditor')->firstOrFail();
-        DB::table('roles')->where('id', $role->id)->update(['permissions' => json_encode($asSaved)]);
-        $migration->up();
-        $this->assertNull($role->refresh()->permissions);
-        $this->assertSame(['finance' => 'view'], Permissions::ofRole($role));
-        // Changed by an administrator (here: privacy taken away, people added): stays.
-        $changed = ['finance' => 'view', 'audit' => 'view', 'people' => 'view'] + array_fill_keys(Permissions::AREAS, null);
-        DB::table('roles')->where('id', $role->id)->update(['permissions' => json_encode($changed)]);
-        $migration->up();
-        $this->assertEquals($changed, $role->refresh()->permissions, 'MySQL reorders the keys of JSON');
     }
 }

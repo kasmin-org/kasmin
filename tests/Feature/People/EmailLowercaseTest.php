@@ -3,7 +3,6 @@
 namespace Tests\Feature\People;
 
 use App\Models\ApiToken;
-use App\Models\ContactPoint;
 use App\Models\EmailChange;
 use App\Models\EmergencyContact;
 use App\Models\Event;
@@ -13,30 +12,23 @@ use App\Models\Organisation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SenderProfile;
-use App\Models\SystemNotification;
 use App\Support\Auth\Logins;
 use App\Support\Forms\Forms;
 use App\Support\Import\PeopleImporter;
 use App\Support\Input\EmailAddress;
 use App\Support\Install\Defaults;
-use App\Support\People\Duplicates;
 use App\Support\Settings;
-use App\Support\System\UpgradeReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
  * N6: every e-mail address is stored in small letters (with the trimming and NFC of N3) – on every way in, in one place
  * (EmailAddress, the model trait NormalisesEmails, Settings::EMAILS, Forms::save()). The login and the search still find an
- * address however it is typed. The update writes the stored addresses in small letters; an address that would become the
- * address of another person stays as it is and is named in the report and a system notification.
+ * address however it is typed.
  */
 class EmailLowercaseTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const string MIGRATION = 'migrations/2028_04_30_000100_email_addresses_in_small_letters.php';
 
     private Person $admin;
 
@@ -50,25 +42,12 @@ class EmailLowercaseTest extends TestCase
         $this->admin = self::loginAddress($person, 'ada@example.org', young: false);
     }
 
-    private function migrate(): void
-    {
-        $migration = require database_path(self::MIGRATION);
-        $this->assertTrue(is_object($migration) && method_exists($migration, 'up'));
-        $migration->up();
-    }
-
     /** @param  array<string, mixed>  $arguments */
     private function mcp(string $token, string $tool, array $arguments): void
     {
         $answer = $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $arguments]]);
         $this->assertFalse((bool) $answer->json('result.isError'), (string) json_encode($answer->json('result.content.0.text')));
-    }
-
-    /** A stored address as it was before N6 (in capitals), past the model. */
-    private function oldAddress(Person $person, string $value): void
-    {
-        DB::table('contact_points')->updateOrInsert(['person_id' => $person->id, 'type' => 'email'], ['value' => $value, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     public function test_one_spelling_in_small_letters_trimmed_and_in_nfc(): void
@@ -153,71 +132,5 @@ class EmailLowercaseTest extends TestCase
         $form->fields()->create(['key' => 'mail', 'label' => 'Mail', 'type' => 'email', 'sort' => 1]);
         $response = app(Forms::class)->save($form->load('fields'), $kim, ['mail' => 'Answer@Example.ORG'], null);
         $this->assertSame('answer@example.org', $response->values['mail'] ?? null);
-    }
-
-    public function test_the_update_writes_small_letters_and_never_gives_an_address_to_another_person(): void
-    {
-        $max = Person::factory()->create(['first_name' => 'Max', 'last_name' => 'Muster']);
-        $maxi = Person::factory()->create(['first_name' => 'Maxi', 'last_name' => 'Muster']);
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']);
-        $lou = Person::factory()->create(['first_name' => 'Lou', 'last_name' => 'Ash']);
-        $this->oldAddress($max, 'Max@Example.org');          // would become the address of Maxi: stays
-        $this->oldAddress($maxi, 'max@example.org');         // already in small letters
-        $this->oldAddress($kim, ' Kim@Example.ORG');         // changed
-        $this->oldAddress($lou, "J\u{0075}\u{0308}rgen@X.ORG"); // changed: small letters and NFC
-        ContactPoint::query()->where('person_id', $kim->id)->update(['verified_at' => now()]);
-        Organisation::query()->create(['name' => 'Tent Ltd']);
-        DB::table('organisations')->update(['email' => 'Office@Tent.EXAMPLE']);
-        DB::table('system_meta')->updateOrInsert(['key' => 'organisation_email'], ['value' => 'Info@Camp.EXAMPLE']);
-        Settings::flush();
-        UpgradeReport::pull();
-
-        $this->migrate();
-
-        $address = function (Person $p): string {
-            $value = DB::table('contact_points')->where('person_id', $p->id)->where('type', 'email')->value('value');
-
-            return is_string($value) ? $value : '';
-        };
-        $this->assertSame(['Max@Example.org', 'max@example.org', 'kim@example.org', "j\u{00FC}rgen@x.org"], [$address($max), $address($maxi), $address($kim), $address($lou)]);
-        $this->assertNotNull(ContactPoint::query()->where('person_id', $kim->id)->value('verified_at'), 'a confirmed address stays confirmed');
-        $this->assertSame('office@tent.example', DB::table('organisations')->value('email'));
-        $this->assertSame('info@camp.example', DB::table('system_meta')->where('key', 'organisation_email')->value('value'));
-
-        // Report and system notification name the address and both people; the duplicates show the pair.
-        $report = implode("\n", UpgradeReport::pull());
-        $this->assertStringContainsString('4 stored addresses were written in small letters', $report);
-        $this->assertStringContainsString('1 e-mail addresses were left as they were', $report);
-        $this->assertStringContainsString("max@example.org: Max Muster (#{$max->id}), Maxi Muster (#{$maxi->id})", $report);
-        $notification = SystemNotification::query()->where('key', 'email_case_collisions')->sole();
-        $this->assertSame([url('/admin/duplicates'), 'duplicates'], [$notification->url, $notification->action]);
-        $this->assertStringContainsString("Max Muster (#{$max->id})", $notification->text('message', 'de'));
-        $pairs = collect(app(Duplicates::class)->all())->map(fn (array $pair) => [$pair['first']->id, $pair['second']->id])->all();
-        $this->assertContains([$max->id, $maxi->id], array_map(fn (array $ids) => [min($ids), max($ids)], $pairs));
-
-        // Kim logs in as before; nobody takes over the address of Max or Maxi.
-        $this->assertTrue(Logins::find('KIM@example.org')?->is($kim));
-        $this->assertTrue(Logins::find('max@example.org')?->is(DB::connection()->getDriverName() === 'sqlite' ? $maxi : $max), 'the login decides as before the update');
-
-        // Saving something else of the address left as it was keeps it (no bounce reset, no refusal).
-        ContactPoint::query()->where('person_id', $max->id)->sole()->forceFill(['verified_at' => now()])->save();
-        $this->assertSame('Max@Example.org', $address($max));
-
-        // A second run changes nothing.
-        UpgradeReport::pull();
-        $this->migrate();
-        $this->assertSame(['Max@Example.org', 'max@example.org', 'kim@example.org'], [$address($max), $address($maxi), $address($kim)]);
-        $this->assertStringNotContainsString('written in small letters', implode("\n", UpgradeReport::pull()));
-        $this->assertSame(1, SystemNotification::query()->where('key', 'email_case_collisions')->count());
-    }
-
-    public function test_the_update_without_collisions_raises_no_notification(): void
-    {
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']);
-        $this->oldAddress($kim, 'Kim@Example.org');
-        UpgradeReport::pull();
-        $this->migrate();
-        $this->assertSame('kim@example.org', $kim->refresh()->email);
-        $this->assertFalse(SystemNotification::query()->where('key', 'email_case_collisions')->exists());
     }
 }

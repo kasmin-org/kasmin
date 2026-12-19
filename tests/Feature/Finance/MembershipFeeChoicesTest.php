@@ -15,17 +15,13 @@ use App\Support\Automations\Engine;
 use App\Support\Finance\FeePeriod;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
-use App\Support\Install\AfterMigrations;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\People\Memberships;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use RuntimeException;
@@ -113,7 +109,7 @@ class MembershipFeeChoicesTest extends TestCase
         app(Guardianships::class)->add($lou, $guardian, 'admin');
         Memberships::add($kim, $a, '2026-01-01');
         Memberships::add($lou, $b, '2026-01-01');
-        $this->assertSame(['type:'.$a->id.'|payer:'.$guardian->id, 'type:'.$b->id.'|payer:'.$guardian->id], app(MembershipFees::class)->pending(2027)->keys()->sort()->values()->all());
+        $this->assertEqualsCanonicalizing(['type:'.$a->id.'|payer:'.$guardian->id, 'type:'.$b->id.'|payer:'.$guardian->id], app(MembershipFees::class)->pending(2027)->keys()->all());
         $automation = Automation::query()->where('key', 'membership_invoices')->firstOrFail();
         $board = Person::factory()->create();
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
@@ -179,40 +175,5 @@ class MembershipFeeChoicesTest extends TestCase
         $text = fn (TestResponse $response): string => is_string($t = $response->json('result.content.0.text')) ? $t : '';
         $data = json_decode($text($answer), true);
         $this->assertSame(['months', true], [data_get($data, 'data.first_period'), data_get($data, 'data.fee_approval')]);
-    }
-
-    public function test_the_update_switches_the_joining_fee_invoice_off_on_an_existing_installation(): void
-    {
-        $migrate = function (bool $existing): void {
-            Automation::query()->whereIn('key', ['membership_period_invoices', 'joining_fee_invoices'])->delete();
-            if ($existing) {
-                Person::factory()->create();
-            }
-            Schema::table('membership_types', fn (Blueprint $table) => $table->dropColumn(['fee_interval', 'fee_run', 'fee_run_days', 'fee_due_days', 'joining_fee_due_days']));
-            Schema::table('invoice_lines', fn (Blueprint $table) => $table->dropColumn(['period_starts_on', 'period_ends_on']));
-            Schema::table('journal_lines', fn (Blueprint $table) => $table->dropColumn('deferred_until'));
-            $migration = require database_path('migrations/2028_03_01_000100_membership_fee_intervals.php');
-            $migration->up(); // @phpstan-ignore method.nonObject
-            AfterMigrations::run();
-        };
-        $this->assertSame(0, Person::query()->count());
-        $migrate(false);
-        $this->assertTrue((bool) Automation::query()->where('key', 'joining_fee_invoices')->value('active'), 'a new installation: on');
-        $migrate(true);
-        $this->assertFalse((bool) Automation::query()->where('key', 'joining_fee_invoices')->value('active'), 'an existing one: off');
-        $this->assertTrue((bool) Automation::query()->where('key', 'membership_period_invoices')->value('active'));
-
-        // Package 17b: the automation of the periods runs "automatic", every type asks for the approval.
-        Automation::query()->where('key', 'membership_period_invoices')->update(['mode' => 'confirm']);
-        $type = MembershipType::query()->create(['name' => 'Old', 'pays_fee' => true, 'fee_cents' => 1000]);
-        Schema::table('membership_types', fn (Blueprint $table) => $table->dropColumn(['first_period', 'fee_approval']));
-        $migration = require database_path('migrations/2028_03_05_000100_membership_fee_choices_per_type.php');
-        $migration->up(); // @phpstan-ignore method.nonObject
-        $migration->up(); // @phpstan-ignore method.nonObject
-        $row = DB::table('membership_types')->where('id', $type->id)->first(['first_period', 'fee_approval']);
-        $this->assertEquals(['months', 1], [$row?->first_period, $row?->fee_approval]);
-        $this->assertSame('automatic', Automation::query()->where('key', 'membership_period_invoices')->value('mode'));
-        $this->assertTrue($type->fresh()?->fee_approval);
-        $this->assertInstanceOf(Membership::class, Memberships::add(Person::factory()->create(), $type->refresh(), '2027-01-01'));
     }
 }

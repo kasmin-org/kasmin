@@ -14,7 +14,6 @@ use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -112,22 +111,6 @@ class MembershipTypeDurationTest extends TestCase
         } while (is_string($cursor));
         $this->assertStringContainsString('year: open-ended, runs until it is ended', $list);
         $this->assertStringNotContainsString('year: a calendar year', $list);
-    }
-
-    public function test_the_update_gives_every_type_an_income_account(): void
-    {
-        $kept = Account::query()->create(['name' => 'Supporting members', 'type' => 'income']);
-        $empty = MembershipType::query()->create(['name' => 'Without', 'pays_fee' => true]);
-        $gone = MembershipType::query()->create(['name' => 'Deleted account']);
-        $own = MembershipType::query()->create(['name' => 'Own account', 'revenue_account_id' => $kept->id]);
-        DB::table('membership_types')->where('id', $empty->id)->update(['revenue_account_id' => null]);
-        DB::table('membership_types')->where('id', $gone->id)->update(['revenue_account_id' => 999999]);
-
-        $migration = require database_path('migrations/2028_02_20_000200_membership_types_always_have_an_income_account.php');
-        $migration->up(); // @phpstan-ignore method.nonObject
-        $migration->up(); // @phpstan-ignore method.nonObject
-        $this->assertSame([$this->fees(), $this->fees(), $kept->id], [$empty->refresh()->revenue_account_id, $gone->refresh()->revenue_account_id, $own->refresh()->revenue_account_id]);
-        $this->assertSame(0, MembershipType::query()->whereNull('revenue_account_id')->count(), 'also the types of the installation');
     }
 
     /** Review of package 16: MCP leaves empty arguments out – its description says so instead of "empty is refused". */

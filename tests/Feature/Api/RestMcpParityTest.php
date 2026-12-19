@@ -21,7 +21,6 @@ use App\Support\Auth\LoginLock;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -604,36 +603,14 @@ class RestMcpParityTest extends TestCase
         $this->assertSame(0, DB::table('system_meta')->whereIn('key', ['proxy_enabled', 'proxy_type', 'proxy_addresses'])->count());
     }
 
-    public function test_the_migration_keeps_what_existing_tokens_could_do(): void
+    /** A token for AI assistants with health:read reads health and safety data exactly while the setting is "All data". */
+    public function test_an_ai_token_reads_health_data_only_while_the_setting_allows_it(): void
     {
-        $make = (fn (array $scopes, bool $ai): int => ApiToken::issue($this->admin, 'old', array_values($scopes), $ai)['token']->id);
-        $restHealth = $make(['people:read', 'health:read', 'finance:write'], false);
-        $aiHealth = $make(['people:read', 'health:read', 'finance:write'], true);
-        $plain = $make(['people:read'], false);
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        foreach (['non_confidential', 'all'] as $setting) {
-            Schema::table('api_tokens', fn (Blueprint $table) => $table->dropColumn('safety_data'));
-            foreach ([$restHealth, $aiHealth] as $id) {
-                DB::table('api_tokens')->where('id', $id)->update(['scopes' => json_encode(['people:read', 'health:read', 'finance:write'])]);
-            }
-            DB::table('system_meta')->updateOrInsert(['key' => 'ai_processing'], ['value' => $setting]);
-            (require database_path('migrations/2027_08_10_000100_token_rights_for_api_parity.php'))->up();
-            (require database_path('migrations/2027_08_10_000100_token_rights_for_api_parity.php'))->up(); // runs once
-            $tokens = ApiToken::query()->whereIn('id', [$restHealth, $aiHealth, $plain])->get()->keyBy('id')->all();
-            // A token without the switch for AI assistants keeps health data and SEPA files (as before via REST).
-            $this->assertTrue($tokens[$restHealth]->safety_data);
-            $this->assertEquals(['people:read', 'health:read', 'finance:write', 'finance:sepa'], $tokens[$restHealth]->scopes);
-            // A token for AI assistants keeps what it could do via MCP: health data while the setting is "All data" – also when
-            // it is changed to "All data" only after the update –, never SEPA files.
-            $this->assertTrue($tokens[$aiHealth]->safety_data, $setting);
-            $this->assertEquals(['people:read', 'health:read', 'finance:write'], $tokens[$aiHealth]->scopes);
-            $this->assertEquals([false, ['people:read']], [$tokens[$plain]->safety_data, $tokens[$plain]->scopes]);
-        }
-        // The AI token with health:read reads health and safety data exactly while the setting is "All data".
-        DB::table('api_tokens')->where('id', $aiHealth)->update(['token_hash' => hash('sha256', 'kas_old-assistant')]);
+        $token = ApiToken::issue($this->admin, 'assistant', ['people:read', 'health:read'], true, safetyData: true)['plain'];
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         foreach (['non_confidential' => 403, 'all' => 200] as $setting => $status) {
             Settings::set('ai_processing', $setting);
-            $this->withToken('kas_old-assistant')->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertStatus($status);
+            $this->withToken($token)->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertStatus($status);
         }
     }
 }

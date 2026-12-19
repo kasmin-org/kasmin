@@ -24,7 +24,6 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -203,26 +202,5 @@ class BudgetsOptionalTest extends TestCase
         $this->assertFalse(Accounting::budgets());
         $this->assertStringContainsString('HTTP 409', $this->mcp('get_budgets', ['period' => '2027']));
         $this->assertSame(2, AuditEvent::query()->where('action', 'accounting.budgets_changed')->count());
-    }
-
-    public function test_the_migration_keeps_budgets_on_where_there_are_budgets(): void
-    {
-        $migration = require database_path('migrations/2027_07_10_000100_use_budgets_where_there_are_budgets.php');
-        DB::table('system_meta')->where('key', 'use_budgets')->delete();
-        $migration->up();
-        $this->assertSame('1', DB::table('system_meta')->where('key', 'use_budgets')->value('value'));
-
-        // A value chosen before stays; it runs again without harm.
-        DB::table('system_meta')->where('key', 'use_budgets')->update(['value' => '0']);
-        $migration->up();
-        $this->assertSame('0', DB::table('system_meta')->where('key', 'use_budgets')->value('value'));
-
-        // Without budgets the default applies: off.
-        DB::table('system_meta')->where('key', 'use_budgets')->delete();
-        Budget::query()->delete();
-        $migration->up();
-        $this->assertFalse(DB::table('system_meta')->where('key', 'use_budgets')->exists());
-        Settings::flush();
-        $this->assertFalse(Accounting::budgets());
     }
 }

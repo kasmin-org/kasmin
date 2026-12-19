@@ -58,15 +58,4 @@ class MailLinksTest extends TestCase
         $this->assertStringNotContainsString('/login/link/', (string) app(Sender::class)->build($mail, null, null)->getHtmlBody());
         $this->assertSame(0, LoginToken::query()->count());
     }
-
-    public function test_links_in_mails_already_stored_are_removed(): void
-    {
-        $mail = $this->mail();
-        $token = str_repeat('a1B2', 12);
-        $mail->forceFill(['html' => '<a href="https://example.org/login/link/'.$token.'">x</a>', 'text' => 'https://example.org/login/link/'.$token])->save();
-        (require database_path('migrations/2026_12_09_000100_remove_login_links_from_stored_mails.php'))->up();
-        $mail->refresh();
-        $this->assertStringNotContainsString($token, $mail->html.$mail->text);
-        $this->assertTrue(MailLinks::has($mail->html) && MailLinks::has($mail->text));
-    }
 }

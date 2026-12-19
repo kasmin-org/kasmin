@@ -27,7 +27,6 @@ use App\Support\Finance\MembershipFees;
 use App\Support\Finance\NonPayment;
 use App\Support\Finance\Payments;
 use App\Support\Finance\Reminders;
-use App\Support\Install\AfterMigrations;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\People\MembershipOverlaps;
@@ -35,12 +34,10 @@ use App\Support\People\Memberships;
 use App\Support\Settings;
 use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use RuntimeException;
@@ -537,27 +534,6 @@ class MembershipNonpaymentTest extends TestCase
         $this->withToken($decider)->postJson('/api/v1/automation-runs/'.$run.'/decision', ['decision' => 'approve', 'excluded' => ['membership:'.$lia->id.':2026-12-31']])
             ->assertOk()->assertJsonPath('data.status', 'done');
         $this->assertSame(['2026-12-31', null], [$this->endsOn($kim), $this->endsOn($lia)]);
-    }
-
-    public function test_the_update_switches_nothing_on(): void
-    {
-        $type = MembershipType::query()->create(['name' => 'Old', 'pays_fee' => true, 'fee_cents' => 6000]);
-        $kim = $this->member('Kim', $type, '2025-03-01');
-        $this->yearRun(2027);
-        $this->remind($this->invoiceOf($kim, 'membership-2027'));
-        Automation::query()->where('key', 'membership_nonpayment')->delete();
-        MailTemplate::query()->where('key', 'membership_ended_nonpayment')->delete();
-        Schema::table('membership_types', fn (Blueprint $table) => $table->dropColumn('nonpayment_end_days'));
-        $migration = require database_path('migrations/2028_03_10_000100_end_memberships_on_nonpayment.php');
-        $migration->up(); // @phpstan-ignore method.nonObject
-        $migration->up(); // @phpstan-ignore method.nonObject
-        AfterMigrations::run();
-        $this->assertNull($type->fresh()?->nonpayment_end_days);
-        $this->assertTrue(Automation::query()->where('key', 'membership_nonpayment')->where('active', true)->where('mode', 'confirm')->exists());
-        $this->assertTrue(MailTemplate::query()->where('key', 'membership_ended_nonpayment')->exists());
-        $this->travelTo(Carbon::parse('2027-06-01 10:00'));
-        app(Engine::class)->tick();
-        $this->assertSame(0, AutomationRun::query()->whereHas('automation', fn ($q) => $q->where('key', 'membership_nonpayment'))->count(), 'nothing ends after the update');
     }
 
     /** 152B: a membership left out of the list is not proposed again day after day – until something changes. */

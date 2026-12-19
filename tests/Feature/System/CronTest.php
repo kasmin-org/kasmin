@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use RuntimeException;
+use Tests\Support\LaterVersion;
 use Tests\TestCase;
 
 /**
@@ -41,7 +42,7 @@ use Tests\TestCase;
  */
 class CronTest extends TestCase
 {
-    use RefreshDatabase;
+    use LaterVersion, RefreshDatabase;
 
     /** @var list<string> */
     private array $order = [];
@@ -123,7 +124,7 @@ class CronTest extends TestCase
     public function test_package_11_while_an_upgrade_waits_only_the_release_check_and_the_update_run(): void
     {
         // The files of a new version are there, its migrations not yet (an update uploaded by hand, or one that broke off).
-        DB::table('migrations')->where('migration', '2028_02_10_000100_store_times_in_utc')->delete();
+        $this->newFilesInstalled();
         $cron = new Cron([$this->task('update', 1, true), $this->task('mails', 1), $this->task('backup', 1)]);
 
         $result = $cron->run(probeNow: false);
@@ -132,7 +133,7 @@ class CronTest extends TestCase
         $this->assertFalse($result['probe']);
 
         // After the upgrade the others run again.
-        DB::table('migrations')->insert(['migration' => '2028_02_10_000100_store_times_in_utc', 'batch' => 99]);
+        DB::table('migrations')->insert(['migration' => self::LATER_MIGRATION, 'batch' => 99]);
         $this->order = [];
         $this->travel(5)->minutes();
         $cron->run(probeNow: false);

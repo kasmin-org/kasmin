@@ -13,7 +13,6 @@ use App\Models\JournalLine;
 use App\Models\OutgoingPayment;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\SystemNotification;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
@@ -127,7 +126,7 @@ class RetentionTest extends TestCase
 
     /**
      * Q17 (0.39): an IBAN copy goes as soon as the bank statement confirms the payout (bank reconciliation), at the latest
-     * after the days chosen (default 60); installations with the old default (0) get the new one.
+     * after the days chosen (default 60).
      */
     public function test_an_iban_copy_goes_once_the_bank_statement_confirms_the_payout_at_the_latest_after_60_days(): void
     {
@@ -152,14 +151,6 @@ class RetentionTest extends TestCase
         $this->assertNotContains($late->id, $due(), '60 days are not over yet');
         $this->travelTo('2028-01-20 03:40');
         $this->assertContains($late->id, $due());
-
-        // The migration: the old default 0 becomes 60, another choice stays.
-        $migration = require database_path('migrations/2027_07_10_000200_keep_iban_copies_until_the_bank_confirms_the_payout.php');
-        foreach (['0' => '60', '14' => '14', Retention::NEVER => Retention::NEVER] as $before => $after) {
-            Settings::set(Retention::IBAN_DAYS, (string) $before);
-            $migration->up();
-            $this->assertSame($after, DB::table('system_meta')->where('key', Retention::IBAN_DAYS)->value('value'));
-        }
     }
 
     public function test_the_nightly_run_deletes_only_the_files_and_the_iban_copies(): void
@@ -350,38 +341,6 @@ class RetentionTest extends TestCase
         $this->assertFalse(Retention::inFolders('/etc/passwd'));
         $this->assertFalse(Retention::inFolders('receipts\\..\\x'));
         $this->assertTrue(Retention::inFolders('receipts/a.pdf'));
-    }
-
-    public function test_existing_installations_keep_everything_until_somebody_chooses(): void
-    {
-        $docs = $this->documents();
-        // Before the update: no periods stored, claims and receipt files there.
-        DB::table('system_meta')->whereIn('key', [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS])->delete();
-        DB::table('expense_claims')->update(['paid_at' => null]);
-        (require database_path('migrations/2027_01_30_310400_add_paid_at_to_expense_claims.php'))->up();
-        (require database_path('migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php'))->up();
-        Settings::flush();
-        $this->assertSame([null, null], [Retention::receiptYears(), Retention::ibanDays()], 'both kept for good');
-        $this->assertNotNull($docs['kim']->refresh()->paid_at, 'the time of the payout booking');
-        $notice = SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->sole();
-        $this->assertStringContainsString('nothing is deleted without your decision', $notice->text('message', 'en'));
-        $this->travelTo('2037-06-01 03:40'); // years later, but before 2038: MySQL timestamps end there
-        Artisan::call('kasmin:accounting:retention');
-        $this->assertNotNull($docs['kim']->refresh()->receipt_path);
-        $this->assertNotNull($docs['kim']->getAttributes()['iban']);
-
-        // Choosing the periods on the page resolves the notification.
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['retention_receipts' => false, 'retention_ibans' => false])->call('keepRetention')->assertNotified();
-        $this->assertNull(SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->first());
-
-        // A new installation (nothing there yet) keeps the defaults.
-        DB::table('system_meta')->whereIn('key', [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS])->delete();
-        DB::table('expense_claims')->delete();
-        DB::table('journal_entries')->update(['receipt_path' => null]);
-        (require database_path('migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php'))->up();
-        Settings::flush();
-        $this->assertSame([7, 60], [Retention::receiptYears(), Retention::ibanDays()]);
     }
 
     /** Q42: the retention periods are changed only in the admin interface; REST and MCP read them and are refused alike. */

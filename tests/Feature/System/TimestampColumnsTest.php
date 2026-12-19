@@ -13,10 +13,9 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * 0.46.2: with explicit_defaults_for_timestamp off (MariaDB before 10.10, or set so by a hoster) the first NOT NULL
- * TIMESTAMP of a table got ON UPDATE CURRENT_TIMESTAMP – a place on the waiting list or the expiry of a login link changed
- * with every update of the row. Every connection now sets the variable, and a migration repairs the columns. Since
- * package 11 there is no TIMESTAMP column any more (DATETIME, values in UTC) and new migrations must not make one.
+ * Times are DATETIME columns with values in UTC (package 11), never TIMESTAMP: it ends on 19 January 2038, depends on the time
+ * zone of the session, and with explicit_defaults_for_timestamp off (MariaDB before 10.10, or set so by a hoster) the first one
+ * of a table changes with every update of the row (0.46.2) – every connection sets the variable.
  */
 class TimestampColumnsTest extends TestCase
 {
@@ -27,10 +26,6 @@ class TimestampColumnsTest extends TestCase
         'email_changes' => 'expires_at', 'public_submissions' => 'expires_at',
         'automation_approval_tokens' => 'expires_at', 'invoice_reminders' => 'sent_at',
     ];
-
-    private const string MIGRATION = '2027_11_30_000100_repair_timestamps_without_on_update';
-
-    private const string UTC_MIGRATION = '2028_02_10_000100_store_times_in_utc';
 
     private function onMariaDbOrMySql(): bool
     {
@@ -81,34 +76,6 @@ class TimestampColumnsTest extends TestCase
         $this->assertSame('2027-03-01 10:30:00', $token->fresh()?->expires_at?->format('Y-m-d H:i:s'));
     }
 
-    public function test_the_migration_repairs_a_column_with_on_update_and_leaves_healthy_ones(): void
-    {
-        $migration = require database_path('migrations/'.self::MIGRATION.'.php');
-        if (! $this->onMariaDbOrMySql()) {
-            $migration->up(); // nothing to do on SQLite
-            $this->addToAssertionCount(1);
-
-            return;
-        }
-        // As a server with explicit_defaults_for_timestamp off created them (MariaDB 10.6: "on update current_timestamp()").
-        DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('participations').' modify `registered_at` timestamp not null default current_timestamp on update current_timestamp');
-        DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('login_tokens').' modify `expires_at` timestamp not null default current_timestamp');
-        $this->assertStringContainsStringIgnoringCase('on update', (string) $this->column('participations', 'registered_at')?->extra);
-        $untouched = $this->column('sign_ups', 'expires_at');
-
-        $migration->up();
-        $migration->up(); // a second run changes nothing
-
-        foreach (['participations' => 'registered_at', 'login_tokens' => 'expires_at', 'sign_ups' => 'expires_at'] as $table => $column) {
-            $info = $this->column($table, $column);
-            $this->assertNotNull($info);
-            $this->assertNull($this->presetOf($info), $table);
-            $this->assertStringNotContainsStringIgnoringCase('on update', (string) $info->extra, $table);
-            $this->assertSame('NO', strtoupper((string) $info->nullable), $table);
-        }
-        $this->assertEquals($untouched, $this->column('sign_ups', 'expires_at'));
-    }
-
     public function test_no_column_is_timestamp_any_more(): void
     {
         if (! $this->onMariaDbOrMySql()) {
@@ -120,27 +87,18 @@ class TimestampColumnsTest extends TestCase
         $this->assertSame(['z' => '+00:00'], (array) DB::selectOne('select @@session.time_zone as z'), 'the session works in UTC');
     }
 
-    public function test_new_migrations_use_date_time_columns(): void
+    /** The migrations that create the database and every later one. */
+    public function test_migrations_use_date_time_columns(): void
     {
         $offending = [];
-        $older = 0;
         $files = glob(database_path('migrations/*.php'));
+        $this->assertNotEmpty($files);
         foreach ($files === false ? [] : $files as $file) {
-            $code = (string) file_get_contents($file);
-            if (preg_match('/->(timestamps|nullableTimestamps|timestampsTz|timestamp|timestampTz|softDeletes|softDeletesTz)\(/', $code) !== 1) {
-                continue;
+            if (preg_match('/->(timestamps|nullableTimestamps|timestampsTz|timestamp|timestampTz|softDeletes|softDeletesTz)\(/', (string) file_get_contents($file)) === 1) {
+                $offending[] = basename($file);
             }
-            if (strcmp(basename($file, '.php'), self::UTC_MIGRATION) <= 0) {
-                $older++; // older migrations made TIMESTAMP columns, which this one changed
-
-                continue;
-            }
-            $offending[] = basename($file);
         }
         $this->assertSame([], $offending, 'use ->datetimes(), ->dateTime() and ->softDeletesDatetime() (no TIMESTAMP: it ends in 2038)');
-        // A new migration dated before the conversion (a package that took an earlier date) runs after it on installations
-        // that have it already: its TIMESTAMP columns would stay. The 47 older ones are those of before package 11.
-        $this->assertSame(47, $older, 'a migration dated before '.self::UTC_MIGRATION.' was added with timestamp columns: use DATETIME there too');
     }
 
     private function column(string $table, string $column): ?\stdClass

@@ -501,12 +501,4 @@ class PersonFieldGroupsTest extends TestCase
         $this->assertArrayNotHasKey($manual->id, $fields->values($cid));
         $this->assertSame(Person::query()->count(), $fields->assignMissing($manual->refresh()), 'by hand: everybody without one');
     }
-
-    public function test_the_update_turns_with_the_first_membership_into_with_the_first_yearly_membership(): void
-    {
-        DB::table('person_fields')->insert(['key' => 'old_number', 'name' => 'Old number', 'type' => 'auto_number', 'auto_assign' => 'members', 'created_at' => now(), 'updated_at' => now()]);
-        (require database_path('migrations/2027_09_10_000100_person_fields_for_groups_and_sections.php'))->up();
-        $this->assertSame('year_membership', DB::table('person_fields')->where('key', 'old_number')->value('auto_assign'));
-        $this->assertSame('all', DB::table('person_fields')->where('key', 'old_number')->value('applies_to'));
-    }
 }

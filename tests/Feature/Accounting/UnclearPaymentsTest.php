@@ -31,7 +31,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -373,14 +372,5 @@ class UnclearPaymentsTest extends TestCase
         $bookable = BankReconciliation::bookableAccounts(Account::system('bank')->id)->pluck('system_key')->filter()->values()->all();
         $this->assertSame([], array_values(array_intersect($kept, $bookable)));
         $this->assertContains('donations', $bookable);
-    }
-
-    public function test_an_existing_installation_gets_the_account_in_its_language(): void
-    {
-        Account::system('suspense')->delete();
-        DB::table('system_meta')->updateOrInsert(['key' => 'default_locale'], ['value' => 'de']);
-        Settings::flush();
-        (require base_path('database/migrations/2027_01_10_000000_add_unclear_payments.php'))->up();
-        $this->assertSame(['Ungeklärte Zahlungen', 'liability'], [Account::system('suspense')->name, Account::system('suspense')->type]);
     }
 }

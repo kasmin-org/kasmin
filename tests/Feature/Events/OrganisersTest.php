@@ -87,17 +87,7 @@ class OrganisersTest extends TestCase
         $role = Role::query()->where('key', 'event_organiser')->firstOrFail();
         $this->assertSame(['Event organiser', true, true, true], [$role->label(), $role->is_admin, $role->ownEventsOnly(), $role->create_own_events]);
         $this->assertSame(['people' => 'view', 'events' => 'edit'], Permissions::ofRole($role));
-        $this->assertFalse(Role::query()->where('key', 'camp_leader')->value('create_own_events'), 'only the new role has it');
-
-        // Existing installations get it once, with a name of its own.
-        $migration = require database_path('migrations/2027_06_20_100000_add_organisers_to_events.php');
-        $migration->up();
-        $this->assertSame(1, Role::query()->where('key', 'event_organiser')->count());
-        DB::table('roles')->where('id', $role->id)->delete();
-        Role::query()->create(['key' => 'own_mine', 'name' => 'Event organiser', 'is_admin' => true]);
-        $migration->up();
-        $created = Role::query()->where('key', 'event_organiser')->sole();
-        $this->assertSame(['Event organiser 2', 'own', true, null], [$created->label(), $created->scope, $created->create_own_events, $created->permissions]);
+        $this->assertFalse(Role::query()->where('key', 'camp_leader')->value('create_own_events'), 'only this role has it');
     }
 
     public function test_an_organiser_creates_events_only_with_itself_and_edits_only_these(): void

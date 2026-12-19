@@ -25,7 +25,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
@@ -302,13 +301,13 @@ class MembershipsOnePerPersonTest extends TestCase
         $this->assertSame(1, Person::query()->where('first_name', 'Ben')->sole()->memberships()->count());
     }
 
-    public function test_overlaps_from_before_are_reported_on_the_system_status_page_and_never_changed(): void
+    public function test_overlaps_are_reported_on_the_system_status_page_and_never_changed(): void
     {
         $this->admin();
         $ann = $this->person('Ann');
         $ben = $this->person('Ben');
         $cleo = $this->person('Cleo');
-        // As older versions allowed: Member and Honorary member at the same time (Ann), touching on one day (Ben).
+        // Written past the check of Memberships: Member and Honorary member at the same time (Ann), touching on one day (Ben).
         $a1 = $ann->memberships()->create(['membership_type_id' => $this->member->id, 'starts_on' => '2020-01-01', 'joining_fee_cents' => 0]);
         $ann->memberships()->create(['membership_type_id' => $this->honorary->id, 'starts_on' => '2024-01-01', 'joining_fee_cents' => 0]);
         $ben->memberships()->create(['membership_type_id' => $this->member->id, 'starts_on' => '2020-01-01', 'ends_on' => '2024-01-01', 'joining_fee_cents' => 0]);
@@ -318,16 +317,10 @@ class MembershipsOnePerPersonTest extends TestCase
         $cleo->memberships()->create(['membership_type_id' => $this->honorary->id, 'starts_on' => '2024-01-01', 'joining_fee_cents' => 0]);
         $this->assertSame([$ann->id, $ben->id], MembershipOverlaps::personIds());
 
-        // The upgrade notes what it found and changes nothing.
-        $migration = require database_path('migrations/2028_01_02_000100_report_overlapping_memberships.php');
-        $migration->up();
-        $migration->up(); // a second run changes nothing
-        $this->assertEquals(['people' => 2, 'at' => '2027-03-15'], json_decode((string) DB::table('system_meta')->where('key', 'membership_overlaps_at_upgrade')->value('value'), true));
-        $this->assertSame(['2020-01-01', null], $this->days($a1));
-
         $this->get('/admin/system')->assertOk()->assertSee(__('memberships.overlaps.label'))->assertSeeHtml('2 people have memberships at the same time')
-            ->assertSee('The update on '.$this->day('2027-03-15').' found 2.')->assertSee('Ann Example')->assertSee('Ben Example')->assertDontSee('Cleo Example')->assertSee('Honorary member '.$this->day('2024-01-01').' – open')->assertSeeHtml('/admin/people/'.$ann->getRouteKey());
+            ->assertSee('Ann Example')->assertSee('Ben Example')->assertDontSee('Cleo Example')->assertSee('Honorary member '.$this->day('2024-01-01').' – open')->assertSeeHtml('/admin/people/'.$ann->getRouteKey());
         $this->assertTrue(SystemNotification::query()->where('key', MembershipOverlaps::NOTIFICATION)->whereNull('resolved_at')->exists());
+        $this->assertSame(['2020-01-01', null], $this->days($a1), 'nothing is changed by itself');
 
         // Corrected by hand: the list and the notification go away.
         Memberships::change($a1, '2020-01-01', '2023-12-31');

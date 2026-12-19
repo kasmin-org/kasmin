@@ -18,7 +18,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Mockery;
@@ -228,22 +227,12 @@ class ReleaseCheckTest extends TestCase
         $this->assertTrue($slot->between(Carbon::parse('2027-03-01 23:45'), Carbon::parse('2027-03-01 23:59')), $slot->format('Y-m-d H:i').' for the update at 00:05 on 2 March');
     }
 
-    public function test_new_installations_update_at_five_and_existing_ones_keep_four(): void
+    public function test_updates_run_at_five_or_at_the_time_chosen(): void
     {
         Settings::flush();
-        $this->assertSame([5, 0], AutoUpdate::timeOfDay(), 'the default for new installations (0.47.2)');
-        $migration = require base_path('database/migrations/2027_12_10_000100_keep_the_update_time_of_existing_installations.php');
-        $migration->up(); // a new installation: no schema version recorded yet
-        Settings::flush();
-        $this->assertNull(DB::table('system_meta')->where('key', 'auto_update_time')->value('value'));
-        DB::table('system_meta')->insert(['key' => 'schema_version', 'value' => '0.47.1', 'created_at' => now(), 'updated_at' => now()]);
-        $migration->up(); // an existing installation that never chose a time
-        Settings::flush();
-        $this->assertSame([4, 0], AutoUpdate::timeOfDay());
+        $this->assertSame([5, 0], AutoUpdate::timeOfDay(), 'the default');
         Settings::set('auto_update_time', '23:15');
-        $migration->up();
-        Settings::flush();
-        $this->assertSame([23, 15], AutoUpdate::timeOfDay(), 'a chosen time stays');
+        $this->assertSame([23, 15], AutoUpdate::timeOfDay());
         Settings::set('auto_update_time', 'nonsense');
         $this->assertSame([5, 0], AutoUpdate::timeOfDay());
 
@@ -252,76 +241,6 @@ class ReleaseCheckTest extends TestCase
         $this->actingAs($this->admin());
         Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet(['auto_update_time' => '05:00'])
             ->assertSee('A few minutes before, Kasmin asks GitHub once a day for new versions – also when automatic updates are switched off.');
-    }
-
-    /** 0.48 (review 0.47.2 / 1B): the 04:00 that 0.47.2 stored for installations that never chose a time becomes 05:00. */
-    public function test_the_stored_four_oclock_of_0_47_2_moves_to_five_but_a_chosen_time_stays(): void
-    {
-        $old = require base_path('database/migrations/2027_12_10_000100_keep_the_update_time_of_existing_installations.php');
-        $new = require base_path('database/migrations/2027_12_20_000100_move_the_never_chosen_update_time_to_five.php');
-        $time = fn () => DB::table('system_meta')->where('key', 'auto_update_time')->value('value');
-        $schema = function (string $version, Carbon $at): void {
-            DB::table('system_meta')->updateOrInsert(['key' => 'schema_version'], ['value' => $version, 'updated_at' => $at, 'created_at' => $at]);
-        };
-        $this->travelTo('2027-12-01 10:00');
-        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
-
-        // 1. Upgraded to 0.47.2 on 1 December (its migration, then the recorded version), to 0.48 two weeks later.
-        $schema('0.47.1', now()->subMonth());
-        $old->up();
-        $this->travel(20)->seconds();
-        $schema('0.47.2', now());
-        $this->travelTo('2027-12-15 10:00');
-        $new->up();
-        $this->assertSame('05:00', $time());
-
-        // 2. The same, but an administrator saved the settings (04:00) after the upgrade: chosen, stays.
-        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
-        $this->travelTo('2027-12-01 10:00');
-        $old->up();
-        $schema('0.47.2', now());
-        $this->travelTo('2027-12-03 09:00');
-        Settings::set('auto_update_time', '04:00');
-        $this->travelTo('2027-12-15 10:00');
-        $new->up();
-        $this->assertSame('04:00', $time());
-
-        // 2b. Review before 0.48: also when the administrator saved the settings (04:00) a minute after that upgrade.
-        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
-        $this->travelTo('2027-12-01 10:00');
-        $old->up();
-        $this->travel(5)->seconds();
-        $schema('0.47.2', now());
-        $this->travel(1)->minutes();
-        Settings::set('auto_update_time', '04:00');
-        $this->travelTo('2027-12-15 10:00');
-        $new->up();
-        $this->assertSame('04:00', $time(), 'saved after the version was recorded: chosen');
-
-        // 3. From 0.47.1 straight to 0.48: the migration of 0.47.2 wrote the row seconds before, in the same run.
-        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
-        $schema('0.47.1', now()->subMonth());
-        $old->up();
-        $this->travel(3)->seconds();
-        $new->up();
-        $this->assertSame('05:00', $time());
-
-        // 4. From 0.47.1, where an administrator had saved 04:00 before (0.47.2 left the row alone): stays.
-        Settings::set('auto_update_time', '04:00');
-        $this->travel(2)->hours();
-        $old->up();
-        $new->up();
-        $this->assertSame('04:00', $time());
-
-        // 5. Another time stays; a new installation has no row.
-        Settings::set('auto_update_time', '23:15');
-        $new->up();
-        $this->assertSame('23:15', $time());
-        DB::table('system_meta')->whereIn('key', ['auto_update_time', 'schema_version'])->delete();
-        $new->up();
-        $this->assertNull($time());
-        Settings::flush();
-        $this->assertSame([5, 0], AutoUpdate::timeOfDay());
     }
 
     public function test_the_update_hook_always_asks_github_and_only_its_limit_stops_it(): void

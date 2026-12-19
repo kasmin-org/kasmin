@@ -424,15 +424,6 @@ class CampFolderInBackgroundTest extends TestCase
         $failed = PrintJob::query()->findOrFail($again);
         $this->assertSame(['failed', null, 5], [$failed->status, $failed->person_ids, $failed->stats['people'] ?? null]);
         $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status, 'the finished one goes too: the child is registered for its event');
-
-        // Jobs that ended before the update forget their people with the migration.
-        $old = PrintJob::query()->findOrFail($id);
-        $old->forceFill(['person_ids' => [1, 2, 3], 'stats' => ['children' => 3]])->save();
-        $running = PrintJob::query()->create(['kind' => CampFolderJobs::KIND, 'event_id' => $this->event->id, 'status' => PrintJobs::RUNNING, 'person_ids' => [7, 8], 'mail_ids' => [], 'blocks' => 1, 'done' => 0, 'stats' => []]);
-        (require database_path('migrations/2028_01_05_000200_forget_the_people_of_finished_camp_folders.php'))->up();
-        $old->refresh();
-        $this->assertSame([null, 3, 3], [$old->person_ids, $old->stats['people'] ?? null, $old->stats['children'] ?? null]);
-        $this->assertSame([7, 8], $running->refresh()->person_ids, 'a running job still needs them');
     }
 
     /** Review 0.49 / 8B: "Make it again" – the file of the folder before goes as soon as the new one is done, not a day later. */

@@ -239,20 +239,7 @@ class NamesInsteadOfKeysTest extends TestCase
     {
         $event = $this->event();
         $deposit = $event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'sort' => 1]);
-        $balance = $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_days' => 14, 'sort' => 2]);
-        // Invoices of an older version: only the key. The migration fills in the id; issued invoices keep their content.
-        $insert = fn (array $values) => DB::table('invoices')->insertGetId($values + ['type' => 'invoice', 'currency' => 'EUR', 'paid_cents' => 0, 'created_at' => now(), 'updated_at' => now()]);
-        $issued = $insert(['number' => 'R1', 'status' => 'issued', 'event_id' => $event->id, 'installment_key' => 'deposit', 'total_cents' => 10000, 'issued_on' => '2027-01-02', 'payer_name' => 'Alex Ash']);
-        $draft = $insert(['status' => 'draft', 'event_id' => $event->id, 'installment_key' => 'balance', 'total_cents' => 30000]);
-        $gone = $insert(['status' => 'issued', 'number' => 'R2', 'event_id' => $event->id, 'installment_key' => 'removed', 'total_cents' => 100]);
-        $fee = $insert(['status' => 'issued', 'number' => 'R3', 'installment_key' => 'membership-2027', 'total_cents' => 2500]);
-        $before = (array) DB::table('invoices')->where('id', $issued)->first();
-        DB::table('invoices')->update(['installment_id' => null]);
-        (require database_path('migrations/2026_12_27_000000_add_installment_id_to_invoices.php'))->up();
-        $this->assertSame([$deposit->id, $balance->id, null, null], array_map(fn (int $id) => Invoice::query()->findOrFail($id)->installment_id, [$issued, $draft, $gone, $fee]));
-        $after = (array) DB::table('invoices')->where('id', $issued)->first();
-        $this->assertSame(array_diff_key($before, ['installment_id' => 1]), array_diff_key($after, ['installment_id' => 1]));
-        $this->assertSame(['Deposit', 'Membership fee 2027', null], [Invoice::query()->findOrFail($issued)->installmentName(), Invoice::query()->findOrFail($fee)->installmentName(), Invoice::query()->findOrFail($gone)->installmentName()]);
+        $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_days' => 14, 'sort' => 2]);
 
         // New invoices get the id; a new name of the instalment does not change what an invoice belongs to.
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch']);

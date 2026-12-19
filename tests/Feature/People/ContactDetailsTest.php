@@ -15,23 +15,18 @@ use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
 use App\Support\People\Duplicates;
 use App\Support\Settings;
-use App\Support\System\UpgradeReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
 
 /**
  * N3 (decision 200B): every person has exactly one e-mail address and one mobile number, for the login, information and
- * invoices (the update of older data: OneEmailPerPersonMigrationTest). And the country of an address is a valid ISO 3166-1
- * code everywhere ("AT – Austria").
+ * invoices. And the country of an address is a valid ISO 3166-1 code everywhere ("AT – Austria").
  */
 class ContactDetailsTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const string COUNTRIES = 'migrations/2028_04_10_000100_normalise_countries.php';
 
     private Person $admin;
 
@@ -43,13 +38,6 @@ class ContactDetailsTest extends TestCase
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person, 'ada@example.org', young: false);
-    }
-
-    private function migrate(string $file): void
-    {
-        $migration = require database_path($file);
-        $this->assertTrue(is_object($migration) && method_exists($migration, 'up'));
-        $migration->up();
     }
 
     public function test_one_address_and_one_number_in_the_admin_interface(): void
@@ -185,27 +173,5 @@ class ContactDetailsTest extends TestCase
         $this->post('/portal/profile/address', ['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'XX'])->assertSessionHasErrors('country');
         $this->post('/portal/profile/address', ['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'de'])->assertSessionHasNoErrors();
         $this->assertSame('DE', $guardian->refresh()->country);
-    }
-
-    public function test_the_update_writes_countries_in_capitals_and_reports_invalid_ones(): void
-    {
-        UpgradeReport::pull();
-        $a = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash']);
-        $b = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Ash']);
-        $c = Person::factory()->create(['first_name' => 'Cleo', 'last_name' => 'Ash']);
-        DB::table('people')->where('id', $a->id)->update(['country' => 'at']);
-        DB::table('people')->where('id', $b->id)->update(['country' => 'XX']);
-        DB::table('people')->where('id', $c->id)->update(['country' => '']);
-
-        $this->migrate(self::COUNTRIES);
-
-        $this->assertSame(['AT', 'XX', null], [$a->refresh()->country, $b->refresh()->country, $c->refresh()->country], 'an invalid value is kept, not deleted');
-        $report = UpgradeReport::pull();
-        $this->assertCount(2, $report);
-        $this->assertStringContainsString('2 stored values', $report[0]);
-        $this->assertStringContainsString('Ben Ash (#'.$b->id.'): XX', $report[1]);
-        $this->migrate(self::COUNTRIES);
-        $stored = DB::table('system_meta')->where('key', 'upgrade_report')->value('value');
-        $this->assertSame(['countries_invalid'], array_column((array) json_decode(is_string($stored) ? $stored : '', true), 'key'), 'only the invalid one is reported again');
     }
 }

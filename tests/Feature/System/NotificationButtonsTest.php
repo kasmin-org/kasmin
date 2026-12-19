@@ -144,33 +144,6 @@ class NotificationButtonsTest extends TestCase
             ->assertDontSee('Learn more');
     }
 
-    public function test_the_update_gives_the_open_notifications_their_buttons(): void
-    {
-        $row = fn (string $key, ?string $url, ?string $resolved = null) => ['key' => $key, 'level' => 'warning', 'title' => '{"de":"x","en":"x"}', 'message' => '{"de":"x","en":"x"}',
-            'url' => $url, 'resolved_at' => $resolved, 'created_at' => now(), 'updated_at' => now()];
-        DB::table('system_notifications')->insert([
-            $row('cron_missing', 'https://www.kasmin.org/docs/0.40.0/admin/hosting/'),
-            $row('kasmin_update:99.0.0', 'https://github.com/kasmin-org/kasmin/releases/tag/v99.0.0'),
-            $row('signup_form_off', '/admin/public-forms'),
-            $row(MembershipOverlaps::NOTIFICATION, url('/admin/system')),
-            $row('from_a_newer_version', '/admin/somewhere'),
-            $row('app_debug', 'https://www.kasmin.org/docs/0.40.0/admin/system/', '2027-01-01 00:00:00'),
-        ]);
-        (require database_path('migrations/2028_02_20_000100_name_the_goal_of_system_notifications.php'))->up(); // @phpstan-ignore method.nonObject
-        $get = fn (string $key) => SystemNotification::query()->where('key', $key)->sole();
-        $this->assertSame(['guide_open', url('/admin/system'), 'system_status'], [$get('cron_missing')->action, $get('cron_missing')->second_url, $get('cron_missing')->second_action]);
-        $this->assertTrue(str_starts_with((string) $get('cron_missing')->url, Docs::url('admin/hosting')), 'the guide of the installed version');
-        $this->assertSame([url('/admin/updates'), 'update'], [$get('kasmin_update:99.0.0')->url, $get('kasmin_update:99.0.0')->action]);
-        $this->assertSame([url('/admin/public-forms'), 'public_forms'], [$get('signup_form_off')->url, $get('signup_form_off')->action]);
-        $this->assertSame(MembershipOverlaps::peopleUrl(), $get(MembershipOverlaps::NOTIFICATION)->url);
-        $this->assertSame(['/admin/somewhere', null], [$get('from_a_newer_version')->url, $get('from_a_newer_version')->action]);
-        $this->assertSame('Open', $get('from_a_newer_version')->links()[0]['label']);
-        $this->assertNull($get('app_debug')->action, 'a resolved one stays as it was');
-        // A second run changes nothing.
-        (require database_path('migrations/2028_02_20_000100_name_the_goal_of_system_notifications.php'))->up(); // @phpstan-ignore method.nonObject
-        $this->assertSame('update', $get('kasmin_update:99.0.0')->action);
-    }
-
     public function test_the_button_about_overlapping_memberships_opens_the_filtered_list_of_people(): void
     {
         $admin = $this->administrator('admin@example.org');

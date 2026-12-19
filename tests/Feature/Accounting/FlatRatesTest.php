@@ -17,7 +17,6 @@ use App\Models\NotificationEvent;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\SystemNotification;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\ExpenseClaims;
@@ -30,7 +29,6 @@ use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -422,16 +420,5 @@ class FlatRatesTest extends TestCase
         $rest = ApiToken::issue($ada, 'rest', ['finance:read', 'finance:write'])['plain'];
         $sam = $this->withToken($rest)->postJson("/api/v1/flat-rates/{$mileage}/assign", ['person' => $this->person('Sam')->public_id, 'quantity' => 10])->assertCreated();
         $this->assertSame('submitted', $sam->json('data.status'));
-    }
-
-    public function test_existing_installations_are_told_that_the_global_list_is_gone(): void
-    {
-        DB::table('system_meta')->updateOrInsert(['key' => 'expense_flat_rates'], ['value' => "Travel allowance per event: 90\nMileage: 0,42"]);
-        self::oldLogins(); // an installation in use, as the migration of the time knew it
-        (require database_path('migrations/2027_01_30_310300_create_event_flat_rates.php'))->up();
-        $notification = SystemNotification::query()->where('key', 'expense_flat_rates_moved')->sole();
-        $this->assertStringContainsString('It held: Travel allowance per event: 90; Mileage: 0,42', $notification->text('message', 'en'));
-        $this->assertStringContainsString('Veranstaltung öffnen → Pauschalen', $notification->text('message', 'de'));
-        $this->assertSame('/admin/events', $notification->url);
     }
 }

@@ -66,22 +66,6 @@ class ParticipantRolesTest extends TestCase
         return Person::factory()->create(['first_name' => $first, 'last_name' => 'Rowan', 'birth_date' => '1990-05-01']);
     }
 
-    public function test_the_upgrade_names_the_old_roles_in_the_language_and_gives_them_kinds(): void
-    {
-        $event = $this->event();
-        foreach (['child', 'junior_counsellor', 'staff', 'guest'] as $key) {
-            DB::table('event_roles')->insert(['event_id' => $event->id, 'role_key' => $key, 'name' => '', 'created_at' => now(), 'updated_at' => now()]);
-        }
-        DB::table('system_meta')->updateOrInsert(['key' => 'default_locale'], ['value' => 'de']);
-        (require database_path('migrations/2027_06_10_000100_free_event_roles.php'))->up();
-
-        $roles = DB::table('event_roles')->where('event_id', $event->id)->orderBy('sort')->get();
-        $this->assertSame(['Kind', 'Nachwuchs-Betreuung', 'Team', 'Gast'], $roles->pluck('name')->all());
-        $this->assertSame(['participant', 'care', 'team', 'participant'], $roles->pluck('kind')->all());
-        (require database_path('migrations/2027_06_10_000100_free_event_roles.php'))->up(); // runs again without harm
-        $this->assertSame(4, DB::table('event_roles')->where('event_id', $event->id)->count());
-    }
-
     public function test_a_new_role_takes_the_key_of_a_role_with_the_same_name_and_never_one_of_its_event(): void
     {
         $first = $this->event('Quest 2027');

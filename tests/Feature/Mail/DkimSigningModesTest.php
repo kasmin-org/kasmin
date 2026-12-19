@@ -13,7 +13,6 @@ use App\Support\Mail\MailDns;
 use App\Support\Mail\Sender;
 use ArrayObject;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\SentMessage;
@@ -178,21 +177,5 @@ class DkimSigningModesTest extends TestCase
         $this->get('/admin/system')->assertOk()->assertSee('Mail server of the provider (with login)')->assertSee('SPF')->assertDontSeeHtml('kasmin1._domainkey')->assertDontSeeText('No DKIM record');
         $account->forceFill(['delivery' => 'relay'])->save();
         $this->get('/admin/system')->assertOk()->assertSee('SMTP relay without signature')->assertSeeHtml('kasmin1._domainkey.example.org');
-    }
-
-    public function test_the_migration_maps_accounts_with_a_key_of_their_own_to_the_relay(): void
-    {
-        $withKey = $this->account('smtp', ['dkim_selector' => 'kasmin1']);
-        $withKey->generateDkimKey();
-        $selectorOnly = MailAccount::query()->create(['name' => 'Provider', 'delivery' => 'smtp', 'smtp_host' => 'smtp.example.org', 'dkim_selector' => 'provider1']);
-        $direct = MailAccount::query()->create(['name' => 'Direct', 'delivery' => 'direct', 'smtp_host' => '']);
-        $direct->generateDkimKey();
-
-        $migration = require database_path('migrations/2028_01_05_000300_send_mail_through_a_relay_that_kasmin_signs.php');
-        $migration->up();
-        $migration->up(); // safe to run again
-
-        $this->assertSame(['relay', 'smtp', 'direct'], DB::table('mail_accounts')->whereIn('id', [$withKey->id, $selectorOnly->id, $direct->id])->orderBy('id')->pluck('delivery')->all());
-        $this->assertSame('provider1', $selectorOnly->refresh()->dkim_selector, 'kept, only no longer shown or used');
     }
 }

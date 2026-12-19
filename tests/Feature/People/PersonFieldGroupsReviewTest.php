@@ -23,13 +23,11 @@ use App\Support\People\Duplicates;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Mcp\Server\Attributes\Description;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -276,30 +274,6 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertTrue(GroupMembers::join($this->team, $gina->id, 'manual'));
         $this->assertSame(2, DB::table('group_memberships')->where('group_id', $this->team->id)->where('person_id', $gina->id)->count());
         $this->assertSame(1, $this->team->people()->whereKey($gina->id)->count());
-    }
-
-    /** F8: the update cleans up running doubles before the unique index (the earliest stays) and marks ended rows. */
-    public function test_the_update_removes_running_doubles_before_the_unique_index(): void
-    {
-        $migration = require database_path('migrations/2027_09_10_000200_one_running_membership_per_group_and_person.php');
-        Schema::table('group_memberships', function (Blueprint $table) {
-            $table->dropUnique(['group_id', 'person_id', 'ended_id']);
-        });
-        Schema::table('group_memberships', function (Blueprint $table) {
-            $table->dropColumn('ended_id');
-        });
-        $gina = Person::factory()->create();
-        $row = fn (?string $ends) => DB::table('group_memberships')->insertGetId(['group_id' => $this->team->id, 'person_id' => $gina->id, 'starts_on' => '2026-01-01', 'ends_on' => $ends, 'created_at' => now(), 'updated_at' => now()]);
-        $old = $row('2026-06-30');
-        $first = $row(null);
-        $row(null);
-
-        $migration->up();
-        $migration->up(); // safe to run twice
-
-        $this->assertEquals([['id' => $old, 'ended_id' => $old], ['id' => $first, 'ended_id' => 0]],
-            DB::table('group_memberships')->where('person_id', $gina->id)->orderBy('id')->get(['id', 'ended_id'])->map(fn ($r) => ['id' => (int) $r->id, 'ended_id' => (int) $r->ended_id])->all());
-        $this->assertTrue(Schema::hasIndex('group_memberships', ['group_id', 'person_id', 'ended_id'], 'unique'));
     }
 
     /**

@@ -192,32 +192,6 @@ class AuditCategoriesTest extends TestCase
         $this->assertSame('forms', AuditEvent::query()->where('action', 'form.saved')->latest('id')->firstOrFail()->category);
     }
 
-    public function test_the_migration_gives_existing_entries_their_category(): void
-    {
-        DB::table('audit_events')->delete();
-        $insert = fn (string $action, ?array $meta = null) => DB::table('audit_events')->insertGetId(['occurred_at' => now(), 'actor_type' => 'system', 'action' => $action, 'category' => 'system', 'meta' => $meta !== null ? json_encode($meta) : null]);
-        $rows = [
-            'security' => $insert('login.failed'), 'people' => $insert('Person.updated'), 'safety' => $insert('person.emergency_contacts_viewed'),
-            'events' => $insert('participation.offered'), 'finance' => $insert('Budget.created'), 'mail' => $insert('newsletter.subscribed'),
-            'automations' => $insert('automation.executed'), 'privacy' => $insert('privacy.anonymised'), 'system' => $insert('old.unknown'),
-            'forms' => $insert('form.saved', ['form' => 'tshirt']),
-        ];
-        $sheet = $insert('form.saved', ['form' => 'safety_sheet', 'changed_fields' => []]);
-        $medical = $insert('list.exported', ['list' => 'medical', 'confidential' => true]);
-        $participants = $insert('list.exported', ['list' => 'participants', 'confidential' => false]);
-        $users = $insert('User.updated'); // logins up to 0.33
-        $migration = require database_path('migrations/2027_05_30_000100_add_categories_to_the_audit_log.php');
-        $migration->up();
-        $categories = DB::table('audit_events')->pluck('category', 'id');
-        foreach ($rows as $category => $id) {
-            $this->assertSame($category, $categories[$id], $category);
-        }
-        $this->assertSame(['safety', 'safety', 'events', 'security'], [$categories[$sheet], $categories[$medical], $categories[$participants], $categories[$users]]);
-        // Again: nothing changes.
-        $migration->up();
-        $this->assertEquals($categories, DB::table('audit_events')->pluck('category', 'id'));
-    }
-
     public function test_the_permission_counts_for_all_or_the_chosen_categories(): void
     {
         $finance = Audit::record('journal.posted');
@@ -299,18 +273,6 @@ class AuditCategoriesTest extends TestCase
         Livewire::test(ListAuditEvents::class)->assertCanSeeTableRecords([$journal])->assertCanNotSeeTableRecords([$login]);
         $this->actingAs($plain)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/audit-events')->assertForbidden();
-
-        // Existing installations get it once, with a name of its own.
-        $migration = require database_path('migrations/2027_05_30_000200_audit_log_categories_for_roles.php');
-        $migration->up();
-        $this->assertSame(1, Role::query()->where('key', 'auditor_with_log')->count());
-        DB::table('role_assignments')->where('role_id', $role->id)->delete();
-        DB::table('roles')->where('id', $role->id)->delete();
-        Role::query()->create(['key' => 'own_check', 'name' => 'Auditor with audit log', 'is_admin' => true]);
-        $migration->up();
-        $created = Role::query()->where('key', 'auditor_with_log')->sole();
-        $this->assertSame(['Auditor with audit log 2', ['finance'], null, 'all'], [$created->label(), $created->audit_categories, $created->permissions, $created->scope]);
-        $this->assertSame(['finance' => 'view', 'audit' => 'view'], Permissions::ofRole($created));
     }
 
     public function test_rest_and_mcp_filter_by_category(): void

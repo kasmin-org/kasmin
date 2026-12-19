@@ -7,12 +7,10 @@ use App\Models\Group;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\SignUp;
-use App\Models\SystemNotification;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -23,6 +21,7 @@ class SignUpFormTest extends TestCase
 
     public function test_every_installation_has_a_sign_up_form_switched_off_in_its_language(): void
     {
+        PublicForm::query()->delete(); // the database of the tests was made in English
         app(Defaults::class)->install('de');
         $form = PublicForm::query()->where('kind', 'signup')->sole();
         $this->assertFalse($form->active);
@@ -62,51 +61,6 @@ class SignUpFormTest extends TestCase
         $this->post('/register/confirm/'.$token)->assertRedirect();
         $person = Person::query()->where('first_name', 'Robin')->sole();
         $this->assertTrue($person->groups()->whereKey($group->id)->exists());
-    }
-
-    public function test_the_form_follows_the_language_of_the_configuration_and_an_unchanged_english_one_is_translated(): void
-    {
-        app(Defaults::class)->install('en');
-        DB::table('system_meta')->where('key', 'default_locale')->delete();
-        config(['app.locale' => 'de']);
-        self::oldLogins(); // an installation in use, as the migration of the time knew it
-        $b16 = require database_path('migrations/2026_12_26_000000_sign_up_only_through_a_public_form.php');
-        $fix = require database_path('migrations/2026_12_29_000000_sign_up_form_in_the_language_of_the_installation.php');
-
-        // An update from 0.30: the form is made in the language of the configuration.
-        PublicForm::query()->where('kind', 'signup')->delete();
-        $b16->up();
-        $this->assertSame(['registrierung', 'Familienkonto anlegen'], [PublicForm::query()->where('kind', 'signup')->sole()->slug, PublicForm::query()->where('kind', 'signup')->sole()->title]);
-
-        // Made in English by 0.31.0 and never touched: translated. Changed by someone: left alone.
-        PublicForm::query()->where('kind', 'signup')->delete();
-        $at = now()->subDay();
-        DB::table('public_forms')->insert(['slug' => 'sign-up', 'kind' => 'signup', 'title' => json_encode('Create a family account'), 'active' => false, 'needs_approval' => false, 'ask_newsletter' => true, 'on_start_page' => false, 'created_at' => $at, 'updated_at' => $at]);
-        $fix->up();
-        $form = PublicForm::query()->where('kind', 'signup')->sole();
-        $this->assertSame(['registrierung', 'Familienkonto anlegen'], [$form->slug, $form->title]);
-        $form->update(['slug' => 'sign-up', 'title' => 'Create a family account']);
-        $fix->up();
-        $this->assertSame('sign-up', $form->refresh()->slug);
-    }
-
-    /** P41: a sign-up form with the title it was installed with no longer speaks of a "family account"; a chosen title stays. */
-    public function test_the_update_renames_the_untouched_family_account_title(): void
-    {
-        app(Defaults::class)->install('en');
-        $form = PublicForm::query()->where('kind', 'signup')->sole();
-        $other = PublicForm::query()->create(['kind' => 'signup', 'slug' => 'join-us', 'title' => 'Join us', 'active' => false, 'needs_approval' => false, 'ask_newsletter' => false]);
-        DB::table('public_forms')->where('id', $form->id)->update(['title' => json_encode('Familienkonto anlegen', JSON_UNESCAPED_UNICODE)]);
-        $migration = require database_path('migrations/2028_01_30_000200_sign_up_form_without_family_account.php');
-        if (! is_object($migration) || ! method_exists($migration, 'up')) {
-            $this->fail('no migration');
-        }
-        $migration->up();
-        $this->assertSame('Als erziehungsberechtigte Person registrieren', $form->refresh()->title);
-        $this->assertSame('Join us', $other->refresh()->title);
-        DB::table('public_forms')->where('id', $form->id)->update(['title' => json_encode('Create a family account')]);
-        $migration->up();
-        $this->assertSame('Sign up as a legal guardian', $form->refresh()->title);
     }
 
     public function test_switching_the_form_off_stops_pending_confirmations(): void
@@ -176,15 +130,5 @@ class SignUpFormTest extends TestCase
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'Stay informed', 'active' => true, 'on_start_page' => true]);
         PublicForm::query()->create(['slug' => 'hidden', 'kind' => 'newsletter', 'title' => 'Not listed', 'active' => true]);
         $this->get('/')->assertSee('Stay informed')->assertSee(url('/f/news'))->assertDontSee('Not listed');
-    }
-
-    public function test_the_update_tells_administrators_of_existing_installations(): void
-    {
-        PublicForm::query()->where('kind', 'signup')->delete();
-        self::oldLogins(); // an installation in use, as the migration of the time knew it
-        $migration = require database_path('migrations/2026_12_26_000000_sign_up_only_through_a_public_form.php');
-        $migration->up();
-        $this->assertFalse(PublicForm::query()->where('kind', 'signup')->sole()->active);
-        $this->assertTrue(SystemNotification::query()->where('key', 'signup_form_off')->exists());
     }
 }

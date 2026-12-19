@@ -15,7 +15,6 @@ use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -104,7 +103,7 @@ class FlatRateUnitsTest extends TestCase
             ->mountTableAction('assign', $allowance)->assertFormFieldHidden('quantity');
     }
 
-    public function test_rest_and_mcp_take_any_unit_and_the_migration_empties_once(): void
+    public function test_rest_and_mcp_take_any_unit(): void
     {
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
@@ -117,10 +116,5 @@ class FlatRateUnitsTest extends TestCase
         $this->assertSame(['km', 'meal', 'night', null], array_column((array) $saved->json('data'), 'unit'));
         $this->assertSame(['km', 'meal', 'night', ''], array_column((array) $saved->json('data'), 'unit_label'));
         $this->assertSame('90,00 € once', $saved->json('data.3.rate'));
-
-        DB::table('event_flat_rates')->where('name', 'Allowance')->update(['unit' => 'once']); // as stored before 0.39
-        (require database_path('migrations/2027_07_10_000300_flat_rate_units_as_free_text.php'))->up();
-        $this->assertNull(DB::table('event_flat_rates')->where('name', 'Allowance')->value('unit'));
-        $this->assertSame('km', DB::table('event_flat_rates')->where('name', 'Mileage')->value('unit'));
     }
 }

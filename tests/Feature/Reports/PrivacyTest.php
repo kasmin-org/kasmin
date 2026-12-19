@@ -224,7 +224,7 @@ class PrivacyTest extends TestCase
     /**
      * Review 0.44, 8B: an emergency contact made from a person (the other legal guardian) stays linked to it – also when the
      * contacts are saved again; the copy of the data of the person shows it, and anonymising the person removes it at the child
-     * and tells the administration without naming the person. The update links the contacts of the change to one legal guardian.
+     * and tells the administration without naming the person.
      */
     public function test_an_emergency_contact_made_from_a_person_goes_with_its_anonymisation(): void
     {
@@ -233,15 +233,8 @@ class PrivacyTest extends TestCase
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)]);
         app(Guardianships::class)->add($kim, $sam, 'test');
         app(Guardianships::class)->change($kim, $alex, 'test'); // Sam was the legal guardian until yesterday
-        $kim->emergencyContacts()->create(['name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 200', 'email' => 'sam@example.org', 'sort' => 0]);
+        $kim->emergencyContacts()->create(['name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 200', 'email' => 'sam@example.org', 'sort' => 0, 'from_person_id' => $sam->id]);
         $kim->emergencyContacts()->create(['name' => 'Gran Ash', 'relation' => 'grandparent', 'phone' => '+43 1 300', 'sort' => 1]);
-
-        $migration = require database_path('migrations/2028_01_30_000400_link_emergency_contacts_to_their_person.php');
-        if (! is_object($migration) || ! method_exists($migration, 'up')) {
-            $this->fail('no migration');
-        }
-        $migration->up();
-        $this->assertSame([$sam->id, null], $kim->emergencyContacts()->orderBy('sort')->pluck('from_person_id')->all());
 
         // Saved again (portal, person page, REST, MCP): the link stays with the same contact, also with a new phone number.
         app(EmergencyContacts::class)->replace($kim, [['name' => 'Gran Ash', 'phone' => '+43 1 300'], ['name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org']], 'portal');

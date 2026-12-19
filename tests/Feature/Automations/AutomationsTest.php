@@ -259,11 +259,6 @@ class AutomationsTest extends TestCase
         Settings::set('mail_test_address', '');
         app(Engine::class)->decide($run, $this->board, false);
         $this->assertTrue($safe(), 'already decided');
-
-        $token = str_repeat('aB1x', 12);
-        $mail->forceFill(['html' => 'https://example.org/approvals/'.$token.'?decision=approve', 'text' => 'https://example.org/approvals/'.$token])->save();
-        (require database_path('migrations/2026_12_11_000100_remove_approval_links_from_stored_mails.php'))->up();
-        $this->assertStringNotContainsString($token, $mail->refresh()->html.$mail->text);
     }
 
     public function test_mail_link_is_invalid_once_someone_decided_elsewhere(): void

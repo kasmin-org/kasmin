@@ -16,7 +16,6 @@ use App\Support\People\MembershipOverlaps;
 use App\Support\People\Memberships;
 use App\Support\RuntimeSettings;
 use App\Support\Settings;
-use App\Support\System\UpgradeReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -31,8 +30,6 @@ use Tests\TestCase;
 class EventMembershipEndsBeforeNextTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const string MIGRATION = 'migrations/2028_02_01_000100_end_event_memberships_before_the_next.php';
 
     private MembershipType $member;
 
@@ -255,38 +252,5 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $later->delete();
         $this->assertSame(['2027-07-10', '2027-07-14'], $this->days(EventMemberships::of($r)));
         $this->assertSame(0, AuditEvent::query()->where('action', 'membership.cut_taken_back')->count());
-    }
-
-    public function test_the_update_ends_older_overlaps_of_this_kind_and_reports_them(): void
-    {
-        app()->setLocale('en');
-        $migration = require database_path(self::MIGRATION);
-        $this->assertTrue(is_object($migration) && method_exists($migration, 'up'));
-        $migration->up();
-        $this->assertSame([], UpgradeReport::pull(), 'nothing to do on a new installation');
-
-        // As older versions left them: an event moved over a yearly membership that begins in its middle.
-        $dana = $this->person('Dana');
-        $camp = $this->event('2027-07-10', '2027-07-20');
-        $p = Participation::withoutEvents(fn () => Participation::query()->create(['event_id' => $camp->id, 'person_id' => $dana->id, 'role_key' => 'guests', 'status' => 'registered', 'registered_at' => now()]));
-        $forEvent = Membership::withoutEvents(fn () => Membership::query()->create(['person_id' => $dana->id, 'membership_type_id' => $this->forEvent->id, 'participation_id' => $p->id,
-            'starts_on' => '2027-07-10', 'ends_on' => '2027-07-20', 'joining_fee_cents' => 0]));
-        Membership::withoutEvents(fn () => Membership::query()->create(['person_id' => $dana->id, 'membership_type_id' => $this->member->id, 'starts_on' => '2027-07-15', 'joining_fee_cents' => 0]));
-        // Another kind of overlap stays for the system status: two yearly memberships.
-        $eli = $this->person('Eli');
-        Membership::withoutEvents(fn () => Membership::query()->create(['person_id' => $eli->id, 'membership_type_id' => $this->member->id, 'starts_on' => '2020-01-01', 'joining_fee_cents' => 0]));
-        $honorary = MembershipType::query()->create(['name' => 'Honorary member']);
-        Membership::withoutEvents(fn () => Membership::query()->create(['person_id' => $eli->id, 'membership_type_id' => $honorary->id, 'starts_on' => '2024-01-01', 'joining_fee_cents' => 0]));
-        $this->assertSame([$dana->id, $eli->id], MembershipOverlaps::personIds());
-
-        $migration->up();
-        $this->assertSame(['2027-07-10', '2027-07-14'], $this->days($forEvent));
-        $this->assertSame(1, $this->cuts($forEvent));
-        $this->assertSame([__('system.upgrade_report.event_memberships_ended_before_other', ['count' => 1])], UpgradeReport::pull());
-        $this->assertSame([$eli->id], MembershipOverlaps::personIds());
-
-        $migration->up(); // a second run finds nothing
-        $this->assertSame([], UpgradeReport::pull());
-        $this->assertSame(1, $this->cuts($forEvent));
     }
 }

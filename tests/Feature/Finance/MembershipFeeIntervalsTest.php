@@ -23,16 +23,13 @@ use App\Support\Automations\Engine;
 use App\Support\Finance\FeePeriod;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
-use App\Support\Install\AfterMigrations;
 use App\Support\Install\Defaults;
 use App\Support\People\Memberships;
 use App\Support\Settings;
 use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use RuntimeException;
@@ -479,57 +476,6 @@ class MembershipFeeIntervalsTest extends TestCase
         $refused = $call('update_membership_type', ['type' => 'Monthly by MCP', 'fee_run' => 'manual']);
         $this->assertTrue((bool) $refused->json('result.isError'));
         $this->assertStringContainsString('By hand works only with the yearly interval', $text($refused));
-    }
-
-    public function test_the_update_keeps_existing_types_yearly_and_by_hand(): void
-    {
-        $type = $this->type('Old');
-        $stale = $this->type('Stale', ['pays_fee' => false, 'joining_fee_cents' => 9900]);
-        Automation::query()->whereIn('key', ['membership_period_invoices', 'joining_fee_invoices'])->delete();
-        // As before the update: without the new columns.
-        Schema::table('membership_types', fn (Blueprint $table) => $table->dropColumn(['fee_interval', 'fee_run', 'fee_run_days', 'fee_due_days', 'joining_fee_due_days']));
-        Schema::table('invoice_lines', fn (Blueprint $table) => $table->dropColumn(['period_starts_on', 'period_ends_on']));
-        Schema::table('journal_lines', fn (Blueprint $table) => $table->dropColumn('deferred_until'));
-        $migration = require database_path('migrations/2028_03_01_000100_membership_fee_intervals.php');
-        $migration->up(); // @phpstan-ignore method.nonObject
-        $migration->up(); // @phpstan-ignore method.nonObject
-        AfterMigrations::run();
-        $this->assertSame(['year', 'manual', null], [$type->fresh()?->fee_interval, $type->fresh()?->fee_run, $type->fresh()?->fee_due_days]);
-        $this->assertSame(0, $stale->fresh()?->joining_fee_cents, 'no joining fee was charged without membership fee before');
-        $this->assertSame(2, Automation::query()->whereIn('key', ['membership_period_invoices', 'joining_fee_invoices'])->where('active', true)->count());
-    }
-
-    /**
-     * Review of package 17: memberships of a type without membership fee keep a joining fee of their own (from when the type
-     * still had a fee, or typed in). Before package 17 nothing of it was charged – after the update no run charges it either.
-     */
-    public function test_review_p17_memberships_of_a_type_without_fee_owe_no_joining_fee_after_the_update(): void
-    {
-        $stale = $this->type('Stale', ['pays_fee' => false]);
-        $paying = $this->type('Paying', ['joining_fee_cents' => 3000]);
-        $una = Person::factory()->create(['first_name' => 'Una', 'last_name' => 'Example']);
-        $unpaid = $una->memberships()->create(['membership_type_id' => $stale->id, 'starts_on' => '2025-03-01', 'joining_fee_cents' => 4000]);
-        $vic = Person::factory()->create(['first_name' => 'Vic', 'last_name' => 'Example']);
-        $partly = $vic->memberships()->create(['membership_type_id' => $stale->id, 'starts_on' => '2025-03-01', 'joining_fee_cents' => 3000, 'joining_fee_installments' => 3]);
-        $invoice = Invoice::query()->create(['type' => 'invoice', 'payer_id' => $vic->id, 'installment_key' => 'membership-2025']);
-        $invoice->lines()->create(['person_id' => $vic->id, 'membership_type_id' => $stale->id, 'period' => 2025, 'kind' => 'joining_fee', 'amount_cents' => 1000,
-            'description' => 'Joining fee (instalment 1 of 3)', 'sort' => 0, 'discount_cents' => 0]);
-        $invoice->forceFill(['status' => 'issued', 'total_cents' => 1000])->save();
-        $wil = Person::factory()->create(['first_name' => 'Wil', 'last_name' => 'Example']);
-        $kept = $wil->memberships()->create(['membership_type_id' => $paying->id, 'starts_on' => '2025-03-01', 'joining_fee_cents' => 3000]);
-
-        // As before the update: without the new columns of the types.
-        Schema::table('membership_types', fn (Blueprint $table) => $table->dropColumn(['fee_interval', 'fee_run', 'fee_run_days', 'fee_due_days', 'joining_fee_due_days']));
-        $migration = require database_path('migrations/2028_03_01_000100_membership_fee_intervals.php');
-        $migration->up(); // @phpstan-ignore method.nonObject
-
-        $this->assertSame([0, 1], [$unpaid->fresh()?->joining_fee_cents, $unpaid->fresh()?->joining_fee_installments], 'nothing was charged: none');
-        $this->assertSame([3000, 1], [$partly->fresh()?->joining_fee_cents, $partly->fresh()?->joining_fee_installments], 'one instalment was charged: no further one');
-        $this->assertSame([3000, 1], [$kept->fresh()?->joining_fee_cents, $kept->fresh()?->joining_fee_installments], 'a type with membership fee is left alone');
-        $fees = app(MembershipFees::class);
-        $this->assertSame([], $fees->lines($unpaid->fresh() ?? $unpaid, 2027));
-        $this->assertSame([], $fees->lines($partly->fresh() ?? $partly, 2027));
-        $this->assertSame([$kept->id], $fees->joiningPending()->pluck('id')->all(), 'the button of "Joining fee invoice" lists only what was owed before');
     }
 
     /**

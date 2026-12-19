@@ -13,7 +13,6 @@ use App\Support\People\CoreFields;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -66,22 +65,6 @@ class CoreFieldsTest extends TestCase
         // A fixed field is never deleted.
         $this->expectException(ValidationException::class);
         $this->core('gender')->delete();
-    }
-
-    public function test_the_update_puts_them_before_the_own_fields_once(): void
-    {
-        DB::table('person_fields')->where('type', CoreFields::TYPE)->delete();
-        $own = new PersonField;
-        $own->fill(['name' => 'Shirt size', 'type' => 'text', 'sort' => 3])->save();
-        $migration = require database_path('migrations/2028_05_20_000200_fixed_person_fields.php');
-        $up = [$migration, 'up'];
-        $this->assertIsCallable($up);
-        $up();
-        $up(); // a second run changes nothing
-        CoreFields::flush();
-        $this->assertSame(range(1, 8), CoreFields::all()->map(fn (PersonField $f) => $f->sort)->values()->all());
-        $this->assertSame(103, $own->refresh()->sort);
-        $this->assertSame(8, DB::table('person_fields')->where('type', CoreFields::TYPE)->count());
     }
 
     public function test_the_page_lists_them_with_the_own_fields_and_keeps_what_kasmin_needs(): void

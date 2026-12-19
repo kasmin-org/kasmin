@@ -12,7 +12,6 @@ use App\Support\Install\Defaults;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -266,13 +265,5 @@ class LoginLinkElsewhereTest extends TestCase
         ['token' => $token] = app(LoginLinks::class)->issue($robin);
         $this->get('/login/link/'.$token.'/switch')->assertStatus(405);
         $this->assertNull(LoginToken::query()->latest('id')->value('used_at'));
-    }
-
-    public function test_the_migration_adds_the_column_once(): void
-    {
-        $this->assertTrue(Schema::hasColumn('login_tokens', 'browser_hash'));
-        $migration = require database_path('migrations/2028_01_02_000300_bind_login_codes_to_the_browser.php');
-        $migration->up(); // again: nothing happens
-        $this->assertTrue(Schema::hasColumn('login_tokens', 'browser_hash'));
     }
 }

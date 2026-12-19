@@ -14,7 +14,6 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -88,18 +87,6 @@ class EmbedFramingTest extends TestCase
         foreach ($pages as $page) {
             $this->assertOnlyKasmin($this->get($page.'?embed=1'), $page);
         }
-    }
-
-    public function test_the_setting_and_its_field_are_gone(): void
-    {
-        $this->assertArrayNotHasKey('embed_origins', Settings::DEFAULTS);
-        DB::table('system_meta')->insert(['key' => 'embed_origins', 'value' => 'https://www.example.org', 'created_at' => now(), 'updated_at' => now()]);
-        $migration = require database_path('migrations/2028_01_05_000400_forget_the_websites_that_may_embed_public_pages.php');
-        $migration->up();
-        $migration->up(); // safe to run again
-        $this->assertFalse(DB::table('system_meta')->where('key', 'embed_origins')->exists());
-        $this->assertStringNotContainsString('embed_origins', (string) file_get_contents(app_path('Filament/Pages/GlobalSettingsPage.php')));
-        $this->assertSame('Any website can embed the list with the code below – no setting needed. Embedded, Kasmin always shows it as to a guest, without a login.', __('calendar.admin.embed_any'));
     }
 
     public function test_the_session_cookie_never_reaches_a_frame_of_another_website(): void

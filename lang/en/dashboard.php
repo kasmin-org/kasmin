@@ -10,7 +10,7 @@ return [
     'automations' => 'Next automation runs (14 days)', 'no_automations' => 'No active automations due.', 'failed_runs' => '{1} 1 failed run|[2,*] :count failed runs',
     'last_import' => 'Last bank import',
     'todo' => [
-        'approvals' => 'Approvals waiting', 'requests' => 'Registration requests to confirm', 'new_registrations' => 'Registrations in the last 7 days',
+        'approvals' => 'Approvals waiting', 'held_mails' => 'Mails to approve', 'requests' => 'Registration requests to confirm', 'new_registrations' => 'Registrations in the last 7 days',
         'submissions' => 'Submissions to review', 'duplicates' => 'Possible duplicate entries', 'bad_addresses' => 'Undeliverable addresses', 'deletion_requests' => 'Deletion requests', 'bounced' => 'Mail log: undeliverable (30 days)', 'unmatched_payments' => 'Assign payments',
     ],
     'changed' => 'changed since the last event',

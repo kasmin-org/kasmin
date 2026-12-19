@@ -274,6 +274,31 @@ missing, the mail is not sent and the error is shown in the mail log.
 Mailings with more mails than set under *Settings* (default 50, 0 = never) wait for an approval, like automations: the approvers get a
 mail, and nothing is sent before somebody decides.
 
+## Mails that an AI assistant sets off
+
+A token with the switch **Send mails only after approval** – on by default for tokens of AI assistants, see
+[API](api.md#switches-of-a-token) – sends nothing on its own. Whatever its request sets off waits under *Communication → Mails to
+approve*: an invoice, a place offered, a confirmation, a reminder, the mail of an automation, a letter.
+
+```text
+ request with the token ─► mail or letter ─► Mails to approve ─┬─ Approve and send ─► sent (a letter: To print)
+                                                               └─ Discard ──────────► never sent, cancelled in the mail log
+```
+
+- **Read** shows the mail as the recipient will get it, and what has changed since it was written, e.g. *Changed since:
+  registration of Anna Berger – cancelled*. Several mails are ticked and approved or discarded together.
+- Who may edit mailings decides. Administrators get a notification with the first mail that waits (topic *Mails to approve*), and the
+  dashboard counts the waiting mails under *To do today*. The page is in the menu only while a token holds mails or a mail waits.
+- The assistant is told in the answer that the mail waits (`mails_held`), so that it does not report it as sent.
+- **Not held:** mailings – they ask for [an approval of their own](#approval-of-large-mailings), which a token cannot give without
+  `approvals:decide` –, login codes and notifications to the team.
+- **The limit:** only what happens during the request of the token is held. What Kasmin does on its own afterwards – the automations of
+  the night, reminders, the hourly refresh of groups by rules – is sent as always, even if the assistant changed the data it is about.
+  If a human shall look at that as well, give the [automation](automations.md) an approval.
+
+Example: Claude is asked to issue the fee of Anna Berger as an invoice. The invoice A-2027-0012 is issued; its mail waits. The treasurer opens
+*Mails to approve*, reads it and presses *Approve and send*.
+
 ## Private registrations
 
 If somebody is a recipient only because of a registration made with the own login, the mail goes to that person and not to the legal

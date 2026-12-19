@@ -40,6 +40,7 @@ return [
     'draft' => ['region' => 'Entwurf', 'found' => 'Ungespeicherter Entwurf vom :date in diesem Browser.', 'restore' => 'Wiederherstellen', 'discard' => 'Verwerfen'],
     'badges' => [
         'supplier_invoices' => '{1} 1 Rechnung ist in den nächsten 7 Tagen fällig|[2,*] :count Rechnungen sind in den nächsten 7 Tagen fällig',
+        'held_mails' => '{1} 1 Mail wartet auf Freigabe|[2,*] :count Mails warten auf Freigabe',
         'letters' => '{1} 1 Brief wartet auf den Druck|[2,*] :count Briefe warten auf den Druck',
         'expense_claims' => '{1} 1 Abrechnung ist offen|[2,*] :count Abrechnungen sind offen',
         'submissions' => '{1} 1 Einsendung zu prüfen|[2,*] :count Einsendungen zu prüfen',
@@ -257,6 +258,7 @@ return [
         'mailing' => 'E-Mails an viele Personen auf einmal, mit Vorschau und Freigabe – z. B. die Einladung zur Generalversammlung oder die Packliste an alle, die ins Ferienlager fahren.',
         'mail_template' => 'Die Texte der E-Mails, die Kasmin selbst verschickt – z. B. die Bestätigung einer Anmeldung oder die Erinnerung an eine offene Rechnung.',
         'outgoing_mail' => 'Jede E-Mail, die Kasmin verschickt hat oder noch verschicken wird, mit ihrem Stand – z. B. um zu sehen, ob eine Rechnung angekommen ist, oder warum eine Einladung zurückkam.',
+        'held_mail' => 'Mails und Briefe, die ein Zugang für KI-Assistenten oder eine andere Anbindung ausgelöst hat und die erst nach Ihrer Freigabe hinausgehen – z. B. eine Rechnung, die Claude für Sie ausgestellt hat.',
         'letter' => 'Was Kasmin an Personen und Organisationen mailen würde, die ihre Post per Brief bekommen – z. B. eine Rechnung für eine erziehungsberechtigte Person ohne E-Mail-Adresse oder die Einladung an ein Ehrenmitglied. Drucken Sie sie als ein PDF fürs Fensterkuvert und markieren Sie sie dann als gedruckt.',
         'bad_address' => 'E-Mail-Adressen, an die Mails nicht zugestellt werden konnten und an die Kasmin nichts mehr schickt – z. B. ein Tippfehler bei der Anmeldung oder ein Postfach, das es nicht mehr gibt.',
         'consent' => 'Wer dem Newsletter zugestimmt oder sich abgemeldet hat und wer die Löschung beantragt hat, mit Datum und Quelle – z. B. eine Anmeldung zum Newsletter auf der Website oder eine Abmeldung über den Link in einer Mail.',

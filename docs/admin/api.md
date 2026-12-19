@@ -94,7 +94,7 @@ adds the reading of every area with a write or admin scope (e.g. `finance:sepa` 
 
 ### Switches of a token
 
-Besides the scopes, a token has two switches. They belong to the token and count on every way it is used (REST and MCP
+Besides the scopes, a token has three switches. They belong to the token and count on every way it is used (REST and MCP
 alike):
 
 - **May be used by AI assistants (MCP)** – the token may call the MCP endpoint. Such a token is a *token for AI assistants*
@@ -103,6 +103,11 @@ alike):
   webhooks and never sees the reason of a login lock.
 - **Health and safety data** – only with this switch do the scopes `health:read` and `health:write` count. The dialog has no box of its own for it: the switch is on exactly when health data are ticked in the grid. For a token for AI
   assistants, also only while "AI processing allowed" is "All data". The list of tokens shows the switch in its own column.
+- **Send mails only after approval** – mails and letters that a request with the token sets off wait under *Communication → Mails to
+  approve* until a human has read them ([Mail](mail.md#mails-that-an-ai-assistant-sets-off)). On by default for a token of AI
+  assistants, off for the others; it can be changed later in the list of tokens. The answer then says so:
+  `"mails_held": 1, "mails_held_note": "1 mail waits for an approval in Kasmin …"`. With `approvals:decide` a token can approve
+  mails itself – leave the scope out if a human shall always decide.
 
 ```
          health:read / health:write in the scopes?
@@ -873,6 +878,9 @@ Scopes `mail:read` / `mail:write`.
   `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – the mail log with the stored text. **Personal login and approval
   links are never part of the answer**: stored mails hold a placeholder, the link is only made when a mail is sent.
+- Mails that wait for an approval ([Mail](mail.md#mails-that-an-ai-assistant-sets-off)): `GET /held-mails` (the oldest first, with the
+  `token` that set each off and in `changed_since` what has changed since it was written), `POST /held-mails/{id}/approve` and
+  `POST /held-mails/{id}/discard` (both also need `approvals:decide`; `409` when somebody has decided already).
 - Letters for people without e-mail ([Letters](letters.md); `mail:*` or `finance:*`): `GET /letters` (`status` =
   `print` (default), `printed`, `held`, `all`) – the print queue with the address each letter is printed with;
   `GET /letters/pdf` (`ids`, default all waiting) – one PDF for window envelopes, marks nothing; `POST /letters/printed`
@@ -1119,6 +1127,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Mailings | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
+| Mails that wait for an approval | `list_held_mails` / `approve_held_mail`, `discard_held_mail` | `mail:read` / `mail:write` **and** `approvals:decide` |
 | Letters for people without e-mail | `list_letters`, `download_letters_part` (`GET /letters/pdf`), `download_labels` (`GET /labels`, `people:read`) / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations) |
 | Letters PDF in the background | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as an embedded resource, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) / `mark_letters_pdf_printed` (the letters of the file, once) | `mail:read` or `finance:read` (labels also `people:read`) / `mail:write` or `finance:write` |
 | Privacy | `list_consents`, `list_deletion_requests`, `list_update_history` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
@@ -1339,7 +1348,7 @@ Example configuration of an MCP client (the exact format depends on the client):
 ```
 
 Recommendation: give an AI assistant `automations:run` but not `approvals:decide` – it can prepare runs, the
-approvers decide by e-mail. Give it `automations:write` only if it should set up automations; without
+approvers decide by e-mail – and leave *Send mails only after approval* on: then no mail leaves Kasmin that nobody has read. Give it `automations:write` only if it should set up automations; without
 `approvals:decide` the approvals stay as they are and no money is released. Give `finance:write`, `finance:sepa`, `privacy:write`, `settings:write`,
 `roles:write` and `logins:write` only for the task at hand and with an expiry date: with them an assistant can issue and cancel
 invoices, anonymise people, change settings and lock logins without a second person.
@@ -1348,7 +1357,7 @@ invoices, anonymise people, change settings and lock logins without a second per
 ## Parity of REST and MCP: special rights
 
 A token decides the same on both ways: every check sits in the REST API and depends on the **token** – its
-scopes and its two switches –, never on whether the request came through MCP. An MCP tool only passes the call on:
+scopes and its switches –, never on whether the request came through MCP. An MCP tool only passes the call on:
 
 ```
  AI assistant ──tools/call──► MCP endpoint /mcp ──► tool (passes the call on, checks nothing)
@@ -1385,6 +1394,7 @@ What needs more than the scope of the area:
 | Give a supplier or a person an IBAN or another one | `finance:write` (merging duplicates: `people:write`) | `approvals:decide` |
 | Change who approves an automation, or one that runs without approval | `automations:write` | `approvals:decide` |
 | Change `mailing_approval_above`, `expense_four_eyes` | `settings:write` | `approvals:decide` |
+| Approve or discard a mail that waits (`POST /held-mails/{id}/approve`, MCP `approve_held_mail`) | `mail:write` **and** `approvals:decide` | – |
 | Create a webhook, give it a new address or secret | `settings:write` | not possible |
 | Read the reason of a login lock | `people:read` (in the audit log: `audit:read`) | not shown (`null`, also in the audit log) |
 | Use the token at all | – | "AI processing allowed" not "None" |
@@ -1493,6 +1503,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |
 | Sent mails, undeliverable addresses | yes | yes | yes | – |
+| Mails that wait for an approval: list, approve, discard | yes | yes (deciding also needs approvals:decide) | yes (as REST) | – |
 | Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF; the PDF in the background with its own call to mark it) | part (list, mark as printed; the PDF in the background: start, status, continue, download up to 8 MB, mark as printed) | n/a for MCP: the files of `GET /letters/pdf` and `GET /labels` |
 | Mail accounts, sender profiles | yes | part (sender profiles) | part (sender profiles) | n/a for accounts and passwords |
 | Automations: read, change, preview, run, approvals | yes | yes | yes | – |

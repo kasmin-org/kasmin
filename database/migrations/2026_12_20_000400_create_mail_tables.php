@@ -139,6 +139,7 @@ return new class extends Migration
             $table->string('message_id')->nullable()->index();
             $table->dateTime('imap_copied_at')->nullable();
             $table->foreignId('created_by_id')->nullable()->constrained('people')->nullOnDelete();
+            $table->foreignId('held_by_token_id')->nullable()->constrained('api_tokens')->nullOnDelete(); // waits for an approval: the token that set it off
             $table->unsignedBigInteger('event_id')->nullable()->index();
             $table->foreignId('organisation_id')->nullable()->constrained()->nullOnDelete();
             $table->string('channel', 8)->default('mail');

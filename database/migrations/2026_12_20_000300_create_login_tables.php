@@ -72,6 +72,7 @@ return new class extends Migration
             $table->json('scopes');
             $table->boolean('mcp')->default(false); // may be used by AI assistants via MCP
             $table->boolean('safety_data')->default(false);
+            $table->boolean('hold_mails')->default(false); // what it would send waits for an approval (HeldMails)
             $table->dateTime('expires_at')->nullable();
             $table->dateTime('last_used_at')->nullable();
             $table->string('last_used_ip', 45)->nullable();

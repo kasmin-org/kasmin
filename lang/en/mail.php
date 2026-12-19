@@ -20,6 +20,17 @@ return [
     'bounce_without_reason' => 'The mail server sent the mail back without a reason.',
     'notify_deletion' => 'Deletion request from :name',
     'digest_subject' => 'Kasmin: :count new events',
+    // N11 (F43): mails that a token (mostly of an AI assistant) sets off wait for an approval.
+    'held' => [
+        'singular' => 'Mail to approve', 'plural' => 'Mails to approve', 'token' => 'Set off by', 'read' => 'Read',
+        'approve' => 'Approve and send', 'approve_hint' => 'The mails are sent, letters go to To print.', 'approve_count' => '{1} Approve and send one mail|[2,*] Approve and send :count mails',
+        'discard' => 'Discard', 'discard_hint' => 'Discarded mails are never sent. They stay in the mail log as cancelled.', 'discard_count' => '{1} Discard one mail|[2,*] Discard :count mails',
+        'approved' => '{0} Nothing approved: somebody has decided meanwhile.|{1} One mail approved.|[2,*] :count mails approved.', 'discarded' => '{0} Nothing discarded: somebody has decided meanwhile.|{1} One mail discarded.|[2,*] :count mails discarded.',
+        'empty' => 'No mail waits for an approval', 'empty_hint' => 'Mails and letters set off by a token with "Send mails only after approval" appear here before they go out.',
+        'notify' => 'Mails set off by the token ":token" wait for an approval.',
+        'registration_changed' => 'Changed since: registration of :name – :status.', 'invoice_changed' => 'Changed since: invoice :number – :status.',
+        'api' => '{1} 1 mail waits for an approval in Kasmin (Communication → Mails to approve) and is not sent before.|[2,*] :count mails wait for an approval in Kasmin (Communication → Mails to approve) and are not sent before.',
+    ],
     'topics' => [
         'letters_pdf' => 'PDFs in the background',
         'bank_import' => 'Bank import',
@@ -29,6 +40,7 @@ return [
         'safety_updates' => 'Safety sheets',
         'waitlist' => 'Waitlist',
         'payments' => 'Payments',
+        'held_mails' => 'Mails to approve',
         'bounces' => 'Undeliverable mails',
         'approvals' => 'Approvals',
         'deletion_requests' => 'Deletion requests',

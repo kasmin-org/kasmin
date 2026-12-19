@@ -20,6 +20,17 @@ return [
     'bounce_without_reason' => 'Der Mailserver hat die Mail ohne Angabe eines Grundes zurückgeschickt.',
     'notify_deletion' => 'Löschantrag von :name',
     'digest_subject' => 'Kasmin: :count neue Ereignisse',
+    // N11 (F43): Mails, die ein Zugang (meist eines KI-Assistenten) auslöst, warten auf eine Freigabe.
+    'held' => [
+        'singular' => 'Mail zur Freigabe', 'plural' => 'Mails zur Freigabe', 'token' => 'Ausgelöst von', 'read' => 'Lesen',
+        'approve' => 'Freigeben und senden', 'approve_hint' => 'Die Mails werden gesendet, Briefe kommen unter Zu drucken.', 'approve_count' => '{1} Eine Mail freigeben und senden|[2,*] :count Mails freigeben und senden',
+        'discard' => 'Verwerfen', 'discard_hint' => 'Verworfene Mails werden nie gesendet. Im Mailprotokoll bleiben sie als abgebrochen.', 'discard_count' => '{1} Eine Mail verwerfen|[2,*] :count Mails verwerfen',
+        'approved' => '{0} Nichts freigegeben: Es wurde inzwischen schon entschieden.|{1} Eine Mail freigegeben.|[2,*] :count Mails freigegeben.', 'discarded' => '{0} Nichts verworfen: Es wurde inzwischen schon entschieden.|{1} Eine Mail verworfen.|[2,*] :count Mails verworfen.',
+        'empty' => 'Keine Mail wartet auf Freigabe', 'empty_hint' => 'Hier erscheinen Mails und Briefe, die ein Zugang mit „Mails erst nach Freigabe senden“ auslöst, bevor sie hinausgehen.',
+        'notify' => 'Mails, die der Zugang „:token“ ausgelöst hat, warten auf Freigabe.',
+        'registration_changed' => 'Seither geändert: Anmeldung von :name – :status.', 'invoice_changed' => 'Seither geändert: Rechnung :number – :status.',
+        'api' => '{1} Eine Mail wartet in Kasmin auf Freigabe (Kommunikation → Mails zur Freigabe) und wird vorher nicht gesendet.|[2,*] :count Mails warten in Kasmin auf Freigabe (Kommunikation → Mails zur Freigabe) und werden vorher nicht gesendet.',
+    ],
     'topics' => [
         'letters_pdf' => 'PDFs im Hintergrund',
         'bank_import' => 'Bankimport',
@@ -29,6 +40,7 @@ return [
         'safety_updates' => 'Sicherheitsblätter',
         'waitlist' => 'Warteliste',
         'payments' => 'Zahlungen',
+        'held_mails' => 'Mails zur Freigabe',
         'bounces' => 'Unzustellbare Mails',
         'approvals' => 'Freigaben',
         'deletion_requests' => 'Löschanträge',

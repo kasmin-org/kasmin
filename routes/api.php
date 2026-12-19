@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\FundsController;
 use App\Http\Controllers\Api\GroupRolesController;
 use App\Http\Controllers\Api\GroupsController;
 use App\Http\Controllers\Api\GuardiansController;
+use App\Http\Controllers\Api\HeldMailsController;
 use App\Http\Controllers\Api\ImportsController;
 use App\Http\Controllers\Api\LettersController;
 use App\Http\Controllers\Api\LoginsController;
@@ -337,6 +338,10 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/mailings/{mailing}/prepare', [MailController::class, 'prepareMailing'])->whereNumber('mailing');
     Route::post('/mailings/{mailing}/release', [MailController::class, 'releaseMailing'])->whereNumber('mailing');
     Route::get('/outgoing-mails', [MailLogController::class, 'outgoing']);
+    // N11 (F43): what a token "Send mails only after approval" would send.
+    Route::get('/held-mails', [HeldMailsController::class, 'index']);
+    Route::post('/held-mails/{mail}/approve', [HeldMailsController::class, 'approve'])->whereNumber('mail');
+    Route::post('/held-mails/{mail}/discard', [HeldMailsController::class, 'discard'])->whereNumber('mail');
     // Letters for people without e-mail (V10): the print queue and address labels; refused while "Use letters by post" is off (N11).
     Route::middleware(RequiresLetters::class)->group(function () {
         Route::get('/letters', [LettersController::class, 'index']);

@@ -40,6 +40,7 @@ return [
     'draft' => ['region' => 'Draft', 'found' => 'Unsaved draft of :date in this browser.', 'restore' => 'Restore', 'discard' => 'Discard'],
     'badges' => [
         'supplier_invoices' => '{1} 1 invoice is due within 7 days|[2,*] :count invoices are due within 7 days',
+        'held_mails' => '{1} 1 mail waits for an approval|[2,*] :count mails wait for an approval',
         'letters' => '{1} 1 letter is waiting to be printed|[2,*] :count letters are waiting to be printed',
         'expense_claims' => '{1} 1 expense claim is open|[2,*] :count expense claims are open',
         'submissions' => '{1} 1 submission to review|[2,*] :count submissions to review',
@@ -257,6 +258,7 @@ return [
         'mailing' => 'E-mails to many people at once, with preview and approval – e.g. the invitation to the general meeting or the packing list for everyone going to camp.',
         'mail_template' => 'The texts of the e-mails Kasmin sends itself – e.g. the confirmation of a registration or the reminder of an open invoice.',
         'outgoing_mail' => 'Every e-mail Kasmin has sent or will send, with its status – e.g. to see whether an invoice arrived or why an invitation bounced.',
+        'held_mail' => 'Mails and letters that a token of an AI assistant or another connection has set off and that only go out after your approval – e.g. an invoice that Claude issued for you.',
         'letter' => 'What Kasmin would mail to people and organisations who get their mails by post – e.g. an invoice for a legal guardian without an e-mail address or the invitation to an honorary member. Print them as one PDF for window envelopes, then mark them as printed.',
         'bad_address' => 'E-mail addresses mails could not be delivered to and Kasmin no longer sends anything to – e.g. a typo at registration or a mailbox that no longer exists.',
         'consent' => 'Who agreed to the newsletter or unsubscribed and who asked for deletion, with date and source – e.g. a newsletter sign-up on the website or an unsubscribe through the link in a mail.',

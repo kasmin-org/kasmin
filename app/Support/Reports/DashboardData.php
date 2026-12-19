@@ -21,6 +21,7 @@ use App\Support\Events\Bus;
 use App\Support\Forms\Forms;
 use App\Support\Lists\EventLists;
 use App\Support\LocalTime;
+use App\Support\Mail\HeldMails;
 use App\Support\People\Duplicates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -134,6 +135,7 @@ class DashboardData
     {
         return [
             'approvals' => AutomationRun::query()->where('status', 'pending_approval')->where('expires_at', '>', now())->count(),
+            'held_mails' => HeldMails::waiting()->count(),
             'requests' => Participation::query()->where('status', 'requested')->count(),
             'new_registrations' => Participation::query()->where('registered_at', '>=', now()->subDays(7))->count(),
             'submissions' => PublicSubmission::query()->where('status', 'pending')->count(),

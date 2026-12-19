@@ -53,6 +53,7 @@ final class Areas
         Resources\Mailings\MailingResource::class => ['communication', null, 10],
         Resources\MailTemplates\MailTemplateResource::class => ['communication', null, 20],
         Resources\OutgoingMails\OutgoingMailResource::class => ['communication', null, 30],
+        Resources\HeldMails\HeldMailResource::class => ['communication', null, 33],
         Resources\Letters\LetterResource::class => ['communication', null, 35],
         Resources\BadAddresses\BadAddressResource::class => ['communication', null, 40],
         Resources\Consents\ConsentResource::class => ['communication', null, 50],

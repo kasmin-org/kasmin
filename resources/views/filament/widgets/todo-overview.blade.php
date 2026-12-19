@@ -4,6 +4,7 @@
     // G19: every row is named like the menu entry it opens; the undeliverable mails open the mail log filtered (B4).
     $links = [
         'approvals' => \App\Filament\Resources\AutomationRuns\AutomationRunResource::getUrl('index'),
+        'held_mails' => \App\Filament\Resources\HeldMails\HeldMailResource::getUrl('index'),
         'requests' => \App\Filament\Resources\Events\EventResource::getUrl('index'),
         'submissions' => \App\Filament\Resources\PublicSubmissions\PublicSubmissionResource::getUrl('index'),
         'duplicates' => \App\Filament\Pages\DuplicatesPage::getUrl(),
@@ -15,6 +16,7 @@
     // No links to pages the role may not open.
     $open = [
         'approvals' => \App\Filament\Resources\AutomationRuns\AutomationRunResource::canAccess(),
+        'held_mails' => \App\Filament\Resources\HeldMails\HeldMailResource::canAccess(),
         'requests' => \App\Filament\Resources\Events\EventResource::canAccess(),
         'submissions' => \App\Filament\Resources\PublicSubmissions\PublicSubmissionResource::canAccess(),
         'duplicates' => \App\Filament\Pages\DuplicatesPage::canAccess(),

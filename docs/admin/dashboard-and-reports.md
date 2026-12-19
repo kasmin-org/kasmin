@@ -9,7 +9,7 @@ The admin interface has five **areas**, shown at the top next to the logo: **Peo
 |---|---|
 | People | People, Groups, Membership types, Custom fields; *Maintenance:* Duplicate entries, Import people, Imports |
 | Events | Events, Event series, New season, Lists, Calendar and website, Statistics; *Forms:* Forms, Public forms, Submissions; *Automations:* Automations, Runs and approvals; *Templates:* Event templates |
-| Communication | Mailings, Mail templates, Mail log, To print (only with [letters by post](letters.md)), Undeliverable addresses, Consents and opt-outs, Newsletter |
+| Communication | Mailings, Mail templates, Mail log, Mails to approve (only with [a token that holds mails back](mail.md#mails-that-an-ai-assistant-sets-off)), To print (only with [letters by post](letters.md)), Undeliverable addresses, Consents and opt-outs, Newsletter |
 | Finance | Overview, Chart of accounts, Budget, Bookings, Invoices, Payments (tabs *Incoming*, *Outgoing*), Expense claims, Reports, Periods, Settings ([the menu of the area Finance](accounting.md#menu)). With *Use accounting* off only Invoices, Payments and Settings (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
 | Administration | Global settings, Organisation, Roles, E-mail sending, Deletion and retention, Audit log, API tokens, Webhooks; *System:* System status, Backups, Update |
 
@@ -43,8 +43,8 @@ The start page of the admin interface shows:
   none) and – for finance roles – invoices paid / open / overdue with sums. The title and the number of registrations open
   the [registrations of the event](events.md#the-pages-of-an-event).
 - **To do today**: first the **warnings** of the events – *Bus overbooked: Camp 2027 – 2 too many*, *Registration closes in
-  3 days: Camp 2027* (within 7 days) –, then only the tasks with a number above 0: approvals waiting, registration requests to
-  confirm, *Submissions to review*, *Possible duplicate entries*, *Undeliverable addresses*, deletion requests, *Mail log:
+  3 days: Camp 2027* (within 7 days) –, then only the tasks with a number above 0: approvals waiting, *Mails to approve*, registration
+  requests to confirm, *Submissions to review*, *Possible duplicate entries*, *Undeliverable addresses*, deletion requests, *Mail log:
   undeliverable (30 days)* and *Assign payments*. Everything else is summed up as *Everything else is done.*; with nothing to
   do the tile says *All done – nothing is waiting.* Every line links to the list and is named like its menu entry; *Mail log:
   undeliverable (30 days)* opens the mail log with the filter *Undeliverable (30 days)* already set.

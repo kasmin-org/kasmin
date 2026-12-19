@@ -94,7 +94,7 @@ das Lesen jedes Bereichs mit einem Schreib- oder Admin-Scope (z. B. wird `financ
 
 ### Schalter eines Tokens
 
-Neben den Scopes hat ein Token zwei Schalter. Sie gehören zum Token und gelten auf jedem Weg, auf dem es verwendet wird (REST
+Neben den Scopes hat ein Token drei Schalter. Sie gehören zum Token und gelten auf jedem Weg, auf dem es verwendet wird (REST
 und MCP gleich):
 
 - **Darf von KI-Assistenten (MCP) verwendet werden** – das Token darf den MCP-Endpunkt aufrufen. Ein solches Token ist überall
@@ -106,6 +106,11 @@ Dialog hat dafür kein eigenes Kästchen: Der Schalter ist genau dann an, wenn i
   angekreuzt sind. Bei einem
   Token für KI-Assistenten außerdem nur, solange „KI-Verarbeitung erlaubt“ auf „Alle Daten“ steht. Die Liste der Tokens zeigt
   den Schalter in einer eigenen Spalte.
+- **Mails erst nach Freigabe senden** – Mails und Briefe, die eine Anfrage mit dem Token auslöst, warten unter *Kommunikation →
+  Mails zur Freigabe*, bis sie jemand gelesen hat ([Mail](mail.md#mails-die-ein-ki-assistent-auslöst)). Bei einem Token für
+  KI-Assistenten standardmäßig an, sonst aus; in der Liste der Tokens lässt sich der Schalter später ändern. Die Antwort sagt es
+  dann auch: `"mails_held": 1, "mails_held_note": "1 mail waits for an approval in Kasmin …"`. Mit `approvals:decide` kann ein
+  Token Mails selbst freigeben – lassen Sie den Scope weg, wenn immer ein Mensch entscheiden soll.
 
 ```
          health:read / health:write in den Scopes?
@@ -911,6 +916,9 @@ Scopes `mail:read` / `mail:write`.
   `POST /mailings/{number}/release` (bittet um die Freigabe, außer das Token hat `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – das Mailprotokoll mit dem gespeicherten Text. **Persönliche Links zur Anmeldung und zur
   Freigabe sind nie Teil der Antwort**: Gespeicherte Mails enthalten einen Platzhalter, der Link entsteht erst beim Senden einer Mail.
+- Mails, die auf eine Freigabe warten ([Mail](mail.md#mails-die-ein-ki-assistent-auslöst)): `GET /held-mails` (die ältesten zuerst,
+  mit dem `token`, das sie ausgelöst hat, und in `changed_since`, was sich seither geändert hat), `POST /held-mails/{id}/approve` und
+  `POST /held-mails/{id}/discard` (beide brauchen zusätzlich `approvals:decide`; `409`, wenn schon jemand entschieden hat).
 - Briefe für Personen ohne E-Mail ([Briefe](letters.md); `mail:*` oder `finance:*`): `GET /letters` (`status` =
   `print` (Vorgabe), `printed`, `held`, `all`) – der Druckstapel mit der Anschrift, mit der jeder Brief gedruckt wird;
   `GET /letters/pdf` (`ids`, Vorgabe alle wartenden) – ein PDF fürs Fensterkuvert, markiert nichts; `POST /letters/printed`
@@ -1160,6 +1168,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Aussendungen | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mailprotokoll, Absenderprofile | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
+| Mails, die auf eine Freigabe warten | `list_held_mails` / `approve_held_mail`, `discard_held_mail` | `mail:read` / `mail:write` **und** `approvals:decide` |
 | Briefe für Personen ohne E-Mail | `list_letters`, `download_letters_part` (`GET /letters/pdf`), `download_labels` (`GET /labels`, `people:read`) / `mark_letters_printed` | `mail:read` oder `finance:read` / `mail:write` oder `finance:write` (nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen) |
 | Briefe-PDF im Hintergrund | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (die Datei als eingebettete Ressource, höchstens 8 MB – größere über REST; das PDF mit Namen, Anschriften und Rechnungen geht dann an den Anbieter des Assistenten) / `mark_letters_pdf_printed` (die Briefe der Datei, einmal) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) / `mail:write` oder `finance:write` |
 | Datenschutz | `list_consents`, `list_deletion_requests`, `list_update_history` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` und `people:read` / `privacy:write` |
@@ -1384,7 +1393,8 @@ Beispiel für die Konfiguration eines MCP-Clients (das genaue Format hängt vom 
 ```
 
 Empfehlung: Geben Sie einem KI-Assistenten `automations:run`, aber nicht `approvals:decide` – er kann Läufe vorbereiten, die
-Freigebenden entscheiden per E-Mail. Geben Sie ihm `automations:write` nur, wenn er Automatisierungen einrichten soll; ohne
+Freigebenden entscheiden per E-Mail – und lassen Sie *Mails erst nach Freigabe senden* an: Dann verlässt keine Mail Kasmin, die
+niemand gelesen hat. Geben Sie ihm `automations:write` nur, wenn er Automatisierungen einrichten soll; ohne
 `approvals:decide` bleiben die Freigaben, wie sie sind, und es wird kein Geld freigegeben. Geben Sie `finance:write`, `finance:sepa`, `privacy:write`, `settings:write`,
 `roles:write` und `logins:write` nur für die jeweilige Aufgabe und mit einem Ablaufdatum: Damit kann ein Assistent ohne eine zweite
 Person Rechnungen ausstellen und stornieren, Personen anonymisieren, Einstellungen ändern und Anmeldungen sperren.
@@ -1393,7 +1403,7 @@ Person Rechnungen ausstellen und stornieren, Personen anonymisieren, Einstellung
 ## Parität von REST und MCP: Sonderrechte
 
 Ein Token entscheidet auf beiden Wegen gleich: Jede Prüfung sitzt in der REST-API und hängt am **Token** – an
-seinen Scopes und seinen zwei Schaltern –, nie daran, ob die Anfrage über MCP kam. Ein MCP-Tool reicht den Aufruf nur durch:
+seinen Scopes und seinen Schaltern –, nie daran, ob die Anfrage über MCP kam. Ein MCP-Tool reicht den Aufruf nur durch:
 
 ```
  KI-Assistent ──tools/call──► MCP-Endpunkt /mcp ──► Tool (reicht durch, prüft nichts)
@@ -1430,6 +1440,7 @@ Was mehr braucht als den Scope des Bereichs:
 | Lieferant:in oder Person eine IBAN oder eine andere geben | `finance:write` (Zusammenführen: `people:write`) | `approvals:decide` |
 | Ändern, wer eine Automatisierung freigibt, oder eine, die ohne Freigabe läuft | `automations:write` | `approvals:decide` |
 | `mailing_approval_above`, `expense_four_eyes` ändern | `settings:write` | `approvals:decide` |
+| Eine wartende Mail freigeben oder verwerfen (`POST /held-mails/{id}/approve`, MCP `approve_held_mail`) | `mail:write` **und** `approvals:decide` | – |
 | Webhook anlegen, neue Adresse oder neues Geheimnis | `settings:write` | nicht möglich |
 | Begründung einer Anmeldesperre lesen | `people:read` (im Audit-Protokoll: `audit:read`) | nicht gezeigt (`null`, auch im Audit-Protokoll) |
 | Das Token überhaupt verwenden | – | „KI-Verarbeitung erlaubt“ nicht „Keine“ |
@@ -1537,6 +1548,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Versionen von Mailvorlagen, wiederherstellen | ja | ja | ja | – |
 | Aussendungen: anlegen, vorbereiten, freigeben | ja | ja | ja | – |
 | Gesendete Mails, unzustellbare Adressen | ja | ja | ja | – |
+| Mails, die auf eine Freigabe warten: anführen, freigeben, verwerfen | ja | ja (entscheiden braucht zusätzlich approvals:decide) | ja (wie REST) | – |
 | Briefe für Personen ohne E-Mail (Zu drucken), Adressetiketten | ja | ja (Briefe, PDF, als gedruckt markieren, Etiketten als PDF; das PDF im Hintergrund mit eigenem Aufruf zum Markieren) | teils (anführen, als gedruckt markieren; das PDF im Hintergrund: starten, Stand, weitermachen, herunterladen bis 8 MB, als gedruckt markieren) | entfällt für MCP: die Dateien von `GET /letters/pdf` und `GET /labels` |
 | Mailkonten, Absenderprofile | ja | teils (Absenderprofile) | teils (Absenderprofile) | entfällt für Konten und Passwörter |
 | Automatisierungen: lesen, ändern, Probelauf, ausführen, Freigaben | ja | ja | ja | – |

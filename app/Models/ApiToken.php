@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
  * @property list<string> $scopes
  * @property bool $mcp
  * @property bool $safety_data
+ * @property bool $hold_mails what its requests would send waits for an approval (HeldMails, N11)
  * @property Carbon|null $expires_at
  * @property Carbon|null $last_used_at
  * @property Carbon|null $revoked_at
@@ -37,7 +38,7 @@ class ApiToken extends BaseModel
 
     protected function casts(): array
     {
-        return ['scopes' => 'array', 'mcp' => 'boolean', 'safety_data' => 'boolean', 'expires_at' => 'datetime', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime'];
+        return ['scopes' => 'array', 'mcp' => 'boolean', 'safety_data' => 'boolean', 'hold_mails' => 'boolean', 'expires_at' => 'datetime', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Person, $this> */
@@ -49,17 +50,19 @@ class ApiToken extends BaseModel
     /**
      * Creates a token; the plain value is returned once and never stored. $safetyData is the switch "Health and safety
      * data" (Q41): the scopes health:read and health:write count only with it; null switches it on when one of them is given.
+     * $holdMails is the switch "Send mails only after approval" (N11, F43); null: on for a token of AI assistants.
      *
      * @param  list<string>  $scopes
      * @return array{token: ApiToken, plain: string}
      */
-    public static function issue(Person $person, string $name, array $scopes, bool $mcp = false, ?Carbon $expiresAt = null, ?bool $safetyData = null): array
+    public static function issue(Person $person, string $name, array $scopes, bool $mcp = false, ?Carbon $expiresAt = null, ?bool $safetyData = null, ?bool $holdMails = null): array
     {
         $plain = 'kas_'.Str::random(48);
         $scopes = array_values(array_intersect($scopes, self::SCOPES));
         $token = self::query()->create([
             'person_id' => $person->id, 'name' => $name, 'token_hash' => hash('sha256', $plain), 'prefix' => substr($plain, 0, 10),
             'scopes' => $scopes, 'mcp' => $mcp, 'expires_at' => $expiresAt,
+            'hold_mails' => $holdMails ?? $mcp,
             'safety_data' => $safetyData ?? array_intersect($scopes, ['health:read', 'health:write']) !== [],
         ]);
 

@@ -10,7 +10,7 @@ return [
     'automations' => 'Nächste Automatisierungen (14 Tage)', 'no_automations' => 'Keine aktiven Automatisierungen fällig.', 'failed_runs' => '{1} 1 fehlgeschlagener Lauf|[2,*] :count fehlgeschlagene Läufe',
     'last_import' => 'Letzter Bankimport',
     'todo' => [
-        'approvals' => 'Wartende Freigaben', 'requests' => 'Anmeldeanfragen zu bestätigen', 'new_registrations' => 'Anmeldungen der letzten 7 Tage',
+        'approvals' => 'Wartende Freigaben', 'held_mails' => 'Mails zur Freigabe', 'requests' => 'Anmeldeanfragen zu bestätigen', 'new_registrations' => 'Anmeldungen der letzten 7 Tage',
         'submissions' => 'Einsendungen zu prüfen', 'duplicates' => 'Mögliche doppelte Einträge', 'bad_addresses' => 'Unzustellbare Adressen', 'deletion_requests' => 'Löschanfragen', 'bounced' => 'Mailprotokoll: unzustellbar (30 Tage)', 'unmatched_payments' => 'Zahlungen zuordnen',
     ],
     'changed' => 'seit der letzten Veranstaltung geändert',

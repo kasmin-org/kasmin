@@ -2,6 +2,7 @@
 
 namespace App\Support\People;
 
+use App\Models\ApiToken;
 use App\Models\Consent;
 use App\Models\Group;
 use App\Models\GroupRoleAssignment;
@@ -10,6 +11,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonFieldValue;
 use App\Models\RoleAssignment;
+use App\Support\Api\ApiContext;
 use App\Support\LocalTime;
 use App\Support\System\DueOnce;
 use App\Support\System\TimeBudget;
@@ -66,6 +68,9 @@ class RuleGroupRefresh
 
     private bool $running = false;
 
+    /** @var array{ApiToken, string}|null token and way of the request that changed the people: the automations at its end still act for it (HeldMails, N11) */
+    private ?array $actor = null;
+
     /** Number of people handed over to the cron job in this process (tests, the message of the import). */
     public int $handedOver = 0;
 
@@ -76,9 +81,11 @@ class RuleGroupRefresh
      */
     public function mark(int|iterable $ids): void
     {
+        $token = ApiContext::token();
         foreach (is_int($ids) ? [$ids] : $ids as $id) {
             if ($id !== null && (int) $id > 0) {
                 $this->pending[(int) $id] = true;
+                $this->actor = $token !== null ? [$token, ApiContext::viaMcp() ? 'mcp' : 'api'] : $this->actor;
             }
         }
     }
@@ -116,6 +123,9 @@ class RuleGroupRefresh
         }
         $this->running = true;
         $changes = 0;
+        $previous = [ApiContext::token(), ApiContext::viaMcp() ? 'mcp' : 'api'];
+        [$token, $way] = $this->actor ?? $previous;
+        ApiContext::set($token, $way === 'mcp');
         try {
             $until = self::until();
             $members = app(GroupMembers::class);
@@ -149,6 +159,8 @@ class RuleGroupRefresh
         } finally {
             $this->pending = [];
             $this->running = false;
+            $this->actor = null;
+            ApiContext::set($previous[0], $previous[1] === 'mcp');
         }
 
         return $changes;

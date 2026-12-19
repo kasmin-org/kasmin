@@ -26,6 +26,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
   ([Groups](docs/admin/groups.md#rules)).
+- **Mails of AI assistants wait for an approval**: whatever a request with such a token sets off – an invoice, a place offered, the
+  mail of an automation – is under *Communication → Mails to approve* with its full text and what has changed since, until somebody
+  approves or discards it. The answer tells the assistant that the mail waits. On by default for tokens of AI assistants, can be
+  switched per token; REST `/held-mails`, MCP `list_held_mails`, `approve_held_mail`, `discard_held_mail`
+  ([Mail](docs/admin/mail.md#mails-that-an-ai-assistant-sets-off)).
 - **BREAKING: letters by post are optional and off by default.** *To print*, address labels, *by post* on people, organisations, mailings
   and in the import, and the templates of letters are there once *Use letters by post* is switched on in the global settings. Without
   letters Kasmin says whom it does not reach – on the person, in a mailing, at an invoice – and a payment reminder nobody got is no

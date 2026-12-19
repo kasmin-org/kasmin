@@ -281,6 +281,32 @@ Datei, wird die Mail nicht gesendet, und der Fehler steht im Mailprotokoll.
 Aussendungen mit mehr Mails, als unter *Einstellungen* eingestellt ist (Voreinstellung 50, 0 = nie), warten auf eine Freigabe, wie Automatisierungen: Die Freigebenden bekommen eine
 Mail, und nichts wird gesendet, bevor jemand entscheidet.
 
+## Mails, die ein KI-Assistent auslöst
+
+Ein Token mit dem Schalter **Mails erst nach Freigabe senden** – bei Tokens für KI-Assistenten standardmäßig an, siehe
+[API](api.md#schalter-eines-tokens) – sendet nichts von sich aus. Was seine Anfrage auslöst, wartet unter *Kommunikation → Mails
+zur Freigabe*: eine Rechnung, ein Platzangebot, eine Bestätigung, eine Erinnerung, die Mail einer Automatisierung, ein Brief.
+
+```text
+ Anfrage mit dem Token ─► Mail oder Brief ─► Mails zur Freigabe ─┬─ Freigeben und senden ─► gesendet (ein Brief: Zu drucken)
+                                                                 └─ Verwerfen ────────────► nie gesendet, im Protokoll abgebrochen
+```
+
+- **Lesen** zeigt die Mail so, wie sie ankommt, und was sich geändert hat, seit sie geschrieben wurde, z. B. *Seither geändert:
+  Anmeldung von Anna Berger – storniert*. Mehrere Mails lassen sich ankreuzen und gemeinsam freigeben oder verwerfen.
+- Es entscheidet, wer Aussendungen bearbeiten darf. Administrator:innen bekommen mit der ersten wartenden Mail eine Benachrichtigung
+  (Thema *Mails zur Freigabe*), und das Dashboard zählt die wartenden Mails unter *Heute zu tun*. Die Seite steht nur im Menü, solange
+  ein Token Mails zurückhält oder eine Mail wartet.
+- Dem Assistenten sagt die Antwort, dass die Mail wartet (`mails_held`), damit er sie nicht als gesendet meldet.
+- **Nicht zurückgehalten** werden Aussendungen – sie haben [eine eigene Freigabe](#freigabe-großer-aussendungen), die ein Token ohne
+  `approvals:decide` nicht geben kann –, Anmeldecodes und Benachrichtigungen an das Team.
+- **Die Grenze:** Zurückgehalten wird nur, was während der Anfrage des Tokens geschieht. Was Kasmin danach von selbst tut – die
+  Automatisierungen der Nacht, Erinnerungen, das stündliche Auffrischen der Gruppen nach Regeln –, wird wie immer gesendet, auch wenn
+  der Assistent die Daten dazu geändert hat. Soll auch das jemand ansehen, geben Sie der [Automatisierung](automations.md) eine Freigabe.
+
+Beispiel: Claude soll den Beitrag von Anna Berger verrechnen. Die Rechnung A-2027-0012 wird ausgestellt, ihre Mail wartet. Die Kassierin oder der
+Kassier öffnet *Mails zur Freigabe*, liest sie und klickt auf *Freigeben und senden*.
+
 ## Private Anmeldungen
 
 Ist jemand nur wegen einer Anmeldung mit dem eigenen Zugang im Empfängerkreis, geht die Mail an diese Person und nicht an die

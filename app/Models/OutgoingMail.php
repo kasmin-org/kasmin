@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Mail\HeldMails;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property string $text
  * @property string $kind
  * @property string $status
+ * @property Carbon|null $created_at
+ * @property int|null $held_by_token_id waits for an approval: the token whose request set it off (HeldMails)
  * @property int $attempts
  * @property bool $edited
  * @property Carbon|null $send_after
@@ -43,6 +46,12 @@ class OutgoingMail extends BaseModel
     protected $guarded = ['id'];
 
     protected $attributes = ['status' => 'queued', 'kind' => 'transactional', 'attempts' => 0, 'edited' => false, 'channel' => 'mail'];
+
+    protected static function booted(): void
+    {
+        static::creating(HeldMails::hold(...)); // every mail and letter, whoever makes it (N11, F43)
+        static::created(HeldMails::announce(...));
+    }
 
     /** @return list<string> */
     public function uniqueIds(): array
@@ -65,6 +74,12 @@ class OutgoingMail extends BaseModel
     public function organisation(): BelongsTo
     {
         return $this->belongsTo(Organisation::class);
+    }
+
+    /** @return BelongsTo<ApiToken, $this> the token whose request set it off, when it waits for an approval */
+    public function heldBy(): BelongsTo
+    {
+        return $this->belongsTo(ApiToken::class, 'held_by_token_id');
     }
 
     /** A letter of the print queue (V10). */

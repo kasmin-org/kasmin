@@ -22,6 +22,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **REST and MCP pause for new functions.** New functions come to the user interface first, so that development is faster. What REST and MCP offer
+  already keeps working; what is missing is listed in the [description](docs/admin/api.md#what-is-missing-at-present).
 - **BREAKING: the lists are a tab of the event.** The page *Events → Lists* is gone, and with it the choice of the event: *Lists* in each row of
   the list of events, or at the top of an event, opens them. Who may see only the health data of an event finds it in the list of events as well,
   with its lists and nothing else. The dashboard leads from the number of missing forms to the names. The actions of a row in the list of
@@ -376,6 +378,8 @@ G32–G34).
 
 ### Documentation
 
+- **The rules for development are shorter and describe how Kasmin is really developed** ([guidelines](docs/development/guidelines.md)): for every
+  association, simple first, explanations where they help, work on `develop`. They are in English only now.
 - New [user interface guidelines](docs/development/ui-guidelines.md) (German and English): how the user interface is built
   (rules of N5, N7 and N9) and a checklist for every commit; linked from the development guidelines, CONTRIBUTING and the
   pull request template.

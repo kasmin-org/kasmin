@@ -5,6 +5,13 @@ Administratorin oder des Administrators, die oder der es erstellt hat, begrenzt 
 Es funktioniert nicht mehr, sobald diese Person die Rolle Administration verliert oder sich nicht mehr anmelden darf (z. B. weil
 ihre Anmeldung gesperrt ist: Die Sperre widerruft alle ihre Tokens, siehe [Anmelden](login.md#notfall-sperre)).
 
+## Was derzeit fehlt
+
+Neue Funktionen kommen vorerst nur in die Oberfläche, damit die Entwicklung schneller vorangeht. REST und MCP folgen später; was es dort schon
+gibt, bleibt nutzbar. REST und MCP bieten immer dasselbe. Gegenüber der Oberfläche fehlt derzeit:
+
+- noch nichts – diese Liste wächst mit jeder neuen Funktion.
+
 ## API-Tokens
 
 *Administration → API-Tokens* (Administratorinnen und Administratoren): **Token anlegen**, dann einen Namen, die Scopes und ein Ablaufdatum wählen. Das Token

@@ -1,8 +1,7 @@
 # Development guidelines for Kasmin
 
-> German version: [docs/de/development/guidelines.md](../de/development/guidelines.md) (same content).
-> `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` point to these guidelines; they apply to every contribution, with or
-> without AI help.
+> These rules apply to every contribution, with or without the help of an AI. Development, code and the documentation of the REST API
+> and MCP are in English only.
 
 ## 1. Purpose
 
@@ -12,12 +11,18 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
 
 ## 2. Principles of the product
 
-- **Generic.** Kasmin is made for many organisations. No names, prices, age limits or texts of a particular
-  organisation in code, user interface, templates or documentation. Everything specific to an organisation is a setting
-  or demo data.
+- **For every association.** Kasmin is a general association management, for a sports club, a band, a parents' association or an
+  allotment club as much as for a holiday camp. Children with legal guardians and holiday camps are supported well, but nothing
+  assumes them. No names, prices, age limits or texts of a particular organisation in code, user interface, templates or
+  documentation: everything specific is a setting or demo data.
+- **Simple comes first.** The people who use Kasmin are volunteers with little technical knowledge.
+  - A function is added only when many associations need it. What a person knows anyway, or finds with a filter, a group or a list,
+    Kasmin does not rebuild.
+  - What few need is behind *Add more functions*; a new setting needs a good reason.
+  - Build it so that it cannot easily be used wrongly. A warning in the documentation is only the second-best solution.
 - **Wording.** "legal guardians" / "Erziehungsberechtigte", never "parents" / "Eltern". Gender-neutral wording where
-  easily possible. German user interface: legal guardians and adults are addressed with "Sie" and their full name,
-  children with "du" and their first name.
+  easily possible. The German user interface and the mails say "Sie" to
+  everybody; who wants another form of address changes the mail template.
 - **Two languages.** Every text of the user interface in German and English (`lang/de`, `lang/en`). An installation
   uses one language. Translations corrected in Weblate are never overwritten; new texts come as new keys. Whoever removes
   the last use of a text removes the text as well (`LanguageFilesTest` finds unused ones).
@@ -36,32 +41,34 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
 - **The cron job is required.** Mails, reminders, groups, automations and long work depend on it.
 - **JavaScript** is required for the administration; the portal and the public forms should stay usable without
   JavaScript as far as possible (exceptions are documented).
-- **Everything through the API as well.** What the user interface can do, the REST API can do; the MCP server (for AI
-  assistants) only passes REST calls through (see 4).
+- **REST API and MCP** are meant to do what the user interface can do, so that an AI assistant can help with everything. At present
+  this is **paused** for the sake of faster development: new functions come to the user interface first, what exists keeps working, and
+  what is missing is listed in the [description of the API](../admin/api.md#what-is-missing-at-present). The MCP server only passes REST
+  calls through (see 4).
 
 ### Terms (glossary)
 
-One term per thing – the same in the menu, the page title, on the dashboard, in help texts, messages and the documentation
-(GUI review 12/2026, G19). A row of the dashboard is named like the menu entry its link opens. A menu path in a text names the
-area, not the part (*Finance → Settings → Accounting*). New texts use these terms. The terms were decided in German; the
-English column is their translation.
+One term per thing – the same in the menu, the page title, on the dashboard, in help texts, messages and the documentation.
+A row of the dashboard is named like the menu entry its link opens. A menu path in a text names the
+area, not the part (*Finance → Settings → Accounting*). New texts use these terms. The
+English column is the translation of the German one.
 
 | | German | English | Meaning and limits |
 |---|---|---|---|
-| B1 | **Finanzen** | **Finance** | the whole area: header menu, dashboard tile, the right *Finance* of a role |
+| | **Finanzen** | **Finance** | the whole area: header menu, dashboard tile, the right *Finance* of a role |
 | | **Buchhaltung** | **Accounting** | only the part that can be switched on: chart of accounts, bookings, periods, reports and their settings (*Use accounting*) |
-| B2 | **Doppelte Einträge** | **Duplicate entries** | never "Dubletten"; dashboard *Possible duplicate entries* |
-| B3 | **Zahlungen** | **Payments** | menu and page title; tabs *Incoming* / *Outgoing* (Eingänge / Ausgänge); dashboard *Assign payments* (Zahlungen zuordnen). "Bank" only as a kind of account (bank account) and in *bank details* (Bankverbindung) |
-| B4 | **Unzustellbare Adressen** | **Undeliverable addresses** | list and dashboard; the second row *Mail log: undeliverable (30 days)* opens the mail log filtered |
-| B5 | **Einsendungen** | **Submissions** | dashboard *Submissions to review*, like the menu |
-| B6 | **Anmeldung** | **Registration** | the record, also on the waiting list or cancelled (sub-page *Registrations* of an event) |
+| | **Doppelte Einträge** | **Duplicate entries** | never "Dubletten"; dashboard *Possible duplicate entries* |
+| | **Zahlungen** | **Payments** | menu and page title; tabs *Incoming* / *Outgoing* (Eingänge / Ausgänge); dashboard *Assign payments* (Zahlungen zuordnen). "Bank" only as a kind of account (bank account) and in *bank details* (Bankverbindung) |
+| | **Unzustellbare Adressen** | **Undeliverable addresses** | list and dashboard; the second row *Mail log: undeliverable (30 days)* opens the mail log filtered |
+| | **Einsendungen** | **Submissions** | dashboard *Submissions to review*, like the menu |
+| | **Anmeldung** | **Registration** | the record, also on the waiting list or cancelled (sub-page *Registrations* of an event) |
 | | **Teilnehmende** | **Participants** | only confirmed people |
-| B7 | **Anzeigen** | **View** | everywhere, also in the title (*R1 anzeigen*), never "ansehen" |
+| | **Anzeigen** | **View** | everywhere, also in the title (*R1 anzeigen*), never "ansehen" |
 | | **… anlegen** | **New … / Create …** | instead of "Erstellen", on the button and in the title (*Person anlegen*); documents and files are still *erstellt* (created) |
-| | **Als Entwurf speichern** | **Save as draft** | mailings (G35) |
+| | **Als Entwurf speichern** | **Save as draft** | mailings |
 | | **Suchen** | **Search** | every search field, at the top as in tables |
-| B8 | **Aussendung**, **Erziehungsberechtigte**, **Lieferant:innen & Organisationen** | Mailing, legal guardians, Suppliers & organisations | stay as they are |
-| B9 | **Ferienlager** | **Holiday camp** | never "Lager" alone; compounds in general terms: *Mappe der Veranstaltung* (*Event folder*), *Leitung* (*Leader*), *Unterkunft* (*Accommodation*), *Teilnahmebeitrag* (*Participation fee*), *Rechnung der Veranstaltung* (*Event invoice*); example name *Ferienlager 2027* (*Holiday camp 2027*). Keys and addresses (`leader`, `event-folder`) stay |
+| | **Aussendung**, **Erziehungsberechtigte**, **Lieferant:innen & Organisationen** | Mailing, legal guardians, Suppliers & organisations | stay as they are |
+| | **Ferienlager** | **Holiday camp** | never "Lager" alone; compounds in general terms: *Mappe der Veranstaltung* (*Event folder*), *Leitung* (*Leader*), *Unterkunft* (*Accommodation*), *Teilnahmebeitrag* (*Participation fee*), *Rechnung der Veranstaltung* (*Event invoice*); example name *Ferienlager 2027* (*Holiday camp 2027*). Keys and addresses (`leader`, `event-folder`) stay |
 
 Texts of Filament that differ are overridden in `lang/vendor/<package>/de/` (only the keys concerned);
 `tests/Feature/System/GlossaryTermsTest.php` checks the terms.
@@ -119,14 +126,15 @@ sets in `rector.php` rise with it.
 - **Business logic in one place:** in service classes under `app/Support/…`. Filament pages, Livewire components, REST
   controllers and commands call these classes and contain no business rules themselves.
 - **One place that checks permissions:** every check (permission, area, role, token scope) sits in the business logic
-  or in the REST layer at the token. The MCP server checks nothing in addition and leaves nothing out – a parity test
-  makes sure that every REST route has an MCP tool or is excluded with a reason.
+  or in the REST layer at the token. The MCP server checks nothing in addition: the same token gets the same answer by both ways.
 - **Background work** (imports, PDFs, sending mails) runs in blocks with a time budget, with the permissions of the
   person or token that started it, with a lock and a fresh read before every block, and fails cleanly (clean-up,
   message) instead of hanging.
 - **Money** always in cents (integers). Booking and paying with a lock and a second check in the same operation.
 - **Safe against double clicks:** the button is disabled during the action **and** the server holds a lock.
-- **Comments** explain the *why*, not the *what*. Code, comments and commit messages in English.
+- **Comments** explain the *why*, not the *what*; what the code says itself needs no comment. Classes and difficult functions have a
+  short description. No references to internal lists, plans or reviews: nobody outside can look them up. A version ("since 0.66") is fine
+  where it helps. Code, comments and commit messages in English.
 
 ## 5. Database
 
@@ -193,44 +201,15 @@ sets in `rector.php` rise with it.
 - **Browser tests** at phone and desktop size, with **axe-core** for accessibility (WCAG 2.2 AA: public pages, portal,
   pages of the administration). Known exceptions are listed in one place, `EXCEPTIONS` in
   `tests/e2e/accessibility.spec.ts`, each with its reason.
-- Before every push: Pint, PHPStan, Rector (dry run), the affected tests. Before every release: the whole suite.
-- **Review before and after every release:** an independent review for bugs and security holes (with the ASVS
-  checklist); findings before the release are fixed, findings after it come as a PATCH release.
+- Before every push: Pint, PHPStan, Rector (dry run) and the affected tests. The whole suite with all databases runs in the CI.
+- **Independent review** of every larger block before a release, for bugs and security holes (with the ASVS checklist). A second one after
+  the release only for changes of money, rights, data protection, installation or update.
 
-## 8. Accessibility
+## 8. User interface and accessibility
 
-- How the user interface is built, with a checklist for every commit: [user interface guidelines](ui-guidelines.md).
-- Goal **WCAG 2.2 AA** for the portal, public forms and login; the administration follows as far as possible.
-- Labelled form fields, keyboard operation, visible focus, sufficient contrast, error messages at the field, no
-  information conveyed by colour alone.
-
-### Lists and phones (N9c)
-
-- Every list keeps search, filters and sorting for the session and has the counted bulk actions – set once for all tables in
-  `App\Filament\Support\ListDefaults`; do not switch it off per table. A filter with its own fields names its values in a chip
-  (`indicateUsing`).
-- A yes/no column where *no* is normal is a `FlagColumn` (grey badge for *yes*, empty cell for *no*), never a red X.
-- A list shows on a phone the name, a status badge and the key number; every other column gets `visibleFrom('md')`. A column
-  only for phones (`hiddenFrom('md')`) is left out of the export.
-- A record page with several relation managers on a phone uses `RelationTabsAsSelect`.
-- The theme gives `:focus-visible` a ring of 2 px, placeholders at least 4.5:1 and touch targets of 44 px below 768 px; new
-  controls keep these (details: [lists of the administration](../operations/admin-lists.md)).
-
-### Settings, switches and forms (N5)
-
-- A **switch** (toggle) takes effect at once: saved when flipped, *Saved* with *Undo* at the top right (about 5 seconds,
-  `role="status"`). A switch with consequences asks first in a dialog that names them; a switch with a value opens a
-  dialog with the value (filled in with a proposal) and saves both together, shows the value and *change* while on, and
-  asks briefly before switching off. Build it with `App\Filament\Support\Switches\InstantSwitch` and
-  `HasInstantSwitches`; the switch calls the same service as REST (checks, audit log), *Undo* only through `Undo`.
-- **Forms** (text, choice, check box) are saved with *Save* (per section on settings pages) and contain **no switches**,
-  only check boxes (`Checkbox`). Leaving with unsaved changes asks first (`unsavedChangesAlerts()`).
-- Settings pages: switches at the top, below them sections with their own *Save*.
-- A column *Active* of a list is a switch (`SwitchColumn`), only with the right to edit the record, through the model or
-  service; switching off with consequences asks first.
-- A switch never allows more than the form before it; it is checked on the server for every click. A switch that hides
-  a part rebuilds the menu at once, and the part is gone by address and REST/MCP as well (a test per switch).
-- Errors stay until they are closed (`TimedNotification`). Details: [settings and switches](../operations/settings-switches.md).
+How the user interface is built, with a checklist for every commit that changes it, is described in the [user interface
+guidelines](ui-guidelines.md) – only there. Goal: **WCAG 2.2 AA** for the portal, public forms and login; the administration follows as far
+as possible.
 
 ## 9. Dependencies
 
@@ -242,28 +221,23 @@ sets in `rector.php` rise with it.
 
 ## 10. Versions, branches and releases
 
-- **Semantic Versioning 2.0.0** and **Keep a Changelog** (details: [`versioning.md`](versioning.md)). Breaking changes
-  are marked **BREAKING** in the changelog; before 1.0.0, MINOR releases may contain breaking changes.
-- **Small releases with one topic.** A release or pull request deals with one topic. Small changes are easier to
-  review, test and revert and lead to fewer conflicts. Every new feature is a MINOR release, fixes are PATCH releases.
-- **Branches:**
-  - Contributions from outside: branch `feature/<topic>` or `issue-<nr>-<topic>`, pull request to **`develop`**.
-  - Until 1.0.0 the maintainers release directly: feature branch from `main` → pull request to `main` (the last commit
-    sets `VERSION` and the date in the changelog) → tag `vX.Y.Z` on the merge commit. `develop` is brought up to every
-    release automatically.
-  - From 1.0.0: feature → `develop` → installable development releases for testing → release to `main`.
-- Every tag produces a Docker image and an installable ZIP with checksum; a push to `develop` whose CI passed goes to the
-  demo instance demo-dev (no package since the test review of December 2026). The ZIP of a stable release is signed with
-  minisign, the image with cosign ([signing.md](signing.md)).
+- **Semantic Versioning 2.0.0** and **Keep a Changelog**. Breaking changes are marked **BREAKING** in the changelog.
+- Work happens on **`develop`**, releases are on **`main`**. Contributions come as a pull request to `develop`; the maintainers may push to
+  `develop` directly. Branches are deleted after the merge.
+- A release collects what is finished on `develop`. Only urgent security fixes are released at once.
+
+Details: [versioning.md](versioning.md).
 
 ## 11. Documentation
 
-- Every change that affects users updates `docs/` **in German and English** in the same pull request.
-- Detailed, with examples with numbers. Processes as **text diagrams** in code blocks (no Mermaid for now): they look
-  the same on GitHub, on the website and in the editor.
-- The minimum requirements (PHP, database, memory, run time, cron job, JavaScript) are clearly marked in
-  [`hosting.md`](../admin/hosting.md) and [`installation.md`](../admin/installation.md).
-- The website is updated along when functions change that it describes.
+- **Explain where it helps**, not everything: what a function is for, when to use it and when something else, with an example. This matters
+  for accounting, groups and membership types, for instance, and wherever something is easily done wrongly. What explains itself needs no text.
+- **One topic, one place.** Other pages link there instead of repeating it.
+- Written for a committee member with little technical knowledge. Technical background only where somebody needs it to run Kasmin;
+  developers read the source code.
+- Documentation for associations is in **German and English** and changes in the same pull request as the function. Pages for developers,
+  the REST API and MCP are in English only.
+- Processes as **text diagrams** in code blocks: they look the same on GitHub, on the website and in the editor.
 
 ## 12. Commits and pull requests
 

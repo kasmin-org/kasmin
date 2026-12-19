@@ -5,6 +5,13 @@ administrator who created it, limited to the **scopes** chosen for it. It stops 
 administrator role or may no longer log in (e.g. its login is locked: the lock revokes all its tokens, see
 [Login](login.md#emergency-lock)).
 
+## What is missing at present
+
+New functions come to the user interface first, so that development is faster. REST and MCP follow later; what they offer already keeps
+working. REST and MCP always offer the same. Missing at present compared with the user interface:
+
+- nothing yet – this list grows with every new function.
+
 ## API tokens
 
 *Administration → API tokens* (administrators): **Create token**, choose a name, the scopes and an expiry. The token

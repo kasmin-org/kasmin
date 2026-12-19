@@ -1,7 +1,7 @@
 # User interface guidelines
 
 This page says how the user interface of Kasmin is built and what every change to it follows: the administration, the
-portal and the public forms. It brings together the rules of the packages N5, N7 and N9 (GUI review 12/2026). The
+portal and the public forms. The
 [development guidelines](guidelines.md) still apply alongside; technical details are on the linked pages under
 *Operations*.
 
@@ -23,8 +23,7 @@ user interface.
 
 - Plain language, short sentences, no jargon and no abbreviations ("Warteliste", not "WL"; "Land", not "Land (ISO)").
   Numbers like "19/20 (+26)" are written out or explained by a tooltip.
-- **Form of address:** the administration, public forms and mails use the formal "Sie". The informal "du" only for
-  children in the portal after login. The form of address never changes within a page.
+- **Form of address:** the formal "Sie" everywhere, also in the mails that come with Kasmin; who wants another one changes the template.
 - **Buttons say what happens:** "Person anlegen", "Als Entwurf speichern", "3 Mitgliedschaften beenden", "Als weitere
   Termine kopieren" – not "Erstellen", "Bestätigen" or "Wiederholen". "Create & create another" only where several are
   really created in a row.
@@ -66,7 +65,8 @@ user interface.
   look pale and show their actual state.
 - **Settings pages:** switches at the top, below them sections with their own *Save*.
 - A switch never allows more than the form before it and is checked on the server for every click; a switch that hides a
-  part rebuilds the menu at once, and the part is gone by address and REST/MCP as well.
+  part rebuilds the menu at once, and the part is gone by address and REST/MCP as well (a test per switch). It calls the same service as
+  REST, and *Undo* only goes through `Undo`.
 - Error messages stay until they are closed (`TimedNotification`).
 - Details: [settings and switches](../operations/settings-switches.md).
 
@@ -168,13 +168,13 @@ Before a commit that changes the user interface, check these points (pull reques
 3. Required fields with an asterisk; errors at the field with field names; checked when leaving the field where useful.
 4. Sensible defaults; dates `DD.MM.YYYY`.
 5. Rare things collapsed; long forms with tabs or sections and a draft.
-6. Saving after N5/N7: switches at once with *Undo*, forms with *Save*, floating button, warning when leaving.
+6. Saving: switches at once with *Undo*, forms with *Save*, floating button, warning when leaving.
 7. Switches with consequences ask first and flip only after confirming; dependent switches locked.
 8. Dangerous actions under *Weitere Aktionen*; confirmations name consequences, count and names.
 9. Lists: search and filters stay, chips, `FlagColumn` instead of a red X, empty state with explanation and action.
 10. Phone (390 px): no sideways scrolling, touch targets of 44 px.
 11. Keyboard: everything reachable, focus visible; contrast 4.5:1.
-12. One form of address ("Sie"; "du" only for children in the portal); texts in `lang/de` and `lang/en`.
+12. Form of address "Sie"; texts in `lang/de` and `lang/en`.
 13. Public pages: name and logo of the organisation, privacy policy linked, works without JavaScript.
 14. No `{!! !!}` without a check; texts in JavaScript with `@js()`.
-15. Tests for the behaviour; documentation on the three levels; CHANGELOG.
+15. Tests for the behaviour; documentation where it helps; CHANGELOG.

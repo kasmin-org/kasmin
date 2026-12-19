@@ -19,7 +19,8 @@ here and a tool contradict each other, the rule wins and the tool is adjusted.
   easily possible. German user interface: legal guardians and adults are addressed with "Sie" and their full name,
   children with "du" and their first name.
 - **Two languages.** Every text of the user interface in German and English (`lang/de`, `lang/en`). An installation
-  uses one language. Translations corrected in Weblate are never overwritten; new texts come as new keys.
+  uses one language. Translations corrected in Weblate are never overwritten; new texts come as new keys. Whoever removes
+  the last use of a text removes the text as well (`LanguageFilesTest` finds unused ones).
 - **Phone and desktop are equally important.** Every page (portal, administration, public forms) works on both; the
   browser tests run on both.
 - **Runs on simple web hosting.** Kasmin requires **no shell access**: installation, update, cron job (as a web
@@ -131,9 +132,20 @@ sets in `rector.php` rise with it.
 
 - **MariaDB and MySQL** (InnoDB) in production – at least **MariaDB 10.11** or **MySQL 8.4** –, **SQLite** in addition
   for fast tests. Every query must work the same on all three.
+- **The baseline.** Nine migrations (`2026_12_20_000100` to `000900`) create every table. Kasmin upgrades from version 0.66.0
+  on (`SchemaGuard::BASELINE`, `minimum_from` in `requirements.json`); a database or backup of an older version is refused.
+  Until 0.66.0 is released, a change of the schema goes into these nine files; afterwards it is a migration of its own.
 - **Migrations only go forward**; a released migration is never changed. Every migration runs without errors on
-  existing installations (guard clauses, no assumptions about empty tables or IDs starting at 1).
-- **Times in UTC** (package 11): PHP, the connections and the columns work in UTC; new columns are `dateTime()` /
+  existing installations (guard clauses, no assumptions about empty tables or IDs starting at 1). A migration that changes
+  data says so with `UpgradeReport::add()`: the update shows the line and keeps it in the history of the updates.
+- **Migrations make tables, not content.** What every installation has from the start comes from
+  `App\Support\Install\BaseContent`, the standard content the installer offers from `App\Support\Install\Defaults`. The
+  tests begin with the base content (`DatabaseSeeder`).
+- **One statement per new table:** `App\Support\Schema\TableBlueprint` puts the indexes and foreign keys of
+  `Schema::create()` into `CREATE TABLE`. On slow web hosting every statement waits for the disk of the server.
+- **Names and texts of content** (roles, fields, forms, templates …) are plain columns in the language of the installation,
+  no JSON per language: they can be compared, sorted and searched in SQL.
+- **Times in UTC:** PHP, the connections and the columns work in UTC; new columns are `dateTime()` /
   `datetimes()` / `softDeletesDatetime()`, never `timestamp()` (a test refuses it). Show and read times with
   `App\Support\LocalTime` (time zone of the settings); "today" of business rules is `LocalTime::today()`, a date (midnight
   UTC). Models extend `App\Models\BaseModel`.

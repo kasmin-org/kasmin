@@ -91,7 +91,7 @@ and that `CHANGELOG.md` has its section; otherwise no package is built and neith
 Docker image of a feature branch
 (`ghcr.io/kasmin-org/kasmin:<branch>`, `/` becomes `-`) comes from its pull request; pull requests from forks and from
 Dependabot build the image without publishing it. A branch named like a tag of the images of `main`, `develop` and the
-releases gets `branch-` in front (review after 0.65, since 0.65.1) – before, the pull request of a branch `latest` or `0.65.0`
+releases gets `branch-` in front (review after 0.65) – before, the pull request of a branch `latest` or `0.65.0`
 overwrote that image with code no review had accepted (unsigned, so `cosign verify` refused it, but `docker pull` did not):
 
 ```text
@@ -260,7 +260,7 @@ A pull request that changes documentation and code gets the full run.
 
 | Required check | Job | In the fast path |
 | --- | --- | --- |
-| Documentation (Markdown lint, links, languages) | `docs` | runs – passed or failed (since package 12c, 69A) |
+| Documentation (Markdown lint, links, languages) | `docs` | runs – passed or failed (69A) |
 | Code style, static analysis, audit | `quality` | skipped |
 | Tests (PHP 8.3, mariadb:11) | `tests-docs-only` | passed if *Documentation* passed |
 | Tests (PHP 8.3, mysql:8.4) | `tests-docs-only` | passed if *Documentation* passed |
@@ -451,10 +451,28 @@ Trivy, which need the image, run while the tests are still running. A failing te
 
 **The database of the other jobs.** Where a job runs a whole installation, it uses the database type of a real one:
 *Webhoster limits* and *GUI tests* MariaDB 11 with the prefix `kasmin_`, *Installer* MariaDB 11 with the prefix the set-up
-script proposes, *Dynamic security scan (OWASP ZAP)* MariaDB 11 (since 138B, December 2026; before a SQLite file), *Upgrade*
-MariaDB 11 (the upgrade from the latest release also on SQLite). SQLite stays where it is the point or the speed counts: the job *Container*
+script proposes, *Dynamic security scan (OWASP ZAP)* MariaDB 11, *Upgrade* MariaDB 11 (from the latest release also on SQLite). SQLite stays where it is the point or the speed counts: the job *Container*
 (the default of the Docker image), one upgrade run, and the replay of two camp years (SQLite in memory, part of every quick
 run of `develop`).
+
+### The jobs Installer and Upgrade
+
+**Installer** builds the package like a release, unpacks it with the set-up script and installs Kasmin over HTTP as a person
+does: steps 4 to 7 of the wizard, each answered with the address of the next one, then `POST /install/run` until the answer
+says `"phase": "done"`. It also checks the prefix of the tables and the files of the administration in the package, that a
+package without a checksum or a changed one is refused, and that the access code of the set-up script is never delivered.
+
+**Upgrade** installs a released version with demo data, then puts the code of the commit on top:
+
+| From | Database | What it proves |
+| --- | --- | --- |
+| `v0.65.4`, the last version before the new [baseline](guidelines.md#5-database) | MariaDB 11 | its database is refused by every way in – `kasmin:upgrade`, the set-up of the container, the cron job, `migrate`, the pages, the API – and nothing in it changes (`tests/upgrade-refused.php`) |
+| the oldest release from `v0.66.0` on | MariaDB 11 | the longest way: every migration since the baseline |
+| the latest release | MariaDB 11, SQLite | the update most installations make |
+
+An upgrade goes the way of the browser: the notice on the login page, the login, the upgrade page (`tests/upgrade-web.sh`);
+then `tests/upgrade-check.php` looks at the data. **Until `v0.66.0` is released there is no version to upgrade from:** these jobs
+say so in the run (a notice) and pass.
 
 ## Parallel tests
 
@@ -496,7 +514,9 @@ serial run does, and never with another process.
 The replay of two camp years (group `replay`) is excluded in `phpunit.xml` and runs in its own CI job with
 `vendor/bin/phpunit --group replay`, not in parallel.
 
-## Webhoster limits (since 0.45)
+<a id="webhoster-limits-since-045"></a>
+
+## Webhoster limits
 
 Most installations run at a shared web hoster: `memory_limit` 128 MB and `max_execution_time` 30 s per request in the
 smallest packages, cron jobs that call a web address. The job **Webhoster limits** proves that every heavy operation fits
@@ -514,8 +534,7 @@ into these limits. Its suite `tests/Webhoster` has its own configuration `phpuni
 - **MariaDB 11 with the prefix `kasmin_`**, as at a web hoster and in a new installation (since the test review of December
   2026; up to then one SQLite file): its data on the disk of the runner with the usual durability, so the times include the
   commits; `DatabaseTruncation`, so that every block of a long task really commits as on the server. Every test builds the
-  schema with the real migrations first (a process of its own has no snapshot), about 6 seconds each. Locally the
-  configuration still defaults to a SQLite file (below).
+  schema first (it runs in a process of its own). Locally the configuration defaults to a SQLite file (below).
 - `KASMIN_MEMORY_RAISE=false`: Kasmin's own request for 256 MB for large PDFs (`Requirements::moreMemory()`) is refused,
   as at a hoster that fixes the limit of the package (IONOS, for example).
 
@@ -658,127 +677,29 @@ suite with 4 processes):
 | MariaDB 11 | 13 min 45 s | 11 min 31 s (−16 %) |
 | MySQL 8.4 | 28 min 43 s | 19 min 26 s (−32 %) |
 
-On MySQL the database is not the only cost: MySQL needs **25–30 seconds** to build the schema of Kasmin (`migrate:fresh`),
-in memory or on disk, with or without the settings above and even with the binary log and the doublewrite buffer switched
-off at start – MariaDB needs 6. The suite builds the schema about 60 times (the first test of every process, every
-installer, restore, upgrade and hook test, and the test after one of these), which is about half of the time of the
-MySQL jobs.
+<a id="a-snapshot-of-the-schema-per-test-process-051"></a>
+<a id="the-installations-replay-the-snapshot-too-136a-december-2026"></a>
 
-### A snapshot of the schema per test process (0.51)
+### The schema of the tests
 
-Since 0.51 a test process builds the schema with the real migrations only **once**. `tests/TestCase.php` replaces Laravel's
-`migrate:fresh` in the tests with `tests/Support/SnapshotFreshCommand.php`: the first `migrate:fresh` of a process runs every
-migration and then reads back what they built (`tests/Support/SchemaSnapshot.php`) – the statement of every table as the
-database writes it (`SHOW CREATE TABLE` on MariaDB/MySQL with foreign keys, checks and the next `AUTO_INCREMENT`; the entries of
-`sqlite_master` on SQLite) and every row (settings, roles, templates, the table `migrations`, `sqlite_sequence`). Every later
-`migrate:fresh` of the same process with the same options drops all tables and replays the statements and rows, with the
-checks of foreign keys switched off.
-
-```
-  process 1   first test with RefreshDatabase ── migrate:fresh ── real migrations (MySQL ~26 s) ── snapshot kept in memory
-              InstallerTest ── installFromSchemaSnapshot() false ── installs with the real migrations ── drops all tables
-              InstallMailTest ── installs: `migrate` on an empty database ── snapshot replayed (since 136A)
-              next class with RefreshDatabase ── migrate:fresh ── snapshot replayed (MySQL ~2.6 s)
-              DatabaseRestoreTest ── migrate:fresh before/after ── snapshot replayed
-              WebUpgradeTest ── `migrate` on Kasmin's tables (an upgrade) ── real migrations
-              MergeLoginsUpgradeTest ── useSchemaSnapshot() false ── real migrations
-```
-
-What keeps it exact:
-
-- The **key** of a snapshot is the connection, the database, the prefix of the tables, the language of the application, the
-  options of `migrate:fresh` and the name, size and time of every migration file: other options or other migrations build
-  anew. The prefix is part of every statement of the snapshot; a few migrations write texts of an empty installation in the
-  language of the application (since 136A). With `--seed`/`--seeder` the command works as before.
-- **Real migrations stay where they are tested:** the upgrade tests run `migrate` on Kasmin's tables, which never uses the
-  snapshot; `InstallerTest` (web and command line) installs with the real migrations in every test job; a class can switch
-  the snapshot off (`useSchemaSnapshot()` returns false – the upgrade test of the merged logins does, it starts from the real
-  build – which switches off the one of the installations as well).
-- **Views, triggers and generated columns** are not copied: should a migration ever create one, no snapshot is taken and
-  every build runs the migrations (slower, never wrong).
-- `SchemaSnapshotTest` builds the schema for real, changes it, replays it and compares everything – the statement of every
-  table and index and every row – on SQLite, MariaDB and MySQL. MySQL writes `COLLATE x` for a column created without a
-  character set and `CHARACTER SET utf8mb4 COLLATE x` when its own statement is run again; the test treats both as equal (it
-  is the same column).
-
-Measured with the throwaway containers of the CI settings (data in a tmpfs, `fast-database.php`, PHP 8.5, 4 processes, PHP and
-the database together on 4 cores of the same computer, other work running alongside, about ±5 %):
-
-| Database | before (0.50) | with the snapshot | one build: migrations / replay |
-| --- | ---: | ---: | ---: |
-| MySQL 8.4 | 25 min 42 s | 23 min 1 s (−10 %) | ~26 s / ~2.6 s |
-| MariaDB 11 | 11 min 33 s | 10 min 47 s (−7 %) | ~6 s / under 1 s |
-
-The gain was smaller than the 60 builds above suggest: most of them were installations, which ran the real migrations until
-136A (below), and every process still builds once. The snapshot replaced the builds of the classes after them (about 7 per
-process) and of the restore tests.
-
-### The installations replay the snapshot too (136A, December 2026)
-
-The test review of December 2026 found that 56 tests building the schema for real took 42 % of the time of the MySQL job –
-mostly the tests of the installers (mail server, choice of the accounting, templates, token, disclaimer, public address,
-prefix, demo hook), each of which installs once or several times and so runs every migration (about 24 s on MySQL, 5 s on
-MariaDB). They test what the installer does around the migrations, not the migrations. Decided by the product owner: they use
-the snapshot as well, without losing what the suite proves.
-
-`tests/TestCase.php` also replaces Laravel's `migrate` with `tests/Support/SnapshotMigrateCommand.php`. It replays the
-snapshot only in exactly the situation of an installation:
-
-- `migrate --force` on the default connection, without any other option (`--path`, `--step`, `--pretend`, `--seed`,
-  `--schema-path`, `--database` … run the real migrations);
-- the database answers and holds **none of Kasmin's tables** (with the prefix in use; tables of other applications may be
-  there) – a `migrate` on Kasmin's tables is an upgrade and always runs the migrations;
-- not within `migrate:fresh` (that command keeps the snapshot itself), and the test class does not switch it off.
-
-A `migrate` on an empty database builds exactly what `migrate:fresh` builds, so both share one snapshot per process: whichever
-comes first runs the real migrations and keeps it. The replay **drops nothing** (unlike `migrate:fresh`): tables of other
-applications in the same database stay with their rows, which the prefix tests rely on.
+Every test process builds the schema with the real migrations: classes with `RefreshDatabase` once per process, the tests of
+the installers, the restore and the prefix as often as they need it. That is cheap, because nine migrations create every table
+with one statement each (`App\Support\Schema\TableBlueprint`) – about 0.4 seconds on MariaDB and 2 seconds on MySQL, measured with
+the settings above.
 
 ```text
-  installer test   ─► migrate --force ─► only --force? ─ no ─────────────────────────────► real migrations
-                                              │ yes
-                                              ▼
-                               Kasmin's tables in the database? ─ yes (an upgrade) ───► real migrations
-                                              │ no
-                                              ▼
-                               snapshot of this key in the process? ─ no ─► real migrations, snapshot kept
-                                              │ yes
-                                              ▼
-                               create the tables, insert the rows (nothing dropped) ─► done
+  process 1   first class with RefreshDatabase ── migrate:fresh, base content ── each test in a transaction
+              InstallerTest ── drops all tables ── installs ── drops all tables
+              next class with RefreshDatabase ── migrate:fresh, base content
+              DatabaseRestoreTest ── freshDatabase() before and after each test
 ```
 
-**What still proves the migrations:**
+The migrations create tables only. What every installation has from the start (accounts, fixed fields, the sign-up form …) is
+made by `App\Support\Install\BaseContent`; the tests begin with it, because `tests/TestCase.php` lets Laravel run
+`DatabaseSeeder` together with the migrations. A test that makes or drops tables itself calls `$this->freshDatabase()` before and
+after – the next class of the process goes on with that database.
 
-- `InstallerTest` (web installer and `kasmin:install`) returns false from `installFromSchemaSnapshot()`: every test job of
-  every database installs with the real migrations at least twice, with and without the prefix.
-- The first build of every test process is real, and so is the first one per prefix and language (the German installations
-  of a process build once more).
-- `SchemaSnapshotTest` compares a replayed installation with the real one (every table, index and row) and checks that the
-  table of another application stays, on SQLite, MariaDB and MySQL.
-- The upgrade tests, the migration tests (`--path`, older schemas) and the CI jobs *Installer* and *Upgrade* (real
-  packages, a real database) never use it.
-
-**What a replay does not repeat:** the side effects of running the migrations within the same PHP process – events, and
-values a migration read into a static cache. One of them was found this way: the standard content took the language of the
-installation only because the migrations had read the still empty setting `default_locale` into the cache of `Settings`;
-`Defaults::install()` no longer relies on it. A test that needs such an effect switches the replay off with
-`installFromSchemaSnapshot()`.
-
-Measured in the CI, quick run of a push to `develop` (PHP 8.5, MySQL 8.4, `DB_PREFIX=kasmin_`, 4 processes):
-
-| | before (run 47782695474) | with 136A (run 47791859551) |
-| --- | ---: | ---: |
-| Whole run | 12.3 min | **10.4 min** |
-| Test job / step *Run tests* | 11.8 / 11.0 min | 10.2 / 9.3 min |
-| Sum of the test times | 43.5 min | 36.8 min |
-| of it: classes that install, migrate or restore | 16.9 min | 7.2 min |
-| Tests of 15 s or more | 49 (16.9 min) | 16 (6.0 min) |
-
-The sum of the test times shrinks by a sixth, the wall time less: four processes share the work, and the slowest one decides
-(the first test of every process still builds for real). A typical installer test took 23–25 s and now takes 2–7 s (the
-command line installer with three installations: 56 s → 9 s); the slowest tests left are the real builds above, the demo hook
-(the German demo builds once more) and `RestMcpParityTest` (CPU). The test of the snapshot itself afterwards forgot only its
-own snapshot instead of all, which saves two more builds per run. Runs on the same processor differ by about ±10 %.
+An update is tested with a migration of "a later version" (`tests/Support/LaterVersion.php`, `tests/Fixtures/migrations`).
 
 ### Parallel processes
 
@@ -796,122 +717,28 @@ The CI therefore keeps **4 processes** (`TEST_PROCESSES` in `ci.yml`).
 
 ### The slowest tests
 
-The 20 slowest tests of the suite on MySQL 8.4 (times of single tests in a run with 4 processes, before and after the
-changes of 0.47; runs on the same computer differ by about ±10 %; SQLite: 2 processes; "–": only for MariaDB/MySQL):
+Every test job writes the time of each test into an artifact (`junit-php<version>-<database>`, kept 14 days):
+`gh run download <run> -p 'junit-*'`; every `<testcase>` has its time in `time`. What is slow there does real work:
+`RestMcpParityTest` runs every MCP tool twice, via REST and via MCP; the demo hook makes an installation and a demo; the first
+test of a process builds the schema. Three things keep other tests short:
 
-| Test | MySQL before | MySQL after | SQLite | why it is slow |
-| --- | ---: | ---: | ---: | --- |
-| `HookTest` demo hook installs demo data once and only in demo enviro… | 100 s | 85 s | 26 s | two installations and two demos – **smaller demo** |
-| `DatabaseRestoreTest` statements with line breaks quotes and semicolons are spl… | 70 s | 68 s | – | builds the schema three times (before, restore, after) |
-| `DatabaseRestoreTest` files that are no complete backup change nothing | 63 s | 64 s | – | builds the schema three times (before, restore, after) |
-| `DatabaseRestoreTest` a backup with a statement kasmin does not write changes n… | 54 s | 59 s | – | builds the schema three times (before, restore, after) |
-| `DatabaseRestoreTest` an encrypted upload is restored and other roles are refused | 52 s | 54 s | – | builds the schema three times (before, restore, after) |
-| `DatabaseRestoreTest` an administrator restores in the browser and has to log i… | 47 s | 52 s | – | builds the schema three times (before, restore, after) |
-| `MergeLoginsUpgradeTest` an address that is already the confirmed login needs no c… | 42 s | 40 s | 5.6 s | migrates to an old version, then upgrades |
-| `AccountingAdminTest` every page opens | 42 s | 41 s | 10 s | first test of its class after a schema rebuild; opens every page of the accounting |
-| `MergeLoginsUpgradeTest` every reference moves to the person of the login | 41 s | 42 s | 5.5 s | migrates to an old version, then upgrades |
-| `RestMcpParityTest` every tool decides alike via rest and mcp | 40 s | 47 s | 32 s | every MCP tool twice, via REST and MCP |
-| `InstallTokenTest` without the token nothing is installed | 37 s | 42 s | 3.1 s | installs (schema) |
-| `AdvanceCorrectionsTest` a return recorded by mistake is cancelled and the advance… | 37 s | 36 s | 0.8 s | first test of its class after a schema rebuild (otherwise about 1–2 s) |
-| `InstallationTemplatesTest` the camp is what kasmin installed before | 37 s | 37 s | 3.7 s | installs (schema) |
-| `AdvancesTest` the rest comes back in parts and the last part settles | 36 s | 35 s | 0.9 s | first test of its class after a schema rebuild (otherwise about 1–2 s) |
-| `MergeLoginsUpgradeTest` an administrator logs in with the old tables upgrades and… | 36 s | 37 s | 5.1 s | migrates to an old version, then upgrades |
-| `AccountBudgetsTest` the planned result is the sum of the account budgets and … | 36 s | 35 s | 5.6 s | first test of its class after a schema rebuild (otherwise about 1–2 s) |
-| `DisclaimerAndInnoDbTest` the cli installer asks for the disclaimer | 36 s | 37 s | 3.1 s | installs (schema) |
-| `DisclaimerAndInnoDbTest` the web installer shows the disclaimer and needs the conf… | 36 s | 42 s | 3.0 s | installs (schema) |
-| `InstallerTest` cli installer installs kasmin | 36 s | 35 s | 3.3 s | installs (schema) |
-| `InstallerTest` web installer installs kasmin | 36 s | 36 s | 3.6 s | installs (schema) |
-
-The tests changed in 0.47 (the first test of a class still generates the OpenAPI document; the five tests ran in three
-processes):
-
-| Test | MySQL before | MySQL after | SQLite before |
-| --- | ---: | ---: | ---: |
-| `OpenApiAccountingTest` the new bodies and the 409 of the accounting are documented | 15 s | 18 s | 16 s |
-| `OpenApiAccountingTest` the arguments of series deletion switching on and cancell… | 17 s | 0.1 s | 16 s |
-| `OpenApiPeopleTest` the bodies of 0 34 are documented | 15 s | 17 s | 17 s |
-| `OpenApiPeopleTest` the choices of the attendance list are documented | 16 s | 0.1 s | 16 s |
-| `OpenApiTest` openapi document lists every api route with bearer security | 15 s | 17 s | 18 s |
-| `HookTest` demo hook installs demo data once and only in demo enviro… | 100 s | 85 s | 26 s |
-| `WebhosterLimitsTest` groups with rules are worked out in blocks of people | 15 s | 5.1 s | 8.5 s |
-
-Most of them are slow because they build the whole schema (installer, restore, upgrade tests, and the first test of a
-class after one of them) – see above; their data cannot be smaller. Three did more work than what they prove needs:
-
-- `HookTest` (*demo hook*): the hook made the demo of the real instances twice, 30 families and 15 staff each. The test
-  now checks that the hook asks for 30 and 15 and lets the demo make 3 families and 2 staff.
-- The five tests of the OpenAPI document (`OpenApiTest`, `OpenApiPeopleTest`, `OpenApiAccountingTest`) each generated the
-  document (about 15 seconds). It depends only on the code and the table structure, so it is generated once per process
-  (`tests/Feature/Api/OpenApiDocument.php`).
-- `WebhosterLimitsTest` (*groups in blocks*): its 1,203 people are inserted at once instead of one by one through the
-  model (with an entry in the audit log each); the rule only reads the table `people`, the blocks are the same.
+- `HookTest` (*demo hook*) checks that the hook asks for 30 families and 15 staff and lets the demo make 3 and 2.
+- The OpenAPI document (about 15 seconds) is generated once per process for all its tests
+  (`tests/Feature/Api/OpenApiDocument.php`): it depends only on the code and the structure of the tables.
+- `WebhosterLimitsTest` (*groups in blocks*) inserts its 1,203 people at once instead of one by one through the model.
 
 The suite of the webhoster limits (`tests/Webhoster`) stays as it is: its data make the limits real.
 
-### Test review (December 2026): where the time of a test job goes
+### Why the same job takes longer or shorter
 
-Measured with the JUnit files of the push run of 7 December 2026 (full matrix, run 47731427265): the time of every test,
-summed per job (4 processes run at once, so the wall time of the step is about a quarter of the sum plus the tail of the
-slowest process), and the processor of the runner the job got.
+1. **The runner.** GitHub hands out different processors, and the same job differs by up to 60 %: *PHP 8.5, MySQL 8.4* took
+   15.7 minutes on an AMD EPYC 7763 and *PHP 8.3, MySQL 8.4* 9.7 minutes on an EPYC 9V45 in the same run. Every test job writes
+   its processor into the summary.
+2. **Coverage** (PHP 8.3, MariaDB 11) makes the tests about 1.5 times as slow.
+3. **The redo log of MySQL** has 1 GB in the CI: with its default of 100 MB it was full about 25 times per job ("Threads are
+   unable to reserve space in redo log").
 
-| Job | Runner | Step *Run tests* | Sum of the test times |
-| --- | --- | ---: | ---: |
-| PHP 8.4, MariaDB 11 | AMD EPYC 9V74 | 7.5 min | 29.6 min |
-| PHP 8.5, MariaDB 11 | Intel Xeon Platinum 8573C | 8.3 min | 32.7 min |
-| PHP 8.6, MariaDB 11 | AMD EPYC 7763 | 10.1 min | 39.8 min |
-| PHP 8.3, MariaDB 11 (coverage) | AMD EPYC 7763 | 15.1 min | 58.8 min |
-| PHP 8.6, MySQL 8.4 | AMD EPYC 9V74 | 11.5 min | 45.5 min |
-| PHP 8.3, MySQL 8.4 | AMD EPYC 9V74 | 12.1 min | 47.6 min |
-| PHP 8.4, MySQL 8.4 | Intel Xeon Platinum 8370C | 13.7 min | 54.2 min |
-| PHP 8.5, MySQL 8.4 | Intel Xeon Platinum 8573C | 13.7 min | 54.4 min |
-
-The same suite takes 6 to 16 minutes for these reasons:
-
-1. **MySQL builds the schema slowly.** 56 tests run the real migrations (installer, upgrade, restore and hook tests, and the
-   first test of every process): **22.8 of the 54.4 minutes** on MySQL, 5.0 on MariaDB – about 24 seconds per build on MySQL,
-   5 on MariaDB. Of the migrations, *merge logins into people* (about 4 s) and *store times in UTC* (about 2 s) are the
-   largest; released migrations stay as they are. Server options do not help: without the binary log, without doublewrite and
-   with `innodb_flush_method=nosync` a build still took 24–25 s (measured locally, MySQL 8.4 in a tmpfs).
-2. **The runner.** GitHub hands out different processors, and the same job differs by up to 60 %: in the full run after the
-   test review *PHP 8.5, MySQL 8.4* took 15.7 minutes on an AMD EPYC 7763 and *PHP 8.3, MySQL 8.4* 9.7 minutes on an EPYC
-   9V45; on MariaDB the EPYC 7763 is about 25 % slower than an EPYC 9V74. Since the test review every test job writes its
-   processor into the summary.
-3. **Coverage** (PHP 8.3, MariaDB 11) makes the tests about 1.5 times as slow (on the same processor: 58.8 instead of 39.8
-   minutes).
-4. **The redo log of MySQL** (100 MB) was full about 25 times per job ("Threads are unable to reserve space in redo log"),
-   mostly while several processes built schemas. Since the test review it has 1 GB: the warnings are gone (0 in every MySQL
-   job), the time on the same processor did not change measurably (EPYC 9V74: 11.5–12.1 minutes before, 12.2 after).
-
-Not a reason: no test sleeps longer than 1.5 seconds (`EnvFileTest` on purpose), and no test waits for the network – every
-test that takes more than a second takes at least 35 % longer in the slowest of the eight jobs than in the fastest, which a
-wait would not. The webhoster suite (`tests/Webhoster`) runs in its own job and is not part of these numbers.
-
-The 15 slowest tests of *PHP 8.5, MySQL 8.4* (the test job of a push to `develop`), in seconds:
-
-| Test | MySQL 8.4 | MariaDB 11 | why |
-| --- | ---: | ---: | --- |
-| `InstallMailTest` the command line installer asks, tests and stores the mail server | 70 | 14 | three installations |
-| `InstallTokenTest` the line of the token in the env file is removed after the installation | 48 | 10 | two installations |
-| `InstallMailTest` without a mail server the done page says that the login mail does not … | 47 | 9 | two installations |
-| `HookTest` demo hook installs demo data once and only in demo environments | 47 | 17 | installation and demo |
-| `MergeLoginsUpgradeTest` (3 tests) | 25–28 | 6–7 | migrations up to an old version, then the upgrade |
-| `AccountingAdminTest` every page opens | 28 | 9 | first test of its process: schema; every page of the accounting |
-| `RestMcpParityTest` every tool decides alike via REST and MCP | 27 | 25 | every MCP tool twice (CPU, not the database) |
-| `SchemaSnapshotTest` a replayed build is the real build | 26 | 5 | builds the schema for real (that is what it tests) |
-| `TablePrefixInstallTest`, `TablePrefixTest` | 18–25 | 5 | installations with and without prefix |
-| 40 more installer tests (`AccountingChoiceTest`, `InstallationTemplatesTest`, `DisclaimerAndInnoDbTest`, …) | 23–25 each | 4–5 each | one installation each |
-
-Since 136A the installer tests replay the snapshot of the schema
-([above](#the-installations-replay-the-snapshot-too-136a-december-2026)).
-
-**After the split** (7 December 2026): the quick run of a push to `develop` took **13.6 minutes with 5 jobs** (run
-47736144275; its test job 12.2 minutes on an EPYC 9V74), before **17 minutes with 25 jobs**; a full run of `develop` (run
-47736145229) 17 minutes, all green. The job *Webhoster limits* takes 7 instead of 3 minutes on MariaDB (every test migrates a
-database on disk); its operations stay within the limits (the slowest: *Issue and send* of 250 invoices 8 s, an import request
-23 s, the participant list of 400 people 82 MB).
-
-Fetch the JUnit files of a run (artifacts `junit-php<version>-<database>`, 14 days) with
-`gh run download <run> -p 'junit-*'`; every `<testcase>` has its time in `time`.
+Not a reason: no test sleeps longer than 1.5 seconds (`EnvFileTest`, on purpose), and no test waits for the network.
 
 ## Running the tests locally
 

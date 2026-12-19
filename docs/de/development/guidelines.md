@@ -17,7 +17,8 @@ Werkzeug sich widersprechen, gilt die Regel, und das Werkzeug wird angepasst.
 - **Wortwahl.** „Erziehungsberechtigte“ / „legal guardians“, nie „Eltern“ / „parents“. Wo einfach möglich geschlechtergerecht.
   Deutsche Oberfläche: Erziehungsberechtigte und Erwachsene mit „Sie“ und vollem Namen, Kinder mit „du“ und Vornamen.
 - **Zwei Sprachen.** Jeder Text der Oberfläche auf Deutsch und Englisch (`lang/de`, `lang/en`). Eine Installation verwendet eine
-  Sprache. In Weblate korrigierte Übersetzungen werden nie überschrieben; neue Texte kommen als neue Schlüssel.
+  Sprache. In Weblate korrigierte Übersetzungen werden nie überschrieben; neue Texte kommen als neue Schlüssel. Wer die
+  letzte Verwendung eines Textes entfernt, entfernt auch den Text (`LanguageFilesTest` findet unbenutzte).
 - **Handy und Desktop gleichwertig.** Jede Seite (Portal, Verwaltung, öffentliche Formulare) funktioniert auf beiden; die
   Browser-Tests laufen auf beiden.
 - **Läuft auf einfachem Webhosting.** Kasmin setzt **keinen Shell-Zugang** voraus: Installation, Update, Cronjob (als
@@ -130,8 +131,24 @@ Prüfung scheitern – `vendor/bin/rector` ausführen, das Ergebnis durchsehen u
 
 - **MariaDB und MySQL** (InnoDB) in Produktion – mindestens **MariaDB 10.11** oder **MySQL 8.4** –, **SQLite** zusätzlich
   für schnelle Tests. Jede Abfrage muss auf allen dreien gleich funktionieren.
+- **Die Ausgangsbasis.** Neun Migrationen (`2026_12_20_000100` bis `000900`) legen alle Tabellen an. Kasmin aktualisiert ab
+  Version 0.66.0 (`SchemaGuard::BASELINE`, `minimum_from` in `requirements.json`); eine Datenbank oder Sicherung einer älteren
+  Version wird abgelehnt. Bis 0.66.0 veröffentlicht ist, kommt eine Änderung am Schema in diese neun Dateien, danach ist sie
+  eine eigene Migration.
 - **Migrationen gehen nur vorwärts**, eine veröffentlichte Migration wird nie geändert. Jede Migration läuft auf bestehenden
-  Installationen fehlerfrei (Schutzabfragen, keine Annahmen über leere Tabellen oder IDs ab 1).
+  Installationen fehlerfrei (Schutzabfragen, keine Annahmen über leere Tabellen oder IDs ab 1). Ändert eine Migration Daten,
+  sagt sie es mit `UpgradeReport::add()`: Das Update zeigt die Zeile und hält sie im Update-Verlauf fest.
+- **Migrationen legen Tabellen an, keine Inhalte.** Was jede Installation von Anfang an hat, kommt aus
+  `App\Support\Install\BaseContent`, die Standardinhalte, die der Installer anbietet, aus `App\Support\Install\Defaults`. Die
+  Tests beginnen mit der Grundausstattung (`DatabaseSeeder`).
+- **Eine Anweisung je neuer Tabelle:** `App\Support\Schema\TableBlueprint` nimmt die Indizes und Fremdschlüssel von
+  `Schema::create()` in `CREATE TABLE` auf. Auf langsamem Webhosting wartet jede Anweisung auf die Platte des Servers.
+- **Namen und Texte von Inhalten** (Rollen, Felder, Formulare, Vorlagen …) sind einfache Spalten in der Sprache der
+  Installation, kein JSON je Sprache: So lassen sie sich in SQL vergleichen, sortieren und suchen.
+- **Zeiten in UTC:** PHP, die Verbindungen und die Spalten arbeiten in UTC; neue Spalten sind `dateTime()` / `datetimes()` /
+  `softDeletesDatetime()`, nie `timestamp()` (ein Test lehnt es ab). Zeiten zeigen und lesen mit `App\Support\LocalTime`
+  (Zeitzone der Einstellungen); „heute“ in fachlichen Regeln ist `LocalTime::today()`, ein Datum (Mitternacht UTC). Models
+  erweitern `App\Models\BaseModel`.
 - **Bekannte Fallen**, die Tests abdecken müssen:
   - JSON-Spalten in Tests inhaltlich vergleichen (`assertEquals`), nicht nach Schlüssel-Reihenfolge.
   - Zeitstempel nicht nach 2038.

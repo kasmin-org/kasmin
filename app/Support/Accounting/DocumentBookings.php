@@ -90,15 +90,21 @@ class DocumentBookings
      * Books every document from the first period (or from $from) on that has no booking yet – after the start of the
      * accounting, or after a booking failed. Safe to run again.
      *
-     * @return int number of bookings made
+     * Without a walk everything at once. Many documents take longer than a request may (about 0.1 s each), so the pages,
+     * REST, MCP and the cron job book in blocks (Backfill): each block gets the walk that says where the run stands and
+     * stops when the time of the block is used up. The steps below keep their order, so the bookings get their numbers
+     * in the order of one run.
+     *
+     * @return int number of bookings made (by this block)
      */
-    public function backfill(?Carbon $from = null): int
+    public function backfill(?Carbon $from = null, ?BackfillWalk $walk = null): int
     {
         $this->failures = [];
         $first = Period::query()->min('starts_on');
         if ($first === null || ! Accounting::used()) {
             return 0;
         }
+        $walk ??= new BackfillWalk;
         $begin = Carbon::parse((string) $first)->startOfDay();
         $start = $begin->copy();
         if ($from !== null && $from->copy()->startOfDay()->gt($start)) {
@@ -110,33 +116,34 @@ class DocumentBookings
         };
         // The opening of the open items first: once the start day has come (R21).
         $opening = app(Opening::class);
-        $before = JournalEntry::query()->count();
-        $this->safely(['opening', [], 'opening'], function () use ($opening) {
-            $opening->ensure();
+        $walk->once(function () use ($opening, &$made): void {
+            $before = JournalEntry::query()->count();
+            $this->safely(['opening', [], 'opening'], function () use ($opening) {
+                $opening->ensure();
 
-            return null;
+                return null;
+            });
+            $made += JournalEntry::query()->count() - $before;
         });
-        $made += JournalEntry::query()->count() - $before;
         // Invoices before payments, and an invoice before the credit note that cancels it.
-        Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString())->oldest('issued_on')->orderBy('id')
-            ->lazy(200)->each(fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $this->bookInvoice($i))));
-        Payment::query()->whereNull('parent_id')->whereDate('paid_on', '>=', $start->toDateString())->oldest('paid_on')->orderBy('id')
-            ->lazy(200)->each(fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
-        Refund::query()->where('status', 'done')->whereDate('done_on', '>=', $start->toDateString())->oldest('done_on')->orderBy('id')
-            ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
-        if ($opening->made()) {
-            // Payments and refunds from before the start that were recorded after the opening was made: added to it.
-            $items = fn (string $type) => OpeningItem::query()->where('source_type', $type)->select('source_id');
-            Payment::query()->whereNull('parent_id')->whereDate('paid_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Payment)->getMorphClass()))->orderBy('id')
-                ->lazy(200)->each(fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
-            Refund::query()->where('status', 'done')->whereDate('done_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Refund)->getMorphClass()))->orderBy('id')
-                ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
-        }
+        $walk->each(Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString()), 'issued_on',
+            fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $this->bookInvoice($i))));
+        $walk->each(Payment::query()->whereNull('parent_id')->whereDate('paid_on', '>=', $start->toDateString()), 'paid_on',
+            fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
+        $walk->each(Refund::query()->where('status', 'done')->whereDate('done_on', '>=', $start->toDateString()), 'done_on',
+            fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
+        // Payments and refunds from before the start that were recorded after the opening was made: added to it.
+        $opened = $opening->made();
+        $items = fn (string $type) => OpeningItem::query()->where('source_type', $type)->select('source_id');
+        $walk->each($opened ? Payment::query()->whereNull('parent_id')->whereDate('paid_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Payment)->getMorphClass())) : null, null,
+            fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
+        $walk->each($opened ? Refund::query()->where('status', 'done')->whereDate('done_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Refund)->getMorphClass())) : null, null,
+            fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
         // Expense claims are booked when they are approved and paid; this books what is missing after the start moved
         // earlier: of claims that were part of the opening, the expense, payout or donation that now lies inside a period.
-        ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])
-            ->where(fn ($query) => $query->whereDate('date', '>=', $start->toDateString())->orWhereDate('paid_on', '>=', $start->toDateString()))->orderBy('id')
-            ->lazy(200)->each(function (ExpenseClaim $c) use (&$made) {
+        $walk->each(ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])
+            ->where(fn ($query) => $query->whereDate('date', '>=', $start->toDateString())->orWhereDate('paid_on', '>=', $start->toDateString())), null,
+            function (ExpenseClaim $c) use (&$made): void {
                 $this->safely($this->describe($c), function () use ($c, &$made) {
                     $made += app(ExpenseClaims::class)->bookMissing($c);
 
@@ -145,18 +152,20 @@ class DocumentBookings
             });
         // Supplier invoices, their payments and cancellations (0.33) – e.g. those entered before the first period started earlier.
         $suppliers = app(SupplierInvoices::class);
-        $made += $suppliers->backfill($start);
+        $made += $suppliers->backfill($start, $walk);
         $this->failures = [...$this->failures, ...$suppliers->failures];
         // Outgoing lines of the bank statement that are not matched yet wait on "Unclear payments" (Q29) – also those
         // imported before 0.41 or before their period was created.
         $reconciliation = app(BankReconciliation::class);
-        $made += $reconciliation->backfill();
+        $made += $reconciliation->backfill($walk);
         $this->failures = [...$this->failures, ...$reconciliation->failures];
         // Deposits for later events whose period has begun are moved into it (0.33).
         $deferrals = app(Deferrals::class);
-        $made += $deferrals->run();
-        $this->failures = [...$this->failures, ...$deferrals->failures];
-        if (! $this->hasFailures()) {
+        $walk->once(function () use ($deferrals, &$made): void {
+            $made += $deferrals->run();
+            $this->failures = [...$this->failures, ...$deferrals->failures];
+        });
+        if ($walk->finished() && ! $walk->failedBefore && ! $this->hasFailures()) {
             app(SystemNotifications::class)->resolve(self::NOTIFICATION);
         }
 

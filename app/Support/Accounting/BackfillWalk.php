@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Support\Accounting;
+
+use App\Support\System\TimeBudget;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Where a backfill stands (DocumentBookings::backfill()): its steps are asked for in the same order in every block, each a
+ * list of documents in a fixed order or one unit of its own (the opening, the deferrals). A walk without a time budget goes
+ * through everything at once. With one it stops after the document it is working on when the time is used up, and the
+ * next block goes on behind that document – so the bookings get their numbers in the order of one run, however many
+ * blocks it takes.
+ *
+ * Counting, a walk books nothing: it adds up the documents the steps would look at (the "of 560" of the progress).
+ */
+final class BackfillWalk
+{
+    /** Documents read with one query. */
+    private const int PAGE = 200;
+
+    /** Documents looked at in this block (counting: by all steps). */
+    public int $seen = 0;
+
+    /** The number of the step asked for next. */
+    private int $asked = 0;
+
+    /** Whether this block has done something: it does one unit at least, whatever the time. */
+    private bool $worked = false;
+
+    private bool $stopped = false;
+
+    /**
+     * @param  int  $step  the step the walk goes on with
+     * @param  array{0: string|null, 1: int}|null  $after  the last document done of that step: the value of its date column and its id
+     * @param  bool  $failedBefore  whether an earlier block of the run could not book a document
+     */
+    public function __construct(
+        private int $step = 0,
+        private ?array $after = null,
+        private readonly ?TimeBudget $budget = null,
+        public readonly bool $failedBefore = false,
+        public readonly bool $counting = false,
+    ) {}
+
+    /** A walk that only counts the documents of all steps. */
+    public static function count(): self
+    {
+        return new self(counting: true);
+    }
+
+    /**
+     * A step that is one unit (it is safe to run again and says itself what is left to do): run as a whole; a block that
+     * ends in it starts it again.
+     *
+     * @param  Closure(): void  $unit
+     */
+    public function once(Closure $unit): void
+    {
+        $step = $this->asked++;
+        if ($this->counting || ! $this->begins($step)) {
+            return;
+        }
+        $unit();
+        $this->worked = true;
+        $this->step = $step + 1;
+        $this->after = null;
+    }
+
+    /**
+     * A step that is a list of documents: $book for every model of the query, in the order of its column $date (null: of
+     * the id alone) and then the id. A step without a query has no documents now; it is still asked for, so that the steps
+     * keep their numbers.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>|null  $query
+     * @param  Closure(TModel): void  $book
+     */
+    public function each(?Builder $query, ?string $date, Closure $book): void
+    {
+        $step = $this->asked++;
+        if ($this->counting) {
+            $this->seen += $query?->count() ?? 0;
+
+            return;
+        }
+        if (! $this->begins($step)) {
+            return;
+        }
+        $key = $query?->getModel()->getKeyName() ?? 'id';
+        do {
+            $after = $this->after;
+            $page = $query === null ? null : (clone $query)
+                // Behind the last document done: a later value of the column the list is sorted by, or the same and a higher id.
+                ->when($after !== null && $date !== null, fn (Builder $q) => $q->where(fn (Builder $w) => $w->where($date, '>', $after[0])
+                    ->orWhere(fn (Builder $same) => $same->where($date, $after[0])->where($key, '>', $after[1]))))
+                ->when($after !== null && $date === null, fn (Builder $q) => $q->where($key, '>', $after[1]))
+                ->when($date !== null, fn (Builder $q) => $q->orderBy($date))->orderBy($key)->limit(self::PAGE)->get();
+            foreach ($page ?? [] as $model) {
+                $book($model);
+                $this->seen++;
+                $this->worked = true;
+                $value = $date !== null ? $model->getRawOriginal($date) : null;
+                $this->after = [is_scalar($value) ? (string) $value : null, (int) $model->getKey()];
+                if ($this->budget?->over() === true) {
+                    $this->stopped = true; // the next block goes on behind this document
+
+                    return;
+                }
+            }
+        } while ($page !== null && $page->count() === self::PAGE);
+        $this->step = $step + 1;
+        $this->after = null;
+    }
+
+    /** Whether the step is to be worked on now: not done by an earlier block, and the time of this block is not used up. */
+    private function begins(int $step): bool
+    {
+        if ($this->stopped || $step < $this->step) {
+            return false;
+        }
+        // A block does one unit at least; after that a new step begins only while there is time.
+        if ($this->worked && $this->budget?->over() === true) {
+            $this->stopped = true;
+
+            return false;
+        }
+        if ($step > $this->step) {
+            $this->step = $step;
+            $this->after = null;
+        }
+
+        return true;
+    }
+
+    /** Whether every step is done (asked after the backfill went through its steps). */
+    public function finished(): bool
+    {
+        return ! $this->counting && ! $this->stopped;
+    }
+
+    /**
+     * Where the next block goes on.
+     *
+     * @return array{step: int, after: array{0: string|null, 1: int}|null}
+     */
+    public function position(): array
+    {
+        return ['step' => $this->step, 'after' => $this->after];
+    }
+}

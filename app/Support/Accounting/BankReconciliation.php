@@ -21,12 +21,14 @@ use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
 use App\Support\Schema\Tables;
 use App\Support\Settings;
+use App\Support\System\DatabaseErrors;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
  * Bank reconciliation of outgoing payments (0.33). The bank import keeps the outgoing lines of a statement and matches
@@ -521,19 +523,30 @@ class BankReconciliation
 
     /**
      * Books what is missing on "Unclear payments" for every line (Q29) – the open lines of the time before this was built,
-     * lines whose period was created later, a booking that failed. Safe to run again. Returns the number of bookings made.
+     * lines whose period was created later, a booking that failed. Safe to run again. One step of the walk of the backfill
+     * (DocumentBookings::backfill()); without one, everything at once. Returns the number of bookings made.
      */
-    public function backfill(): int
+    public function backfill(?BackfillWalk $walk = null): int
     {
         $this->failures = [];
+        $walk ??= new BackfillWalk;
         $first = Period::query()->min('starts_on');
         if ($first === null || ! Accounting::used()) {
+            $walk->each(null, null, fn () => null); // nothing to book: the step is asked for all the same, so the steps keep their numbers
+
             return 0;
         }
         $made = 0;
         $type = (new OutgoingPayment)->getMorphClass();
         $booked = fn ($query) => $query->selectRaw('1')->from('journal_entries')->where('journal_entries.kind', self::UNCLEAR)
             ->where('journal_entries.source_type', $type)->whereColumn('journal_entries.source_id', 'outgoing_payments.id');
+        $lines = OutgoingPayment::query()->whereDate('booked_on', '>=', Carbon::parse((string) $first)->toDateString())
+            ->where(fn ($query) => $query->whereIn('status', OutgoingPayment::OPEN)->orWhereExists($booked));
+        if ($walk->counting) {
+            $walk->each($lines, null, fn () => null);
+
+            return 0;
+        }
         // What is on "Unclear payments" per line, read once: a line whose balance is what it should be is left alone (the
         // nightly run would otherwise lock and read every line ever imported). settle() decides again under the lock.
         $have = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
@@ -549,22 +562,24 @@ class BankReconciliation
 
             return $waits ? $line->amount_cents : 0;
         };
-        OutgoingPayment::query()->whereDate('booked_on', '>=', Carbon::parse((string) $first)->toDateString())
-            ->where(fn ($query) => $query->whereIn('status', OutgoingPayment::OPEN)->orWhereExists($booked))
-            ->lazyById(200)->each(function (OutgoingPayment $line) use (&$made, $have, $wanted) { // in the order of the ids only: lazyById pages by the id
-                if (($have[$line->id] ?? 0) === $wanted($line)) {
-                    return; // nothing missing
-                }
-                try {
-                    $made += DB::transaction(function () use ($line) {
-                        $this->lock($line);
+        $walk->each($lines, null, function (OutgoingPayment $line) use (&$made, $have, $wanted): void { // in the order of the ids
+            if (($have[$line->id] ?? 0) === $wanted($line)) {
+                return; // nothing missing
+            }
+            try {
+                $made += DB::transaction(function () use ($line) {
+                    $this->lock($line);
 
-                        return $this->settle($line) !== null ? 1 : 0;
-                    });
-                } catch (AccountingException $e) {
-                    $this->failures[] = self::text('default_text').' '.$line->booked_on->toDateString().' '.Money::format($line->amount_cents).': '.$e->getMessage();
+                    return $this->settle($line) !== null ? 1 : 0;
+                });
+            } catch (Throwable $e) {
+                // Any error of one line is noted and the next line is booked: a line that cannot be booked never stops the run.
+                $this->failures[] = self::text('default_text').' '.$line->booked_on->toDateString().' '.Money::format($line->amount_cents).': '.DatabaseErrors::describe($e);
+                if (! $e instanceof AccountingException) {
+                    report($e);
                 }
-            });
+            }
+        });
 
         return $made;
     }

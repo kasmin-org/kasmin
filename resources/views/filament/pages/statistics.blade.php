@@ -27,7 +27,7 @@
 
             <x-filament::section :heading="__('reports.age_groups')">
                 <label class="text-sm">{{ __('reports.group_count') }}
-                    <select wire:model.live="groups" class="rounded-lg border-gray-300 dark:bg-white/5">@foreach ([2, 3, 4, 5] as $n)<option value="{{ $n }}">{{ $n }}</option>@endforeach</select>
+                    <select wire:model.live="groups" class="kasmin-input">@foreach ([2, 3, 4, 5] as $n)<option value="{{ $n }}">{{ $n }}</option>@endforeach</select>
                 </label>
                 @if ($mayExport && $ageGroups !== [])
                     {{-- Export of the members of the groups: choose the fields, then the format. --}}

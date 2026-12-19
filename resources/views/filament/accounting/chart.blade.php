@@ -1,10 +1,9 @@
 <x-filament-panels::page>
-    @php($field = 'border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.4rem .6rem;background:transparent')
     @php($money = fn (int $c) => \App\Support\Accounting\Money::format($c))
     @php($grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.5rem')
     <div class="flex flex-wrap items-end gap-3 text-sm" data-chart-filters>
         @if ($periods !== [])
-            <x-combobox wire:model.live="period" :options="$periods" :current="$this->period" :label="__('chart.overview.period')" :input-style="$field" />
+            <x-combobox wire:model.live="period" :options="$periods" :current="$this->period" :label="__('chart.overview.period')" />
         @endif
         @if ($numbers)
             <label class="flex items-center gap-2"><input type="checkbox" wire:model.live="byNumber"> {{ __('chart.overview.by_number') }}</label>

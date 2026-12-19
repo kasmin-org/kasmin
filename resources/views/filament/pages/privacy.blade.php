@@ -27,7 +27,7 @@
                 </div>
             @else
                 <label class="block text-sm">{{ __('privacy.reason') }}
-                    <input type="text" wire:model="reason" maxlength="200" class="mt-1 block w-full rounded-lg border-gray-300 dark:bg-white/5">
+                    <input type="text" wire:model="reason" maxlength="200" class="kasmin-input mt-1 block w-full">
                 </label>
                 <div class="mt-3">
                     <x-filament::button color="danger" wire:click="anonymise" wire:confirm="{{ __('privacy.confirm') }}">{{ __('privacy.anonymise') }}</x-filament::button>

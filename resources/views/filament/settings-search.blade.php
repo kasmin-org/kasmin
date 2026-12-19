@@ -49,7 +49,7 @@
 }" x-init="$watch('q', () => filter()); setTimeout(() => jump(), 50)">
     @if ($search)
         <input type="search" x-model.debounce.150ms="q" data-settings-search placeholder="{{ __('admin.settings.search') }}" aria-label="{{ __('admin.settings.search') }}"
-               style="display:block;width:100%;max-width:28rem;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;font-size:.875rem;background:transparent">
+               class="kasmin-input" style="display:block;width:100%;max-width:28rem;font-size:.875rem">
         <div role="status" aria-live="polite">
             <template x-if="others.length > 0">
                 <div data-settings-elsewhere style="margin-top:.75rem;max-width:42rem">

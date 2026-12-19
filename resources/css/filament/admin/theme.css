@@ -69,6 +69,21 @@
 }
 
 /*
+ * A plain field (select, input, textarea) of our own pages – lists, reports, backups … – framed like the fields of the forms: 3:1 (WCAG 1.4.11).
+ */
+.kasmin-input {
+    max-width: 100%;
+    padding: 0.4rem 0.6rem;
+    background: var(--color-white, #fff);
+    border: 1px solid var(--kasmin-field);
+    border-radius: 0.5rem;
+}
+
+.dark .kasmin-input {
+    background: rgb(255 255 255 / 0.05);
+}
+
+/*
  * Feedback round 02e: the searchable select (resources/views/components/combobox.blade.php) of the filters on the admin
  * pages built with Blade. The list opens under the field, scrolls, and is as wide as the field on a phone.
  */

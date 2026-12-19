@@ -6,25 +6,25 @@
         @if ($attendance)
             {{-- The attendance list (V12): columns, one part per group, members not registered, empty rows. --}}
             <label class="text-sm" data-attendance-columns>{{ __('calendar.attendance.choose') }}<br>
-                <select wire:model.live="columns" multiple size="{{ min(5, count($attendance['columns'])) }}" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%;min-width:12rem" title="{{ __('calendar.attendance.choose_hint') }}">
+                <select wire:model.live="columns" multiple size="{{ min(5, count($attendance['columns'])) }}" class="kasmin-input" style="min-width:12rem" title="{{ __('calendar.attendance.choose_hint') }}">
                     @foreach ($attendance['columns'] as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                 </select>
             </label>
             @if ($attendance['groups'] !== [])
                 <label class="text-sm" data-attendance-groups>{{ __('calendar.attendance.groups') }}<br>
-                    <select wire:model.live="groups" multiple size="{{ min(5, count($attendance['groups'])) }}" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%;min-width:12rem" title="{{ __('calendar.attendance.groups_hint') }}">
+                    <select wire:model.live="groups" multiple size="{{ min(5, count($attendance['groups'])) }}" class="kasmin-input" style="min-width:12rem" title="{{ __('calendar.attendance.groups_hint') }}">
                         @foreach ($attendance['groups'] as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                     </select>
                 </label>
                 <label class="text-sm" style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" wire:model.live="members"> {{ __('calendar.attendance.members') }}</label>
             @endif
             <label class="text-sm">{{ __('calendar.attendance.blank') }}<br>
-                <input type="number" min="0" max="{{ \App\Support\Lists\AttendanceList::MAX_BLANK }}" wire:model.live.debounce.500ms="blank" class="rounded-lg border-gray-300 dark:bg-white/5" style="width:6rem">
+                <input type="number" min="0" max="{{ \App\Support\Lists\AttendanceList::MAX_BLANK }}" wire:model.live.debounce.500ms="blank" class="kasmin-input" style="width:6rem">
             </label>
         @endif
         @if ($fieldOptions !== [])
             <label class="text-sm" data-list-fields>{{ __('lists.custom_fields') }}<br>
-                <select wire:model.live="fields" multiple size="{{ min(4, count($fieldOptions)) }}" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%;min-width:12rem">
+                <select wire:model.live="fields" multiple size="{{ min(4, count($fieldOptions)) }}" class="kasmin-input" style="min-width:12rem">
                     @foreach ($fieldOptions as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                 </select>
             </label>

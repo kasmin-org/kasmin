@@ -1,5 +1,5 @@
 @php
-    $input = 'border:1px solid rgba(128,128,128,.4);border-radius:.4rem;padding:.2rem .4rem;background:transparent;font-size:.85rem;max-width:100%';
+    $input = 'padding:.2rem .4rem;font-size:.85rem';
     $short = fn (array $p) => trim(($p['age'] !== null ? $p['age'] : '?').' '.($p['gender'] !== '' ? mb_substr(__('admin.genders.'.$p['gender']), 0, 1) : ''));
 @endphp
 <x-filament-panels::page>
@@ -24,10 +24,10 @@
                     @foreach ($d['units'] as $u)
                         <div style="border:1px solid rgba(128,128,128,.3);border-radius:.6rem;padding:.6rem" data-unit="{{ $u['model']->id }}">
                             @if ($edit)
-                                <input value="{{ $u['model']->name }}" wire:change="unit({{ $u['model']->id }}, 'name', $event.target.value)" aria-label="{{ __('events.divisions.name') }}" style="{{ $input }};font-weight:600;width:100%">
+                                <input value="{{ $u['model']->name }}" wire:change="unit({{ $u['model']->id }}, 'name', $event.target.value)" aria-label="{{ __('events.divisions.name') }}" class="kasmin-input" style="{{ $input }};font-weight:600;width:100%">
                                 <div style="display:flex;gap:.4rem;margin:.3rem 0">
-                                    <input value="{{ $u['model']->note }}" wire:change="unit({{ $u['model']->id }}, 'note', $event.target.value)" placeholder="{{ __('events.divisions.note') }}" aria-label="{{ __('events.divisions.note') }}" style="{{ $input }};flex:1 1 auto;min-width:0">
-                                    <input value="{{ $u['model']->capacity }}" inputmode="numeric" wire:change="unit({{ $u['model']->id }}, 'capacity', $event.target.value)" placeholder="{{ __('events.divisions.max') }}" aria-label="{{ __('events.divisions.capacity') }}" style="{{ $input }};width:4rem">
+                                    <input value="{{ $u['model']->note }}" wire:change="unit({{ $u['model']->id }}, 'note', $event.target.value)" placeholder="{{ __('events.divisions.note') }}" aria-label="{{ __('events.divisions.note') }}" class="kasmin-input" style="{{ $input }};flex:1 1 auto;min-width:0">
+                                    <input value="{{ $u['model']->capacity }}" inputmode="numeric" wire:change="unit({{ $u['model']->id }}, 'capacity', $event.target.value)" placeholder="{{ __('events.divisions.max') }}" aria-label="{{ __('events.divisions.capacity') }}" class="kasmin-input" style="{{ $input }};width:4rem">
                                 </div>
                             @else
                                 <p style="font-weight:600">{{ $u['model']->name }}</p>
@@ -38,7 +38,7 @@
                                 <div style="display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:center;padding:.2rem 0;border-top:1px solid rgba(128,128,128,.15)">
                                     <span style="flex:1 1 9rem;min-width:0;overflow-wrap:anywhere">{{ $p['name'] }} <span class="text-gray-500">{{ $short($p) }}{{ $p['role_name'] !== null ? ' · '.$p['role_name'] : '' }}</span></span>
                                     @if ($edit)
-                                        <select wire:change="move({{ $d['model']->id }}, {{ $p['id'] }}, $event.target.value)" aria-label="{{ __('events.divisions.move') }}" style="{{ $input }}">
+                                        <select wire:change="move({{ $d['model']->id }}, {{ $p['id'] }}, $event.target.value)" aria-label="{{ __('events.divisions.move') }}" class="kasmin-input" style="{{ $input }}">
                                             @foreach ($d['units'] as $o)<option value="{{ $o['model']->id }}" @selected($o['model']->id === $u['model']->id)>{{ $o['model']->name }}</option>@endforeach
                                             <option value="">{{ __('events.divisions.none') }}</option>
                                         </select>
@@ -57,7 +57,7 @@
                         <div style="display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:center;padding:.2rem 0;border-top:1px solid rgba(128,128,128,.15)">
                             <span style="flex:1 1 9rem;min-width:0;overflow-wrap:anywhere">{{ $p['name'] }} <span class="text-gray-500">{{ $short($p) }}{{ $p['role_name'] !== null ? ' · '.$p['role_name'] : '' }}</span></span>
                             @if ($edit)
-                                <select wire:change="move({{ $d['model']->id }}, {{ $p['id'] }}, $event.target.value)" aria-label="{{ __('events.divisions.move') }}" style="{{ $input }}">
+                                <select wire:change="move({{ $d['model']->id }}, {{ $p['id'] }}, $event.target.value)" aria-label="{{ __('events.divisions.move') }}" class="kasmin-input" style="{{ $input }}">
                                     <option value="">{{ __('events.divisions.none') }}</option>
                                     @foreach ($d['units'] as $o)<option value="{{ $o['model']->id }}">{{ $o['model']->name }}</option>@endforeach
                                 </select>

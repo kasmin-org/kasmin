@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     <label class="text-sm">{{ __('people.timeline_type') }}<br>
-        <select wire:model.live="type" class="rounded-lg border-gray-300 dark:bg-white/5">
+        <select wire:model.live="type" class="kasmin-input">
             <option value="">{{ __('people.timeline_all') }}</option>
             @foreach (\App\Support\People\Timeline::TYPES as $t)<option value="{{ $t }}">{{ __('people.timeline_types.'.$t) }}</option>@endforeach
         </select>

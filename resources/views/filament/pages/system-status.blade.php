@@ -37,7 +37,7 @@
                         @if (! empty($check['forward']))
                             <details class="mt-1 text-sm" open data-hoster-text>
                                 <summary class="cursor-pointer underline">{{ __('system.cron_budget.forward_show') }}</summary>
-                                <textarea readonly rows="6" aria-label="{{ __('system.cron_budget.forward_show') }}" onclick="this.select()" style="display:block;width:100%;margin-top:.4rem;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent">{{ $check['forward'] }}</textarea>
+                                <textarea readonly rows="6" aria-label="{{ __('system.cron_budget.forward_show') }}" onclick="this.select()" class="kasmin-input" style="display:block;width:100%;margin-top:.4rem">{{ $check['forward'] }}</textarea>
                             </details>
                         @endif
                         @if ($check['key'] === 'cron' && \App\Support\System\CronCommands::needed())

@@ -1,13 +1,12 @@
 <x-filament-panels::page>
-    @php($field = 'border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.4rem .6rem;background:transparent')
     <div class="flex flex-wrap items-end gap-3 text-sm" data-reports>
         <label class="grid gap-1">{{ __('accounting.reports.report') }}
-            <select wire:model.live="report" style="{{ $field }}">@foreach ($this->reports() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>
+            <select wire:model.live="report" class="kasmin-input">@foreach ($this->reports() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>
         @if (in_array($report, ['income', 'cash', 'cost_centers', 'budget', 'funds', 'fixed_assets', 'journal'], true))
-            <x-combobox wire:model.live="period" :options="$periods" :current="$this->period" :label="__('accounting.period')" :input-style="$field" />
+            <x-combobox wire:model.live="period" :options="$periods" :current="$this->period" :label="__('accounting.period')" />
         @endif
         @if (in_array($report, ['income', 'cash', 'budget'], true) && $centers !== [])
-            <x-combobox wire:model.live="costCenter" :options="['' => __('accounting.reports.all')] + $centers" :current="$this->costCenter" :label="__('accounting.cost_center')" :input-style="$field" />
+            <x-combobox wire:model.live="costCenter" :options="['' => __('accounting.reports.all')] + $centers" :current="$this->costCenter" :label="__('accounting.cost_center')" />
         @endif
         @if (in_array($report, ['balance', 'assets', 'open_items', 'payables'], true))
             <div class="grid gap-1"><label for="report-day">{{ __('accounting.reports.on_day') }}</label><x-admin-date wire:ignore id="report-day" :name="__('accounting.reports.on_day')" state="$wire.entangle('day', true)" :message="\App\Support\Input\DateText::message()" /></div>
@@ -16,14 +15,14 @@
             <div class="grid gap-1"><label for="report-compare">{{ __('statements.assets.compare') }}</label><x-admin-date wire:ignore id="report-compare" :name="__('statements.assets.compare')" state="$wire.entangle('compare', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
         @if ($report === 'ledger')
-            <x-combobox wire:model.live="account" :options="['' => '–'] + $accounts" :current="$this->account" :label="__('accounting.account')" :input-style="$field" />
+            <x-combobox wire:model.live="account" :options="['' => '–'] + $accounts" :current="$this->account" :label="__('accounting.account')" />
             <div class="grid gap-1"><label for="report-from">{{ __('accounting.periods.from') }}</label><x-admin-date wire:ignore id="report-from" :name="__('accounting.periods.from')" state="$wire.entangle('from', true)" :message="\App\Support\Input\DateText::message()" /></div>
             <div class="grid gap-1"><label for="report-to">{{ __('accounting.periods.to') }}</label><x-admin-date wire:ignore id="report-to" :name="__('accounting.periods.to')" state="$wire.entangle('to', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
         @if ($table && count($journalParts) > 1)
             {{-- A long journal is printed in parts by date (0.45). --}}
             <label class="grid gap-1">{{ __('letters.part') }}
-                <select wire:model="part" style="{{ $field }}" data-journal-part>@foreach ($journalParts as $n => $label)<option value="{{ $n }}">{{ $label }}</option>@endforeach</select></label>
+                <select wire:model="part" class="kasmin-input" data-journal-part>@foreach ($journalParts as $n => $label)<option value="{{ $n }}">{{ $label }}</option>@endforeach</select></label>
         @endif
         @if ($table)
             <div class="flex gap-2">

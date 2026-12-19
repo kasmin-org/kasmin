@@ -5,7 +5,7 @@
                 @foreach ($topics as $topic)
                     <label class="text-sm" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem">
                         <span>{{ __('mail.topics.'.$topic) }}</span>
-                        <select wire:model="choices.{{ $topic }}" class="rounded-lg border-gray-300 dark:bg-white/5" style="border-width:1px;padding:.35rem .6rem">
+                        <select wire:model="choices.{{ $topic }}" class="kasmin-input">
                             @foreach (\App\Models\NotificationSubscription::FREQUENCIES as $f)<option value="{{ $f }}">{{ __('mail.frequencies.'.$f) }}</option>@endforeach
                         </select>
                     </label>

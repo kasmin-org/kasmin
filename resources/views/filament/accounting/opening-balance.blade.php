@@ -5,7 +5,6 @@
 --}}
 @php
     $cell = 'padding:.3rem .25rem;vertical-align:middle';
-    $field = 'border:1px solid rgba(128,128,128,.45);border-radius:.4rem;padding:.25rem .5rem;background:transparent;width:9rem;max-width:100%;text-align:end';
     $grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.5rem';
 @endphp
 <x-filament-panels::page>
@@ -41,7 +40,7 @@
                                     @if (! $input)
                                         {{ $money($row['automatic'] ? $row['cents'] : ($this->cents()[$row['key']] ?? $row['cents'])) }}
                                     @else
-                                        <input id="opening-{{ $row['key'] }}" type="text" inputmode="decimal" wire:model.live.debounce.500ms="values.{{ $row['key'] }}" style="{{ $field }}" autocomplete="off">
+                                        <input id="opening-{{ $row['key'] }}" type="text" inputmode="decimal" wire:model.live.debounce.500ms="values.{{ $row['key'] }}" class="kasmin-input" style="width:9rem;padding:.25rem .5rem;text-align:end" autocomplete="off">
                                     @endif
                                 </td>
                             </tr>

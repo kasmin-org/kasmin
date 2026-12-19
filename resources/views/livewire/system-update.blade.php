@@ -25,7 +25,7 @@
     @else
         <label class="block" style="max-width:28rem">
             <span class="mb-1 block font-medium">{{ trans_choice('system.update.choose', count($versions), ['count' => count($versions)]) }}</span>
-            <select wire:model.live="target" data-update-target class="w-full rounded-lg border-gray-300 dark:bg-white/5" style="border-width:1px;padding:.4rem .6rem" @disabled(count($versions) === 1)>
+            <select wire:model.live="target" data-update-target class="kasmin-input w-full" @disabled(count($versions) === 1)>
                 @foreach ($versions as $version => $label)<option value="{{ $version }}">{{ $label }}</option>@endforeach
             </select>
             @if (count($versions) > 1)<span class="mt-1 block text-gray-500">{{ __('system.update.choose_hint') }}</span>@endif

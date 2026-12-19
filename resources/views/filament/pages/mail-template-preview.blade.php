@@ -2,19 +2,19 @@
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end">
         @if ($real)
             <label class="text-sm">{{ __('admin.mail.preview_person') }}<br>
-                <select wire:model.live="person" data-preview-person class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%"><option value="">{{ __('admin.mail.preview_sample') }}</option>
+                <select wire:model.live="person" data-preview-person class="kasmin-input"><option value="">{{ __('admin.mail.preview_sample') }}</option>
                     @foreach ($people as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
                 </select>
             </label>
             @if ($morePeople)
                 <label class="text-sm">{{ __('admin.mail.preview_search') }}<br>
-                    <input type="search" wire:model.live.debounce.400ms="search" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%;border-width:1px;padding:.4rem .6rem">
+                    <input type="search" wire:model.live.debounce.400ms="search" class="kasmin-input">
                 </label>
             @endif
         @endif
         <x-combobox wire:model.live="event" :options="['' => __('admin.mail.preview_sample')] + $events" :current="$this->event" :label="__('admin.event.singular')" />
         <label class="text-sm">{{ __('admin.mail.preview_width') }}<br>
-            <select wire:model.live="width" class="rounded-lg border-gray-300 dark:bg-white/5">
+            <select wire:model.live="width" class="kasmin-input">
                 <option value="desktop">{{ __('admin.mail.preview_desktop') }}</option><option value="phone">{{ __('admin.mail.preview_phone') }}</option>
             </select>
         </label>

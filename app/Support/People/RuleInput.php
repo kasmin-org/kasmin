@@ -123,7 +123,8 @@ final class RuleInput
     }
 
     /**
-     * Whether a rule is on a custom field that whoever asks may not see: its value, and who fits, would tell what the field says.
+     * Whether a rule is on a custom field that whoever asks may not see: its value, and who fits, would tell what the field says. Of a field that is
+     * deleted nobody knows any more who might see it: its rule is shown only to who may see every field.
      *
      * @param  array<array-key, mixed>  $block
      */
@@ -135,10 +136,13 @@ final class RuleInput
     /** @param  array<string, mixed>  $rule */
     private static function isHidden(array $rule): bool
     {
+        if (($rule['field'] ?? null) !== 'person_field' || blank($rule['person_field'] ?? null)) {
+            return false;
+        }
         // Also a field that is switched off: the rule still holds its value.
-        $field = ($rule['field'] ?? null) === 'person_field' ? app(PersonFields::class)->find($rule['person_field'] ?? null) : null;
+        $field = app(PersonFields::class)->find($rule['person_field']);
 
-        return $field !== null && ! PersonFields::visibleNow($field);
+        return $field !== null ? ! PersonFields::visibleNow($field) : ! PersonFields::allVisibleNow();
     }
 
     /**

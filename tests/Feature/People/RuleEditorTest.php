@@ -14,6 +14,7 @@ use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
+use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
@@ -328,6 +329,26 @@ class RuleEditorTest extends TestCase
         // A field that is switched off keeps its secret, too.
         $secret->update(['active' => false]);
         $this->assertEquals($hidden, $with('people:read')->getJson("/api/v1/groups/{$group->id}")->json('data.filter.rules'));
+        // And one that is deleted: nobody knows any more who might see it, so only who may see every field sees the rule.
+        $secret->delete();
+        $this->assertEquals($hidden, $with('people:read', 'health:read')->getJson("/api/v1/groups/{$group->id}")->json('data.filter.rules'));
+        $every = array_unique(array_map(PersonFields::apiScope(...), Permissions::AREAS));
+        $this->assertSame('Nüsse', $with(...$every)->getJson("/api/v1/groups/{$group->id}")->assertOk()->json('data.filter.rules.1.field_value'));
+    }
+
+    public function test_the_form_tells_nothing_about_a_rule_on_a_field_that_is_deleted(): void
+    {
+        $this->secretRules()->delete();
+        $group = Group::query()->where('name', 'Eigene Küche')->sole();
+        $admin = $this->admin();
+        $this->actingAs($this->withoutHealth());
+        $form = Livewire::test(EditGroup::class, ['record' => $group->id])->assertSeeHtml('data-rules-locked')->assertDontSee('Nüsse');
+        $this->assertEmpty($form->get('data.filter.rules'));
+        $form->fillForm(['name' => 'Neuer Name'])->call('save')->assertHasNoErrors();
+        $this->assertSame('Nüsse', data_get($group->refresh(), 'filter.rules.1.field_value'));
+        // An administrator sees it, and can take it out.
+        $this->actingAs($admin);
+        Livewire::test(EditGroup::class, ['record' => $group->id])->assertDontSeeHtml('data-rules-locked');
     }
 
     public function test_the_form_the_preview_and_the_log_tell_nothing_about_it_either(): void

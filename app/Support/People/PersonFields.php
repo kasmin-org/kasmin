@@ -226,6 +226,12 @@ class PersonFields
         return $user === null || self::mayView($user, $field, $eventId);
     }
 
+    /** Whether whoever asks now may see every field, whatever its area. */
+    public static function allVisibleNow(): bool
+    {
+        return collect(array_keys(self::SCOPES))->every(fn (string $area): bool => self::visibleNow(new PersonField(['view_area' => $area])));
+    }
+
     /** Whether whoever asks now may change the field (see visibleNow()). */
     public static function editableNow(PersonField $field): bool
     {

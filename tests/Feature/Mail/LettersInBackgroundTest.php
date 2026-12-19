@@ -70,10 +70,10 @@ class LettersInBackgroundTest extends TestCase
         Settings::set('organisation_iban', 'AT61 1904 3002 3457 3201');
         $this->withoutMiddleware(AuthenticateSession::class);
         Storage::fake('local');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1950-04-01', 'locale' => 'en',
+        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1950-04-01',
             'street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown', 'country' => 'AT', 'postal_mail' => true]);
         Letters::$perPdf = 2;
         TimeBudget::$seconds = 0.0; // every request, every run of the cron job: one block
@@ -106,8 +106,8 @@ class LettersInBackgroundTest extends TestCase
     /** @param  array<string, string>  $permissions */
     private function role(string $key, array $permissions): Person
     {
-        $role = Role::query()->create(['key' => $key, 'name' => ['en' => ucfirst($key)], 'is_admin' => true, 'permissions' => $permissions]);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $role = Role::query()->create(['key' => $key, 'name' => ucfirst($key), 'is_admin' => true, 'permissions' => $permissions]);
+        $person = Person::factory()->create();
         $acting = Auth::user();
         Auth::forgetUser(); // set up by the test, not by the person logged in
         $person->roleAssignments()->create(['role_id' => $role->id]);
@@ -298,7 +298,7 @@ class LettersInBackgroundTest extends TestCase
             $invoices->send($invoices->issue($invoices->single($this->kim, [['description' => 'Fee '.$i, 'amount_cents' => 1000 + $i]])));
         }
         $mailing = $this->letters(2);
-        $treasurer = Person::factory()->create(['locale' => 'en']);
+        $treasurer = Person::factory()->create();
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $treasurer = self::loginAddress($treasurer->id, 'treasurer@example.org');
         $this->actAs($treasurer);
@@ -415,7 +415,7 @@ class LettersInBackgroundTest extends TestCase
     {
         Labels::$perPdf = 14; // one sheet of 2 × 7 per block
         $ids = $this->letters(30);
-        $nowhere = Person::factory()->create(['first_name' => 'No', 'last_name' => 'Where', 'locale' => 'en', 'postal_mail' => true]);
+        $nowhere = Person::factory()->create(['first_name' => 'No', 'last_name' => 'Where', 'postal_mail' => true]);
         app(Composer::class)->queue('application_welcome', $nowhere);
         $this->actAs($this->admin);
         Livewire::test(ListLetters::class)->callAction('labels_all', ['layout' => '2x7', 'start' => 3])->assertNotified();
@@ -643,7 +643,7 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame('done', $job->status);
         // The letters of the mailing are deleted afterwards; they are still in the file.
         OutgoingMail::query()->whereKey($mailing)->delete();
-        $treasurer = Person::factory()->create(['locale' => 'en']);
+        $treasurer = Person::factory()->create();
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $treasurer = self::loginAddress($treasurer->id, 'treasurer@example.org');
         $this->actAs($treasurer);

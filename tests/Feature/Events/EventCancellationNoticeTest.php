@@ -41,18 +41,18 @@ class EventCancellationNoticeTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-10 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         $this->camp = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-17 10:00', 'ends_at' => '2027-07-24 16:00', 'status' => 'open']);
-        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 30]);
+        $this->camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 30]);
 
         // Ash: two legal guardians with an address (2 mails). Birch on the waitlist: one guardian (1 mail). Cedar registered
         // itself as an adult (1 mail). Dale: guardian wants letters (1 letter). Elm cancelled already and Fir without any
         // address: nothing.
         $this->register('Ash', 'registered', ['ash1@example.org', 'ash2@example.org']);
         $this->register('Birch', 'waitlist', ['birch@example.org']);
-        $cedar = Person::factory()->create(['first_name' => 'Cedar', 'last_name' => 'Adult', 'birth_date' => '1995-01-01', 'locale' => 'en']);
+        $cedar = Person::factory()->create(['first_name' => 'Cedar', 'last_name' => 'Adult', 'birth_date' => '1995-01-01']);
         $cedar->contactPoints()->create(['type' => 'email', 'value' => 'cedar@example.org']);
         $this->camp->participations()->create(['person_id' => $cedar->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_by_id' => $cedar->id, 'registered_at' => now()]);
         $dale = $this->register('Dale', 'offered', []);
@@ -64,9 +64,9 @@ class EventCancellationNoticeTest extends TestCase
     /** @param  list<string>  $addresses  one legal guardian per address (one without an address if empty) */
     private function register(string $name, string $status, array $addresses): Person
     {
-        $child = Person::factory()->create(['first_name' => 'Child', 'last_name' => $name, 'birth_date' => '2016-05-01', 'locale' => 'en']);
+        $child = Person::factory()->create(['first_name' => 'Child', 'last_name' => $name, 'birth_date' => '2016-05-01']);
         foreach ($addresses === [] ? [null] : $addresses as $i => $address) {
-            $guardian = Person::factory()->create(['first_name' => 'Guardian'.$i, 'last_name' => $name, 'locale' => 'en', 'birth_date' => '1985-01-01']);
+            $guardian = Person::factory()->create(['first_name' => 'Guardian'.$i, 'last_name' => $name, 'birth_date' => '1985-01-01']);
             if ($address !== null) {
                 $guardian->contactPoints()->create(['type' => 'email', 'value' => $address]);
             }

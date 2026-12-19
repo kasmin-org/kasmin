@@ -20,8 +20,8 @@ class ConfigTransferTest extends TestCase
         $this->assertGreaterThan(5, count($data['mail_templates']));
         $this->assertGreaterThan(5, count($data['automations']));
 
-        $data['mail_templates'][] = ['key' => 'shared_info', 'category' => 'newsletter', 'audience' => 'both', 'name' => ['en' => 'Shared'],
-            'contents' => [['locale' => 'en', 'subject' => 'Hi {{ recipient.first_name }}', 'html' => '<p>{{ salutation }}</p>', 'text' => null]]];
+        $data['mail_templates'][] = ['key' => 'shared_info', 'group' => 'newsletter', 'audience' => 'both', 'name' => 'Shared',
+            'subject' => 'Hi {{ recipient.first_name }}', 'html' => '<p>{{ salutation }}</p>', 'text' => null];
         $i = (int) array_search('deposit_invoices', array_column($data['automations'], 'key'), true);
         $data['automations'][$i]['mode'] = 'automatic';
         $dry = app(ConfigTransfer::class)->import($data, false, true);
@@ -29,7 +29,8 @@ class ConfigTransferTest extends TestCase
         $this->assertFalse(MailTemplate::query()->where('key', 'shared_info')->exists());
 
         app(ConfigTransfer::class)->import($data);
-        $this->assertTrue(MailTemplate::query()->where('key', 'shared_info')->exists());
+        $shared = MailTemplate::query()->where('key', 'shared_info')->sole();
+        $this->assertSame(['Shared', 'newsletter', 'Hi {{ recipient.first_name }}'], [$shared->name, $shared->groupKey(), $shared->content()?->subject]);
         $this->assertSame('confirm', Automation::query()->where('key', 'deposit_invoices')->value('mode'), 'existing entries untouched without update');
 
         app(ConfigTransfer::class)->import($data, true);
@@ -40,7 +41,13 @@ class ConfigTransferTest extends TestCase
     {
         $this->expectException(\RuntimeException::class);
         app(ConfigTransfer::class)->import(['format' => ConfigTransfer::FORMAT, 'mail_templates' => [
-            ['key' => 'evil', 'category' => 'newsletter', 'name' => ['en' => 'x'], 'contents' => [['locale' => 'en', 'subject' => 'x', 'html' => '{{ _self.env.registerUndefinedFilterCallback("exec") }}']]],
+            ['key' => 'evil', 'group' => 'newsletter', 'name' => 'x', 'subject' => 'x', 'html' => '{{ _self.env.registerUndefinedFilterCallback("exec") }}'],
         ]]);
+    }
+
+    public function test_a_file_of_another_format_is_refused(): void
+    {
+        $this->expectExceptionMessage('Unknown file format (expected '.ConfigTransfer::FORMAT.').');
+        app(ConfigTransfer::class)->import(['format' => 'kasmin-config/1', 'mail_templates' => []]);
     }
 }

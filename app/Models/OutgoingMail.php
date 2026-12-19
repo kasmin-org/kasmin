@@ -55,12 +55,6 @@ class OutgoingMail extends BaseModel
         return ['attachments' => 'array', 'edited' => 'boolean', 'send_after' => 'datetime', 'sent_at' => 'datetime', 'imap_copied_at' => 'datetime', 'printed_at' => 'datetime'];
     }
 
-    /** @return BelongsTo<SenderProfile, $this> */
-    public function senderProfile(): BelongsTo
-    {
-        return $this->belongsTo(SenderProfile::class);
-    }
-
     /** @return BelongsTo<Person, $this> */
     public function person(): BelongsTo
     {
@@ -71,12 +65,6 @@ class OutgoingMail extends BaseModel
     public function organisation(): BelongsTo
     {
         return $this->belongsTo(Organisation::class);
-    }
-
-    /** @return BelongsTo<Person, $this> who marked the letter as printed */
-    public function printedBy(): BelongsTo
-    {
-        return $this->belongsTo(Person::class, 'printed_by_id');
     }
 
     /** A letter of the print queue (V10). */

@@ -5,7 +5,6 @@ namespace App\Support\People;
 use App\Filament\Resources\People\PersonResource;
 use App\Models\Membership;
 use App\Models\Person;
-use App\Support\LocalTime;
 use App\Support\Schema\Tables;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
@@ -13,11 +12,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Memberships that overlap (02b, review 0.50 / 3B). Since 02b a person has at most one membership on any day (Memberships);
- * older versions allowed memberships of different types at the same time (an event moved over a membership no longer causes
- * one: its membership for the duration ends the day before, 4B). Nothing is changed by itself: the system status lists the people with their memberships and a link, an
- * administrator corrects them (end one the day before the other begins, or delete one entered by mistake). The upgrade
- * of 02b stored what it found then (system_meta "membership_overlaps_at_upgrade"); the list itself is computed on every call.
+ * Memberships that overlap (02b, review 0.50 / 3B). A person has at most one membership on any day (Memberships); two at once can
+ * only come about when an event that has begun already is moved over a membership (EventMemberships). Nothing is changed by
+ * itself: the system status lists the people with their memberships and a link, an administrator corrects them (end one the
+ * day before the other begins, or delete one entered by mistake).
  */
 class MembershipOverlaps
 {
@@ -104,11 +102,7 @@ class MembershipOverlaps
         if ($ids === []) {
             return [];
         }
-        $upgrade = json_decode((string) DB::table('system_meta')->where('key', 'membership_overlaps_at_upgrade')->value('value'), true);
         $detail = trans_choice('memberships.overlaps.detail', count($ids), ['count' => count($ids)]);
-        if (is_array($upgrade) && isset($upgrade['people'], $upgrade['at']) && (int) $upgrade['people'] > 0) {
-            $detail .= ' '.__('memberships.overlaps.at_upgrade', ['count' => (int) $upgrade['people'], 'date' => LocalTime::fromDatabase((string) $upgrade['at'])?->isoFormat('L')]);
-        }
         if (count($ids) > self::LISTED) {
             $detail .= ' '.__('memberships.overlaps.first', ['count' => self::LISTED]);
         }

@@ -17,7 +17,7 @@ class PortalHelpLinkTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         config(['kasmin.version' => '0.50.0']);
-        $person = self::loginAddress(Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']), 'alex@example.org');
+        $person = self::loginAddress(Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1990-01-01']), 'alex@example.org');
 
         $this->actingAs($person)->get('/portal')->assertOk()->assertSeeHtml('data-help-link')->assertSeeHtml('https://www.kasmin.org/docs/0.50.0/portal/overview/')->assertSee('Help for this page');
         $this->actingAs($person)->get('/portal/profile')->assertOk()->assertSeeHtml('https://www.kasmin.org/docs/0.50.0/portal/my-data/');

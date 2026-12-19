@@ -33,12 +33,12 @@ class RestApiTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('organisation_name', 'Example Camp');
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
         $this->event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
     }
 
     /** @param  list<string>  $scopes */
@@ -111,8 +111,8 @@ class RestApiTest extends TestCase
         Automation::query()->where('key', 'deposit_invoices')->update(['active' => true]);
 
         $runner = $this->token(['automations:read', 'automations:run']);
-        $this->withToken($runner)->postJson('/api/v1/automations/deposit_invoices/preview', ['event' => $this->event->public_id])->assertOk()->assertJsonCount(1, 'data');
-        $run = $this->withToken($runner)->postJson('/api/v1/automations/deposit_invoices/run', ['event' => $this->event->public_id])
+        $this->withToken($runner)->postJson('/api/v1/automations/Deposit%20invoices/preview', ['event' => $this->event->public_id])->assertOk()->assertJsonCount(1, 'data');
+        $run = $this->withToken($runner)->postJson('/api/v1/automations/Deposit%20invoices/run', ['event' => $this->event->public_id])
             ->assertCreated()->assertJsonPath('data.status', 'pending_approval')->json('data.id');
         $this->assertSame(0, Invoice::query()->count(), 'an approver token without approvals:decide still needs a human decision');
         $this->withToken($runner)->postJson("/api/v1/automation-runs/{$run}/decision", ['decision' => 'approve'])->assertForbidden();

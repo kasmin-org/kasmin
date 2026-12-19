@@ -35,14 +35,13 @@ trait SavesSender
         }
         unset($data['from_name'], $data['from_address'], $data['reply_to'], $data['mail_test_mode'], $data['mail_test_address']);
 
-        return $data + ['name' => 'Standard', 'is_default' => true];
+        return $data + ['name' => 'Standard'];
     }
 
     protected function storeSender(MailAccount $account): void
     {
         $sender = SenderProfile::main() ?? new SenderProfile(['name' => 'Standard']);
         $sender->fill($this->sender + ['mail_account_id' => $account->id])->save();
-        MailAccount::query()->whereKeyNot($account->id)->update(['is_default' => false]);
         if ($this->testAddress !== null) {
             self::storeTestAddress($this->testAddress);
         }

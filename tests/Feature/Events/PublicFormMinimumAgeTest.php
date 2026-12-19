@@ -50,13 +50,13 @@ class PublicFormMinimumAgeTest extends TestCase
         Mail::fake();
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->event = Event::query()->create(['title' => 'Vision quest', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-04 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 20, 'min_age' => 10, 'registered_by' => 'self']);
+        $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 20, 'min_age' => 10, 'registered_by' => 'self']);
     }
 
     /** @param  array<string, mixed>  $more */
     private function form(string $address = 'no', array $more = []): PublicForm
     {
-        return PublicForm::query()->create(['slug' => 'quest', 'kind' => 'event', 'event_id' => $this->event->id, 'role_key' => 'guest', 'title' => ['en' => 'Vision quest'],
+        return PublicForm::query()->create(['slug' => 'quest', 'kind' => 'event', 'event_id' => $this->event->id, 'role_key' => 'guest', 'title' => 'Vision quest',
             'active' => true, 'ask_address' => $address] + $more);
     }
 
@@ -256,7 +256,7 @@ class PublicFormMinimumAgeTest extends TestCase
 
     public function test_the_admin_interface_and_the_api_show_the_minimum_age(): void
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'admin@example.org');
         $this->actingAs($admin)->withSession(['two_factor_passed' => true]);

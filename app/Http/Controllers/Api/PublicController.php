@@ -11,7 +11,6 @@ use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Events\Organisers;
 use App\Support\Events\PublicForms;
-use App\Support\Language;
 use App\Support\Mail\Newsletter;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
@@ -104,7 +103,7 @@ class PublicController extends Controller
         if ($form->kind === 'signup') {
             // An account (B16): the confirmation link creates the person.
             $this->signUps->request([
-                'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'], 'locale' => Language::current(),
+                'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'],
                 'newsletter' => Newsletter::asks($form) && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
                 'public_form_id' => $form->id,
             ]);

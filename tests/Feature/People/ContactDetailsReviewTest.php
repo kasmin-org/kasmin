@@ -67,26 +67,6 @@ class ContactDetailsReviewTest extends TestCase
         $this->assertSame(['Sam', null], [$staff->refresh()->first_name, $staff->email]);
     }
 
-    /**
-     * A country stored before N3 that is no valid code (e.g. "UK") stays visible – and the rest of the person can still be
-     * saved without choosing a country first (form and REST); a new invalid code is still refused.
-     */
-    public function test_review_n3_a_stored_invalid_country_does_not_block_saving_the_person(): void
-    {
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Oak', 'birth_date' => '1985-01-01']);
-        DB::table('people')->where('id', $robin->id)->update(['country' => 'UK']);
-        $this->actingAs($this->admin);
-        Livewire::test(EditPerson::class, ['record' => $robin->getRouteKey()])
-            ->assertSet('data.country', 'UK')->set('data.first_name', 'Rob')->call('save')->assertHasNoFormErrors();
-        $this->assertSame(['Rob', 'UK'], [$robin->refresh()->first_name, $robin->country]);
-        Livewire::test(EditPerson::class, ['record' => $robin->getRouteKey()])->set('data.country', 'XX')->call('save')->assertHasFormErrors(['country']);
-
-        $token = ApiToken::issue($this->admin, 'sync', ['people:read', 'people:write'])['plain'];
-        $this->withToken($token)->patchJson("/api/v1/people/{$robin->public_id}", ['first_name' => 'Robin', 'country' => 'UK'])->assertOk();
-        $this->withToken($token)->patchJson("/api/v1/people/{$robin->public_id}", ['country' => 'XX'])->assertUnprocessable()->assertJsonValidationErrors('country');
-        $this->assertSame(['Robin', 'UK'], [$robin->refresh()->first_name, $robin->country]);
-    }
-
     /** An address in another Unicode form (a combining umlaut) is the same address – stored and looked up in NFC. */
     public function test_review_n3_an_address_in_another_unicode_form_is_the_same_address(): void
     {

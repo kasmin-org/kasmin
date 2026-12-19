@@ -48,7 +48,7 @@ class PermissionsTest extends TestCase
     private function user(string $role, ?string $mail = null): Person
     {
         auth()->forgetUser(); // roles are assigned by the system here
-        $person = Person::factory()->create(['locale' => 'en', 'first_name' => 'Role', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']); // an adult: may log in
+        $person = Person::factory()->create(['first_name' => 'Role', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']); // an adult: may log in
         $person->contactPoints()->create(['type' => 'email', 'value' => $mail ?? $role.'@example.org']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
@@ -122,7 +122,7 @@ class PermissionsTest extends TestCase
     public function test_only_administrators_assign_roles_and_one_always_remains(): void
     {
         $admin = $this->user('administrator');
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->contactPoints()->create(['type' => 'email', 'value' => 'Treasurer.New@example.org']);
         $this->actingAs($this->user('board'));
         $this->assertFalse(RolesRelationManager::canViewForRecord($person, EditPerson::class));
@@ -182,7 +182,7 @@ class PermissionsTest extends TestCase
     public function test_treasurer_changes_prices_but_not_the_event_and_invoice_data_but_not_the_system(): void
     {
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 5]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         $p = Participation::query()->create(['event_id' => $event->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         Settings::set('public_url', 'https://real.example.org');
         $this->actingAs($this->user('treasurer'));

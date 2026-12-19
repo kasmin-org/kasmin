@@ -20,7 +20,7 @@ class MailLinksTest extends TestCase
     private function mail(): OutgoingMail
     {
         app(Defaults::class)->install('en');
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'verified_at' => now()]);
         self::loginAddress($person->id, 'robin@example.org');
         $mail = app(Composer::class)->queue('safety_sheet_thanks', $person, ['children' => []]);

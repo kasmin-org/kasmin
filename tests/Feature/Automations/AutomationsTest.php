@@ -53,10 +53,10 @@ class AutomationsTest extends TestCase
         Settings::set('approval_summary_time', ''); // these tests are about single requests; the summary has its own tests
 
         $this->event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 2, 'price_cents' => 40000, 'counts_as_sibling' => true]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 2, 'price_cents' => 40000, 'counts_as_sibling' => true]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
 
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $this->board = self::loginAddress($person->id, 'board@example.org');
     }
@@ -72,7 +72,7 @@ class AutomationsTest extends TestCase
 
     private function guardian(string $name): Person
     {
-        $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => Str::lower($name).'@example.org']);
 
         return $guardian;

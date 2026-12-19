@@ -38,7 +38,7 @@ class ApprovalSummaryTest extends TestCase
 
     private function approver(string $email): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
 
         return self::loginAddress($person->id, $email);

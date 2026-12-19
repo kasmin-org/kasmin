@@ -41,7 +41,7 @@ class SafetySheetPortalTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        $this->guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'en']);
+        $this->guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
         $this->guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 1234567']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'verified_at' => now()]);
         $this->user = self::loginAddress($this->guardian->id, 'robin@example.org');

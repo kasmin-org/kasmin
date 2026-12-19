@@ -46,7 +46,7 @@ class OneLegalGuardianTest extends TestCase
 
     private function person(string $first, ?string $born = '1985-01-01', ?string $email = null): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $born, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $born]);
         if ($email !== null) {
             $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
             self::loginAddress($person->id, $email);
@@ -93,7 +93,6 @@ class OneLegalGuardianTest extends TestCase
         $this->assertFalse(Families::related($kim->id, $sam->id));
         $this->assertSame([$sam->id], Families::members($sam->id));
         $this->assertNull(Guardianships::guardianOf($sam));
-        $this->assertNull($sam->legalGuardian());
     }
 
     public function test_rules_of_a_guardianship(): void
@@ -130,7 +129,7 @@ class OneLegalGuardianTest extends TestCase
         $kim = $this->person('Kim', '2015-01-01');
         $this->link($kim, $alex);
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 10, 'price_cents' => 10000]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10, 'price_cents' => 10000]);
         $participation = Participation::query()->create(['event_id' => $event->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $alex->id]);
         $this->assertSame($alex->id, Billing::payer($participation->load('person', 'event'))?->id);
 

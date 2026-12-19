@@ -37,7 +37,7 @@ class ExpensesPortalTest extends TestCase
 
     private function member(string $first, string $last, bool $team = true): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => '1995-01-01']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => '1995-01-01']);
         $email = strtolower($first).'@example.org';
         $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
         if ($team) {

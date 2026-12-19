@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Engine;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,7 @@ class ReservePlaces
             if ($address === null) {
                 continue;
             }
-            $locale = $person->locale;
+            $locale = Language::current();
             $list = implode('', array_map(fn (EventRole $r) => '<li>'.e($r->label()).': '.e(__('events.reserve_free', ['free' => $r->reserveLeft(), 'waiting' => $r->waitlistLength()], $locale)).'</li>', $roles));
             app(Composer::class)->queueRaw($address, $person->fullName(), (string) __('events.reserve_reminder_subject', ['event' => $event->title], $locale),
                 '<p>'.e(__('events.reserve_reminder_text', ['event' => $event->title], $locale)).'</p><ul>'.$list.'</ul><p><a href="'.e(url('/admin/events/'.$event->id.'/edit')).'">'.e($event->title).'</a></p>', $locale);

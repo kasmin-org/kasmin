@@ -11,12 +11,11 @@ use Illuminate\Validation\ValidationException;
 /**
  * Records that administrators name – membership types, roles, forms, mail templates, automations, instalments of a
  * payment plan – are shown with their name and refer to each other by their database id (B8). Their names are unique
- * per type. In the REST API and MCP they are addressed by the id or by the exact name; the internal key of older
- * versions is still accepted, without being shown anywhere.
+ * per type. In the REST API and MCP they are addressed by the id or by the exact name, never by their internal key.
  *
  * A number is taken as an id first; only when no record has that id, it is looked for as a name. A name matches without
  * regard to upper and lower case and to spaces at the start and end; a name that fits several records is refused with a
- * clear message, and so is a text that is the name of one record and exactly the old key of another.
+ * clear message.
  */
 final class Records
 {
@@ -27,34 +26,24 @@ final class Records
     }
 
     /**
-     * The record with this id, exact name or (old) key, or null.
+     * The record with this id or exact name, or null.
      *
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query  the records of the type, e.g. MembershipType::query() or $event->installments()->getQuery()
      * @param  string  $field  input field or route parameter, for the message about a name that is not unique
-     * @param  string  $name  attribute that holds the name
-     * @param  string|null  $key  column of the internal key, null when the type has none
+     * @param  string  $name  column that holds the name
      * @return TModel|null
      *
      * @throws ValidationException when the name fits several records
      */
-    public static function find(Builder $query, mixed $ref, string $field, string $name = 'name', ?string $key = 'key'): ?Model
+    public static function find(Builder $query, mixed $ref, string $field, string $name = 'name'): ?Model
     {
         if (is_int($ref) || (is_string($ref) && ctype_digit($ref))) {
             return (clone $query)->whereKey((int) $ref)->first() ?? (is_string($ref) ? self::findByName($query, $ref, $field, $name) : null);
         }
-        if (! is_string($ref) || trim($ref) === '') {
-            return null;
-        }
-        $byName = self::findByName($query, $ref, $field, $name);
-        // Old keys are compared exactly (MariaDB and MySQL would also find "Leader" for the key "leader").
-        $byKey = $key === null ? null : (clone $query)->where($key, $ref)->get()->first(fn (Model $model) => $model->getAttribute($key) === $ref);
-        if ($byName !== null && $byKey !== null && ! $byName->is($byKey)) {
-            throw ValidationException::withMessages([$field => ["\"{$ref}\" is the name of one record and the old key of another. Use the id."]]);
-        }
 
-        return $byName ?? $byKey;
+        return is_string($ref) && trim($ref) !== '' ? self::findByName($query, $ref, $field, $name) : null;
     }
 
     /**
@@ -87,9 +76,9 @@ final class Records
      *
      * @throws ModelNotFoundException<TModel>
      */
-    public static function findOrFail(Builder $query, mixed $ref, string $field, string $name = 'name', ?string $key = 'key'): Model
+    public static function findOrFail(Builder $query, mixed $ref, string $field, string $name = 'name'): Model
     {
-        $model = self::find($query, $ref, $field, $name, $key);
+        $model = self::find($query, $ref, $field, $name);
         if ($model === null) {
             throw (new ModelNotFoundException)->setModel($query->getModel()::class, [is_scalar($ref) ? (string) $ref : '']);
         }
@@ -107,9 +96,9 @@ final class Records
      *
      * @throws ValidationException
      */
-    public static function require(Builder $query, mixed $ref, string $field, string $name = 'name', ?string $key = 'key'): Model
+    public static function require(Builder $query, mixed $ref, string $field, string $name = 'name'): Model
     {
-        $model = self::find($query, $ref, $field, $name, $key);
+        $model = self::find($query, $ref, $field, $name);
         if ($model === null) {
             $given = is_scalar($ref) ? (string) $ref : '';
             throw ValidationException::withMessages([$field => ["Nothing with the id or name \"{$given}\" was found."]]);
@@ -131,7 +120,8 @@ final class Records
     }
 
     /**
-     * Records of the query with the name; read in PHP, as names are stored as JSON text.
+     * Records of the query with the name. The database narrows them down, the last word is in PHP: with LIKE every database takes
+     * A–Z and a–z for the same, but SQLite knows no other capitals – any other character may be anything ("_") there.
      *
      * @template TModel of Model
      *
@@ -141,6 +131,7 @@ final class Records
     private static function named(Builder $query, string $value, string $name): Collection
     {
         $wanted = self::normalise($value);
+        $query->whereLike($name, '%'.preg_replace(['/[^A-Za-z0-9\s]/u', '/\s+/u'], ['_', '%'], $wanted).'%');
         $matches = new Collection;
         foreach ($query->get() as $model) {
             if (self::normalise((string) $model->getAttribute($name)) === $wanted) {

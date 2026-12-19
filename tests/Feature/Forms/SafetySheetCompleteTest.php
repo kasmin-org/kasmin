@@ -53,7 +53,7 @@ class SafetySheetCompleteTest extends TestCase
     /** @return array{0: Person, 1: Person, 2: Person} login (the legal guardian), legal guardian, child */
     private function family(): array
     {
-        $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1985-05-05']);
+        $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1985-05-05']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'verified_at' => now()]);
         $user = self::loginAddress($guardian->id, 'robin@example.org');
 
@@ -112,13 +112,13 @@ class SafetySheetCompleteTest extends TestCase
     public function test_choices_with_other_numbers_dates_and_formats(): void
     {
         [$user, , $child] = $this->family();
-        $form = Form::query()->create(['key' => 'extra', 'name' => ['de' => 'Extra', 'en' => 'Extra']]);
+        $form = Form::query()->create(['key' => 'extra', 'name' => 'Extra']);
         $form->fields()->createMany([
-            ['key' => 'carrier', 'type' => 'select', 'label' => ['en' => 'Carrier'], 'options' => ['list' => 'carriers_at', 'other' => true], 'required' => true, 'sort' => 1],
-            ['key' => 'sports', 'type' => 'multiselect', 'label' => ['en' => 'Sports'], 'options' => ['choices' => ['run' => ['en' => 'Running']], 'other' => true], 'sort' => 2],
-            ['key' => 'height', 'type' => 'number', 'label' => ['en' => 'Height'], 'options' => ['min' => 50, 'max' => 230], 'sort' => 3],
-            ['key' => 'since', 'type' => 'date', 'label' => ['en' => 'Since'], 'options' => ['min' => '2020-01-01'], 'sort' => 4],
-            ['key' => 'number', 'type' => 'text', 'label' => ['en' => 'Number'], 'options' => ['format' => 'at_social_insurance'], 'sort' => 5],
+            ['key' => 'carrier', 'type' => 'select', 'label' => 'Carrier', 'options' => ['list' => 'carriers_at', 'other' => true], 'required' => true, 'sort' => 1],
+            ['key' => 'sports', 'type' => 'multiselect', 'label' => 'Sports', 'options' => ['choices' => ['run' => 'Running'], 'other' => true], 'sort' => 2],
+            ['key' => 'height', 'type' => 'number', 'label' => 'Height', 'options' => ['min' => 50, 'max' => 230], 'sort' => 3],
+            ['key' => 'since', 'type' => 'date', 'label' => 'Since', 'options' => ['min' => '2020-01-01'], 'sort' => 4],
+            ['key' => 'number', 'type' => 'text', 'label' => 'Number', 'options' => ['format' => 'at_social_insurance'], 'sort' => 5],
         ]);
         $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('extra');
         $this->actingAs($user)->get($url)->assertOk()->assertSee('ÖGK')->assertSee('Other');
@@ -349,16 +349,10 @@ class SafetySheetCompleteTest extends TestCase
             $this->assertArrayHasKey('name', $e->errors());
         }
 
-        // A file of the versions up to 0.27 holds one text per language: the one in use is taken.
-        $old = $export;
-        $old['name'] = ['de' => 'Sicherheitsblatt', 'en' => 'Safety sheet (old file)'];
-        $old['fields'][0]['label'] = ['de' => 'Versicherung', 'en' => 'Insurer (old file)'];
-        $imported = $definitions->import($old);
-        $this->assertSame(['Safety sheet (old file)', 'Insurer (old file)'], [$imported->label(), $imported->fields()->orderBy('sort')->first()?->labelText()]);
         $this->assertSame('Peanuts', app(Forms::class)->current($this->sheet, $child)->values['allergies'] ?? null);
 
         $this->expectException(ValidationException::class);
-        $definitions->import(['fields' => [['key' => 'x', 'type' => 'script', 'label' => ['en' => 'x'], 'sensitivity' => 'normal']]] + $export);
+        $definitions->import(['fields' => [['key' => 'x', 'type' => 'script', 'label' => 'x', 'sensitivity' => 'normal']]] + $export);
     }
 
     public function test_form_rights_do_not_open_health_data(): void
@@ -382,7 +376,7 @@ class SafetySheetCompleteTest extends TestCase
                 $this->assertSame('identity', $allergies->fresh()?->sensitivity);
             }
         }
-        FormField::query()->findOrFail($allergies->id)->update(['label' => ['de' => 'Allergien', 'en' => 'Allergies!']]); // ordinary changes stay possible
+        FormField::query()->findOrFail($allergies->id)->update(['label' => 'Allergies!']); // ordinary changes stay possible
         $this->login('safety_officer');
         FormField::query()->findOrFail($allergies->id)->update(['sensitivity' => 'normal']);
         $this->assertSame('normal', FormField::query()->whereKey($allergies->id)->value('sensitivity'));
@@ -409,15 +403,15 @@ class SafetySheetCompleteTest extends TestCase
         $admin = self::loginAddress($person->id, 'admin@example.org');
         $token = fn (array $scopes): string => ApiToken::issue($admin, 't', array_values(array_map(strval(...), $scopes)))['plain'];
         $read = $token(['people:read']);
-        $definition = $this->withToken($read)->getJson('/api/v1/forms/safety_sheet/definition')->assertOk()->json('data');
-        $this->withToken($read)->putJson('/api/v1/forms/safety_sheet/definition', $definition)->assertForbidden();
+        $definition = $this->withToken($read)->getJson('/api/v1/forms/Safety%20sheet/definition')->assertOk()->json('data');
+        $this->withToken($read)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertForbidden();
         $settings = $token(['settings:write']);
-        $this->withToken($settings)->putJson('/api/v1/forms/safety_sheet/definition', $definition)->assertOk();
+        $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertOk();
         $this->assertNull(ApiContext::token(), 'the token is only known during the request');
         foreach ($definition['fields'] as $i => $field) {
             $definition['fields'][$i]['sensitivity'] = 'normal';
         }
-        $this->withToken($settings)->putJson('/api/v1/forms/safety_sheet/definition', $definition)->assertUnprocessable();
+        $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertUnprocessable();
         $this->assertSame('health', FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('sensitivity'));
     }
 

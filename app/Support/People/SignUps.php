@@ -76,7 +76,7 @@ class SignUps
             return back()->withInput()->withErrors(['pow' => __('public.check_failed')]);
         }
         $id = $this->request([
-            'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'], 'locale' => Language::current(),
+            'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'],
             'newsletter' => Newsletter::asks($form) && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
             'public_form_id' => $form->id,
         ]);
@@ -89,7 +89,7 @@ class SignUps
     /**
      * Sends the confirmation mail (or a login mail to a known address). Returns the sign-up, if one was made.
      *
-     * @param  array{first_name: string, last_name: string, email: string, locale: string, newsletter?: string|null, public_form_id?: int}  $data
+     * @param  array{first_name: string, last_name: string, email: string, newsletter?: string|null, public_form_id?: int}  $data
      */
     public function request(array $data): ?int
     {

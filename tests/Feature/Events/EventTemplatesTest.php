@@ -38,15 +38,15 @@ class EventTemplatesTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
-            'registration_closes_at' => '2027-06-01 23:59', 'answers_until' => '2027-07-01', 'cancellation_text' => ['en' => 'Conditions'], 'reminder_days_before' => [3, 14]]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 2, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
+            'registration_closes_at' => '2027-06-01 23:59', 'answers_until' => '2027-07-01', 'cancellation_text' => 'Conditions', 'reminder_days_before' => [3, 14]]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 2, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
         $this->event->prices()->create(['role_key' => 'child', 'until_date' => '2027-02-01', 'price_cents' => 39000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_date' => '2027-04-01', 'sort' => 1]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_date' => '2027-04-01', 'sort' => 1]);
     }
 
     private function actAs(string $role): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user);
@@ -143,7 +143,7 @@ class EventTemplatesTest extends TestCase
     {
         Mail::fake();
         Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         $this->post('/f/news?embed=1', ['first_name' => '', 'locale' => 'en'])->assertOk()->assertSee('first name')->assertDontSee('Thank you');
         $this->assertSame(0, PublicSubmission::query()->count());
         $this->post('/f/news?embed=1', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertOk()->assertSee('Thank you');

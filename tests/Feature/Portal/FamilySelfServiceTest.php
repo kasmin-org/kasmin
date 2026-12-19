@@ -52,15 +52,15 @@ class FamilySelfServiceTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('organisation_iban', 'AT611904300234573201');
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1985-01-01']);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $this->guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1']);
-        $this->child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(10)->toDateString(), 'locale' => 'en']);
+        $this->child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(10)->toDateString()]);
         app(Guardianships::class)->add($this->child, $this->guardian, 'test');
         $this->person = self::loginAddress($this->guardian->id, 'alex@example.org');
         $series = EventSeries::query()->create(['name' => 'Summer camp']);
         $this->event = Event::query()->create(['title' => 'Camp', 'event_series_id' => $series->id, 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 1]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1]);
     }
 
     private function addressToken(): string
@@ -77,7 +77,7 @@ class FamilySelfServiceTest extends TestCase
 
     private function samBirch(): Person
     {
-        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1984-01-01']);
+        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Birch', 'birth_date' => '1984-01-01']);
         $sam->contactPoints()->create(['type' => 'email', 'value' => 'sam@example.org']);
         self::loginAddress($sam->id, 'sam@example.org');
 
@@ -138,7 +138,7 @@ class FamilySelfServiceTest extends TestCase
         $this->get('/portal')->assertOk()->assertDontSee($this->child->fullName());
 
         $this->event->roles()->update(['price_cents' => 30000]);
-        $installment = $this->event->installments()->create(['key' => 'rest', 'label' => ['en' => 'Price'], 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
+        $installment = $this->event->installments()->create(['key' => 'rest', 'label' => 'Price', 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
         app(Registrations::class)->register($this->event, $this->child, 'child', $sam);
         app(Invoices::class)->draftRun($this->event, $installment);
         $invoice = app(Invoices::class)->issue(Invoice::query()->sole());
@@ -305,16 +305,16 @@ class FamilySelfServiceTest extends TestCase
         };
         $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'];
         $this->openSignUp();
-        $this->followingRedirects()->get('/register')->assertSeeHtml('data-challenge');
-        $this->post('/register', $data)->assertSessionHasErrors('pow');
+        $this->followingRedirects()->get('/f/sign-up')->assertSeeHtml('data-challenge');
+        $this->post('/f/sign-up', $data)->assertSessionHasErrors('pow');
         $solution = $solve(ProofOfWork::challenge());
-        $this->post('/register', $data + ['pow' => $solution])->assertSessionHasNoErrors();
-        $this->post('/register', $data + ['pow' => $solution])->assertSessionHasErrors('pow'); // every challenge works once
+        $this->post('/f/sign-up', $data + ['pow' => $solution])->assertSessionHasNoErrors();
+        $this->post('/f/sign-up', $data + ['pow' => $solution])->assertSessionHasErrors('pow'); // every challenge works once
         $this->assertFalse(ProofOfWork::valid(preg_replace('/\.14\./', '.1.', $solve(ProofOfWork::challenge()))), 'easier challenges are not signed');
         $old = $solve(ProofOfWork::challenge());
         $this->travel(2)->hours();
         $this->assertFalse(ProofOfWork::valid($old), 'expired');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         $this->postJson('/api/v1/public/forms/news', ['privacy' => true] + $data)->assertUnprocessable();
         $challenge = (string) $this->getJson('/api/v1/public/forms/news')->json('data.challenge');
         $this->postJson('/api/v1/public/forms/news', ['privacy' => true, 'pow' => $solve($challenge)] + $data)->assertStatus(202);
@@ -325,12 +325,12 @@ class FamilySelfServiceTest extends TestCase
     {
         Mail::fake();
         Settings::set('newsletter_enabled', '1'); // other forms ask for the newsletter only while it is on (R26)
-        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => ['en' => 'Team'], 'active' => true, 'ask_newsletter' => true, 'needs_approval' => false]);
+        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => 'Team', 'active' => true, 'ask_newsletter' => true, 'needs_approval' => false]);
         $this->get('/f/team')->assertSeeHtml('name="newsletter"');
         Settings::set('newsletter_ask', '0');
         $this->get('/f/team')->assertDontSeeHtml('name="newsletter"');
         $this->openSignUp();
-        $this->followingRedirects()->get('/register')->assertOk()->assertDontSeeHtml('name="newsletter"');
+        $this->followingRedirects()->get('/f/sign-up')->assertOk()->assertDontSeeHtml('name="newsletter"');
         Settings::set('newsletter_ask', '1');
         $this->post('/f/team', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'birth_date' => '1990-01-01', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1', 'newsletter' => '1'])->assertSessionHasNoErrors();
         $this->assertNotEmpty(PublicSubmission::query()->where('public_form_id', $form->id)->sole()->data['newsletter'] ?? null);

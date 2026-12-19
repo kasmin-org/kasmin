@@ -14,7 +14,6 @@ use App\Filament\Resources\Roles\Pages\ManageRoles;
 use App\Models\ApiToken;
 use App\Models\Automation;
 use App\Models\Event;
-use App\Models\EventInstallment;
 use App\Models\Form;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
@@ -29,6 +28,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
+use App\Support\Records\Records;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +52,7 @@ class NamesInsteadOfKeysTest extends TestCase
         parent::setUp();
         app()->setLocale('en');
         app(Defaults::class)->install('en');
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@example.org', 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
@@ -72,7 +72,7 @@ class NamesInsteadOfKeysTest extends TestCase
     private function event(): Event
     {
         $event = Event::query()->create(['title' => 'Summer camp', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 20, 'price_cents' => 40000]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 20, 'price_cents' => 40000]);
 
         return $event;
     }
@@ -103,17 +103,6 @@ class NamesInsteadOfKeysTest extends TestCase
             ->assertFormFieldExists('config.form', fn ($field) => $field instanceof Select && in_array('Safety sheet', $field->getOptions(), true));
     }
 
-    public function test_a_key_of_an_older_version_is_kept_and_offered_as_previous_setting(): void
-    {
-        $run = Automation::query()->where('key', 'balance_invoices')->firstOrFail();
-        $run->update(['config' => ['installment' => 'balance', 'send' => true]]);
-        Livewire::test(EditAutomation::class, ['record' => $run->id])
-            ->assertFormSet(['config.installment' => 'balance'])
-            ->assertFormFieldExists('config.installment', fn ($field) => $field instanceof Select && ($field->getOptions()['balance'] ?? null) === 'Previous setting (balance)')
-            ->call('save')->assertHasNoFormErrors();
-        $this->assertSame('balance', $run->refresh()->setting('installment'));
-    }
-
     public function test_keys_are_made_from_the_name_once_and_are_unique(): void
     {
         $this->assertSame('own_supporter', MembershipType::query()->create(['name' => 'Supporter'])->key);
@@ -123,7 +112,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $role->update(['name' => 'Kitchen']);
         $this->assertSame('own_kitchen_team', $role->refresh()->key, 'a new name keeps the key');
         $this->assertSame('own_item', Form::query()->create(['name' => '!!!', 'kind' => 'person'])->key);
-        $this->assertSame('own_uber_uns', MailTemplate::query()->create(['name' => 'Über uns', 'category' => 'newsletter'])->key);
+        $this->assertSame('own_uber_uns', MailTemplate::query()->create(['name' => 'Über uns'])->key);
 
         // Instalments are unique per event, and the key fits its column.
         [$one, $two] = [$this->event(), $this->event()];
@@ -142,7 +131,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $taken = (string) MembershipType::query()->orderBy('id')->firstOrFail()->label();
         Livewire::test(ManageMembershipTypes::class)->callAction('create', data: ['name' => ' '.mb_strtoupper($taken).' ', 'pays_fee' => false])->assertHasActionErrors(['name']);
         Livewire::test(ManageMembershipTypes::class)->callAction('create', data: ['name' => 'Supporter', 'pays_fee' => false])->assertHasNoActionErrors();
-        $this->assertSame('own_supporter', MembershipType::query()->orderByDesc('id')->value('key')); // by id: the name is a JSON column on MySQL
+        $this->assertSame('own_supporter', MembershipType::query()->orderByDesc('id')->value('key'));
 
         $treasurer = Role::query()->where('key', 'treasurer')->firstOrFail();
         Livewire::test(ManageRoles::class)->callTableAction('edit', $treasurer, data: ['name' => Role::query()->where('key', 'board')->firstOrFail()->label(), 'is_admin' => true, 'scope' => 'all'])
@@ -161,7 +150,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertSame(0, $event->installments()->count());
     }
 
-    public function test_the_api_finds_records_by_id_name_or_old_key_and_refuses_ambiguous_names(): void
+    public function test_the_api_finds_records_by_id_or_name_and_refuses_ambiguous_names(): void
     {
         $token = ApiToken::issue($this->admin, 'test', ['people:read', 'people:write'])['plain'];
         $ann = Person::factory()->create(['birth_date' => '2015-01-01']);
@@ -171,13 +160,12 @@ class NamesInsteadOfKeysTest extends TestCase
         $ann->memberships()->delete();
         $this->withToken($token)->postJson($url, ['type' => '  supporter '])->assertCreated()->assertJsonPath('data.0.type', $type->id);
         $ann->memberships()->delete();
-        $this->withToken($token)->postJson($url, ['type' => 'own_supporter'])->assertCreated()->assertJsonPath('data.0.type', $type->id); // the old key
-        $ann->memberships()->delete();
+        $this->withToken($token)->postJson($url, ['type' => 'own_supporter'])->assertUnprocessable()->assertJsonValidationErrors('type'); // never by the internal key
         $this->withToken($token)->postJson($url, ['type' => 'Nobody'])->assertUnprocessable()->assertJsonValidationErrors('type');
         $this->withToken($token)->postJson($url, ['type' => 999999])->assertUnprocessable()->assertJsonValidationErrors('type');
 
-        // Two records with the same name (possible in data of older versions): the name is refused, the id works.
-        DB::table('membership_types')->insert(['key' => 'old_supporter', 'name' => json_encode('SUPPORTER'), 'pays_fee' => false, 'sort' => 99, 'created_at' => now(), 'updated_at' => now()]);
+        // Two records with the same name (written past the check): the name is refused, the id works.
+        DB::table('membership_types')->insert(['key' => 'old_supporter', 'name' => 'SUPPORTER', 'pays_fee' => false, 'sort' => 99, 'created_at' => now(), 'updated_at' => now()]);
         $message = $this->withToken($token)->postJson($url, ['type' => 'Supporter'])->assertUnprocessable()->json('errors.type.0');
         $this->assertStringContainsString('not unique', (string) $message);
         $this->withToken($token)->patchJson('/api/v1/membership-types/Supporter', ['fee' => 5])->assertUnprocessable()->assertJsonValidationErrors('type');
@@ -202,7 +190,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/people/{$ann->public_id}/forms/{$sheet['id']}")->assertOk()->assertJsonPath('data.values.'.$field['key'], 'M');
     }
 
-    public function test_a_number_is_a_name_when_no_record_has_that_id_and_a_name_that_is_another_old_key_is_refused(): void
+    public function test_a_number_is_a_name_when_no_record_has_that_id_and_accents_make_another_name(): void
     {
         $token = ApiToken::issue($this->admin, 'test', ['people:read', 'people:write'])['plain'];
         $ann = Person::factory()->create(['birth_date' => '2015-01-01']);
@@ -211,13 +199,14 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->withToken($token)->postJson($url, ['type' => '902027'])->assertCreated()->assertJsonPath('data.0.type', $year->id);
         $ann->memberships()->delete();
 
-        // "own_supporter" is the old key of one type and the name of another: refused, so nobody gets the wrong one.
-        $supporter = MembershipType::query()->create(['name' => 'Supporter']);
-        $other = MembershipType::query()->create(['name' => 'Own_Supporter']);
-        $this->assertSame('own_supporter', $supporter->key);
-        $this->withToken($token)->postJson($url, ['type' => 'own_supporter'])->assertUnprocessable()->assertJsonValidationErrors('type');
-        // Old keys are compared exactly, so the name in its own spelling is clear.
-        $this->withToken($token)->postJson($url, ['type' => 'Own_Supporter'])->assertCreated()->assertJsonPath('data.0.type', $other->id);
+        // MariaDB and MySQL take both for the same text, Kasmin does not.
+        MembershipType::query()->create(['name' => 'Forderer']);
+        $supporter = MembershipType::query()->create(['name' => 'Förderer']);
+        $this->withToken($token)->postJson($url, ['type' => ' FörDerer'])->assertCreated()->assertJsonPath('data.0.type', $supporter->id);
+        // Capitals beyond A–Z, which SQLite does not know, and a sign that means something to LIKE.
+        $this->assertTrue(Records::find(MembershipType::query(), 'FÖRDERER', 'type')?->is($supporter));
+        $this->assertNull(Records::find(MembershipType::query(), 'F%', 'type'));
+        $this->assertTrue(Records::nameTaken(MembershipType::query(), 'fÖrderer '));
     }
 
     public function test_the_person_import_takes_the_name_of_a_membership_type(): void
@@ -225,13 +214,13 @@ class NamesInsteadOfKeysTest extends TestCase
         $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
         $rows = [
             ['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '1990-01-01', 'membership_type' => (string) $type->label()],
-            ['first_name' => 'Ben', 'last_name' => 'Ash', 'birth_date' => '1991-01-01', 'membership_type' => 'regular'], // the key of older files
+            ['first_name' => 'Ben', 'last_name' => 'Ash', 'birth_date' => '1991-01-01', 'membership_type' => (string) $type->id],
             ['first_name' => 'Cleo', 'last_name' => 'Ash', 'birth_date' => '1992-01-01', 'membership_type' => 'Not a type'],
         ];
-        $plan = app(PeopleImporter::class)->plan($rows, 'test', 'en');
+        $plan = app(PeopleImporter::class)->plan($rows, 'test');
         $this->assertSame(['create', 'create', 'error'], array_column($plan['rows'], 'action'));
         $this->assertSame(['unknown membership_type Not a type'], $plan['rows'][2]['messages']);
-        app(PeopleImporter::class)->import(array_slice($rows, 0, 2), 'test', 'en');
+        app(PeopleImporter::class)->import(array_slice($rows, 0, 2), 'test');
         $this->assertSame(2, Membership::query()->where('membership_type_id', $type->id)->count());
     }
 
@@ -253,10 +242,6 @@ class NamesInsteadOfKeysTest extends TestCase
         $deposit->update(['label' => 'First payment']);
         $this->assertSame(0, $invoices->pendingGroups($event, $deposit->refresh())->count(), 'already invoiced');
         $this->assertSame('First payment', $made->refresh()->installmentName());
-        // An invoice of an older version without the id still counts for its instalment.
-        $made->forceFill(['installment_id' => null])->save();
-        $this->assertSame(0, $invoices->pendingGroups($event, $deposit)->count());
-        $this->assertTrue(Invoice::query()->forInstallment($deposit)->whereKey($made->id)->exists());
     }
 
     public function test_an_invoice_run_takes_the_instalment_by_its_position_in_the_plan(): void
@@ -265,7 +250,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $balance = $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_days' => 14, 'sort' => 2]);
         $deposit = $event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'sort' => 1]);
         $member = $event->installments()->create(['key' => 'third', 'label' => 'Third', 'kind' => 'fixed', 'amount_cents' => 500, 'sort' => 3]);
-        foreach (['pos:1' => $deposit, 'pos:2' => $balance, 'pos:3' => $member, 'pos:last' => $member, 'pos:4' => null, 'balance' => $balance, '' => $deposit, 'unknown' => null] as $setting => $expected) {
+        foreach (['pos:1' => $deposit, 'pos:2' => $balance, 'pos:3' => $member, 'pos:last' => $member, 'pos:4' => null, 'balance' => null, '' => $deposit] as $setting => $expected) {
             $this->assertSame($expected?->id, InstallmentPosition::resolve($event, $setting)?->id, "setting {$setting}");
         }
         // The standard automations: the first and the last instalment.
@@ -277,8 +262,5 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertSame(['Deposit'], array_column(app(Engine::class)->preview($run, $event), 'details'));
         $run->update(['config' => ['installment' => 'pos:last', 'send' => false]]);
         $this->assertSame(['Third'], array_column(app(Engine::class)->preview($run->refresh(), $event), 'details'));
-        $run->update(['config' => ['installment' => 'balance', 'send' => false]]); // a key of an older version
-        $this->assertSame(['Balance'], array_column(app(Engine::class)->preview($run->refresh(), $event), 'details'));
-        $this->assertInstanceOf(EventInstallment::class, InstallmentPosition::resolve($event, 'balance'));
     }
 }

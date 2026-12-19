@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Forms\SensitivityGuard;
@@ -45,7 +44,7 @@ class Form extends BaseModel
 
     protected function casts(): array
     {
-        return ['name' => OneText::class, 'description' => OneText::class, 'family_emergency_contacts' => 'boolean', 'active' => 'boolean',
+        return ['family_emergency_contacts' => 'boolean', 'active' => 'boolean',
             'health_data' => 'boolean', 'send_reminders' => 'boolean', 'track_missing' => 'boolean'];
     }
 

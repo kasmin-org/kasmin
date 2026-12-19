@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Accounting\FourEyes;
@@ -23,9 +22,6 @@ class Role extends BaseModel
     use Auditable;
     use HasInternalKey;
 
-    /** Built-in roles; names and permissions are configurable. */
-    public const BUILT_IN = ['administrator', 'board', 'treasurer', 'safety_officer', 'camp_leader', 'counsellor', 'auditor', 'auditor_with_log', 'event_organiser'];
-
     protected $guarded = ['id'];
 
     protected static function booted(): void
@@ -37,7 +33,7 @@ class Role extends BaseModel
 
     protected function casts(): array
     {
-        return ['name' => OneText::class, 'is_admin' => 'boolean', 'requires_second_factor' => 'boolean', 'create_own_events' => 'boolean', 'permissions' => 'array', 'audit_categories' => 'array'];
+        return ['is_admin' => 'boolean', 'requires_second_factor' => 'boolean', 'create_own_events' => 'boolean', 'permissions' => 'array', 'audit_categories' => 'array'];
     }
 
     /**

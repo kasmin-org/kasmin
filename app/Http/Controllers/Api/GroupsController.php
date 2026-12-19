@@ -147,7 +147,8 @@ class GroupsController extends ApiController
         // Participant roles (V4): of the event by id or name; in the rule "number of past events" of all events by name.
         $event = isset($data['event_id']) ? Event::query()->whereKey((int) $data['event_id'])->first() : null;
         foreach ((array) ($data['filter']['roles'] ?? []) as $i => $ref) {
-            $data['filter']['roles'][$i] = $event !== null ? EventRole::requireIn($event, $ref, "filter.roles.{$i}")->role_key : (EventRole::catalogueKey($ref) ?? $ref);
+            $data['filter']['roles'][$i] = $event !== null ? EventRole::requireIn($event, $ref, "filter.roles.{$i}")->role_key
+                : EventRole::catalogueKey($ref) ?? throw ValidationException::withMessages(["filter.roles.{$i}" => 'Unknown role: give its exact name.']);
         }
         foreach ((array) ($data['filter']['rules'] ?? []) as $i => $rule) {
             if (is_array($rule) && ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null) && $rule['value'] !== '') {

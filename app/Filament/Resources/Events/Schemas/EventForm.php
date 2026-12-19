@@ -129,7 +129,7 @@ class EventForm
                             // A role with registrations stays: they refer to it.
                             ->deleteAction(fn (Action $action) => $action->hidden(fn (array $arguments, Repeater $component, ?Event $record): bool => self::roleInUse($record, $component->getRawItemState($arguments['item'])['role_key'] ?? null)))
                             ->schema([
-                                // The four roles of earlier versions as templates (V4): they fill in name, kind and who registers.
+                                // Templates (V4): they fill in name, kind and who registers.
                                 Select::make('template')->label(__('participant_roles.template'))->placeholder(__('admin.event.placeholders.role_template'))->options(fn () => EventRole::offeredTemplates())->dehydrated(false)->live()
                                     ->visible(fn ($get) => blank($get('id')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.template_hint'))
                                     ->afterStateUpdated(function ($state, $get, $set) {

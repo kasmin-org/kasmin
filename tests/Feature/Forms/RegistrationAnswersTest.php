@@ -42,16 +42,16 @@ class RegistrationAnswersTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-01 12:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $form = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => ['en' => 'Questions', 'de' => 'Fragen']]);
-        $field = fn (string $key, string $type, array $more = []) => $form->fields()->create($more + ['key' => $key, 'type' => $type, 'label' => ['en' => ucfirst($key), 'de' => $key]]);
+        $form = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => 'Questions']);
+        $field = fn (string $key, string $type, array $more = []) => $form->fields()->create($more + ['key' => $key, 'type' => $type, 'label' => ucfirst($key)]);
         $field('bus', 'yes_no', ['required' => true]);
         $field('wish', 'text', ['sensitivity' => 'health']);
         $field('heard', 'text', ['scope' => 'family', 'required' => true]);
-        $field('terms', 'consent', ['required' => true, 'help' => ['en' => 'Version of 2027', 'de' => 'x']]);
+        $field('terms', 'consent', ['required' => true, 'help' => 'Version of 2027']);
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open', 'answers_until' => '2027-07-01']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 42000, 'registration_form_id' => $form->id]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'sort' => 1]);
-        $guardian = Person::factory()->create(['locale' => 'en']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 42000, 'registration_form_id' => $form->id]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'sort' => 1]);
+        $guardian = Person::factory()->create();
         $this->person = self::loginAddress($guardian->id, 'g@example.org');
         $this->ann = Person::factory()->create(['birth_date' => '2016-01-01']);
         $this->ben = Person::factory()->create(['birth_date' => '2015-01-01']);
@@ -142,7 +142,7 @@ class RegistrationAnswersTest extends TestCase
         $stranger = self::loginAddress(Person::factory()->create()->id, 's@example.org');
         $this->actingAs($stranger)->get(route('portal.child.answers', [$this->ann->public_id, $p->id]))->assertNotFound();
 
-        $this->event->roles()->create(['role_key' => 'staff', 'capacity' => null, 'registered_by' => 'admin']);
+        $this->event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => null, 'registered_by' => 'admin']);
         $this->actingAs($this->person)->post(route('portal.child.register', $this->ben->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertNotFound();
     }
 

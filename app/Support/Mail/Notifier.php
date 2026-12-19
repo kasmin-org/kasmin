@@ -6,6 +6,7 @@ use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\Language;
 use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -97,7 +98,7 @@ class Notifier
         if ($email === null) {
             return;
         }
-        $locale = $person->locale;
+        $locale = Language::current();
         $items = collect($events)->groupBy('topic')->map(fn ($group, $topic) => '<h3>'.e(__('mail.topics.'.$topic, [], $locale)).'</h3><ul>'
             .$group->map(fn (NotificationEvent $e) => '<li>'.e($e->created_at->format('d.m.Y H:i')).' – '.($e->url ? '<a href="'.e($e->url).'">'.e($e->summary).'</a>' : e($e->summary)).'</li>')->implode('').'</ul>')->implode('');
         app(Composer::class)->queueRaw($email, $person->fullName(), __('mail.digest_subject', ['count' => count($events)], $locale), $items, $locale);

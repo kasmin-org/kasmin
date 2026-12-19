@@ -24,7 +24,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $rate_per_minute
  * @property int|null $rate_per_hour
  * @property int|null $rate_per_day
- * @property bool $is_default
  * @property string $delivery smtp (server of the provider, which signs), relay (SMTP relay that does not sign) or direct
  * @property string|null $dkim_domain
  * @property string|null $dkim_selector
@@ -40,7 +39,7 @@ class MailAccount extends BaseModel
 
     protected function casts(): array
     {
-        return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'is_default' => 'boolean', 'last_imap_check_at' => 'datetime'];
+        return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'last_imap_check_at' => 'datetime'];
     }
 
     /** "send and receive" accounts have IMAP; only they can store copies and assign replies (ML04). */
@@ -111,9 +110,9 @@ class MailAccount extends BaseModel
         return $this->imap_host !== null && $this->imap_host !== '';
     }
 
-    /** The mail account of the installation: there is one (the standard one, if older versions left several). */
+    /** The mail account of the installation: there is one. */
     public static function main(): ?self
     {
-        return self::query()->orderByDesc('is_default')->orderBy('id')->first();
+        return self::query()->orderBy('id')->first();
     }
 }

@@ -5,7 +5,6 @@ namespace App\Support\People;
 use App\Models\PersonField;
 use App\Models\PersonFieldSection;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -47,8 +46,7 @@ final class CoreFields
     private const string CACHE = 'kasmin.core_fields';
 
     /**
-     * The fixed fields by key, in the standard order of KEYS; a row that is missing (an upgrade before the migration) is a
-     * default that is not saved.
+     * The fixed fields by key, in the standard order of KEYS; without a database (an installer command) the defaults, not saved.
      *
      * @return Collection<string, PersonField>
      */
@@ -60,9 +58,7 @@ final class CoreFields
         }
         $rows = collect();
         try {
-            if (Schema::hasTable('person_fields')) {
-                $rows = PersonField::query()->withoutGlobalScope(PersonField::CUSTOM)->where('type', self::TYPE)->get()->keyBy(fn (PersonField $f) => self::keyOf($f));
-            }
+            $rows = PersonField::query()->withoutGlobalScope(PersonField::CUSTOM)->where('type', self::TYPE)->get()->keyBy(fn (PersonField $f) => self::keyOf($f));
         } catch (Throwable) {
             // no database yet: the defaults
         }
@@ -90,7 +86,7 @@ final class CoreFields
         return substr($field->key, strlen(self::PREFIX));
     }
 
-    /** The unsaved row of a field as the migration creates it. */
+    /** The unsaved row of a field as the installation creates it. */
     public static function defaultRow(string $key, int $index): PersonField
     {
         $field = new PersonField;

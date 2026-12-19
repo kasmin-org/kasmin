@@ -49,15 +49,15 @@ class WaitlistRulesTest extends TestCase
     private function event(int $capacity = 2, int $reserve = 0, ?array $order = null, int $inDays = 100): Event
     {
         $event = Event::query()->create(['title' => 'Camp', 'event_series_id' => $this->series->id, 'status' => 'open', 'starts_at' => now()->addDays($inDays), 'ends_at' => now()->addDays($inDays + 7)]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'waitlist_order' => $order]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'waitlist_order' => $order]);
 
         return $event;
     }
 
     private function child(string $name): Person
     {
-        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10), 'locale' => 'en']);
-        $guardian = Person::factory()->create(['locale' => 'en']);
+        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10)]);
+        $guardian = Person::factory()->create();
         $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'verified_at' => now()]);
         app(Guardianships::class)->add($child, $guardian, 'test');
 
@@ -72,7 +72,7 @@ class WaitlistRulesTest extends TestCase
     private function login(string $role = 'administrator'): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'verified_at' => now()]);
         $user = self::loginAddress($person->id, $role.'@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);

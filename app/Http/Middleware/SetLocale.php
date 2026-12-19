@@ -13,8 +13,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SetLocale
 {
-    public const LOCALES = Language::SUPPORTED;
-
     public function handle(Request $request, Closure $next): Response
     {
         Language::apply();

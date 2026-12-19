@@ -163,7 +163,7 @@ class AutomationsController extends ApiController
         return response()->json(['data' => Presenter::run($model->load('automation', 'event', 'decidedBy'))]);
     }
 
-    /** An automation by its id or exact name (or the key of older versions). */
+    /** An automation by its id or exact name. */
     private function automation(string $ref): Automation
     {
         return Records::findOrFail(Automation::query(), $ref, 'automation');

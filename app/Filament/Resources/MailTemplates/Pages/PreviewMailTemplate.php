@@ -119,7 +119,7 @@ class PreviewMailTemplate extends Page
         if ($person === null && $event === null) {
             return $sample;
         }
-        $recipient = $person ?? new Person(['first_name' => 'Alex', 'last_name' => 'Example', 'locale' => $locale]);
+        $recipient = $person ?? new Person(['first_name' => 'Alex', 'last_name' => 'Example']);
         $children = $person !== null ? array_values($person->wards()->get()->all()) : [];
         $participation = $event === null ? null : Participation::query()->where('event_id', $event->id)->whereIn('person_id', [$person?->id, ...array_map(fn (Person $c) => $c->id, $children)])->first();
         $real = $person === null ? ['event' => null] : app(Placeholders::class)->for($recipient, $locale, ['event' => $event, 'participation' => $participation, 'children' => $children, 'login' => false]);

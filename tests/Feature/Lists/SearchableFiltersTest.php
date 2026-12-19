@@ -35,10 +35,10 @@ class SearchableFiltersTest extends TestCase
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->camp = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $this->camp->roles()->create(['role_key' => 'child', 'capacity' => 40]);
-        $this->camp->roles()->create(['role_key' => 'team', 'capacity' => 8]);
+        $this->camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40]);
+        $this->camp->roles()->create(['role_key' => 'team', 'name' => 'team', 'capacity' => 8]);
         $this->trip = Event::query()->create(['title' => 'Weekend trip', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-03 16:00', 'status' => 'open']);
-        $this->trip->roles()->create(['role_key' => 'child', 'capacity' => 20]);
+        $this->trip->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 20]);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($person->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);

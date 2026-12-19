@@ -10,6 +10,7 @@ use App\Filament\Support\PeopleBulkActions;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\GroupRoleAssignment;
 use App\Models\Participation;
@@ -87,7 +88,7 @@ class GroupRolesTest extends TestCase
     private function event(string $title): Event
     {
         $event = Event::query()->create(['title' => $title, 'status' => 'open', 'starts_at' => now()->addDays(30), 'ends_at' => now()->addDays(37)]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
 
         return $event;
     }
@@ -261,6 +262,7 @@ class GroupRolesTest extends TestCase
     public function test_without_an_event_the_own_events_are_those_of_the_team(): void
     {
         $event = $this->event('Camp');
+        $event->roles()->create(EventRole::template('staff'));
         $group = $this->group();
         $this->give($group, 'camp_leader');
         $member = $this->person('Lee');

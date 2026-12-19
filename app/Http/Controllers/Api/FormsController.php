@@ -51,7 +51,7 @@ class FormsController extends ApiController
         $this->scope('settings:write');
         $existing = Records::find(Form::query(), $form, 'form');
         abort_if($existing === null && ctype_digit($form), 404, 'No form has this id.');
-        $saved = $this->definitions->import($request->all(), $existing, $existing === null ? $form : null);
+        $saved = $this->definitions->import($request->all(), $existing);
 
         return response()->json(['data' => $this->definitions->export($saved) + ['version' => $saved->version]]);
     }

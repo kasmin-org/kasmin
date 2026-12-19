@@ -90,7 +90,7 @@ class TemplateCatalogue
         $labels = Placeholders::answerFields();
         $answers = [];
         foreach (array_map(strval(...), array_keys($value['answers'])) as $key) {
-            // Keys of older versions may hold a dash or start with a digit; Twig reads them in brackets.
+            // A key made from a label can start with a digit; Twig reads it in brackets.
             $path = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key) === 1 ? '.'.$key : "['".$key."']";
             $answers[$group.'.answers'.$path."|default('')"] = (string) __('mail.placeholders.answer', ['field' => $labels[$key] ?? $key]);
         }

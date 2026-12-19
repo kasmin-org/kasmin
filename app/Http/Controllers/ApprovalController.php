@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\Audit\Audit;
 use App\Support\Automations\Approvals;
 use App\Support\Automations\Engine;
+use App\Support\Language;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,7 +23,7 @@ class ApprovalController extends Controller
     {
         $model = $this->approvals->findByToken($token);
         if ($model?->person !== null) {
-            app()->setLocale($model->person->locale);
+            app()->setLocale(Language::current());
         }
 
         return view('approvals.show', [

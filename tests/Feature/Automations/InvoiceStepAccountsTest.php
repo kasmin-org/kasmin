@@ -51,8 +51,8 @@ class InvoiceStepAccountsTest extends TestCase
         Automation::query()->update(['active' => false]);
         Settings::set('use_cost_centers', '1');
         $this->event = Event::query()->create(['title' => 'Camp', 'status' => 'open', 'starts_at' => now()->addDays(60), 'ends_at' => now()->addDays(67)]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
@@ -61,7 +61,7 @@ class InvoiceStepAccountsTest extends TestCase
 
     private function participant(string $name): Person
     {
-        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10), 'locale' => 'en']);
+        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10)]);
         Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
 
         return $child;
@@ -70,7 +70,7 @@ class InvoiceStepAccountsTest extends TestCase
     /** @param  array<string, mixed>  $step */
     private function own(array $step): Automation
     {
-        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'T-Shirts', 'en' => 'T-shirts'], 'action' => 'custom', 'trigger' => 'manual', 'mode' => 'automatic', 'active' => true,
+        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => 'T-shirts', 'action' => 'custom', 'trigger' => 'manual', 'mode' => 'automatic', 'active' => true,
             'config' => ['target' => ['source' => 'event'], 'steps' => [['type' => 'invoice', 'description' => 'T-shirt', 'amount' => '15'] + $step]]]);
     }
 
@@ -111,8 +111,8 @@ class InvoiceStepAccountsTest extends TestCase
     public function test_the_draft_goes_to_the_legal_guardian(): void
     {
         $kim = $this->participant('Kim');
-        $alex = Person::factory()->create(['first_name' => 'Alex', 'locale' => 'en']);
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'locale' => 'en']);
+        $alex = Person::factory()->create(['first_name' => 'Alex']);
+        $robin = Person::factory()->create(['first_name' => 'Robin']);
         app(Guardianships::class)->add($kim, $alex, 'admin');
         app(Guardianships::class)->change($kim, $robin, 'admin');
 

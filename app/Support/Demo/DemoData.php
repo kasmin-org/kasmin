@@ -4,6 +4,7 @@ namespace App\Support\Demo;
 
 use App\Models\Account;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\FormField;
@@ -73,7 +74,7 @@ class DemoData
             ];
             $guardians = [];
             foreach (range(1, $this->faker->numberBetween(1, 2)) as $g) {
-                $guardian = $this->person($g === 1 ? $lastName : $this->faker->randomElement([$lastName, $this->faker->lastName()]), $this->faker->dateTimeBetween('-55 years', '-30 years'), $locale);
+                $guardian = $this->person($g === 1 ? $lastName : $this->faker->randomElement([$lastName, $this->faker->lastName()]), $this->faker->dateTimeBetween('-55 years', '-30 years'));
                 $email = self::guardianEmail($guardian->first_name, $guardian->last_name, $i, $g, $emailDomain);
                 // The address is the login (0.34); it counts as confirmed with the first login.
                 $guardian->forceFill($address)->fill(['email' => $email, 'mobile' => $this->faker->phoneNumber()])->save();
@@ -86,7 +87,7 @@ class DemoData
                     'phone' => ($locale === 'en' ? '+44 7700 90' : '+43 660 90').str_pad((string) ($i % 10000), 4, '0', STR_PAD_LEFT), 'sort' => 0]);
             }
             foreach (range(1, $this->faker->numberBetween(1, 3)) as $c) {
-                $child = $this->person($lastName, $this->faker->dateTimeBetween('-15 years', '-7 years'), $locale);
+                $child = $this->person($lastName, $this->faker->dateTimeBetween('-15 years', '-7 years'));
                 $child->forceFill($address)->save();
                 // Exactly one legal guardian (P38), who also pays; the other legal guardian is an emergency contact of the child.
                 $child->guardians()->attach($guardians[0]->id);
@@ -107,7 +108,7 @@ class DemoData
 
         $counsellor = Role::query()->where('key', 'counsellor')->value('id');
         for ($i = 0; $i < $staff; $i++) {
-            $person = $this->person($this->faker->lastName(), $this->faker->dateTimeBetween('-35 years', '-16 years'), $locale);
+            $person = $this->person($this->faker->lastName(), $this->faker->dateTimeBetween('-35 years', '-16 years'));
             $email = Str::lower(Str::ascii($person->first_name.'.'.$person->last_name)).'.team'.$i.'@'.$emailDomain;
             $person->fill(['email' => $email])->save();
             if (isset($types['regular'])) {
@@ -178,19 +179,17 @@ class DemoData
             'starts_at' => LocalTime::now()->addYear()->setDate($year, 8, 15)->setTime(9, 0), 'ends_at' => LocalTime::now()->addYear()->setDate($year, 8, 22)->setTime(16, 0),
             'location' => $this->faker->city(), 'meeting_point' => $this->faker->streetAddress(), 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'sibling_cap_position' => 3,
-            'cancellation_fee_cents' => 2000, 'cancellation_text' => [
-                'de' => 'Die Anzahlung wird nicht erstattet. Bis 30 Tage vor Beginn wird der Restbetrag abzüglich der Stornogebühr zurückgezahlt.',
-                'en' => 'The deposit is not refunded. Until 30 days before the start, the balance is refunded minus the cancellation fee.',
-            ],
+            'cancellation_fee_cents' => 2000, 'cancellation_text' => $de ? 'Die Anzahlung wird nicht erstattet. Bis 30 Tage vor Beginn wird der Restbetrag abzüglich der Stornogebühr zurückgezahlt.'
+                : 'The deposit is not refunded. Until 30 days before the start, the balance is refunded minus the cancellation fee.',
         ]);
         $next->roles()->createMany([
-            ['role_key' => 'child', 'capacity' => 20, 'reserve_places' => 1, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000],
-            ['role_key' => 'junior_counsellor', 'capacity' => 4, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 42000, 'role_discount_cents' => 15000],
-            ['role_key' => 'staff', 'capacity' => null, 'min_age' => 16, 'registered_by' => 'admin', 'counts_as_sibling' => false],
+            ['capacity' => 20, 'reserve_places' => 1, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000] + EventRole::template('child'),
+            ['capacity' => 4, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 42000, 'role_discount_cents' => 15000] + EventRole::template('junior_counsellor'),
+            ['min_age' => 16] + EventRole::template('staff'),
         ]);
         $next->installments()->createMany([
-            ['key' => 'deposit', 'label' => ['de' => 'Anzahlung', 'en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'confirms_place' => true, 'sort' => 1],
-            ['key' => 'balance', 'label' => ['de' => 'Restbetrag', 'en' => 'Balance'], 'kind' => 'rest', 'due_date' => LocalTime::now()->addYear()->setDate($year, 6, 1)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2],
+            ['key' => 'deposit', 'label' => $de ? 'Anzahlung' : 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'confirms_place' => true, 'sort' => 1],
+            ['key' => 'balance', 'label' => $de ? 'Restbetrag' : 'Balance', 'kind' => 'rest', 'due_date' => LocalTime::now()->addYear()->setDate($year, 6, 1)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2],
         ]);
         $next->prices()->create(['role_key' => 'child', 'until_date' => LocalTime::today()->subDay()->toDateString(), 'price_cents' => 39000, 'sort' => 1]);
         // Flat rates of the camp (R39), on the accounts of the standard chart when they are there.
@@ -203,7 +202,7 @@ class DemoData
             'event_series_id' => $alumni->id, 'title' => ($de ? 'Alumni-Wochenende ' : 'Alumni weekend ').$year,
             'starts_at' => LocalTime::now()->addYear()->setDate($year, 7, 4)->setTime(15, 0), 'ends_at' => LocalTime::now()->addYear()->setDate($year, 7, 6)->setTime(14, 0),
             'location' => $this->faker->city(), 'status' => 'announced',
-        ])->roles()->create(['role_key' => 'guest', 'capacity' => 40, 'min_age' => 15, 'registered_by' => 'self']);
+        ])->roles()->create(['capacity' => 40, 'min_age' => 15] + EventRole::template('guest'));
 
         $registrations = app(Registrations::class);
         $children = Person::query()->whereHas('guardians')->get()->filter(fn (Person $p) => ($age = $p->ageAt($next->starts_at)) !== null && $age >= 8 && $age <= 13);
@@ -269,10 +268,10 @@ class DemoData
     }
 
     /** A person with a first name that fits the gender, so that lists by gender and group proposals show something. */
-    private function person(string $last, \DateTimeInterface $birth, string $locale): Person
+    private function person(string $last, \DateTimeInterface $birth): Person
     {
         $gender = $this->faker->randomElement(['female', 'male']);
 
-        return Person::query()->create(['first_name' => $this->faker->firstName($gender), 'gender' => $gender, 'last_name' => $last, 'birth_date' => $birth->format('Y-m-d'), 'locale' => $locale]);
+        return Person::query()->create(['first_name' => $this->faker->firstName($gender), 'gender' => $gender, 'last_name' => $last, 'birth_date' => $birth->format('Y-m-d')]);
     }
 }

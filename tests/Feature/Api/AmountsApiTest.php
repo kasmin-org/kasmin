@@ -60,10 +60,10 @@ class AmountsApiTest extends TestCase
     {
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($person->id, 'alex@example.org');
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'birth_date' => '1990-01-01']);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->travelTo('2027-06-15 10:00');
         Settings::set('ai_processing', 'non_confidential');

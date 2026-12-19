@@ -33,12 +33,6 @@ class EmergencyContact extends BaseModel
         return $this->belongsTo(Person::class);
     }
 
-    /** @return BelongsTo<Person, $this> the person the contact was made from (8B) */
-    public function fromPerson(): BelongsTo
-    {
-        return $this->belongsTo(Person::class, 'from_person_id');
-    }
-
     /** @return list<string> */
     public function emailAttributes(): array
     {

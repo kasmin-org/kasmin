@@ -48,8 +48,8 @@ class MailingForm
                     // registration, membership) and mails of the system have placeholders a mailing cannot fill.
                     ->options(fn (Get $get) => MailTemplate::forMailings(filled($get('recipients.event_id')))->get()->mapWithKeys(fn (MailTemplate $t) => [$t->id => $t->label().' · '.__('admin.mail.groups.'.$t->groupKey())])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all())
                     ->helperText(__('admin.mail.mailing_templates_hint'))
-                    // A template of the category newsletter suggests a newsletter (R26).
-                    ->live()->afterStateUpdated(fn ($state, Set $set) => Newsletter::enabled() && MailTemplate::query()->whereKey((int) $state)->value('category') === 'newsletter' ? $set('is_newsletter', true) : null),
+                    // A template of the group newsletter suggests a newsletter (R26).
+                    ->live()->afterStateUpdated(fn ($state, Set $set) => Newsletter::enabled() && MailTemplate::query()->whereKey((int) $state)->value('group') === 'newsletter' ? $set('is_newsletter', true) : null),
                 // "Send from" with a quick choice to its right (package 21): a real point in time in the time zone of the settings.
                 // G7: over the whole width, so that "Send from" shows the whole date and time.
                 Grid::make(['default' => 1, 'sm' => 2])->columnSpanFull()->schema([

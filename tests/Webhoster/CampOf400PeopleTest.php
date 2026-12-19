@@ -35,9 +35,9 @@ class CampOf400PeopleTest extends WebhosterTestCase
         $this->admin();
         $event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-11 09:00', 'ends_at' => '2027-07-24 16:00', 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => $size, 'price_cents' => 45000]);
-        $event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
-        $balance = $event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'discounts_apply' => true, 'sort' => 2]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $size, 'price_cents' => 45000]);
+        $event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
+        $balance = $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'discounts_apply' => true, 'sort' => 2]);
         $guardians = $this->people($families, fn (int $n) => ['first_name' => 'Guardian'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '1985-01-01',
             'street' => 'Main street '.$n, 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT']);
         DB::transaction(function () use ($guardians) {

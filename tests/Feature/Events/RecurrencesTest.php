@@ -62,7 +62,7 @@ class RecurrencesTest extends TestCase
         // The first Tuesday of January 2027, 19:00–21:30, with roles, a price, a payment plan, questions and a document.
         $this->evening = Event::query()->create(['title' => 'Open evening', 'status' => 'open', 'starts_at' => '2027-01-05 19:00', 'ends_at' => '2027-01-05 21:30',
             'location' => 'Club house', 'public_page' => true, 'registration_closes_at' => '2027-01-04 12:00']);
-        $this->evening->roles()->create(['role_key' => 'guest', 'capacity' => 6, 'registered_by' => 'self', 'price_cents' => 500, 'registration_form_id' => $form->id]);
+        $this->evening->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 6, 'registered_by' => 'self', 'price_cents' => 500, 'registration_form_id' => $form->id]);
         $this->evening->installments()->create(['key' => 'price', 'label' => 'Fee', 'kind' => 'rest', 'due_days' => 7, 'sort' => 1]);
         $this->evening->documents()->create(['title' => 'Way to the house', 'path' => 'event-documents/way.pdf', 'visibility' => 'public']);
         $this->evening->flatRates()->create(['name' => 'Mileage', 'amount_cents' => 42, 'unit' => 'km']);

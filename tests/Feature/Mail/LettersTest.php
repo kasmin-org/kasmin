@@ -63,11 +63,11 @@ class LettersTest extends TestCase
         Settings::set('organisation_iban', 'AT61 1904 3002 3457 3201');
         Settings::set('organisation_address', "Club house\nRiver road 2\n1234 Hilltown");
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         // Kim has no e-mail address and gets letters.
-        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1950-04-01', 'locale' => 'en',
+        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1950-04-01',
             'street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown', 'country' => 'AT', 'postal_mail' => true]);
     }
 
@@ -78,7 +78,7 @@ class LettersTest extends TestCase
 
     private function withMail(string $first, bool $post = false): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => '1980-01-01', 'locale' => 'en', 'postal_mail' => $post,
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => '1980-01-01', 'postal_mail' => $post,
             'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'DE']);
         $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($first).'@example.org']);
 
@@ -94,7 +94,7 @@ class LettersTest extends TestCase
         $this->assertStringNotContainsString('/mail/preferences/', $letter->html, 'no footer of a mail');
 
         // Without "by post" and without an address nothing is made, as before; with both, a letter instead of a mail.
-        $nobody = Person::factory()->create(['first_name' => 'No', 'last_name' => 'Body', 'locale' => 'en']);
+        $nobody = Person::factory()->create(['first_name' => 'No', 'last_name' => 'Body']);
         $this->assertNull(app(Composer::class)->queue('application_welcome', $nobody));
         $both = $this->withMail('Bo', true);
         $this->assertSame('post', app(Composer::class)->queue('application_welcome', $both)?->channel);
@@ -162,7 +162,7 @@ class LettersTest extends TestCase
     {
         $group = Group::query()->create(['name' => 'General meeting', 'kind' => 'manual']);
         $email = $this->withMail('Em');
-        $none = Person::factory()->create(['first_name' => 'Noel', 'last_name' => 'None', 'locale' => 'en']);
+        $none = Person::factory()->create(['first_name' => 'Noel', 'last_name' => 'None']);
         foreach ([$this->kim, $email, $none] as $person) {
             GroupMembers::join($group, $person->id, 'admin', trigger: false);
         }
@@ -182,7 +182,7 @@ class LettersTest extends TestCase
 
         // Who gets a mail about a person: an adult by post gets it itself instead of nobody; a child's go to its legal guardians.
         $this->assertSame([$this->kim->id], array_map(fn (Person $p) => $p->id, Routing::recipients('event_information', $this->kim)));
-        $child = Person::factory()->create(['first_name' => 'Cy', 'last_name' => 'Krause', 'birth_date' => '2016-01-01', 'locale' => 'en', 'postal_mail' => true]);
+        $child = Person::factory()->create(['first_name' => 'Cy', 'last_name' => 'Krause', 'birth_date' => '2016-01-01', 'postal_mail' => true]);
         app(Guardianships::class)->add($child, $email, 'admin');
         $this->assertSame([$email->id], array_map(fn (Person $p) => $p->id, Routing::recipients('event_information', $child)));
         // F4 (0.36): the same in a mailing "to the person and its legal guardians" – no extra letter to the child.
@@ -221,8 +221,8 @@ class LettersTest extends TestCase
 
         // Who may only see the mail log downloads, but marks nothing.
         $letter = app(Composer::class)->queue('application_welcome', $this->kim);
-        $role = Role::query()->create(['key' => 'reader', 'name' => ['en' => 'Reader'], 'is_admin' => true, 'permissions' => ['mailings' => 'view']]);
-        $reader = Person::factory()->create(['locale' => 'en']);
+        $role = Role::query()->create(['key' => 'reader', 'name' => 'Reader', 'is_admin' => true, 'permissions' => ['mailings' => 'view']]);
+        $reader = Person::factory()->create();
         $reader->roleAssignments()->create(['role_id' => $role->id]);
         $this->actingAs(self::loginAddress($reader->id, 'reader@example.org'))->withSession(['two_factor_passed' => true]);
         Livewire::test(ListLetters::class)->assertTableBulkActionHidden('printed')->callTableBulkAction('print', [$letter], ['mark' => true])->assertFileDownloaded();
@@ -234,9 +234,9 @@ class LettersTest extends TestCase
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->kim, [['description' => 'Membership fee 2027', 'amount_cents' => 4500]]));
         $this->assertTrue(app(Invoices::class)->send($invoice));
         $letter = OutgoingMail::query()->where('channel', 'post')->sole();
-        $treasurer = Person::factory()->create(['locale' => 'en']);
+        $treasurer = Person::factory()->create();
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $leader = Person::factory()->create(['locale' => 'en']);
+        $leader = Person::factory()->create();
         $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'camp_leader')->value('id')]);
         $leader = self::loginAddress($leader->id, 'leader@example.org');
         $this->actingAs(self::loginAddress($treasurer->id, 'treasurer@example.org'))->withSession(['two_factor_passed' => true]);
@@ -263,12 +263,12 @@ class LettersTest extends TestCase
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->kim, [['description' => 'Membership fee 2027', 'amount_cents' => 4500]]));
         app(Invoices::class)->send($invoice);
         $bill = OutgoingMail::query()->where('channel', 'post')->sole();
-        $private = app(Composer::class)->queue('application_welcome', Person::factory()->create(['first_name' => 'Pia', 'last_name' => 'Private', 'locale' => 'en',
+        $private = app(Composer::class)->queue('application_welcome', Person::factory()->create(['first_name' => 'Pia', 'last_name' => 'Private',
             'street' => 'Secret way 7', 'postal_code' => '1234', 'city' => 'Hilltown', 'postal_mail' => true]));
         $this->assertNotNull($private);
         $readers = [];
         foreach (['treasurer', 'auditor'] as $key) {
-            $person = Person::factory()->create(['locale' => 'en']);
+            $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $key)->value('id')]);
             $readers[] = self::loginAddress($person->id, $key.'@example.org');
         }
@@ -346,7 +346,7 @@ class LettersTest extends TestCase
 
     public function test_address_labels_for_a_selection_a_group_and_from_a_start_label(): void
     {
-        $people = [$this->kim, $this->withMail('Lou'), Person::factory()->create(['first_name' => 'No', 'last_name' => 'Address', 'locale' => 'en'])];
+        $people = [$this->kim, $this->withMail('Lou'), Person::factory()->create(['first_name' => 'No', 'last_name' => 'Address'])];
         $found = Labels::ofPeople($people);
         $this->assertSame([2, 1], [count($found['addresses']), $found['missing']]);
         $html = view('pdf.labels', ['pages' => array_chunk([null, null, ...$found['addresses']], 24), 'sheet' => Labels::LAYOUTS['3x8'], 'left' => 0])->render();
@@ -372,7 +372,7 @@ class LettersTest extends TestCase
     {
         $alex = $this->withMail('Alex');
         $sam = $this->withMail('Sam'); // Main street 1, 1010 Vienna as well
-        $child = Person::factory()->create(['first_name' => 'Cleo', 'last_name' => 'Ash', 'birth_date' => now()->subYears(8)->toDateString(), 'locale' => 'en']);
+        $child = Person::factory()->create(['first_name' => 'Cleo', 'last_name' => 'Ash', 'birth_date' => now()->subYears(8)->toDateString()]);
         app(Guardianships::class)->add($child, $alex, 'test');
         $people = [$this->kim, $alex, $child, $sam];
 
@@ -403,7 +403,7 @@ class LettersTest extends TestCase
         Livewire::test(ListPeople::class)->callTableBulkAction('postal_mail', [$lou], ['postal_mail' => true]);
         $this->assertTrue($lou->refresh()->postal_mail);
         Livewire::test(ListPeople::class)->filterTable('post', 'post')->assertCanSeeTableRecords([$this->kim, $lou])->assertCanNotSeeTableRecords([$this->admin]);
-        $none = Person::factory()->create(['first_name' => 'Noel', 'last_name' => 'None', 'locale' => 'en']);
+        $none = Person::factory()->create(['first_name' => 'Noel', 'last_name' => 'None']);
         Livewire::test(ListPeople::class)->filterTable('post', 'unreachable')->assertCanSeeTableRecords([$none])->assertCanNotSeeTableRecords([$this->kim, $lou]);
         $this->get('/admin/people/'.$none->id)->assertOk()->assertSee('no e-mail address – by post?');
 

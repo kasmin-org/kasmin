@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Casts\OneText;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Membership;
@@ -104,7 +103,6 @@ class MembershipTypesController extends ApiController
     private function data(Request $request, ?MembershipType $model): array
     {
         $need = $model === null ? 'required' : 'sometimes';
-        $request->merge(OneText::collapse($request->only('name'), ['name']));
         $data = $request->validate([
             'name' => [$need, 'string', 'max:150', new UniqueName(MembershipType::query(), $model?->getKey())],
             'pays_fee' => ['sometimes', 'boolean'],

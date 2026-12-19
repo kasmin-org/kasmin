@@ -71,7 +71,7 @@ class MobileNumberCheckTest extends TestCase
         }
 
         // The import: the row is refused, as with an e-mail address that is none.
-        $plan = app(PeopleImporter::class)->plan([['first_name' => 'Kim', 'last_name' => 'Ash', 'mobile' => '0664 (Kim)'], ['first_name' => 'Robin', 'last_name' => 'Ash', 'mobile' => '0664 1']], 'test', 'en');
+        $plan = app(PeopleImporter::class)->plan([['first_name' => 'Kim', 'last_name' => 'Ash', 'mobile' => '0664 (Kim)'], ['first_name' => 'Robin', 'last_name' => 'Ash', 'mobile' => '0664 1']], 'test');
         $this->assertSame(['error', 'create'], array_column($plan['rows'], 'action'));
     }
 }

@@ -55,7 +55,7 @@ class ApiParityTest extends TestCase
         parent::setUp();
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->owner = Person::factory()->create(['first_name' => 'Olive', 'last_name' => 'Oak', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $this->owner = Person::factory()->create(['first_name' => 'Olive', 'last_name' => 'Oak', 'birth_date' => '1980-01-01']);
         $this->owner->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($this->owner->id, 'owner@example.org');
     }
@@ -68,13 +68,13 @@ class ApiParityTest extends TestCase
 
     private function person(string $first, string $last, int $age = 10): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => now()->subYears($age)->subMonth()->toDateString()]);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => now()->subYears($age)->subMonth()->toDateString()]);
     }
 
     private function event(int $capacity = 10): Event
     {
         $event = Event::query()->create(['title' => 'Summer camp', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => $capacity, 'min_age' => 6, 'max_age' => 15, 'price_cents' => 40000]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $capacity, 'min_age' => 6, 'max_age' => 15, 'price_cents' => 40000]);
 
         return $event;
     }
@@ -145,7 +145,7 @@ class ApiParityTest extends TestCase
         // Bus: a booked bus needs its seats, as in the form.
         $dates = ['title' => 'Camp', 'starts_at' => now()->addMonths(2)->toDateString(), 'ends_at' => now()->addMonths(2)->addWeek()->toDateString(), 'series_id' => $series];
         $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_booked' => true])->assertUnprocessable()->assertJsonValidationErrors('bus_seats');
-        $id = $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_booked' => true, 'bus_seats' => 1, 'roles' => [['role' => 'child', 'capacity' => 1, 'reserve_places' => 0]]])
+        $id = $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_booked' => true, 'bus_seats' => 1, 'roles' => [['name' => 'Child', 'capacity' => 1, 'reserve_places' => 0]]])
             ->assertCreated()->assertJsonPath('data.bus_booked', true)->assertJsonPath('data.bus_seats', 1)->assertJsonPath('data.bus.riders', 0)->json('data.id');
         $event = Event::query()->where('public_id', $id)->firstOrFail();
         $ann = $this->person('Ann', 'Ash');
@@ -191,7 +191,7 @@ class ApiParityTest extends TestCase
     {
         Storage::fake('local');
         $token = $this->token(['events:read', 'events:write']);
-        $form = Form::query()->create(['key' => 'camp_questions', 'name' => ['en' => 'Camp questions', 'de' => 'Fragen'], 'kind' => 'registration']);
+        $form = Form::query()->create(['key' => 'camp_questions', 'name' => 'Camp questions', 'kind' => 'registration']);
         $type = MembershipType::query()->orderBy('id')->firstOrFail();
         $base = ['title' => 'Camp', 'starts_at' => '2027-07-10', 'ends_at' => '2027-07-17'];
         $this->withToken($token)->postJson('/api/v1/events', $base + ['sibling_mode' => 'half'])->assertUnprocessable()->assertJsonValidationErrors('sibling_mode');
@@ -201,14 +201,14 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Fee', 'kind' => 'member']]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.membership_type');
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Fee', 'kind' => 'member', 'membership_type' => 'Nobody has this name']]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.membership_type');
         $this->withToken($token)->postJson('/api/v1/events', $base + ['installments' => [['label' => 'Deposit', 'amount' => 100], ['label' => ' deposit ', 'kind' => 'rest']]])->assertUnprocessable()->assertJsonValidationErrors('installments.1.label'); // names are unique in the plan
-        $this->withToken($token)->postJson('/api/v1/events', $base + ['roles' => [['role' => 'child', 'registration_form' => 'safety_sheet']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.registration_form');
+        $this->withToken($token)->postJson('/api/v1/events', $base + ['roles' => [['name' => 'Child', 'registration_form' => 'Safety sheet']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.registration_form');
         $created = $this->withToken($token)->postJson('/api/v1/events', $base + [
-            'roles' => [['role' => 'child', 'capacity' => 20, 'price' => 400, 'registration_form' => 'Camp questions']],
+            'roles' => [['name' => 'Child', 'capacity' => 20, 'price' => 400, 'registration_form' => 'Camp questions']],
             'sibling_mode' => 'staggered', 'sibling_order' => 'registration', 'sibling_amount' => 25.5, 'sibling_cap_position' => 3, 'reminder_days_before' => [7, 2],
-            'cancellation_fee' => 50, 'cancellation_text' => ['de' => 'Storno bis Mai kostenlos.', 'en' => 'Free until May.'],
+            'cancellation_fee' => 50, 'cancellation_text' => 'Free until May.',
             'prices' => [['role' => 'child', 'max_age' => 9, 'price' => 350], ['role' => 'child', 'until_date' => '2027-03-01', 'price' => 380]],
             'installments' => [
-                ['label' => ['de' => 'Anzahlung', 'en' => 'Deposit'], 'kind' => 'fixed', 'amount' => 100, 'due_days' => 14, 'refundable' => true, 'refund_until_days' => 30, 'confirms_place' => true],
+                ['label' => 'Deposit', 'kind' => 'fixed', 'amount' => 100, 'due_days' => 14, 'refundable' => true, 'refund_until_days' => 30, 'confirms_place' => true],
                 ['label' => 'Fee', 'kind' => 'member', 'membership_type' => $type->label()],
                 ['label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true],
             ],
@@ -226,7 +226,7 @@ class ApiParityTest extends TestCase
         // PATCH: prices are replaced, instalments go by id (or name); an instalment with invoices cannot be removed.
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => 999999]]])->assertUnprocessable()->assertJsonValidationErrors('installments.0.id');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => $plan['Deposit'], 'label' => 'First'], ['label' => 'Deposit']]])->assertUnprocessable()->assertJsonValidationErrors('installments.1');
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['prices' => [['role' => 'child', 'price' => 390]], 'reminder_days_before' => [], 'roles' => [['role' => 'child', 'registration_form' => null]],
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['prices' => [['role' => 'child', 'price' => 390]], 'reminder_days_before' => [], 'roles' => [['name' => 'Child', 'registration_form' => null]],
             'installments' => [['id' => $plan['Deposit'], 'amount' => 120], ['label' => 'BALANCE']]])
             ->assertOk()->assertJsonCount(1, 'data.prices')->assertJsonPath('data.reminder_days_before', null)->assertJsonPath('data.roles.0.registration_form', null)->assertJsonPath('data.roles.0.capacity', 20)
             ->assertJsonCount(2, 'data.installments')->assertJsonPath('data.installments.0.amount', 120)->assertJsonPath('data.installments.0.label', 'Deposit')->assertJsonPath('data.installments.0.confirms_place', true);
@@ -234,9 +234,8 @@ class ApiParityTest extends TestCase
         Invoice::query()->create(['event_id' => $event->id, 'installment_id' => $plan['Deposit'], 'installment_key' => 'deposit', 'payer_name' => 'Alex Ash', 'total_cents' => 12000]);
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => $plan['Balance']]]])->assertUnprocessable()->assertJsonValidationErrors('installments');
         $this->assertSame(2, $event->installments()->count());
-        // The key of older clients still finds the instalment.
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['key' => 'deposit', 'amount' => 150], ['id' => $plan['Balance'], 'label' => 'Rest']]])->assertOk()
-            ->assertJsonPath('data.installments.0.amount', 150)->assertJsonPath('data.installments.0.id', $plan['Deposit'])->assertJsonPath('data.installments.1.label', 'Rest'); // as in the form
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['id' => $plan['Deposit'], 'amount' => 150], ['id' => $plan['Balance'], 'label' => 'Rest']]])->assertOk()
+            ->assertJsonPath('data.installments.0.amount', 150)->assertJsonPath('data.installments.1.label', 'Rest');
 
         // Registration rounds.
         $rounds = "/api/v1/events/$id/rounds";
@@ -465,7 +464,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->getJson($url)->assertOk()->assertJsonCount(2, 'data');
 
         // Duplicates: the same name and date of birth.
-        $twin = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'locale' => 'de', 'birth_date' => $ann->birth_date]);
+        $twin = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => $ann->birth_date]);
         $other = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Birch', 'birth_date' => '2015-05-05']);
         $copy = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Birch', 'birth_date' => '2015-05-05']);
         $this->withToken($token)->getJson('/api/v1/duplicates')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.reason', 'name_birth');
@@ -494,7 +493,7 @@ class ApiParityTest extends TestCase
         $url = "/api/v1/people/{$ann->public_id}/roles";
         $this->withToken($token)->postJson($url, ['role' => 'emperor'])->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->withToken($token)->postJson($url, ['role' => $id('administrator')])->assertForbidden();
-        $this->withToken($token)->postJson($url, ['role' => 'administrator'])->assertForbidden(); // the key of older versions
+        $this->withToken($token)->postJson($url, ['role' => 'Administrator'])->assertForbidden();
         $this->assertSame([], $ann->activeRoleKeys());
 
         $own = Role::query()->where('scope', 'own')->where('key', '!=', 'administrator')->firstOrFail();
@@ -582,7 +581,7 @@ class ApiParityTest extends TestCase
         $this->assertSame($this->user->fullName(), $versions[0]['changed_by']);
         $this->withToken($token)->postJson('/api/v1/mail-templates/invoice/versions/999/restore')->assertNotFound();
         $this->withToken($token)->postJson('/api/v1/mail-templates/invoice/versions/'.$versions[1]['version'].'/restore')->assertOk()->assertJsonPath('data.version', $versions[0]['version'] + 1);
-        $this->assertSame('First change', MailTemplate::query()->where('key', 'invoice')->firstOrFail()->content('en')?->subject);
+        $this->assertSame('First change', MailTemplate::query()->where('key', 'invoice')->firstOrFail()->content()?->subject);
 
         // The mail log holds mails as stored: the personal link is only made when a mail is sent.
         $ann = $this->person('Ann', 'Ash', 30);
@@ -633,7 +632,7 @@ class ApiParityTest extends TestCase
     public function test_public_forms_and_their_submissions(): void
     {
         $token = $this->token(['people:read', 'people:write']);
-        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => ['en' => 'Join the team', 'de' => 'Mitmachen'], 'active' => true, 'needs_approval' => true]);
+        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => 'Join the team', 'active' => true, 'needs_approval' => true]);
         $this->withToken($token)->getJson('/api/v1/public-forms')->assertOk()->assertJsonFragment(['slug' => 'team', 'kind' => 'application'])->assertJsonFragment(['kind' => 'signup', 'active' => false]);
         $make = fn (string $first, string $status) => PublicSubmission::query()->create([
             'public_form_id' => $form->id, 'token_hash' => hash('sha256', $first), 'status' => $status, 'expires_at' => now()->addDay(), 'confirmed_at' => now(),
@@ -747,8 +746,8 @@ class ApiParityTest extends TestCase
     {
         $token = $this->token(['automations:read', 'automations:write']);
         $own = [
-            'name' => ['de' => 'Dank an das Team', 'en' => 'Thanks to the team'], 'trigger' => 'after_event', 'trigger_config' => ['days' => 2],
-            'config' => ['target' => ['source' => 'event', 'roles' => ['staff']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
+            'name' => 'Thanks to the team', 'trigger' => 'after_event', 'trigger_config' => ['days' => 2],
+            'config' => ['target' => ['source' => 'event', 'roles' => ['Team']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
         ];
         $this->withToken($token)->postJson('/api/v1/automations', ['name' => $own['name']])->assertUnprocessable()->assertJsonValidationErrors(['trigger', 'config']);
         $this->withToken($token)->postJson('/api/v1/automations', ['active' => true] + $own)->assertUnprocessable()->assertJsonValidationErrors('active');
@@ -764,7 +763,6 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->patchJson("/api/v1/automations/{$created['id']}", ['name' => 'Deposit invoices'])->assertUnprocessable()->assertJsonValidationErrors('name');
 
         $this->withToken($token)->deleteJson('/api/v1/automations/'.rawurlencode('Deposit invoices'))->assertForbidden();
-        $this->withToken($token)->deleteJson('/api/v1/automations/deposit_invoices')->assertForbidden(); // the key of older versions
         $this->assertTrue(Automation::query()->where('key', 'deposit_invoices')->exists());
         $this->withToken($token)->deleteJson("/api/v1/automations/{$created['id']}")->assertOk();
         $this->assertNull(Automation::query()->find($created['id']));

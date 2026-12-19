@@ -91,7 +91,7 @@ class RuleGroupsNowTest extends TestCase
 
     private function onJoined(Group $from, Group $to): Automation
     {
-        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'Eigene', 'en' => 'Own'], 'action' => 'custom',
+        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => 'Own', 'action' => 'custom',
             'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'add_group', 'group_id' => $to->id]]],
             'trigger' => 'on_group_joined', 'trigger_config' => ['group' => $from->id], 'mode' => 'automatic', 'active' => true]);
     }
@@ -323,7 +323,7 @@ class RuleGroupsNowTest extends TestCase
         $m = Group::query()->create(['name' => 'M', 'kind' => 'manual']);
         $r = $this->ruleGroup('R', [['field' => 'group', 'value' => $m->id, 'not' => true]]);
         $this->onJoined($r, $m);
-        $out = Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'Eigene', 'en' => 'Own'], 'action' => 'custom',
+        $out = Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => 'Own', 'action' => 'custom',
             'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'remove_group', 'group_id' => $m->id]]],
             'trigger' => 'on_group_left', 'trigger_config' => ['group' => $r->id], 'mode' => 'automatic', 'active' => true]);
         DueOnce::hour('kasmin:groups:update'); // ran this hour already

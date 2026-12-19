@@ -5,10 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\FourEyes;
 use App\Support\Auth\GroupRoles;
-use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
-use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\People\ContactDetails;
 use App\Support\People\Guardianships;
@@ -69,14 +67,14 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
 
     /** The fields of the login are never filled from input: only the login, the second factor and the lock write them. */
     public const LOGIN_FIELDS = [
-        'remember_token', 'two_factor_secret', 'two_factor_confirmed_at', 'last_login_at',
+        'two_factor_secret', 'two_factor_confirmed_at', 'last_login_at',
         'login_locked_at', 'login_locked_reason', 'login_locked_by_id', 'early_login_allowed_at', 'early_login_allowed_by_id', 'logins_valid_from',
     ];
 
     protected $guarded = ['id', 'public_id', ...self::LOGIN_FIELDS];
 
     /** The IBAN for refunds and the secrets of the login are confidential: never in arrays, JSON, the audit log or exports. */
-    protected $hidden = ['payout_iban', 'remember_token', 'two_factor_secret'];
+    protected $hidden = ['payout_iban', 'two_factor_secret'];
 
     /**
      * Changes of the login are in the audit log with their own entries (login, second factor, lock), not as a change of
@@ -226,12 +224,6 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return $this->hasMany(LoginToken::class);
     }
 
-    /** @return HasMany<ApiToken, $this> */
-    public function apiTokens(): HasMany
-    {
-        return $this->hasMany(ApiToken::class);
-    }
-
     /** A role that opens the admin interface, directly or through a group. */
     public function isAdministrative(): bool
     {
@@ -306,7 +298,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
 
     /**
      * The legal guardian of this person (P38, 0.44: at most one runs; ended guardianships are left out, PE05). A relation
-     * of many for the history table and for queries (whereHas, with); legalGuardian() gives the one person.
+     * of many for the history table and for queries (whereHas, with); Guardianships::guardianOf() gives the one person.
      *
      * @return BelongsToMany<Person, $this>
      */
@@ -325,12 +317,6 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     {
         return $this->belongsToMany(Person::class, 'guardianships', 'guardian_id', 'child_id')->withPivot(['starts_on', 'ends_on'])->withTimestamps()
             ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', LocalTime::today()->toDateString()));
-    }
-
-    /** The legal guardian of this person, or null (it then pays for itself): see Guardianships::guardianOf(). */
-    public function legalGuardian(): ?Person
-    {
-        return Guardianships::guardianOf($this);
     }
 
     /**
@@ -397,26 +383,21 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
             ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))
             ->select('roles.key');
 
-        // While the upgrade to 0.34 is pending, the roles of groups may not exist yet; only administrators log in then.
-        $query = LegacyLogins::active() ? $direct : $direct->union(GroupRoles::keysQuery($this->id));
         /** @var list<string> $keys */
-        $keys = array_values(array_unique($query->pluck('key')->map(fn ($key) => (string) $key)->all()));
+        $keys = array_values(array_unique($direct->union(GroupRoles::keysQuery($this->id))->pluck('key')->map(fn ($key) => (string) $key)->all()));
 
         return $keys;
+    }
+
+    /** No remember token of its own (Laravel then neither reads nor renews one): every remembered device has a secret (RememberedDevices). */
+    public function getRememberTokenName(): string
+    {
+        return '';
     }
 
     /** The e-mail address (N3: there is one; the name stays for the many callers). */
     public function primaryEmail(): ?string
     {
         return $this->email;
-    }
-
-    /**
-     * People have no language of their own: the installation has one. The column is a leftover of the
-     * versions up to 0.27 and is no longer read.
-     */
-    public function getLocaleAttribute(): string
-    {
-        return Language::current();
     }
 }

@@ -174,7 +174,7 @@ class PersonFieldsEverywhereTest extends TestCase
     private function event(): Event
     {
         $event = Event::query()->create(['title' => 'Summer 2027', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'guest', 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self']);
 
         return $event;
     }

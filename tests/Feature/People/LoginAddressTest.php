@@ -25,7 +25,7 @@ class LoginAddressTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
 
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         self::loginAddress($person->id, 'kim@example.org');
 
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])

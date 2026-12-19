@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -48,7 +47,7 @@ class Automation extends BaseModel
     protected function casts(): array
     {
         return [
-            'name' => OneText::class, 'description' => OneText::class, 'config' => 'array', 'trigger_config' => 'array', 'approver_roles' => 'array',
+            'config' => 'array', 'trigger_config' => 'array', 'approver_roles' => 'array',
             'active' => 'boolean', 'is_standard' => 'boolean', 'last_run_at' => 'datetime',
         ];
     }

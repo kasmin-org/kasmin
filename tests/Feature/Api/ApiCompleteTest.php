@@ -36,7 +36,7 @@ class ApiCompleteTest extends TestCase
         parent::setUp();
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
@@ -79,7 +79,7 @@ class ApiCompleteTest extends TestCase
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
         app(Forms::class)->save($sheet, $child, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
-        $url = "/api/v1/people/{$child->public_id}/forms/safety_sheet";
+        $url = "/api/v1/people/{$child->public_id}/forms/{$sheet->id}";
         $normal = $this->withToken($this->token(['people:read', 'people:write']))->getJson($url)->assertOk();
         $this->assertStringNotContainsString('Nuts', (string) $normal->getContent());
         $normal->assertJsonPath('data.values.swimmer', 'yes');
@@ -102,16 +102,16 @@ class ApiCompleteTest extends TestCase
     public function test_templates_are_checked_and_versioned(): void
     {
         $token = $this->token(['mail:read', 'mail:write']);
-        $this->withToken($token)->patchJson('/api/v1/mail-templates/newsletter', ['contents' => [['locale' => 'en', 'subject' => 'S', 'html' => '{{ recipient.password }}']]])->assertUnprocessable();
-        $this->withToken($token)->patchJson('/api/v1/mail-templates/newsletter', ['contents' => [['locale' => 'en', 'subject' => 'News', 'html' => '<p>{{ salutation }}</p>']]])->assertOk()->assertJsonPath('data.version', 2);
+        $this->withToken($token)->patchJson('/api/v1/mail-templates/newsletter', ['subject' => 'S', 'html' => '{{ recipient.password }}'])->assertUnprocessable();
+        $this->withToken($token)->patchJson('/api/v1/mail-templates/newsletter', ['subject' => 'News', 'html' => '<p>{{ salutation }}</p>'])->assertOk()->assertJsonPath('data.version', 2);
         $this->assertSame(2, MailTemplate::query()->where('key', 'newsletter')->firstOrFail()->versions()->count());
-        $this->withToken($token)->postJson('/api/v1/mail-templates/newsletter/preview', ['locale' => 'en', 'html' => '<p>{{ recipient.full_name }}</p>'])->assertOk()->assertJsonPath('data.html', '<p>Alex Example</p>');
+        $this->withToken($token)->postJson('/api/v1/mail-templates/newsletter/preview', ['html' => '<p>{{ recipient.full_name }}</p>'])->assertOk()->assertJsonPath('data.html', '<p>Alex Example</p>');
         $this->withToken($token)->postJson('/api/v1/mail-templates/newsletter/preview', ['html' => '{% include "x" %}'])->assertUnprocessable();
     }
 
     public function test_mailings_always_need_a_human_unless_the_token_may_decide(): void
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->contactPoints()->create(['type' => 'email', 'value' => 'a@example.org']);
         $newsletter = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();
         $make = function (string $token) use ($person, $newsletter): int {
@@ -165,11 +165,11 @@ class ApiCompleteTest extends TestCase
         Mail::fake();
         Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
         $event = Event::query()->create(['title' => 'Public', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open', 'public_page' => true]);
-        $event->roles()->create(['role_key' => 'staff', 'capacity' => 5, 'registered_by' => 'admin']);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 5, 'registered_by' => 'admin']);
         Event::query()->create(['title' => 'Hidden', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open']);
         $this->assertSame(['Public'], array_column((array) $this->getJson('/api/v1/public/events')->assertOk()->assertJsonPath('data.0.roles', [])->json('data'), 'title'));
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
-        PublicForm::query()->create(['slug' => 'off', 'kind' => 'newsletter', 'title' => ['en' => 'Off'], 'active' => false]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
+        PublicForm::query()->create(['slug' => 'off', 'kind' => 'newsletter', 'title' => 'Off', 'active' => false]);
         $this->getJson('/api/v1/public/forms/news')->assertOk()->assertJsonPath('data.state', 'open');
         $this->getJson('/api/v1/public/forms/off')->assertNotFound();
         $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'];

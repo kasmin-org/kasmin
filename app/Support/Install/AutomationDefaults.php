@@ -3,6 +3,7 @@
 namespace App\Support\Install;
 
 use App\Models\Automation;
+use App\Support\Language;
 
 /**
  * Standard automations (AT09, A02–A13), installed switched off: administrators review and activate them. Existing
@@ -10,8 +11,14 @@ use App\Models\Automation;
  */
 class AutomationDefaults
 {
-    /** @return array<string, array<string, mixed>> */
+    /** @return array<string, array<string, mixed>> the automations by their key, with the texts in the language in use */
     public static function definitions(): array
+    {
+        return array_map(fn (array $d): array => ['name' => Language::text($d['name']), 'description' => Language::text($d['description'])] + $d, self::all());
+    }
+
+    /** @return array<string, array{name: array{de: string, en: string}, description: array{de: string, en: string}, ...}> */
+    private static function all(): array
     {
         return [
             'waitlist_offers' => [

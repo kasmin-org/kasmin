@@ -77,8 +77,8 @@ class CampYearTest extends TestCase
     public function test_composing_a_mail_keeps_the_date_format_of_everything_after_it(): void
     {
         $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 3]);
-        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 3]);
+        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => 'ash@example.org']);
         $child = Person::factory()->create(['first_name' => 'Alder', 'last_name' => 'Ash', 'birth_date' => '2016-03-01']);
         $child->guardians()->attach($guardian->id);
@@ -98,7 +98,7 @@ class CampYearTest extends TestCase
         Settings::set('organisation_iban', 'AT611904300234573201');
         Settings::set('organisation_bic', 'BKAUATWW');
 
-        $person = Person::factory()->create(['first_name' => 'Rowan', 'last_name' => 'Board', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Rowan', 'last_name' => 'Board']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $this->board = self::loginAddress($person->id, 'board@example.org');
 
@@ -108,9 +108,9 @@ class CampYearTest extends TestCase
             'status' => 'draft', 'registration_opens_at' => '2027-01-10 09:00',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3,
         ]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
-        $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance', 'de' => 'Restbetrag'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
+        $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
 
         // The team switches on the standard automations it wants to use; all of them ask for an approval.
         Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'safety_sheet_reminders', 'close_event'])->update(['active' => true]);
@@ -338,7 +338,7 @@ class CampYearTest extends TestCase
         // Legal guardians must choose the gender when they add a child, so the figures are complete from the start.
         $this->assertSame(['Child', '3', '0', '0', '0', '3', '0', '3', '1'], $figures->rows[0]);
 
-        $safety = Person::factory()->create(['locale' => 'en']);
+        $safety = Person::factory()->create();
         $safety->roleAssignments()->create(['role_id' => Role::query()->where('key', 'safety_officer')->value('id')]);
         $officer = self::loginAddress($safety->id, 'safety@example.org');
         $this->assertTrue(EventLists::mayView($officer, 'kitchen', $this->event->id));
@@ -384,8 +384,8 @@ class CampYearTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2028-01-10 12:00'));
         $next = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $this->event->event_series_id, 'starts_at' => '2028-07-30 09:00', 'ends_at' => '2028-08-06 16:00', 'status' => 'open']);
-        $next->roles()->create(['role_key' => 'child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
-        $next->roles()->create(['role_key' => 'junior_counsellor', 'capacity' => 2, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 20000]);
+        $next->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
+        $next->roles()->create(['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'care', 'capacity' => 2, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 20000]);
 
         $automation = Automation::query()->where('key', 'start_season')->firstOrFail();
         $ids = fn (string ...$names) => array_map(fn (string $n) => $this->children[$n]->id, $names);
@@ -447,7 +447,7 @@ class CampYearTest extends TestCase
     private function signUp(string $first, string $last, string $email): void
     {
         $this->openSignUp();
-        $this->post('/register', ['first_name' => $first, 'last_name' => $last, 'email' => $email, 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
+        $this->post('/f/sign-up', ['first_name' => $first, 'last_name' => $last, 'email' => $email, 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
         $token = '';
         Mail::assertSent(ConfirmSignUpMail::class, function (ConfirmSignUpMail $mail) use (&$token, $email) {
             if ($mail->hasTo($email)) {

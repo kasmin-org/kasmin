@@ -31,10 +31,4 @@ class FormResponse extends BaseModel
     {
         return $this->belongsTo(Form::class);
     }
-
-    /** @return BelongsTo<Person, $this> */
-    public function confirmedBy(): BelongsTo
-    {
-        return $this->belongsTo(Person::class, 'confirmed_by_id');
-    }
 }

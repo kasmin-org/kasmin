@@ -57,7 +57,7 @@ class NewsletterTest extends TestCase
 
     private function person(string $first, ?string $email = null): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Reader', 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Reader', 'birth_date' => '1990-01-01']);
         $person->contactPoints()->create(['type' => 'email', 'value' => $email ?? strtolower($first).'@example.org']);
 
         return $person;

@@ -6,7 +6,6 @@ use App\Models\Automation;
 use App\Models\MailTemplate;
 use App\Support\Audit\Audit;
 use App\Support\Automations\Engine;
-use App\Support\Language;
 use App\Support\Mail\TemplateRenderer;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -19,7 +18,8 @@ use RuntimeException;
  */
 class ConfigTransfer
 {
-    public const FORMAT = 'kasmin-config/1';
+    /** 2 since 0.66: the group of a template instead of its category, one text per template. */
+    public const FORMAT = 'kasmin-config/2';
 
     /** @return array<string, mixed> */
     public function export(bool $templates = true, bool $automations = true): array
@@ -27,8 +27,8 @@ class ConfigTransfer
         $data = ['format' => self::FORMAT, 'kasmin' => config('kasmin.version'), 'exported_at' => now()->toIso8601String()];
         if ($templates) {
             $data['mail_templates'] = MailTemplate::query()->with('contents')->orderBy('key')->get()->map(fn (MailTemplate $t) => [
-                'key' => $t->key, 'category' => $t->category, 'audience' => $t->audience, 'name' => $t->name,
-                'contents' => $t->contents->map(fn ($c) => ['locale' => $c->locale, 'subject' => $c->subject, 'html' => $c->html, 'text' => $c->text])->values()->all(),
+                'key' => $t->key, 'group' => $t->groupKey(), 'audience' => $t->audience, 'name' => $t->name,
+                'subject' => $t->content()?->subject, 'html' => $t->content()?->html, 'text' => $t->content()?->text,
             ])->values()->all();
         }
         if ($automations) {
@@ -42,6 +42,17 @@ class ConfigTransfer
     }
 
     /**
+     * The entries of one part of the file.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array<mixed>>
+     */
+    private static function rows(array $data, string $part): array
+    {
+        return array_values(array_filter((array) ($data[$part] ?? []), is_array(...)));
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array{created: list<string>, updated: list<string>, skipped: list<string>}
      */
@@ -52,28 +63,26 @@ class ConfigTransfer
         }
         $result = ['created' => [], 'updated' => [], 'skipped' => []];
         $renderer = app(TemplateRenderer::class);
-        foreach ((array) ($data['mail_templates'] ?? []) as $t) {
+        foreach (self::rows($data, 'mail_templates') as $t) {
             $key = (string) ($t['key'] ?? '');
-            if ($key === '' || ! in_array($t['category'] ?? '', MailTemplate::CATEGORIES, true)) {
-                throw new RuntimeException("Template {$key}: missing key or unknown category.");
+            if ($key === '' || ! in_array($t['group'] ?? '', MailTemplate::GROUPS, true)) {
+                throw new RuntimeException("Template {$key}: missing key or unknown group.");
             }
-            foreach ((array) ($t['contents'] ?? []) as $c) {
-                if (($errors = $renderer->validate((string) ($c['subject'] ?? ''), (string) ($c['html'] ?? ''), $c['text'] ?? null)) !== []) {
-                    throw new RuntimeException("Template {$key} ({$c['locale']}): ".implode('; ', $errors));
-                }
+            if (($errors = $renderer->validate((string) ($t['subject'] ?? ''), (string) ($t['html'] ?? ''), $t['text'] ?? null)) !== []) {
+                throw new RuntimeException("Template {$key}: ".implode('; ', $errors));
             }
         }
-        foreach ((array) ($data['automations'] ?? []) as $a) {
+        foreach (self::rows($data, 'automations') as $a) {
             if (! isset(Engine::ACTIONS[$a['action'] ?? '']) || ! in_array($a['trigger'] ?? '', Automation::TRIGGERS, true) || ! in_array($a['mode'] ?? '', Automation::MODES, true)) {
                 throw new RuntimeException('Automation '.($a['key'] ?? '?').': unknown action, trigger or mode.');
             }
         }
         if ($dryRun) {
-            foreach ((array) ($data['mail_templates'] ?? []) as $t) {
+            foreach (self::rows($data, 'mail_templates') as $t) {
                 $exists = MailTemplate::query()->where('key', $t['key'])->exists();
                 $result[$exists ? ($update ? 'updated' : 'skipped') : 'created'][] = 'template:'.$t['key'];
             }
-            foreach ((array) ($data['automations'] ?? []) as $a) {
+            foreach (self::rows($data, 'automations') as $a) {
                 $exists = Automation::query()->where('key', $a['key'])->exists();
                 $result[$exists ? ($update ? 'updated' : 'skipped') : 'created'][] = 'automation:'.$a['key'];
             }
@@ -82,7 +91,7 @@ class ConfigTransfer
         }
 
         DB::transaction(function () use ($data, $update, &$result) {
-            foreach ((array) ($data['mail_templates'] ?? []) as $t) {
+            foreach (self::rows($data, 'mail_templates') as $t) {
                 $template = MailTemplate::query()->where('key', $t['key'])->first();
                 if ($template !== null && ! $update) {
                     $result['skipped'][] = 'template:'.$t['key'];
@@ -90,24 +99,15 @@ class ConfigTransfer
                     continue;
                 }
                 $isNew = $template === null;
-                $template ??= MailTemplate::query()->create(['key' => $t['key'], 'category' => $t['category'], 'audience' => $t['audience'] ?? 'guardians', 'name' => $t['name'], 'is_standard' => false]);
-                $template->fill(['category' => $t['category'], 'audience' => $t['audience'] ?? $template->audience, 'name' => $t['name']])->save();
-                // A template has one text; files of the versions up to 0.27 hold one per language.
-                $contents = collect((array) $t['contents']);
-                $c = $contents->firstWhere('locale', Language::current()) ?? $contents->first();
-                if (is_array($c)) {
-                    $template->setContent((string) $c['subject'], (string) $c['html'], $c['text'] ?? null);
-                }
+                $template ??= MailTemplate::query()->create(['key' => $t['key'], 'group' => $t['group'], 'audience' => $t['audience'] ?? 'guardians', 'name' => $t['name'], 'is_standard' => false]);
+                $template->fill(['group' => $t['group'], 'audience' => $t['audience'] ?? $template->audience, 'name' => $t['name']])->save();
+                $template->setContent((string) ($t['subject'] ?? ''), (string) ($t['html'] ?? ''), $t['text'] ?? null);
                 if (! $isNew) {
-                    $template->increment('version');
-                    $template->versions()->create([
-                        'version' => $template->version, 'changed_by_id' => auth()->id(),
-                        'snapshot' => ['name' => $template->name, 'contents' => $template->contents()->get(['locale', 'subject', 'html', 'text'])->toArray()],
-                    ]);
+                    $template->newVersion();
                 }
                 $result[$isNew ? 'created' : 'updated'][] = 'template:'.$t['key'];
             }
-            foreach ((array) ($data['automations'] ?? []) as $a) {
+            foreach (self::rows($data, 'automations') as $a) {
                 $automation = Automation::query()->where('key', $a['key'])->first();
                 if ($automation !== null && ! $update) {
                     $result['skipped'][] = 'automation:'.$a['key'];

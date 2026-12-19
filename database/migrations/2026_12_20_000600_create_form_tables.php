@@ -44,8 +44,8 @@ return new class extends Migration
             $table->id();
             $table->string('slug', 64)->unique();
             $table->string('kind', 16); // event, application, interest
-            $table->json('title');
-            $table->json('intro')->nullable();
+            $table->string('title', 150);
+            $table->text('intro')->nullable();
             $table->foreignId('event_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('role_key', 32)->nullable();
             $table->foreignId('form_id')->nullable()->constrained()->nullOnDelete(); // questions of an application

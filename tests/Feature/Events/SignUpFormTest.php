@@ -3,6 +3,8 @@
 namespace Tests\Feature\Events;
 
 use App\Mail\ConfirmSignUpMail;
+use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\Person;
 use App\Models\PublicForm;
@@ -28,12 +30,11 @@ class SignUpFormTest extends TestCase
         $this->assertSame('registrierung', $form->slug);
         $this->assertSame('Als erziehungsberechtigte Person registrieren', $form->title); // no "family account" (P41)
 
-        // Switched off: no button on the start page, the old address says it is not possible, posting does nothing.
+        // Switched off: no button on the start page, its address is unknown, posting does nothing.
         Mail::fake();
         $this->get('/')->assertOk()->assertDontSee('/f/registrierung');
-        $this->get('/register')->assertOk()->assertSee(__('public.no_signup_title'));
         $this->get('/f/registrierung')->assertNotFound();
-        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertOk();
+        $this->post('/f/registrierung', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertNotFound();
         $this->assertSame(0, SignUp::query()->count());
         Mail::assertNothingSent();
     }
@@ -48,7 +49,6 @@ class SignUpFormTest extends TestCase
         $form->update(['group_id' => $group->id, 'intro' => 'Welcome!']);
 
         $this->get('/')->assertSeeHtml('href="'.$form->url().'"');
-        $this->get('/register')->assertRedirect($form->url());
         $this->get($form->url())->assertOk()->assertSee('Welcome!')->assertSeeHtml('name="privacy"');
 
         $this->post($form->url(), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertRedirect('/login/code');
@@ -61,6 +61,18 @@ class SignUpFormTest extends TestCase
         $this->post('/register/confirm/'.$token)->assertRedirect();
         $person = Person::query()->where('first_name', 'Robin')->sole();
         $this->assertTrue($person->groups()->whereKey($group->id)->exists());
+    }
+
+    public function test_the_page_of_an_event_leads_to_the_sign_up_the_login_or_the_portal(): void
+    {
+        app(Defaults::class)->install('en');
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonths(2), 'ends_at' => now()->addMonths(2)->addWeek(), 'status' => 'open', 'public_page' => true]);
+        $event->roles()->create(EventRole::template('child'));
+        $page = '/events/'.$event->public_id;
+        $this->get($page)->assertOk()->assertSee('Register a child')->assertSeeHtml('href="'.route('login').'" target="_top"'); // nobody can sign up
+        $form = $this->openSignUp();
+        $this->get($page)->assertOk()->assertSeeHtml('href="'.$form->url().'" target="_top"');
+        $this->actingAs(self::loginAddress(Person::factory()->create(), 'robin@example.org'))->get($page)->assertOk()->assertSeeHtml('href="'.route('portal').'" target="_top"');
     }
 
     public function test_switching_the_form_off_stops_pending_confirmations(): void

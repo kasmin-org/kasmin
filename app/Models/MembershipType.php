@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Settings;
@@ -104,7 +103,7 @@ class MembershipType extends BaseModel
 
     protected function casts(): array
     {
-        return ['name' => OneText::class, 'pays_fee' => 'boolean', 'fee_approval' => 'boolean', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer', 'first_year_percent' => 'integer',
+        return ['pays_fee' => 'boolean', 'fee_approval' => 'boolean', 'joining_fee_cents' => 'integer', 'joining_fee_installments' => 'integer', 'first_year_percent' => 'integer',
             'fee_run_days' => 'integer', 'fee_due_days' => 'integer', 'joining_fee_due_days' => 'integer', 'nonpayment_end_days' => 'integer'];
     }
 

@@ -24,7 +24,7 @@ class WebhooksTest extends TestCase
         $hook = Webhook::query()->create(['name' => 'crm', 'url' => 'https://hooks.example.org/kasmin', 'events' => ['participation.created'], 'secret' => 'top-secret', 'active' => true]);
         Webhook::query()->create(['name' => 'off', 'url' => 'https://other.example.org', 'events' => ['*'], 'secret' => 'x', 'active' => false]);
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 5]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         app(Registrations::class)->register($event, Person::factory()->create(['birth_date' => now()->subYears(10)]), 'child');
 
         $this->assertSame(1, WebhookDelivery::query()->count(), 'only the subscribed, active webhook');

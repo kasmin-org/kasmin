@@ -173,7 +173,7 @@ class McpParityTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('ai_processing', 'non_confidential');
-        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'alex@example.org');
     }
@@ -245,13 +245,13 @@ class McpParityTest extends TestCase
 
     private function person(string $first, string $last, int $age = 10): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => now()->subYears($age)->subMonth()->toDateString()]);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => now()->subYears($age)->subMonth()->toDateString()]);
     }
 
     private function event(int $capacity = 10, int $reserve = 0): Event
     {
         $event = Event::query()->create(['title' => 'Summer camp', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'min_age' => 6, 'max_age' => 15, 'price_cents' => 40000]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'min_age' => 6, 'max_age' => 15, 'price_cents' => 40000]);
 
         return $event;
     }
@@ -897,7 +897,7 @@ class McpParityTest extends TestCase
         $token = $this->token(['automations:read', 'automations:write']);
         $own = [
             'name' => 'Thanks to the team', 'trigger' => 'after_event', 'trigger_config' => ['days' => 2],
-            'config' => ['target' => ['source' => 'event', 'roles' => ['staff']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
+            'config' => ['target' => ['source' => 'event', 'roles' => ['Team']], 'steps' => [['type' => 'notify_team', 'text' => 'Say thank you']]],
         ];
         $before = Automation::query()->count();
         // Who approves and when is not for an assistant to choose, also not for a new automation.
@@ -923,7 +923,7 @@ class McpParityTest extends TestCase
 
         // Deleting removes the automation with its runs; it is not a way around the approval: a new one starts with the approval again.
         $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['automation' => (string) Automation::query()->where('key', 'mailing_release')->value('id')], 'standard automations stay'));
-        $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['key' => 'mailing_release'], 'also by the key of older versions'));
+        $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['automation' => 'Approve large mailings'], 'a standard automation stays'));
         $this->assertTrue(Automation::query()->where('key', 'mailing_release')->exists());
         $this->assertNull($this->tool($token, 'delete_automation', ['automation' => $id])['data'] ?? null);
         $this->assertFalse(Automation::query()->where('key', $key)->exists());
@@ -953,7 +953,7 @@ class McpParityTest extends TestCase
         $ann = $this->person('Ann', 'Ash');
         $form = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
         app(Forms::class)->save($form, $ann, ['allergies' => 'Nuts', 'swimmer' => 'yes'], null);
-        $arguments = ['id' => $ann->public_id, 'form' => 'safety_sheet'];
+        $arguments = ['id' => $ann->public_id, 'form' => 'Safety sheet'];
 
         // "Non-confidential data": the health scopes of the token do not count via MCP.
         $read = $this->callTool($token, 'get_person_form', $arguments)->assertOk();
@@ -1020,9 +1020,9 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_mail_template', ['template' => (string) $invoice->label(), 'subject' => 'x', 'html' => '{{ unknown.placeholder|raw }}{% include "x" %}'], 'checked by the template sandbox'));
         $versions = $this->tool($token, 'list_mail_template_versions', ['template' => (string) $invoice->label()])['data'] ?? [];
         $this->assertCount(3, $versions);
-        $restored = $this->tool($token, 'restore_mail_template_version', ['key' => 'invoice', 'version' => 2]);
+        $restored = $this->tool($token, 'restore_mail_template_version', ['template' => 'Invoice', 'version' => 2]);
         $this->assertSame([2, 'First change'], [$restored['data']['restored'] ?? null, $this->subject($restored)]);
-        $this->assertCount(4, $this->tool($token, 'list_mail_template_versions', ['key' => 'invoice'])['data'] ?? [], 'restoring is a new version; the argument of older versions still works');
+        $this->assertCount(4, $this->tool($token, 'list_mail_template_versions', ['template' => 'Invoice'])['data'] ?? [], 'restoring is a new version');
 
         $robin = $this->person('Robin', 'Birch', 40);
         $point = $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
@@ -1049,10 +1049,10 @@ class McpParityTest extends TestCase
     {
         Settings::set('ai_processing', 'all');
         $token = $this->token(['people:read', 'people:write', 'health:read']);
-        $questions = Form::query()->create(['key' => 'team_questions', 'kind' => 'registration', 'name' => ['en' => 'Questions', 'de' => 'Fragen']]);
-        $questions->fields()->create(['key' => 'diet', 'type' => 'text', 'label' => ['en' => 'Diet', 'de' => 'Ernährung'], 'sensitivity' => 'health']);
-        $questions->fields()->create(['key' => 'skills', 'type' => 'text', 'label' => ['en' => 'Skills', 'de' => 'Kenntnisse']]);
-        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => ['en' => 'Join the team', 'de' => 'Mitmachen'], 'active' => true, 'needs_approval' => true, 'form_id' => $questions->id]);
+        $questions = Form::query()->create(['key' => 'team_questions', 'kind' => 'registration', 'name' => 'Questions']);
+        $questions->fields()->create(['key' => 'diet', 'type' => 'text', 'label' => 'Diet', 'sensitivity' => 'health']);
+        $questions->fields()->create(['key' => 'skills', 'type' => 'text', 'label' => 'Skills']);
+        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => 'Join the team', 'active' => true, 'needs_approval' => true, 'form_id' => $questions->id]);
         $make = fn (string $first) => PublicSubmission::query()->create([
             'public_form_id' => $form->id, 'token_hash' => hash('sha256', $first), 'status' => 'pending', 'expires_at' => now()->addDay(), 'confirmed_at' => now(),
             'data' => ['first_name' => $first, 'last_name' => 'Birch', 'email' => strtolower($first).'@example.org', 'values' => ['diet' => 'Coeliac disease', 'skills' => 'Guitar']],

@@ -47,15 +47,15 @@ class RoundsTest extends TestCase
             $this->past[$year] = Event::query()->create(['title' => 'Camp '.$year, 'event_series_id' => $this->series->id, 'starts_at' => $year.'-08-01', 'ends_at' => $year.'-08-08', 'status' => 'finished']);
         }
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'event_series_id' => $this->series->id, 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
-        $this->event->roles()->create(['role_key' => 'junior_counsellor', 'capacity' => 2, 'min_age' => 14, 'max_age' => 15]);
-        $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'sort' => 1]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
+        $this->event->roles()->create(['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'care', 'capacity' => 2, 'min_age' => 14, 'max_age' => 15]);
+        $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'sort' => 1]);
     }
 
     /** @param list<int> $years */
     private function child(string $name, string $born, array $years, ?Person $guardian = null): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born]);
         $guardian ??= $this->guardian($name);
         app(Guardianships::class)->add($person, $guardian, 'test');
         foreach ($years as $year) {
@@ -67,7 +67,7 @@ class RoundsTest extends TestCase
 
     private function guardian(string $name): Person
     {
-        $guardian = Person::factory()->create(['first_name' => 'Guardian '.$name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $guardian = Person::factory()->create(['first_name' => 'Guardian '.$name, 'birth_date' => '1980-01-01']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
 
         return $guardian;

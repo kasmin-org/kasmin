@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Support\Events\PublicForms;
 use App\Support\Mail\Newsletter;
@@ -40,9 +39,6 @@ class PublicForm extends BaseModel
 
     public const KINDS = ['event', 'application', 'newsletter', 'signup'];
 
-    /** Whether the form asks for the address (V9). */
-    public const ADDRESS = ['no', 'optional', 'required'];
-
     /** The active sign-up form for family accounts (B16), the open one first. */
     public static function signUp(): ?self
     {
@@ -67,7 +63,7 @@ class PublicForm extends BaseModel
 
     protected function casts(): array
     {
-        return ['title' => OneText::class, 'intro' => OneText::class, 'needs_approval' => 'boolean', 'ask_newsletter' => 'boolean', 'active' => 'boolean', 'on_start_page' => 'boolean', 'opens_at' => 'datetime', 'closes_at' => 'datetime', 'old_slugs' => 'array', 'min_age' => 'integer'];
+        return ['needs_approval' => 'boolean', 'ask_newsletter' => 'boolean', 'active' => 'boolean', 'on_start_page' => 'boolean', 'opens_at' => 'datetime', 'closes_at' => 'datetime', 'old_slugs' => 'array', 'min_age' => 'integer'];
     }
 
     /**

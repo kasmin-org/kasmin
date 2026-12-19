@@ -36,7 +36,7 @@ class PortalRegistrationTest extends TestCase
         Settings::set('newsletter_enabled', '1'); // the sign-up asks for the newsletter only while it is on (R26)
         $data = ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'Robin@Example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1', 'newsletter' => '1'];
         $people = Person::query()->count();
-        $this->post('/register', $data)->assertRedirect('/login/code');
+        $this->post('/f/sign-up', $data)->assertRedirect('/login/code');
         $this->assertSame($people, Person::query()->count(), 'nothing is created before the confirmation');
         $this->assertStringNotContainsString('robin@example.org', (string) DB::table('sign_ups')->get()->toJson(), 'encrypted');
         $token = '';
@@ -60,7 +60,7 @@ class PortalRegistrationTest extends TestCase
         $this->post('/register/confirm/'.$token)->assertSee('no longer valid');
 
         // Same address again: no second account, but a login link.
-        $this->post('/register', $data);
+        $this->post('/f/sign-up', $data);
         $this->assertSame(1, self::loginCount('robin@example.org'));
         Mail::assertSent(LoginLinkMail::class, 1);
     }
@@ -68,7 +68,7 @@ class PortalRegistrationTest extends TestCase
     public function test_unconfirmed_sign_ups_expire(): void
     {
         Mail::fake();
-        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1']);
+        $this->post('/f/sign-up', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1']);
         $this->travel(4)->days();
         $this->assertSame(1, app(SignUps::class)->expire());
         $this->assertSame(0, SignUp::query()->count());
@@ -77,8 +77,8 @@ class PortalRegistrationTest extends TestCase
     public function test_sign_up_needs_privacy_consent_and_ignores_bots(): void
     {
         Mail::fake();
-        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'de'])->assertSessionHasErrors('privacy');
-        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'bot@example.org', 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1', 'website' => 'spam']);
+        $this->post('/f/sign-up', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'de'])->assertSessionHasErrors('privacy');
+        $this->post('/f/sign-up', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'bot@example.org', 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1', 'website' => 'spam']);
         $this->assertFalse(self::canLogIn('bot@example.org'));
         Mail::assertNothingSent();
     }
@@ -88,7 +88,7 @@ class PortalRegistrationTest extends TestCase
         $guardian = Person::factory()->create();
         $user = self::loginAddress($guardian->id, 'g@example.org');
         $event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(6), 'ends_at' => now()->addMonths(6)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 0, 'min_age' => 8, 'max_age' => 13]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 0, 'min_age' => 8, 'max_age' => 13]);
 
         $this->actingAs($user)->post('/portal/children', ['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears(10)->toDateString(), 'gender' => 'female'])
             ->assertRedirect();
@@ -107,7 +107,7 @@ class PortalRegistrationTest extends TestCase
         $guardian = Person::factory()->create();
         $user = self::loginAddress($guardian->id, 'g@example.org');
         $event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(6), 'ends_at' => now()->addMonths(6)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 10, 'min_age' => 8, 'max_age' => 13]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10, 'min_age' => 8, 'max_age' => 13]);
         $this->actingAs($user)->post('/portal/children', ['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears(10)->toDateString(), 'gender' => 'female']);
         $child = $guardian->wards()->firstOrFail();
         $this->get('/portal/children/'.$child->public_id)->assertDontSee('There is currently no matching event open for registration.');

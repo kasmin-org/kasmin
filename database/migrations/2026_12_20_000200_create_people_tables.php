@@ -18,14 +18,12 @@ return new class extends Migration
             $table->string('last_name');
             $table->date('birth_date')->nullable();
             $table->string('gender', 32)->nullable();
-            $table->string('locale', 5)->default('de');
             $table->dateTime('anonymised_at')->nullable();
             $table->text('payout_iban')->nullable(); // encrypted; for refunds of expenses (E1d.3)
             $table->string('street', 200)->nullable();
             $table->string('postal_code', 16)->nullable();
             $table->string('city', 120)->nullable();
             $table->string('country', 2)->nullable();
-            $table->string('remember_token', 100)->nullable();
             $table->text('two_factor_secret')->nullable();
             $table->dateTime('two_factor_confirmed_at')->nullable();
             $table->dateTime('last_login_at')->nullable();
@@ -85,7 +83,6 @@ return new class extends Migration
             $table->unsignedBigInteger('subject_id')->nullable();
             $table->boolean('granted');
             $table->string('source', 64)->nullable(); // form, mail_link, portal, admin
-            $table->string('text_version')->nullable();
             $table->text('text')->nullable();
             $table->datetimes();
             $table->index(['person_id', 'kind']);

@@ -47,7 +47,7 @@ class TypeChangeJoiningFeeTest extends TestCase
 
     private function person(string $first): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
     }
 
     private function admin(): Person

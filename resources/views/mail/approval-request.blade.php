@@ -1,6 +1,6 @@
 @php($items = array_slice($run->plan, 0, 20))
 <p>{{ __('automations.mail.greeting', ['name' => $person->fullName()], $locale) }}</p>
-<p>{{ \App\Support\View\StrongTrans::make('automations.mail.intro', ['count' => count($run->plan)], ['name' => (string) $run->automation?->label($locale)], $locale) }}
+<p>{{ \App\Support\View\StrongTrans::make('automations.mail.intro', ['count' => count($run->plan)], ['name' => (string) $run->automation?->label()], $locale) }}
 @if ($run->event) ({{ $run->event->title }})@endif</p>
 <ul>
 @foreach ($items as $item)

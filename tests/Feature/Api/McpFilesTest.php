@@ -83,13 +83,13 @@ class McpFilesTest extends TestCase
         Storage::fake('local');
         Settings::set('ai_processing', 'all');
         Settings::set('organisation_iban', 'AT61 1904 3002 3457 3201');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
-        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1980-04-01', 'locale' => 'en',
+        $this->kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1980-04-01',
             'street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown', 'country' => 'AT', 'postal_mail' => true]);
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40]);
         foreach (['Ann', 'Ben'] as $n => $name) {
             $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Krause', 'birth_date' => '2015-0'.($n + 1).'-03']);
             app(Guardianships::class)->add($child, $this->kim, 'test');

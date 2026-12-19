@@ -30,12 +30,7 @@ class TemplateStandards
             return false;
         }
 
-        if ($template->standard_hash === null) {
-            return $template->version === 1;
-        }
-
-        // Up to 0.27 the hash covered the texts of both languages.
-        return ! in_array($template->standard_hash, [self::hash($standard), self::hash($this->defaults->contents($template->key) ?? [])], true);
+        return $template->standard_hash !== self::hash($standard);
     }
 
     public function keep(MailTemplate $template): void

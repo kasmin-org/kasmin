@@ -163,7 +163,7 @@ class PrivacyTest extends TestCase
         }
 
         // Answers to the family questions are kept at the child they were first given for.
-        $form = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => ['en' => 'Questions', 'de' => 'Fragen']]);
+        $form = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => 'Questions']);
         $camp = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
         $weekend = Event::query()->create(['title' => 'Weekend', 'starts_at' => now()->addMonths(2), 'ends_at' => now()->addMonths(2)->addDays(2), 'status' => 'open']);
         foreach ([[$kim, $camp], [$lou, $camp], [$lou, $weekend]] as [$child, $event]) {

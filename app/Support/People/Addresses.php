@@ -11,6 +11,7 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
+use App\Support\Language;
 use App\Support\Mail\MailLinks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -36,7 +37,7 @@ class Addresses
         $current = $person->contactPoints()->where('type', 'email')->first();
         EmailChange::query()->create(['person_id' => $person->id, 'contact_point_id' => $current?->id, 'token_hash' => hash('sha256', $token), 'email' => $email, 'expires_at' => now()->addHours(self::HOURS)]);
         Audit::record('address.change_requested', $person);
-        Mail::to($email)->locale($person->locale)->send(new ConfirmAddressMail($person->fullName(), MailLinks::route('address.confirm', $token), $current?->value, $email));
+        Mail::to($email)->locale(Language::current())->send(new ConfirmAddressMail($person->fullName(), MailLinks::route('address.confirm', $token), $current?->value, $email));
     }
 
     public function find(string $token): ?EmailChange
@@ -73,7 +74,7 @@ class Addresses
         });
         FourEyes::checkAfterCommit();
         if (is_string($old) && $old !== $change->email) {
-            Mail::to($old)->locale($person->locale)->send(new AddressChangedMail($person->fullName()));
+            Mail::to($old)->locale(Language::current())->send(new AddressChangedMail($person->fullName()));
         }
     }
 

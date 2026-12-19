@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Logins;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
@@ -50,8 +51,8 @@ class Approvals
             if (in_array($person->id, $done, true)) {
                 continue;
             }
-            $locale = $person->locale;
-            $subject = __($reminder ? 'automations.mail.reminder_subject' : 'automations.mail.subject', ['name' => $run->automation?->label($locale)], $locale);
+            $locale = Language::current();
+            $subject = __($reminder ? 'automations.mail.reminder_subject' : 'automations.mail.subject', ['name' => $run->automation?->label()], $locale);
             $html = view('mail.approval-request', ['run' => $run, 'url' => route('approvals.show', MailLinks::PLACEHOLDER), 'locale' => $locale, 'person' => $person])->render();
             $mail = app(Composer::class)->queueRaw((string) $person->loginEmail(), $person->fullName(), $subject, $html, $locale, 'notification', $person->id);
             $mail->forceFill(['attachments' => [['approval_run_id' => $run->id]]])->save();
@@ -123,7 +124,7 @@ class Approvals
             if ($new->isEmpty() && $old->isEmpty()) {
                 continue;
             }
-            $locale = $person->locale;
+            $locale = Language::current();
             $count = $new->count() + $old->count();
             $subject = (string) trans_choice('automations.mail.summary_subject', $count, ['count' => $count], $locale);
             $html = view('mail.approval-summary', ['new' => $new, 'old' => $old, 'locale' => $locale, 'person' => $person,
@@ -149,9 +150,9 @@ class Approvals
             if ($person->id === $by->id || ! in_array($person->id, $asked, true)) {
                 continue;
             }
-            $locale = $person->locale;
-            $text = __('automations.mail.decided_'.($run->status === 'denied' ? 'denied' : 'approved'), ['name' => $run->automation?->label($locale), 'by' => $by->fullName()], $locale);
-            app(Composer::class)->queueRaw((string) $person->loginEmail(), $person->fullName(), (string) __('automations.mail.decided_subject', ['name' => $run->automation?->label($locale)], $locale), '<p>'.e($text).'</p>', $locale, 'notification', $person->id);
+            $locale = Language::current();
+            $text = __('automations.mail.decided_'.($run->status === 'denied' ? 'denied' : 'approved'), ['name' => $run->automation?->label(), 'by' => $by->fullName()], $locale);
+            app(Composer::class)->queueRaw((string) $person->loginEmail(), $person->fullName(), (string) __('automations.mail.decided_subject', ['name' => $run->automation?->label()], $locale), '<p>'.e($text).'</p>', $locale, 'notification', $person->id);
         }
     }
 

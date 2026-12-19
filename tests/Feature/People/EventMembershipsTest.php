@@ -80,7 +80,7 @@ class EventMembershipsTest extends TestCase
 
     private function adult(string $first): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Quest', 'birth_date' => '1990-04-01', 'locale' => 'en']);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => 'Quest', 'birth_date' => '1990-04-01']);
     }
 
     private function register(Person $person, string $role = 'vision_seekers'): Participation

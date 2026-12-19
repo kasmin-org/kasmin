@@ -41,8 +41,8 @@ class PublicFormFieldMessagesTest extends TestCase
         Mail::fake();
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->event = Event::query()->create(['title' => 'Wanderwoche', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-04 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 20, 'registered_by' => 'self']);
-        PublicForm::query()->create(['slug' => 'wandern', 'kind' => 'event', 'event_id' => $this->event->id, 'role_key' => 'guest', 'title' => ['de' => 'Wanderwoche'],
+        $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 20, 'registered_by' => 'self']);
+        PublicForm::query()->create(['slug' => 'wandern', 'kind' => 'event', 'event_id' => $this->event->id, 'role_key' => 'guest', 'title' => 'Wanderwoche',
             'active' => true, 'ask_address' => 'required']);
     }
 
@@ -113,7 +113,7 @@ class PublicFormFieldMessagesTest extends TestCase
     public function test_an_empty_age_tick_asks_to_confirm_and_children_are_addressed_like_everybody(): void
     {
         Settings::set('newsletter_enabled', '1');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['de' => 'Newsletter'], 'active' => true, 'min_age' => 16]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'Newsletter', 'active' => true, 'min_age' => 16]);
         $data = ['first_name' => 'Eva', 'last_name' => 'Example', 'email' => 'eva@example.org', 'privacy' => '1'];
         $this->send($data, '/f/news')->assertSessionHasErrors(['age_confirmed' => 'Bitte bestätigen Sie, dass Sie mindestens 16 Jahre alt sind.']);
         $this->followingRedirects()->send($data, '/f/news')->assertSee('Bitte bestätigen Sie, dass Sie mindestens 16 Jahre alt sind.')

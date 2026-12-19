@@ -12,6 +12,7 @@ use App\Models\Organisation;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Language;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 
@@ -40,9 +41,9 @@ class Composer
         }
         $static = array_map(fn (string $path) => ['file' => $path, 'name' => basename($path)], array_values($template->attachments ?? []));
         $attachments = [...$static, ...($attachments ?? [])] ?: null;
-        $locale = $recipient->locale;
+        $locale = Language::current();
         $context = $this->placeholders->for($recipient, $locale, $letter ? ['login' => false] + $about : $about); // no personal link on paper
-        $rendered = $this->renderer->render($template, $locale, $context);
+        $rendered = $this->renderer->render($template, $context);
         if ($letter) {
             return $this->letter($template, $rendered, ['person_id' => $recipient->id, 'to_name' => $recipient->fullName(),
                 'event_id' => $about['event']->id ?? $about['participation']->event_id ?? $about['invoice']->event_id ?? null], $kind, $status, $mailingId, $attachments);
@@ -94,7 +95,7 @@ class Composer
         $static = array_map(fn (string $path) => ['file' => $path, 'name' => basename($path)], array_values($model->attachments ?? []));
         $attachments = [...$static, ...($attachments ?? [])] ?: null;
         $locale = app()->getLocale();
-        $rendered = $this->renderer->render($model, $locale, $this->placeholders->forOrganisation($recipient, $locale, $about));
+        $rendered = $this->renderer->render($model, $this->placeholders->forOrganisation($recipient, $locale, $about));
         // By post, or without an e-mail address: a letter of the print queue (V10).
         if ($recipient->postal_mail || $address === '') {
             return $this->letter($model, $rendered, ['organisation_id' => $recipient->id, 'to_name' => $recipient->name,

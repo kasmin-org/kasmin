@@ -55,7 +55,7 @@ class RestMcpParityTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->travelTo('2027-06-15 10:00');
-        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'alex@example.org');
         // The REST requests an MCP tool makes internally (App\Mcp\ApiTool marks them as MCP).
@@ -209,7 +209,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_every_tool_decides_alike_via_rest_and_mcp(): void
     {
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $variants = [
             // An assistant without the special rights, while the organisation allows non-confidential data only.
             'limited' => ['non_confidential', fn () => $this->token($this->allScopesBut('approvals:decide', 'finance:sepa'), true, false)],
@@ -270,7 +270,7 @@ class RestMcpParityTest extends TestCase
         // The tools of the special right approvals:decide: deciding approvals, roles, locks, releasing money (Q43).
         $this->assertEqualsCanonicalizing(['decide_approval', 'assign_role', 'remove_role', 'assign_group_role', 'remove_group_role', 'lock_login', 'unlock_login',
             'approve_expense_claim', 'cancel_expense_claim_approval', 'cancel_cash_payout', 'pay_expense_claims', 'create_advance', 'mark_refund_done', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals'], array_values($hidden));
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $claim = app(ExpenseClaims::class)->submit($robin, ['date' => '2027-06-01', 'amount_cents' => 1250, 'purpose' => 'Paper']);
         $rest = [
             ['POST', '/automation-runs/1/decision', ['decision' => 'approve']],
@@ -327,13 +327,13 @@ class RestMcpParityTest extends TestCase
     public function test_approvals_roles_locks_and_ibans_need_approvals_decide_for_a_token_of_ai_assistants(): void
     {
         Settings::set('ai_processing', 'non_confidential');
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin = self::loginAddress($robin->id, 'robin@example.org');
         Organisation::query()->create(['name' => 'Hillside Lodge', 'is_supplier' => true]);
         // A sign-up with the name of a team member and an IBAN: merging it must not give the team member that IBAN.
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01']);
-        $copy = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01', 'payout_iban' => 'DE89370400440532013000']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'birth_date' => '1990-01-01']);
+        $copy = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'birth_date' => '1990-01-01', 'payout_iban' => 'DE89370400440532013000']);
         $automation = Automation::query()->where('mode', '!=', 'automatic')->firstOrFail();
         $mode = $automation->mode === 'confirm' ? 'automatic' : 'confirm';
         $cases = [
@@ -371,7 +371,7 @@ class RestMcpParityTest extends TestCase
     public function test_the_reason_of_a_lock_and_webhooks_are_not_for_a_token_of_ai_assistants(): void
     {
         Settings::set('ai_processing', 'non_confidential');
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         $robin = self::loginAddress($robin->id, 'robin@example.org');
         app(LoginLock::class)->lock($robin, $this->admin, 'Somebody else read the mailbox');
@@ -401,7 +401,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_health_and_safety_data_follow_the_switch_of_the_token_and_the_ai_setting(): void
     {
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $scopes = ['people:read', 'people:write', 'health:read', 'health:write'];
         $cases = [
             // [AI setting, AI token, switch, expected]
@@ -435,7 +435,7 @@ class RestMcpParityTest extends TestCase
     public function test_sepa_files_need_their_own_scope_and_releasing_money_needs_approvals_decide(): void
     {
         Settings::set('ai_processing', 'non_confidential');
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01', 'payout_iban' => 'AT483200000012345864']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'birth_date' => '1990-01-01', 'payout_iban' => 'AT483200000012345864']);
         $claims = app(ExpenseClaims::class);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         Settings::set('organisation_iban', 'DE89370400440532013000'); // the bank account of the SEPA file
@@ -552,7 +552,7 @@ class RestMcpParityTest extends TestCase
         // REST and MCP. Recording a return and settling without a write-off stay finance:write.
         Settings::set('ai_processing', 'non_confidential');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         $advance = ['person' => $sam->public_id, 'amount' => 30, 'account' => 'cash', 'date' => '2027-06-15'];
         foreach ([false, true] as $ai) {
             $finance = $this->token(['finance:read', 'finance:write'], $ai);

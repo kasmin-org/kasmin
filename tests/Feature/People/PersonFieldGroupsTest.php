@@ -165,12 +165,10 @@ class PersonFieldGroupsTest extends TestCase
     {
         $this->actingAs($this->admin());
         $this->assertTrue(GroupResource::canDelete($this->team));
-        $this->assertSame(['Hoodie size'], PersonFields::usedBy($this->team));
         $other = Group::query()->create(['name' => 'Kitchen', 'kind' => 'manual']);
         $form = Form::query()->create(['name' => 'Camp sheet', 'kind' => 'person', 'applies_to' => 'groups']);
         Audience::setGroups($form, 'groups', [$other->id]);
         $this->assertTrue(GroupResource::canDelete($other));
-        $this->assertSame(['Camp sheet'], PersonFields::usedBy($other));
     }
 
     // --- Person page, portal ------------------------------------------------------------------------------------------
@@ -261,7 +259,7 @@ class PersonFieldGroupsTest extends TestCase
     {
         $this->actingAs($this->admin());
         $event = Event::query()->create(['title' => 'Summer 2027', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'guest', 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self']);
         $member = $this->person('Mia', true);
         $other = $this->person('Otto', false);
         foreach ([$member, $other] as $person) {

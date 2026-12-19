@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Forms\ChoiceLists;
@@ -42,21 +41,11 @@ class FormField extends BaseModel
 
     protected function casts(): array
     {
-        return ['label' => OneText::class, 'help' => OneText::class, 'options' => 'array', 'required' => 'boolean', 'carry_over' => 'boolean', 'list_use' => 'array'];
+        return ['options' => 'array', 'required' => 'boolean', 'carry_over' => 'boolean', 'list_use' => 'array'];
     }
 
     protected static function booted(): void
     {
-        // One text per choice and per column; standard forms of the software come with both languages.
-        static::saving(function (FormField $field): void {
-            $options = $field->options;
-            foreach (['choices', 'fields'] as $part) {
-                if (is_array($options[$part] ?? null)) {
-                    $options[$part] = array_map(fn ($text) => (string) OneText::of($text), $options[$part]);
-                    $field->options = $options;
-                }
-            }
-        });
         static::updating(fn (FormField $field) => SensitivityGuard::field($field));
         static::deleting(fn (FormField $field) => SensitivityGuard::field($field, deleting: true));
     }
@@ -102,8 +91,8 @@ class FormField extends BaseModel
     public function choices(): array
     {
         $choices = ChoiceLists::get((string) ($this->options['list'] ?? ''));
-        foreach ((array) ($this->options['choices'] ?? []) as $value => $labels) {
-            $choices[(string) $value] = OneText::of($labels) ?? (string) $value;
+        foreach ((array) ($this->options['choices'] ?? []) as $value => $label) {
+            $choices[(string) $value] = is_scalar($label) ? (string) $label : (string) $value;
         }
 
         return $choices;
@@ -122,7 +111,9 @@ class FormField extends BaseModel
 
     public function subFieldLabel(string $key): string
     {
-        return OneText::of(($this->options['fields'] ?? [])[$key] ?? null) ?: $key;
+        $label = ((array) ($this->options['fields'] ?? []))[$key] ?? null;
+
+        return is_scalar($label) && (string) $label !== '' ? (string) $label : $key;
     }
 
     /**

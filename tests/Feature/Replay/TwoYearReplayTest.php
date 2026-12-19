@@ -157,7 +157,7 @@ class TwoYearReplayTest extends TestCase
         Settings::set('organisation_bic', 'BKAUATWW');
         Settings::set('organisation_legal_footer', 'Testdaten – kein echter Verein. Beispiel-IBAN, bitte nichts überweisen.');
 
-        $person = Person::query()->create(['first_name' => 'Demo', 'last_name' => 'Admin', 'birth_date' => '1985-05-05', 'locale' => 'de']);
+        $person = Person::query()->create(['first_name' => 'Demo', 'last_name' => 'Admin', 'birth_date' => '1985-05-05']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@'.$domain]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@'.$domain);
@@ -286,10 +286,10 @@ class TwoYearReplayTest extends TestCase
             'title' => 'Sommerlager '.$year, 'event_series_id' => $this->series->id, 'starts_at' => $from.' 09:00', 'ends_at' => $to.' 16:00', 'status' => 'open',
             'location' => 'Mistelbach', 'sibling_mode' => 'staggered', 'sibling_amount_cents' => 4000, 'sibling_cap_position' => 3,
         ]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 60, 'min_age' => 5, 'max_age' => 17, 'price_cents' => $price]);
-        $event->roles()->create(['role_key' => 'staff', 'capacity' => null, 'min_age' => 16, 'registered_by' => 'admin', 'counts_as_sibling' => false]);
-        $event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 8000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
-        $event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance', 'de' => 'Restbetrag'], 'kind' => 'rest', 'due_date' => Carbon::parse($from)->subDays(40)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 60, 'min_age' => 5, 'max_age' => 17, 'price_cents' => $price]);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => null, 'min_age' => 16, 'registered_by' => 'admin', 'counts_as_sibling' => false]);
+        $event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 8000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
+        $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => Carbon::parse($from)->subDays(40)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
         $this->camps[$year] = $event;
         if ($returning) {
             $run = app(Engine::class)->trigger(Automation::query()->where('key', 'start_season')->firstOrFail(), 'manual', $event, null, $this->admin);
@@ -336,7 +336,7 @@ class TwoYearReplayTest extends TestCase
         if (! isset($this->signedUp[$family['id']])) {
             $this->lastMail = '';
             $this->openSignUp(); // signing up is a public form, switched off by default (B16)
-            $this->post('/register', ['first_name' => $guardian['first_name'], 'last_name' => $guardian['last_name'], 'email' => $guardian['email'], 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
+            $this->post('/f/sign-up', ['first_name' => $guardian['first_name'], 'last_name' => $guardian['last_name'], 'email' => $guardian['email'], 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
             preg_match('~/register/confirm/([A-Za-z0-9]+)~', $this->lastMail, $m);
             $this->check(isset($m[1]), 'no confirmation link in the sign-up mail for '.$family['id']);
             // Since 0.52 confirming the address logs in at once and leads to the portal.
@@ -465,7 +465,7 @@ class TwoYearReplayTest extends TestCase
         if (isset($this->people[$adult['id']])) {
             return $this->people[$adult['id']];
         }
-        $person = Person::query()->create(['first_name' => $adult['first_name'], 'last_name' => $adult['last_name'], 'birth_date' => $adult['birth_date'], 'gender' => $adult['gender'] ?: null, 'locale' => 'de']);
+        $person = Person::query()->create(['first_name' => $adult['first_name'], 'last_name' => $adult['last_name'], 'birth_date' => $adult['birth_date'], 'gender' => $adult['gender'] ?: null]);
         $person->contactPoints()->create(['type' => 'email', 'value' => $adult['email']]);
         $person->contactPoints()->create(['type' => 'phone', 'value' => $adult['phone']]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
@@ -585,8 +585,8 @@ class TwoYearReplayTest extends TestCase
         $open = Carbon::parse($issued)->subDays(12)->toDateString();
         $this->on($open, function () use ($year, $issued): void {
             $event = Event::query()->create(['title' => 'Wochenende '.$year, 'starts_at' => Carbon::parse($issued)->addDays(60)->toDateString().' 17:00', 'ends_at' => Carbon::parse($issued)->addDays(62)->toDateString().' 14:00', 'status' => 'open']);
-            $event->roles()->create(['role_key' => 'guest', 'capacity' => 40, 'min_age' => 15, 'registered_by' => 'self', 'counts_as_sibling' => false, 'price_cents' => 9500]);
-            $event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Fee', 'de' => 'Beitrag'], 'kind' => 'rest', 'due_days' => 14, 'discounts_apply' => false, 'refundable' => true, 'sort' => 1]);
+            $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 40, 'min_age' => 15, 'registered_by' => 'self', 'counts_as_sibling' => false, 'price_cents' => 9500]);
+            $event->installments()->create(['key' => 'deposit', 'label' => 'Fee', 'kind' => 'rest', 'due_days' => 14, 'discounts_apply' => false, 'refundable' => true, 'sort' => 1]);
             $this->camps[-$year] = $event;
         });
         $seen = [];

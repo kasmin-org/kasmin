@@ -68,12 +68,12 @@ class CampFolderInBackgroundTest extends TestCase
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
         Storage::fake('local');
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40]);
-        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40]);
+        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1980-01-01']);
         $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234']);
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
         foreach (['Ann', 'Ben', 'Cat', 'Dan', 'Eve'] as $n => $name) {
@@ -102,8 +102,8 @@ class CampFolderInBackgroundTest extends TestCase
     /** @param  array<string, string>  $permissions */
     private function role(string $key, array $permissions): Person
     {
-        $role = Role::query()->create(['key' => $key, 'name' => ['en' => ucfirst($key)], 'is_admin' => true, 'permissions' => $permissions]);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $role = Role::query()->create(['key' => $key, 'name' => ucfirst($key), 'is_admin' => true, 'permissions' => $permissions]);
+        $person = Person::factory()->create();
         $acting = Auth::user();
         Auth::forgetUser(); // set up by the test, not by the person logged in
         $person->roleAssignments()->create(['role_id' => $role->id]);

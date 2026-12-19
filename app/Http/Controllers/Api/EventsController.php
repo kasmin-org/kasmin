@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Casts\OneText;
 use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\EventRole;
@@ -28,7 +27,6 @@ use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
 use App\Support\Finance\Corrections;
 use App\Support\LocalTime;
-use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
 use Dedoc\Scramble\Attributes\BodyParameter;
@@ -432,7 +430,6 @@ class EventsController extends ApiController
     {
         $need = $event === null ? 'required' : 'sometimes';
         $text = fn (int $max) => ['sometimes', 'nullable', 'string', 'max:'.$max];
-        $request->merge(OneText::collapse($request->only('cancellation_text', 'installments'), ['cancellation_text', 'installments.*.label']));
         // Package 11: a time without an offset is local time (the time zone of the settings); stored in UTC.
         LocalTime::requestInputs($request, ['starts_at', 'ends_at', 'announce_at', 'registration_opens_at', 'registration_closes_at']);
         $data = $request->validate([
@@ -454,7 +451,6 @@ class EventsController extends ApiController
             'roles' => ['sometimes', 'array', 'max:50'],
             'roles.*.id' => ['sometimes', 'nullable', 'integer'],
             'roles.*.name' => ['sometimes', 'string', 'max:100'],
-            'roles.*.role' => ['sometimes', 'nullable', 'string', 'max:100'], // older clients: the old key (child, junior_counsellor, staff, guest) or the name
             'roles.*.kind' => ['sometimes', Rule::in(EventRole::KINDS)],
             'roles.*.event_membership_type' => ['sometimes', 'nullable'], // V3: id or exact name of a type for the duration of an event
             'roles.*.member_discount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'roles.*.member_discount_percent' => ['nullable', 'integer', 'between:0,100'], // V5
@@ -469,7 +465,7 @@ class EventsController extends ApiController
             'roles.*.counts_as_sibling' => ['nullable', 'boolean'],
             'roles.*.waitlist_order' => ['nullable', 'array'],
             'roles.*.waitlist_order.*' => ['string', 'distinct', Rule::in(Waitlist::CRITERIA)],
-            'roles.*.registration_form' => ['nullable'], // id or name of a form with questions (or its old key)
+            'roles.*.registration_form' => ['nullable'], // id or name of a form with questions
             // Prices, payment plan and sibling discount, as in the section of the form.
             'sibling_mode' => ['sometimes', Rule::in(['none', 'staggered', 'all'])], 'sibling_order' => ['sometimes', Rule::in(['oldest', 'highest_price', 'registration'])],
             'sibling_amount' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
@@ -486,12 +482,11 @@ class EventsController extends ApiController
             'prices.*.price' => ['required', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'installments' => ['sometimes', 'array', 'max:20'],
             'installments.*.id' => ['sometimes', 'nullable', 'integer'],
-            'installments.*.key' => ['sometimes', 'nullable', 'string', 'alpha_dash', 'max:32'], // older clients
             'installments.*.label' => ['sometimes', 'string', 'max:200'],
             'installments.*.kind' => ['sometimes', Rule::in(['fixed', 'rest', 'member'])],
             'installments.*.amount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'installments.*.due_date' => ['nullable', 'date'], 'installments.*.due_days' => ['nullable', 'integer', 'between:0,3650'],
-            'installments.*.membership_type' => ['nullable'], // id or name (or the old key)
+            'installments.*.membership_type' => ['nullable'], // id or name
             'installments.*.refundable' => ['sometimes', 'boolean'], 'installments.*.refund_until_days' => ['nullable', 'integer', 'between:0,3650'],
             'installments.*.confirms_place' => ['sometimes', 'boolean'], 'installments.*.discounts_apply' => ['sometimes', 'boolean'],
             'installments.*.paid_add_group' => ['nullable', 'integer', Rule::exists('groups', 'id')->where('kind', 'manual')],
@@ -626,8 +621,7 @@ class EventsController extends ApiController
     }
 
     /**
-     * The instalment of the event an item of "installments" means: by its id, by the key of older clients, or by its
-     * exact name; null for a new one.
+     * The instalment of the event an item of "installments" means: by its id or its exact name; null for a new one.
      *
      * @param  array<string, mixed>  $item
      */
@@ -641,14 +635,8 @@ class EventsController extends ApiController
 
             return $known;
         }
-        if ($event === null) {
-            return null;
-        }
-        if (isset($item['key'])) {
-            return $event->installments()->where('key', $item['key'])->first();
-        }
 
-        return isset($item['label']) ? Records::findByName($event->installments()->getQuery(), (string) $item['label'], "installments.{$i}.label", 'label') : null;
+        return $event !== null && isset($item['label']) ? Records::findByName($event->installments()->getQuery(), (string) $item['label'], "installments.{$i}.label", 'label') : null;
     }
 
     /**
@@ -670,9 +658,9 @@ class EventsController extends ApiController
     }
 
     /**
-     * The role of the event each item of "roles" means (V4): by its id, its exact name, or for older clients by "role" (the
-     * old key or the name); else a new role, which needs a name (or the old key of a template). Two items never mean the
-     * same role or have the same name. Adds "_key" (the internal key, also for a new role) and "_name".
+     * The role of the event each item of "roles" means (V4): by its id or its exact name; else a new role, which needs a
+     * name. Two items never mean the same role or have the same name. Adds "_key" (the internal key, also for a new role) and
+     * "_name".
      *
      * @param  list<array<string, mixed>>  $roles
      * @param  array<string, list<string>>  $errors
@@ -691,21 +679,16 @@ class EventsController extends ApiController
 
                     continue;
                 }
-            } elseif ($event !== null) {
-                foreach (['name', 'role'] as $field) {
-                    if ($known === null && is_string($role[$field] ?? null)) {
-                        $known = EventRole::findIn($event, $role[$field], "roles.{$i}.{$field}");
-                    }
-                }
+            } elseif ($event !== null && is_string($role['name'] ?? null)) {
+                $known = EventRole::findIn($event, $role['name'], "roles.{$i}.name");
             }
-            $template = is_string($role['role'] ?? null) && isset(EventRole::TEMPLATES[$role['role']]) ? $role['role'] : null;
-            $name = trim((string) ($role['name'] ?? $known->name ?? ($template !== null ? EventRole::templateName($template) : ($role['role'] ?? ''))));
+            $name = trim((string) ($role['name'] ?? $known->name ?? ''));
             if ($name === '') {
                 $errors["roles.{$i}.name"][] = 'A new role needs its name.';
 
                 continue;
             }
-            $key = $known->role_key ?? ($template !== null && ! in_array($template, $keys, true) && ! in_array($template, $event?->roles()->pluck('role_key')->all() ?? [], true) ? $template : EventRole::keyFor($name, $event?->id, $keys));
+            $key = $known->role_key ?? EventRole::keyFor($name, $event?->id, $keys);
             if (in_array($key, $keys, true)) {
                 $errors["roles.{$i}"][] = 'Two entries mean the same role.';
             }
@@ -714,7 +697,7 @@ class EventsController extends ApiController
             }
             $keys[] = $key;
             $names[] = Records::normalise($name);
-            $roles[$i] += ['_key' => $key, '_name' => $name, '_template' => $known === null ? $template : null];
+            $roles[$i] += ['_key' => $key, '_name' => $name];
         }
 
         return $roles;
@@ -735,12 +718,6 @@ class EventsController extends ApiController
         foreach ($roles as $sort => $role) {
             $values = array_intersect_key($role, array_flip(['capacity', 'min_age', 'max_age']));
             $values += ['name' => $role['_name'], 'sort' => $sort + 1];
-            $template = is_string($role['_template'] ?? null) ? EventRole::TEMPLATES[$role['_template']] : null;
-            foreach (['kind', 'registered_by', 'counts_as_sibling'] as $key) {
-                if ($template !== null && ! isset($role[$key])) {
-                    $values[$key] = $key === 'registered_by' && $template[$key] === 'guardian' && ! Children::used() ? 'self' : $template[$key];
-                }
-            }
             foreach (['kind', 'reserve_places', 'registered_by', 'counts_as_sibling', 'waitlist_order', 'member_discount_percent'] as $key) {
                 if (isset($role[$key])) {
                     $values[$key] = $role[$key];
@@ -806,7 +783,7 @@ class EventsController extends ApiController
             return;
         }
         foreach ($event->installments()->whereNotIn('id', array_values(array_filter(array_column($installments, 'id'))))->get() as $gone) {
-            if (Invoice::query()->forInstallment($gone)->exists()) {
+            if (Invoice::query()->where('installment_id', $gone->id)->exists()) {
                 throw ValidationException::withMessages(['installments' => ["The instalment {$gone->labelText()} has invoices and cannot be removed."]]);
             }
             $gone->delete();

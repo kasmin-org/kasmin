@@ -47,7 +47,7 @@ class PersonPickerTest extends TestCase
 
     private function person(string $first, string $last = 'Ash'): Person
     {
-        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        return Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => '1990-01-01']);
     }
 
     private function join(Group $group, Person ...$people): void
@@ -71,7 +71,7 @@ class PersonPickerTest extends TestCase
     private function event(string $title, string $starts, string $ends): Event
     {
         $event = Event::query()->create(['title' => $title, 'status' => 'open', 'starts_at' => $starts, 'ends_at' => $ends]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 50]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 50]);
 
         return $event;
     }

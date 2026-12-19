@@ -70,7 +70,7 @@ class PersonFieldsController extends ApiController
             'required' => ['sometimes', 'boolean'],
         ]);
         if (array_key_exists('section', $data)) {
-            $data['section_id'] = $data['section'] === null || $data['section'] === '' ? null : Records::require(PersonFieldSection::query(), $data['section'], 'section', key: null)->getKey();
+            $data['section_id'] = $data['section'] === null || $data['section'] === '' ? null : Records::require(PersonFieldSection::query(), $data['section'], 'section')->getKey();
             unset($data['section']);
         }
         CoreFields::update($key, $data);
@@ -266,7 +266,7 @@ class PersonFieldsController extends ApiController
 
     private function section(string $ref): PersonFieldSection
     {
-        return Records::findOrFail(PersonFieldSection::query(), $ref, 'section', key: null);
+        return Records::findOrFail(PersonFieldSection::query(), $ref, 'section');
     }
 
     /** @return array<string, mixed> */
@@ -314,7 +314,7 @@ class PersonFieldsController extends ApiController
         ]);
         if (array_key_exists('section', $data)) {
             $data['section_id'] = $data['section'] === null || $data['section'] === '' ? null
-                : Records::require(PersonFieldSection::query(), $data['section'], 'section', key: null)->getKey();
+                : Records::require(PersonFieldSection::query(), $data['section'], 'section')->getKey();
             unset($data['section']);
         }
         if (array_key_exists('unique', $data)) {
@@ -358,7 +358,7 @@ class PersonFieldsController extends ApiController
         }
         $appliesTo = (string) ($data['applies_to'] ?? (($data['groups'] ?? []) !== [] ? 'groups' : ($model->applies_to ?? 'all')));
         $ids = array_key_exists('groups', $data)
-            ? array_map(fn (mixed $ref, int|string $i) => (int) Records::require(Group::query(), $ref, 'groups.'.$i, key: null)->getKey(), array_values((array) $data['groups']), array_keys(array_values((array) $data['groups'])))
+            ? array_map(fn (mixed $ref, int|string $i) => (int) Records::require(Group::query(), $ref, 'groups.'.$i)->getKey(), array_values((array) $data['groups']), array_keys(array_values((array) $data['groups'])))
             : ($model !== null ? PersonFields::groupIds($model) : []);
 
         return [$appliesTo, $ids];

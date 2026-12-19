@@ -35,7 +35,7 @@ class MailTestModeTest extends TestCase
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->actingAs(self::loginAddress($person->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
-        $this->account = MailAccount::query()->create(['name' => 'Standard', 'is_default' => true, 'delivery' => 'smtp', 'smtp_host' => 'smtp.example.org', 'smtp_port' => 465, 'smtp_encryption' => 'ssl']);
+        $this->account = MailAccount::query()->create(['name' => 'Standard', 'delivery' => 'smtp', 'smtp_host' => 'smtp.example.org', 'smtp_port' => 465, 'smtp_encryption' => 'ssl']);
     }
 
     private function page(): mixed

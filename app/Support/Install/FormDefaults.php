@@ -3,11 +3,12 @@
 namespace App\Support\Install;
 
 use App\Models\Form;
+use App\Support\Language;
 use App\Support\Settings;
 
 /**
- * Default forms installed with "German/English defaults": safety sheet and general information. Every field has
- * a help text (H02). Labels are stored in both languages, so the language can be changed later.
+ * Default forms installed with "German/English defaults", in the language of the installation: safety sheet and general
+ * information. Every field has a help text (H02).
  */
 class FormDefaults
 {
@@ -55,16 +56,16 @@ class FormDefaults
         ], maxAge: null, confirmEveryDays: 365, emergency: false, sort: 20, fields: [
             ['tshirt_size', 'select', ['de' => 'T-Shirt-Größe', 'en' => 'T-shirt size'], ['de' => 'Kinder wachsen – bitte jedes Jahr prüfen.', 'en' => 'Children grow – please check every year.'], 'normal', [], ['choices' => array_combine(
                 ['116', '128', '140', '152', '164', 'XS', 'S', 'M', 'L', 'XL', 'XXL'],
-                array_map(fn ($s) => ['de' => $s, 'en' => $s], ['116', '128', '140', '152', '164', 'XS', 'S', 'M', 'L', 'XL', 'XXL']),
+                ['116', '128', '140', '152', '164', 'XS', 'S', 'M', 'L', 'XL', 'XXL'],
             )]],
             ['needs_new_tshirts', 'yes_no', ['de' => 'Ich brauche neue T-Shirts (keine vorhanden oder abgetragen)', 'en' => 'I need new T-shirts (I have none or they are worn out)'], ['de' => 'Damit wir genug bestellen.', 'en' => 'So we order enough.'], 'normal', []],
         ]);
     }
 
     /**
-     * @param  array<string, string>  $name
-     * @param  array<string, string>  $description
-     * @param  list<array<int, mixed>>  $fields  [key, type, label, help, sensitivity, list_use, options?, required?, carry_over?]
+     * @param  array{de: string, en: string}  $name
+     * @param  array{de: string, en: string}  $description
+     * @param  list<array{0: string, 1: string, 2: array{de: string, en: string}, 3: array{de: string, en: string}, 4: string, 5: list<string>, 6?: array{choices?: array<string|int, string|array{de: string, en: string}>, ...}|null, 7?: bool}>  $fields  [key, type, label, help, sensitivity, list_use, options?, required?]
      */
     private function create(string $key, array $name, array $description, ?int $maxAge, ?int $confirmEveryDays, bool $emergency, int $sort, array $fields): void
     {
@@ -73,13 +74,17 @@ class FormDefaults
         }
         // N4: the safety sheet contains health data, is asked for for events and reminded of, with its own mails.
         $form = Form::query()->create([
-            'key' => $key, 'name' => $name, 'description' => $description, 'max_age' => $maxAge,
+            'key' => $key, 'name' => Language::text($name), 'description' => Language::text($description), 'max_age' => $maxAge,
             'confirm_every_days' => $confirmEveryDays, 'family_emergency_contacts' => $emergency, 'sort' => $sort,
         ] + ($emergency ? ['health_data' => true, 'send_reminders' => true, 'track_missing' => true] + MailTemplateDefaults::safetySheetTemplates() : []));
         foreach ($fields as $i => $f) {
+            $options = $f[6] ?? null;
+            if (isset($options['choices'])) {
+                $options['choices'] = array_map(fn (array|string $text): string => is_array($text) ? Language::text($text) : $text, $options['choices']);
+            }
             $form->fields()->create([
-                'key' => $f[0], 'type' => $f[1], 'label' => $f[2], 'help' => $f[3], 'sensitivity' => $f[4], 'list_use' => $f[5],
-                'options' => $f[6] ?? null, 'required' => (bool) ($f[7] ?? false), 'carry_over' => (bool) ($f[8] ?? true), 'sort' => ($i + 1) * 10,
+                'key' => $f[0], 'type' => $f[1], 'label' => Language::text($f[2]), 'help' => Language::text($f[3]), 'sensitivity' => $f[4], 'list_use' => $f[5],
+                'options' => $options, 'required' => $f[7] ?? false, 'sort' => ($i + 1) * 10,
             ]);
         }
     }

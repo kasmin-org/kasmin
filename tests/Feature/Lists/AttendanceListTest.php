@@ -56,7 +56,7 @@ class AttendanceListTest extends TestCase
         $form->fields()->create(['key' => 'meal', 'type' => 'text', 'label' => 'Meal', 'sort' => 20]);
         $form->fields()->create(['key' => 'health', 'type' => 'text', 'label' => 'Health notes', 'sensitivity' => 'health', 'sort' => 30]);
         $this->meeting = Event::query()->create(['title' => 'General meeting 2027', 'status' => 'open', 'starts_at' => '2027-03-20 18:00', 'ends_at' => '2027-03-20 21:00', 'location' => 'Club house']);
-        $this->meeting->roles()->create(['role_key' => 'guest', 'registered_by' => 'self', 'registration_form_id' => $form->id]);
+        $this->meeting->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self', 'registration_form_id' => $form->id]);
         $this->number = PersonField::query()->create(['name' => 'Member number', 'type' => 'text']);
         $this->badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'safety', 'edit_area' => 'safety']);
         $this->north = Group::query()->create(['name' => 'Group north', 'kind' => 'manual']);
@@ -199,7 +199,6 @@ class AttendanceListTest extends TestCase
         $id = $this->meeting->public_id;
         $this->getJson('/api/v1/events/'.$id.'/lists/attendance?role=Voting%20member', $auth)->assertOk()->assertJsonCount(4, 'data.rows')->assertJsonPath('data.rows.0.2', 'Voting member');
         $this->getJson('/api/v1/events/'.$id.'/lists/attendance?role=Observers', $auth)->assertOk()->assertJsonCount(0, 'data.rows');
-        $this->getJson('/api/v1/events/'.$id.'/lists/attendance?role=guest', $auth)->assertOk()->assertJsonCount(4, 'data.rows'); // the key of older versions
         $this->getJson('/api/v1/events/'.$id.'/lists/attendance?role=Nobody', $auth)->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->get('/api/v1/events/'.$id.'/lists/participants/export?format=csv&role=Observers', $auth)->assertOk();
         $this->getJson('/api/v1/events/'.$id.'/lists/participants/export?format=csv&role=Nobody', $auth)->assertUnprocessable()->assertJsonValidationErrors('role');

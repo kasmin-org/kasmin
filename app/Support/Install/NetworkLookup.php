@@ -82,20 +82,6 @@ class NetworkLookup
         return is_string($name) ? $name : '';
     }
 
-    /** Whether something answers on $port of $host (one second at most) – e.g. a mail server on localhost:25. */
-    public function portOpen(string $host, int $port): bool
-    {
-        return $this->remember('port.'.$host.':'.$port, function () use ($host, $port): bool {
-            $socket = @fsockopen($host, $port, $code, $message, 1.0);
-            if ($socket === false) {
-                return false;
-            }
-            fclose($socket);
-
-            return true;
-        }) === true;
-    }
-
     /**
      * Kept for TTL seconds; before the installation the cache may not work yet (no table) – then asked every time.
      *

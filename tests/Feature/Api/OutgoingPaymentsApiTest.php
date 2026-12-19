@@ -39,7 +39,7 @@ class OutgoingPaymentsApiTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         Settings::set('organisation_iban', 'AT611904300234573201');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
@@ -84,7 +84,7 @@ class OutgoingPaymentsApiTest extends TestCase
 
     public function test_list_match_book_ignore_and_reset_via_rest(): void
     {
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         app(ExpenseClaims::class)->setIban($kim, 'AT483200000012345864');
         $claim = app(ExpenseClaims::class)->approve(app(ExpenseClaims::class)->submit($kim, ['date' => '2027-06-20', 'amount_cents' => 6170, 'purpose' => 'Craft material']), $this->user);
         app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-01', false, $this->user);
@@ -158,7 +158,7 @@ class OutgoingPaymentsApiTest extends TestCase
     public function test_booking_a_line_as_a_payout_or_a_supplier_payment_needs_approvals_decide(): void
     {
         // Q43: marking claims as paid out or a supplier invoice as paid releases money – also on the way of the bank statement.
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         app(ExpenseClaims::class)->setIban($kim, 'AT483200000012345864');
         $claims = app(ExpenseClaims::class);
         $glue = $claims->approve($claims->submit($kim, ['date' => '2027-07-01', 'amount_cents' => 1250, 'purpose' => 'Glue']), $this->user);

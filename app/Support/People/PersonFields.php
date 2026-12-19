@@ -26,7 +26,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
@@ -55,8 +54,6 @@ class PersonFields
     ];
 
     public const MAX_NUMBER = 99999999999999;
-
-    private static bool $ready = false;
 
     /** @var list<int> automatic fields that give out no number for now (an import brings its own numbers) */
     private static array $withoutNumbers = [];
@@ -108,19 +105,6 @@ class PersonFields
                 app(self::class)->assignOnEvent($person, $mode);
             }
         });
-    }
-
-    /** Whether the tables exist (an upgrade creates people before this version's migrations ran). */
-    private static function ready(): bool
-    {
-        if (self::$ready) {
-            return true;
-        }
-        try {
-            return self::$ready = Schema::hasTable('person_fields');
-        } catch (Throwable) {
-            return false;
-        }
     }
 
     /** @return Collection<int, PersonField> in their order */
@@ -391,24 +375,6 @@ class PersonFields
     public static function groupNames(PersonField $field): string
     {
         return Group::query()->whereIn('id', self::groupIds($field))->orderBy('name')->pluck('name')->implode(', ');
-    }
-
-    /**
-     * Fields and person forms that are only for members of the group: the group cannot be deleted while they use it
-     * (otherwise a safety sheet for "Children" would silently be for nobody).
-     *
-     * @return list<string> names
-     */
-    public static function usedBy(Group $group): array
-    {
-        try {
-            $fields = PersonField::query()->where('applies_to', 'groups')->whereIn('id', DB::table('person_field_groups')->select('person_field_id')->where('group_id', $group->id))->orderBy('name')->pluck('name')->all();
-            $forms = Form::query()->where('applies_to', 'groups')->whereIn('id', DB::table('form_groups')->select('form_id')->where('group_id', $group->id))->get()->map(fn (Form $f) => $f->label())->all();
-        } catch (QueryException) {
-            return []; // before the migrations of 0.43 ran
-        }
-
-        return array_values(array_map(strval(...), [...$fields, ...$forms]));
     }
 
     // --- Values ------------------------------------------------------------------------------------------------------
@@ -749,17 +715,10 @@ class PersonFields
      */
     public function assignOnEvent(Person $person, string $mode): void
     {
-        if (! self::ready() || $person->getAttribute('anonymised_at') !== null) {
+        if ($person->getAttribute('anonymised_at') !== null) {
             return;
         }
-        try {
-            $fields = PersonField::query()->where('type', 'auto_number')->where('active', true)->where('auto_assign', $mode)->get();
-        } catch (QueryException) {
-            self::$ready = false;
-
-            return;
-        }
-        foreach ($fields as $field) {
+        foreach (PersonField::query()->where('type', 'auto_number')->where('active', true)->where('auto_assign', $mode)->get() as $field) {
             if (! in_array($field->id, self::$withoutNumbers, true)) {
                 $this->assignNumber($person, $field);
             } else {
@@ -1021,9 +980,6 @@ class PersonFields
     /** @return array<string, string> internal key => text, for {{ recipient.fields.key }} in mails (fields of the area people) */
     public function placeholders(Person $person): array
     {
-        if (! self::ready()) {
-            return [];
-        }
         $fields = $this->mailFields();
         $values = $this->values($person, null, $fields->keyBy('id'));
         $result = [];
@@ -1045,10 +1001,6 @@ class PersonFields
     /** @return array<string, string> internal key => name, for the examples of the mail editor */
     public function sample(): array
     {
-        if (! self::ready()) {
-            return [];
-        }
-
         return $this->mailFields()->mapWithKeys(fn (PersonField $f) => [$f->key => '['.$f->name.']'])->all();
     }
 
@@ -1066,7 +1018,7 @@ class PersonFields
      */
     public function areasWithValues(array $people): array
     {
-        if (! self::ready() || $people === []) {
+        if ($people === []) {
             return [];
         }
         /** @var list<string> $areas */
@@ -1122,12 +1074,12 @@ class PersonFields
     /** Anonymising deletes every value, the member number included. */
     public function deleteFor(Person $person): int
     {
-        return self::ready() ? PersonFieldValue::query()->where('person_id', $person->id)->delete() : 0;
+        return PersonFieldValue::query()->where('person_id', $person->id)->delete();
     }
 
     public function countFor(Person $person): int
     {
-        return self::ready() ? PersonFieldValue::query()->where('person_id', $person->id)->count() : 0;
+        return PersonFieldValue::query()->where('person_id', $person->id)->count();
     }
 
     /**
@@ -1137,9 +1089,6 @@ class PersonFields
      */
     public function beforeMerge(Person $keep, Person $duplicate): void
     {
-        if (! self::ready()) {
-            return;
-        }
         [$keepGroups, $duplicateGroups] = [self::groupsOf($keep), self::groupsOf($duplicate)];
         foreach (PersonFieldValue::query()->where('person_id', $duplicate->id)->with('field')->get() as $row) {
             $field = $row->field;

@@ -40,7 +40,7 @@ class TemplateEditorTest extends TestCase
     private function login(string $role = 'administrator'): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $user = self::loginAddress($person->id, $role.'@example.org');
@@ -134,7 +134,7 @@ class TemplateEditorTest extends TestCase
     public function test_preview_with_a_real_person_shows_no_personal_links_and_runs_no_scripts(): void
     {
         $this->login();
-        $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         self::loginAddress($person->id, 'robin@example.org');
         $template = $this->template();
@@ -273,7 +273,7 @@ class TemplateEditorTest extends TestCase
             $template->update(['group' => 'general']);
             $this->assertSame(MailTemplate::STANDARD_GROUPS[$template->key], $template->fresh()?->groupKey(), 'the group of a standard template cannot be changed');
         }
-        $this->assertSame(['general', 'event', 'form', 'registration', 'invoice', 'membership'], MailTemplate::GROUPS);
+        $this->assertSame(['general', 'newsletter', 'event', 'form', 'registration', 'invoice', 'membership'], MailTemplate::GROUPS);
     }
 
     public function test_a_group_offers_and_accepts_only_its_placeholders(): void
@@ -305,7 +305,7 @@ class TemplateEditorTest extends TestCase
 
         // In the editor: the group can be chosen for own templates, and saving checks against it.
         $this->login();
-        $own = MailTemplate::query()->create(['key' => 'own_note', 'category' => 'newsletter', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
+        $own = MailTemplate::query()->create(['key' => 'own_note', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
         $own->setContent('Note', '<p>{{ salutation }}</p>');
         $this->assertSame('general', $own->refresh()->groupKey());
         $page = Livewire::test(EditMailTemplate::class, ['record' => $own->id])->assertFormFieldIsEnabled('group');

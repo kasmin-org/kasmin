@@ -35,12 +35,12 @@ class WorkflowGapsTest extends TestCase
         app()->setLocale('en');
         $series = EventSeries::query()->create(['name' => 'Summer camp']);
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'event_series_id' => $series->id, 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13]);
     }
 
     private function child(string $name, string $gender = 'female', string $born = '2016-05-01'): Person
     {
-        $guardian = Person::factory()->create(['first_name' => 'Kim', 'last_name' => $name, 'locale' => 'en']);
+        $guardian = Person::factory()->create(['first_name' => 'Kim', 'last_name' => $name]);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         $child = Person::factory()->create(['first_name' => 'Child', 'last_name' => $name, 'birth_date' => $born, 'gender' => $gender]);
         $child->guardians()->attach($guardian->id);
@@ -82,7 +82,7 @@ class WorkflowGapsTest extends TestCase
 
         $this->travelTo(Carbon::parse('2028-01-10 12:00'));
         $next = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $this->event->event_series_id, 'starts_at' => '2028-08-01 09:00', 'ends_at' => '2028-08-08 16:00', 'status' => 'open']);
-        $next->roles()->create(['role_key' => 'child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13]);
+        $next->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13]);
         $automation = Automation::query()->where('action', 'start_season')->firstOrFail();
         $action = app(StartSeason::class);
         $items = $action->plan($automation, $next);

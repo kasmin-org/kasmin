@@ -51,7 +51,7 @@ class ChildrenDefaults
     {
         $created = ['forms' => 0, 'mail_templates' => 0, 'membership_types' => 0, 'automations' => 0, 'event_templates' => 0];
         // The mails of the safety sheet first, so that the form chooses them (FormDefaults, MailTemplateDefaults::safetySheetTemplates()).
-        $created['mail_templates'] = app(MailTemplateDefaults::class)->install('camp', only: MailTemplateDefaults::CHILDREN);
+        $created['mail_templates'] = app(MailTemplateDefaults::class)->install(only: MailTemplateDefaults::CHILDREN);
         $forms = Form::query()->count();
         app(FormDefaults::class)->install();
         $created['forms'] = Form::query()->count() - $forms;

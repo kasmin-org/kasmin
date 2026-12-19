@@ -108,8 +108,6 @@ Route::get('/system/upgrade', [UpgradeController::class, 'show'])->name('system.
 Route::post('/system/upgrade', [UpgradeController::class, 'run'])->middleware('throttle:install')->name('system.upgrade.run');
 
 Route::middleware('guest')->group(function () {
-    Route::get('/register', [PublicRegistrationController::class, 'show'])->name('register');
-    Route::post('/register', [PublicRegistrationController::class, 'store'])->middleware('throttle:register')->name('register.store');
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'send'])->middleware('throttle:login-send')->name('login.send');
     Route::get('/login/code', [LoginController::class, 'showCode'])->name('login.code');

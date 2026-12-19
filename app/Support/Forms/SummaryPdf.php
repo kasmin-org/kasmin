@@ -6,6 +6,7 @@ use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\OutgoingMail;
 use App\Models\Person;
+use App\Support\Language;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 
@@ -35,7 +36,7 @@ class SummaryPdf
             return null;
         }
         $previous = app()->getLocale();
-        app()->setLocale($receiver->locale ?: $previous);
+        app()->setLocale(Language::current());
         try {
             $rows = $form->fields->reject(fn (FormField $f) => $f->sensitivity === 'identity')
                 ->map(fn (FormField $f) => ['label' => $f->labelText(), 'value' => FormValue::text($f, $response->values[$f->key] ?? null, $person) ?? '–'])->values()->all();

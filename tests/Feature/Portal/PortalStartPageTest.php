@@ -44,8 +44,8 @@ class PortalStartPageTest extends TestCase
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
         Settings::set('organisation_name', 'Hillside Scouts');
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1985-01-01']);
-        $this->child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(10)->toDateString(), 'locale' => 'en']);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
+        $this->child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(10)->toDateString()]);
         app(Guardianships::class)->add($this->child, $this->guardian, 'test');
         $this->guardian = self::loginAddress($this->guardian->id, 'alex@example.org');
     }
@@ -73,7 +73,7 @@ class PortalStartPageTest extends TestCase
         $this->actingAs($this->guardian)->get('/portal')->assertOk()->assertDontSeeHtml('data-own-registrations')->assertDontSee('My registrations');
 
         $event = Event::query()->create(['title' => 'Helpers weekend', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDays(2), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'helper', 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'helper', 'name' => 'helper', 'registered_by' => 'self']);
         $this->get('/portal')->assertOk()->assertSeeHtml('data-own-registrations')->assertSee('Own registrations (adults)');
 
         $event->update(['status' => 'closed']);

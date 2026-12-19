@@ -46,7 +46,7 @@ class MailTest extends TestCase
     /** @return array{0: Person, 1: Person} legal guardian, child */
     private function family(): array
     {
-        $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'de', 'birth_date' => now()->subYears(40)]);
+        $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => now()->subYears(40)]);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
         self::loginAddress($guardian->id, 'robin@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->addMonths(6)->subYears(10)]);
@@ -89,7 +89,7 @@ class MailTest extends TestCase
         app(Defaults::class)->install('de');
         [, $child] = $this->family();
         $event = Event::query()->create(['title' => 'Summer camp', 'starts_at' => now()->addMonths(6), 'ends_at' => now()->addMonths(6)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 0, 'min_age' => 8, 'max_age' => 13]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 0, 'min_age' => 8, 'max_age' => 13]);
 
         app(Registrations::class)->register($event, $child);
 
@@ -103,7 +103,7 @@ class MailTest extends TestCase
 
     public function test_sender_sends_queued_mails_and_respects_rate_limits(): void
     {
-        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'is_default' => true, 'rate_per_minute' => 1]);
+        $account = MailAccount::query()->create(['name' => 'Office', 'smtp_host' => 'smtp.example.org', 'rate_per_minute' => 1]);
         $profile = SenderProfile::query()->create(['name' => 'Office', 'from_name' => 'Camp', 'from_address' => 'office@example.org', 'mail_account_id' => $account->id]);
         foreach (['a@example.org', 'b@example.org'] as $to) {
             OutgoingMail::query()->create(['sender_profile_id' => $profile->id, 'to_address' => $to, 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
@@ -170,7 +170,7 @@ class MailTest extends TestCase
     public function test_notifications_immediately_and_as_digest(): void
     {
         $user = function (string $role, string $name): Person {
-            $person = Person::factory()->create(['locale' => 'en']);
+            $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
             return self::loginAddress($person->id, strtolower($name).'@example.org');
@@ -203,7 +203,6 @@ class MailTest extends TestCase
         Livewire::test(CreateMailAccount::class)->fillForm(['from_name' => 'Example Camp', 'from_address' => 'office@example.org', 'reply_to' => 'team@example.org', 'delivery' => 'smtp', 'smtp_host' => 'smtp.example.org', 'smtp_port' => 465, 'smtp_encryption' => 'ssl'])
             ->call('create')->assertHasNoFormErrors();
         $account = MailAccount::query()->sole();
-        $this->assertTrue($account->is_default);
         $this->assertSame(['Example Camp', 'office@example.org', 'team@example.org'], array_values(SenderProfile::query()->sole()->only(['from_name', 'from_address', 'reply_to'])));
         $this->get('/admin/mail-accounts')->assertRedirect('/admin/mail-accounts/'.$account->id.'/edit');
         $this->get('/admin/mail-accounts/create')->assertRedirect('/admin/mail-accounts/'.$account->id.'/edit');

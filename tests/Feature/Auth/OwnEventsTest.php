@@ -46,8 +46,8 @@ class OwnEventsTest extends TestCase
     private function event(string $title, int $days = 30): Event
     {
         $event = Event::query()->create(['title' => $title, 'status' => 'open', 'starts_at' => now()->addDays($days), 'ends_at' => now()->addDays($days + 7)]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
-        $event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 10, 'registered_by' => 'self']);
 
         return $event;
     }
@@ -71,7 +71,7 @@ class OwnEventsTest extends TestCase
     private function user(string $role, ?Event $event = null): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id'), 'event_id' => $event?->id]);
         $user = self::loginAddress($person->id, uniqid().'@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);

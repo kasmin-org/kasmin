@@ -56,7 +56,7 @@ class MailingsAndGroupsTest extends TestCase
 
     private function person(string $name, ?string $born = null, bool $mail = true): Person
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born]);
         if ($mail) {
             $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         }

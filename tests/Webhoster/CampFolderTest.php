@@ -30,7 +30,7 @@ class CampFolderTest extends WebhosterTestCase
         $admin = $this->admin();
         $token = ApiToken::issue($admin, 'folder', ['events:read', 'health:read'], false, null, true)['plain'];
         $event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-11 09:00', 'ends_at' => '2027-07-24 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 300]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 300]);
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
         $guardians = $this->people(300, fn (int $n) => ['first_name' => 'Guardian'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '1985-01-01']);
         $children = $this->people(300, fn (int $n) => ['first_name' => 'Child'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '2016-05-15']);

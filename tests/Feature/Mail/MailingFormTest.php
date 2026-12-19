@@ -58,7 +58,7 @@ class MailingFormTest extends TestCase
     /** @param  array<string, mixed>  $attributes */
     private function person(string $name, bool $email = true, bool $address = true, array $attributes = []): Person
     {
-        return Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'locale' => 'en', 'email' => $email ? strtolower($name).'@example.org' : null]
+        return Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'email' => $email ? strtolower($name).'@example.org' : null]
             + ($address ? ['street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna'] : ['street' => null, 'postal_code' => null, 'city' => null]) + $attributes);
     }
 

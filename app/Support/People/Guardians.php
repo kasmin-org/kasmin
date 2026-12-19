@@ -8,6 +8,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
@@ -46,7 +47,7 @@ class Guardians
             return;
         }
         ['token' => $token, 'code' => $code] = app(LoginLinks::class)->issue($child, sentTo: $email);
-        Mail::to($email)->locale($child->locale)->send(new LoginLinkMail($child->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+        Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($child->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
     }
 
     /** Guardianships end at the configured age; both sides are told (PE05). */

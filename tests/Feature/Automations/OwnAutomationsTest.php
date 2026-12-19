@@ -51,13 +51,13 @@ class OwnAutomationsTest extends TestCase
         Automation::query()->update(['active' => false]);
         $series = EventSeries::query()->create(['name' => 'Summer']);
         $this->event = Event::query()->create(['title' => 'Camp', 'event_series_id' => $series->id, 'status' => 'open', 'starts_at' => now()->addDays(60), 'ends_at' => now()->addDays(67)]);
-        $this->event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
     }
 
     private function child(string $name, int $age = 10): Person
     {
-        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears($age)->subDays(5), 'locale' => 'en']);
-        $guardian = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears($age)->subDays(5)]);
+        $guardian = Person::factory()->create(['birth_date' => '1980-01-01']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         $child->guardians()->attach($guardian->id);
 
@@ -75,13 +75,13 @@ class OwnAutomationsTest extends TestCase
      */
     private function own(array $config, string $name = 'manual', array $trigger = [], string $mode = 'automatic'): Automation
     {
-        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'Eigene', 'en' => 'Own'], 'action' => 'custom', 'config' => $config, 'trigger' => $name, 'trigger_config' => $trigger, 'mode' => $mode, 'active' => true]);
+        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => 'Own', 'action' => 'custom', 'config' => $config, 'trigger' => $name, 'trigger_config' => $trigger, 'mode' => $mode, 'active' => true]);
     }
 
     private function user(string $role, string $name): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->contactPoints()->create(['type' => 'email', 'value' => $name.'@example.org', 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
@@ -142,7 +142,7 @@ class OwnAutomationsTest extends TestCase
         GroupMembers::join($a, $person->id, 'manual');
         $this->assertLessThanOrEqual(4, AutomationRun::query()->count());
 
-        Automation::query()->create(['key' => 'broken', 'name' => ['en' => 'Broken'], 'action' => 'unknown', 'config' => [], 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'mode' => 'automatic', 'active' => true]);
+        Automation::query()->create(['key' => 'broken', 'name' => 'Broken', 'action' => 'unknown', 'config' => [], 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['confirmed']], 'mode' => 'automatic', 'active' => true]);
         $p = $this->join($person);
         $p->update(['status' => 'confirmed']);
         $this->assertSame('confirmed', $p->fresh()?->status);

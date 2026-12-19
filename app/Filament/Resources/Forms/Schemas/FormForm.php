@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Forms\Schemas;
 
-use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
@@ -83,7 +82,7 @@ class FormForm
             Section::make(__('admin.form.fields'))->columnSpanFull()->schema([
                 // N4: every field starts collapsed; its label and type are in its title.
                 Repeater::make('fields')->relationship()->orderColumn('sort')->label(__('admin.form.fields'))->hiddenLabel()->collapsible()->collapsed()->cloneable()
-                    ->itemLabel(fn (array $state) => (OneText::of($state['label'] ?? null) ?: '…').' · '.__('admin.form.types.'.($state['type'] ?? 'text')))
+                    ->itemLabel(fn (array $state) => (is_string($state['label'] ?? null) && $state['label'] !== '' ? $state['label'] : '…').' · '.__('admin.form.types.'.($state['type'] ?? 'text')))
                     ->addActionLabel(__('admin.form.add_field'))->columns(['md' => 2])
                     // A label only once per form (R14).
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
@@ -160,7 +159,7 @@ class FormForm
     {
         foreach (['choices', 'fields'] as $part) {
             if (is_array($data['options'] ?? null) && isset($data['options'][$part])) {
-                $data['options'][$part] = collect((array) $data['options'][$part])->map(fn ($l, $v) => ['value' => (string) $v, 'text' => (string) OneText::of($l)])->values()->all();
+                $data['options'][$part] = collect((array) $data['options'][$part])->map(fn (mixed $l, int|string $v) => ['value' => (string) $v, 'text' => is_scalar($l) ? (string) $l : ''])->values()->all();
             }
         }
 

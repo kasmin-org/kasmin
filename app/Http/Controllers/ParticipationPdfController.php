@@ -23,7 +23,7 @@ class ParticipationPdfController extends Controller
         abort_unless($user instanceof Person && Permissions::allowsEvent($user, $participation->event_id), 403);
         abort_unless(ParticipationConfirmation::available($participation), 404);
 
-        return $this->pdf($participation, $participation->person?->locale);
+        return $this->pdf($participation);
     }
 
     public function portal(Request $request, string $child, Participation $participation): Response
@@ -35,14 +35,14 @@ class ParticipationPdfController extends Controller
             && $participation->visibleInPortal($viewer) && ParticipationConfirmation::available($participation), 404);
         Audit::record('participation.confirmation_downloaded', $participation);
 
-        return $this->pdf($participation, $viewer->locale);
+        return $this->pdf($participation);
     }
 
-    private function pdf(Participation $participation, ?string $locale): Response
+    private function pdf(Participation $participation): Response
     {
         $service = app(ParticipationConfirmation::class);
 
-        return response($service->render($participation, $locale), 200, [
+        return response($service->render($participation), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$service->fileName($participation).'"',
             'Cache-Control' => 'private, no-store',

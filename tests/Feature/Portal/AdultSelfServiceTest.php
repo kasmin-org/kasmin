@@ -159,14 +159,14 @@ class AdultSelfServiceTest extends TestCase
         app(Guardianships::class)->add($kim, $guardian, 'test');
         $kim = self::loginAddress($kim->id, 'kim@example.org');
         $camp = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
-        $camp->roles()->create(['role_key' => 'child', 'capacity' => 10]);
+        $camp->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
         $byGuardian = Participation::query()->create(['event_id' => $camp->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $guardian->id]);
         $this->actingAs($kim);
         $this->post('/portal/children/'.$kim->public_id.'/participations/'.$byGuardian->id.'/cancel')->assertForbidden();
         $this->assertSame('registered', $byGuardian->refresh()->status);
         // What Kim registered itself, Kim may cancel.
         $weekend = Event::query()->create(['title' => 'Weekend', 'starts_at' => '2027-05-01 09:00', 'ends_at' => '2027-05-02 16:00', 'status' => 'open']);
-        $weekend->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'registered_by' => 'self']);
+        $weekend->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 10, 'registered_by' => 'self']);
         $own = Participation::query()->create(['event_id' => $weekend->id, 'person_id' => $kim->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $kim->id]);
         $this->post('/portal/children/'.$kim->public_id.'/participations/'.$own->id.'/cancel')->assertRedirect();
         $this->assertSame('cancelled', $own->refresh()->status);
@@ -203,7 +203,7 @@ class AdultSelfServiceTest extends TestCase
     {
         [$user, $person] = $this->adult();
         $event = Event::query()->create(['title' => 'Vision quest', 'starts_at' => '2027-06-01 09:00', 'ends_at' => '2027-06-04 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'guest', 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self']);
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
 
         $tasks = app(Tasks::class)->for($person, collect());
@@ -246,8 +246,8 @@ class AdultSelfServiceTest extends TestCase
         $questions->fields()->create(['key' => 'food', 'type' => 'select', 'label' => 'Food', 'sensitivity' => 'health', 'list_use' => ['kitchen'], 'options' => ['choices' => ['none' => 'Anything', 'veggie' => 'Vegetarian']], 'sort' => 10]);
         $questions->fields()->create(['key' => 'meds', 'type' => 'text', 'label' => 'Medical notes', 'sensitivity' => 'health', 'list_use' => ['medical'], 'sort' => 20]);
         $questions->fields()->create(['key' => 'arrival', 'type' => 'text', 'label' => 'Arrival', 'sort' => 30]);
-        $event->roles()->create(['role_key' => 'guest', 'registered_by' => 'self', 'registration_form_id' => $questions->id]);
-        $event->roles()->create(['role_key' => 'staff', 'registered_by' => 'admin']);
+        $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self', 'registration_form_id' => $questions->id]);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'registered_by' => 'admin']);
         $guest = Participation::query()->create(['event_id' => $event->id, 'person_id' => $adult->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         $plain = Person::factory()->create(['first_name' => 'Pat', 'last_name' => 'Plain', 'birth_date' => '1985-01-01']);
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $plain->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
@@ -289,7 +289,7 @@ class AdultSelfServiceTest extends TestCase
     {
         [, $adult] = $this->adult();
         $event = Event::query()->create(['title' => 'Retreat', 'starts_at' => '2027-06-01 09:00', 'ends_at' => '2027-06-04 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'guest', 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self']);
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $adult->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         $rows = app(EventLists::class)->build($event, 'missing')->rows;
         $this->assertSame(['Sam Doe', 'Safety sheet', __('forms.status.missing'), '–', '+43 660 111'], $rows[0]);

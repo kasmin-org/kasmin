@@ -103,7 +103,7 @@ class ContactDetailsTest extends TestCase
         self::loginAddress($confirmed, 'gil@example.org', young: false);
         $rows = [
             // "phone" is still read as mobile (columns before N3).
-            ['first_name' => 'Pat', 'last_name' => 'Fir', 'email' => 'pat@example.org', 'phone' => '+43 1 5', 'country' => 'de', 'source_id' => 'p1'],
+            ['first_name' => 'Pat', 'last_name' => 'Fir', 'email' => 'pat@example.org', 'mobile' => '+43 1 5', 'country' => 'de', 'source_id' => 'p1'],
             ['first_name' => 'Ann', 'last_name' => 'Fir', 'email' => 'ada@example.org', 'source_id' => 'a1'],
             ['first_name' => 'Bea', 'last_name' => 'Fir', 'country' => 'Germany', 'source_id' => 'b1'],
         ];

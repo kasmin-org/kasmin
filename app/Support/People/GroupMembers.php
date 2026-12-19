@@ -493,9 +493,6 @@ class GroupMembers
         if ($group->people()->whereKey($personId)->exists() || ! GroupRoles::mayChangeMembers($group, $source, true)) {
             return false;
         }
-        // A row whose end has passed without leave() (data from before 0.43) is no longer the running one.
-        DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)->where('ended_id', 0)
-            ->whereNotNull('ends_on')->where('ends_on', '<', LocalTime::today()->toDateString())->update(['ended_id' => DB::raw('id')]);
         $added = DB::table('group_memberships')->insertOrIgnore(['group_id' => $group->id, 'person_id' => $personId, 'ended_id' => 0, 'starts_on' => LocalTime::today()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
         if ($added === 0) {
             return false; // added at the same moment by another request

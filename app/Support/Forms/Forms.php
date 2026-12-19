@@ -26,12 +26,6 @@ use InvalidArgumentException;
  */
 class Forms
 {
-    /**
-     * Keys of answers given while their field was not carried over (stored by the update to package 02c with the latest
-     * answers): they are not prefilled once the period is over, as promised when they were given.
-     */
-    public const YEAR_ONLY = ':year_only';
-
     public function current(Form $form, Person $person): ?FormResponse
     {
         return FormResponse::query()->where('form_id', $form->id)->where('person_id', $person->id)->latest('id')->first();
@@ -238,11 +232,9 @@ class Forms
             ->where('person_id', $person->id)->whereNotNull('confirmed_at')->latest('id')->first();
         $confirmedValues = $confirmed->values ?? [];
         $over = $confirmed?->confirmed_at !== null && $this->periodOver($form, $person, $confirmed->confirmed_at);
-        $yearOnly = array_map(strval(...), [...(array) ($values[self::YEAR_ONLY] ?? []), ...(array) ($confirmedValues[self::YEAR_ONLY] ?? [])]);
-        unset($values[self::YEAR_ONLY]);
         $guardian = null;
         foreach ($form->fields as $field) {
-            if ($over && (! $field->carry_over || in_array($field->key, $yearOnly, true)) && ($values[$field->key] ?? null) === ($confirmedValues[$field->key] ?? null)) {
+            if ($over && ! $field->carry_over && ($values[$field->key] ?? null) === ($confirmedValues[$field->key] ?? null)) {
                 unset($values[$field->key]);
             } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
                 $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;

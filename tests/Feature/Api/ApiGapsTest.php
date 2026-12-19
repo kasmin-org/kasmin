@@ -30,7 +30,7 @@ class ApiGapsTest extends TestCase
         parent::setUp();
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
@@ -143,7 +143,7 @@ class ApiGapsTest extends TestCase
     {
         $token = $this->token(['people:read', 'people:write']);
         $before = MembershipType::query()->count();
-        $id = $this->withToken($token)->postJson('/api/v1/membership-types', ['name' => ['de' => 'Fördermitglied', 'en' => 'Supporter'], 'pays_fee' => true, 'fee' => 25.5])
+        $id = $this->withToken($token)->postJson('/api/v1/membership-types', ['name' => 'Supporter', 'pays_fee' => true, 'fee' => 25.5])
             ->assertCreated()->assertJsonMissingPath('data.key')->assertJsonPath('data.fee', 25.5)->assertJsonPath('data.name', 'Supporter')->json('data.id');
         $this->assertSame(2550, MembershipType::query()->findOrFail((int) $id)->fee_cents);
         $this->assertSame('own_supporter', MembershipType::query()->findOrFail((int) $id)->key); // internal, made from the name
@@ -152,7 +152,7 @@ class ApiGapsTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/membership-types/supporter', ['fee' => 30, 'name' => 'Förderer'])
             ->assertOk()->assertJsonPath('data.id', $id)->assertJsonPath('data.fee', 30)->assertJsonPath('data.name', 'Förderer')->assertJsonPath('data.pays_fee', true);
         $this->withToken($token)->patchJson("/api/v1/membership-types/{$id}", ['fee' => 31])->assertOk()->assertJsonPath('data.fee', 31);
-        $this->withToken($token)->patchJson('/api/v1/membership-types/own_supporter', ['fee' => 32])->assertOk()->assertJsonPath('data.fee', 32); // the key still works
+        $this->withToken($token)->patchJson('/api/v1/membership-types/own_supporter', ['fee' => 32])->assertNotFound(); // never by the internal key
         $this->assertSame('own_supporter', MembershipType::query()->findOrFail((int) $id)->key); // a new name keeps the key
 
         $this->withToken($token)->postJson('/api/v1/membership-types', ['name' => 'FÖRDERER'])->assertUnprocessable()->assertJsonValidationErrors('name'); // names are unique
@@ -183,7 +183,7 @@ class ApiGapsTest extends TestCase
             ->assertOk()->assertJsonPath('data.active', true)->assertJsonPath('data.mode', 'manual')->assertJsonPath('data.trigger_config.days', 60)->assertJsonPath('data.config.installment', 'pos:2')
             ->assertJsonPath('data.config.send', false)->assertJsonPath('data.approver_roles', [$treasurer->id])->assertJsonPath('data.approvals_needed', 2)->assertJsonPath('data.max_items', 50);
         $this->withToken($token)->patchJson($url, ['config' => ['installment' => 'pos:0']])->assertUnprocessable()->assertJsonValidationErrors('config.installment');
-        $this->withToken($token)->patchJson($url, ['config' => ['installment' => 'balance']])->assertOk()->assertJsonPath('data.config.installment', 'balance'); // a key of older versions
+        $this->withToken($token)->patchJson($url, ['config' => ['installment' => 'balance']])->assertUnprocessable()->assertJsonValidationErrors('config.installment'); // only positions
         $this->assertSame('api', AuditEvent::query()->where('action', 'Automation.updated')->latest('id')->firstOrFail()->actor_type);
 
         foreach ([['action' => 'custom'], ['key' => 'mine'], ['is_standard' => false], ['standard' => false]] as $fixed) {
@@ -209,9 +209,9 @@ class ApiGapsTest extends TestCase
     public function test_own_automation_is_checked_like_in_the_form(): void
     {
         $token = $this->token(['automations:read', 'automations:write']);
-        $own = Automation::query()->create(['key' => 'own_welcome', 'name' => ['de' => 'Willkommen', 'en' => 'Welcome'], 'action' => 'custom', 'trigger' => 'on_person_created',
+        $own = Automation::query()->create(['key' => 'own_welcome', 'name' => 'Welcome', 'action' => 'custom', 'trigger' => 'on_person_created',
             'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'notify_team', 'text' => 'Say hello']]]]);
-        $url = '/api/v1/automations/own_welcome';
+        $url = '/api/v1/automations/Welcome';
         $this->withToken($token)->getJson($url)->assertOk()->assertJsonPath('data.standard', false);
 
         $steps = [['type' => 'notify_team', 'text' => 'Welcome the family', 'to' => 'person']];
@@ -237,7 +237,7 @@ class ApiGapsTest extends TestCase
         $created = $this->withToken($token)->postJson('/api/v1/events', [
             'title' => 'Summer camp 2028', 'starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addWeek()->toIso8601String(), 'status' => 'announced', 'location' => 'Lake',
             'registration_opens_at' => now()->addDay()->toIso8601String(), 'registration_closes_at' => now()->addMonth()->toIso8601String(),
-            'roles' => [['role' => 'child', 'capacity' => 30, 'min_age' => 8, 'max_age' => 13, 'price' => 420.5], ['role' => 'staff', 'registered_by' => 'self']],
+            'roles' => [['name' => 'Child', 'capacity' => 30, 'min_age' => 8, 'max_age' => 13, 'price' => 420.5], ['name' => 'Team', 'registered_by' => 'self']],
         ])->assertCreated()->assertJsonPath('data.title', 'Summer camp 2028')->assertJsonPath('data.status', 'announced')->assertJsonPath('data.location', 'Lake')
             ->assertJsonPath('data.roles.0.capacity', 30)->assertJsonPath('data.roles.0.price', 420.5)->assertJsonPath('data.roles.1.registered_by', 'self');
         $id = (string) $created->json('data.id');
@@ -245,13 +245,13 @@ class ApiGapsTest extends TestCase
         $this->assertSame(42050, $event->roles()->where('role_key', 'child')->firstOrFail()->price_cents);
         $this->assertSame('api', AuditEvent::query()->where('action', 'Event.created')->latest('id')->firstOrFail()->actor_type);
 
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['status' => 'open', 'meeting_point' => 'Station', 'roles' => [['role' => 'child', 'capacity' => 32, 'min_age' => null, 'max_age' => 14]]])
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['status' => 'open', 'meeting_point' => 'Station', 'roles' => [['name' => 'Child', 'capacity' => 32, 'min_age' => null, 'max_age' => 14]]])
             ->assertOk()->assertJsonPath('data.status', 'open')->assertJsonPath('data.meeting_point', 'Station')->assertJsonCount(1, 'data.roles')
             ->assertJsonPath('data.roles.0.capacity', 32)->assertJsonPath('data.roles.0.min_age', null)->assertJsonPath('data.roles.0.max_age', 14)->assertJsonPath('data.roles.0.price', 420.5);
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['title' => 'Summer camp'])->assertOk()->assertJsonCount(1, 'data.roles'); // roles stay without "roles"
 
         app(Registrations::class)->register($event->refresh(), $this->child(), 'child');
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['roles' => [['role' => 'staff']]])->assertUnprocessable()->assertJsonValidationErrors('roles');
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['roles' => [['name' => 'Team']]])->assertUnprocessable()->assertJsonValidationErrors('roles');
         $this->assertSame(1, $event->roles()->where('role_key', 'child')->count());
 
         $this->withToken($token)->postJson('/api/v1/events', ['title' => 'Autumn camp', 'starts_at' => $start->copy()->addMonths(3)->toIso8601String(), 'ends_at' => $start->copy()->addMonths(3)->addDay()->toIso8601String()])->assertCreated();
@@ -264,8 +264,8 @@ class ApiGapsTest extends TestCase
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['status' => 'soon'])->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['series_id' => 999999])->assertUnprocessable()->assertJsonValidationErrors('series_id');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['map_url' => 'http://example.org/map'])->assertUnprocessable()->assertJsonValidationErrors('map_url');
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['roles' => [['role' => 'child'], ['role' => 'child']]])->assertUnprocessable();
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['roles' => [['role' => 'child', 'min_age' => 12, 'max_age' => 9]]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.max_age');
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['roles' => [['name' => 'Child'], ['name' => 'child']]])->assertUnprocessable();
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['roles' => [['name' => 'Child', 'min_age' => 12, 'max_age' => 9]]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.max_age');
         $this->withToken($token)->patchJson('/api/v1/events/unknown', ['title' => 'X'])->assertNotFound();
     }
 }

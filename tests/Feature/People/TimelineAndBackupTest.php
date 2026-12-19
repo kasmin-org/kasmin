@@ -57,7 +57,7 @@ class TimelineAndBackupTest extends TestCase
     private function user(string $role): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $role.'@example.org');
@@ -66,7 +66,7 @@ class TimelineAndBackupTest extends TestCase
     private function history(): void
     {
         $event = Event::query()->create(['title' => 'Timeline camp', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 5]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         app(Registrations::class)->register($event, $this->child, 'child', $this->guardian);
         GroupMembers::join(Group::query()->create(['name' => 'Choir', 'kind' => 'manual']), $this->child->id, 'manual');
         app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $this->child, ['allergies' => 'Secretnuts', 'swimmer' => 'yes'], $this->guardian);
@@ -159,7 +159,7 @@ class TimelineAndBackupTest extends TestCase
         $own = new Participation(['person_id' => $this->child->id, 'registered_by_id' => $this->child->id]);
         $this->assertSame(['Kim'], $names($own), 'own registrations stay private');
         $event = Event::query()->create(['title' => 'E', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addDay(), 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 5]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 5]);
         app(Registrations::class)->register($event, $this->child, 'child', $this->guardian);
         $this->assertEqualsCanonicalizing(['alex@example.org', 'kim@example.org'], OutgoingMail::query()->where('kind', 'transactional')->pluck('to_address')->all());
     }

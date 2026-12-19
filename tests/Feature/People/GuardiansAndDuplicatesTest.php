@@ -52,13 +52,13 @@ class GuardiansAndDuplicatesTest extends TestCase
         app(Guardianships::class)->add($this->child, $this->guardian, 'test');
         $this->user = self::loginAddress($this->guardian->id, 'alex@example.org');
         $this->event = Event::query()->create(['title' => 'Young weekend', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 13, 'registered_by' => 'self', 'price_cents' => 5000]);
-        $this->event->installments()->create(['key' => 'rest', 'label' => ['en' => 'Price'], 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
+        $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 10, 'min_age' => 13, 'registered_by' => 'self', 'price_cents' => 5000]);
+        $this->event->installments()->create(['key' => 'rest', 'label' => 'Price', 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
     }
 
     private function person(string $first, string $last, ?string $born, ?string $mail): Person
     {
-        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => $born, 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => $born]);
         if ($mail !== null) {
             $person->contactPoints()->create(['type' => 'email', 'value' => $mail]);
         }

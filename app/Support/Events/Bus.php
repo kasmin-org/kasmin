@@ -3,7 +3,6 @@
 namespace App\Support\Events;
 
 use App\Models\Event;
-use App\Models\EventRole;
 use App\Models\Participation;
 use Illuminate\Support\Collection;
 
@@ -62,7 +61,7 @@ class Bus
         $event ??= $participation->event;
         $age = $participation->person?->ageAt($event?->starts_at);
 
-        return $age !== null ? $age >= self::ADULT_AGE : ($event?->roles->firstWhere('role_key', $participation->role_key)->registered_by ?? EventRole::TEMPLATES[$participation->role_key]['registered_by'] ?? 'self') !== 'guardian';
+        return $age !== null ? $age >= self::ADULT_AGE : ($event?->roles->firstWhere('role_key', $participation->role_key)->registered_by ?? 'self') !== 'guardian';
     }
 
     /** Sets how somebody travels: by bus, or by car (adults in cars of the team, children brought by their legal guardians). */

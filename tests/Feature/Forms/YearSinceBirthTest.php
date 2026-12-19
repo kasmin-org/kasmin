@@ -146,7 +146,7 @@ class YearSinceBirthTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $token = ApiToken::issue(self::loginAddress($admin->id, 'admin@example.org'), 't', ['people:read', 'people:write', 'health:read', 'health:write'])['plain'];
         $child = $this->child('2016-03-03');
-        $url = '/api/v1/people/'.$child->public_id.'/forms/safety_sheet';
+        $url = '/api/v1/people/'.$child->public_id.'/forms/'.Form::query()->where('key', 'safety_sheet')->sole()->id;
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => '2015']])->assertUnprocessable();
         // By API only the stored words (as documented): no words of the language.
         $this->withToken($token)->patchJson($url, ['values' => ['tetanus' => 'nein']])->assertUnprocessable();

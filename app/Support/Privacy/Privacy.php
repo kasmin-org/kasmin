@@ -35,7 +35,6 @@ use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Data protection (AD71, AD72, CO01, CO04, PE12): what can be deleted for a person and what must be kept, the
@@ -126,7 +125,7 @@ class Privacy
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,
                 'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'notes' => null,
                 'birth_date' => $person->birth_date?->copy()->startOfYear(), 'anonymised_at' => now(),
-                'remember_token' => null, 'two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'last_login_at' => null,
+                'two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'last_login_at' => null,
                 'login_locked_at' => null, 'login_locked_reason' => null, 'login_locked_by_id' => null, 'early_login_allowed_at' => null, 'early_login_allowed_by_id' => null,
             ])->save();
             Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_done', 'granted' => true, 'source' => 'admin']);
@@ -251,9 +250,6 @@ class Privacy
      */
     private function redactUpdateReports(Person $person, string $anonymous): void
     {
-        if (! Schema::hasTable('update_history')) {
-            return;
-        }
         $id = $person->id;
         $patterns = [
             // "Max Muster (#4)" in a list after ": ", ", " or "; " (or at the start of a line).

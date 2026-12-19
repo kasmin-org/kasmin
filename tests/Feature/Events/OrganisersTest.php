@@ -48,7 +48,7 @@ class OrganisersTest extends TestCase
     private function event(string $title, ?Person $organiser = null): Event
     {
         $event = Event::query()->create(['title' => $title, 'status' => 'open', 'starts_at' => now()->addDays(20)->setTime(19, 0), 'ends_at' => now()->addDays(20)->setTime(21, 0), 'organiser_id' => $organiser?->id]);
-        $event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'registered_by' => 'self']);
+        $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 10, 'registered_by' => 'self']);
 
         return $event;
     }

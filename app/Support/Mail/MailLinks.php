@@ -10,6 +10,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Automations\Approvals;
 use App\Support\Input\EmailAddress;
+use App\Support\Language;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
@@ -94,7 +95,7 @@ class MailLinks
         if (self::has($html.$text)) {
             [$link, $until] = self::link($mail);
             [$html, $text] = [self::replace($html, $link), self::replace($text, $link)];
-            $date = $until !== null ? Carbon::parse($until)->settings(['locale' => self::locale($mail)])->isoFormat('LL') : null;
+            $date = $until !== null ? Carbon::parse($until)->settings(['locale' => Language::current()])->isoFormat('LL') : null;
             [$html, $text] = [self::until($html, $date), self::until($text, $date)];
         }
         // A summary holds several requests: each one has its own placeholder with the number of the run.
@@ -127,13 +128,6 @@ class MailLinks
     public static function preview(string $content, string $link = '#'): string
     {
         return str_replace([self::UNTIL_PLACEHOLDER, e(self::UNTIL_PLACEHOLDER)], __('mail.link_valid_until_preview'), self::replace($content, $link));
-    }
-
-    private static function locale(OutgoingMail $mail): string
-    {
-        $locale = $mail->person_id !== null ? (string) Person::query()->whereKey($mail->person_id)->value('locale') : '';
-
-        return $locale !== '' ? $locale : app()->getLocale();
     }
 
     /** Replaces the placeholder, e.g. by the address of the portal where the mail is only shown. */

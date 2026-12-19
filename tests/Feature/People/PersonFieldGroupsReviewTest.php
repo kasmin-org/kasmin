@@ -194,7 +194,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     /** An own automation that puts whoever joins $from into $to. */
     private function onJoined(Group $from, Group $to): Automation
     {
-        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'Eigene', 'en' => 'Own'], 'action' => 'custom',
+        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => 'Own', 'action' => 'custom',
             'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'add_group', 'group_id' => $to->id]]],
             'trigger' => 'on_group_joined', 'trigger_config' => ['group' => $from->id], 'mode' => 'automatic', 'active' => true]);
     }

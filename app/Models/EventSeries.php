@@ -49,9 +49,4 @@ class EventSeries extends BaseModel
     {
         return $this->hasMany(Event::class);
     }
-
-    public function nextEvent(): ?Event
-    {
-        return $this->events()->where('ends_at', '>=', now())->oldest('starts_at')->first();
-    }
 }

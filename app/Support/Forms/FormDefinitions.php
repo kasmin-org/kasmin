@@ -2,7 +2,6 @@
 
 namespace App\Support\Forms;
 
-use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
@@ -56,22 +55,9 @@ class FormDefinitions
      * key of the file, else the form with its exact name. Fields that are not in the definition are removed.
      *
      * @param  array<string, mixed>  $definition
-     * @param  string|null  $keyForNew  key of a new form when the file has none (the address of older API clients)
      */
-    public function import(array $definition, ?Form $into = null, ?string $keyForNew = null): Form
+    public function import(array $definition, ?Form $into = null): Form
     {
-        $definition = OneText::collapse($definition, ['name', 'description', 'fields.*.label', 'fields.*.help', 'fields.*.options.choices.*', 'fields.*.options.fields.*']);
-        // Files up to N4 say "applies until age" (exclusive): it becomes the maximum age (inclusive).
-        if (array_key_exists('applies_until_age', $definition) && ! array_key_exists('max_age', $definition)) {
-            $definition['max_age'] = is_numeric($definition['applies_until_age']) ? max(0, (int) $definition['applies_until_age'] - 1) : null;
-            // A safety sheet of such a file (a form with emergency contacts) gets the settings the update gives it (review N4);
-            // otherwise its health data would be missing from the lists of the safety role.
-            $settings = ['health_data', 'send_reminders', 'track_missing'];
-            if (in_array($definition['family_emergency_contacts'] ?? false, [true, 1, '1'], true) && array_intersect($settings, array_keys($definition)) === []) {
-                $definition += array_fill_keys($settings, true);
-            }
-        }
-        unset($definition['applies_until_age']);
         $data = validator($definition, $this->rules())->validate();
         if (isset($data['min_age'], $data['max_age']) && $data['max_age'] < $data['min_age']) {
             throw ValidationException::withMessages(['max_age' => [__('admin.form.max_age_below_min')]]);
@@ -87,11 +73,11 @@ class FormDefinitions
         $this->checkCustomFields($data, $form !== null ? (string) $form->kind : (string) $data['kind']);
         validator(['name' => $data['name']], ['name' => [new UniqueName(Form::query(), $form?->getKey())]])->validate();
 
-        return DB::transaction(function () use ($data, $form, $keyForNew, $groups) {
+        return DB::transaction(function () use ($data, $form, $groups) {
             $attributes = array_intersect_key($data, array_flip(self::FORM)) + $this->mailTemplates($data);
             unset($attributes['key']); // the key of a form never changes
             if ($form === null) {
-                $key = $data['key'] ?? ($keyForNew !== null && preg_match(self::KEY, $keyForNew) === 1 ? $keyForNew : null);
+                $key = $data['key'] ?? null;
                 $form = Form::query()->create($attributes + ['key' => $key !== null && Form::query()->where('key', $key)->doesntExist() ? $key : null, 'sort' => (int) Form::query()->max('sort') + 10]);
             } else {
                 unset($attributes['kind']); // answers of one kind cannot become answers of another kind
@@ -177,7 +163,7 @@ class FormDefinitions
         }
         $ids = [];
         foreach (array_values((array) $data['groups']) as $i => $ref) {
-            $ids[] = (int) Records::require(Group::query(), $ref, 'groups.'.$i, key: null)->getKey();
+            $ids[] = (int) Records::require(Group::query(), $ref, 'groups.'.$i)->getKey();
         }
 
         return $ids;

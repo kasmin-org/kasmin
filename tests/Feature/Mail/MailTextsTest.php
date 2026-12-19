@@ -5,9 +5,7 @@ namespace Tests\Feature\Mail;
 use App\Mail\ConfirmSignUpMail;
 use App\Models\Event;
 use App\Models\Person;
-use App\Support\Install\ClubDefaults;
 use App\Support\Install\Defaults;
-use App\Support\Install\MailTemplateDefaults;
 use App\Support\Mail\Composer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -27,7 +25,7 @@ class MailTextsTest extends TestCase
         if ($known !== null) {
             return $known;
         }
-        $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'de']);
+        $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
 
         return $person;
@@ -76,27 +74,11 @@ class MailTextsTest extends TestCase
         $this->assertStringContainsString('das Sicherheitsblatt von Kim und Ann fehlt', $both);
     }
 
-    /** P20: the club without children names its form "Emergency contact and health" in these mails. */
-    public function test_the_club_names_its_form_in_the_safety_sheet_mails(): void
-    {
-        app(Defaults::class)->install('en', 'club');
-        // N10: the form and its mails are no longer part of the standard content; installations from 0.34 until N10 have them.
-        app(MailTemplateDefaults::class)->install('club', only: MailTemplateDefaults::CHILDREN);
-        app(ClubDefaults::class)->form(false);
-        $event = Event::query()->create(['title' => 'Hike', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-01 16:00', 'status' => 'open']);
-        $adult = $this->guardian();
-        $adult->update(['locale' => 'en']);
-        $mail = app(Composer::class)->queue('safety_sheet_request', $adult, ['event' => $event, 'children' => [$adult]]);
-        $this->assertStringContainsString('emergency contact and health', (string) $mail?->subject);
-        $this->assertStringContainsString('we need your current details in the form "Emergency contact and health".', html_entity_decode(strip_tags((string) $mail?->html), ENT_QUOTES));
-        $this->assertStringNotContainsString('safety sheet', strip_tags((string) $mail?->html));
-    }
-
     public function test_the_sign_up_mail_addresses_adults_with_their_full_name(): void
     {
         Mail::fake();
         $this->openSignUp();
-        $this->post('/register', ['first_name' => 'Kim', 'last_name' => 'Ash', 'email' => 'kim@example.org', 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors();
+        $this->post('/f/sign-up', ['first_name' => 'Kim', 'last_name' => 'Ash', 'email' => 'kim@example.org', 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors();
         Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => $mail->name === 'Kim Ash');
     }
 }

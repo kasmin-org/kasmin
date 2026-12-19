@@ -6,7 +6,7 @@
         @foreach ($group['runs'] as $run)
             @php($items = array_slice($run->plan ?? [], 0, 8))
             <div style="border:1px solid #d7ead9;border-radius:8px;padding:12px 14px;margin:10px 0;">
-                <p style="margin:0 0 6px;"><strong>{{ $run->automation?->label($locale) }}</strong>@if ($run->event) ({{ $run->event->title }})@endif – {{ trans_choice('automations.mail.summary_actions', count($run->plan ?? []), ['count' => count($run->plan ?? [])], $locale) }}</p>
+                <p style="margin:0 0 6px;"><strong>{{ $run->automation?->label() }}</strong>@if ($run->event) ({{ $run->event->title }})@endif – {{ trans_choice('automations.mail.summary_actions', count($run->plan ?? []), ['count' => count($run->plan ?? [])], $locale) }}</p>
                 <ul style="margin:0 0 8px;">
                 @foreach ($items as $item)
                     <li>{{ $item['label'] }}@if (! empty($item['details'])) – {{ $item['details'] }}@endif</li>

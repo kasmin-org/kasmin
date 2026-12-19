@@ -251,7 +251,7 @@ class EnvConfig
             }
         } elseif (isset($mail['smtp_host'])) {
             $account = MailAccount::query()->create($mail + [
-                'name' => 'SMTP', 'delivery' => 'smtp', 'smtp_port' => MailEncryption::PORTS[MailEncryption::normal($mail['smtp_encryption'] ?? 'ssl')], 'smtp_encryption' => 'ssl', 'is_default' => true,
+                'name' => 'SMTP', 'delivery' => 'smtp', 'smtp_port' => MailEncryption::PORTS[MailEncryption::normal($mail['smtp_encryption'] ?? 'ssl')], 'smtp_encryption' => 'ssl',
             ]);
             Settings::set(self::MAIL_ACCOUNT, (string) $account->id);
             $sender = $this->columns(self::SENDER);

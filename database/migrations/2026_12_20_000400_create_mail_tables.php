@@ -28,7 +28,6 @@ return new class extends Migration
             $table->unsignedInteger('rate_per_minute')->nullable();
             $table->unsignedInteger('rate_per_hour')->nullable();
             $table->unsignedInteger('rate_per_day')->nullable();
-            $table->boolean('is_default')->default(false);
             $table->dateTime('last_imap_check_at')->nullable();
             $table->string('dkim_domain')->nullable();
             $table->string('dkim_selector', 63)->nullable();
@@ -49,8 +48,7 @@ return new class extends Migration
         Schema::create('mail_templates', function (Blueprint $table) {
             $table->id();
             $table->string('key')->unique();
-            $table->string('category', 32);
-            $table->json('name');
+            $table->string('name', 200);
             $table->foreignId('sender_profile_id')->nullable()->constrained()->nullOnDelete();
             $table->string('audience', 16)->default('guardians'); // guardians, person, both
             $table->boolean('is_standard')->default(false);
@@ -65,13 +63,12 @@ return new class extends Migration
 
         Schema::create('mail_template_contents', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('mail_template_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('mail_template_id')->unique()->constrained()->cascadeOnDelete(); // a template has one text
             $table->string('locale', 5);
             $table->string('subject');
             $table->longText('html');
             $table->longText('text')->nullable(); // generated from html when empty
             $table->datetimes();
-            $table->unique(['mail_template_id', 'locale']);
         });
 
         Schema::create('mail_template_versions', function (Blueprint $table) {

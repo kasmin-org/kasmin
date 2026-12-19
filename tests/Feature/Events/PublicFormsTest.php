@@ -41,14 +41,14 @@ class PublicFormsTest extends TestCase
         Mail::fake();
         Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
         $this->event = Event::query()->create(['title' => 'Alumni', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self']);
-        $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 5000]);
+        $this->event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self']);
+        $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 5000]);
     }
 
     /** @param array<string, mixed> $more */
     private function form(string $kind, array $more = []): PublicForm
     {
-        return PublicForm::query()->create($more + ['slug' => $kind, 'kind' => $kind, 'title' => ['en' => 'Title '.$kind, 'de' => 'x'], 'active' => true]);
+        return PublicForm::query()->create($more + ['slug' => $kind, 'kind' => $kind, 'title' => 'Title '.$kind, 'active' => true]);
     }
 
     /** @param array<string, mixed> $more */
@@ -140,8 +140,8 @@ class PublicFormsTest extends TestCase
     {
         $group = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
         $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
-        $questions = Form::query()->create(['key' => 'q', 'kind' => 'registration', 'name' => ['en' => 'Q', 'de' => 'Q']]);
-        $questions->fields()->create(['key' => 'why', 'type' => 'text', 'label' => ['en' => 'Why', 'de' => 'Warum'], 'required' => true]);
+        $questions = Form::query()->create(['key' => 'q', 'kind' => 'registration', 'name' => 'Q']);
+        $questions->fields()->create(['key' => 'why', 'type' => 'text', 'label' => 'Why', 'required' => true]);
         $form = $this->form('application', ['group_id' => $group->id, 'membership_type_id' => $type->id, 'form_id' => $questions->id]);
         $this->send($form, ['values' => ['why' => 'fun']]);
         $this->post('/confirm/'.$this->token())->assertSee('check your application');

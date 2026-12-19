@@ -40,7 +40,7 @@ class DkimSigningModesTest extends TestCase
     /** @param  array<string, mixed>  $more */
     private function account(string $delivery, array $more = []): MailAccount
     {
-        return MailAccount::query()->create(['name' => 'Standard', 'is_default' => true, 'delivery' => $delivery, 'smtp_host' => 'smtp.example.org', 'smtp_port' => 465, 'smtp_encryption' => 'ssl'] + $more);
+        return MailAccount::query()->create(['name' => 'Standard', 'delivery' => $delivery, 'smtp_host' => 'smtp.example.org', 'smtp_port' => 465, 'smtp_encryption' => 'ssl'] + $more);
     }
 
     private function actingAsAdministrator(): void

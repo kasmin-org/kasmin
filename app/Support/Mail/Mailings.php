@@ -104,9 +104,9 @@ class Mailings
         // The latest choice counts: somebody who subscribed again gets the newsletter again (MM04). Opt-outs per event series and
         // per group count for the mailings to exactly these (CO03).
         $optedOut = $mailing->is_newsletter ? [] : Optouts::people('optout_all');
-        // A template of the category newsletter in an ordinary mailing (e.g. while the newsletter is off): who refused the
-        // newsletter does not get it, as before 0.34.
-        if (! $mailing->is_newsletter && $template?->category === 'newsletter') {
+        // A template of the group newsletter in an ordinary mailing (e.g. while the newsletter is off): who refused the
+        // newsletter does not get it.
+        if (! $mailing->is_newsletter && $template?->groupKey() === 'newsletter') {
             $optedOut = [...$optedOut, ...Optouts::people('newsletter')];
         }
         // A newsletter (R26) goes only to subscribed people, each to the person itself.

@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('automations', function (Blueprint $table) {
             $table->id();
             $table->string('key', 64)->unique();
-            $table->json('name');
-            $table->json('description')->nullable();
+            $table->string('name', 200);
+            $table->text('description')->nullable();
             $table->string('action', 32); // built-in action, see App\Support\Automations\Engine::ACTIONS
             $table->json('config')->nullable(); // parameters of the action (template, days, statuses …)
             $table->string('trigger', 32); // manual, daily, before_event, after_event, on:<event>

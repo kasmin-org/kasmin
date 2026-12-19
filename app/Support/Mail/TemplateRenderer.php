@@ -23,9 +23,9 @@ class TemplateRenderer
      * @param  array<string, mixed>  $context
      * @return array{subject: string, html: string, text: string}
      */
-    public function render(MailTemplate $template, string $locale, array $context): array
+    public function render(MailTemplate $template, array $context): array
     {
-        $content = $template->content($locale);
+        $content = $template->content();
         if ($content === null) {
             throw new MailException("Template {$template->key} has no content.");
         }

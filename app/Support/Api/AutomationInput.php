@@ -2,7 +2,6 @@
 
 namespace App\Support\Api;
 
-use App\Casts\OneText;
 use App\Models\Account;
 use App\Models\Automation;
 use App\Models\CostCenter;
@@ -26,8 +25,8 @@ use Illuminate\Validation\ValidationException;
  * Checks changes to an automation that come in via the API, with the rules of the automation form in the admin
  * interface (AP01). Key, action and "standard" cannot be changed.
  *
- * Mail templates, forms and approver roles are given by their id or exact name (B8; the internal key of older versions
- * is still accepted); participant roles by their exact name (V4; the old keys child, junior_counsellor, staff and guest too). The automation stores the internal key of the template, form or role, so standard automations
+ * Mail templates, forms and approver roles are given by their id or exact name (B8); participant roles by their exact name
+ * (V4). The automation stores the internal key of the template, form or role, so standard automations
  * keep working; the API shows ids (see Presenter::automation()).
  */
 class AutomationInput
@@ -78,7 +77,7 @@ class AutomationInput
             $admins = Role::query()->where('is_admin', true);
             $input['approver_roles'] = array_map(fn ($role, $i) => is_scalar($role) ? Records::require($admins, $role, "approver_roles.{$i}")->key : $role, $input['approver_roles'], array_keys($input['approver_roles']));
         }
-        $data = Validator::make(OneText::collapse($input, ['name']), [
+        $data = Validator::make($input, [
             'name' => ['sometimes', 'string', 'max:200'],
             'active' => ['sometimes', 'boolean'],
             'mode' => ['sometimes', Rule::in(Automation::MODES)],
@@ -103,23 +102,24 @@ class AutomationInput
             $data['trigger_config'] = self::triggerConfig($trigger, (array) ($given ? $data['trigger_config'] : $automation->trigger_config), $given);
         }
         if (array_key_exists('config', $data) || ($automation->action === 'custom' && array_key_exists('trigger', $data))) {
-            $config = (array) (array_key_exists('config', $data) ? $data['config'] : $automation->config);
-            $data['config'] = $automation->action === 'custom' ? self::customConfig($config, $trigger) : self::standardConfig($automation->action, $config);
+            $given = array_key_exists('config', $data);
+            $config = (array) ($given ? $data['config'] : $automation->config); // the stored settings have the internal keys already
+            $data['config'] = $automation->action === 'custom' ? self::customConfig($config, $trigger, $given) : self::standardConfig($automation->action, $config);
         }
 
         return $data;
     }
 
     /**
-     * Roles of all events (V4): given by their exact name or internal key, stored by the key; what fits none stays as it
-     * was given and fails the validation.
+     * Roles of all events (V4): given by their exact name, stored by their internal key; a name that fits none fails the
+     * validation.
      *
      * @param  array<array-key, mixed>  $refs
      * @return list<mixed>
      */
     private static function roleKeys(array $refs): array
     {
-        return array_values(array_map(fn ($ref) => EventRole::catalogueKey($ref) ?? $ref, $refs));
+        return array_values(array_map(fn ($ref) => EventRole::catalogueKey($ref) ?? false, $refs));
     }
 
     /**
@@ -156,7 +156,7 @@ class AutomationInput
         // Settings of the old trigger do not block a change of the trigger; what the new one needs must be given.
         self::known(array_keys($given ? $config : array_intersect_key($config, array_flip($allowed))), $allowed, 'trigger '.$trigger, 'trigger_config');
         $config = $given ? $config : array_intersect_key($config, array_flip($allowed));
-        if (is_array($config['roles'] ?? null)) {
+        if ($given && is_array($config['roles'] ?? null)) {
             $config['roles'] = self::roleKeys($config['roles']);
         }
         $rules = array_intersect_key([
@@ -241,14 +241,14 @@ class AutomationInput
      * @param  array<array-key, mixed>  $config
      * @return array<string, mixed>
      */
-    private static function customConfig(array $config, string $trigger): array
+    private static function customConfig(array $config, string $trigger, bool $given): array
     {
         self::known(array_keys($config), self::CONFIG_KEYS['custom'], 'action custom', 'config');
-        if (is_array($config['target'] ?? null) && is_array($config['target']['roles'] ?? null)) {
+        if ($given && is_array($config['target'] ?? null) && is_array($config['target']['roles'] ?? null)) {
             $config['target']['roles'] = self::roleKeys($config['target']['roles']);
         }
         foreach (is_array($config['steps'] ?? null) ? $config['steps'] : [] as $i => $step) {
-            if (is_array($step) && is_scalar($step['template'] ?? null)) {
+            if ($given && is_array($step) && is_scalar($step['template'] ?? null)) {
                 $config['steps'][$i]['template'] = Records::require(MailTemplate::query(), $step['template'], "config.steps.{$i}.template")->key;
             }
             if (is_array($step) && ($step['type'] ?? null) === 'invoice') {
@@ -351,7 +351,7 @@ class AutomationInput
     {
         if (filled($step['revenue_account'] ?? null)) {
             $incomes = Account::query()->where('type', 'income')->where(fn ($q) => $q->whereNull('system_key')->orWhere('system_key', '!=', 'discounts'));
-            $account = Records::find($incomes, $step['revenue_account'], $field.'.revenue_account', 'name', null);
+            $account = Records::find($incomes, $step['revenue_account'], $field.'.revenue_account');
             if ($account === null) {
                 throw ValidationException::withMessages([$field.'.revenue_account' => ['Unknown income account: give the id or the exact name of an income account.']]);
             }
@@ -361,7 +361,7 @@ class AutomationInput
             $step['revenue_account'] = $account->id;
         }
         if (filled($step['cost_center'] ?? null)) {
-            $center = Records::find(CostCenter::query(), $step['cost_center'], $field.'.cost_center', 'name', null);
+            $center = Records::find(CostCenter::query(), $step['cost_center'], $field.'.cost_center');
             $step['cost_center'] = $center->id ?? throw ValidationException::withMessages([$field.'.cost_center' => ['Unknown cost centre: give its id or its exact name.']]);
         }
 

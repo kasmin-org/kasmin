@@ -107,12 +107,12 @@ class PersonForm
                 CheckOnBlur::apply(TextInput::make('postal_code'))->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/')->required($required),
                 TextInput::make('city')->label(__('admin.person.city'))->maxLength(120)->required($required),
             ])],
-            // N3: only valid ISO codes, searchable by code and name ("AT – Austria"); a stored invalid code stays visible.
+            // N3: only valid ISO codes, searchable by code and name ("AT – Austria").
             // G6: a new person gets the country of the organisation as a proposal.
             'country' => [Select::make('country')->label($label)->searchable()->placeholder('–')->required($required)
                 ->default(fn () => Countries::valid(is_string($c = Settings::get('organisation_country')) ? $c : null) ? $c : null)
-                ->options(fn (?Person $record) => Countries::options() + (filled($record?->country) && ! Countries::valid($record->country) ? [$record->country => $record->country] : []))
-                ->rule(fn (?Person $record) => Countries::rule($record?->country))->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state))],
+                ->options(fn () => Countries::options())
+                ->rule(Countries::rule())->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state))],
             default => [],
         };
     }

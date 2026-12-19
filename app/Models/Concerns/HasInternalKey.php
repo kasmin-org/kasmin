@@ -10,8 +10,8 @@ use Illuminate\Support\Str;
  * An internal key (column "key") that is never shown and never edited (B8). Records the software itself knows – the
  * role administrator, the standard templates, automations and forms – bring their own key. For every other record the
  * key is made once from the name when it is created: a slug, unique (with _2, _3 … if needed), and it does not change
- * when the name changes later. Answers to form fields, placeholders of mail templates, form files for other
- * installations and settings of older versions refer to it.
+ * when the name changes later. Answers to form fields, placeholders of mail templates and form files for other
+ * installations refer to it.
  *
  * A model can override internalKeySource() (what the key is made of), internalKeyScope() (where it has to be unique),
  * internalKeyLength() (length of the column) and internalKeyPrefix() (so own records never take a key a later version

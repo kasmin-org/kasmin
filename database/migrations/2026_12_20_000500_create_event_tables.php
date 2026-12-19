@@ -17,7 +17,7 @@ return new class extends Migration
             Schema::create('membership_types', function (Blueprint $table) {
                 $table->id();
                 $table->string('key')->unique();
-                $table->json('name');
+                $table->string('name', 150);
                 $table->boolean('pays_fee')->default(false);
                 $table->unsignedInteger('sort')->default(0);
                 $table->unsignedInteger('fee_cents')->default(0);
@@ -44,8 +44,8 @@ return new class extends Migration
             Schema::create('forms', function (Blueprint $table) {
                 $table->id();
                 $table->string('key')->unique(); // safety_sheet, general_information, …
-                $table->json('name');
-                $table->json('description')->nullable();
+                $table->string('name', 200);
+                $table->text('description')->nullable();
                 $table->unsignedInteger('version')->default(1);
                 $table->unsignedTinyInteger('max_age')->nullable();
                 $table->unsignedSmallInteger('confirm_every_days')->nullable(); // yearly confirmation: 365
@@ -70,9 +70,9 @@ return new class extends Migration
                 $table->foreignId('form_id')->constrained()->cascadeOnDelete();
                 $table->string('key');
                 $table->string('type', 24);
-                $table->json('label');
-                $table->json('help')->nullable(); // tooltip / description
-                $table->longText('options')->nullable(); // choices with translations
+                $table->string('label', 500);
+                $table->text('help')->nullable(); // tooltip / description
+                $table->longText('options')->nullable(); // choices, limits … (JSON, the order of the choices stays)
                 $table->boolean('required')->default(false);
                 $table->string('sensitivity', 16)->default('normal'); // normal, health, identity
                 $table->boolean('carry_over')->default(true);
@@ -128,7 +128,7 @@ return new class extends Migration
                 $table->string('sibling_order', 16)->default('oldest'); // oldest, highest_price, registration
                 $table->json('reminder_days_before')->nullable(); // default [3] (DU01)
                 $table->unsignedInteger('cancellation_fee_cents')->default(0);
-                $table->json('cancellation_text')->nullable(); // shown before cancelling (PA03)
+                $table->text('cancellation_text')->nullable(); // shown before cancelling (PA03)
                 $table->date('answers_until')->nullable();
                 $table->boolean('is_template')->default(false)->index();
                 $table->dateTime('announce_at')->nullable();
@@ -229,7 +229,7 @@ return new class extends Migration
                 $table->boolean('counts_as_sibling')->default(true);
                 $table->foreignId('registration_form_id')->nullable()->constrained('forms')->nullOnDelete();
                 $table->json('waitlist_order')->nullable(); // criteria in order; empty = registration date
-                $table->string('name', 100)->default('');
+                $table->string('name', 100);
                 $table->string('kind', 16)->default('participant');
                 $table->unsignedSmallInteger('sort')->default(0);
                 $table->foreignId('event_membership_type_id')->nullable()->constrained('membership_types')->nullOnDelete();
@@ -256,7 +256,7 @@ return new class extends Migration
                 $table->id();
                 $table->foreignId('event_id')->constrained()->cascadeOnDelete();
                 $table->string('key', 32);
-                $table->json('label');
+                $table->string('label', 200);
                 $table->string('kind', 8); // fixed, rest
                 $table->unsignedInteger('amount_cents')->nullable(); // fixed amount per participant
                 $table->date('due_date')->nullable();
@@ -362,7 +362,7 @@ return new class extends Migration
             Schema::create('roles', function (Blueprint $table) {
                 $table->id();
                 $table->string('key')->unique();
-                $table->json('name');
+                $table->string('name', 80);
                 $table->boolean('is_admin')->default(false); // may use the admin interface
                 $table->boolean('requires_second_factor')->default(true);
                 $table->json('permissions')->nullable();

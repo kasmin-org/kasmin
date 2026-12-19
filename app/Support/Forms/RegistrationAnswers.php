@@ -40,16 +40,15 @@ class RegistrationAnswers
     }
 
     /**
-     * The answer to the family questions given for any child of the same legal guardian in the event. A person without a
-     * legal guardian answers everything itself (an answer kept at the person by an earlier version still counts).
+     * The answer to the family questions given for any child of the same legal guardian in the event; null for a person
+     * without a legal guardian, who answers everything itself.
      */
     private function familyAnswer(int $eventId, Form $form, Person $person): ?RegistrationAnswer
     {
         $guardian = Guardianships::guardianId($person->id);
-        $children = $guardian !== null ? array_values(array_diff(Families::members($person->id), [$guardian])) : [$person->id];
 
-        return RegistrationAnswer::query()->where('event_id', $eventId)->where('form_id', $form->id)->whereNull('participation_id')
-            ->whereIn('person_id', $children)->latest('id')->first();
+        return $guardian === null ? null : RegistrationAnswer::query()->where('event_id', $eventId)->where('form_id', $form->id)->whereNull('participation_id')
+            ->whereIn('person_id', array_values(array_diff(Families::members($person->id), [$guardian])))->latest('id')->first();
     }
 
     /**

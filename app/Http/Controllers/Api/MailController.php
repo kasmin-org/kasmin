@@ -7,7 +7,6 @@ use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Support\Api\ApiContext;
-use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
@@ -16,7 +15,6 @@ use App\Support\Mail\TemplateRenderer;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -47,12 +45,6 @@ class MailController extends ApiController
     {
         $this->scope('mail:write');
         $model = $this->find($template);
-        // A template has one text (subject, html, text). The list "contents" of the versions up to 0.27 is still
-        // read: of several entries the one in the language of the installation counts.
-        if (! $request->has('subject') && is_array($request->input('contents'))) {
-            $contents = collect($request->input('contents'))->filter(fn ($c) => is_array($c));
-            $request->merge(Arr::only((array) ($contents->firstWhere('locale', Language::current()) ?? $contents->first()), ['subject', 'html', 'text']));
-        }
         $data = $request->validate([
             'subject' => ['required', 'string', 'max:250'],
             'html' => ['required', 'string', 'max:200000'],
@@ -188,7 +180,7 @@ class MailController extends ApiController
     /** @return array<string, mixed> */
     private function presentTemplate(MailTemplate $t, bool $contents = false): array
     {
-        $data = ['id' => (int) $t->getKey(), 'name' => $t->label(), 'group' => $t->groupKey(), 'category' => $t->category, 'audience' => $t->audience, 'version' => $t->version, 'active' => (bool) $t->getAttribute('active')];
+        $data = ['id' => (int) $t->getKey(), 'name' => $t->label(), 'group' => $t->groupKey(), 'audience' => $t->audience, 'version' => $t->version, 'active' => (bool) $t->getAttribute('active')];
 
         $content = $contents ? $t->contents()->first() : null;
 

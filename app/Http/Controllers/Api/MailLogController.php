@@ -7,7 +7,6 @@ use App\Models\MailTemplate;
 use App\Models\MailTemplateVersion;
 use App\Models\OutgoingMail;
 use App\Models\SenderProfile;
-use App\Support\Language;
 use App\Support\Mail\BadAddresses;
 use App\Support\Mail\MailLinks;
 use App\Support\Records\Records;
@@ -29,17 +28,10 @@ class MailLogController extends ApiController
         $this->scope('mail:read');
         $versions = $this->template($template)->versions()->with('changedBy')->get();
 
-        // A version holds one text; those of the versions up to 0.27 hold one per language, of which the one in the
-        // language of the installation is shown (it is the one a restore brings back).
-        return response()->json(['data' => $versions->map(function (MailTemplateVersion $v): array {
-            $contents = collect((array) ($v->snapshot['contents'] ?? []));
-            $c = (array) ($contents->firstWhere('locale', Language::current()) ?? $contents->first() ?? []);
-
-            return [
-                'version' => $v->version, 'created_at' => $v->created_at->toIso8601String(), 'changed_by' => $v->changedBy?->fullName(),
-                'subject' => $c['subject'] ?? null, 'html' => $c['html'] ?? null, 'text' => $c['text'] ?? null,
-            ];
-        })->values()]);
+        return response()->json(['data' => $versions->map(fn (MailTemplateVersion $v): array => [
+            'version' => $v->version, 'created_at' => $v->created_at->toIso8601String(), 'changed_by' => $v->changedBy?->fullName(),
+            'subject' => $v->text()['subject'] ?? null, 'html' => $v->text()['html'] ?? null, 'text' => $v->text()['text'] ?? null,
+        ])->values()]);
     }
 
     /** Makes the contents of an earlier version the current ones; this is a new version, nothing is lost. */

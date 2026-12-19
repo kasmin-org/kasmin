@@ -65,7 +65,7 @@ class Defaults
     {
         foreach (self::ROLES as $key => $role) {
             Role::query()->firstOrCreate(['key' => $key], [
-                'name' => ['de' => $role['de'], 'en' => $role['en']],
+                'name' => Language::text($role),
                 'is_admin' => $role['admin'],
                 'requires_second_factor' => $role['admin'],
                 'scope' => ($role['own'] ?? false) ? 'own' : 'all',
@@ -116,7 +116,7 @@ class Defaults
         $locale = app()->getLocale() === 'en' ? 'en' : 'de';
         // N10 (17): the base for adults, then with children what children need on top of it.
         app(ClubDefaults::class)->install($locale, $children);
-        app(MailTemplateDefaults::class)->install($template, except: $children ? [] : MailTemplateDefaults::CHILDREN);
+        app(MailTemplateDefaults::class)->install(except: $children ? [] : MailTemplateDefaults::CHILDREN);
         if ($children) {
             app(ChildrenDefaults::class)->install($locale);
         }

@@ -11,7 +11,9 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Files\StoredFiles;
 use App\Support\Lists\EventLists;
+use App\Support\People\Children;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +30,9 @@ class PublicEventController extends Controller
         return view('public.event', [
             'event' => $event, 'documents' => $event->documents()->where('visibility', 'public')->get(),
             'forms' => PublicForm::query()->where('event_id', $event->id)->where('active', true)->get()->filter(fn (PublicForm $f) => $f->state() === 'open'),
+            // Registering a child: in the portal; who is not logged in signs up first (B16), or logs in while nobody can sign up.
+            'registerChild' => ! Children::used() || ! $event->roles->contains('registered_by', 'guardian') ? null
+                : (Auth::check() ? route('portal') : PublicForm::signUp()?->url() ?? route('login')),
         ]);
     }
 

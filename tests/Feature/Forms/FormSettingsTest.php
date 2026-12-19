@@ -54,7 +54,7 @@ class FormSettingsTest extends TestCase
         app(Defaults::class)->install('en');
         Settings::set('organisation_name', 'Example Camp');
         $this->event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-04-10 09:00', 'ends_at' => '2027-04-17 16:00', 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'registered_by' => 'guardian']);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'registered_by' => 'guardian']);
     }
 
     private function admin(): Person
@@ -68,7 +68,7 @@ class FormSettingsTest extends TestCase
     /** A child of a legal guardian with an e-mail address, registered for the event. */
     private function child(string $name, string $birth = '2017-05-01'): Person
     {
-        $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org']);
         $child = Person::factory()->create(['first_name' => 'Kid', 'last_name' => $name, 'birth_date' => $birth]);
         app(Guardianships::class)->add($child, $guardian, 'test');
@@ -97,7 +97,7 @@ class FormSettingsTest extends TestCase
         $this->assertSame([false, false, false], [$general->health_data, $general->send_reminders, $general->track_missing]);
         $this->assertSame('form_reminder', $general->mailTemplate('reminder')?->key, 'the general template');
         $this->assertNull($general->mailTemplate('thanks'), 'a thank-you mail only with a template of the form');
-        $this->assertSame(['forms', 'form'], [MailTemplate::query()->where('key', 'safety_sheet_request')->value('category'), MailTemplate::query()->where('key', 'safety_sheet_request')->value('group')]);
+        $this->assertSame('form', MailTemplate::query()->where('key', 'safety_sheet_request')->value('group'));
     }
 
     public function test_minimum_and_maximum_age(): void
@@ -166,7 +166,7 @@ class FormSettingsTest extends TestCase
     public function test_the_automation_reminds_of_every_form_with_reminders_using_its_template(): void
     {
         $form = $this->ownForm();
-        $own = MailTemplate::query()->create(['key' => 'own_bike', 'category' => 'forms', 'group' => 'form', 'audience' => 'guardians', 'name' => 'Bike reminder']);
+        $own = MailTemplate::query()->create(['key' => 'own_bike', 'group' => 'form', 'audience' => 'guardians', 'name' => 'Bike reminder']);
         $own->contents()->create(['locale' => 'en', 'subject' => 'Bikes: {{ form.title }}', 'html' => '<p>{{ form.title }} for {{ event.title }}</p>']);
         $form->update(['reminder_template_id' => $own->id, 'request_template_id' => $own->id]);
         $this->child('Cedar');
@@ -214,25 +214,24 @@ class FormSettingsTest extends TestCase
         $this->assertSame([true, true, true, 15], [$definition['health_data'], $definition['send_reminders'], $definition['track_missing'], $definition['max_age']]);
         $this->assertSame('safety_sheet_reminder', $definition['mail_templates']['reminder']);
 
-        // A file of an older version: "applies until age 16" becomes "up to 15".
-        $old = ['format' => 'kasmin-form/1', 'kind' => 'person', 'name' => 'Old sheet', 'applies_until_age' => 16, 'track_missing' => true,
+        $own = ['format' => 'kasmin-form/1', 'kind' => 'person', 'name' => 'Own sheet', 'max_age' => 15, 'track_missing' => true,
             'mail_templates' => ['reminder' => 'form_reminder'], 'fields' => [['key' => 'a', 'type' => 'text', 'label' => 'A', 'sensitivity' => 'normal']]];
-        $saved = $this->withToken($token)->putJson('/api/v1/forms/Old%20sheet/definition', $old)->assertOk()->json('data');
+        $saved = $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', $own)->assertOk()->json('data');
         $this->assertSame([15, true, 'form_reminder'], [$saved['max_age'], $saved['track_missing'], $saved['mail_templates']['reminder']]);
-        $this->withToken($token)->putJson('/api/v1/forms/Old%20sheet/definition', ['min_age' => 10, 'max_age' => 8] + $old)->assertStatus(422);
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['min_age' => 10, 'max_age' => 8] + $own)->assertStatus(422);
 
         // MCP passes the same definition through: the same answer.
         Settings::set('ai_processing', 'non_confidential');
         $assistant = ApiToken::issue($admin, 'assistant', ['people:read'], true)['plain'];
         $mcp = $this->withToken($assistant)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_form_definition', 'arguments' => ['form' => 'Old sheet']]])->assertOk();
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_form_definition', 'arguments' => ['form' => 'Own sheet']]])->assertOk();
         $viaMcp = (array) json_decode((string) $mcp->json('result.content.0.text'), true);
         $this->assertSame([15, true, 'form_reminder'], [$viaMcp['data']['max_age'] ?? null, $viaMcp['data']['track_missing'] ?? null, $viaMcp['data']['mail_templates']['reminder'] ?? null]);
 
         // N7 (225B): only templates of the groups the admin interface offers (Forms, Event) – an invoice template is refused.
-        $this->withToken($token)->putJson('/api/v1/forms/Old%20sheet/definition', ['mail_templates' => ['reminder' => 'payment_reminder']] + $old)->assertStatus(422)
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['reminder' => 'payment_reminder']] + $own)->assertStatus(422)
             ->assertJsonValidationErrors('mail_templates.reminder');
-        $this->withToken($token)->putJson('/api/v1/forms/Old%20sheet/definition', ['mail_templates' => ['reminder' => 'event_information']] + $old)->assertOk();
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['reminder' => 'event_information']] + $own)->assertOk();
     }
 
     public function test_create_event_offers_empty_template_and_existing_event(): void
@@ -240,7 +239,7 @@ class FormSettingsTest extends TestCase
         $this->actingAs($this->admin());
         $template = EventTemplate::query()->create(['title' => 'Camp template', 'is_template' => true, 'starts_at' => '2026-07-01 09:00', 'ends_at' => '2026-07-08 16:00',
             'registration_opens_at' => '2026-03-01 08:00', 'location' => 'Lakeside', 'status' => 'draft']);
-        $template->roles()->create(['role_key' => 'child', 'registered_by' => 'guardian', 'capacity' => 40]);
+        $template->roles()->create(['role_key' => 'child', 'name' => 'Child', 'registered_by' => 'guardian', 'capacity' => 40]);
 
         Livewire::test(ListEvents::class)->assertActionExists('create_empty')->assertActionExists('from_template')->assertActionExists('from_event')
             ->callAction('from_event', data: ['event' => $this->event->id, 'title' => 'Summer camp 2028', 'starts_on' => '2028-04-08'])->assertHasNoActionErrors();

@@ -196,7 +196,7 @@ class McpGapsTest extends TestCase
         $this->assertFalse($updated['data']['pays_fee']);
         $this->assertSame('Supporter', $updated['data']['name']);
         $this->assertEquals(31, $this->tool($token, 'update_membership_type', ['type' => 'supporter', 'fee' => 31])['data']['fee'] ?? null); // by name
-        $this->assertEquals(32, $this->tool($token, 'update_membership_type', ['key' => 'own_supporter', 'fee' => 32])['data']['fee'] ?? null); // the argument of older versions
+        $this->assertEquals(32, $this->tool($token, 'update_membership_type', ['type' => 'Supporter', 'fee' => 32])['data']['fee'] ?? null);
 
         $error = $this->refused($token, 'create_membership_type', ['name' => 'SUPPORTER'], 'the name is taken');
         $this->assertStringContainsString('HTTP 422', $error);
@@ -207,7 +207,7 @@ class McpGapsTest extends TestCase
         $token = $this->token(['events:read', 'events:write']);
         $start = now()->addMonths(4)->startOfDay();
         $created = $this->tool($token, 'create_event', ['title' => 'Summer camp', 'starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addWeek()->toIso8601String(), 'location' => 'Lake',
-            'roles' => [['role' => 'child', 'capacity' => 30, 'min_age' => 8, 'max_age' => 13, 'price' => 420.5], ['role' => 'staff', 'registered_by' => 'self']]]);
+            'roles' => [['name' => 'Child', 'capacity' => 30, 'min_age' => 8, 'max_age' => 13, 'price' => 420.5], ['name' => 'Team', 'registered_by' => 'self']]]);
         $this->assertSame('Summer camp', $created['data']['title'] ?? null);
         $this->assertCount(2, $created['data']['roles']);
         $id = (string) $created['data']['id'];
@@ -241,17 +241,17 @@ class McpGapsTest extends TestCase
         $automation = Automation::query()->where('action', 'invoice_run')->where('trigger', 'before_event')->firstOrFail();
         $automation->update(['mode' => 'confirm', 'active' => false]);
 
-        $read = $this->tool($token, 'get_automation', ['key' => $automation->key]);
+        $read = $this->tool($token, 'get_automation', ['automation' => $automation->id]);
         $this->assertSame('invoice_run', $read['data']['action'] ?? null);
         $this->assertTrue($read['data']['approver_roles_default']);
 
         // Same values for the approval settings are not a change.
-        $changed = $this->tool($token, 'update_automation', ['key' => $automation->key, 'active' => true, 'trigger_config' => ['days' => 60], 'mode' => 'confirm', 'approver_roles' => []]);
+        $changed = $this->tool($token, 'update_automation', ['automation' => $automation->id, 'active' => true, 'trigger_config' => ['days' => 60], 'mode' => 'confirm', 'approver_roles' => []]);
         $this->assertTrue($changed['data']['active'] ?? null);
         $this->assertSame(60, $changed['data']['trigger_config']['days']);
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'Automation.updated')->latest('id')->firstOrFail()->actor_type);
 
-        $error = $this->refused($token, 'update_automation', ['key' => $automation->key, 'trigger_config' => ['days' => -1]], 'checked like in the REST API');
+        $error = $this->refused($token, 'update_automation', ['automation' => $automation->id, 'trigger_config' => ['days' => -1]], 'checked like in the REST API');
         $this->assertStringContainsString('HTTP 422', $error);
     }
 
@@ -260,11 +260,10 @@ class McpGapsTest extends TestCase
         $token = $this->token(['automations:read', 'automations:write']);
         $automation = Automation::query()->where('action', 'invoice_run')->where('trigger', 'before_event')->firstOrFail();
         $automation->update(['mode' => 'confirm', 'active' => true, 'max_items' => 20, 'approvals_needed' => 2, 'approver_roles' => ['treasurer']]);
-        $key = $automation->key;
 
         foreach ([['mode' => 'automatic'], ['mode' => 'manual'], ['max_items' => 5000], ['approvals_needed' => 1], ['approver_roles' => ['administrator']], ['approver_roles' => []],
             ['active' => false, 'mode' => 'automatic']] as $change) {
-            $error = $this->refused($token, 'update_automation', ['key' => $key] + $change, json_encode($change).' is refused');
+            $error = $this->refused($token, 'update_automation', ['automation' => $automation->id] + $change, json_encode($change).' is refused');
             $this->assertStringContainsString('HTTP 403', $error);
             $this->assertStringContainsString('approvals:decide', $error);
         }
@@ -273,17 +272,17 @@ class McpGapsTest extends TestCase
 
         // An automation that runs without approval: what it does cannot be changed, and it cannot be switched on.
         $automation->update(['mode' => 'automatic', 'active' => false]);
-        foreach ([['trigger_config' => ['days' => 1]], ['config' => ['installment' => 'balance', 'send' => false]], ['trigger' => 'weekly', 'trigger_config' => ['weekday' => 1]], ['active' => true]] as $change) {
-            $error = $this->refused($token, 'update_automation', ['key' => $key] + $change, json_encode($change).' is refused');
+        foreach ([['trigger_config' => ['days' => 1]], ['config' => ['installment' => 'pos:last', 'send' => false]], ['trigger' => 'weekly', 'trigger_config' => ['weekday' => 1]], ['active' => true]] as $change) {
+            $error = $this->refused($token, 'update_automation', ['automation' => $automation->id] + $change, json_encode($change).' is refused');
             $this->assertStringContainsString('HTTP 403', $error);
         }
         $automation->refresh();
         $this->assertSame([false, 'before_event', 90], [$automation->active, $automation->trigger, $automation->trigger_config['days'] ?? null]);
         // The name can be changed, and it stays switched off when asked.
-        $renamed = $this->tool($token, 'update_automation', ['key' => $key, 'name' => 'Run', 'active' => false]);
+        $renamed = $this->tool($token, 'update_automation', ['automation' => $automation->id, 'name' => 'Run', 'active' => false]);
         $this->assertSame('automatic', $renamed['data']['mode'] ?? null);
         $automation->update(['active' => true]);
-        $this->assertFalse($this->tool($token, 'update_automation', ['key' => $key, 'active' => false])['data']['active'] ?? null, 'switching off is always possible');
+        $this->assertFalse($this->tool($token, 'update_automation', ['automation' => $automation->id, 'active' => false])['data']['active'] ?? null, 'switching off is always possible');
 
         // With approvals:decide, the token of a person who may decide can change the approval.
         $decider = $this->token(['automations:read', 'automations:write', 'approvals:decide']);
@@ -296,7 +295,7 @@ class McpGapsTest extends TestCase
 
         // The REST API keeps the scope automations:write as it is.
         $rest = ApiToken::issue($this->user, 'integration', ['automations:write'])['plain'];
-        $this->withToken($rest)->patchJson('/api/v1/automations/'.$key, ['mode' => 'automatic'])->assertOk()->assertJsonPath('data.mode', 'automatic');
+        $this->withToken($rest)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'automatic'])->assertOk()->assertJsonPath('data.mode', 'automatic');
     }
 
     public function test_lists_come_in_pages(): void

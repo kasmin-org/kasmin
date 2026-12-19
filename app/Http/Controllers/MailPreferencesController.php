@@ -21,7 +21,6 @@ class MailPreferencesController extends Controller
     public function show(Request $request, string $person): View
     {
         $model = Person::query()->where('public_id', $person)->firstOrFail();
-        app()->setLocale($model->locale);
 
         return view('mail.preferences', [
             'person' => $model,
@@ -36,7 +35,6 @@ class MailPreferencesController extends Controller
     public function update(Request $request, string $person): RedirectResponse|Response
     {
         $model = Person::query()->where('public_id', $person)->firstOrFail();
-        app()->setLocale($model->locale);
         // One-click unsubscribe of mail programs (RFC 8058): no page, no session.
         if ($request->input('List-Unsubscribe') === 'One-Click') {
             Newsletter::set($model, false, 'one_click');

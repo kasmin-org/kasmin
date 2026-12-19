@@ -181,7 +181,7 @@ return [
         'undeliverable_filter' => 'Undeliverable (30 days)', 'log' => 'Mail', 'log_plural' => 'Mail log',
         'name' => 'Name', 'host' => 'Server', 'port' => 'Port', 'encryption' => 'Encryption',
         'username' => 'User name', 'password' => 'Password', 'sent_folder' => 'Folder for sent mails',
-        'imap_hint' => 'Optional. With IMAP Kasmin can store copies of sent mails and assign replies and bounces.',
+        'imap_hint' => 'Optional. With IMAP Kasmin can store copies of sent mails and notice which mails could not be delivered. It does not read replies.',
         'rate_limits' => 'Rate limits', 'per_minute' => 'per minute', 'per_hour' => 'per hour', 'per_day' => 'per day',
         'test' => 'Test mail', 'test_to' => 'Recipient', 'test_ok' => 'Test mail sent.', 'test_failed' => 'Test mail failed',
         'from_name' => 'From name', 'from_address' => 'From address', 'reply_to' => 'Reply-to',

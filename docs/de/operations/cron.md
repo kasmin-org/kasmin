@@ -33,7 +33,7 @@ der Cronjob. Ohne ihn:
 - **bleibt lange Arbeit auf halbem Weg stehen:** ein Import von Personen, dessen Seite geschlossen wurde, Briefe-PDFs mit mehr
   als 40 Briefen, Mappen der Veranstaltung mit mehr als 30 Kindern, Nummern eines automatischen Feldes für viele Personen;
 - **geschieht nichts rechtzeitig:** Anmeldungen öffnen und schließen nicht von selbst (Status der Veranstaltungen), Gruppen mit
-  Regeln bleiben, wie sie sind, Automatisierungen und Erinnerungen laufen nicht, Antworten und Rückläufer werden nicht abgeholt,
+  Regeln bleiben, wie sie sind, Automatisierungen und Erinnerungen laufen nicht, unzustellbare Mails bleiben unbemerkt,
   Webhooks nicht zugestellt;
 - **gibt es keine tägliche Datensicherung**, kein Löschen von Daten, deren Frist um ist (Aufbewahrung), kein Buchen von Belegen;
 - **gibt es kein automatisches Update** und keinen Hinweis auf eine neue Version (GitHub wird nicht gefragt).
@@ -50,7 +50,7 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 | `kasmin-release-check` | fragt GitHub nach neuen Versionen (eine Abfrage; nie, solange das Limit von GitHub erreicht ist, [warum](../admin/upgrading.md#nach-neuen-versionen-fragen)) | täglich, wenige Minuten vor der Uhrzeit des automatischen Updates (05:00: zwischen 4:40 und 4:54, je Installation fest); ein Fehlschlag eine Stunde später noch einmal |
 | `kasmin-auto-update` | das automatische Update (wenn eingeschaltet), und das Fertigstellen eines, das die Dateien ersetzt hat | bei jedem Aufruf, wenn eines fällig ist (ab seiner Uhrzeit – gleich nach der Prüfung bei GitHub) |
 | `kasmin:mail:send` | sendet die Mail-Warteschlange: Anmeldecodes, Bestätigungen, Rechnungen mit ihren PDFs, Newsletter (bis zu 100 Mails je Aufruf, im Budget) | bei jedem Aufruf |
-| `kasmin:mail:fetch` | holt Antworten und Rückläufer aus dem Postfach (falsche Adressen werden markiert) | alle 5 Minuten |
+| `kasmin:mail:fetch` | sucht im Postfach nach Meldungen über unzustellbare Mails (ihre Adressen werden markiert) | alle 5 Minuten |
 | `kasmin:notifications:digest` | die tägliche Zusammenfassung der Benachrichtigungen per Mail | täglich zu ihrer Uhrzeit (7:00) |
 | `kasmin:system:check` | Systemprüfung: PHP-Version, die gespeicherte Versionsliste, Cronjob, Fehlerdetails, Datenbank-Version (Systembenachrichtigungen) | stündlich |
 | `kasmin:backup` | die tägliche Sicherung der Datenbank (und die Kopie außerhalb des Servers, wenn eingerichtet) | täglich ab 2:30 |

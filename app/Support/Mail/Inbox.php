@@ -2,84 +2,85 @@
 
 namespace App\Support\Mail;
 
-use App\Models\ContactPoint;
-use App\Models\IncomingMail;
 use App\Models\MailAccount;
 use App\Models\OutgoingMail;
 use DirectoryTree\ImapEngine\Mailbox;
+use DirectoryTree\ImapEngine\MailboxInterface;
 use DirectoryTree\ImapEngine\MessageInterface;
 use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Reads new messages of "send and receive" accounts (IMAP): assigns replies to people (ML04) and marks
- * bounced mails (MS05). Messages stay in the mailbox; only metadata and the plain text are stored.
+ * Finds out which mails could not be delivered (MS05), from the notices of mail servers in the mailbox of a "send and receive"
+ * account (IMAP). Kasmin stores nothing of the mailbox: it looks at the sender and the subject of new messages and loads only
+ * the notices. Replies and everything else stay in the mailbox, unread by Kasmin.
+ *
+ * A notice is evaluated once: the mail it is about is "bounced" afterwards (sending it again makes a new entry of the mail log).
  */
 class Inbox
 {
-    /** @return array{replies: int, bounces: int} */
-    public function fetch(MailAccount $account): array
+    /**
+     * Looks through the messages since the last check (IMAP knows only whole days: those of the day are looked at again).
+     *
+     * @return int the mails newly found undeliverable
+     */
+    public function fetch(MailAccount $account, ?MailboxInterface $mailbox = null): int
     {
-        $result = ['replies' => 0, 'bounces' => 0];
         if (! $account->canReceive()) {
-            return $result;
+            return 0;
         }
-        $mailbox = new Mailbox([
+        $inbox = ($mailbox ?? new Mailbox([
             'host' => $account->imap_host, 'port' => $account->imap_port ?? 993, 'encryption' => 'ssl',
             'username' => $account->imap_username, 'password' => $account->imap_password, 'validate_cert' => true,
-        ]);
-        $since = $account->last_imap_check_at ?? now()->subDays(2);
-        $query = $mailbox->inbox()->messages()->withHeaders()->withBody();
-        $query->since($since);
-        $messages = $query->get();
-        foreach ($messages as $message) {
-            /** @var MessageInterface $message */
-            $id = (string) $message->messageId();
-            if ($id !== '' && IncomingMail::query()->where('message_id', $id)->exists()) {
-                continue;
-            }
+        ]))->inbox();
+        $query = $inbox->messages()->withHeaders();
+        $query->since($account->last_imap_check_at ?? now()->subDays(2));
+        $bounced = 0;
+        foreach ($query->get() as $message) {
             try {
-                $this->handle($account, $message, $id) === 'bounce' ? $result['bounces']++ : $result['replies']++;
+                if (self::isNotice($message) && ($notice = $inbox->messages()->withHeaders()->withBody()->find($message->uid())) !== null && $this->handle($notice)) {
+                    $bounced++;
+                }
             } catch (Throwable) {
                 // One unreadable message must not stop the others.
             }
         }
         $account->forceFill(['last_imap_check_at' => now()])->save();
 
-        return $result;
+        return $bounced;
     }
 
-    private function handle(MailAccount $account, MessageInterface $message, string $id): string
+    /** Whether a mail server wrote the message, by its sender or subject. */
+    private static function isNotice(MessageInterface $message): bool
     {
-        $from = Str::lower((string) $message->from()?->email());
-        $subject = (string) $message->subject();
-        $text = (string) $message->text();
-        $isBounce = str_starts_with($from, 'mailer-daemon@') || str_starts_with($from, 'postmaster@')
-            || preg_match('/(undeliver|delivery status notification|returned mail|unzustellbar)/i', $subject) === 1;
+        return preg_match('/^(mailer-daemon|postmaster)@/i', (string) $message->from()?->email()) === 1
+            || preg_match('/(undeliver|delivery status notification|returned mail|unzustellbar)/i', (string) $message->subject()) === 1;
+    }
 
-        $original = null;
-        $references = $message->inReplyTo();
-        $inReplyTo = (string) ($references[0] ?? '');
-        if ($inReplyTo !== '') {
-            $original = OutgoingMail::query()->where('message_id', trim($inReplyTo, '<>'))->first();
+    /** Marks the mail the notice is about and its address; false for a delay, an unknown mail and one that is marked already. */
+    private function handle(MessageInterface $notice): bool
+    {
+        $raw = (string) $notice;
+        $mail = $this->mailOf($notice, $raw);
+        if ($mail === null || $mail->status === 'bounced' || BadAddresses::onlyDelayed((string) $notice->subject(), $raw)) {
+            return false;
         }
-        if ($original === null && $isBounce && preg_match('/([0-9a-f-]{36})@/i', $text, $m)) {
-            $original = OutgoingMail::query()->where('uuid', $m[1])->first();
+        $mail->forceFill(['status' => 'bounced'])->save();
+        app(BadAddresses::class)->mark($mail, BadAddresses::reason($raw));
+        app(Notifier::class)->event('bounces', __('mail.notify_bounce', ['to' => $mail->to_address]));
+
+        return true;
+    }
+
+    /** The mail of Kasmin a notice answers (In-Reply-To), else the one whose message id it quotes. */
+    private function mailOf(MessageInterface $notice, string $raw): ?OutgoingMail
+    {
+        $answered = trim((string) ($notice->inReplyTo()[0] ?? ''), '<>');
+        $mail = $answered !== '' ? OutgoingMail::query()->where('message_id', $answered)->first() : null;
+        if ($mail === null && preg_match_all('/\b([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})@/i', $raw, $ids) > 0) {
+            $mail = OutgoingMail::query()->whereIn('uuid', array_unique(array_map(Str::lower(...), $ids[1])))->latest('id')->first();
         }
 
-        $personId = $original->person_id ?? ContactPoint::query()->where('type', 'email')->where('value', $from)->value('person_id');
-        IncomingMail::query()->create([
-            'mail_account_id' => $account->id, 'message_id' => $id ?: null, 'in_reply_to' => $inReplyTo ?: null,
-            'from_address' => $from, 'subject' => Str::limit($subject, 250), 'text' => Str::limit($text, 20000),
-            'person_id' => $personId, 'outgoing_mail_id' => $original?->id,
-            'kind' => $isBounce ? 'bounce' : 'reply', 'received_at' => $message->date() ?? now(),
-        ]);
-        if ($isBounce && $original !== null && ! BadAddresses::onlyDelayed($subject, $text)) {
-            $original->forceFill(['status' => 'bounced'])->save();
-            app(BadAddresses::class)->mark($original, trim($subject.': '.Str::limit(trim((string) preg_replace('/\s+/', ' ', $text)), 300)));
-            app(Notifier::class)->event('bounces', __('mail.notify_bounce', ['to' => $original->to_address]));
-        }
-
-        return $isBounce ? 'bounce' : 'reply';
+        return $mail;
     }
 }

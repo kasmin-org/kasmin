@@ -181,7 +181,7 @@ return [
         'undeliverable_filter' => 'Unzustellbar (30 Tage)', 'log' => 'Mail', 'log_plural' => 'Mailprotokoll',
         'name' => 'Name', 'host' => 'Server', 'port' => 'Port', 'encryption' => 'Verschlüsselung',
         'username' => 'Benutzername', 'password' => 'Passwort', 'sent_folder' => 'Ordner für gesendete Mails',
-        'imap_hint' => 'Optional. Mit IMAP kann Kasmin Kopien gesendeter Mails ablegen sowie Antworten und Unzustellbares zuordnen.',
+        'imap_hint' => 'Optional. Mit IMAP kann Kasmin Kopien gesendeter Mails ablegen und erkennen, welche Mails unzustellbar waren. Antworten liest es nicht.',
         'rate_limits' => 'Versandgrenzen', 'per_minute' => 'pro Minute', 'per_hour' => 'pro Stunde', 'per_day' => 'pro Tag',
         'test' => 'Testmail', 'test_to' => 'Empfänger', 'test_ok' => 'Testmail gesendet.', 'test_failed' => 'Testmail fehlgeschlagen',
         'from_name' => 'Absendername', 'from_address' => 'Absenderadresse', 'reply_to' => 'Antwortadresse',

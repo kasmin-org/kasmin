@@ -30,7 +30,7 @@ by the cron job. Without it:
 - **long work stops half way:** an import of people whose page was closed, letters PDFs of more than 40 letters, event folders
   of more than 30 children, numbers of an automatic field for many people;
 - **nothing happens on time:** registrations do not open or close by themselves (status of events), groups with rules stay as
-  they are, automations and reminders do not run, replies and bounces are not fetched, webhooks are not delivered;
+  they are, automations and reminders do not run, undeliverable mails are not noticed, webhooks are not delivered;
 - **no daily backup**, no deletion of data whose time is up (retention), no booking of documents;
 - **no automatic update** and no notice of a new version (GitHub is not asked).
 
@@ -46,7 +46,7 @@ Every call runs Kasmin's own runner once. It looks at the clock and starts what 
 | `kasmin-release-check` | asks GitHub for new versions (one request; never while GitHub's limit is reached, [why](../admin/upgrading.md#checking-for-new-versions)) | daily, a few minutes before the time of the automatic update (05:00: between 4:40 and 4:54, fixed per installation); a failure once more an hour later |
 | `kasmin-auto-update` | the automatic update (when switched on), and finishing one that replaced the files | every call, when one is due (from its time of day – right after the check of GitHub) |
 | `kasmin:mail:send` | sends the mail queue: login codes, confirmations, invoices with their PDFs, newsletters (up to 100 mails per call, within the budget) | every call |
-| `kasmin:mail:fetch` | fetches replies and bounces from the mailbox (undeliverable addresses are marked) | every 5 minutes |
+| `kasmin:mail:fetch` | looks in the mailbox for notices of undeliverable mails (their addresses are marked) | every 5 minutes |
 | `kasmin:notifications:digest` | the daily summary of notifications by mail | daily at its time (7:00) |
 | `kasmin:system:check` | system check: PHP version, the stored list of versions, cron job, debug mode, database version (system notifications) | hourly |
 | `kasmin:backup` | the daily backup of the database (and the copy outside the server, if set up) | daily from 2:30 |

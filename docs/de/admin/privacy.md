@@ -34,7 +34,7 @@ Verbindungen zu Gruppen) und was erhalten bleiben muss, mit dem Grund:
 - das Audit-Protokoll, das nicht geändert werden kann und die Anonymisierung festhält. **Ältere Einträge können noch den früheren
   Namen enthalten** (z. B. bei einer Namensänderung); Datensicherungen enthalten die Daten, bis sie gelöscht werden.
 
-Namen werden auch aus Importprotokollen, Plänen von Automatisierungen, Benachrichtigungen, Webhook-Zustellungen, Antworten und aus
+Namen werden auch aus Importprotokollen, Plänen von Automatisierungen, Benachrichtigungen, Webhook-Zustellungen und aus
 Rechnungen entfernt, deren Aufbewahrungsfrist abgelaufen ist – ebenso Name, IBAN und Verwendungszweck der Zeilen von Kontoauszügen,
 die an die Person gezahlt haben (Auslagen, Rückzahlungen), sobald ihre Aufbewahrungsfrist abgelaufen ist. Personen mit
 einer aktiven Rolle müssen sie zuerst verlieren.

@@ -9,7 +9,7 @@
 - **Mail account**: how the mails are sent – *Send through* the mail server of the provider, an SMTP relay without
   signature (both SMTP: SSL/TLS on port 465 or STARTTLS on 587, certificate always checked) or direct delivery, see
   [Who signs with DKIM](#who-signs-with-dkim) – and optionally IMAP. Only with IMAP ("send and receive") Kasmin can store a copy
-  of every sent mail in a folder (e.g. `Sent`) and assign replies and bounces to people. Rate limits
+  of every sent mail in a folder (e.g. `Sent`) and notice which mails could not be delivered. Rate limits
   (per minute, hour, day) follow the limits of your provider – mails above the limit go out in the next run.
 - *Send test mail* checks the connection; *Generate DKIM key* is there only where Kasmin signs (relay without signature,
   direct delivery).
@@ -196,7 +196,11 @@ continued and cancelled there.
 
 *Communication → Undeliverable addresses* lists addresses that do not exist (permanent error or bounce; notices about a delay do not count).
 Mailings leave them out; invoices and other single mails are still tried. The mark goes away when the address is changed or with
-*Address works again*. Bounces need an account with IMAP.
+*Address works again*.
+
+Notices of mail servers are found only with an account with IMAP. Every few minutes Kasmin looks at the **sender and the subject** of the
+new messages in the mailbox and loads only the notices that a mail came back. It keeps the answer of the server (e.g. *550 5.1.1 User
+unknown*), nothing else. **Replies stay in your mailbox**: Kasmin neither reads nor stores them.
 
 ## Retention
 

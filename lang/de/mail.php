@@ -17,6 +17,7 @@ return [
     ],
     'notify_failed' => 'Mail an :to konnte nicht zugestellt werden.',
     'notify_bounce' => 'Mail an :to kam zurück (Unzustellbar).',
+    'bounce_without_reason' => 'Der Mailserver hat die Mail ohne Angabe eines Grundes zurückgeschickt.',
     'notify_deletion' => 'Löschantrag von :name',
     'digest_subject' => 'Kasmin: :count neue Ereignisse',
     'topics' => [

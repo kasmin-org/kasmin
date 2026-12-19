@@ -9,7 +9,7 @@
 - **Mailkonto**: wie die Mails gesendet werden – *Versand über* den Mailserver des Anbieters, ein SMTP-Relay ohne Signatur
   (beide per SMTP: SSL/TLS auf Port 465 oder STARTTLS auf 587, das Zertifikat wird immer geprüft) oder direkte Zustellung,
   siehe [Wer mit DKIM signiert](#wer-mit-dkim-signiert) – und auf Wunsch IMAP. Nur mit IMAP („senden und empfangen“) kann Kasmin eine Kopie
-  jeder gesendeten Mail in einem Ordner ablegen (z. B. `Sent`) und Antworten und Rückläufer Personen zuordnen. Die Versandgrenzen
+  jeder gesendeten Mail in einem Ordner ablegen (z. B. `Sent`) und erkennen, welche Mails unzustellbar waren. Die Versandgrenzen
   (pro Minute, Stunde, Tag) richten sich nach den Grenzen Ihres Anbieters – Mails über der Grenze gehen beim nächsten Durchlauf hinaus.
 - *Testmail* prüft die Verbindung; *DKIM-Schlüssel erzeugen* gibt es nur, wo Kasmin signiert (Relay ohne Signatur,
   direkte Zustellung).
@@ -202,7 +202,11 @@ fortgesetzt und abgebrochen werden.
 
 *Kommunikation → Unzustellbare Adressen* führt Adressen an, die es nicht gibt (dauerhafter Fehler oder Rückläufer; Hinweise auf eine Verzögerung zählen nicht).
 Aussendungen lassen sie aus; Rechnungen und andere Einzelmails werden trotzdem versucht. Die Markierung verschwindet, wenn die Adresse geändert wird, oder mit
-*Adresse funktioniert wieder*. Rückläufer brauchen ein Konto mit IMAP.
+*Adresse funktioniert wieder*.
+
+Meldungen von Mailservern findet Kasmin nur mit einem Konto mit IMAP. Alle paar Minuten sieht es sich **Absender und Betreff** der neuen
+Nachrichten im Postfach an und lädt nur die Meldungen, dass eine Mail zurückkam. Gespeichert wird die Antwort des Servers (z. B. *550
+5.1.1 User unknown*), sonst nichts. **Antworten bleiben in Ihrem Postfach**: Kasmin liest und speichert sie nicht.
 
 ## Aufbewahrung
 

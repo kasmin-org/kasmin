@@ -17,6 +17,7 @@ return [
     ],
     'notify_failed' => 'Mail to :to could not be delivered.',
     'notify_bounce' => 'Mail to :to bounced.',
+    'bounce_without_reason' => 'The mail server sent the mail back without a reason.',
     'notify_deletion' => 'Deletion request from :name',
     'digest_subject' => 'Kasmin: :count new events',
     'topics' => [

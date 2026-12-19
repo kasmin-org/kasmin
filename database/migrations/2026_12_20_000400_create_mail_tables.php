@@ -154,20 +154,5 @@ return new class extends Migration
             $table->index(['channel', 'status']);
             $table->index(['status', 'send_after']);
         });
-
-        Schema::create('incoming_mails', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('mail_account_id')->constrained()->cascadeOnDelete();
-            $table->string('message_id')->nullable()->index();
-            $table->string('in_reply_to')->nullable();
-            $table->string('from_address');
-            $table->string('subject')->nullable();
-            $table->longText('text')->nullable();
-            $table->foreignId('person_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('outgoing_mail_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('kind', 16)->default('reply'); // reply, bounce
-            $table->dateTime('received_at')->nullable();
-            $table->datetimes();
-        });
     }
 };

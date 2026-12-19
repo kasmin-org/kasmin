@@ -7,7 +7,6 @@ use App\Models\Consent;
 use App\Models\ContactPoint;
 use App\Models\Form;
 use App\Models\FormResponse;
-use App\Models\IncomingMail;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\OutgoingMail;
@@ -175,7 +174,7 @@ class Privacy
         $records(ContactPoint::class, $person->contactPoints()->pluck('id')->all());
         DB::table('external_ids')->where('model_type', $person->getMorphClass())->where('model_id', $person->id)->delete();
 
-        // Technical copies: webhook payloads, notifications, automation plans, replies.
+        // Technical copies: webhook payloads, notifications, automation plans.
         DB::table('webhook_deliveries')->where('payload', 'like', '%'.$person->public_id.'%')->delete();
         foreach (DB::table('notification_events')->where('summary', 'like', '%'.addcslashes($name, '%_').'%')->get(['id', 'summary']) as $row) {
             DB::table('notification_events')->where('id', $row->id)->update(['summary' => str_replace($name, $anonymous, (string) $row->summary)]);
@@ -187,7 +186,6 @@ class Privacy
                 $run->forceFill(['plan' => $plan])->save();
             }
         }
-        IncomingMail::query()->where('person_id', $person->id)->delete();
         $this->redactUpdateReports($person, $anonymous);
 
         // Invoices after the retention period: no name, address or bank data any more.

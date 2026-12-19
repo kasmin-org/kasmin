@@ -59,7 +59,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 | `KASMIN_MAIL_USERNAME`, `KASMIN_MAIL_PASSWORD` | login |
 | `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME`, `KASMIN_MAIL_REPLY_TO` | sender |
 | `KASMIN_MAIL_RATE_PER_MINUTE`, `_PER_HOUR`, `_PER_DAY` | limits of the provider |
-| `KASMIN_IMAP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_SENT_FOLDER` | replies and copies of sent mails |
+| `KASMIN_IMAP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_SENT_FOLDER` | copies of sent mails and notices of undeliverable ones |
 
 The default mail account in the database is also used for login mails. When the installation is done in the browser
 (`/install`), its mail server fields show these variables (the password only as *given*), and the mail server is

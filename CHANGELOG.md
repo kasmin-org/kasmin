@@ -64,6 +64,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 - **Registrations at the same moment no longer take more places than there are.** On MariaDB and MySQL, several registrations in
   the portal or through public forms within the same moment could all take the last place.
+- **Notices of undeliverable mails are recognised more often**: also when a mail server quotes the mail only as an attachment.
 
 ### Removed (N11)
 
@@ -88,6 +89,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   endpoints `/advances…`, seven MCP tools, `advance` and the status `settled` of an expense claim, and the booking kinds `advance`,
   `advance_return` and `write_off`. Instead, give the kitchen or a team a cash box of its own
   ([example](docs/admin/expenses.md#7-money-in-advance-a-cash-box-of-its-own)).
+- **Kasmin no longer reads or stores replies from the mailbox.** With IMAP it loads only the notices that a mail could not be delivered,
+  and keeps only the answer of the server; undeliverable addresses are marked as before
+  ([E-mail](docs/admin/mail.md#undeliverable-addresses)).
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129

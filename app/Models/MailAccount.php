@@ -7,7 +7,7 @@ use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * SMTP account for sending and optionally IMAP for copies, replies and bounces (MS02, MS03, MS06, ML04).
+ * SMTP account for sending and optionally IMAP for copies of sent mails and for notices of undeliverable ones (MS02, MS03, MS06).
  *
  * @property int $id
  * @property string $name
@@ -42,7 +42,6 @@ class MailAccount extends BaseModel
         return ['smtp_password' => 'encrypted', 'imap_password' => 'encrypted', 'dkim_private_key' => 'encrypted', 'last_imap_check_at' => 'datetime'];
     }
 
-    /** "send and receive" accounts have IMAP; only they can store copies and assign replies (ML04). */
     /** @return HasMany<SenderProfile, $this> */
     public function senderProfiles(): HasMany
     {

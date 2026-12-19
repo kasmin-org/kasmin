@@ -33,7 +33,7 @@ be kept, with the reason:
 - the audit log, which cannot be changed and records the anonymisation. **Older entries can still contain the previous
   name** (e.g. a name change); database backups contain the data until they are deleted.
 
-Names are also removed from import records, automation plans, notifications, webhook deliveries, replies and from
+Names are also removed from import records, automation plans, notifications, webhook deliveries and from
 invoices whose retention period is over – as are name, IBAN and reference of the lines of bank statements that paid the
 person (expense claims, refunds) once their retention period is over. People with an active role must lose
 it first.

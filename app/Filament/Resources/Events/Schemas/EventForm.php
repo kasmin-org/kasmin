@@ -164,7 +164,7 @@ class EventForm
             DatePicker::make('answers_until')->label(__('admin.event.answers_until'))->helperText(__('admin.event.answers_until_hint')),
             DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))->helperText(__('admin.event.age_reference_hint')),
             // S17: only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
-            TextInput::make('safety_confirm_days')->label(__('admin.event.safety_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.safety_confirm_hint'))
+            TextInput::make('forms_confirm_days')->label(__('admin.event.forms_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.forms_confirm_hint'))
                 ->visible(fn (mixed $state) => filled($state) || self::healthDataAsked()),
             Checkbox::make('registration_binding')->label(__('admin.event.binding'))->default(true)->helperText(__('admin.event.binding_hint'))->columnSpanFull(),
             FileUpload::make('image_path')->label(__('admin.event.image'))->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->disk('local')->directory(Event::IMAGE_DIRECTORY)->visibility('private')->columnSpanFull(),

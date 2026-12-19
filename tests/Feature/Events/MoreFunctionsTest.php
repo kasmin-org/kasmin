@@ -160,9 +160,9 @@ class MoreFunctionsTest extends TestCase
         $this->form()->assertSee($label)->assertDontSee('Safety sheet');
         Form::query()->where('health_data', true)->update(['track_missing' => false]);
         $this->form()->assertDontSee($label)->call('save')->assertHasNoFormErrors();
-        $this->event->update(['safety_confirm_days' => 60]);
+        $this->event->update(['forms_confirm_days' => 60]);
         $this->form()->assertSee($label); // filled in: always shown
-        $this->assertSame(['Health data', 'Keep health data (years after the last event)'], [__('mail.topics.safety_updates'), __('admin.settings.retention_safety_years')]);
+        $this->assertSame(['Health data', 'Keep health data (years after the last event)'], [__('mail.topics.health_updates'), __('admin.settings.retention_health_years')]);
     }
 
     public function test_templates_and_copies_bring_their_functions_with_the_right_amounts(): void

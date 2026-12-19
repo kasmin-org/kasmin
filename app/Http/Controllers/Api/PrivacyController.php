@@ -63,12 +63,12 @@ class PrivacyController extends ApiController
         if ($this->hasConfidentialAnswers($model)) {
             $this->scope('health:read');
         }
-        // Emergency contacts are safety data like the emergency list of an event: they need health:read, and an AI
+        // Emergency contacts are health data like the emergency list of an event: they need health:read, and an AI
         // assistant only gets them when all data may be processed (MI12).
         if ($this->hasEmergencyContacts($model)) {
             $this->scope('health:read');
         }
-        // Custom fields with a value: the scope of each area (e.g. health:read for the area safety), as for the values themselves.
+        // Custom fields with a value: the scope of each area (e.g. health:read for the area health), as for the values themselves.
         $people = array_values([$model->id, ...DB::table('guardianships')->where('guardian_id', $model->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all()]);
         foreach (app(PersonFields::class)->areasWithValues($people) as $area) {
             $this->scope(PersonFields::apiScope($area));

@@ -67,11 +67,11 @@
             </x-filament::section>
         @endif
         {{-- G15: a tile without content is left out. --}}
-        @if ($safety !== [])
+        @if ($forms !== [])
             <x-filament::section :heading="__('dashboard.forms')">
                 <ul class="text-sm">
-                    @php($oneForm = collect($safety)->pluck('form')->unique()->count() <= 1)
-                    @foreach ($safety as $s)
+                    @php($oneForm = collect($forms)->pluck('form')->unique()->count() <= 1)
+                    @foreach ($forms as $s)
                         <li>{{ $s['event'] }}@unless ($oneForm) · {{ $s['form'] }}@endunless: <span style="color:var(--kasmin-good)">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, @if ($s['missing'] > 0 && $mayList($s['id']))<a href="{{ \App\Filament\Resources\Events\EventResource::getUrl('lists', ['record' => $s['id'], 'list' => 'missing']) }}" class="underline" style="color:var(--kasmin-warn)">{{ $s['missing'] }} {{ __('dashboard.missing') }}</a>@else<span @if ($s['missing'] > 0) style="color:var(--kasmin-warn)" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@endif@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
                     @endforeach
                 </ul>

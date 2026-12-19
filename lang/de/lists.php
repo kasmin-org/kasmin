@@ -49,7 +49,7 @@ return [
     'remind_confirm' => 'Den Ausgewählten bzw. ihren Erziehungsberechtigten eine Erinnerung senden?', 'remind_confirm_without_children' => 'Den Ausgewählten eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
     'total' => 'Gesamt', 'returning' => 'Schon dabei gewesen', 'new' => 'Neu',
     'custom_fields' => 'Stammdatenfelder als Spalten',
-    // 0.49: the camp folder of a larger camp in the background (review 0.48 / 1A)
+    // 0.49: the event folder of a larger camp in the background (review 0.48 / 1A)
     'folder_jobs' => [
         'start' => 'Mappe der Veranstaltung erstellen',
         'start_again' => 'Neu erstellen',
@@ -70,7 +70,7 @@ return [
         'errors' => [
             'event' => 'Die Veranstaltung dieser Mappe der Veranstaltung wurde gelöscht.',
             'token_scope' => 'Das API-Token, das diese Mappe der Veranstaltung gestartet hat, darf keine Gesundheitsdaten mehr lesen.',
-            'starter' => 'Die Person, die diese Mappe der Veranstaltung gestartet hat, darf die Sicherheitsdaten der Veranstaltung nicht mehr sehen.',
+            'starter' => 'Die Person, die diese Mappe der Veranstaltung gestartet hat, darf die Gesundheitsdaten der Veranstaltung nicht mehr sehen.',
             'anonymised' => 'Eine Person dieser Mappe der Veranstaltung wurde anonymisiert; erstellen Sie die Mappe der Veranstaltung neu.',
         ],
     ],

@@ -179,7 +179,7 @@ bei [Stammdatenfeldern](person-fields.md).
 
 #### „Keine“ ist nicht „keine Antwort“
 
-„Keine“ ist eine echte Antwort und etwas anderes als eine Frage, die niemand beantwortet hat. In den Listen des Sicherheitsteams steht darum:
+„Keine“ ist eine echte Antwort und etwas anderes als eine Frage, die niemand beantwortet hat. In den vertraulichen Listen steht darum:
 
 | In der Liste | Bedeutung | In der Küchenliste |
 |---|---|---|
@@ -383,7 +383,7 @@ Jedes Personenformular hat **Einstellungen** (Abschnitt *Verhalten*) – beim Si
 
 | Einstellung | Was sie bewirkt |
 |---|---|
-| *Enthält Gesundheitsdaten* | die Antworten stehen in den Listen des Sicherheitsteams; Änderungen gehen an die Benachrichtigung *Gesundheitsdaten* |
+| *Enthält Gesundheitsdaten* | die Antworten stehen in den vertraulichen Listen; Änderungen gehen an die Benachrichtigung *Gesundheitsdaten* |
 | *Für Veranstaltungen verlangen* | Liste *Fehlende Formulare*, Dashboard, Aufgabe im Portal |
 | *Erinnerungen schicken* | Automation *Erinnerungen an Formulare* und Knopf *Erinnern*, mit der **Mailvorlage für Erinnerungen** des Formulars (leer = die allgemeine Vorlage, die das Formular mit `{{ form.title }}` nennt) |
 | *Dankesmail nach dem Ausfüllen* | Mail an die erziehungsberechtigte Person nach der Bestätigung (leer = keine) |
@@ -408,7 +408,7 @@ Webhook `form.confirmed`: Formular, Person und Zeit, nie Werte oder Feldnamen.
   hält fest, *welche* Felder sich geändert haben, nie die Werte). Die einzige Ausnahme: Eine erziehungsberechtigte Person kann **sich selbst** nach der Bestätigung
   eine Zusammenfassung senden, ohne Versicherungs- und Ausweisnummern (Voreinstellung: keine Zusammenfassung). Die Datei wird beim Senden der Mail
   erzeugt und nicht mit der Mail gespeichert; sie kann 48 Stunden lang gesendet werden.
-- In der Verwaltung sehen nur die **Rolle Sicherheitsdaten** und **Administratorinnen und Administratoren** die Sicherheitsdaten; jede Ansicht wird protokolliert.
+- In der Verwaltung sehen nur die **Rolle Gesundheitsdaten** und **Administratorinnen und Administratoren** die Gesundheitsdaten; jede Ansicht wird protokolliert.
 - Kinder mit eigenem Zugang sehen ihr Sicherheitsblatt, können es aber nicht ändern; Erwachsene füllen ihr eigenes aus.
 
 [Technische Details →](../operations/forms.md)

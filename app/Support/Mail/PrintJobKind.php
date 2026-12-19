@@ -5,7 +5,7 @@ namespace App\Support\Mail;
 use App\Models\PrintJob;
 
 /**
- * A kind of PDF in the background besides the letters and their labels (0.49: the camp folder). PrintJobs is the engine
+ * A kind of PDF in the background besides the letters and their labels (0.49: the event folder). PrintJobs is the engine
  * they share – the lock, the blocks within the time budget, three starts without progress, the rights of the starter per
  * block, the parts in the private storage, joining them (PdfJoin), the file kept for a day, the bell, the clean-up; a
  * kind says only what is its own.
@@ -28,7 +28,7 @@ interface PrintJobKind
     /** Why a job without a single page fails. */
     public function nothing(PrintJob $job): string;
 
-    /** The name of the finished file in the folder of the job, e.g. "camp-folder.pdf". */
+    /** The name of the finished file in the folder of the job, e.g. "event-folder.pdf". */
     public function file(PrintJob $job): string;
 
     /** The name of the file for the download. */
@@ -42,7 +42,7 @@ interface PrintJobKind
     public function notification(PrintJob $job): array;
 
     /**
-     * The job is done, its file written (feedback round 02e): e.g. the file of an earlier camp folder of the same event is
+     * The job is done, its file written (feedback round 02e): e.g. the file of an earlier event folder of the same event is
      * deleted at once.
      */
     public function finished(PrintJob $job): void;

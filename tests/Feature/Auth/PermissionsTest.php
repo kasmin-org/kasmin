@@ -58,15 +58,15 @@ class PermissionsTest extends TestCase
     /** @return array<string, array{0: string, 1: list<string>}> */
     public static function pages(): array
     {
-        $all = ['people', 'people/create', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'lists', 'forms', 'forms/create', 'public-forms', 'public-submissions',
+        $all = ['people', 'people/create', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'forms', 'forms/create', 'public-forms', 'public-submissions',
             'invoices', 'payments', 'refunds', 'mailings', 'mail-templates', 'outgoing-mails', 'mail-accounts/create', 'automations', 'automation-runs', 'settings/organisation', 'settings/invoices', 'settings/global', 'privacy', 'consents', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'reports', 'system', 'backups', 'updates'];
 
         return [
             'administrator' => ['administrator', $all],
             'board' => ['board', array_values(array_diff($all, ['mail-accounts/create', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'system', 'backups', 'updates', 'settings/global']))],
             'treasurer' => ['treasurer', ['people', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
-            'safety_officer' => ['safety_officer', ['people', 'groups', 'events', 'event-series', 'event-templates', 'lists', 'reports']],
-            'camp_leader' => ['camp_leader', []], // without own events; with own events: OwnEventsTest
+            'health_officer' => ['health_officer', ['people', 'groups', 'events', 'event-series', 'event-templates', 'reports']],
+            'leader' => ['leader', []], // without own events; with own events: OwnEventsTest
             'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'reports']], // the accounting only: no consents, no audit log (0.33)
         ];
     }
@@ -156,19 +156,19 @@ class PermissionsTest extends TestCase
     }
 
     /** P40: the leader reads the category "Events and registrations" of the audit log, nothing else of it. */
-    public function test_the_camp_leader_has_the_audit_log_of_events(): void
+    public function test_the_leader_has_the_audit_log_of_events(): void
     {
-        $role = Role::query()->where('key', 'camp_leader')->firstOrFail();
+        $role = Role::query()->where('key', 'leader')->firstOrFail();
         $this->assertSame('view', Permissions::ofRole($role)['audit'] ?? null);
         $this->assertSame(['events'], $role->auditCategories());
     }
 
     public function test_permissions_of_a_role_can_be_changed(): void
     {
-        $leader = $this->user('camp_leader');
+        $leader = $this->user('leader');
         $this->assertFalse(Permissions::allows($leader, 'mailings', 'edit'));
         $this->actingAs($this->user('administrator'));
-        $role = Role::query()->where('key', 'camp_leader')->firstOrFail();
+        $role = Role::query()->where('key', 'leader')->firstOrFail();
         Livewire::test(ManageRoles::class)->callTableAction('edit', $role, data: ['name' => 'Camp leader', 'is_admin' => true, 'scope' => 'all', 'permissions' => ['mailings' => 'edit', 'events' => 'view']])->assertHasNoTableActionErrors();
         $this->assertTrue(Permissions::allows($leader, 'mailings', 'edit'));
         $this->assertTrue(Permissions::allows($leader, 'events'));
@@ -176,7 +176,7 @@ class PermissionsTest extends TestCase
         $admin = Role::query()->where('key', 'administrator')->firstOrFail();
         $admin->update(['permissions' => ['people' => 'view']]);
         $this->assertSame('edit', Permissions::ofRole($admin)['settings'], 'administrators always have everything');
-        $this->assertSame([], Permissions::ofRole(Role::query()->where('key', 'counsellor')->firstOrFail()));
+        $this->assertSame([], Permissions::ofRole(Role::query()->where('key', 'team')->firstOrFail()));
     }
 
     public function test_treasurer_changes_prices_but_not_the_event_and_invoice_data_but_not_the_system(): void

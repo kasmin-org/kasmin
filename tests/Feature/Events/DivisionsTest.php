@@ -140,7 +140,7 @@ class DivisionsTest extends TestCase
             return self::loginAddress($person->id, $role.'@example.org');
         };
         $admin = $make('administrator');
-        $safety = $make('safety_officer');
+        $health = $make('health_officer');
         $a = $this->join('Ann', 9, 'female');
         $this->join('Ben', 10, 'male');
 
@@ -161,7 +161,7 @@ class DivisionsTest extends TestCase
         $this->assertSame(['led by Kim', 6], [$second->refresh()->note, $second->capacity]);
         $this->get(route('admin.lists.export', ['event' => $this->event->id, 'key' => 'groups', 'format' => 'csv']))->assertOk()->assertSee('led by Kim');
 
-        $this->actingAs($safety);
+        $this->actingAs($health);
         Livewire::test(EventDivisions::class, ['record' => $this->event->getRouteKey()])->assertSee('Teams')->assertActionHidden('create')->call('propose', $division->id, true)->assertForbidden();
     }
 }

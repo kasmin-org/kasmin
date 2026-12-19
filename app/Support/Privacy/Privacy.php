@@ -22,7 +22,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
 use App\Support\Input\TrimInput;
-use App\Support\Lists\CampFolderJobs;
+use App\Support\Lists\EventFolderJobs;
 use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
@@ -128,9 +128,9 @@ class Privacy
         });
         // Letters PDFs in the background (0.46, review) with letters of the person: their files go now, not after a day.
         app(PrintJobs::class)->forgetLetters($letters);
-        // The same for camp folders in the background with the page of the person (0.49): name and health data – and with the
+        // The same for event folders in the background with the page of the person (0.49): name and health data – and with the
         // pages of their children, which name the legal guardian with phone and e-mail (review before 0.49).
-        app(CampFolderJobs::class)->forgetPeople([(int) $person->id, ...$children]);
+        app(EventFolderJobs::class)->forgetPeople([(int) $person->id, ...$children]);
     }
 
     /**
@@ -295,7 +295,7 @@ class Privacy
      */
     public function retentionPlan(): array
     {
-        $years = (int) Settings::get('retention_safety_years', '7');
+        $years = (int) Settings::get('retention_health_years', '7');
         $limit = now()->subYears($years);
         $forms = Form::query()->whereHas('fields', fn ($q) => $q->whereIn('sensitivity', ['health', 'identity']))->pluck('id');
         if ($forms->isEmpty()) {

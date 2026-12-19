@@ -76,7 +76,7 @@ class AccountingReportsController extends AccountingController
 
         return response($content, 200, $headers + [
             'Content-Type' => ListExport::TYPES[$format],
-            'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName(str($table->title)->ascii()->toString(), $format).'"',
+            'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName($table->title, $format).'"',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);

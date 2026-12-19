@@ -15,7 +15,7 @@ mit dem Bus*.
 
 | Liste | Inhalt | Sichtbar für |
 |---|---|---|
-| Teilnehmende | Name, Geschlecht, Geburtsdatum, Alter, Rolle, Status, Erziehungsberechtigte – und die [Stammdatenfelder](person-fields.md), die Sie wählen | Administration, Vorstand, Leitung, Sicherheitsdaten |
+| Teilnehmende | Name, Geschlecht, Geburtsdatum, Alter, Rolle, Status, Erziehungsberechtigte – und die [Stammdatenfelder](person-fields.md), die Sie wählen | Administration, Vorstand, Leitung, Gesundheitsdaten |
 | Anwesenheitsliste (zum Unterschreiben) | Nummer, Name, die Spalten, die Sie wählen (z. B. eine Vollmacht), und eine Spalte zum Unterschreiben – siehe [unten](#anwesenheitsliste-zum-unterschreiben) | ebenso |
 | Kennzahlen für die Teambesprechung | pro Rolle: Anzahl nach Geschlecht, gesamt, schon dabei gewesen, neu, Warteliste – nur Zahlen, keine Namen | dieselben |
 | Kontakte | Erziehungsberechtigte mit Telefon und E-Mail; bei Personen ohne Erziehungsberechtigte ihre eigenen | dieselben |
@@ -26,8 +26,8 @@ mit dem Bus*.
 | Antworten (mit Fragen) | nicht vertrauliche Antworten auf die Fragen der Veranstaltung und der Formulare ohne Gesundheitsdaten, z. B. die Anreise; *Fehlt noch*, wo eine Antwort erwartet wird | dieselben |
 | Fehlende Formulare (mit einem Formular, das für Veranstaltungen verlangt wird) | Status und Telefonnummer, keine Gesundheitsdaten | dieselben |
 | Mitglieder für die Dauer der Veranstaltung (mit so einer Rolle) | alle in einer Rolle, die Nicht-Mitglieder für die Dauer zu Mitgliedern macht: die Mitgliedschaft (oder *schon Mitglied*), wann und von wem zugestimmt wurde, und der Text ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)) | dieselben |
-| Notfallkontakte (wenn danach gefragt wird oder jemand welche hat) | pro Person ihre Notfallkontakte mit Telefonnummer | **nur Administration und Sicherheitsdaten** |
-| Änderungen seit der letzten Veranstaltung (wenn jemand schon bei einer früheren dabei war) | Feld und neuer Wert | **nur Administration und Sicherheitsdaten** |
+| Notfallkontakte (wenn danach gefragt wird oder jemand welche hat) | pro Person ihre Notfallkontakte mit Telefonnummer | **nur Administration und Gesundheitsdaten** |
+| Änderungen seit der letzten Veranstaltung (wenn jemand schon bei einer früheren dabei war) | Feld und neuer Wert | **nur Administration und Gesundheitsdaten** |
 
 - Alles andere – auch Küche, Medizinisches und Medikamente – sind [eigene Listen](#eigene-listen): vorbereitet und änderbar.
 - *Notfallkontakte* zeigt pro Person zuerst ihre erziehungsberechtigte Person, dann die weiteren Kontakte der Person (z. B. die
@@ -120,7 +120,7 @@ erscheint nur für Personen, die das Feld sehen dürfen.
 
 In der Liste *Teilnehmende* wählen Sie unter *Stammdatenfelder als Spalten* Felder aus (mehrere auf einmal); sie werden
 weitere Spalten, auch im PDF, XLSX und CSV. Angeboten und exportiert werden nur Felder, die der Benutzer sehen darf – ein
-Feld des Bereichs *Sicherheit* fehlt für den Vorstand. Beispiel: *Schlafplatz* und *Mitgliedsnummer* für die Zimmerliste
+Feld des Bereichs *Gesundheitsdaten* fehlt für den Vorstand. Beispiel: *Schlafplatz* und *Mitgliedsnummer* für die Zimmerliste
 eines Treffens. REST: `GET /api/v1/events/{id}/lists/participants?fields=Schlafplatz,Mitgliedsnummer` (mit den Scopes der
 Felder), MCP `get_event_list` mit `fields`.
 
@@ -137,7 +137,7 @@ Person, damit Platz zum Unterschreiben ist), XLSX oder CSV.
 | Rolle, Status | wie in der Liste der Teilnehmenden (*nicht angemeldet* für Mitglieder einer Gruppe, siehe unten) |
 | Geburtsdatum, Alter, Geschlecht, Erziehungsberechtigte | der Person; das Alter bei der Veranstaltung |
 | Telefon, E-Mail, Adresse | der Person selbst |
-| Stammdatenfelder | nur Felder, die Sie sehen dürfen – ein Feld des Bereichs *Sicherheit* nur mit dem Recht *Sicherheit* |
+| Stammdatenfelder | nur Felder, die Sie sehen dürfen – ein Feld des Bereichs *Gesundheitsdaten* nur mit dem Recht *Gesundheitsdaten* |
 | Fragen der Veranstaltung | die Antworten der Anmeldung, z. B. *Ich bevollmächtige … für mich abzustimmen* |
 
 Ohne Auswahl hat die Liste nur die **Rolle**. Für eine Vollmacht wählen Sie die Frage als Spalte dazu; die Auswahl bleibt in der Adresse der
@@ -177,8 +177,8 @@ Antwort nennt sie in `columns`), `groups` und `members` (mit `people:read`) und 
 ## Mappe der Veranstaltung
 
 *Mappe der Veranstaltung* im Reiter *Listen*: eine Seite pro Kind mit Notfallkontakten und Sicherheitsblatt, als vertraulich gekennzeichnet und
-protokolliert. Die Adresse `/admin/events/<event>/camp-folder/<person>` liefert die Seite eines Kindes. Den Knopf sieht nur,
-wer die Sicherheitsdaten der Veranstaltung sehen darf (Bereich *Sicherheit*).
+protokolliert. Die Adresse `/admin/events/<event>/folder/<person>` liefert die Seite eines Kindes. Den Knopf sieht nur,
+wer die Gesundheitsdaten der Veranstaltung sehen darf (Bereich *Gesundheitsdaten*).
 
 ### Bis 30 Kinder sofort, mehr im Hintergrund
 
@@ -200,7 +200,7 @@ Mappe der Veranstaltung erstellen (300 Kinder)
   ├─ wer zuerst kommt, macht die nächsten Blöcke, jeweils mit den Rechten der startenden Person:
   │     der Reiter „Listen“ (er fragt alle 5 Sekunden von selbst nach, solange er offen ist)
   │     der Cronjob (bei jedem Lauf, innerhalb seines Zeitbudgets)
-  │     die API (POST /camp-folder/jobs/{number}/continue)
+  │     die API (POST /event-folder/jobs/{number}/continue)
   │
   ├─ Blöcke 7 … 10 (Kinder 181–300)
   ├─ Zusammenfügen: eine Datei, 300 Seiten
@@ -224,7 +224,7 @@ Verwaltung (siehe [Briefe → die Glocke](letters.md#2a-mehr-als-40-briefe-im-hi
 Veranstaltung und die Zahl der Seiten, nie einen Namen oder Gesundheitsdaten.
 
 **Eine Mappe der Veranstaltung je Veranstaltung:** Während die Mappe der Veranstaltung einer Veranstaltung entsteht, bekommt ein zweiter Klick – ein
-Doppelklick, ein zweiter Tab, eine zweite Person, die API – die **laufende**, keine zweite. Alle, die die Sicherheitsdaten der
+Doppelklick, ein zweiter Tab, eine zweite Person, die API – die **laufende**, keine zweite. Alle, die die Gesundheitsdaten der
 Veranstaltung sehen dürfen, sehen sie im Reiter *Listen* und dürfen sie herunterladen, egal wer sie gestartet hat.
 
 **Welche Kinder:** Die Mappe der Veranstaltung nimmt die Teilnehmenden der Veranstaltung (angemeldet, bestätigt, teilgenommen) **beim
@@ -236,9 +236,9 @@ Sicherheitsblatt, das für sie gilt, bekommen keine Seite; die Zeile sagt dann z
 Sicherheitsblatt haben keine Seite)*.
 
 **Rechte:** Jeder Block entsteht mit den Rechten **der Person, die die Mappe der Veranstaltung gestartet hat** – auch wenn der Cronjob oder
-die Seite einer Kollegin ihn macht. Die Person braucht die Sicherheitsdaten der Veranstaltung (Bereich *Sicherheit*, für alle
+die Seite einer Kollegin ihn macht. Die Person braucht die Gesundheitsdaten der Veranstaltung (Bereich *Gesundheitsdaten*, für alle
 Veranstaltungen oder als Leitung dieser einen); ein API-Token braucht `events:read` und `health:read` mit dem Schalter
-*Gesundheits- und Sicherheitsdaten* (ein KI-Assistent zusätzlich die KI-Verarbeitung aller Daten). Wer sie verloren hat (Rolle
+*Gesundheitsdaten* (ein KI-Assistent zusätzlich die KI-Verarbeitung aller Daten). Wer sie verloren hat (Rolle
 entzogen, Anmeldung gesperrt, Token widerrufen oder sein Schalter ausgeschaltet), beendet die Mappe der Veranstaltung: *gescheitert*.
 
 **Wo die Datei liegt, und wie lange:** im **privaten Speicher** von Kasmin (`storage/app/private/print-jobs/`), nicht aus dem
@@ -264,8 +264,8 @@ sofort:
  Veranstaltung gelöscht ──────────► Dateien A und B sofort gelöscht
 ```
 
-**Jeder Download** steht im Audit-Protokoll (`camp_folder.exported`,
-Bereich *Sicherheit*: wer, welche Veranstaltung, welche Datei und wie viele Seiten – keine Namen, keine Werte).
+**Jeder Download** steht im Audit-Protokoll (`event_folder.exported`,
+Bereich *Gesundheitsdaten*: wer, welche Veranstaltung, welche Datei und wie viele Seiten – keine Namen, keine Werte).
 
 **Wenn es scheitert:** Ein Block, den der Server dreimal ohne Ende abbricht (seine Zeit- oder Speichergrenze), beendet die
 Mappe der Veranstaltung als *gescheitert*, und ihre Dateien werden gelöscht – starten Sie sie neu. Das Zusammenfügen prüft jeden Teil: Ein
@@ -286,12 +286,12 @@ Zeit und den Speicher passt: etwa sechs Blöcke je Anfrage auf dem Testserver, w
 Längere Sicherheitsblätter (mehr Fragen, lange Antworten) machen einen Block langsamer; ein Block zu 30 hat dafür Platz
 (dreimal so langsam sind immer noch etwa 10 Sekunden).
 
-**REST-API und MCP:** `POST /api/v1/events/{id}/camp-folder/jobs` startet sie (oder gibt die laufende), `GET
-/api/v1/camp-folder/jobs/{number}` sagt, wie weit sie ist, `POST …/continue` macht die nächsten Blöcke, `GET …/download` gibt
-die Datei ([API](api.md#listen-einer-veranstaltung)). `GET /api/v1/events/{id}/camp-folder` gibt die Mappe nur bis 30
+**REST-API und MCP:** `POST /api/v1/events/{id}/folder/jobs` startet sie (oder gibt die laufende), `GET
+/api/v1/event-folder/jobs/{number}` sagt, wie weit sie ist, `POST …/continue` macht die nächsten Blöcke, `GET …/download` gibt
+die Datei ([API](api.md#listen-einer-veranstaltung)). `GET /api/v1/events/{id}/folder` gibt die Mappe nur bis 30
 Teilnehmende sofort (mehr: `422` mit `"error": "too_large"`); mit `?person=` die Seite eines Kindes. KI-Assistenten können die
-Mappe der Veranstaltung starten und verfolgen (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); sie bekommen
-auch die Datei (`download_camp_folder`, sofort `download_event_camp_folder`), mit denselben Rechten wie REST – die
+Mappe der Veranstaltung starten und verfolgen (`start_event_folder_job`, `get_event_folder_job`, `continue_event_folder_job`); sie bekommen
+auch die Datei (`download_event_folder_job`, sofort `download_event_folder`), mit denselben Rechten wie REST – die
 Gesundheitsdaten gehen dann an den Anbieter des Assistenten ([Dateien über MCP](api.md#dateien-über-mcp)).
 
 ## Exporte

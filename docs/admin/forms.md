@@ -173,7 +173,7 @@ What can be chosen is a list of **choices**. They work the same everywhere: in f
 
 #### "None" is not "no answer"
 
-"None" is a real answer and different from a question nobody has answered. The lists of the safety team therefore say:
+"None" is a real answer and different from a question nobody has answered. The confidential lists therefore say:
 
 | On the list | Meaning | On the kitchen list |
 |---|---|---|
@@ -379,7 +379,7 @@ Every person form has **settings** (section *Behaviour*) – the safety sheet ha
 
 | Setting | What it does |
 |---|---|
-| *Contains health data* | the answers are in the lists of the safety team; changes go to the notification *Health data* |
+| *Contains health data* | the answers are in the confidential lists; changes go to the notification *Health data* |
 | *Ask for it for events* | list *Forms still missing*, dashboard, task in the portal |
 | *Send reminders* | automation *Form reminders* and the button *Remind*, with the **mail template for reminders** of the form (empty = the general template that names the form with `{{ form.title }}`) |
 | *Thank-you mail after filling in* | mail to the legal guardian after confirming (empty = none) |
@@ -403,7 +403,7 @@ Webhook `form.confirmed`: form, person and time, never values or field names.
   records *which* fields changed, never the values). The only exception: a legal guardian can send **themselves** a
   summary after confirming, without insurance and ID numbers (default: no summary). The file is made when the mail is
   sent and is not stored with the mail; it can be sent for 48 hours.
-- In the admin interface only the **safety role** and **administrators** see the safety data; every view is logged.
+- In the admin interface only the **health officer** and **administrators** see the health data; every view is logged.
 - Children with their own login see their safety sheet read-only; adults fill in their own.
 
 [Technical details →](../operations/forms.md)

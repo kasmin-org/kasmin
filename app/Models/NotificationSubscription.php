@@ -15,13 +15,13 @@ use Illuminate\Support\Carbon;
  */
 class NotificationSubscription extends BaseModel
 {
-    public const TOPICS = ['registrations', 'profile_updates', 'safety_updates', 'waitlist', 'payments', 'bounces', 'approvals', 'deletion_requests', 'automation_errors', 'tasks', 'expense_claims', 'field_reminders', 'membership_ends', 'held_mails'];
+    public const TOPICS = ['registrations', 'profile_updates', 'health_updates', 'waitlist', 'payments', 'bounces', 'approvals', 'deletion_requests', 'automation_errors', 'tasks', 'expense_claims', 'field_reminders', 'membership_ends', 'held_mails'];
 
     public const FREQUENCIES = ['immediate', 'daily', 'weekly', 'off'];
 
     /** Right somebody needs to get a topic; checked again whenever something is sent. */
     public const AREAS = [
-        'registrations' => 'events', 'profile_updates' => 'people', 'safety_updates' => 'safety', 'waitlist' => 'events', 'payments' => 'finance',
+        'registrations' => 'events', 'profile_updates' => 'people', 'health_updates' => 'health', 'waitlist' => 'events', 'payments' => 'finance',
         'bounces' => 'mailings', 'approvals' => 'automations', 'deletion_requests' => 'privacy', 'automation_errors' => 'automations', 'tasks' => 'automations', 'expense_claims' => 'finance',
         'field_reminders' => 'people', // V8: a date of an own field expires; also needs the right to see the field
         'membership_ends' => 'people', // package 18: memberships ended on non-payment

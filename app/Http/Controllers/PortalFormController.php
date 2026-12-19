@@ -100,7 +100,7 @@ class PortalFormController extends Controller
         $summary = $request->input('summary') === 'without_numbers';
         $mail = app(Composer::class)->queue($template, $guardian, ['children' => [$child], 'form' => $form], attachments: $summary ? [['form_response_id' => $response->id]] : null);
         if ($summary && $mail !== null) {
-            Audit::record('form.summary_sent', $child, null, ['form' => $form->key, 'confidential' => true]); // the safety sheet (Q6: safety data)
+            Audit::record('form.summary_sent', $child, null, ['form' => $form->key, 'confidential' => true]); // the safety sheet (Q6: health data)
         }
     }
 

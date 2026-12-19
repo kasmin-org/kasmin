@@ -12,8 +12,8 @@ use App\Models\PersonField;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\AttendanceList;
-use App\Support\Lists\CampFolder;
-use App\Support\Lists\CampFolderJobs;
+use App\Support\Lists\EventFolder;
+use App\Support\Lists\EventFolderJobs;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListTable;
 use App\Support\Lists\MissingSheets;
@@ -33,7 +33,7 @@ use Livewire\Attributes\Url;
 
 /**
  * Lists and printouts of an event in one place, as a tab of the event (AD33, EC03, SF25, SF26; N11, 44). Who may see only the health data of the event
- * finds it in the list of events with this tab alone. The event folder of a larger camp is made in the background (0.49, the component CampFolderJob on
+ * finds it in the list of events with this tab alone. The event folder of a larger camp is made in the background (0.49, the component EventFolderJob on
  * this page).
  */
 class EventListsPage extends Page
@@ -158,7 +158,7 @@ class EventListsPage extends Page
         $why = ! isset($lists[$this->list]) && EventLists::mayView($person, $this->list, $event->id) ? EventLists::whyNot($this->list, $event) : null;
         $key = $this->list = $why !== null || isset($lists[$this->list]) ? $this->list : (string) array_key_first($lists);
         $table = $key === '' || $why !== null ? null : $this->table($event, $key);
-        $safety = EventLists::mayViewSafety($person, $event->id);
+        $health = EventLists::mayViewHealth($person, $event->id);
 
         return [
             'model' => $event, 'lists' => $why === null ? $lists : [$key => EventLists::title($key)] + $lists, 'key' => $key, 'why' => $why, 'roleOptions' => EventRole::optionsOf($event->id), 'table' => $table,
@@ -166,7 +166,7 @@ class EventListsPage extends Page
                 'groups' => Permissions::current('people') ? GroupTree::options() : [], 'query' => $this->attendanceQuery()] : null,
             'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
             'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
-            'folder' => $safety ? $this->folder($event) : null,
+            'folder' => $health ? $this->folder($event) : null,
             'families' => $key === 'missing' && $this->mayRemind() ? app(MissingSheets::class)->labels($event, $this->role()) : [],
         ];
     }
@@ -187,15 +187,15 @@ class EventListsPage extends Page
     }
 
     /**
-     * The event folder for the page (0.49): made at once – a link – up to one block, otherwise in the background (the component CampFolderJob).
+     * The event folder for the page (0.49): made at once – a link – up to one block, otherwise in the background (the component EventFolderJob).
      *
      * @return array{people: int, background: bool}
      */
     private function folder(Event $event): array
     {
-        $people = count(app(CampFolder::class)->people($event));
+        $people = count(app(EventFolder::class)->people($event));
 
-        return ['people' => $people, 'background' => CampFolderJobs::inBackground($people)];
+        return ['people' => $people, 'background' => EventFolderJobs::inBackground($people)];
     }
 
     /**
@@ -235,7 +235,7 @@ class EventListsPage extends Page
     {
         $id = $this->event()->id;
 
-        return Permissions::currentEvent($id, 'edit') || Permissions::currentEvent($id, 'edit', 'safety');
+        return Permissions::currentEvent($id, 'edit') || Permissions::currentEvent($id, 'edit', 'health');
     }
 
     private function event(): Event

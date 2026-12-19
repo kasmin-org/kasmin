@@ -78,7 +78,7 @@ class ReportsController extends ApiController
 
     /**
      * The dashboard: the next event of every series with registrations, free places, waitlist and bus; to-dos;
-     * safety sheets confirmed and missing per upcoming event (counts only). With finance:read also open and overdue
+     * the forms asked for for events, confirmed and missing per upcoming event (counts only). With finance:read also open and overdue
      * invoices; with automations:read the runs that are due and failed. Amounts are in cents.
      */
     public function dashboard(): JsonResponse
@@ -96,7 +96,7 @@ class ReportsController extends ApiController
         if (! $finance) {
             unset($todos['unmatched_payments']);
         }
-        $data = ['events' => $events, 'todos' => $todos, 'safety_sheets' => array_map($public, $dashboard->safetySheets())];
+        $data = ['events' => $events, 'todos' => $todos, 'forms' => array_map($public, $dashboard->forms())];
         if ($finance) {
             $data['finance'] = $dashboard->finance();
         }

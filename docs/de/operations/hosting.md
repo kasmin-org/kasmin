@@ -107,7 +107,7 @@ stattdessen das **Budget des Aufrufs** (beim Hoster gemessen; [unten](cron.md#ei
 | Bankimport | hört nach einer Zeile auf, wenn die Zeit um ist | derselben Datei, noch einmal hochgeladen (siehe [Bankabgleich](../admin/bank-reconciliation.md)) |
 | Journal als PDF | ein Teil hat höchstens etwa 12.000 gedruckte Zeilen (etwa 3.000 Buchungen) | dem nächsten Teil, auf der Berichtsseite gewählt (*Teil*) oder mit `?part=` |
 | Briefe-PDF und Etiketten von Briefen | 40 Briefe (Etiketten: ganze Bögen mit höchstens 200); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Zu drucken* (sie fragt selbst alle 5 Sekunden nach), `POST /letters/jobs/{nummer}/continue`, dem Cronjob |
-| Mappe der Veranstaltung mit mehr als 30 Kindern | 30 Kinder (Seiten); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Listen* (sie fragt selbst alle 5 Sekunden nach), `POST /camp-folder/jobs/{nummer}/continue`, dem Cronjob |
+| Mappe der Veranstaltung mit mehr als 30 Kindern | 30 Kinder (Seiten); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Listen* (sie fragt selbst alle 5 Sekunden nach), `POST /event-folder/jobs/{nummer}/continue`, dem Cronjob |
 
 **Beispiel – Import von 2.000 Personen:** etwa 47 ms je Zeile → 5 Anfragen zu 20 s. Mit offener Importseite: nach etwa zwei
 Minuten fertig. Seite geschlossen: Der Cronjob importiert, solange das Budget eines Aufrufs reicht (25 s, bis es gemessen ist) –

@@ -152,7 +152,7 @@ class GroupRolesTest extends TestCase
         foreach (['dynamic', 'event'] as $kind) {
             $group = $this->group('Rules '.$kind, $kind);
             try {
-                $this->give($group, 'counsellor');
+                $this->give($group, 'team');
                 $this->fail("A group of kind {$kind} got a role.");
             } catch (ValidationException $e) {
                 $this->assertArrayHasKey('group', $e->errors());
@@ -160,13 +160,13 @@ class GroupRolesTest extends TestCase
         }
         $waitlist = Group::query()->create(['name' => 'Junior counsellors', 'kind' => 'manual', 'has_waitlist' => true, 'capacity' => 5]);
         $this->expectException(ValidationException::class);
-        $this->give($waitlist, 'counsellor');
+        $this->give($waitlist, 'team');
     }
 
     public function test_a_group_with_roles_stays_by_hand_and_without_waitlist(): void
     {
         $group = $this->group();
-        $this->give($group, 'counsellor');
+        $this->give($group, 'team');
         foreach ([['kind' => 'dynamic'], ['has_waitlist' => true]] as $change) {
             try {
                 $group->fresh()?->update($change);
@@ -180,7 +180,7 @@ class GroupRolesTest extends TestCase
     public function test_only_administrators_give_roles_to_groups_and_change_their_members(): void
     {
         $group = $this->group();
-        $this->give($group, 'counsellor');
+        $this->give($group, 'team');
         $board = $this->login('board', 'Bea');
         $this->actingAs($board);
         $this->expectExceptionObject(new AuthorizationException(__('roles.only_administrators')));
@@ -241,7 +241,7 @@ class GroupRolesTest extends TestCase
         $mine = $this->event('Summer camp 2027');
         $other = $this->event('Winter camp');
         $group = $this->group();
-        $this->give($group, 'camp_leader', $mine);
+        $this->give($group, 'leader', $mine);
         $member = $this->person('Cora');
         $user = self::loginAddress($member->id, 'cora.member@example.org');
         GroupMembers::join($group, $member->id, 'manual');
@@ -266,7 +266,7 @@ class GroupRolesTest extends TestCase
         $event = $this->event('Camp');
         $event->roles()->create(EventRole::template('staff'));
         $group = $this->group();
-        $this->give($group, 'camp_leader');
+        $this->give($group, 'leader');
         $member = $this->person('Lee');
         $user = self::loginAddress($member->id, 'lee.member@example.org');
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $member->id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
@@ -305,10 +305,10 @@ class GroupRolesTest extends TestCase
     public function test_rules_of_groups_see_roles_through_groups(): void
     {
         $team = $this->group();
-        $this->give($team, 'counsellor');
+        $this->give($team, 'team');
         $member = $this->person('Rita');
         GroupMembers::join($team, $member->id, 'manual');
-        $rules = Group::query()->create(['name' => 'All counsellors', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'role', 'value' => $this->role('counsellor')->id]]]]);
+        $rules = Group::query()->create(['name' => 'All counsellors', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'role', 'value' => $this->role('team')->id]]]]);
         $this->assertContains($member->id, app(GroupMembers::class)->matching($rules)->all());
     }
 
@@ -326,7 +326,7 @@ class GroupRolesTest extends TestCase
             return $queries;
         };
         $group = $this->group('One');
-        $this->give($group, 'counsellor');
+        $this->give($group, 'team');
         GroupMembers::join($group, $member->id, 'manual');
         $count(); // the state of the database is read once per request (SchemaGuard), not per check
         $one = $count();
@@ -336,13 +336,13 @@ class GroupRolesTest extends TestCase
             GroupMembers::join($other, $member->id, 'manual');
         }
         $this->assertSame($one, $count());
-        $this->assertEqualsCanonicalizing(['counsellor', 'treasurer', 'auditor'], $member->activeRoleKeys());
+        $this->assertEqualsCanonicalizing(['team', 'treasurer', 'auditor'], $member->activeRoleKeys());
     }
 
     public function test_every_change_is_in_the_audit_log_and_deleting_the_group_takes_the_roles(): void
     {
         $group = $this->group();
-        $assignment = $this->give($group, 'counsellor');
+        $assignment = $this->give($group, 'team');
         $this->assertTrue(AuditEvent::query()->where('action', 'GroupRoleAssignment.created')->where('subject_id', $assignment->id)->exists());
         $member = $this->person('Del');
         GroupMembers::join($group, $member->id, 'manual');
@@ -356,12 +356,12 @@ class GroupRolesTest extends TestCase
         $group = $this->group();
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(RolesRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditGroup::class])
-            ->callTableAction('create', data: ['role_id' => $this->role('counsellor')->id])->assertHasNoTableActionErrors();
+            ->callTableAction('create', data: ['role_id' => $this->role('team')->id])->assertHasNoTableActionErrors();
         $this->assertSame(1, $group->roleAssignments()->count());
         // The role administrator is not offered; forced, it is refused with a message.
         Livewire::test(RolesRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditGroup::class])
             ->callTableAction('create', data: ['role_id' => $this->role('administrator')->id]);
-        $this->assertSame([$this->role('counsellor')->id], $group->roleAssignments()->pluck('role_id')->map(fn ($id) => (int) $id)->all());
+        $this->assertSame([$this->role('team')->id], $group->roleAssignments()->pluck('role_id')->map(fn ($id) => (int) $id)->all());
         $this->get(GroupResource::getUrl('edit', ['record' => $group]))->assertOk();
         Livewire::test(RolesRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditGroup::class])->assertSee(__('roles.group_description'));
         Livewire::test(RolesRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditGroup::class])
@@ -382,11 +382,11 @@ class GroupRolesTest extends TestCase
         $read = ApiToken::issue($this->admin, 'read', ['people:read', 'people:write'])['plain'];
         $roles = ApiToken::issue($this->admin, 'roles', ['people:read', 'people:write', 'roles:write'])['plain'];
 
-        $this->withToken($read)->postJson('/api/v1/groups/'.$group->id.'/roles', ['role' => 'counsellor'])->assertForbidden();
+        $this->withToken($read)->postJson('/api/v1/groups/'.$group->id.'/roles', ['role' => 'team'])->assertForbidden();
         $this->withToken($roles)->postJson('/api/v1/groups/'.$group->id.'/roles', ['role' => 'administrator'])->assertForbidden();
-        $this->withToken($roles)->postJson('/api/v1/groups/'.$group->id.'/roles', ['role' => (string) $this->role('counsellor')->id])->assertCreated()
-            ->assertJsonPath('data.0.name', $this->role('counsellor')->label());
-        $this->withToken($read)->getJson('/api/v1/groups/'.$group->id)->assertOk()->assertJsonPath('data.roles.0.role', $this->role('counsellor')->id);
+        $this->withToken($roles)->postJson('/api/v1/groups/'.$group->id.'/roles', ['role' => (string) $this->role('team')->id])->assertCreated()
+            ->assertJsonPath('data.0.name', $this->role('team')->label());
+        $this->withToken($read)->getJson('/api/v1/groups/'.$group->id)->assertOk()->assertJsonPath('data.roles.0.role', $this->role('team')->id);
 
         // Members of a group with roles: people:write alone is not enough.
         $this->withToken($read)->postJson('/api/v1/groups/'.$group->id.'/members', ['person' => $member->public_id])->assertForbidden();
@@ -396,7 +396,7 @@ class GroupRolesTest extends TestCase
         $this->withToken($roles)->deleteJson('/api/v1/groups/'.$group->id.'/members/'.$member->public_id)->assertOk();
 
         $dynamic = $this->group('Rules', 'dynamic');
-        $this->withToken($roles)->postJson('/api/v1/groups/'.$dynamic->id.'/roles', ['role' => 'counsellor'])->assertUnprocessable();
+        $this->withToken($roles)->postJson('/api/v1/groups/'.$dynamic->id.'/roles', ['role' => 'team'])->assertUnprocessable();
         $this->withToken($roles)->patchJson('/api/v1/groups/'.$group->id, ['kind' => 'dynamic'])->assertUnprocessable();
 
         // A token for AI assistants also needs approvals:decide.

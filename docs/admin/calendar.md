@@ -65,14 +65,14 @@ Combinations:
   clashes) and **edits only the own ones**.
 - *Counts for: own events only* (leader, event organiser): the events the person organises **count as its own events**,
   together with the events the role was given for and the events it takes part in as team member – but for the areas
-  **Events** and **People** only (participants, lists, contact data). *Safety*, *Finance* and the other areas of such a role
+  **Events** and **People** only (participants, lists, contact data). *Health data*, *Finance* and the other areas of such a role
   count for an organised event only when the role is given for that event (*Person → Roles → Event*) or the person is a
   confirmed team member: whoever may create own events must not get the health data of everybody who registers for an event
   it entered itself.
 
   ```
-  Lee: role "Camp safety" (own events: Events edit, People view, Safety view) + "Event organiser"
-                         Events   People   Safety
+  Lee: role "First aid" (own events: Events edit, People view, Health data view) + "Event organiser"
+                         Events   People   Health data
   Lee creates "Hike"      yes      yes      no     (organised only)
   Camp 2027, role for it  yes      yes      yes    (Person → Roles → Event: Camp 2027)
   ```

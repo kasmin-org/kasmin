@@ -481,7 +481,7 @@ class ChoicesOfFieldsTest extends TestCase
         }
         $field->update(['choices' => ['None', 'Yes, namely:', ['id' => $pollen, 'label' => 'Pollen and dust']]]); // the rest stays possible
         auth()->forgetUser();
-        $this->actingAs($this->user('safety_officer'));
+        $this->actingAs($this->user('health_officer'));
         $field->update(['choices' => ['None', 'Yes, namely:', ['id' => $pollen, 'label' => 'Pollen', 'means_none' => true]]]);
         $this->assertTrue(FieldChoice::query()->findOrFail($pollen)->means_none);
     }

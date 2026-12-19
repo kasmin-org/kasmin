@@ -79,7 +79,7 @@ bekommen Mitglieder der Gruppe darüber nicht die Rollen der Untergruppe.
 Soll Bo auch die Rolle *Team* haben: Bo zusätzlich in die Gruppe *Team* aufnehmen oder auch *Team Ferienlager* die Rolle *Team* geben. Warum
 kein Vererben: Rechte müssen dort sichtbar sein, wo sie vergeben werden. Mit Vererbung würde das Verschieben einer Gruppe unter eine
 andere (oder eine Untergruppe für ein Projekt) still Rechte verteilen – z. B. das Recht, Gesundheitsdaten zu sehen, der
-übergeordneten Gruppe *Sicherheit* an jedes Mitglied einer Untergruppe. Die Personenseite führt jede Rolle mit der Gruppe an, von
+übergeordneten Gruppe *Erste Hilfe* an jedes Mitglied einer Untergruppe. Die Personenseite führt jede Rolle mit der Gruppe an, von
 der sie kommt (*Über Gruppen: …*); es ist also immer klar, warum jemand ein Recht hat. Die anderen Dinge, die Gruppen entscheiden,
 funktionieren genauso – siehe [Gruppen](groups.md#mehrere-gruppen-untergruppen-und-was-gruppen-entscheiden): Nur eine Aussendung an
 eine Gruppe schließt ihre Untergruppen ein.
@@ -89,7 +89,7 @@ eine Gruppe schließt ihre Untergruppen ein.
 *Administration → Rollen* (nur Administratorinnen und Administratoren): Zugriff pro Bereich – kein Zugriff, ansehen oder bearbeiten –
 und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht denselben Namen haben). Voreinstellung:
 
-| Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Leitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll | Veranstalter:in |
+| Bereich | Administration | Vorstand | Finanzen | Gesundheitsdaten | Leitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll | Veranstalter:in |
 |---|---|---|---|---|---|---|---|---|
 | Personen und Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | – | ansehen (nur eigene) |
 | Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | ansehen | bearbeiten (nur eigene, darf sie anlegen) |
@@ -108,7 +108,7 @@ Veranstaltungen anlegen (*Darf eigene Veranstaltungen anlegen*, [Delegieren](#ei
 Beispiel: Die Leiterin der Theatergruppe hat die Rolle. Sie legt das Probenwochenende im März mit sich als veranstaltender
 Person an, bearbeitet es und sieht seine 14 Teilnehmenden und deren Erziehungsberechtigte (*Personen: ansehen*, nur diese). Das
 Ferienlager, das sie nicht veranstaltet, sieht sie nicht; ebenso keine Sicherheitsblätter, Rechnungen oder Aussendungen. Für die
-Gesundheitsdaten ihrer Teilnehmenden braucht sie zusätzlich *Sicherheitsdaten* in der Rolle und die Rolle für die Veranstaltung
+Gesundheitsdaten ihrer Teilnehmenden braucht sie zusätzlich *Gesundheitsdaten* in der Rolle und die Rolle für die Veranstaltung
 (*Person → Rollen → Veranstaltung*) – veranstaltende Person zu sein genügt dafür nicht.
 
 Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
@@ -134,7 +134,7 @@ Beispielen: [Datenschutz](privacy.md#kategorien-des-protokolls)). Das Recht *Pro
   der Liste, nicht in den Details, nicht im Filter, nicht in einem Export (Excel, CSV, PDF) und nicht über REST und MCP.
 
 ```text
-Rolle „Sicherheitsdaten“   Protokoll: ansehen   ── ausgewählt: 5 Sicherheitsdaten
+Rolle „Gesundheitsdaten“   Protokoll: ansehen   ── ausgewählt: 5 Gesundheitsdaten
   sieht:       form.viewed (Sicherheitsblatt), list.exported (Medizin), EmergencyContact.updated …
   sieht nicht: login.succeeded, journal.posted, privacy.data_exported …
 ```
@@ -145,7 +145,7 @@ mindestens eine Kategorie wählen; ohne das Recht *Protokoll* fällt die Auswahl
 *Protokoll (Ansehen: Finanzen und Buchhaltung)*.
 
 Beispiele: Die Sicherheitsbeauftragten prüfen, wer Gesundheitsdaten gelesen oder geändert hat
-(*Sicherheitsdaten*); die Rechnungsprüfung prüft die Buchhaltung (*Finanzen und Buchhaltung*, die Standardrolle unten); Datenschutzbeauftragte
+(*Gesundheitsdaten*); die Rechnungsprüfung prüft die Buchhaltung (*Finanzen und Buchhaltung*, die Standardrolle unten); Datenschutzbeauftragte
 sehen Exporte, Einwilligungen und Löschungen (*Datenschutz*) und die Anmeldungen (*Anmeldung und Sicherheit*).
 
 ## Rechnungsprüfung
@@ -178,7 +178,7 @@ Verwaltung verlangt die Rolle beim Anmelden den zweiten Faktor, wo die Installat
 Die Standardrolle **Rechnungsprüfung mit Protokoll** ist die Rechnungsprüfung plus der Teil des Protokolls, der die Buchhaltung betrifft:
 *Finanzen: ansehen* und *Protokoll: ansehen* nur für die Kategorie *Finanzen und Buchhaltung*. Wer prüft, sieht dann auch, wer wann was
 gebucht, storniert, bezahlt, abgeschlossen oder wieder geöffnet hat, wer den Kontenplan oder ein Budget geändert hat, und jeden Bericht,
-Export und geöffneten Beleg – aber keine Anmeldungen, Änderungen an Personen, Sicherheitsdaten oder Mails.
+Export und geöffneten Beleg – aber keine Anmeldungen, Änderungen an Personen, Gesundheitsdaten oder Mails.
 
 | | Rechnungsprüfung | Rechnungsprüfung mit Protokoll |
 |---|---|---|
@@ -215,7 +215,7 @@ Eigene Veranstaltungen sind Veranstaltungen,
 - an denen die Person in einer Rolle der Art *Team* teilnimmt ([Teilnehmerrollen](participant-roles.md)), z. B.
   im Team oder als Nachwuchs-Betreuung. Wer sich nur selbst angemeldet hat, zählt erst, wenn das Team die Anmeldung bestätigt, und
 - die die Person **veranstaltet** (Feld *Veranstaltet von* der Veranstaltung, 0.36) – nur für die Bereiche *Veranstaltungen*
-  und *Personen*; *Sicherheit*, *Finanzen* und die anderen brauchen die Rolle für die Veranstaltung oder einen bestätigten Platz
+  und *Personen*; *Gesundheitsdaten*, *Finanzen* und die anderen brauchen die Rolle für die Veranstaltung oder einen bestätigten Platz
   im Team.
 
 Sie zählen bis 180 Tage nach dem Ende (*Administration → Organisation → Eigene Veranstaltungen: Tage Zugriff nach dem Ende*). Personen mit einer solchen Rolle sehen diese Veranstaltungen, deren Teilnehmende und die Erziehungsberechtigten dieser Teilnehmenden,
@@ -224,7 +224,7 @@ Veranstaltungen, Gruppen, Importe, Statistik, Aussendungen, die Liste „Zu erle
 Gesundheitsdaten brauchen zusätzlich das Recht *Gesundheitsdaten* in der Rolle und gelten dann ebenfalls nur
 für die eigenen Veranstaltungen.
 
-**Betreuende** haben keinen Zugang zur Verwaltung. Sie finden *Meine Veranstaltungen (Team)* im Portal, mit Teilnehmenden, Kontakten,
+**Personen mit der Rolle *Team*** haben keinen Zugang zur Verwaltung. Sie finden *Meine Veranstaltungen (Team)* im Portal, mit Teilnehmenden, Kontakten,
 Busliste und Geburtstagen. Jede Ansicht wird protokolliert, und ein Link in einer Mail reicht nicht, um sie zu öffnen.
 
 ## Eigene Veranstaltungen anlegen (Delegieren)

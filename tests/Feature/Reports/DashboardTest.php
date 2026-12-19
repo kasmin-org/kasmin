@@ -40,7 +40,7 @@ class DashboardTest extends TestCase
         };
         $this->actingAs($make('treasurer'))->withSession(['two_factor_passed' => true])->get('/admin')
             ->assertOk()->assertSee('Holiday camp')->assertSee('Latest registrations')->assertSee('Invoices')->assertSee('To do');
-        $leader = $make('camp_leader');
+        $leader = $make('leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $camp['id']]);
         $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin')
             ->assertOk()->assertSee('Holiday camp')->assertDontSee('Last bank import')->assertDontSee('To do');

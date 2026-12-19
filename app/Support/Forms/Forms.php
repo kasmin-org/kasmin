@@ -172,7 +172,7 @@ class Forms
                 if ($event === null) {
                     continue;
                 }
-                $from = $event->starts_at->copy()->subDays((int) $event->safety_confirm_days)->startOfDay();
+                $from = $event->starts_at->copy()->subDays((int) $event->forms_confirm_days)->startOfDay();
                 if ($from->isPast() && $confirmedAt->lt($from)) {
                     return true;
                 }
@@ -185,7 +185,7 @@ class Forms
     /** @return Collection<int, Event> */
     private function periods(): Collection
     {
-        return $this->periods ??= Event::query()->whereNotNull('safety_confirm_days')->where('ends_at', '>', now())->whereNotIn('status', ['draft', 'cancelled'])->get()->keyBy('id')->toBase();
+        return $this->periods ??= Event::query()->whereNotNull('forms_confirm_days')->where('ends_at', '>', now())->whereNotIn('status', ['draft', 'cancelled'])->get()->keyBy('id')->toBase();
     }
 
     /** The entry "another person" in the list of a question for a person; its name is in the text field beside it. */
@@ -510,7 +510,7 @@ class Forms
         ]);
 
         // Only field keys are logged; confidential values never reach the audit log (FB08, SF21).
-        // A form with confidential fields (the safety sheet) is safety data: its entries are in that category (Q6).
+        // A form with confidential fields (the safety sheet) is health data: its entries are in that category (Q6).
         Audit::record($action ?? ($changed === [] ? 'form.confirmed_unchanged' : 'form.saved'), $person, null, [
             'form' => $form->key, 'response_id' => $response->id, 'changed_fields' => $changed,
         ] + ($form->fields->contains(fn (FormField $f) => $f->isConfidential()) ? ['confidential' => true] : []));
@@ -526,7 +526,7 @@ class Forms
         // Admin notification with field labels only, never values (NT03).
         if ($changed !== []) {
             $labels = $form->fields->whereIn('key', $changed)->map(fn (FormField $f) => $f->labelText())->implode(', ');
-            app(Notifier::class)->event($form->health_data ? 'safety_updates' : 'profile_updates',
+            app(Notifier::class)->event($form->health_data ? 'health_updates' : 'profile_updates',
                 __('forms.notify_changed', ['form' => $form->label(), 'name' => $person->fullName(), 'fields' => $labels]), url('/admin/people/'.$person->id));
         }
 

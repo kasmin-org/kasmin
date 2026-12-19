@@ -14,7 +14,7 @@ way that fits your source; all of them end in the same import of Kasmin, with a 
 | **Command line** (optional, only with shell access) | a file or Webling | `php artisan kasmin:import:people` | whoever has the server | [Webling → Command line](webling.md#command-line) |
 
 Every way works **in the web interface** or through the API; the command line is only an alternative for whoever has a
-shell. Health and safety data (allergies, medication …) are not imported by any of these ways – the legal guardians enter
+shell. Health data (allergies, medication …) are not imported by any of these ways – the legal guardians enter
 them in the portal.
 
 ## Which way fits
@@ -76,7 +76,7 @@ updates the 5 to 10 people that changed.
 
 - **People only, in one direction.** The imports take people, legal guardians, groups, memberships and past participations
   over into Kasmin; nothing is written back to the source, and there is no synchronisation that runs by itself.
-- **No health and safety data** through any import (on purpose: they are confidential and need the confirmation of the legal
+- **No health data** through any import (on purpose: they are confidential and need the confirmation of the legal
   guardians).
 - **Old invoices are read-only** in the invoice archive: no reminders, no bookings. Open amounts you still want to collect
   are new invoices of Kasmin.

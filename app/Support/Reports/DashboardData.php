@@ -162,12 +162,12 @@ class DashboardData
     }
 
     /**
-     * The forms asked for for events (N4: every active form with "Ask for it for events", before the safety sheet only) per
+     * The forms asked for for events (N4: every active form with "Ask for it for events") per
      * upcoming event (AD04): confirmed / missing or expired – counts only.
      *
      * @return list<array{id: int, event: string, form: string, confirmed: int, missing: int, changed: int}>
      */
-    public function safetySheets(): array
+    public function forms(): array
     {
         $forms = Form::withSetting('track_missing')->with('fields')->get();
         if ($forms->isEmpty()) {

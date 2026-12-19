@@ -15,8 +15,8 @@ use RuntimeException;
 
 /**
  * The legal guardian of a person (P38, 0.44: exactly one per child; it registers, pays and sees the child in the portal)
- * and the further emergency contacts of a person. Scopes: people:read, people:write; emergency contacts are safety data
- * like the emergency list of an event and also need health:read (writing: health:write) and the switch "Health and safety
+ * and the further emergency contacts of a person. Scopes: people:read, people:write; emergency contacts are health data
+ * like the emergency list of an event and also need health:read (writing: health:write) and the switch "Health
  * data" of the token – a token for AI assistants only while the organisation allows the AI processing of all data (MI12,
  * Q41). The same rules as the admin interface (Guardianships); without children and legal guardians (setting
  * use_children, V6) no legal guardian can be added or changed.
@@ -89,7 +89,7 @@ class GuardiansController extends ApiController
         $this->scope('people:read');
         $this->scope('health:read');
         $model = $this->person($person);
-        Audit::record('person.emergency_contacts_viewed', $model, null, ['source' => ApiContext::viaMcp() ? 'mcp' : 'api']); // every read of safety data is logged
+        Audit::record('person.emergency_contacts_viewed', $model, null, ['source' => ApiContext::viaMcp() ? 'mcp' : 'api']); // every read of health data is logged
 
         return response()->json(['data' => [
             'own' => $model->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'email' => $c->email, 'note' => $c->note])->values(),

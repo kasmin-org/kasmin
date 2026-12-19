@@ -47,7 +47,7 @@ class AutomationInput
     private const array CONFIG_KEYS = [
         'send_template' => ['template', 'statuses', 'to'], 'invoice_run' => ['installment', 'send'], 'invoice_corrections' => ['send'],
         'membership_invoices' => ['send', 'year'], 'membership_period_invoices' => ['send'], 'joining_fee_invoices' => ['send'], 'payment_followup' => ['days'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
-        'safety_sheet_reminder' => ['form', 'interval_days', 'max', 'window_days'],
+        'form_reminder' => ['form', 'interval_days', 'max', 'window_days'],
         'custom' => ['target', 'conditions', 'once', 'steps'],
     ];
 

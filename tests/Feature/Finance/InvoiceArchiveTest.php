@@ -101,8 +101,8 @@ class InvoiceArchiveTest extends TestCase
         $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
         $this->actingAs($treasurer)->withSession($session)->get(route('admin.invoice-archive.pdf', ArchivedInvoice::query()->where('number', 'R141')->firstOrFail()))->assertNotFound();
 
-        $safety = $this->user('safety_officer');
-        $this->actingAs($safety)->withSession($session)->get(route('admin.invoice-archive.pdf', $invoice))->assertForbidden();
-        $this->actingAs($safety)->withSession($session)->get('/admin/archived-invoices')->assertForbidden();
+        $health = $this->user('health_officer');
+        $this->actingAs($health)->withSession($session)->get(route('admin.invoice-archive.pdf', $invoice))->assertForbidden();
+        $this->actingAs($health)->withSession($session)->get('/admin/archived-invoices')->assertForbidden();
     }
 }

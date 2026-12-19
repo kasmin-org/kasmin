@@ -92,7 +92,7 @@ class OutgoingPaymentsAdminTest extends TestCase
     {
         $this->import(['05.07.2027;-12,40;Account fees June;;']);
         $auditor = $this->user('auditor', 'Audrey');
-        $counsellor = $this->user('counsellor', 'Cara');
+        $counsellor = $this->user('team', 'Cara');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/outgoing-payments')->assertOk()->assertSee('Account fees June')->assertSee('Bank import')->assertSee('Match again')->assertSee('Not on the statement');
 

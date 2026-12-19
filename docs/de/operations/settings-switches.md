@@ -56,7 +56,7 @@ es den Fokus hatte, geht der Fokus auf die Überschrift der Seite.
 Listen mit der Spalte *Aktiv* als Schalter: Formulare, öffentliche Formulare (fragt vor dem Ausschalten eines Formulars
 mit offenen Einsendungen: noch nicht bestätigte Links oder wartend auf Freigabe), Automationen, Webhooks,
 Organisationen, eigene Felder von Personen (auch *Pflichtfeld*; nie bei automatischen Nummern). Bewusst keine Schalter:
-API-Tokens (Sicherheitsdaten), Rollen (Administration), Einwilligungen, Mitgliedsarten (Beitrag), Mailvorlagen
+API-Tokens (Gesundheitsdaten), Rollen (Administration), Einwilligungen, Mitgliedsarten (Beitrag), Mailvorlagen
 (Standard), Kostenstellen (berechnet), Teilnahmen (Platz reserviert), Mails (bearbeitet) – dort hat ein Klick Folgen, die
 das Formular braucht.
 

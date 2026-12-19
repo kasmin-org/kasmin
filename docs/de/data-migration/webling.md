@@ -87,4 +87,4 @@ Ohne `--import` zeigt der Befehl nur den Probelauf. `fields.json` ordnet Kasmin-
   [Rechnungen aus dem bisherigen System](../admin/import.md#rechnungen-aus-dem-bisherigen-system)), keine Buchhaltung.
 - Höchstens 5.000 Mitglieder pro Einlesen.
 - Keine Übersetzung von Werten im Assistenten (oben).
-- Gesundheits- und Sicherheitsdaten werden nicht importiert.
+- Gesundheitsdaten werden nicht importiert.

@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Own fields of people (V8). The fields themselves: read with people:read, created, changed and deleted with
  * settings:write (as on the page of the fields in the admin interface). The values of a person: people:read /
- * people:write – plus the scope of the field's area when it is not "people" (safety → health:read/health:write …).
+ * people:write – plus the scope of the field's area when it is not "people" (health → health:read/health:write …).
  * A field is addressed by its id or its exact name.
  */
 class PersonFieldsController extends ApiController
@@ -90,7 +90,7 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('unique', 'No two people have the same value.', type: 'boolean')]
     #[BodyParameter('active', 'Switched off, the field is hidden everywhere and keeps its values.', type: 'boolean')]
     #[BodyParameter('sort', 'Order of the fields.', type: 'integer')]
-    #[BodyParameter('view_area', 'Area of the permissions that sees the field (e.g. people, safety); its scope is needed to read it.', type: 'string')]
+    #[BodyParameter('view_area', 'Area of the permissions that sees the field (e.g. people, health); its scope is needed to read it.', type: 'string')]
     #[BodyParameter('edit_area', 'Area of the permissions that changes the field.', type: 'string')]
     #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
@@ -125,7 +125,7 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('unique', 'No two people have the same value.', type: 'boolean')]
     #[BodyParameter('active', 'Switched off, the field is hidden everywhere and keeps its values.', type: 'boolean')]
     #[BodyParameter('sort', 'Order of the fields.', type: 'integer')]
-    #[BodyParameter('view_area', 'Area of the permissions that sees the field (e.g. people, safety); its scope is needed to read it.', type: 'string')]
+    #[BodyParameter('view_area', 'Area of the permissions that sees the field (e.g. people, health); its scope is needed to read it.', type: 'string')]
     #[BodyParameter('edit_area', 'Area of the permissions that changes the field.', type: 'string')]
     #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]

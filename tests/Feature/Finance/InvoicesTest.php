@@ -283,7 +283,7 @@ class InvoicesTest extends TestCase
             return self::loginAddress($person->id, $role.'@example.org');
         };
         $treasurer = $make('treasurer');
-        $leader = $make('camp_leader');
+        $leader = $make('leader');
 
         foreach (['/admin/invoices', '/admin/invoices/'.$invoice->id, '/admin/payments', '/admin/settings/invoices', '/admin/events/'.$this->event->id.'/edit'] as $page) {
             $this->actingAs($treasurer)->withSession(['two_factor_passed' => true])->get($page)->assertOk();

@@ -174,12 +174,12 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/own-lists', [OwnListsController::class, 'store']);
     Route::patch('/own-lists/{list}', [OwnListsController::class, 'update']);
     Route::delete('/own-lists/{list}', [OwnListsController::class, 'destroy']);
-    Route::get('/events/{event}/camp-folder', [EventListsController::class, 'campFolder']);
-    // 0.49: the camp folder of a larger camp in the background, in blocks of 30 participants, joined into one file.
-    Route::post('/events/{event}/camp-folder/jobs', [EventListsController::class, 'startCampFolder']);
-    Route::get('/camp-folder/jobs/{job}', [EventListsController::class, 'campFolderJob'])->whereNumber('job');
-    Route::post('/camp-folder/jobs/{job}/continue', [EventListsController::class, 'continueCampFolder'])->whereNumber('job');
-    Route::get('/camp-folder/jobs/{job}/download', [EventListsController::class, 'downloadCampFolder'])->whereNumber('job');
+    Route::get('/events/{event}/folder', [EventListsController::class, 'eventFolder']);
+    // 0.49: the event folder of a larger camp in the background, in blocks of 30 participants, joined into one file.
+    Route::post('/events/{event}/folder/jobs', [EventListsController::class, 'startEventFolder']);
+    Route::get('/event-folder/jobs/{job}', [EventListsController::class, 'eventFolderJob'])->whereNumber('job');
+    Route::post('/event-folder/jobs/{job}/continue', [EventListsController::class, 'continueEventFolder'])->whereNumber('job');
+    Route::get('/event-folder/jobs/{job}/download', [EventListsController::class, 'downloadEventFolder'])->whereNumber('job');
 
     // Package 20: templates of invoices and letters (read and preview; changed in the editor of the admin interface).
     Route::get('/document-templates', [DocumentTemplatesController::class, 'index']);

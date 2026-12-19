@@ -22,7 +22,7 @@ return [
     'action_prefix' => 'Action starts with', 'from' => 'From', 'to' => 'To', 'changes' => 'Changes', 'details' => 'Details',
     'category' => 'Category',
     'categories' => ['security' => 'Login and security', 'people' => 'People and memberships', 'events' => 'Events and registrations', 'forms' => 'Forms',
-        'safety' => 'Safety data', 'finance' => 'Finance and accounting', 'mail' => 'Mail and mailings', 'automations' => 'Automations and approvals',
+        'health' => 'Health data', 'finance' => 'Finance and accounting', 'mail' => 'Mail and mailings', 'automations' => 'Automations and approvals',
         'privacy' => 'Data protection', 'system' => 'Settings and system'],
     'consent' => 'Consent', 'consents' => 'Consents and opt-outs', 'kind' => 'Kind', 'granted' => 'Granted', 'source' => 'Source',
 ];

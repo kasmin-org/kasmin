@@ -87,7 +87,7 @@ class OrganisersTest extends TestCase
         $role = Role::query()->where('key', 'event_organiser')->firstOrFail();
         $this->assertSame(['Event organiser', true, true, true], [$role->label(), $role->is_admin, $role->ownEventsOnly(), $role->create_own_events]);
         $this->assertSame(['people' => 'view', 'events' => 'edit'], Permissions::ofRole($role));
-        $this->assertFalse(Role::query()->where('key', 'camp_leader')->value('create_own_events'), 'only this role has it');
+        $this->assertFalse(Role::query()->where('key', 'leader')->value('create_own_events'), 'only this role has it');
     }
 
     public function test_an_organiser_creates_events_only_with_itself_and_edits_only_these(): void
@@ -171,7 +171,7 @@ class OrganisersTest extends TestCase
     {
         // Safety and finance for the own events; the person may create own events and organises one itself.
         $own = Role::query()->create(['key' => 'own_camp_safety', 'name' => 'Camp safety and cash', 'is_admin' => true, 'scope' => 'own',
-            'permissions' => ['people' => 'view', 'events' => 'edit', 'safety' => 'view', 'finance' => 'view']]);
+            'permissions' => ['people' => 'view', 'events' => 'edit', 'health' => 'view', 'finance' => 'view']]);
         $lee = $this->person('Lee');
         $lee->roleAssignments()->create(['role_id' => $own->id]);
         $lee->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
@@ -183,15 +183,15 @@ class OrganisersTest extends TestCase
         $this->assertEqualsCanonicalizing([$organised->id, $assigned->id], Permissions::ownEvents($me, 'events'));
         $this->assertEqualsCanonicalizing([$organised->id, $assigned->id], Permissions::ownEvents($me, 'people'));
         // Safety and finance only through the role for the event: an event one creates oneself does not give them.
-        $this->assertSame([$assigned->id], Permissions::ownEvents($me, 'safety'));
+        $this->assertSame([$assigned->id], Permissions::ownEvents($me, 'health'));
         $this->assertSame([$assigned->id], Permissions::ownEvents($me, 'finance'));
-        $this->assertFalse(Permissions::allowsEvent($me, $organised->id, 'view', 'safety'));
+        $this->assertFalse(Permissions::allowsEvent($me, $organised->id, 'view', 'health'));
     }
 
     public function test_roles_for_the_own_events_count_the_organised_ones(): void
     {
         $leader = $this->person('Lee');
-        $camp = Role::query()->where('key', 'camp_leader')->value('id');
+        $camp = Role::query()->where('key', 'leader')->value('id');
         $leader->roleAssignments()->create(['role_id' => $camp]);
         $organised = $this->event('Organised by Lee', $leader);
         $assigned = $this->event('Assigned to Lee');
@@ -230,7 +230,7 @@ class OrganisersTest extends TestCase
         Livewire::test(ManageRoles::class)->callTableAction('edit', $board, ['create_own_events' => true])->assertHasNoTableActionErrors();
         $this->assertTrue($board->refresh()->create_own_events);
         Livewire::test(ManageRoles::class)->assertSee('May create own events');
-        $counsellor = Role::query()->where('key', 'counsellor')->firstOrFail();
+        $counsellor = Role::query()->where('key', 'team')->firstOrFail();
         Livewire::test(ManageRoles::class)->callTableAction('edit', $counsellor, ['create_own_events' => true, 'is_admin' => false])->assertHasNoTableActionErrors();
         $this->assertFalse($counsellor->refresh()->create_own_events, 'only with the admin interface');
     }

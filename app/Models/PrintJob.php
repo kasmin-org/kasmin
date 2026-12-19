@@ -8,15 +8,15 @@ use Illuminate\Support\Carbon;
 /**
  * A PDF of many letters or of their address labels, made in blocks in the background (0.46, B10): by the page "To print",
  * the API or the cron job, joined into one file at the end. Keeps only the ids of the letters, never addresses or texts.
- * Since 0.49 also the camp folder of an event (kind "folder"): the ids of its people, never names or health data.
+ * Since 0.49 also the event folder of an event (kind "folder"): the ids of its people, never names or health data.
  *
  * @property int $id
- * @property string $kind letters, labels or folder (the camp folder, 0.49)
+ * @property string $kind letters, labels or folder (the event folder, 0.49)
  * @property string $status running, done, failed or expired (done, the file deleted after its time)
  * @property string|null $running_key the selection while the job runs (unique: one job per selection)
- * @property list<int> $mail_ids the letters, in the order of the PDF (empty for the camp folder)
- * @property int|null $event_id the event of a camp folder
- * @property list<int>|null $person_ids the people of a camp folder, in the order of its pages
+ * @property list<int> $mail_ids the letters, in the order of the PDF (empty for the event folder)
+ * @property int|null $event_id the event of an event folder
+ * @property list<int>|null $person_ids the people of an event folder, in the order of its pages
  * @property array<string, mixed>|null $options mark (letters), layout and start (labels)
  * @property array<string, mixed>|null $stats bounds of the blocks, letters in the file, without address, attempts
  * @property int $blocks

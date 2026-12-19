@@ -86,10 +86,10 @@ class FinanceAdminTest extends TestCase
         }
     }
 
-    public function test_pages_are_closed_for_camp_leaders(): void
+    public function test_pages_are_closed_for_leaders(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actAs('camp_leader');
+        $this->actAs('leader');
         $this->withSession(['two_factor_passed' => true])->get('/admin')->assertOk();
         foreach (['/admin/refunds', '/admin/membership-types', '/admin/payments'] as $page) {
             $this->get($page)->assertForbidden();
@@ -109,7 +109,7 @@ class FinanceAdminTest extends TestCase
         $component()->callTableAction('price', $this->participation, data: ['price' => '', 'reason' => ''])->assertHasNoTableActionErrors();
         $this->assertNull($this->participation->fresh()?->price_cents);
 
-        $this->actAs('camp_leader');
+        $this->actAs('leader');
         $component()->assertTableActionHidden('price', $this->participation);
     }
 

@@ -105,7 +105,7 @@ class DemoData
             }
         }
 
-        $counsellor = Role::query()->where('key', 'counsellor')->value('id');
+        $teamRole = Role::query()->where('key', 'team')->value('id');
         for ($i = 0; $i < $staff; $i++) {
             $person = $this->person($this->faker->lastName(), $this->faker->dateTimeBetween('-35 years', '-16 years'));
             $email = Str::lower(Str::ascii($person->first_name.'.'.$person->last_name)).'.team'.$i.'@'.$emailDomain;
@@ -113,8 +113,8 @@ class DemoData
             if (isset($types['regular'])) {
                 $person->memberships()->create(['membership_type_id' => $types['regular'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 6))->startOfYear()]);
             }
-            if ($counsellor !== null) {
-                $person->roleAssignments()->create(['role_id' => $counsellor]);
+            if ($teamRole !== null) {
+                $person->roleAssignments()->create(['role_id' => $teamRole]);
             }
             $people++;
         }
@@ -213,7 +213,7 @@ class DemoData
     /** The team takes part, the bus is a little too small, and the children are divided into groups and rooms. */
     private function travelAndGroups(Event $event, string $locale): void
     {
-        $team = Person::query()->whereHas('roleAssignments', fn ($q) => $q->whereHas('role', fn ($r) => $r->whereIn('key', ['counsellor', 'camp_leader'])))->limit(8)->get();
+        $team = Person::query()->whereHas('roleAssignments', fn ($q) => $q->whereHas('role', fn ($r) => $r->whereIn('key', ['team', 'leader'])))->limit(8)->get();
         foreach ($team as $person) {
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => 'staff', 'status' => 'registered', 'registered_at' => now()]);
         }

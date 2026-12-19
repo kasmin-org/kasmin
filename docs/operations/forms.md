@@ -1,13 +1,13 @@
 # Form settings – technical details
 
-No form of Kasmin is special because of its internal key. What the safety sheet does – lists of the safety team, reminders, the dashboard, the thank-you mail – are **settings of every person form**. This page explains the
+No form of Kasmin is special because of its internal key. What the safety sheet does – confidential lists, reminders, the dashboard, the thank-you mail – are **settings of every person form**. This page explains the
 settings, where each one acts and the limits. The short version for daily work is on the page
 [Forms and safety sheet](../admin/forms.md).
 
 ## Why settings instead of a fixed safety sheet
 
-The reminder automation, the list *Forms still missing*, the dashboard, the notification *Health data*, the lists of the
-safety team, the tasks in the portal and the thank-you mail all ask for a setting of the form, never for a certain form. So
+The reminder automation, the list *Forms still missing*, the dashboard, the notification *Health data*, the
+confidential lists, the tasks in the portal and the thank-you mail all ask for a setting of the form, never for a certain form. So
 an organisation can have a second form with reminders – say a bike check before a cycling tour – or call its sheet
 differently; the safety sheet simply has all of these settings switched on.
 
@@ -25,10 +25,10 @@ differently; the safety sheet simply has all of these settings switched on.
 Confidentiality does **not** depend on *Contains health data*: every field keeps its own sensitivity (*health*, *identity*),
 is stored encrypted and shown only to people with the right *Health data* – in every form, with or without
 the setting. Switching the setting off once there are answers needs that right too (REST and MCP: scope `health:write`), so
-moving a form out of the lists of the safety team never opens anything.
+moving a form out of the confidential lists never opens anything.
 
 ```text
-  form ──► Contains health data ──► lists of the safety team, notification "Health data", child sees it only when filled in
+  form ──► Contains health data ──► confidential lists, notification "Health data", child sees it only when filled in
        ──► Ask for it for events ─► "Forms still missing", dashboard, portal task, confirmation period of the event
        ──► Send reminders ────────► automation "Form reminders", button "Remind"
                                      └─► template of the form, else the general template
@@ -72,7 +72,7 @@ The form definition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_de
 `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` and `mail_templates`
 (`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, internal keys; `null` = general template).
 The list of forms (`GET /api/v1/forms`)
-shows the ages and the three settings. The automation keeps its action key `safety_sheet_reminder`; without `config.form` it
+shows the ages and the three settings. The action of the automation is `form_reminder`; without `config.form` it
 reminds of every form with *Send reminders*, with `config.form` only of that form – and only while it has *Send reminders*:
 switching the setting off stops its reminders either way.
 

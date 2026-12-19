@@ -148,7 +148,7 @@ class AuditCategoriesTest extends TestCase
 
     public function test_the_categories_are_one_list_with_texts_in_both_languages(): void
     {
-        $this->assertSame(['security', 'people', 'events', 'forms', 'safety', 'finance', 'mail', 'automations', 'privacy', 'system'], AuditCategories::CATEGORIES);
+        $this->assertSame(['security', 'people', 'events', 'forms', 'health', 'finance', 'mail', 'automations', 'privacy', 'system'], AuditCategories::CATEGORIES);
         foreach (['de', 'en'] as $language) {
             app()->setLocale($language);
             foreach (AuditCategories::CATEGORIES as $key) {
@@ -165,12 +165,12 @@ class AuditCategoriesTest extends TestCase
         $this->assertSame('security', Audit::record('login.succeeded')->category);
         $this->assertSame('security', Audit::record('logout')->category);
         $this->assertSame('people', Audit::record('person.merged')->category);
-        $this->assertSame('safety', Audit::record('person.emergency_contacts_viewed')->category, 'the exact action wins over the prefix');
+        $this->assertSame('health', Audit::record('person.emergency_contacts_viewed')->category, 'the exact action wins over the prefix');
         $this->assertSame('finance', Audit::record('Invoice.created')->category);
         $this->assertSame('events', Audit::record('list.exported', null, null, ['list' => 'participants', 'confidential' => false])->category);
-        $this->assertSame('safety', Audit::record('list.exported', null, null, ['list' => 'medical', 'confidential' => true])->category);
+        $this->assertSame('health', Audit::record('list.exported', null, null, ['list' => 'medical', 'confidential' => true])->category);
         $this->assertSame('forms', Audit::record('form.saved', null, null, ['form' => 'general'])->category);
-        $this->assertSame('safety', Audit::record('form.saved', null, null, ['form' => 'safety_sheet', 'confidential' => true])->category);
+        $this->assertSame('health', Audit::record('form.saved', null, null, ['form' => 'safety_sheet', 'confidential' => true])->category);
         $this->assertSame('finance', Audit::record('table.exported', null, null, ['page' => 'ListInvoices', 'area' => 'finance'])->category);
         $this->assertSame('system', Audit::record('table.exported', null, null, ['page' => 'ManageRoles'])->category);
         $this->assertSame('system', Audit::record('something.unknown')->category);
@@ -178,11 +178,11 @@ class AuditCategoriesTest extends TestCase
         $role = Role::query()->create(['key' => 'own_test', 'name' => 'Test', 'is_admin' => true]);
         $this->assertSame('security', AuditEvent::query()->where('action', 'Role.created')->where('subject_id', $role->id)->sole()->category);
 
-        // Saving the safety sheet (confidential fields) is safety data, a form without them is a form.
+        // Saving the safety sheet (confidential fields) is health data, a form without them is a form.
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
         app(Forms::class)->save($sheet, $child, [], null);
-        $this->assertSame('safety', AuditEvent::query()->whereIn('action', ['form.saved', 'form.confirmed_unchanged'])->latest('id')->firstOrFail()->category);
+        $this->assertSame('health', AuditEvent::query()->whereIn('action', ['form.saved', 'form.confirmed_unchanged'])->latest('id')->firstOrFail()->category);
         $plain = Form::query()->create(['key' => 'travel', 'name' => 'How people travel', 'kind' => 'person']);
         $plain->fields()->create(['key' => 'size', 'label' => 'Size', 'type' => 'text', 'sort' => 1]);
         app(Forms::class)->save($plain->load('fields'), $child, ['size' => 'M'], null);

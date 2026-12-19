@@ -185,7 +185,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $event = $this->event();
         $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L']]);
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         [, $sam] = $this->member();
         [, $pat] = $this->member('Pat');
         foreach ([$sam, $pat] as $person) {
@@ -194,14 +194,14 @@ class PersonFieldsEverywhereTest extends TestCase
         app(PersonFields::class)->setMany($sam, [$size->id => 'M', $badge->id => '2028-05-31']);
         $board = $this->user('board', 'board@example.org');
 
-        $this->actingAs($this->user('safety_officer', 'safety@example.org'));
+        $this->actingAs($this->user('health_officer', 'safety@example.org'));
         $list = app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->key]);
         $this->assertSame(['Size', 'Lifeguard badge until'], array_slice($list->headers, -2));
         $rows = array_column($list->rows, null, 2);
         $this->assertSame(['M', '31 May 2028'], array_slice($rows['Sam'], -2));
         $this->assertSame(['–', '–'], array_slice($rows['Pat'], -2));
 
-        // The board does not see a field of the area "safety": the column is left out, also in the export.
+        // The board does not see a field of the area "health": the column is left out, also in the export.
         $this->actingAs($board);
         $this->assertSame('Size', app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->id])->headers[9]);
         $this->assertCount(10, app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->id])->headers);
@@ -216,7 +216,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $mine = $this->event();
         $other = $this->event();
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         [, $sam] = $this->member();
         foreach ([$mine, $other] as $event) {
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $sam->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
@@ -224,7 +224,7 @@ class PersonFieldsEverywhereTest extends TestCase
         app(PersonFields::class)->setMany($sam, [$badge->id => '2028-05-31']);
         // The board (all people and events, no safety) leads one camp with a role for the own events that has safety.
         $board = $this->user('board', 'board@example.org');
-        $leader = Role::query()->create(['key' => 'camp_safety', 'name' => 'Camp safety', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['events' => 'view', 'safety' => 'view']]);
+        $leader = Role::query()->create(['key' => 'camp_safety', 'name' => 'Camp safety', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['events' => 'view', 'health' => 'view']]);
         $board->roleAssignments()->create(['role_id' => $leader->id, 'event_id' => $mine->id]);
         $this->actingAs($board);
 
@@ -240,12 +240,12 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $event = $this->event();
         $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L']]);
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         [, $sam] = $this->member();
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $sam->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         app(PersonFields::class)->setMany($sam, [$size->id => 'S']);
 
-        // A custom field needs the scope of its area besides events:read: people:read, health:read for "safety".
+        // A custom field needs the scope of its area besides events:read: people:read, health:read for "health".
         $this->withToken($this->token(['events:read']))->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Size')->assertForbidden();
         $token = $this->token(['events:read', 'people:read']);
         $data = $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Size')->assertOk()->json('data');
@@ -312,7 +312,7 @@ class PersonFieldsEverywhereTest extends TestCase
     public function test_rules_on_custom_fields_via_rest_mcp_and_the_page(): void
     {
         $rank = $this->field('Rank', 'text');
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         $fields = app(PersonFields::class);
         $fields->setMany(Person::factory()->create(['first_name' => 'Ann']), [$rank->id => 'Corporal']);
 
@@ -393,7 +393,7 @@ class PersonFieldsEverywhereTest extends TestCase
 
     public function test_the_import_takes_only_fields_the_user_or_token_may_change(): void
     {
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         $rank = $this->field('Rank', 'text', ['edit_area' => 'settings']);
         $rows = [['first_name' => 'Ann', 'last_name' => 'Doe', 'field:'.$badge->name => '2028-01-01', 'field:Rank' => 'Corporal']];
 
@@ -471,7 +471,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         Mail::fake();
         $this->field('Spirit name', 'text');
-        $this->field('Member since', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $this->field('Member since', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
         PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => true, 'form_id' => $this->questions()->id]);
         $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1',
@@ -506,7 +506,7 @@ class PersonFieldsEverywhereTest extends TestCase
     public function test_questions_in_the_portal_replace_only_what_the_person_may_change(): void
     {
         $spirit = $this->field('Spirit name', 'text', ['portal' => 'editable']);
-        $since = $this->field('Member since', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $since = $this->field('Member since', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
         $event = $this->event();
         $questions = $this->questions();
@@ -527,7 +527,7 @@ class PersonFieldsEverywhereTest extends TestCase
         // The answers list shows the answer only to who may see the field.
         auth()->forgetUser();
         $board = $this->user('board', 'board@example.org');
-        $this->actingAs($this->user('safety_officer', 'safety@example.org'));
+        $this->actingAs($this->user('health_officer', 'safety@example.org'));
         $this->assertContains('Member since', app(EventLists::class)->build($event, 'answers')->headers);
         $this->assertContains('1 May 2026', app(EventLists::class)->build($event, 'answers')->rows[0]);
         $this->actingAs($board);
@@ -539,7 +539,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $rank = $this->field('Rank', 'text');
         $number = $this->field('Member number', 'auto_number');
-        $badge = $this->field('Badge', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Badge', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         $definition = fn (string $kind, string $key) => ['format' => FormDefinitions::FORMAT, 'kind' => $kind, 'name' => 'Q '.$kind.$key, 'fields' => [['type' => 'person_field', 'label' => 'Rank', 'sensitivity' => 'normal', 'options' => ['person_field' => $key]]]];
         $token = $this->token(['people:read', 'people:write', 'settings:write']);
         $this->withToken($token)->putJson('/api/v1/forms/Q/definition', $definition('registration', $rank->key))->assertOk()->assertJsonPath('data.fields.0.options.person_field', 'rank');

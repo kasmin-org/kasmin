@@ -103,7 +103,7 @@ class PersonField extends BaseModel
             }
         });
         // Who may see a field is its area: only who may change the field itself moves it to another area, changes what the
-        // portal shows, or deletes it with its values (otherwise the settings would open e.g. a field of the area safety).
+        // portal shows, or deletes it with its values (otherwise the settings would open e.g. a field of the area health).
         static::updating(function (PersonField $field): void {
             if ($field->isDirty(['view_area', 'edit_area', 'portal'])) {
                 PersonFields::guardArea((new PersonField)->setRawAttributes($field->getRawOriginal(), true), $field);

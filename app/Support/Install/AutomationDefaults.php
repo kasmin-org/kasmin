@@ -100,10 +100,10 @@ class AutomationDefaults
                 'description' => ['de' => 'Schlägt vor, Mitgliedschaften zu beenden, deren Beitragsrechnung einige Tage nach der letzten Mahnung noch offen ist (Tage je Mitgliedsart): zum Ende des letzten bezahlten Zeitraums, spätere offene Beitragsrechnungen werden storniert. Immer nach Freigabe; Mail an das Mitglied bzw. die Erziehungsberechtigten, Zusammenfassung an die Administrator:innen.', 'en' => 'Proposes to end memberships whose fee invoice is still open some days after the last reminder (days per membership type): at the end of the last period paid; later open fee invoices are cancelled. Always after approval; a mail to the member or its legal guardians, a summary to the administrators.'],
                 'action' => 'membership_nonpayment', 'trigger' => 'daily', 'trigger_config' => ['time' => '09:45'], 'mode' => 'confirm', 'active' => true,
             ],
-            'safety_sheet_reminders' => [
+            'form_reminders' => [
                 'name' => ['de' => 'Erinnerungen an Formulare', 'en' => 'Form reminders'],
                 'description' => ['de' => 'Erinnert Familien mit fehlendem oder unbestätigtem Formular (jedes Formular mit „Erinnerungen schicken“, z. B. das Sicherheitsblatt) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.', 'en' => 'Reminds families with a missing or unconfirmed form (every form with "Send reminders", e.g. the safety sheet) every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.'],
-                'action' => 'safety_sheet_reminder', 'config' => ['interval_days' => 7, 'max' => 4, 'window_days' => 60], 'trigger' => 'daily', 'trigger_config' => ['time' => '18:00'], 'mode' => 'confirm',
+                'action' => 'form_reminder', 'config' => ['interval_days' => 7, 'max' => 4, 'window_days' => 60], 'trigger' => 'daily', 'trigger_config' => ['time' => '18:00'], 'mode' => 'confirm',
             ],
             'event_information' => [
                 'name' => ['de' => 'Informationen vor der Veranstaltung', 'en' => 'Information before the event'],

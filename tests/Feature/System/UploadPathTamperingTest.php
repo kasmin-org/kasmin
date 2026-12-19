@@ -104,7 +104,7 @@ class UploadPathTamperingTest extends TestCase
 
     public function test_the_preview_of_an_upload_gives_no_address_of_another_file_of_the_server(): void
     {
-        $this->login('camp_leader');
+        $this->login('leader');
         $event = $this->event();
         $page = Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->set('data.image_path', ['x' => self::BACKUP]);
         $this->assertSame(['x' => null], $this->previews($page, 'data.image_path'), 'no signed address of the backup');
@@ -140,7 +140,7 @@ class UploadPathTamperingTest extends TestCase
 
     public function test_an_event_document_cannot_point_to_another_file_and_deleting_it_deletes_no_other_file(): void
     {
-        $this->login('camp_leader');
+        $this->login('leader');
         $event = $this->event();
         Storage::disk('local')->put(EventDocument::DIRECTORY.'/packing.pdf', '%PDF');
         $document = $event->documents()->create(['title' => 'Packing list', 'visibility' => 'public', 'path' => EventDocument::DIRECTORY.'/packing.pdf']);

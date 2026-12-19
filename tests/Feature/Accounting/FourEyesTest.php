@@ -76,7 +76,7 @@ class FourEyesTest extends TestCase
     public function test_who_can_approve_expense_claims(): void
     {
         $this->user('treasurer', 'Toni');
-        $this->user('counsellor', 'Cara');
+        $this->user('team', 'Cara');
         $this->user('auditor', 'Audrey'); // Finance – View only
         $this->assertSame(['Toni'], $this->approvers());
 
@@ -132,7 +132,7 @@ class FourEyesTest extends TestCase
         // Only finance roles that may edit open the page.
         $this->app['auth']->forgetGuards();
         $auditor = $this->user('auditor', 'Audrey');
-        $counsellor = $this->user('counsellor', 'Cara');
+        $counsellor = $this->user('team', 'Cara');
         $this->actingAs($auditor)->withSession(['two_factor_passed' => true])->get('/admin/settings/accounting')->assertForbidden();
         $this->actingAs($counsellor)->withSession(['two_factor_passed' => true])->get('/admin/settings/accounting')->assertForbidden();
     }

@@ -117,7 +117,7 @@ class CampYearTest extends TestCase
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
 
         // The team switches on the standard automations it wants to use; all of them ask for an approval.
-        Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'safety_sheet_reminders', 'close_event'])->update(['active' => true]);
+        Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'form_reminders', 'close_event'])->update(['active' => true]);
         $this->assertTrue(Automation::query()->where('key', 'payment_reminders')->value('active'), 'payment reminders are switched on by default');
 
         $this->tick();
@@ -314,7 +314,7 @@ class CampYearTest extends TestCase
 
         $this->travelTo(Carbon::parse('2027-06-10 19:00'));
         $this->tick();
-        $run = $this->approve('safety_sheet_reminders');
+        $run = $this->approve('form_reminders');
         $labels = array_column($run->plan, 'label');
         sort($labels);
         $this->assertSame(['Aspen Ash', 'Cy Cedar'], $labels, 'only children without a sheet (families have no stored name)');
@@ -342,9 +342,9 @@ class CampYearTest extends TestCase
         // Legal guardians must choose the gender when they add a child, so the figures are complete from the start.
         $this->assertSame(['Child', '3', '0', '0', '0', '3', '0', '3', '1'], $figures->rows[0]);
 
-        $safety = Person::factory()->create();
-        $safety->roleAssignments()->create(['role_id' => Role::query()->where('key', 'safety_officer')->value('id')]);
-        $officer = self::loginAddress($safety->id, 'safety@example.org');
+        $health = Person::factory()->create();
+        $health->roleAssignments()->create(['role_id' => Role::query()->where('key', 'health_officer')->value('id')]);
+        $officer = self::loginAddress($health->id, 'safety@example.org');
         $list = self::listKey('Kitchen');
         $this->assertTrue(EventLists::mayView($officer, $list, $this->event->id));
         $this->assertFalse(EventLists::mayView($this->board, $list, $this->event->id), 'health data is not for the board');

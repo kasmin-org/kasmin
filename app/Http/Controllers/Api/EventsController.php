@@ -537,7 +537,7 @@ class EventsController extends ApiController
             'description' => $text(20000),
             'registration_binding' => ['sometimes', 'boolean'], 'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'],
             'bus_seats' => ['sometimes', 'nullable', 'integer', 'between:1,1000'],
-            'safety_confirm_days' => ['sometimes', 'nullable', 'integer', 'between:1,365'],
+            'forms_confirm_days' => ['sometimes', 'nullable', 'integer', 'between:1,365'],
             'age_reference_date' => ['sometimes', 'nullable', 'date'], 'answers_until' => ['sometimes', 'nullable', 'date'],
             'announce_at' => ['sometimes', 'nullable', 'date'], 'registration_opens_at' => ['sometimes', 'nullable', 'date'], 'registration_closes_at' => ['sometimes', 'nullable', 'date'],
             'roles' => ['sometimes', 'array', 'max:50'],

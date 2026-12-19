@@ -56,7 +56,7 @@ return [
         'tasks' => 'Aufgaben aus Automatisierungen',
         'registrations' => 'Neue Registrierungen und Anmeldungen',
         'profile_updates' => 'Geänderte Angaben',
-        'safety_updates' => 'Gesundheitsdaten',
+        'health_updates' => 'Gesundheitsdaten',
         'waitlist' => 'Warteliste',
         'payments' => 'Zahlungen',
         'held_mails' => 'Mails zur Freigabe',

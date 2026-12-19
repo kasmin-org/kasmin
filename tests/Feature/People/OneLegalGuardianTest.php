@@ -312,7 +312,7 @@ class OneLegalGuardianTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts', ['contacts' => [['name' => 'X', 'phone' => '1', 'email' => 'no']]])->assertStatus(422);
         $this->withToken($token)->putJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts', ['contacts' => [['name' => 'No phone']]])->assertStatus(422);
         $this->withToken($read)->putJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts', ['contacts' => []])->assertForbidden();
-        $this->withToken($this->token(['people:read', 'people:write']))->getJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts')->assertForbidden(); // safety data
+        $this->withToken($this->token(['people:read', 'people:write']))->getJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts')->assertForbidden(); // health data
 
         $this->withToken($token)->deleteJson('/api/v1/people/'.$kim->public_id.'/guardians/'.$robin->public_id)->assertOk()->assertJsonPath('data', null);
         $this->assertNull(Settings::get('max_guardians'), 'the setting is gone');

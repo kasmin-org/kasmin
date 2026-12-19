@@ -14,7 +14,7 @@ by an old address, and it says why it is not there. An empty list says why it is
 
 | List | Content | Visible for |
 |---|---|---|
-| Participants | name, gender, date of birth, age, role, status, legal guardians – and the [custom fields](person-fields.md) you choose | administrator, board, leader, safety officer |
+| Participants | name, gender, date of birth, age, role, status, legal guardians – and the [custom fields](person-fields.md) you choose | administrator, board, leader, health officer |
 | Attendance list (to sign) | number, name, the columns you choose (e.g. a proxy) and a column to sign – see [below](#attendance-list-to-sign) | same |
 | Figures for the team meeting | per role: counts by gender, total, were there before, new, waitlist – numbers only, no names | same |
 | Contacts | legal guardians with phone and e-mail; for people without legal guardians their own | same |
@@ -25,8 +25,8 @@ by an old address, and it says why it is not there. An empty list says why it is
 | Answers (with questions) | non-confidential answers to the questions of the event and of the forms without health data, e.g. how people travel; *Still missing* where an answer is expected | same |
 | Forms still missing (with a form that is asked for for events) | status and phone number, no health data | same |
 | Members for the duration of the event (with such a role) | everybody in a role that makes non-members members for the duration: the membership (or *member already*), when and by whom the consent was given and its text ([Membership for the duration of an event](event-memberships.md)) | same |
-| Emergency contacts (when they are asked for, or somebody has some) | per person its emergency contacts with phone number | **administrator and safety officer only** |
-| Changes since the last event (when somebody was at an earlier one) | field and new value | **administrator and safety officer only** |
+| Emergency contacts (when they are asked for, or somebody has some) | per person its emergency contacts with phone number | **administrator and health officer only** |
+| Changes since the last event (when somebody was at an earlier one) | field and new value | **administrator and health officer only** |
 
 - Everything else – also kitchen, medical needs and medication – are [own lists](#own-lists): prepared, and yours to change.
 - *Emergency contacts* shows per person its legal guardian first, then the further contacts of the person (e.g. the other
@@ -115,7 +115,7 @@ appears only for people who may see the field.
 
 On the list *Participants* choose custom fields under *Custom fields as columns* (several at once); they become further
 columns, also in the PDF, XLSX and CSV. Only fields the user may see are offered and exported – a field of the area
-*Safety* is missing for the board. Example: *Sleeps in* and *Member number* for the list of rooms of a meeting. REST:
+*Health data* is missing for the board. Example: *Sleeps in* and *Member number* for the list of rooms of a meeting. REST:
 `GET /api/v1/events/{id}/lists/participants?fields=Sleeps in,Member number` (with the scopes of the fields), MCP
 `get_event_list` with `fields`.
 
@@ -131,7 +131,7 @@ people who take part with a column **Signature**: as PDF (one row of 8 mm per pe
 | Role, Status | as on the list of participants (*not registered* for members of a group, see below) |
 | Date of birth, Age, Gender, Legal guardians | of the person; the age at the event |
 | Phone, E-mail, Address | of the person itself |
-| custom fields | only the fields you may see – a field of the area *Safety* only with the right *Safety* |
+| custom fields | only the fields you may see – a field of the area *Health data* only with the right *Health data* |
 | questions of the event | the answers of the registration, e.g. *I authorise … to vote for me* |
 
 Without a choice the list has only the **role**. For a proxy choose the question as a column as well; the choice stays in the address of the page.
@@ -171,8 +171,8 @@ other list). MCP: `get_event_list` with the same choices, the file with `export_
 ## Event folder
 
 *Event folder* in the tab *Lists*: one page per child with emergency contacts and safety sheet, marked confidential and
-logged. The address `/admin/events/<event>/camp-folder/<person>` gives the page of one child. Only who may see the safety
-data of the event (area *Safety*) sees the button.
+logged. The address `/admin/events/<event>/folder/<person>` gives the page of one child. Only who may see the health
+data of the event (area *Health data*) sees the button.
 
 ### Up to 30 children at once, more in the background
 
@@ -193,7 +193,7 @@ Make event folder (300 children)
   ├─ whoever comes first makes the next blocks, each with the rights of who started:
   │     the tab "Lists" (it asks by itself every 5 seconds while it is open)
   │     the cron job (every run, within its time budget)
-  │     the API (POST /camp-folder/jobs/{number}/continue)
+  │     the API (POST /event-folder/jobs/{number}/continue)
   │
   ├─ blocks 7 … 10 (children 181–300)
   ├─ joining: one file, 300 pages
@@ -216,7 +216,7 @@ administration (see [Letters → the bell](letters.md#2a-more-than-40-letters-in
 event and the number of pages, never a name or health data.
 
 **One event folder per event:** while the event folder of an event is being made, a second click – a double click, a second tab,
-a second person, the API – gets the **running** one, no second one. Everybody who may see the safety data of the event sees it
+a second person, the API – gets the **running** one, no second one. Everybody who may see the health data of the event sees it
 in the tab *Lists* and may download it, whoever started it.
 
 **Which children:** the event folder takes the participants of the event (registered, confirmed, attended) **when it starts**,
@@ -226,8 +226,8 @@ deleted – the list goes at once and only the **number** of people stays (e.g. 
 the API). A participant without a safety sheet that applies gets no page; the line then says e.g. *(2 participants without a safety sheet have no page)*.
 
 **Rights:** every block is made with the rights of **who started** the event folder – also when the cron job or a colleague's
-page makes it. The person needs the safety data of the event (area *Safety*, for all events or as the leader of this one); an
-API token needs `events:read` and `health:read` with the switch *Health and safety data* (an AI assistant also needs the AI
+page makes it. The person needs the health data of the event (area *Health data*, for all events or as the leader of this one); an
+API token needs `events:read` and `health:read` with the switch *Health data* (an AI assistant also needs the AI
 processing of all data). Who lost them (role taken, login locked, token revoked or its switch turned off) ends the camp
 folder: *could not be made*.
 
@@ -252,7 +252,7 @@ often). Two more cases delete a file at once:
  event deleted ─────────────────► files A and B deleted at once
 ```
 
-**Every download** is in the audit log (`camp_folder.exported`, area *Safety*: who, which event, which
+**Every download** is in the audit log (`event_folder.exported`, area *Health data*: who, which event, which
 file and how many pages – no names, no values).
 
 **When it fails:** a block that the server stops three times without an end (its time or memory limit) ends the event folder as
@@ -273,12 +273,12 @@ the other tasks left of its budget) and makes another block only if it still fit
 blocks per request on the test server, fewer on a slower one – at least one. Longer safety sheets (more questions, long answers)
 make a block slower; a block of 30 has room for that (three times as slow is still about 10 seconds).
 
-**REST API and MCP:** `POST /api/v1/events/{id}/camp-folder/jobs` starts it (or gives the running one), `GET
-/api/v1/camp-folder/jobs/{number}` tells how far it is, `POST …/continue` makes the next blocks, `GET …/download` gives the
-file ([API](api.md#lists-of-an-event)). `GET /api/v1/events/{id}/camp-folder` gives the folder at once only up to 30
+**REST API and MCP:** `POST /api/v1/events/{id}/folder/jobs` starts it (or gives the running one), `GET
+/api/v1/event-folder/jobs/{number}` tells how far it is, `POST …/continue` makes the next blocks, `GET …/download` gives the
+file ([API](api.md#lists-of-an-event)). `GET /api/v1/events/{id}/folder` gives the folder at once only up to 30
 participants (more: `422` with `"error": "too_large"`); with `?person=` the page of one child. AI assistants can start the
-event folder and follow it (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); they also get the file
-(`download_camp_folder`, at once `download_event_camp_folder`), with the same rights as REST – the health data then
+event folder and follow it (`start_event_folder_job`, `get_event_folder_job`, `continue_event_folder_job`); they also get the file
+(`download_event_folder_job`, at once `download_event_folder`), with the same rights as REST – the health data then
 go to the provider of the assistant ([Files over MCP](api.md#files-over-mcp)).
 
 ## Exports

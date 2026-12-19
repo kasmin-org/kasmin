@@ -51,9 +51,9 @@ class PersonInfolist
         // Own fields (V8) by section (P8), only those the user may see and that are for the person.
         array_push($sections, ...PersonFieldsSchema::infolist());
 
-        // Safety sheet and other forms: only for the safety role and administrators (SF20); every view is logged.
+        // Safety sheet and other forms: only for the health officer and administrators (SF20); every view is logged.
         $user = auth()->user();
-        $allowed = $user instanceof Person && Permissions::allows($user, 'safety');
+        $allowed = $user instanceof Person && Permissions::allows($user, 'health');
         // N4: a form that does not apply to the person (e.g. the safety sheet of an adult above its maximum age) is not shown;
         // one with answers is under "Earlier forms", collapsed.
         if ($allowed) {

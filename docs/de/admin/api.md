@@ -24,8 +24,8 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 | `approvals:decide` | Freigaben entscheiden (und Läufe direkt starten); mit `finance:write` Geld freigeben und Anzahlungen ins Ergebnis buchen; die Sonderrechte eines Tokens für KI-Assistenten (siehe [Parität](#parität-von-rest-und-mcp-sonderrechte)). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `import:write` | Personen importieren, Importe zurückrollen |
 | `audit:read` | das Audit-Protokoll, Einwilligungen und Löschanfragen lesen; mit `people:read` die Daten einer Person exportieren |
-| `health:read` | nur mit dem Schalter **Gesundheits- und Sicherheitsdaten** des Tokens: vertrauliche Werte von Formularen, z. B. des Sicherheitsblatts, und die vertraulichen Listen einer Veranstaltung (absichtlich getrennt; jeder Lesezugriff wird protokolliert); mit `people:read` die Notfallkontakte einer Person; die Werte von Stammdatenfeldern des Bereichs *Sicherheit* (`health:write` zum Ändern) |
-| `health:write` | nur mit dem Schalter **Gesundheits- und Sicherheitsdaten**: vertrauliche Werte ändern; die Erziehungsberechtigten müssen sie im Portal bestätigen; mit `people:write` die Notfallkontakte einer Person |
+| `health:read` | nur mit dem Schalter **Gesundheitsdaten** des Tokens: vertrauliche Werte von Formularen, z. B. des Sicherheitsblatts, und die vertraulichen Listen einer Veranstaltung (absichtlich getrennt; jeder Lesezugriff wird protokolliert); mit `people:read` die Notfallkontakte einer Person; die Werte von Stammdatenfeldern des Bereichs *Gesundheitsdaten* (`health:write` zum Ändern) |
+| `health:write` | nur mit dem Schalter **Gesundheitsdaten**: vertrauliche Werte ändern; die Erziehungsberechtigten müssen sie im Portal bestätigen; mit `people:write` die Notfallkontakte einer Person |
 | `settings:write` | Einstellungen lesen und ändern – nicht die [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung) (Bankdaten, Aufbewahrungsfristen …); Absenderprofile ändern; Webhooks; Stammdatenfelder anlegen, ändern und löschen |
 | `roles:write` | Rollen geben und nehmen – nie die Rolle Administration. Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `privacy:write` | Personen anonymisieren (kann nicht rückgängig gemacht werden). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
@@ -101,7 +101,7 @@ und MCP gleich):
   ein *Token für KI-Assistenten*: Solange *Globale Einstellungen → KI-Assistenten → KI-Verarbeitung erlaubt* auf „Keine“ steht,
   wird es auch in der REST-API abgelehnt (403); für die [Sonderrechte](#parität-von-rest-und-mcp-sonderrechte) braucht es
   `approvals:decide`; es legt nie Webhooks an und sieht nie die Begründung einer Anmeldesperre.
-- **Gesundheits- und Sicherheitsdaten** – nur mit diesem Schalter zählen die Scopes `health:read` und `health:write`. Der
+- **Gesundheitsdaten** – nur mit diesem Schalter zählen die Scopes `health:read` und `health:write`. Der
 Dialog hat dafür kein eigenes Kästchen: Der Schalter ist genau dann an, wenn im Raster Gesundheitsdaten
   angekreuzt sind. Bei einem
   Token für KI-Assistenten außerdem nur, solange „KI-Verarbeitung erlaubt“ auf „Alle Daten“ steht. Die Liste der Tokens zeigt
@@ -114,23 +114,22 @@ Dialog hat dafür kein eigenes Kästchen: Der Schalter ist genau dann an, wenn i
 
 ```
          health:read / health:write in den Scopes?
-                     │ nein ────────────────────────► keine Gesundheits- und Sicherheitsdaten
+                     │ nein ────────────────────────► keine Gesundheitsdaten
                      ▼ ja
-         Schalter „Gesundheits- und Sicherheitsdaten“ an?
-                     │ nein ────────────────────────► keine Gesundheits- und Sicherheitsdaten
+         Schalter „Gesundheitsdaten“ an?
+                     │ nein ────────────────────────► keine Gesundheitsdaten
                      ▼ ja
          Schalter „Darf von KI-Assistenten verwendet werden“ an?
           │ nein                         │ ja
           ▼                              ▼
-   Gesundheits- und            „KI-Verarbeitung erlaubt“ = „Alle Daten“?
-   Sicherheitsdaten              │ ja                    │ nein
+   Gesundheitsdaten            „KI-Verarbeitung erlaubt“ = „Alle Daten“?
+                                 │ ja                    │ nein
                                  ▼                       ▼
-                      Gesundheits- und         keine Gesundheits- und
-                      Sicherheitsdaten         Sicherheitsdaten
+                          Gesundheitsdaten        keine Gesundheitsdaten
 ```
 
 Scopes und Schalter werden beim Erstellen gewählt; um sie zu ändern, erstellen Sie ein neues Token und widerrufen das alte.
-`GET /me` (MCP `whoami`) zeigt `scopes`, `mcp` und `safety_data`.
+`GET /me` (MCP `whoami`) zeigt `scopes`, `mcp` und `health_data`.
 
 ## REST-API v1
 
@@ -255,7 +254,7 @@ Scopes `people:read` / `people:write`.
   eine zweite erziehungsberechtigte Person (`POST`, solange die Person eine hat), eine Person, die *Erziehungsberechtigung endet mit
   Alter* erreicht hat, die Person selbst oder ihr eigenes Kind – und immer, solange *Kinder und Erziehungsberechtigte verwenden* aus
   ist.
-- Notfallkontakte – Sicherheitsdaten wie die Liste *Notfallkontakte* einer Veranstaltung, sie brauchen also auch `health:read` /
+- Notfallkontakte – Gesundheitsdaten wie die Liste *Notfallkontakte* einer Veranstaltung, sie brauchen also auch `health:read` /
   `health:write`: `GET /people/{id}/emergency-contacts` – `all` wie auf dem Sicherheitsblatt (zuerst die erziehungsberechtigte
   Person, dann die weiteren Kontakte der Person und ihrer erziehungsberechtigten Person) und `own`, die weiteren Kontakte, die die
   Person eingetragen hat. `PUT /people/{id}/emergency-contacts` mit `contacts` (jeder mit `name` und `phone`, wahlweise `relation`,
@@ -294,7 +293,7 @@ Scopes `people:read` / `people:write`.
   "Dienste": ["Küche"], "Ausweis gültig bis": "2029-05-31"}}` – alle werden zuerst geprüft, nichts wird gespeichert,
   wenn einer falsch ist; `null` leert ein Feld, das kein Pflichtfeld ist. Eine Auswahl nennen Sie mit der ID oder der Bezeichnung der
   Möglichkeit ([Auswahl: Möglichkeiten](#auswahl-möglichkeiten)). Ein Feld, dessen Bereich nicht *Personen* ist,
-  braucht zusätzlich dessen Scope (*Sicherheit* → `health:read` / `health:write`, *Finanzen* → `finance:…`).
+  braucht zusätzlich dessen Scope (*Gesundheitsdaten* → `health:read` / `health:write`, *Finanzen* → `finance:…`).
   `POST /person-fields/{field}/numbers` (`people:write`) vergibt die nächsten automatischen Nummern an `people` (IDs)
   oder an alle ohne Nummer; bei einem Datum, das sich mit der Mitgliedschaft einträgt, füllt es die leeren. `GET /people` filtert mit `field` (ID oder Name) und `field_value` (bei einer Auswahl die
   Bezeichnung oder ID einer Möglichkeit, auch einer nicht mehr angebotenen), oder `field_from` /
@@ -561,7 +560,7 @@ Scopes `events:read` / `events:write`.
   stehen, weil nichts davon sie betrifft; `empty` sagt, warum es keine Zeilen gibt. *Fehlt noch* in einer Zelle heißt, dass es noch keine Antwort gibt,
   nie, dass es nichts zu melden gibt.
 - `fields` (IDs oder Namen von Stammdatenfeldern, `fields=Größe,Dienstgrad` oder `fields[]=…`) fügt sie als Spalten von
-  `participants` hinzu. Jedes braucht zusätzlich den Scope seines Bereichs (*Personen* → `people:read`, *Sicherheit* →
+  `participants` hinzu. Jedes braucht zusätzlich den Scope seines Bereichs (*Personen* → `people:read`, *Gesundheitsdaten* →
   `health:read` …): sonst `403`, `422` für ein unbekanntes Feld oder eine andere Liste.
 - `emergency` (Notfallkontakte), `changes` (Änderungen) und vertrauliche eigene Listen, z. B. *Küche*, brauchen zusätzlich `health:read`, und jeder
   Lesezugriff steht im Audit-Protokoll (`list.viewed`), wie in der Verwaltung.
@@ -572,34 +571,34 @@ Scopes `events:read` / `events:write`.
   ist, mit seinem Schlüssel: `first_name`, `phone`, `role` …, `field:<id>` für ein Stammdatenfeld, `question:<form>:<key>` für eine Frage eines
   Formulars. `POST /own-lists`, `PATCH|DELETE /own-lists/{id}` (`settings:write`): `name`, `columns` (immer die ganze Liste in ihrer Reihenfolge), `kind`
   (`all`, `participant`, `team`), `only_filled`, `confidential`. Mit einer vertraulichen Spalte ist eine Liste in jedem Fall vertraulich
-  (`confidential_because` nennt sie): Dann braucht sie `health:read` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, und jeder
+  (`confidential_because` nennt sie): Dann braucht sie `health:read` mit dem Schalter *Gesundheitsdaten* des Tokens, und jeder
   Lesezugriff steht im Protokoll. Antworten eines Formulars mit Gesundheitsdaten kommen nur mit einem Token mit `health:read` auf eine Liste, die nicht
   vertraulich ist. MCP: `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (oder `xlsx`, `csv`) – die Liste als Datei, mit denselben Auswahlen (auch
   `role` als ID oder Name); im Protokoll als `list.exported`.
-- `GET /events/{id}/camp-folder` (`events:read` und `health:read`) – die Mappe der Veranstaltung als PDF, eine Seite je
-  Teilnehmer:in; `?person=<id>` nur die Seite dieser Person. Im Protokoll als `camp_folder.exported`. Sofort nur
+- `GET /events/{id}/folder` (`events:read` und `health:read`) – die Mappe der Veranstaltung als PDF, eine Seite je
+  Teilnehmer:in; `?person=<id>` nur die Seite dieser Person. Im Protokoll als `event_folder.exported`. Sofort nur
   bis 30 Teilnehmende (ein Block); bei mehr `422` mit `"error": "too_large"`, `"participants"` und `"limit": 30` – so ein Ferienlager
   entsteht im Hintergrund (unten). Die Seite einer Person kommt immer sofort.
 - **Mappe der Veranstaltung im Hintergrund** (`events:read` und `health:read`, [wie es funktioniert](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund)):
-  - `POST /events/{id}/camp-folder/jobs` – startet die Mappe der ganzen Veranstaltung (jeder Größe) oder gibt die, die
+  - `POST /events/{id}/folder/jobs` – startet die Mappe der ganzen Veranstaltung (jeder Größe) oder gibt die, die
     für die Veranstaltung gerade entsteht. Arbeitet innerhalb der Zeitgrenze der Anfrage: `201`, wenn die Datei fertig ist,
     sonst `202` mit `"status": "running"`; `422`, wenn niemand teilnimmt.
-  - `GET /camp-folder/jobs/{number}` – wie weit sie ist: `status` (`running`, `done`, `failed`, `expired`), `block` von
+  - `GET /event-folder/jobs/{number}` – wie weit sie ist: `status` (`running`, `done`, `failed`, `expired`), `block` von
     `blocks`, `people` (Teilnehmende beim Start), `children` (erstellte Seiten), `without_sheet`, `pages`, `size`, `error`,
     `expires_at`, `file_available`. Nur Zahlen – keine Namen, keine Gesundheitsdaten.
-  - `POST /camp-folder/jobs/{number}/continue` – macht die nächsten Blöcke innerhalb der Zeitgrenze der Anfrage (`202`, solange
+  - `POST /event-folder/jobs/{number}/continue` – macht die nächsten Blöcke innerhalb der Zeitgrenze der Anfrage (`202`, solange
     sie noch entsteht, `200`, wenn fertig); der Cronjob macht auch von selbst weiter. Jeder Block nutzt die Rechte des Tokens
     oder der Person, die sie gestartet hat.
-  - `GET /camp-folder/jobs/{number}/download` – die Datei (`409`, solange sie entsteht oder wenn sie gescheitert ist, `410`,
-    wenn sie gelöscht wurde – 24 Stunden nach dem Fertigstellen). Jeder Download steht als `camp_folder.exported` im
+  - `GET /event-folder/jobs/{number}/download` – die Datei (`409`, solange sie entsteht oder wenn sie gescheitert ist, `410`,
+    wenn sie gelöscht wurde – 24 Stunden nach dem Fertigstellen). Jeder Download steht als `event_folder.exported` im
     Protokoll.
-  - Beispiel: `POST /events/ev_7Kq2/camp-folder/jobs` → `202 {"data": {"id": 17, "kind": "camp_folder", "status": "running",
-    "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /camp-folder/jobs/17/continue` → `200 {"data":
-    {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /camp-folder/jobs/17/download` → das PDF.
-- **MCP:** `start_camp_folder`, `get_camp_folder` und `continue_camp_folder` reichen diese Aufrufe durch (ebenfalls nur mit
-  `health:read`, dem Schalter *Gesundheits- und Sicherheitsdaten* und der KI-Verarbeitung aller Daten). Das PDF selbst gibt
-es auch über MCP, mit denselben Rechten: `download_event_camp_folder` (sofort) und `download_camp_folder` (aus dem
+  - Beispiel: `POST /events/ev_7Kq2/folder/jobs` → `202 {"data": {"id": 17, "kind": "event_folder", "status": "running",
+    "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /event-folder/jobs/17/continue` → `200 {"data":
+    {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /event-folder/jobs/17/download` → das PDF.
+- **MCP:** `start_event_folder_job`, `get_event_folder_job` und `continue_event_folder_job` reichen diese Aufrufe durch (ebenfalls nur mit
+  `health:read`, dem Schalter *Gesundheitsdaten* und der KI-Verarbeitung aller Daten). Das PDF selbst gibt
+es auch über MCP, mit denselben Rechten: `download_event_folder` (sofort) und `download_event_folder_job` (aus dem
   Hintergrund), siehe [Dateien über MCP](#dateien-über-mcp). Die Gesundheitsdaten darin gehen dann an den Anbieter
   des Assistenten.
 
@@ -1129,7 +1128,7 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 - `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
   `POST /imports/{number}/continue`, `POST /imports/{number}/rollback` (`import:write`). Stammdatenfelder sind Spalten `field:<interner Schlüssel, ID oder
   Name>`, z. B. `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; das Token braucht das Recht,
-  sie zu ändern (`people:write`, `health:write` für *Sicherheit* …), sonst ist die Zeile ein Fehler.
+  sie zu ändern (`people:write`, `health:write` für *Gesundheitsdaten* …), sonst ist die Zeile ein Fehler.
   **Lange Importe arbeiten in Blöcken:** `POST /imports/people` importiert so viele Zeilen, wie in die Zeitgrenze der
   Anfrage passen (etwa 20 Sekunden bei den üblichen 30), und antwortet `202` mit `"status": "running"` und `stats.done` von
   `stats.rows`; `POST /imports/{number}/continue` macht mit den nächsten Blöcken weiter (`202`, solange er läuft, `200` bei
@@ -1191,7 +1190,7 @@ und speichert nichts von der Anfrage:
 |---|---|---|---|
 | `retention_receipt_years` | Finanzen → Einstellungen → Aufbewahrung | löscht Belegdateien | ja |
 | `retention_iban_days` | Finanzen → Einstellungen → Aufbewahrung | löscht IBAN-Kopien | ja |
-| `retention_safety_years`, `retention_invoice_years` | Organisation (auch Datenschutz) | löschen Gesundheits- und Sicherheitsdaten, Rechnungen anonymisierter Personen | nein |
+| `retention_health_years`, `retention_invoice_years` | Organisation (auch Datenschutz) | löschen Gesundheitsdaten, Rechnungen anonymisierter Personen | nein |
 | `retention_audit_years`, `audit_ip_days` | Organisation | löschen das Audit-Protokoll, seine IP-Adressen | nein |
 | `retention_mail_years` | Organisation | löscht das Mailprotokoll | nein |
 | `backup_keep`, `backup_remote_url`, `backup_remote_user` | Globale Einstellungen | löscht Sicherungen, schickt sie anderswohin | nein |
@@ -1247,9 +1246,9 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Kontaktdaten (`email`, `mobile`, `notes` der Person) | `get_person` / `update_person` | `people:read` / `people:write` |
 | Anmeldung einer Person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **und** `approvals:decide` |
 | Die erziehungsberechtigte Person (die auch zahlt) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` | `people:read` / `people:write` |
-| Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (mit dem Schalter *Gesundheits- und Sicherheitsdaten*; ein Token für KI-Assistenten nur mit „Alle Daten“) |
+| Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (mit dem Schalter *Gesundheitsdaten*; ein Token für KI-Assistenten nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
-| Stammdatenfelder | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Sicherheit*: `health:read`, `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten*) |
+| Stammdatenfelder | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Gesundheitsdaten*: `health:read`, `health:write` mit dem Schalter *Gesundheitsdaten*) |
 | Rollen | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **und** `approvals:decide` |
 | Doppelte Einträge | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Gruppen | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
@@ -1261,7 +1260,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_bus`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **und** `finance:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Listen und Auswertungen | `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` (die letzten drei: `settings:write`), `list_event_lists`, `get_event_list`, `export_event_list` (die Datei: PDF, XLSX oder CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
-| Mappe der Veranstaltung | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |
+| Mappe der Veranstaltung | `download_event_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_event_folder_job`, `get_event_folder_job`, `continue_event_folder_job`, `download_event_folder_job` | `events:read` und `health:read` |
 | Rechnungen | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `import_bank_statement`, `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan mit Gruppen, Eröffnungsbilanz, Kostenstellen, Fonds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (zuerst mit `preview`), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
@@ -1311,9 +1310,9 @@ Absichtlich nicht über MCP verfügbar:
 
 Jede Datei der REST-API gibt es auch über MCP, mit **genau den Rechten von
 REST**: Das Tool reicht den Aufruf mit demselben Token weiter, und die API entscheidet – Berechtigungen, der Schalter
-*Gesundheits- und Sicherheitsdaten*, die KI-Einstellung der Organisation, welche Briefe ein Token sieht. Eine Ablehnung ist
+*Gesundheitsdaten*, die KI-Einstellung der Organisation, welche Briefe ein Token sieht. Eine Ablehnung ist
 dieselbe (`HTTP 403: …`), und was REST ins Protokoll schreibt, schreibt es für das Tool ebenso, mit „mcp“ als Akteur
-(`list.exported`, `camp_folder.exported`, `journal.receipt_viewed`).
+(`list.exported`, `event_folder.exported`, `journal.receipt_viewed`).
 
 **Jeder Download wird protokolliert.** Dazu gehören das PDF einer Rechnung (`invoice.pdf_downloaded`, mit
 ihrer Nummer), das Dokument einer Veranstaltung (`event.document_downloaded`, mit Veranstaltung und Titel), das Briefe-PDF sofort
@@ -1357,8 +1356,8 @@ geschrieben, wie bei REST und MCP.
 | PDF einer Rechnung | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
 | PDF einer Vorlage (Beispieldaten oder eine echte Rechnung) | `preview_document_template` | `GET /document-templates/{id}/preview` | `finance:read` |
 | Liste einer Veranstaltung als PDF, XLSX oder CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (vertrauliche Listen: `health:read`) |
-| Mappe der Veranstaltung sofort | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` und `health:read` |
-| Mappe der Veranstaltung aus dem Hintergrund | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` und `health:read` |
+| Mappe der Veranstaltung sofort | `download_event_folder` | `GET /events/{id}/folder` | `events:read` und `health:read` |
+| Mappe der Veranstaltung aus dem Hintergrund | `download_event_folder_job` | `GET /event-folder/jobs/{id}/download` | `events:read` und `health:read` |
 | Belegdatei einer Buchung (auch von Eingangsrechnungen und Auslagen) | `download_receipt` | `GET /accounting/bookings/{id}/receipt` | `finance:read` |
 | Briefe-PDF sofort (Teile zu 40) | `download_letters_part` | `GET /letters/pdf` | `mail:read` oder `finance:read` |
 | Briefe-PDF oder Etiketten aus dem Hintergrund | `download_letters_pdf` | `GET /letters/jobs/{id}/download` | `mail:read` oder `finance:read` |
@@ -1401,9 +1400,9 @@ Die hochgeladenen Dateien sind ohnehin kleiner: Dokumente einer Veranstaltung un
 zu 40 Briefen (etwa 2 MB), Etiketten in Teilen zu 200.
 
 **Datenschutz: Die Datei geht an den Anbieter des Assistenten.** Alles in einer Datei – Namen, Anschriften, Beträge und in der
-Mappe der Veranstaltung und den vertraulichen Listen Gesundheits- und Sicherheitsdaten – geht über den Assistenten an seinen Anbieter, so
+Mappe der Veranstaltung und den vertraulichen Listen Gesundheitsdaten – geht über den Assistenten an seinen Anbieter, so
 wie die Zeilen von `get_event_list`. Die Regeln für Gesundheitsdaten gelten unverändert: Die Mappe der Veranstaltung und die vertraulichen
-Listen brauchen `health:read`, den Schalter *Gesundheits- und Sicherheitsdaten* des Tokens **und** die Einstellung
+Listen brauchen `health:read`, den Schalter *Gesundheitsdaten* des Tokens **und** die Einstellung
 *KI-Verarbeitung* = *Alle Daten*; mit *Nicht vertrauliche Daten* werden sie abgelehnt (für ein Token für KI-Assistenten auch
 über REST), mit *Keine KI-Verarbeitung* ist MCP geschlossen. Ein Dokument einer Veranstaltung oder ein Beleg kann alles
 enthalten, was hochgeladen wurde – Kasmin schaut nicht hinein: Geben Sie dem Token `events:read` oder `finance:read` nur, wenn
@@ -1453,14 +1452,14 @@ erstellen. Eine zurückgekommene Auszahlung zurückbuchen (`return_expense_payou
 `ignore_outgoing_payment`; eine Auslage, die nach einem Rückläufer wieder freigegeben ist, braucht für die neue Auszahlung
 `approvals:decide`.
 
-**Gesundheits- und Sicherheitsdaten folgen dem Token und der Einstellung „KI-Verarbeitung erlaubt“.** `health:read` und
-`health:write` zählen nur mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, bei einem Token für KI-Assistenten
+**Gesundheitsdaten folgen dem Token und der Einstellung „KI-Verarbeitung erlaubt“.** `health:read` und
+`health:write` zählen nur mit dem Schalter *Gesundheitsdaten* des Tokens, bei einem Token für KI-Assistenten
 außerdem nur, solange die Einstellung auf „Alle Daten“ steht. Sonst
 
 - lehnt `get_event_list` die vertraulichen Listen ab (Notfallkontakte, Änderungen, eigene Listen mit Gesundheitsdaten), und `list_event_lists` nennt sie nicht;
 - werden `get_emergency_contacts` und `save_emergency_contacts` abgelehnt;
-- werden `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` und
-  `download_event_camp_folder` nicht angeboten, `export_event_list` lehnt die vertraulichen Listen ab, und eine Mappe der Veranstaltung, die
+- werden `start_event_folder_job`, `get_event_folder_job`, `continue_event_folder_job`, `download_event_folder_job` und
+  `download_event_folder` nicht angeboten, `export_event_list` lehnt die vertraulichen Listen ab, und eine Mappe der Veranstaltung, die
   ein Assistent gestartet hat, scheitert beim nächsten Block;
 - lässt `get_person_form` die Antworten auf vertrauliche Fragen weg (ihre Felder stehen in `hidden`), und
   `update_person_form` lehnt es ab, sie zu schreiben;
@@ -1483,11 +1482,11 @@ löschen.
 Voraussetzungen:
 
 1. *Administration → Globale Einstellungen → KI-Assistenten*: **KI-Verarbeitung erlaubt** darf nicht auf „Keine“ stehen (mit
-   „Keine“ wird ein Token für KI-Assistenten auch in der REST-API abgelehnt). Mit „Nicht vertrauliche Daten“ bleiben Gesundheits-
-   und Sicherheitsdaten für es gesperrt, auch mit dem Scope `health:read` und dem Schalter *Gesundheits- und Sicherheitsdaten*.
+   „Keine“ wird ein Token für KI-Assistenten auch in der REST-API abgelehnt). Mit „Nicht vertrauliche Daten“ bleiben
+   Gesundheitsdaten für es gesperrt, auch mit dem Scope `health:read` und dem Schalter *Gesundheitsdaten*.
    Erlauben Sie nur, was Ihre Datenschutzerklärung und ein Vertrag zur Auftragsverarbeitung mit dem KI-Anbieter abdecken.
 2. Ein Token, bei dem **Darf von KI-Assistenten (MCP) verwendet werden** eingeschaltet ist, und nur mit den Scopes, die der Assistent braucht
-   (und dem Schalter *Gesundheits- und Sicherheitsdaten* nur, wenn er sie lesen muss).
+   (und dem Schalter *Gesundheitsdaten* nur, wenn er sie lesen muss).
    Der Assistent sieht nur die Tools, die seine Scopes erlauben.
 
 Beispiel für die Konfiguration eines MCP-Clients (das genaue Format hängt vom Client ab):
@@ -1545,7 +1544,7 @@ Was mehr braucht als den Scope des Bereichs:
 | Anzahlungen ins Ergebnis buchen: beim Absagen einer Veranstaltung (`POST /events/{id}/cancel` mit `deposits_into_result`, MCP `cancel_event`) oder auf der Seite *Anzahlungen* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – eine Entscheidung über Geld, endgültig | `events:write` (Absagen), `finance:write` **und** `approvals:decide` (Absagen ohne Anzahlungen: `events:write`) | – |
 | Kostenstellen nachträglich einschalten (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – eine globale Einstellung; bucht Zeilen um, kein Geld | `settings:write` (nicht `finance:write`) | – |
 | Reihe mit `into` löschen (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – bucht Zeilen auf die neue Kostenstelle um, kein Geld | `events:write` | – |
-| Gesundheits- und Sicherheitsdaten lesen oder ändern | `health:read` / `health:write` **und** der Schalter *Gesundheits- und Sicherheitsdaten* | „KI-Verarbeitung erlaubt“ = „Alle Daten“ |
+| Gesundheitsdaten lesen oder ändern | `health:read` / `health:write` **und** der Schalter *Gesundheitsdaten* | „KI-Verarbeitung erlaubt“ = „Alle Daten“ |
 | Schalter „Buchhaltung verwenden“ | `settings:write` **oder** `finance:write` | – |
 | Rollen geben oder nehmen (auch über eine Gruppe mit Rollen) | `roles:write` | `approvals:decide` |
 | Anmeldung sperren, Sperre aufheben | `logins:write` | `approvals:decide` |
@@ -1584,7 +1583,7 @@ $valid = hash_equals($expected, $_SERVER['HTTP_X_KASMIN_SIGNATURE'])
 ```
 
 Antworten Sie mit einem Status 2xx. Fehlgeschlagene Zustellungen werden nach 1, 5, 30, 120 und 720 Minuten wiederholt; das Protokoll der Zustellungen
-zeigt jeden Versuch und erlaubt, erneut zu senden. Die Inhalte enthalten keine Gesundheits- oder Sicherheitsdaten.
+zeigt jeden Versuch und erlaubt, erneut zu senden. Die Inhalte enthalten keine Gesundheitsdaten.
 
 ## Vorlagen und Automatisierungen als Dateien
 
@@ -1671,7 +1670,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Statistik, Zahlen des Dashboards | ja | ja | ja | – |
 | Einstellungen | ja | ja (mailing_approval_above: ein Token für KI-Assistenten braucht zusätzlich approvals:decide; Einstellungen, die etwas löschen oder Geld oder Daten umleiten, nur in der Verwaltung) | ja (wie REST) | – |
 | Audit-Protokoll (mit den Kategorien und ihrem Filter) | ja | ja | ja | – |
-| Einwilligungen, Löschanfragen, Datenexport, anonymisieren | ja | ja (Lauf zur Aufbewahrung in der Verwaltung) | ja (Export mit Gesundheits- oder Sicherheitsdaten wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
+| Einwilligungen, Löschanfragen, Datenexport, anonymisieren | ja | ja (Lauf zur Aufbewahrung in der Verwaltung) | ja (Export mit Gesundheitsdaten wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Benachrichtigungen (eigene Abonnements) | ja | entfällt (nur in der Verwaltung) | nein | gehören der angemeldeten Person |
 | Webhooks | ja | ja | teils (anführen, umbenennen, Ereignisse, schalten, löschen) | entfällt für MCP: anlegen, Adresse und Signatur-Geheimnis (absichtlich nicht für einen Assistenten) |
 | API-Tokens, Systemstatus, Datensicherungen, Update, Upgrade | ja | nein | nein | entfällt (absichtlich nur in der Verwaltung) |

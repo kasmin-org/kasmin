@@ -263,7 +263,7 @@ class OwnListsTest extends TestCase
             $this->get(route('admin.lists.export', [$this->event, $list->id, 'csv']))->assertForbidden();
             Livewire::withQueryParams(['list' => (string) $list->id])->test(EventListsPage::class, ['record' => $this->event->id])->assertSet('list', 'participants')->assertDontSee($list->name);
         }
-        $this->assertContains((string) $contacts->id, $keys($this->actAs('safety_officer')));
+        $this->assertContains((string) $contacts->id, $keys($this->actAs('health_officer')));
     }
 
     /** A field that becomes confidential later: from this moment on the list is confidential on every way, also for a page that is open. */
@@ -282,25 +282,25 @@ class OwnListsTest extends TestCase
         $page->call('$refresh')->assertSet('list', 'participants')->assertDontSee('after the stroke')->assertDontSee('Licences');
         $this->get(route('admin.lists.export', [$this->event, $list->id, 'csv']))->assertForbidden();
 
-        $this->actAs('safety_officer');
+        $this->actAs('health_officer');
         Livewire::withQueryParams(['list' => (string) $list->id])->test(EventListsPage::class, ['record' => $this->event->id])->assertSee('after the stroke')->assertSee('Confidential');
         $this->get(route('admin.lists.export', [$this->event, $list->id, 'pdf']))->assertOk();
         $this->assertSame([1, 2], [$logged('list.viewed'), $logged('list.exported')]);
         $entry = AuditEvent::query()->where('action', 'list.exported')->latest('id')->firstOrFail();
-        $this->assertSame(['safety', 'Licences', true], [$entry->category, $entry->meta['name'] ?? null, $entry->meta['confidential'] ?? null]);
+        $this->assertSame(['health', 'Licences', true], [$entry->category, $entry->meta['name'] ?? null, $entry->meta['confidential'] ?? null]);
         $this->assertStringNotContainsString('stroke', AuditEvent::query()->get()->toJson());
     }
 
     public function test_a_column_is_left_out_for_who_may_not_see_it(): void
     {
-        $badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
         app(PersonFields::class)->setMany($this->people['Ben'], [$badge->id => 'B-7']);
         $this->people['Ben']->update(['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna']);
         $list = $this->list('Badges', ['first_name', 'address', $badge]);
         $this->actAs('board');
         $this->assertSame(['First name', 'Address'], $this->build($list)->headers);
         $this->get(route('admin.lists.export', [$this->event, $list->id, 'csv']))->assertOk()->assertDontSee('B-7')->assertSee('Lane 1');
-        $this->actAs('safety_officer');
+        $this->actAs('health_officer');
         $this->assertSame(['First name', 'Address', 'Badge'], $this->build($list)->headers);
         // The address is on the page of a person: not for who sees no people.
         Role::query()->create(['key' => 'events_only', 'name' => 'Events only', 'is_admin' => true, 'permissions' => ['events' => 'view']]);
@@ -400,8 +400,8 @@ class OwnListsTest extends TestCase
     public function test_who_may_manage_own_lists(): void
     {
         $list = $this->list('Phones', ['first_name', 'phone']);
-        foreach (['board' => true, 'safety_officer' => false, 'camp_leader' => false] as $role => $may) {
-            $this->actAs($role, own: $role === 'camp_leader');
+        foreach (['board' => true, 'health_officer' => false, 'leader' => false] as $role => $may) {
+            $this->actAs($role, own: $role === 'leader');
             $page = Livewire::withQueryParams(['list' => (string) $list->id])->test(EventListsPage::class, ['record' => $this->event->id])->assertSee('Phones (3)');
             foreach (['createOwnList', 'editOwnList', 'deleteOwnList'] as $action) {
                 $may ? $page->assertActionVisible($action) : $page->assertActionHidden($action);

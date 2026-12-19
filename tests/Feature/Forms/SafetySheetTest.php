@@ -227,7 +227,7 @@ class SafetySheetTest extends TestCase
         $this->assertTrue(AuditEvent::query()->where('action', 'form.confirmed_unchanged')->exists());
     }
 
-    public function test_only_safety_role_and_administrators_see_safety_data_in_the_admin_interface(): void
+    public function test_only_the_health_officer_and_administrators_see_health_data_in_the_admin_interface(): void
     {
         [, $child] = $this->family();
         app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
@@ -241,11 +241,11 @@ class SafetySheetTest extends TestCase
         // Filament checks the password hash of the session; these users are logged in directly in the test.
         $this->withoutMiddleware(AuthenticateSession::class);
         $board = $make('board', 'board@example.org');
-        $safety = $make('safety_officer', 'safety@example.org');
+        $health = $make('health_officer', 'safety@example.org');
 
         $this->actingAs($board)->withSession(['two_factor_passed' => true])
             ->get('/admin/people/'.$child->id)->assertOk()->assertDontSee('Peanuts');
-        $this->actingAs($safety)->withSession(['two_factor_passed' => true])
+        $this->actingAs($health)->withSession(['two_factor_passed' => true])
             ->get('/admin/people/'.$child->id)->assertOk()->assertSee('Safety sheet');
         $this->assertTrue(AuditEvent::query()->where('action', 'form.viewed')->exists());
     }

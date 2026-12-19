@@ -117,7 +117,7 @@ erziehungsberechtigt für Kim (geboren 2015), Sam (2016) und Lou (2017); Robin f
 Nur die Verwaltung wechselt die erziehungsberechtigte Person eines Kindes – eine erziehungsberechtigte Person kann ein Kind
 nicht weitergeben, und niemand kann es im Portal übernehmen. Niemand außer **Administrator:innen** kann **sich selbst** zur erziehungsberechtigten Person eines
 Kindes machen – in der Verwaltung und im Import (für REST und MCP haben ohnehin nur Administrator:innen Tokens): Die
-erziehungsberechtigte Person sieht das Sicherheitsblatt des Kindes im Portal, auch ohne Recht auf Sicherheitsdaten. Im Portal
+erziehungsberechtigte Person sieht das Sicherheitsblatt des Kindes im Portal, auch ohne Recht auf Gesundheitsdaten. Im Portal
 legt eine Person weiterhin ihr eigenes neues Kind an. Auf der Personenseite des Kindes, Abschnitt *Erziehungsberechtigte
 Person*: *Erziehungsberechtigte Person wechseln*, die neue Person wählen, bestätigen. Dasselbe mit REST
 `PUT /people/{id}/guardian` (`guardian` = ID der neuen erziehungsberechtigten Person, Scope `people:write`) und MCP
@@ -195,9 +195,9 @@ dann für alle Kinder von Alex). Ein doppelt eingetragener Kontakt erscheint ein
 
 Wo: im Portal unter *Notfallkontakte* – die eigenen Kontakte der erziehungsberechtigten Person (*Für mich und alle meine
 Kinder*) und die Kontakte jedes eigenen Kindes (*Nur für Kim*); in der Verwaltung auf der Personenseite (Abschnitt
-*Notfallkontakte*, mit dem Recht für Sicherheitsdaten – wie die Notfallliste); mit REST `GET/PUT /people/{id}/emergency-contacts`
+*Notfallkontakte*, mit dem Recht für Gesundheitsdaten – wie die Notfallliste); mit REST `GET/PUT /people/{id}/emergency-contacts`
 oder MCP `get_emergency_contacts` / `save_emergency_contacts` (Felder `name`, `relation`, `phone`, `email`, `note`; Scopes
-`people:read` / `people:write` und `health:read` / `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des
+`people:read` / `people:write` und `health:read` / `health:write` mit dem Schalter *Gesundheitsdaten* des
 Tokens; ein Token für KI-Assistenten nur, solange die KI-Verarbeitung aller Daten erlaubt ist). Name und Telefon sind Pflicht,
 die E-Mail-Adresse ist freiwillig. Die Listen *Notfallkontakte*, die Mappe der Veranstaltung und die Sicherheitsblätter zeigen dieselbe
 Reihenfolge.

@@ -24,8 +24,8 @@ each token was last used. Every write via the API is recorded in the audit log w
 | `approvals:decide` | decide approvals (and start runs directly); release money with `finance:write` and book deposits into the result; the special rights of a token for AI assistants (see [Parity](#parity-of-rest-and-mcp-special-rights)). Give it only to tokens a person controls |
 | `import:write` | import people, roll imports back |
 | `audit:read` | read the audit log, consents and deletion requests; with `people:read` export the data of a person |
-| `health:read` | only with the switch **Health and safety data** of the token: confidential values of forms, e.g. the safety sheet, and the confidential lists of an event (separate on purpose; every read is logged); with `people:read` the emergency contacts of a person; the values of custom fields of the area *Safety* (`health:write` to change them) |
-| `health:write` | only with the switch **Health and safety data**: change confidential values; the legal guardians have to confirm them in the portal; with `people:write` the emergency contacts of a person |
+| `health:read` | only with the switch **Health data** of the token: confidential values of forms, e.g. the safety sheet, and the confidential lists of an event (separate on purpose; every read is logged); with `people:read` the emergency contacts of a person; the values of custom fields of the area *Health data* (`health:write` to change them) |
+| `health:write` | only with the switch **Health data**: change confidential values; the legal guardians have to confirm them in the portal; with `people:write` the emergency contacts of a person |
 | `settings:write` | read and change settings – not the [settings of the admin interface only](#settings-only-in-the-admin-interface) (bank data, retention periods …); change sender profiles; webhooks; create, change and delete custom fields |
 | `roles:write` | give and take roles – never the role administrator. Give it only to tokens a person controls |
 | `privacy:write` | anonymise people (cannot be undone). Give it only to tokens a person controls |
@@ -101,7 +101,7 @@ alike):
   everywhere: while *Global settings → AI assistants → AI processing allowed* is "None" it is refused (403) in the REST API as
   well; it needs `approvals:decide` for the [special rights](#parity-of-rest-and-mcp-special-rights); it never creates
   webhooks and never sees the reason of a login lock.
-- **Health and safety data** – only with this switch do the scopes `health:read` and `health:write` count. The dialog has no box of its own for it: the switch is on exactly when health data are ticked in the grid. For a token for AI
+- **Health data** – only with this switch do the scopes `health:read` and `health:write` count. The dialog has no box of its own for it: the switch is on exactly when health data are ticked in the grid. For a token for AI
   assistants, also only while "AI processing allowed" is "All data". The list of tokens shows the switch in its own column.
 - **Send mails only after approval** – mails and letters that a request with the token sets off wait under *Communication → Mails to
   approve* until a human has read them ([Mail](mail.md#mails-that-an-ai-assistant-sets-off)). On by default for a token of AI
@@ -111,22 +111,22 @@ alike):
 
 ```
          health:read / health:write in the scopes?
-                     │ no ──────────────────────────► no health and safety data
+                     │ no ──────────────────────────► no health data
                      ▼ yes
-         switch "Health and safety data" on?
-                     │ no ──────────────────────────► no health and safety data
+         switch "Health data" on?
+                     │ no ──────────────────────────► no health data
                      ▼ yes
          switch "May be used by AI assistants" on?
           │ no                      │ yes
           ▼                         ▼
-   health and safety data   "AI processing allowed" = "All data"?
+   health data        "AI processing allowed" = "All data"?
                               │ yes              │ no
                               ▼                  ▼
-                     health and safety data   no health and safety data
+                         health data       no health data
 ```
 
 Scopes and switches are chosen when the token is created; to change them, create a new token and revoke the old one.
-`GET /me` (MCP `whoami`) shows `scopes`, `mcp` and `safety_data`.
+`GET /me` (MCP `whoami`) shows `scopes`, `mcp` and `health_data`.
 
 ## REST API v1
 
@@ -246,7 +246,7 @@ Scopes `people:read` / `people:write`.
   id}` ends the guardianship today. `POST` and `PUT` answer `422` with the message where the admin interface refuses:
   a second legal guardian (`POST` while the person has one), a person who has reached *Guardianship ends at age*, the
   person itself or its own child – and always while *Use children and legal guardians* is off.
-- Emergency contacts – safety data like the list *Emergency contacts* of an event, so they also need `health:read` /
+- Emergency contacts – health data like the list *Emergency contacts* of an event, so they also need `health:read` /
   `health:write`: `GET /people/{id}/emergency-contacts` – `all` as on the safety sheet (the legal guardian first,
   then the further contacts of the person and of its legal guardian) and `own`, the further contacts the person
   entered. `PUT /people/{id}/emergency-contacts` with `contacts` (each with `name` and `phone`, optionally
@@ -282,7 +282,7 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   `settings:write`. The values of a person: `GET /people/{id}/fields` (also part of `GET /people/{id}` as `fields`) and
   `PATCH /people/{id}/fields` with `{"values": {"Member number": "M-0042", "Duties": ["Kitchen"], "Passport until":
   "2029-05-31"}}` – all are checked first, nothing is stored when one is wrong; `null` empties a field that is not
-  required. A choice is named by its id or its label ([Choices](#choices)). A field whose area is not *People* needs its scope as well (*Safety* → `health:read` / `health:write`,
+  required. A choice is named by its id or its label ([Choices](#choices)). A field whose area is not *People* needs its scope as well (*Health data* → `health:read` / `health:write`,
   *Finance* → `finance:…`). `POST /person-fields/{field}/numbers` (`people:write`) gives out the next automatic
   numbers to `people` (ids) or to everybody without one; for a date that comes with the membership it fills in the empty ones. `GET /people` filters with `field` (id or name) and
   `field_value` (for a choice its label or id, also of one that is no longer offered), or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`;
@@ -536,7 +536,7 @@ Scopes `events:read` / `events:write`.
   event; `notes` says how many people have not answered yet, and how many are not on the list because nothing of it is asked of them; `empty` says
   why there are no rows. *Still missing* in a cell means that there is no answer yet, never that there is nothing to report.
 - `fields` (ids or names of custom fields, `fields=Size,Rank` or `fields[]=…`) adds them as columns of `participants`.
-  Each needs the scope of its area as well (*People* → `people:read`, *Safety* → `health:read` …): `403` otherwise,
+  Each needs the scope of its area as well (*People* → `people:read`, *Health data* → `health:read` …): `403` otherwise,
   `422` for an unknown field or another list.
 - `emergency`, `changes` and confidential own lists, e.g. *Kitchen*, need `health:read` in addition, and every read is recorded in the audit log
   (`list.viewed`), as in the admin interface.
@@ -546,33 +546,33 @@ Scopes `events:read` / `events:write`.
   be chosen as one, with its key: `first_name`, `phone`, `role` …, `field:<id>` for a custom field, `question:<form>:<key>` for a question of a form.
   `POST /own-lists`, `PATCH|DELETE /own-lists/{id}` (`settings:write`): `name`, `columns` (always the whole list, in its order), `kind` (`all`,
   `participant`, `team`), `only_filled`, `confidential`. With a confidential column a list is confidential in any case (`confidential_because`
-  names it): then it needs `health:read` with the switch *Health and safety data* of the token, and every read is logged. Answers of a form with
+  names it): then it needs `health:read` with the switch *Health data* of the token, and every read is logged. Answers of a form with
   health data come onto a list that is not confidential only with a token that has `health:read`. MCP: `list_own_lists`, `create_own_list`,
   `update_own_list`, `delete_own_list`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices (also `role`
   as id or name); logged as `list.exported`.
-- `GET /events/{id}/camp-folder` (`events:read` and `health:read`) – the event folder as PDF, one page per
-  participant; `?person=<id>` only that participant's page. Logged as `camp_folder.exported`. At once only up to
+- `GET /events/{id}/folder` (`events:read` and `health:read`) – the event folder as PDF, one page per
+  participant; `?person=<id>` only that participant's page. Logged as `event_folder.exported`. At once only up to
   30 participants (one block); for more `422` with `"error": "too_large"`, `"participants"` and `"limit": 30` – such a camp is
   made in the background (below). The page of one participant always comes at once.
 - **Event folder in the background** (`events:read` and `health:read`, [how it works](lists.md#up-to-30-children-at-once-more-in-the-background)):
-  - `POST /events/{id}/camp-folder/jobs` – starts the event folder of the whole event (any size) or gives the one that is being
+  - `POST /events/{id}/folder/jobs` – starts the event folder of the whole event (any size) or gives the one that is being
     made for the event. Works within the time limit of the request: `201` when the file is done, `202` with `"status":
     "running"` otherwise; `422` when nobody takes part.
-  - `GET /camp-folder/jobs/{number}` – how far it is: `status` (`running`, `done`, `failed`, `expired`), `block` of `blocks`,
+  - `GET /event-folder/jobs/{number}` – how far it is: `status` (`running`, `done`, `failed`, `expired`), `block` of `blocks`,
     `people` (participants when it started), `children` (pages made), `without_sheet`, `pages`, `size`, `error`,
     `expires_at`, `file_available`. Counts only – no names, no health data.
-  - `POST /camp-folder/jobs/{number}/continue` – makes the next blocks within the time limit of the request (`202` while it
+  - `POST /event-folder/jobs/{number}/continue` – makes the next blocks within the time limit of the request (`202` while it
     is still running, `200` when done); the cron job goes on by itself as well. Every block uses the rights of the token or
     person that started it.
-  - `GET /camp-folder/jobs/{number}/download` – the file (`409` while it is being made or when it failed, `410` after it was
-    deleted – 24 hours after it was finished). Every download is logged as `camp_folder.exported`.
-  - Example: `POST /events/ev_7Kq2/camp-folder/jobs` → `202 {"data": {"id": 17, "kind": "camp_folder", "status": "running",
-    "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /camp-folder/jobs/17/continue` → `200 {"data":
-    {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /camp-folder/jobs/17/download` → the PDF.
-- **MCP:** `start_camp_folder`, `get_camp_folder` and `continue_camp_folder` pass these calls through (also only with
-  `health:read`, the switch *Health and safety data* and the AI processing of all data). The PDF itself
-  comes over MCP as well, with the same rights: `download_event_camp_folder` (at once) and `download_camp_folder` (from
+  - `GET /event-folder/jobs/{number}/download` – the file (`409` while it is being made or when it failed, `410` after it was
+    deleted – 24 hours after it was finished). Every download is logged as `event_folder.exported`.
+  - Example: `POST /events/ev_7Kq2/folder/jobs` → `202 {"data": {"id": 17, "kind": "event_folder", "status": "running",
+    "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /event-folder/jobs/17/continue` → `200 {"data":
+    {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /event-folder/jobs/17/download` → the PDF.
+- **MCP:** `start_event_folder_job`, `get_event_folder_job` and `continue_event_folder_job` pass these calls through (also only with
+  `health:read`, the switch *Health data* and the AI processing of all data). The PDF itself
+  comes over MCP as well, with the same rights: `download_event_folder` (at once) and `download_event_folder_job` (from
   the background), see [Files over MCP](#files-over-mcp). The health data in it then go to the provider of the
   assistant.
 
@@ -1050,8 +1050,8 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – the members of the age groups, one row per person
   with the chosen fields (`group`, `first_name`, `last_name`, `age`, `birth_date`, `gender`, `role`; default all), as
   `headers` and `rows` – what *Export* on the page *Statistics* holds. Scopes `events:read` and `people:read`; logged.
-- `GET /dashboard` – the next event of every series (registrations, free places, waitlist, bus), to-dos and safety
-  sheets confirmed and missing (counts only). Scope `events:read`; figures about money only with `finance:read`,
+- `GET /dashboard` – the next event of every series (registrations, free places, waitlist, bus), to-dos and the
+  forms asked for for events: confirmed and missing (`forms`, counts only). Scope `events:read`; figures about money only with `finance:read`,
   automation runs only with `automations:read`.
 
 ### Automations
@@ -1083,7 +1083,7 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 - `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
   `POST /imports/{number}/continue`, `POST /imports/{number}/rollback` (`import:write`). Custom fields are columns `field:<internal key, id or name>`, e.g.
   `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; the token needs the right to change
-  them (`people:write`, `health:write` for *Safety* …), otherwise the row is an error.
+  them (`people:write`, `health:write` for *Health data* …), otherwise the row is an error.
   **Long imports work in blocks:** `POST /imports/people` imports as many rows as fit into the time limit of the
   request (about 20 seconds at the usual 30) and answers `202` with `"status": "running"` and `stats.done` of `stats.rows`;
   `POST /imports/{number}/continue` goes on with the next blocks (`202` while running, `200` when `"imported"`), and the cron
@@ -1143,7 +1143,7 @@ and saves nothing of the request:
 |---|---|---|---|
 | `retention_receipt_years` | Finance → Settings → Retention | deletes receipt files | yes |
 | `retention_iban_days` | Finance → Settings → Retention | deletes IBAN copies | yes |
-| `retention_safety_years`, `retention_invoice_years` | Organisation (also Data protection) | delete health and safety data, invoices of anonymised people | no |
+| `retention_health_years`, `retention_invoice_years` | Organisation (also Data protection) | delete health data, invoices of anonymised people | no |
 | `retention_audit_years`, `audit_ip_days` | Organisation | delete the audit log, its IP addresses | no |
 | `retention_mail_years` | Organisation | deletes the mail log | no |
 | `backup_keep`, `backup_remote_url`, `backup_remote_user` | Global settings | deletes backups, sends them elsewhere | no |
@@ -1200,9 +1200,9 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Contact data (`email`, `mobile`, `notes` of the person) | `get_person` / `update_person` | `people:read` / `people:write` |
 | Login of a person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **and** `approvals:decide` |
 | The legal guardian (who also pays) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` | `people:read` / `people:write` |
-| Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health and safety data*; a token for AI assistants only with "All data") |
+| Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health data*; a token for AI assistants only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
-| Custom fields | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write` with the switch *Health and safety data*) |
+| Custom fields | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (fields of the area *Health data*: `health:read`, `health:write` with the switch *Health data*) |
 | Roles | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **and** `approvals:decide` |
 | Duplicates | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
@@ -1214,7 +1214,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_bus`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **and** `finance:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` (the last three: `settings:write`), `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
-| Event folder | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
+| Event folder | `download_event_folder` (at once, up to 30 participants or one participant), `start_event_folder_job`, `get_event_folder_job`, `continue_event_folder_job`, `download_event_folder_job` | `events:read` and `health:read` |
 | Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `import_bank_statement`, `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts with its groups, opening balance sheet, cost centres, funds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (with `preview` first), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
@@ -1264,10 +1264,10 @@ Not available via MCP, on purpose:
 ### Files over MCP
 
 Every file of the REST API also comes over MCP, with **exactly the rights of
-REST**: the tool passes the call on with the same token, and the API decides – scopes, the switch *Health and safety
+REST**: the tool passes the call on with the same token, and the API decides – scopes, the switch *Health
 data*, the AI setting of the organisation, which letters a token sees. A refusal is the same (`HTTP 403: …`), and what
 REST writes into the audit log, it writes for the tool as well, with "mcp" as the actor (`list.exported`,
-`camp_folder.exported`, `journal.receipt_viewed`).
+`event_folder.exported`, `journal.receipt_viewed`).
 
 **Every download is logged.** The PDF of an invoice (`invoice.pdf_downloaded`, with its
 number), the document of an event (`event.document_downloaded`, with the event and the title), the letters PDF at once
@@ -1310,8 +1310,8 @@ that participants and legal guardians fetch in the **portal** – that is their 
 | PDF of an invoice | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
 | PDF of a template (sample data or a real invoice) | `preview_document_template` | `GET /document-templates/{id}/preview` | `finance:read` |
 | List of an event as PDF, XLSX or CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (confidential lists: `health:read`) |
-| Event folder at once | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` and `health:read` |
-| Event folder from the background | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` and `health:read` |
+| Event folder at once | `download_event_folder` | `GET /events/{id}/folder` | `events:read` and `health:read` |
+| Event folder from the background | `download_event_folder_job` | `GET /event-folder/jobs/{id}/download` | `events:read` and `health:read` |
 | Receipt file of a booking (also of supplier invoices and expense claims) | `download_receipt` | `GET /accounting/bookings/{id}/receipt` | `finance:read` |
 | Letters PDF at once (parts of 40) | `download_letters_part` | `GET /letters/pdf` | `mail:read` or `finance:read` |
 | Letters PDF or labels from the background | `download_letters_pdf` | `GET /letters/jobs/{id}/download` | `mail:read` or `finance:read` |
@@ -1354,9 +1354,9 @@ The uploads themselves are smaller anyway: documents of an event and receipts up
 40 letters (about 2 MB), labels in parts of 200.
 
 **Data protection: the file goes to the provider of the assistant.** Everything in a file – names, addresses, amounts,
-and in the event folder and the confidential lists health and safety data – goes through the assistant to its provider,
+and in the event folder and the confidential lists health data – goes through the assistant to its provider,
 as the rows of `get_event_list` do. The rules for health data apply unchanged: the event folder and the confidential lists
-need `health:read`, the switch *Health and safety data* of the token **and** the setting *AI processing* = *All data*;
+need `health:read`, the switch *Health data* of the token **and** the setting *AI processing* = *All data*;
 with *Non-confidential data* they are refused (on REST as well, for a token for AI assistants), with *No AI processing*
 MCP is closed. A document of an event or a receipt can hold anything that was uploaded – Kasmin does not look into it:
 give the token `events:read` or `finance:read` only if that is acceptable. The descriptions of the tools tell the
@@ -1402,13 +1402,13 @@ explicit wish of the human. Booking back a payout that came back (`return_expens
 payment (`ignore_payment`) release no money and need `finance:write` only, like `reverse_supplier_payment` and
 `ignore_outgoing_payment`; a claim that is approved again after a return needs `approvals:decide` to be paid out anew.
 
-**Health and safety data follow the token and the setting "AI processing allowed".** `health:read` and `health:write`
-count only with the switch *Health and safety data* of the token, and for a token for AI assistants only while the setting is
+**Health data follow the token and the setting "AI processing allowed".** `health:read` and `health:write`
+count only with the switch *Health data* of the token, and for a token for AI assistants only while the setting is
 "All data". Otherwise
 
 - `get_event_list` refuses the confidential lists (emergency contacts, changes, own lists with health data), and `list_event_lists` does not name them;
 - `get_emergency_contacts` and `save_emergency_contacts` are refused;
-- `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` and `download_event_camp_folder` are
+- `start_event_folder_job`, `get_event_folder_job`, `continue_event_folder_job`, `download_event_folder_job` and `download_event_folder` are
   not offered, `export_event_list` refuses the confidential lists, and an event folder an assistant started fails at its next
   block;
 - `get_person_form` leaves out the answers to confidential questions (their fields are named in `hidden`), and
@@ -1432,11 +1432,11 @@ delete.
 Requirements:
 
 1. *Administration → Global settings → AI assistants*: **AI processing allowed** must not be "None" (with "None" a token for
-   AI assistants is refused in the REST API as well). With "Non-confidential data", health and safety data stay unavailable
-   to it even with the scope `health:read` and the switch *Health and safety data*.
+   AI assistants is refused in the REST API as well). With "Non-confidential data", health data stay unavailable
+   to it even with the scope `health:read` and the switch *Health data*.
    Only allow what your privacy policy and a data processing agreement with the AI provider cover.
 2. A token with **May be used by AI assistants (MCP)** switched on, and only the scopes the assistant needs (and the switch
-   *Health and safety data* only if it has to read them).
+   *Health data* only if it has to read them).
    The assistant only sees the tools its scopes allow.
 
 Example configuration of an MCP client (the exact format depends on the client):
@@ -1493,7 +1493,7 @@ What needs more than the scope of the area:
 | Book deposits into the result: when cancelling an event (`POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`) or on the page *Deposits* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – a decision about money, final | `events:write` (cancelling), `finance:write` **and** `approvals:decide` (cancelling without deposits: `events:write`) | – |
 | Switch cost centres on later (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – a global setting; moves booking lines, no money | `settings:write` (not `finance:write`) | – |
 | Delete an event series with `into` (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – moves booking lines onto the new cost centre, no money | `events:write` | – |
-| Read or change health and safety data | `health:read` / `health:write` **and** the switch *Health and safety data* | "AI processing allowed" = "All data" |
+| Read or change health data | `health:read` / `health:write` **and** the switch *Health data* | "AI processing allowed" = "All data" |
 | Switch "Use accounting" | `settings:write` **or** `finance:write` | – |
 | Give or take roles (also through a group with roles) | `roles:write` | `approvals:decide` |
 | Lock a login, lift the lock | `logins:write` | `approvals:decide` |
@@ -1533,7 +1533,7 @@ $valid = hash_equals($expected, $_SERVER['HTTP_X_KASMIN_SIGNATURE'])
 ```
 
 Answer with a 2xx status. Failed deliveries are retried after 1, 5, 30, 120 and 720 minutes; the delivery log
-shows every attempt and allows sending again. Payloads contain no health or safety data.
+shows every attempt and allows sending again. Payloads contain no health or health data.
 
 ## Templates and automations as files
 
@@ -1620,7 +1620,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Statistics, dashboard figures | yes | yes | yes | – |
 | Settings | yes | yes (mailing_approval_above: a token for AI assistants also needs approvals:decide; settings that delete something or redirect money or data only in the interface) | yes (as REST) | – |
 | Audit log (with the categories and their filter) | yes | yes | yes | – |
-| Consents, deletion requests, data export, anonymise | yes | yes (retention run in the interface) | yes (export with health or safety data as REST; a token for AI assistants only with "All data") | – |
+| Consents, deletion requests, data export, anonymise | yes | yes (retention run in the interface) | yes (export with health or health data as REST; a token for AI assistants only with "All data") | – |
 | Notifications (own subscriptions) | yes | n/a (interface only) | no | personal to the person who is logged in |
 | Webhooks | yes | yes | part (list, rename, events, switch, delete) | n/a for MCP: creating, address and signing secret (deliberately not for an assistant) |
 | API tokens, system status, backups, update, upgrade | yes | no | no | n/a (deliberately interface only) |

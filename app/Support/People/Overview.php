@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Everything about a person (AD20) on one page: each block only for people with the right for it.
- * Blocks the viewer may not see are null. No answers of forms – those stay with the safety role.
+ * Blocks the viewer may not see are null. No answers of forms – those stay with the health officer.
  */
 class Overview
 {

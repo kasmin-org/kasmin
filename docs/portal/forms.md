@@ -53,7 +53,7 @@ unchanged works only while all required questions are answered.
 
 The safety sheet holds health data. That is why:
 
-- its values are stored **encrypted**; in the office only the people responsible for safety see them, and every view is
+- its values are stored **encrypted**; in the office only people with the right to see health data see them, and every view is
   logged;
 - the values never appear in mails;
 - your **emergency contacts** are shown on the sheet (you first, then further contacts) with the link **Change the

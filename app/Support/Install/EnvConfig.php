@@ -45,7 +45,7 @@ class EnvConfig
         'KASMIN_INVOICE_ATTACH_PAID' => 'invoice_attach_paid',
         'KASMIN_INVOICE_REMINDER_DAYS_BEFORE' => 'invoice_reminder_days_before',
         'KASMIN_INVOICE_OVERDUE_DAYS' => 'invoice_overdue_days',
-        'KASMIN_RETENTION_SAFETY_YEARS' => 'retention_safety_years',
+        'KASMIN_RETENTION_HEALTH_YEARS' => 'retention_health_years',
         'KASMIN_RETENTION_INVOICE_YEARS' => 'retention_invoice_years',
         'KASMIN_AI_PROCESSING' => 'ai_processing',
         'KASMIN_TIMEZONE' => 'timezone',
@@ -167,7 +167,7 @@ class EnvConfig
         foreach (['KASMIN_ADMIN_EMAIL', 'KASMIN_ORGANISATION_EMAIL', 'KASMIN_MAIL_FROM_ADDRESS', 'KASMIN_MAIL_REPLY_TO'] as $name) {
             $check($name, fn (string $v) => filter_var($v, FILTER_VALIDATE_EMAIL) !== false, 'is not an e-mail address');
         }
-        foreach (['KASMIN_INVOICE_DUE_DAYS', 'KASMIN_INVOICE_REMINDER_DAYS_BEFORE', 'KASMIN_RETENTION_SAFETY_YEARS', 'KASMIN_RETENTION_INVOICE_YEARS', 'KASMIN_APPROVAL_DAYS', 'KASMIN_MAIL_PORT', 'KASMIN_IMAP_PORT', 'KASMIN_MAIL_RATE_PER_MINUTE', 'KASMIN_MAIL_RATE_PER_HOUR', 'KASMIN_MAIL_RATE_PER_DAY'] as $name) {
+        foreach (['KASMIN_INVOICE_DUE_DAYS', 'KASMIN_INVOICE_REMINDER_DAYS_BEFORE', 'KASMIN_RETENTION_HEALTH_YEARS', 'KASMIN_RETENTION_INVOICE_YEARS', 'KASMIN_APPROVAL_DAYS', 'KASMIN_MAIL_PORT', 'KASMIN_IMAP_PORT', 'KASMIN_MAIL_RATE_PER_MINUTE', 'KASMIN_MAIL_RATE_PER_HOUR', 'KASMIN_MAIL_RATE_PER_DAY'] as $name) {
             $check($name, $number, 'must be a number');
         }
         foreach ([...array_keys(self::SETTINGS), ...array_keys(self::MAIL), ...array_keys(self::SENDER)] as $name) {

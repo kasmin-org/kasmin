@@ -161,11 +161,11 @@ class AutomationResource extends Resource
                 TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
                 TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),
                 // N4: without a form, every form with "Send reminders".
-                Select::make('config.form')->searchable()->label(__('automations.form_name'))->visible($is('safety_sheet_reminder'))->placeholder(__('automations.form_all'))
+                Select::make('config.form')->searchable()->label(__('automations.form_name'))->visible($is('form_reminder'))->placeholder(__('automations.form_all'))
                     ->options(fn () => Form::query()->where('kind', 'person')->orderBy('sort')->get()->mapWithKeys(fn (Form $f) => [$f->key => $f->label()])->all()),
-                TextInput::make('config.interval_days')->label(__('automations.interval_days'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder')),
-                TextInput::make('config.max')->label(__('automations.max'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder')),
-                TextInput::make('config.window_days')->label(__('automations.window_days'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder')),
+                TextInput::make('config.interval_days')->label(__('automations.interval_days'))->numeric()->minValue(1)->visible($is('form_reminder')),
+                TextInput::make('config.max')->label(__('automations.max'))->numeric()->minValue(1)->visible($is('form_reminder')),
+                TextInput::make('config.window_days')->label(__('automations.window_days'))->numeric()->minValue(1)->visible($is('form_reminder')),
             ]),
         ]);
     }

@@ -42,7 +42,7 @@ class EventResource extends Resource
      */
     public static function canViewAny(): bool
     {
-        return Permissions::current('finance') || Permissions::restriction() !== [] || Permissions::restriction('safety') !== [] || Permissions::currentCreatesEvents();
+        return Permissions::current('finance') || Permissions::restriction() !== [] || Permissions::restriction('health') !== [] || Permissions::currentCreatesEvents();
     }
 
     /** With "Events: edit", or with the right "create own events" (V14): then with the person itself as organiser. */

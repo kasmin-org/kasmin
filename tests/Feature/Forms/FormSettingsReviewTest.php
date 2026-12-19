@@ -79,7 +79,7 @@ class FormSettingsReviewTest extends TestCase
     public function test_review_n4_switching_off_reminders_stops_the_automation_that_names_the_form(): void
     {
         $this->child('Birch');
-        $automation = Automation::query()->where('key', 'safety_sheet_reminders')->firstOrFail();
+        $automation = Automation::query()->where('key', 'form_reminders')->firstOrFail();
         $automation->update(['active' => true, 'mode' => 'automatic', 'config' => ['form' => 'safety_sheet', 'interval_days' => 7, 'max' => 4, 'window_days' => 60]]);
         Form::query()->where('key', 'safety_sheet')->firstOrFail()->update(['send_reminders' => false]);
 

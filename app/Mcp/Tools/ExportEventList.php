@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('export_event_list')]
-#[Description('One list of an event as a file: format pdf, xlsx or csv, with the same choices as get_event_list (role, fields; the attendance list as PDF with its column to sign: columns, groups, members, blank). A text with file_name, content_type, size and uri, then the file as an embedded resource: a CSV as text, PDF and XLSX as base64 (at most 8 MB, larger files via REST). Confidential lists (health and safety data) need the permission health:read and the switch "Health and safety data" of the token, and are refused while the organisation does not allow AI processing of all data; every export is recorded in the audit log. The rows themselves are in get_event_list: request the file only when the human wants the file.')]
+#[Description('One list of an event as a file: format pdf, xlsx or csv, with the same choices as get_event_list (role, fields; the attendance list as PDF with its column to sign: columns, groups, members, blank). A text with file_name, content_type, size and uri, then the file as an embedded resource: a CSV as text, PDF and XLSX as base64 (at most 8 MB, larger files via REST). Confidential lists (health data) need the permission health:read and the switch "Health data" of the token, and are refused while the organisation does not allow AI processing of all data; every export is recorded in the audit log. The rows themselves are in get_event_list: request the file only when the human wants the file.')]
 #[IsReadOnly]
 class ExportEventList extends ApiTool
 {

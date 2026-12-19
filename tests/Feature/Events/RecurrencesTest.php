@@ -424,7 +424,7 @@ class RecurrencesTest extends TestCase
         $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);
         $organiser->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
         $leader = Person::factory()->create(['first_name' => 'Lee', 'birth_date' => '1990-01-01']);
-        $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'camp_leader')->value('id'), 'event_id' => $this->evening->id]);
+        $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'leader')->value('id'), 'event_id' => $this->evening->id]);
         $this->evening->update(['organiser_id' => $organiser->id]);
         $this->actingAs(self::loginAddress($leader->id, 'lee@example.org'))->withSession(['two_factor_passed' => true]);
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionHidden('repeat');

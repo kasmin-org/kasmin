@@ -47,7 +47,7 @@
             </div>
             @if ($folder !== null && $folder['background'])
                 {{-- 0.49: a larger camp is made in the background in blocks: start, how far it is, download --}}
-                @livewire(\App\Livewire\CampFolderJob::class, ['event' => $model->id], key('camp-folder-'.$model->id))
+                @livewire(\App\Livewire\EventFolderJob::class, ['event' => $model->id], key('event-folder-'.$model->id))
             @endif
             @if ($families !== [])
                 <fieldset style="margin-bottom:1rem">

@@ -100,7 +100,7 @@ class NamesInsteadOfKeysTest extends TestCase
         Livewire::test(EditAutomation::class, ['record' => $run->id])
             ->assertFormFieldExists('config.installment', fn ($field) => $field instanceof Select && array_keys($field->getOptions()) === InstallmentPosition::CHOICES)
             ->assertFormSet(['config.installment' => 'pos:1'])->assertDontSee('(key)');
-        $reminder = Automation::query()->where('action', 'safety_sheet_reminder')->firstOrFail();
+        $reminder = Automation::query()->where('action', 'form_reminder')->firstOrFail();
         Livewire::test(EditAutomation::class, ['record' => $reminder->id])
             ->assertFormFieldExists('config.form', fn ($field) => $field instanceof Select && in_array('Safety sheet', $field->getOptions(), true));
     }

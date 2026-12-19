@@ -11,8 +11,8 @@ use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Lists\AttendanceList;
 use App\Support\Lists\AttendanceTable;
-use App\Support\Lists\CampFolder;
-use App\Support\Lists\CampFolderJobs;
+use App\Support\Lists\EventFolder;
+use App\Support\Lists\EventFolderJobs;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Lists of an event (participants, contacts, bus, groups … and the own lists of the organisation) as headers and rows. Scope: events:read.
  * Confidential lists – emergency contacts, changes, and every own list with a confidential column or the tick – need health:read in addition, and
  * every read is recorded in the audit log. The camp
- * folder of a larger camp is made in the background (0.49, CampFolderJobs).
+ * folder of a larger camp is made in the background (0.49, EventFolderJobs).
  */
 class EventListsController extends ApiController
 {
@@ -150,7 +150,7 @@ class EventListsController extends ApiController
         $role = $this->role($model, $data['role'] ?? null);
         $list = $this->build($request, $model, $key, $role, $key === 'participants' ? $this->fields($request, $key) : []);
         Audit::record('list.exported', $model, null, EventLists::named($key, $list) + ['format' => $data['format'], 'role' => $role, 'confidential' => $list->confidential, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
-        $name = ListExport::fileName(str($model->title.'-'.$list->title)->ascii()->toString(), (string) $data['format']);
+        $name = ListExport::fileName($model->title.'-'.$list->title, (string) $data['format']);
 
         return response(app(ListExport::class)->render($list, (string) $data['format'], $model->title), 200, [
             'Content-Type' => ListExport::TYPES[$data['format']], 'Content-Disposition' => 'attachment; filename="'.$name.'"', 'Cache-Control' => 'private, no-store',
@@ -158,13 +158,13 @@ class EventListsController extends ApiController
     }
 
     /**
-     * The camp folder (SF26) as PDF: one page per participant with emergency contacts and the safety sheet; person (public
+     * The event folder (SF26) as PDF: one page per participant with emergency contacts and the safety sheet; person (public
      * id) limits it to one participant. Scopes events:read and health:read; every download is in the audit log. A camp of
-     * more than one block (0.49: 30 participants) is made in the background – POST /events/{event}/camp-folder/jobs –;
+     * more than one block (0.49: 30 participants) is made in the background – POST /events/{event}/folder/jobs –;
      * here it answers 422 with error "too_large". One participant (one page) always works.
      */
     #[QueryParameter('person', description: 'public id of one participant: only their page', type: 'string')]
-    public function campFolder(Request $request, string $event): Response
+    public function eventFolder(Request $request, string $event): Response
     {
         $this->scope('events:read');
         $this->scope('health:read');
@@ -172,31 +172,31 @@ class EventListsController extends ApiController
         $data = $request->validate(['person' => ['sometimes', 'nullable', 'string', 'max:64']]);
         $person = filled($data['person'] ?? null) ? $this->person((string) $data['person']) : null;
         abort_if($person !== null && ! $model->participations()->where('person_id', $person->id)->whereIn('status', EventLists::STATUSES)->exists(), 404, 'This person does not take part in the event.');
-        if ($person === null && CampFolderJobs::inBackground($people = count(app(CampFolder::class)->people($model)))) {
-            return response()->json(['message' => 'The camp folder of '.$people.' participants is made in the background (more than '.CampFolderJobs::$perBlock.'): POST /events/'.$model->public_id.'/camp-folder/jobs.',
-                'error' => 'too_large', 'participants' => $people, 'limit' => CampFolderJobs::$perBlock], 422);
+        if ($person === null && EventFolderJobs::inBackground($people = count(app(EventFolder::class)->people($model)))) {
+            return response()->json(['message' => 'The event folder of '.$people.' participants is made in the background (more than '.EventFolderJobs::$perBlock.'): POST /events/'.$model->public_id.'/folder/jobs.',
+                'error' => 'too_large', 'participants' => $people, 'limit' => EventFolderJobs::$perBlock], 422);
         }
-        Audit::record('camp_folder.exported', $person ?? $model, null, ['event_id' => $model->id, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
-        $name = ListExport::fileName(str($model->title.'-'.__('lists.folder').($person !== null ? '-'.$person->fullName() : ''))->ascii()->toString(), 'pdf');
+        Audit::record('event_folder.exported', $person ?? $model, null, ['event_id' => $model->id, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
+        $name = ListExport::fileName($model->title.'-'.__('lists.folder').($person !== null ? '-'.$person->fullName() : ''), 'pdf');
 
-        return response(app(CampFolder::class)->render($model, $person), 200, [
+        return response(app(EventFolder::class)->render($model, $person), 200, [
             'Content-Type' => ListExport::TYPES['pdf'], 'Content-Disposition' => 'attachment; filename="'.$name.'"', 'Cache-Control' => 'private, no-store',
         ]);
     }
 
     /**
-     * Starts the camp folder of the whole event in the background (0.49; events:read and health:read): the pages of 30
+     * Starts the event folder of the whole event in the background (0.49; events:read and health:read): the pages of 30
      * participants per block, joined into one file. Works within the time limit of the request: 201 when the file is done,
-     * 202 with status "running" and block/blocks otherwise – it goes on with POST /camp-folder/jobs/{job}/continue or by
+     * 202 with status "running" and block/blocks otherwise – it goes on with POST /event-folder/jobs/{job}/continue or by
      * itself with the cron job. While it runs, the same event gives the running job. Any size of camp (also a small one).
      */
-    public function startCampFolder(string $event): JsonResponse
+    public function startEventFolder(string $event): JsonResponse
     {
         $this->scope('events:read');
         $this->scope('health:read');
         $model = $this->event($event);
         try {
-            $job = app(CampFolderJobs::class)->start($model);
+            $job = app(EventFolderJobs::class)->start($model);
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -204,14 +204,14 @@ class EventListsController extends ApiController
         return $this->folderAnswer($job, 201);
     }
 
-    /** How far a camp folder in the background is (0.49): status running, done, failed or expired; block of blocks. */
-    public function campFolderJob(int $job): JsonResponse
+    /** How far an event folder in the background is (0.49): status running, done, failed or expired; block of blocks. */
+    public function eventFolderJob(int $job): JsonResponse
     {
-        return response()->json(['data' => CampFolderJobs::data($this->folderJob($job))]);
+        return response()->json(['data' => EventFolderJobs::data($this->folderJob($job))]);
     }
 
-    /** Makes the next blocks of a camp folder in the background within the time limit of the request (0.49). */
-    public function continueCampFolder(int $job): JsonResponse
+    /** Makes the next blocks of an event folder in the background within the time limit of the request (0.49). */
+    public function continueEventFolder(int $job): JsonResponse
     {
         $model = $this->folderJob($job);
 
@@ -219,35 +219,35 @@ class EventListsController extends ApiController
     }
 
     /**
-     * The finished camp folder (0.49): 409 while it is being made or when it failed, 410 after it was deleted (a day after
-     * it was finished). Every download is in the audit log; over MCP since package 05 (download_camp_folder).
+     * The finished event folder (0.49): 409 while it is being made or when it failed, 410 after it was deleted (a day after
+     * it was finished). Every download is in the audit log; over MCP since package 05 (download_event_folder_job).
      */
-    public function downloadCampFolder(int $job): Response
+    public function downloadEventFolder(int $job): Response
     {
         $model = $this->folderJob($job);
         if ($model->status === 'expired' || ($model->status === 'done' && $model->expires_at?->isPast())) {
-            return response()->json(['message' => 'The file was deleted after '.PrintJobs::KEEP_HOURS.' hours; start the camp folder again.', 'data' => CampFolderJobs::data($model)], 410);
+            return response()->json(['message' => 'The file was deleted after '.PrintJobs::KEEP_HOURS.' hours; start the event folder again.', 'data' => EventFolderJobs::data($model)], 410);
         }
         if ($model->status !== 'done' || $model->file === null || ! Storage::disk('local')->exists($model->file)) {
-            return response()->json(['message' => $model->status === 'failed' ? 'The camp folder failed: '.$model->error : 'The camp folder is still being made.', 'data' => CampFolderJobs::data($model)], 409);
+            return response()->json(['message' => $model->status === 'failed' ? 'The event folder failed: '.$model->error : 'The event folder is still being made.', 'data' => EventFolderJobs::data($model)], 409);
         }
-        Audit::record('camp_folder.exported', Event::query()->find($model->event_id), null, ['event_id' => $model->event_id, 'job' => $model->id, 'pages' => $model->stats['pages'] ?? null, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
+        Audit::record('event_folder.exported', Event::query()->find($model->event_id), null, ['event_id' => $model->event_id, 'job' => $model->id, 'pages' => $model->stats['pages'] ?? null, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
         return response()->download(Storage::disk('local')->path($model->file), PrintJobs::fileName($model), ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store']);
     }
 
-    /** A camp folder job; the token needs events:read and health:read (it may see the camp folder of every event). */
+    /** An event folder job; the token needs events:read and health:read (it may see the event folder of every event). */
     private function folderJob(int $id): PrintJob
     {
         $this->scope('events:read');
         $this->scope('health:read');
 
-        return PrintJob::query()->where('kind', CampFolderJobs::KIND)->findOrFail($id);
+        return PrintJob::query()->where('kind', EventFolderJobs::KIND)->findOrFail($id);
     }
 
     private function folderAnswer(PrintJob $job, int $done): JsonResponse
     {
-        return response()->json(['data' => CampFolderJobs::data($job)], $job->status === PrintJobs::RUNNING ? 202 : $done);
+        return response()->json(['data' => EventFolderJobs::data($job)], $job->status === PrintJobs::RUNNING ? 202 : $done);
     }
 
     /**

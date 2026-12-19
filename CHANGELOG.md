@@ -52,6 +52,16 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **A draft stays quiet**: the automations of the waitlist offer no places in an event that is still a draft.
 - **"Health data" instead of "safety sheet"** in the settings, the rights, the notifications and the form of an event, because any form can
   have health data. *Health data not older than … days* is there only with such a form. The standard form keeps its name.
+- **BREAKING: general names in REST, MCP, `.env` and the rights** instead of those of a camp, all at once. Rights, role and the switch of a token say
+  *Health data* everywhere; the role *Safety officer* is called *Health officer*.
+  - Event folder: `/events/{id}/folder`, `/events/{id}/folder/jobs` and `/event-folder/jobs/{job}` (before `camp-folder`); MCP: `download_event_folder`,
+    `start_event_folder_job`, `get_event_folder_job`, `continue_event_folder_job`, `download_event_folder_job`; audit log: `event_folder.exported`.
+  - Area of the rights and of a custom field, category of the audit log: `health` (before `safety`). Switch of a token: `health_data` (before `safety_data`).
+  - Roles: `leader`, `team`, `health_officer` (before `camp_leader`, `counsellor`, `safety_officer`).
+  - Settings: `retention_health_years`, `KASMIN_RETENTION_HEALTH_YEARS` (before `retention_safety_years`, `KASMIN_RETENTION_SAFETY_YEARS`); event:
+    `forms_confirm_days` (before `safety_confirm_days`); notification: `health_updates` (before `safety_updates`).
+  - Automation `form_reminder` with the key `form_reminders` (before `safety_sheet_reminder`, `safety_sheet_reminders`); `GET /dashboard`: `forms` (before
+    `safety_sheets`).
 - **A membership for the duration of an event** is mentioned only where it exists: the field of a role and the choice in the statistics with
   such a membership type, the list with a role that uses it ([Memberships for an event](docs/admin/event-memberships.md)).
 - **The form of an event is short**: it shows what every event needs. The bus, the sibling discount, the member discount and the cancellation fee

@@ -66,7 +66,7 @@ class MissingSheets
             }
             array_push($reminded, ...array_map(fn (Person $p) => $p->id, $family['children']));
         }
-        Audit::record('safety_sheet.reminded', $event, null, ['people' => $reminded, 'mails' => $sent]);
+        Audit::record('form.reminded', $event, null, ['people' => $reminded, 'mails' => $sent]);
 
         return ['sent' => $sent, 'skipped' => $skipped];
     }

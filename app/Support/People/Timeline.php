@@ -36,7 +36,7 @@ class Timeline
         if ($events !== []) {
             $participations = Participation::query()->where('person_id', $person->id)->when($events !== null, fn ($q) => $q->whereIn('event_id', $events ?? []))->with('event')->get()->keyBy('id');
             // A role for the own events counts with its permission "Audit log" for the registrations of the events it has that
-            // permission for (P40: the camp leader sees the changes of the registrations of its camps) – not for the events
+            // permission for (P40: a leader sees the changes of the registrations of its events) – not for the events
             // another role lets the viewer see without the audit log.
             $morph = (new Participation)->getMorphClass();
             $ownAudit = Permissions::ownEvents($viewer, 'audit');
@@ -71,9 +71,9 @@ class Timeline
                 $add($this->date($payment->paid_on), 'finance', (string) __('people.timeline_paid', ['amount' => Invoice::money($payment->amount_cents), 'number' => $payment->invoice?->number]), url('/admin/invoices/'.$payment->invoice_id));
             }
         }
-        $safety = Permissions::allows($viewer, 'safety');
+        $health = Permissions::allows($viewer, 'health');
         foreach (FormResponse::query()->where('person_id', $person->id)->with('form.fields')->latest('id')->limit($limit)->get() as $response) {
-            $changed = $response->form?->fields->whereIn('key', $response->changed_keys ?? [])->filter(fn (FormField $f) => $safety || ! $f->isConfidential())->map(fn (FormField $f) => $f->labelText())->implode(', ');
+            $changed = $response->form?->fields->whereIn('key', $response->changed_keys ?? [])->filter(fn (FormField $f) => $health || ! $f->isConfidential())->map(fn (FormField $f) => $f->labelText())->implode(', ');
             // N4: the version of the form the answer was given to is shown here, not in the form editor.
             $add($response->created_at, 'form', $response->form?->label().' ('.__('forms.version_short', ['version' => $response->form_version]).')'.($response->confirmed_at !== null ? ' – '.__('forms.status.confirmed') : '').($changed !== null && $changed !== '' ? ': '.$changed : ''));
         }

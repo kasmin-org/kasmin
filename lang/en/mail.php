@@ -56,7 +56,7 @@ return [
         'tasks' => 'Tasks from automations',
         'registrations' => 'New sign-ups and registrations',
         'profile_updates' => 'Updated information',
-        'safety_updates' => 'Health data',
+        'health_updates' => 'Health data',
         'waitlist' => 'Waitlist',
         'payments' => 'Payments',
         'held_mails' => 'Mails to approve',

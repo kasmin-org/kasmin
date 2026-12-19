@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('read_audit_log')]
-#[Description('Reads the audit log (who did what when), newest first. Every entry has exactly one category: security (login and security), people (people and memberships), events (events and registrations), forms, safety (safety data: reading and changing safety sheets, health data, emergency contacts), finance (finance and accounting), mail (mail and mailings), automations (automations and approvals), privacy (data protection) or system (settings and system).')]
+#[Description('Reads the audit log (who did what when), newest first. Every entry has exactly one category: security (login and security), people (people and memberships), events (events and registrations), forms, health (health data: reading and changing safety sheets and other health data, emergency contacts), finance (finance and accounting), mail (mail and mailings), automations (automations and approvals), privacy (data protection) or system (settings and system).')]
 #[IsReadOnly]
 class ReadAuditLog extends ApiTool
 {

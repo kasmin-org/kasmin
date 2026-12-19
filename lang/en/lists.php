@@ -70,7 +70,7 @@ return [
         'errors' => [
             'event' => 'The event of this event folder was deleted.',
             'token_scope' => 'The API token that started this event folder may not read health data any more.',
-            'starter' => 'The person who started this event folder may not see the safety data of the event any more.',
+            'starter' => 'The person who started this event folder may not see the health data of the event any more.',
             'anonymised' => 'A person of this event folder was anonymised; make the event folder again.',
         ],
     ],

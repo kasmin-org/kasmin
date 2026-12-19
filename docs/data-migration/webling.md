@@ -85,4 +85,4 @@ Without `--import` the command only shows the dry run. `fields.json` assigns Kas
   [Invoices from the system used before](../admin/import.md#invoices-from-the-system-used-before)), no accounting.
 - At most 5,000 members per reading.
 - No value translation in the wizard (above).
-- Health and safety data are not imported.
+- Health data are not imported.

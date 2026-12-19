@@ -11,7 +11,7 @@ file, from **Webling**, via the REST API or through an AI assistant (MCP). Every
 - is an **import batch** that can be **rolled back** (*People → Imports → Roll back*) as long as nothing was changed
   afterwards.
 
-Health and safety data are not imported this way.
+Health data are not imported this way.
 
 > All ways of taking data over – this wizard, Webling, an AI assistant with your own files, the REST API and the invoices of
 > the system used before – are compared in the section [Data migration and import](../data-migration/overview.md). This page
@@ -175,7 +175,7 @@ run; see [Groups](groups.md#when-groups-with-rules-are-recalculated)). For anybo
 of the row are imported. Example (*Car* only for the group *Team*, kept by hand): a row with `groups` = *Team* and *Car* = *VW* gets the car; a row of a child with a
 car does not.
 
-The rollback of the import restores the values the people had before. Without the right for a field (e.g. *Safety* for
+The rollback of the import restores the values the people had before. Without the right for a field (e.g. *Health data* for
 the board) its column is not offered; in the API the row is an error. Webling: assign the Webling fields to the custom
 fields in step 2; on the command line use `"field:member_number": "Mitgliedsnummer"` in `fields.json`.
 

@@ -177,7 +177,7 @@ class AdminListsTest extends TestCase
         $this->assertStringNotContainsString('heroicon-o-x-circle', $html);
 
         Livewire::test(ListApiTokens::class)->assertTableColumnExists('mcp', fn (Column $column) => $column instanceof TextColumn)
-            ->assertTableColumnExists('safety_data', fn (Column $column) => $column instanceof TextColumn);
+            ->assertTableColumnExists('health_data', fn (Column $column) => $column instanceof TextColumn);
     }
 
     public function test_phones_show_the_essentials_and_the_rest_from_a_tablet_on(): void

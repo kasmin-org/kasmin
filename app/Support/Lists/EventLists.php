@@ -69,7 +69,7 @@ class EventLists
     {
         $confidential = self::confidential($key);
 
-        return $confidential !== null && self::mayViewArea($user, $confidential ? 'safety' : 'events', $eventId);
+        return $confidential !== null && self::mayViewArea($user, $confidential ? 'health' : 'events', $eventId);
     }
 
     /** Health data for the confidential lists, events for the others. */
@@ -83,15 +83,15 @@ class EventLists
         return $eventId === null ? $own !== [] : in_array($eventId, $own, true);
     }
 
-    public static function mayViewSafety(Person $user, ?int $eventId = null): bool
+    public static function mayViewHealth(Person $user, ?int $eventId = null): bool
     {
-        return $eventId === null ? Permissions::allows($user, 'safety') : Permissions::allowsEvent($user, $eventId, 'view', 'safety');
+        return $eventId === null ? Permissions::allows($user, 'health') : Permissions::allowsEvent($user, $eventId, 'view', 'health');
     }
 
     /** Whether the person logged in sees any list of the event: it may view the event, or at least its health data. */
     public static function mayViewAny(int $eventId): bool
     {
-        return Permissions::currentEvent($eventId) || Permissions::currentEvent($eventId, area: 'safety');
+        return Permissions::currentEvent($eventId) || Permissions::currentEvent($eventId, area: 'health');
     }
 
     /**
@@ -102,9 +102,9 @@ class EventLists
     public static function events(): Builder
     {
         $events = Permissions::restriction();
-        $safety = Permissions::restriction('safety');
+        $health = Permissions::restriction('health');
 
-        return Event::query()->when($events !== null && $safety !== null, fn (Builder $query) => $query->whereIn('events.id', [...$events ?? [], ...$safety ?? []]));
+        return Event::query()->when($events !== null && $health !== null, fn (Builder $query) => $query->whereIn('events.id', [...$events ?? [], ...$health ?? []]));
     }
 
     /** Whether the list has a basis in the event: one that has none is not offered and cannot be opened. */
@@ -163,7 +163,7 @@ class EventLists
     public static function offered(Person $user, ?Event $event = null): array
     {
         $may = [];
-        foreach (['events' => false, 'safety' => true] as $area => $confidential) {
+        foreach (['events' => false, 'health' => true] as $area => $confidential) {
             $may[(int) $confidential] = self::mayViewArea($user, $area, $event?->id);
         }
         $lists = [];
@@ -214,7 +214,7 @@ class EventLists
     }
 
     /**
-     * @param  list<int>|null  $people  only these people (the camp folder in blocks, 0.49)
+     * @param  list<int>|null  $people  only these people (the event folder in blocks, 0.49)
      * @return Collection<int, Participation>
      */
     public function participants(Event $event, ?string $role = null, ?array $people = null): Collection
@@ -227,8 +227,8 @@ class EventLists
             ->sortBy(fn (Participation $p) => mb_strtolower($p->person?->last_name.' '.$p->person?->first_name))->values();
     }
 
-    /** @return list<Form> the forms with health data (N4: before, the forms with emergency contacts), for the lists of the safety role */
-    public function safetyForms(): array
+    /** @return list<Form> the forms with health data (N4: before, the forms with emergency contacts), for the confidential lists */
+    public function healthForms(): array
     {
         return array_values(Form::withSetting('health_data')->with('fields')->get()->all());
     }
@@ -344,7 +344,7 @@ class EventLists
             }
         }
 
-        return $this->table('contacts', [__('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.email')], $rows, fixed: [1 => 'guardian', 2 => 'mobile']);
+        return $this->table('contacts', [__('lists.name'), __('people.guardianship.title'), __('lists.phone'), __('lists.email')], $rows, fixed: [1 => 'guardian', 2 => 'mobile']);
     }
 
     /** Groups, rooms and duties of the event with their people (EC04). */
@@ -381,7 +381,7 @@ class EventLists
             $rows[] = [(string) ($i + 1), $person->fullName(), $guardian?->fullName() ?? '–', $this->points($guardian ?? $person, 'phone'), ...($rides ? ['☐', '☐'] : [])];
         }
 
-        return $this->table($rides ? 'bus' : 'not_on_bus', [__('lists.no'), __('lists.name'), __('forms.legal_guardian'), __('lists.phone'), ...($rides ? [__('lists.outward'), __('lists.return')] : [])], $rows, fixed: [2 => 'guardian', 3 => 'mobile']);
+        return $this->table($rides ? 'bus' : 'not_on_bus', [__('lists.no'), __('lists.name'), __('people.guardianship.title'), __('lists.phone'), ...($rides ? [__('lists.outward'), __('lists.return')] : [])], $rows, fixed: [2 => 'guardian', 3 => 'mobile']);
     }
 
     /** @param  Collection<int, Participation>  $participants */
@@ -448,7 +448,7 @@ class EventLists
             }
         }
 
-        return $this->table('missing', [__('lists.name'), __('lists.form'), __('admin.event.status'), __('forms.legal_guardian'), __('lists.phone')], $rows, fixed: [3 => 'guardian', 4 => 'mobile']);
+        return $this->table('missing', [__('lists.name'), __('lists.form'), __('admin.event.status'), __('people.guardianship.title'), __('lists.phone')], $rows, fixed: [3 => 'guardian', 4 => 'mobile']);
     }
 
     private function emergency(ListPeople $people): ListTable
@@ -473,7 +473,7 @@ class EventLists
     private function changes(Event $event, ListPeople $people): ListTable
     {
         $rows = [];
-        $forms = $this->safetyForms(); // read once, with their questions and choices
+        $forms = $this->healthForms(); // read once, with their questions and choices
         foreach ($people->participations as $p) {
             $person = $this->person($p);
             foreach ($forms as $form) {

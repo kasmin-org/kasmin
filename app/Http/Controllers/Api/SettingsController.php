@@ -54,7 +54,7 @@ class SettingsController extends ApiController
         'public_url' => 'address of logins and links', 'mail_test_address' => 'all mails go there',
         'timezone' => 'time zone in which times are shown and entered', 'ai_processing' => 'AI setting',
         Retention::RECEIPT_YEARS => 'deletes receipt files', Retention::IBAN_DAYS => 'deletes IBAN copies',
-        'retention_safety_years' => 'deletes health and safety data', 'retention_invoice_years' => 'deletes invoices and payments of anonymised people',
+        'retention_health_years' => 'deletes health data', 'retention_invoice_years' => 'deletes invoices and payments of anonymised people',
         'retention_audit_years' => 'deletes the audit log', 'audit_ip_days' => 'deletes IP addresses of the audit log', 'retention_mail_years' => 'deletes the mail log',
         'backup_keep' => 'deletes backups', 'backup_remote_url' => 'address of backups', 'backup_remote_user' => 'address of backups',
         // 02g: which headers give the address of the browser – a wrong value would let anybody claim any address (limits, audit log).

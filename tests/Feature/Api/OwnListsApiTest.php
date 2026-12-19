@@ -149,10 +149,10 @@ class OwnListsApiTest extends TestCase
         $this->withToken($health)->getJson($this->url('/'.$id))->assertOk()->assertJsonPath('data.rows', [['Ann', 'Nuts']])->assertJsonPath('data.confidential', true);
         $this->withToken($health)->get($this->url('/'.$id.'/export?format=pdf'))->assertOk();
         $logged = AuditEvent::query()->whereIn('action', ['list.viewed', 'list.exported'])->orderBy('id')->get();
-        $this->assertSame([['list.viewed', 'safety', 'Kitchen'], ['list.exported', 'safety', 'Kitchen']], $logged->map(fn (AuditEvent $e): array => [$e->action, $e->category, $e->meta['name'] ?? null])->all());
+        $this->assertSame([['list.viewed', 'health', 'Kitchen'], ['list.exported', 'health', 'Kitchen']], $logged->map(fn (AuditEvent $e): array => [$e->action, $e->category, $e->meta['name'] ?? null])->all());
 
         // The switch of the token.
-        ApiToken::query()->update(['safety_data' => false]);
+        ApiToken::query()->update(['health_data' => false]);
         $this->withToken($health)->getJson($this->url('/'.$id))->assertForbidden();
         $this->assertNotContains('Kitchen', (array) $this->withToken($health)->getJson($this->url())->assertOk()->json('data.*.title'));
     }

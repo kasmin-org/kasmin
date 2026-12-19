@@ -57,7 +57,7 @@ class ApiTokenResource extends Resource
                 TextColumn::make('person_name')->label(__('api.user'))->state(fn (ApiToken $record) => $record->person?->fullName()),
                 TextColumn::make('scopes')->label(__('api.scopes'))->badge()->separator(','),
                 FlagColumn::make('mcp', 'MCP'),
-                FlagColumn::make('safety_data', __('api.safety_data')),
+                FlagColumn::make('health_data', __('api.health_data')),
                 FlagColumn::make('hold_mails', __('api.hold_mails')),
                 TextColumn::make('last_used_at')->label(__('api.last_used'))->since()->placeholder('–'),
                 TextColumn::make('expires_at')->label(__('api.expires'))->date()->placeholder(__('api.never')),

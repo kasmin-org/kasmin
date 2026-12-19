@@ -10,11 +10,11 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
-#[Name('continue_camp_folder')]
-#[Description('Makes the next blocks of a camp folder in the background (start_camp_folder answered status "running") within the time limit of a request, with the rights of who started it. Answers the job; call again while it is running – the cron job also goes on by itself.')]
-class ContinueCampFolder extends ApiTool
+#[Name('continue_event_folder_job')]
+#[Description('Makes the next blocks of an event folder in the background (start_event_folder_job answered status "running") within the time limit of a request, with the rights of who started it. Answers the job; call again while it is running – the cron job also goes on by itself.')]
+class ContinueEventFolderJob extends ApiTool
 {
-    public const ENDPOINT = ['POST', '/camp-folder/jobs/{job}/continue'];
+    public const ENDPOINT = ['POST', '/event-folder/jobs/{job}/continue'];
 
     protected string $scope = 'events:read';
 
@@ -30,7 +30,7 @@ class ContinueCampFolder extends ApiTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'id' => $schema->integer()->description('id of the job (start_camp_folder)')->required(),
+            'id' => $schema->integer()->description('id of the job (start_event_folder_job)')->required(),
         ];
     }
 }

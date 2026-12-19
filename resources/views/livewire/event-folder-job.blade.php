@@ -1,10 +1,10 @@
-<div data-camp-folder-job @if ($data !== null && $data['status'] === 'running') wire:poll.{{ $seconds }}s="tick" @endif style="margin-bottom:1rem">
+<div data-event-folder-job @if ($data !== null && $data['status'] === 'running') wire:poll.{{ $seconds }}s="tick" @endif style="margin-bottom:1rem">
     @if ($allowed)
         <div class="text-sm" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;overflow-wrap:anywhere">
             <span>
                 <strong>{{ __('lists.folder') }}</strong> ·
                 @if ($data === null)
-                    <span data-camp-folder-hint>{{ __('lists.folder_jobs.hint', ['max' => $max]) }}</span>
+                    <span data-event-folder-hint>{{ __('lists.folder_jobs.hint', ['max' => $max]) }}</span>
                 @elseif ($data['status'] === 'running')
                     <span role="status">{{ __('lists.folder_jobs.running', ['block' => $data['block'], 'blocks' => $data['blocks']]) }}</span>
                 @elseif ($data['file_available'])
@@ -25,7 +25,7 @@
                     @endif
                     {{-- a POST of the page with its token, never a link; disabled while it is sent (double clicks: the job is unique per event) --}}
                     <x-filament::button size="sm" :color="$data !== null && $data['file_available'] ? 'gray' : 'warning'" icon="heroicon-o-folder" wire:click="start" wire:loading.attr="disabled" wire:target="start"
-                        data-camp-folder-start>{{ $data !== null && $data['file_available'] ? __('lists.folder_jobs.start_again') : __('lists.folder_jobs.start') }}</x-filament::button>
+                        data-event-folder-start>{{ $data !== null && $data['file_available'] ? __('lists.folder_jobs.start_again') : __('lists.folder_jobs.start') }}</x-filament::button>
                 @endif
             </span>
         </div>

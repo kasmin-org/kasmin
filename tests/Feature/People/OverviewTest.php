@@ -40,7 +40,7 @@ class OverviewTest extends TestCase
         $this->assertNotNull($payer);
         $admin = $this->user('administrator');
         $treasurer = $this->user('treasurer');
-        $safety = $this->user('safety_officer');
+        $health = $this->user('health_officer');
 
         $forAdmin = app(Overview::class)->person($child, $admin);
         $this->assertNotSame([], $forAdmin['guardians']);
@@ -50,10 +50,10 @@ class OverviewTest extends TestCase
         $this->assertIsArray($forAdmin['invoices']);
         $this->assertIsArray($forAdmin['consents']);
         $this->assertContains($child->fullName(), array_column(app(Overview::class)->person($payer, $admin)['children'], 'name'));
-        $this->assertNull(app(Overview::class)->person($child, $safety)['invoices'], 'no finance without the right');
+        $this->assertNull(app(Overview::class)->person($child, $health)['invoices'], 'no finance without the right');
         $this->assertIsArray(app(Overview::class)->person($payer, $treasurer)['invoices']);
         // Emergency contacts only with the safety right or the right to change people.
-        foreach ([[$treasurer, false], [$safety, true], [$admin, true]] as [$viewer, $sees]) {
+        foreach ([[$treasurer, false], [$health, true], [$admin, true]] as [$viewer, $sees]) {
             $this->actingAs($viewer);
             $this->assertSame($sees, EmergencyContactsRelationManager::canViewForRecord($child, ViewPerson::class), $viewer->fullName());
         }

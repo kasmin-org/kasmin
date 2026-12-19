@@ -130,7 +130,7 @@ class ApiParityTest extends TestCase
         }
         // The new scopes are separate: writing people does not give roles or anonymise.
         $write = $this->token(['people:read', 'people:write', 'settings:write', 'audit:read']);
-        $this->withToken($write)->postJson("/api/v1/people/$p/roles", ['role' => 'counsellor'])->assertForbidden();
+        $this->withToken($write)->postJson("/api/v1/people/$p/roles", ['role' => 'team'])->assertForbidden();
         $this->withToken($write)->postJson("/api/v1/people/$p/anonymise", ['reason' => 'asked'])->assertForbidden();
         $this->assertContains('roles:write', ApiToken::SCOPES);
         $this->assertContains('privacy:write', ApiToken::SCOPES);
@@ -424,7 +424,7 @@ class ApiParityTest extends TestCase
                 ['name' => 'Cleo Cedar', 'relation' => '', 'phone' => '+43 1 555 03', 'email' => '', 'note' => 'neighbour'],
             ]);
         $this->withToken($this->token(['events:read']))->getJson("/api/v1/people/{$ann->public_id}/emergency-contacts")->assertForbidden();
-        // Safety data like the emergency list: people:read alone is not enough.
+        // Health data like the emergency list: people:read alone is not enough.
         $this->withToken($this->token(['people:read']))->getJson("/api/v1/people/{$ann->public_id}/emergency-contacts")->assertForbidden();
         $this->withToken($this->token(['people:read', 'people:write']))->putJson($contacts, ['contacts' => []])->assertForbidden();
         $this->withToken($token)->putJson($contacts, ['contacts' => []])->assertOk()->assertJsonPath('data.own', []);
@@ -484,7 +484,7 @@ class ApiParityTest extends TestCase
         $roles = array_column((array) $this->withToken($token)->getJson('/api/v1/roles')->assertOk()->assertJsonMissingPath('data.0.key')->json('data'), null, 'id');
         $id = fn (string $key) => (int) Role::query()->where('key', $key)->value('id');
         $this->assertFalse($roles[$id('administrator')]['assignable']);
-        $this->assertTrue($roles[$id('counsellor')]['assignable']);
+        $this->assertTrue($roles[$id('team')]['assignable']);
         $url = "/api/v1/people/{$ann->public_id}/roles";
         $this->withToken($token)->postJson($url, ['role' => 'emperor'])->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->withToken($token)->postJson($url, ['role' => $id('administrator')])->assertForbidden();
@@ -667,7 +667,7 @@ class ApiParityTest extends TestCase
         $this->withToken($this->token(['audit:read']))->getJson($url)->assertForbidden();
         $this->withToken($read)->getJson($url)->assertOk()->assertJsonPath('data.person.first_name', 'Ann')->assertJsonPath('data.person.contacts.email', 'ann@example.org');
         $this->assertSame('api', AuditEvent::query()->where('action', 'privacy.data_exported')->sole()->meta['source'] ?? null);
-        // Emergency contacts the person entered are safety data too.
+        // Emergency contacts the person entered are health data too.
         $contact = $ann->emergencyContacts()->create(['name' => 'Robin Birch', 'relation' => 'aunt', 'phone' => '+43 1 555']);
         $this->withToken($read)->getJson($url)->assertForbidden();
         $contact->delete();
@@ -692,7 +692,7 @@ class ApiParityTest extends TestCase
         DB::table('guardianships')->where('guardian_id', $ann->id)->update(['ends_on' => now()->subDay()->toDateString()]);
         $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonPath('data.anonymised', false)->assertJsonPath('data.plan.delete.contact_points', 1)->assertJsonPath('data.refused', []);
         $this->assertNull($ann->refresh()->getAttribute('anonymised_at'));
-        $role = $ann->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
+        $role = $ann->roleAssignments()->create(['role_id' => Role::query()->where('key', 'team')->value('id')]);
         $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonCount(1, 'data.refused');
         $this->withToken($write)->postJson($anonymise, ['reason' => 'Asked for it'])->assertUnprocessable()->assertJsonCount(1, 'reasons');
         $this->assertNull($ann->refresh()->getAttribute('anonymised_at'));
@@ -728,7 +728,7 @@ class ApiParityTest extends TestCase
         $this->assertArrayNotHasKey('unmatched_payments', $dashboard['todos']);
         $this->assertArrayNotHasKey('automations', $dashboard);
         $this->assertArrayHasKey('approvals', $dashboard['todos']);
-        $this->assertArrayHasKey('safety_sheets', $dashboard);
+        $this->assertArrayHasKey('forms', $dashboard);
         $money = $this->withToken($this->token(['events:read', 'finance:read', 'automations:read']))->getJson('/api/v1/dashboard')->assertOk()->json('data');
         $this->assertArrayHasKey('open', $money['finance']);
         $this->assertArrayHasKey('finance', $money['events'][0]);

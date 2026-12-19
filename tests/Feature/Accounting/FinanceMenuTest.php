@@ -190,7 +190,7 @@ class FinanceMenuTest extends TestCase
     public static function roles(): array
     {
         return ['administrator' => ['administrator'], 'board' => ['board'], 'treasurer' => ['treasurer'], 'auditor' => ['auditor'], 'auditor with log' => ['auditor_with_log'],
-            'camp leader' => ['camp_leader'], 'counsellor' => ['counsellor']];
+            'camp leader' => ['leader'], 'team' => ['team']];
     }
 
     /**

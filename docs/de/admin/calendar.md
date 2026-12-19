@@ -69,14 +69,14 @@ Kombinationen:
 - *Gilt für: nur eigene Veranstaltungen* (Leitung, Veranstalter:in): die Veranstaltungen, die die Person veranstaltet,
   **zählen als ihre eigenen** – zusammen mit den Veranstaltungen, für die die Rolle vergeben wurde, und denen, an denen sie im
   Team teilnimmt –, aber nur für die Bereiche **Veranstaltungen** und **Personen** (Teilnehmende, Listen, Kontaktdaten).
-  *Sicherheit*, *Finanzen* und die anderen Bereiche einer solchen Rolle zählen für eine veranstaltete Veranstaltung nur, wenn die
+  *Gesundheitsdaten*, *Finanzen* und die anderen Bereiche einer solchen Rolle zählen für eine veranstaltete Veranstaltung nur, wenn die
   Rolle für diese Veranstaltung vergeben ist (*Person → Rollen → Veranstaltung*) oder die Person bestätigt im Team ist: Wer
   eigene Veranstaltungen anlegen darf, soll nicht die Gesundheitsdaten aller bekommen, die sich für eine selbst eingetragene
   Veranstaltung anmelden.
 
   ```
-  Lee: Rolle „Ferienlager-Sicherheit“ (nur eigene: Veranstaltungen bearbeiten, Personen ansehen, Sicherheit ansehen) + „Veranstalter:in“
-                              Veranstaltungen   Personen   Sicherheit
+  Lee: Rolle „Erste Hilfe“ (nur eigene: Veranstaltungen bearbeiten, Personen ansehen, Gesundheitsdaten ansehen) + „Veranstalter:in“
+                              Veranstaltungen   Personen   Gesundheitsdaten
   Lee legt „Wanderung“ an      ja                ja         nein   (nur veranstaltet)
   Ferienlager 2027, Rolle dafür      ja                ja         ja     (Person → Rollen → Veranstaltung: Ferienlager 2027)
   ```

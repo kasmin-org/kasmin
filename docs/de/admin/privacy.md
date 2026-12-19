@@ -146,7 +146,7 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 | 2 | Personen und Mitgliedschaften (`people`) | Personen und ihre Kontaktdaten (`Person.updated`, `ContactPoint.created`), Erziehungsberechtigte, Gruppen und ihre Mitglieder, Mitgliedschaften und Mitgliedsarten, eigene Felder, zusammengeführte Doppelte, Importe von Personen |
 | 3 | Veranstaltungen und Anmeldungen (`events`) | Veranstaltungen, Reihen, Preise und Raten, Anmeldungen und ihr Stand (`Participation.updated`, `participation.offered`), Wartelisten, Einteilungen, Listen ohne Gesundheitsdaten (`list.exported`), Statistiken |
 | 4 | Formulare (`forms`) | Formulare und ihre Felder, ausgefüllte Formulare ohne vertrauliche Felder (`form.saved`), öffentliche Formulare |
-| 5 | Sicherheitsdaten (`safety`) | Lesen und Ändern von Sicherheitsblättern und Gesundheitsdaten: Formulare mit vertraulichen Feldern gespeichert oder geöffnet (`form.saved`, `form.viewed`), Listen mit Gesundheitsdaten angesehen oder exportiert (`list.viewed`, `list.exported`), die Mappe der Veranstaltung, Notfallkontakte (`EmergencyContact.created`, `person.emergency_contacts_viewed`), Erinnerungen an fehlende Sicherheitsblätter |
+| 5 | Gesundheitsdaten (`health`) | Lesen und Ändern von Sicherheitsblättern und Gesundheitsdaten: Formulare mit vertraulichen Feldern gespeichert oder geöffnet (`form.saved`, `form.viewed`), Listen mit Gesundheitsdaten angesehen oder exportiert (`list.viewed`, `list.exported`), die Mappe der Veranstaltung, Notfallkontakte (`EmergencyContact.created`, `person.emergency_contacts_viewed`), Erinnerungen an fehlende Sicherheitsblätter |
 | 6 | Finanzen und Buchhaltung (`finance`) | Rechnungen, Zahlungen, Rückzahlungen, Buchungen (`journal.posted`), Perioden, Budgets (`Budget.created`, `period.budgets_copied`), Kontenplan, Kostenstellen, Fonds, Auslagen, Lieferant:innen, Anlagen, Bankabgleich, Berichte und Exporte (`accounting.report_exported`), geöffnete Belege, Vorlagen für Rechnungen und Briefe (`DocumentTemplate.updated`) |
 | 7 | Mail und Aussendungen (`mail`) | Mailvorlagen, Mailkonten und Absender, Aussendungen, fehlgeschlagene Mails und ungültige Adressen, der Newsletter und seine Anmeldungen |
 | 8 | Automatisierungen und Freigaben (`automations`) | Automatisierungen geändert, Läufe angefragt, freigegeben, abgelehnt und ausgeführt (`automation.executed`) |
@@ -156,8 +156,8 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 Zwei Aktionen hängen davon ab, worum es geht, wie der Eintrag sagt:
 
 - **Vertrauliche Daten:** Ein Formular speichern, unverändert bestätigen und seine Zusammenfassung senden ist *Formulare* – aber
-  *Sicherheitsdaten*, wenn das Formular vertrauliche Felder hat (das Sicherheitsblatt). Eine Liste exportieren ist *Veranstaltungen* – aber
-  *Sicherheitsdaten* bei einer vertraulichen Liste (Notfallkontakte, Küche …).
+  *Gesundheitsdaten*, wenn das Formular vertrauliche Felder hat (das Sicherheitsblatt). Eine Liste exportieren ist *Veranstaltungen* – aber
+  *Gesundheitsdaten* bei einer vertraulichen Liste (Notfallkontakte, Küche …).
 - **Exporte einer Tabelle** (`table.exported`) gehören zum Bereich der Seite: der Export der Rechnungen zu *Finanzen und Buchhaltung*, der
   Personen zu *Personen und Mitgliedschaften*; ein Export des Protokolls selbst ist *Einstellungen und System*.
 
@@ -168,7 +168,7 @@ und fünften:
 10:02  login.succeeded                       1 Anmeldung und Sicherheit   ✗ nicht sichtbar
 10:05  journal.posted (B-2027-41)            6 Finanzen und Buchhaltung   ✓
 10:09  table.exported (Rechnungen)           6 Finanzen und Buchhaltung   ✓
-10:12  form.saved (Sicherheitsblatt)         5 Sicherheitsdaten           ✗ nicht sichtbar
+10:12  form.saved (Sicherheitsblatt)         5 Gesundheitsdaten           ✗ nicht sichtbar
 10:15  privacy.data_exported                 9 Datenschutz                ✓
 ```
 

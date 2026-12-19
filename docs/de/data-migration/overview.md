@@ -15,7 +15,7 @@ und danach mit der Möglichkeit, zurückzurollen.
 | **Kommandozeile** (optional, nur mit Shell-Zugang) | eine Datei oder Webling | `php artisan kasmin:import:people` | wer den Server hat | [Webling → Kommandozeile](webling.md#kommandozeile) |
 
 Jeder Weg funktioniert **in der Weboberfläche** oder über die API; die Kommandozeile ist nur eine Alternative für alle, die eine
-Shell haben. Gesundheits- und Sicherheitsdaten (Allergien, Medikamente …) importiert keiner dieser Wege – die
+Shell haben. Gesundheitsdaten (Allergien, Medikamente …) importiert keiner dieser Wege – die
 Erziehungsberechtigten tragen sie im Portal ein.
 
 ## Welcher Weg passt
@@ -79,7 +79,7 @@ Bei 300 Mitgliedern und 2 Importen vor dem Umstieg sieht das typischerweise so a
 - **Nur Personen, in eine Richtung.** Die Importe übernehmen Personen, Erziehungsberechtigte, Gruppen, Mitgliedschaften und
   frühere Teilnahmen nach Kasmin; in die Quelle wird nichts zurückgeschrieben, und es gibt keinen Abgleich, der von selbst
   läuft.
-- **Keine Gesundheits- und Sicherheitsdaten** über irgendeinen Import (absichtlich: sie sind vertraulich und brauchen die
+- **Keine Gesundheitsdaten** über irgendeinen Import (absichtlich: sie sind vertraulich und brauchen die
   Bestätigung der Erziehungsberechtigten).
 - **Alte Rechnungen sind im Rechnungsarchiv nur lesbar:** keine Mahnungen, keine Buchungen. Offene Beträge, die Sie noch
   einheben wollen, sind neue Rechnungen von Kasmin.

@@ -50,7 +50,7 @@ class SensitivityGuard
         }
         $allowed = match (true) {
             ApiContext::token() !== null => ApiContext::allows('health:write'),
-            auth()->check() => Permissions::current('safety', 'edit'),
+            auth()->check() => Permissions::current('health', 'edit'),
             default => true, // console and installation
         };
         if (! $allowed) {

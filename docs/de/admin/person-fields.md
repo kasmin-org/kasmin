@@ -98,9 +98,9 @@ Reihenfolge** mit den eigenen Feldern. Unter jedem Namen steht, wofür Kasmin da
 ## 1. Ein Feld anlegen
 
 *Personen → Stammdatenfelder → Neu* (Rollen mit dem Recht, *Einstellungen* zu bearbeiten: Administrator:innen und
-Vorstand; die anderen sehen die Seite nicht). Ein Feld eines anderen Bereichs als *Personen* (z. B. *Sicherheit*) verschiebt in
+Vorstand; die anderen sehen die Seite nicht). Ein Feld eines anderen Bereichs als *Personen* (z. B. *Gesundheitsdaten*) verschiebt in
 einen anderen Bereich, zeigt im Portal oder löscht nur, wer das Feld selbst ändern darf – sonst könnte sich der Vorstand ein Feld
-des Bereichs *Sicherheit* selbst öffnen (in der API braucht das Token die Scopes des Bereichs, z. B. `health:read` und
+des Bereichs *Gesundheitsdaten* selbst öffnen (in der API braucht das Token die Scopes des Bereichs, z. B. `health:read` und
 `health:write`):
 
 | Einstellung | Bedeutung |
@@ -160,7 +160,7 @@ Beides ist ein **Bereich der Rechte** der Rollen, dieselben wie unter *Administr
 | Bereich | Typische Verwendung |
 |---|---|
 | Personen | alle, die Personen sehen, sehen das Feld (Standard) |
-| Sicherheit | nur die Sicherheitsrolle und Administrator:innen, z. B. *Rettungsschwimmabzeichen bis* |
+| Gesundheitsdaten | nur die Rolle Gesundheitsdaten und Administrator:innen, z. B. *Rettungsschwimmabzeichen bis* |
 | Finanzen | nur die Finanzrollen, z. B. *Lastschriftmandat seit* |
 | Einstellungen | nur die Verwaltung, z. B. eine Mitgliedsnummer, die sonst niemand ändern darf |
 
@@ -168,12 +168,12 @@ Administrator:innen sehen und bearbeiten immer jedes Feld. Beispiel mit drei Fel
 
 ```
                          Kraftname          Mitgliedsnummer      Rettungsschwimmabzeichen bis
-                         sieht: Personen    sieht: Personen      sieht: Sicherheit
-                         bearb.: Personen   bearb.: Einstellungen bearb.: Sicherheit
+                         sieht: Personen    sieht: Personen      sieht: Gesundheitsdaten
+                         bearb.: Personen   bearb.: Einstellungen bearb.: Gesundheitsdaten
   ─────────────────────  ─────────────────  ───────────────────  ────────────────────────────
   Administrator:in       sieht, bearbeitet  sieht, bearbeitet    sieht, bearbeitet
   Vorstand               sieht, bearbeitet  sieht, bearbeitet    –
-  Sicherheitsrolle       sieht              sieht                sieht, bearbeitet
+  Gesundheitsdaten       sieht              sieht                sieht, bearbeitet
   Kassier:in             sieht              sieht                –
 ```
 
@@ -182,7 +182,7 @@ und in den Benachrichtigungen. Ein Feld, das sie sieht, aber nicht bearbeiten da
 übernimmt keinen geänderten Wert eines gesperrten Feldes, egal, was der Browser schickt. Bearbeiten braucht das
 Personenformular, also das Recht, *Personen* zu bearbeiten. Rollen für die eigenen Veranstaltungen sehen ein Feld ihres
 Bereichs nur in den Listen ihrer Veranstaltungen (Teilnehmerliste und deren Fragen), nicht auf der Seite der Person und nicht in der
-Personenliste. Beispiel: Wer im Vorstand ist (ohne *Sicherheit*) und für das Ferienlager eine Rolle mit *Sicherheit* hat, sieht das
+Personenliste. Beispiel: Wer im Vorstand ist (ohne *Gesundheitsdaten*) und für das Ferienlager eine Rolle mit *Gesundheitsdaten* hat, sieht das
 Feld *Rettungsschwimmer bis* in der Teilnehmerliste des Ferienlagers, aber nicht in der eines anderen Ferienlagers.
 
 ## 2. Auf der Personenseite
@@ -318,7 +318,7 @@ der Installation; er lässt sich auf der Personenseite ändern.
 Ein Datumsfeld mit *Erinnerung vor Ablauf: 30* schickt je Person und Datum **eine Benachrichtigung** 30 Tage vor dem
 Datum, im Thema *Ablaufende Daten (Stammdatenfelder)* (*Meine Benachrichtigungen*: sofort, tägliche oder wöchentliche
 Zusammenfassung). Sie erreicht nur, wer Personen **und** das Feld sehen darf – ein Rettungsschwimmabzeichen des
-Bereichs *Sicherheit* wird dem Vorstand nicht gemeldet. Die Prüfung läuft jeden Morgen (06:45, braucht den Cronjob).
+Bereichs *Gesundheitsdaten* wird dem Vorstand nicht gemeldet. Die Prüfung läuft jeden Morgen (06:45, braucht den Cronjob).
 
 ```
   Erste-Hilfe-Kurs bis: 1. Juni 2027, Erinnerung 30 Tage
@@ -343,10 +343,10 @@ Jedes Feld des Bereichs *Personen* (*Wer sieht es: Personen*, die Voreinstellung
 noch, wenn das Feld später gelöscht wird. Bedingungen gehen ebenso: *Bedingung einfügen → Feld: Dienstgrad ist gleich
 Korporal*.
 
-**Felder anderer Bereiche stehen nie in Mails** (z. B. *Sicherheit*, *Finanzen*), ebenso wenig Antworten auf Fragen, die ein
+**Felder anderer Bereiche stehen nie in Mails** (z. B. *Gesundheitsdaten*, *Finanzen*), ebenso wenig Antworten auf Fragen, die ein
 solches Feld sind. Eine Mail sehen mehr Personen als ihre Empfänger:in – die Vorschau im Editor, die Durchsicht einer vorbereiteten
 Aussendung, das Mail-Protokoll und REST/MCP –, und der Bereich begrenzt überall, wer ein Feld sieht. Ein Abzeichen des Bereichs
-*Sicherheit* in einer Mail des Vorstands würde es dem Vorstand zeigen.
+*Gesundheitsdaten* in einer Mail des Vorstands würde es dem Vorstand zeigen.
 
 Werte in Mails: Datum als `01.03.2027` (Deutsch) oder `1 March 2027` (Englisch), Zahlen mit dem Dezimalzeichen der
 Sprache (`42,5` / `42.5`), eine Auswahl mit ihrer Bezeichnung und ihrem Text (`Ja, und zwar: Nüsse`), mehrere mit
@@ -379,7 +379,7 @@ Ihre Mitgliedsnummer ist {{ recipient.fields.mitgliedsnummer|default('') }}.
 | **Import** (Datei, Webling, API) | Spalten `field:<Feld>` | wer das Feld ändern darf |
 | **Fragen** von Veranstaltungen und öffentlichen Formularen | die Antwort kommt in das Feld | wer das Feld ändern darf, richtet die Frage ein |
 
-Der Bereich eines Felds (*Wer sieht es*, *Wer bearbeitet es*) gilt überall: Ein Feld des Bereichs *Sicherheit* fehlt für
+Der Bereich eines Felds (*Wer sieht es*, *Wer bearbeitet es*) gilt überall: Ein Feld des Bereichs *Gesundheitsdaten* fehlt für
 den Vorstand auf der Personenseite, in der Liste der Teilnehmenden, in den Regeln von Gruppen, im Assistenten des Imports und
 im Formular-Editor – und in der REST-API und über MCP braucht das Token den Scope des Bereichs.
 
@@ -435,7 +435,7 @@ Werte brauchen, und dem Platzhalter), Felder ändern mit `settings:write`, die W
 `assign_person_numbers`, `create_person_field`, `update_person_field`, `delete_person_field` (mit `portal`). Auch die
 anderen Stellen nehmen Felder: `get_event_list` (`fields`), `create_group` / `update_group` (Regeln), `import_preview` /
 `import_people` (Spalten `field:…`), `save_form_definition` (Fragen der Art `person_field`). Ein Feld des Bereichs
-*Sicherheit* braucht `health:read` / `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, bei einem
+*Gesundheitsdaten* braucht `health:read` / `health:write` mit dem Schalter *Gesundheitsdaten* des Tokens, bei einem
 Token für KI-Assistenten außerdem die KI-Einstellung „Alle Daten“ (in REST und über MCP gleich).
 
 ## 15. Nur für manche Personen: Felder für Gruppen
@@ -496,8 +496,8 @@ wie für alle anderen:
 
 Eine Person ist nie doppelt in einer Gruppe, auch wenn zwei Anfragen sie im selben Moment aufnehmen. Personenseite und Portal
 zeigen die Mitgliedschaften, wie sie jetzt sind. Die Rechte je Feld bleiben, wie sie sind: *Wer sieht es* und *Wer
-bearbeitet es* zählen zusätzlich – ein Feld des Bereichs *Sicherheit* für die Gruppe *Betreuer:innen* sieht nur die
-Sicherheits-Rolle, und dort nur bei Betreuer:innen.
+bearbeitet es* zählen zusätzlich – ein Feld des Bereichs *Gesundheitsdaten* für die Gruppe *Betreuer:innen* sieht nur die
+Rolle Gesundheitsdaten, und dort nur bei Betreuer:innen.
 
 Eine Gruppe, für die ein Feld gilt, **lässt sich löschen**: Sie fällt aus dem Feld weg; ein Feld, dessen letzte
 Gruppe sie war, gilt dann für alle, und seine gespeicherten Werte werden für alle sichtbar. Der Lösch-Dialog nennt die Felder

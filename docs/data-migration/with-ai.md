@@ -16,7 +16,7 @@ A migration passes personal data to the AI service. Before you start, check:
 - [ ] **Data processing agreement** with the AI provider (in the EU: Art. 28 GDPR), and the provider does not use
       your data for training.
 - [ ] **Data minimisation**: export only the fields you migrate; leave out what Kasmin does not need.
-- [ ] **Health and safety data** (allergies, medication …) are **not** passed to the AI unless your organisation
+- [ ] **Health data** (allergies, medication …) are **not** passed to the AI unless your organisation
       explicitly decided so. Import them separately (e.g. let the legal guardians enter them in the portal).
 - [ ] **Setting** *AI processing allowed* in Kasmin: "Non-confidential data" for a normal migration.
 - [ ] **Token** for the assistant: MCP switched on, only `people:read`, `events:read`, `import:write` (plus what you
@@ -131,7 +131,7 @@ curl -H "Authorization: Bearer kas_…" -H "Content-Type: application/json" \
   wrong date or a group with rules refuses the row, a token without the right to a custom field cannot fill it. What the
   assistant maps wrongly (a column of the mobile number as `email`) Kasmin cannot know – check the mapping table.
 - **At most 5,000 rows per call**; the assistant splits larger files (each call is a batch of its own, each can be rolled back).
-- **No health and safety data** through the import (also not with the switch of the token).
+- **No health data** through the import (also not with the switch of the token).
 - **The files go to the AI provider.** That is the reason for the checklist above; without an agreement use the
   [import wizard](../admin/import.md#import-wizard) – it reads the file in Kasmin only.
 - **Answers of an assistant can be wrong.** Kasmin shows the true numbers in *People → Imports*; the audit log records every

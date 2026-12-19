@@ -248,7 +248,7 @@ class GuardiansAndDuplicatesTest extends TestCase
 
             return self::loginAddress($person->id, $role.'@example.org');
         };
-        $this->actingAs($make('camp_leader'));
+        $this->actingAs($make('leader'));
         $this->assertFalse(DuplicatesPage::canAccess());
         $this->actingAs($make('board'));
         Livewire::test(DuplicatesPage::class)->assertSee('Same name and date of birth')

@@ -100,7 +100,7 @@ class ActivePeriodTest extends TestCase
         [$old] = $this->periods();
         $old->forceFill(['status' => 'closed'])->save(); // not the standard (N1, 180)
         $auditor = $this->person('auditor');
-        $this->login('camp_leader');
+        $this->login('leader');
         $this->post('/admin/accounting/active-period/'.$old->id)->assertForbidden();
         $this->assertNull(session(ActivePeriod::SESSION));
 

@@ -11,7 +11,7 @@ aus **Webling**, über die REST-API oder durch einen KI-Assistenten (MCP). Jeder
 - ist ein **Import**, der **zurückgerollt** werden kann (*Personen → Importe → Zurückrollen*), solange danach nichts geändert
   wurde.
 
-Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
+Gesundheitsdaten werden auf diesem Weg nicht importiert.
 
 > Alle Wege, Daten zu übernehmen – dieser Assistent, Webling, ein KI-Assistent mit Ihren eigenen Dateien, die REST-API und die
 > Rechnungen aus dem bisherigen System –, vergleicht die Rubrik [Datenmigration / Import](../data-migration/overview.md). Diese
@@ -184,7 +184,7 @@ Person.*); die anderen Werte der Zeile werden importiert. Beispiel (*Auto* nur f
 *Auto* = *VW* bekommt das Auto; die Zeile eines Kindes mit Auto nicht.
 
 Das Zurückrollen des Imports stellt die Werte wieder her, die die Personen vorher hatten. Ohne das Recht für ein Feld (z. B.
-*Sicherheit* für den Vorstand) wird seine Spalte nicht angeboten; in der API ist die Zeile ein Fehler. Webling: Ordnen Sie die
+*Gesundheitsdaten* für den Vorstand) wird seine Spalte nicht angeboten; in der API ist die Zeile ein Fehler. Webling: Ordnen Sie die
 Felder in Webling in Schritt 2 den Stammdatenfeldern zu; auf der Kommandozeile mit `"field:mitgliedsnummer": "Mitgliedsnummer"`
 in `fields.json`.
 

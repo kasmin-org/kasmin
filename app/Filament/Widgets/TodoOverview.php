@@ -8,7 +8,7 @@ use App\Support\Reports\DashboardData;
 use Filament\Widgets\Widget;
 
 /**
- * To-dos, finance, safety sheets and automations at a glance (AD02–AD05).
+ * To-dos, finance, forms and automations at a glance (AD02–AD05).
  */
 class TodoOverview extends Widget
 {
@@ -46,7 +46,7 @@ class TodoOverview extends Widget
             // G25: warnings of the events the person may open, at the top of "To do today".
             'warnings' => $own === null || $own !== [] ? $data->warnings($own === null ? null : array_map(intval(...), $own)) : [],
             'finance' => $finance ? $data->finance() : null,
-            'safety' => $data->safetySheets(),
+            'forms' => $data->forms(),
             'automations' => $data->automations(),
         ];
     }

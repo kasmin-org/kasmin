@@ -106,7 +106,7 @@ at the hoster; [below](cron.md#one-call-one-time-budget-for-all-tasks)):
 | bank import | stops after a line when the time is used up | the same file uploaded again (see [Bank reconciliation](../admin/bank-reconciliation.md)) |
 | journal as PDF | a part has at most about 12,000 printed lines (about 3,000 bookings) | the next part, chosen on the reports page (*Part*) or with `?part=` |
 | letters PDF and labels of letters | 40 letters (labels: whole sheets of at most 200); another block only if it fits into the time and the memory left; joined into one file at the end | the page *To print* (it asks by itself every 5 seconds), `POST /letters/jobs/{number}/continue`, the cron job |
-| event folder of more than 30 children | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /camp-folder/jobs/{number}/continue`, the cron job |
+| event folder of more than 30 children | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /event-folder/jobs/{number}/continue`, the cron job |
 
 **Example – import of 2,000 people:** about 47 ms per row → 5 requests of 20 s. With the import page open: done after about
 two minutes. Page closed: the cron job imports for as long as the budget of a call lasts (25 s until it is measured) – with a

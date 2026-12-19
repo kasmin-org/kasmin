@@ -16,7 +16,7 @@ Ein Umstieg gibt personenbezogene Daten an den KI-Dienst weiter. Prüfen Sie, be
 - [ ] **Vertrag zur Auftragsverarbeitung** mit dem KI-Anbieter (in der EU: Art. 28 DSGVO), und der Anbieter verwendet
       Ihre Daten nicht zum Trainieren.
 - [ ] **Datenminimierung**: Exportieren Sie nur die Felder, die Sie übernehmen; lassen Sie weg, was Kasmin nicht braucht.
-- [ ] **Gesundheits- und Sicherheitsdaten** (Allergien, Medikamente …) werden **nicht** an die KI weitergegeben, außer Ihre
+- [ ] **Gesundheitsdaten** (Allergien, Medikamente …) werden **nicht** an die KI weitergegeben, außer Ihre
       Organisation hat das ausdrücklich beschlossen. Importieren Sie sie getrennt (z. B. indem die Erziehungsberechtigten sie im
       Portal eintragen).
 - [ ] **Einstellung** *KI-Verarbeitung erlaubt* in Kasmin: „Nicht vertrauliche Daten“ für einen gewöhnlichen Umstieg.
@@ -143,7 +143,7 @@ curl -H "Authorization: Bearer kas_…" -H "Content-Type: application/json" \
   Kasmin nicht wissen – prüfen Sie die Zuordnungstabelle.
 - **Höchstens 5.000 Zeilen pro Aufruf**; größere Dateien teilt der Assistent auf (jeder Aufruf ist ein eigener Import, jeder
   lässt sich zurückrollen).
-- **Keine Gesundheits- und Sicherheitsdaten** über den Import (auch nicht mit dem Schalter des Tokens).
+- **Keine Gesundheitsdaten** über den Import (auch nicht mit dem Schalter des Tokens).
 - **Die Dateien gehen an den KI-Anbieter.** Deshalb die Prüfliste oben; ohne Vertrag verwenden Sie den
   [Import-Assistenten](../admin/import.md#import-assistent) – er liest die Datei nur in Kasmin.
 - **Antworten eines Assistenten können falsch sein.** Kasmin zeigt die wahren Zahlen unter *Personen → Importe*; das Protokoll

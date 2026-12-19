@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Auth;
 final class AuditCategories
 {
     /** The categories in their order (shown 1–10). */
-    public const array CATEGORIES = ['security', 'people', 'events', 'forms', 'safety', 'finance', 'mail', 'automations', 'privacy', 'system'];
+    public const array CATEGORIES = ['security', 'people', 'events', 'forms', 'health', 'finance', 'mail', 'automations', 'privacy', 'system'];
 
     /** Category of an action that is not known. */
     public const string FALLBACK = 'system';
@@ -30,9 +30,9 @@ final class AuditCategories
     private const array ACTIONS = [
         'logout' => 'security',
         'system.key_downloaded' => 'security', 'system.key_shown' => 'security',
-        // Reading and changing safety data: the views of forms and lists are only logged for those with confidential data.
-        'form.viewed' => 'safety', 'list.viewed' => 'safety', 'camp_folder.exported' => 'safety',
-        'person.emergency_contacts_changed' => 'safety', 'person.emergency_contacts_viewed' => 'safety', 'person.emergency_order' => 'safety',
+        // Reading and changing health data: the views of forms and lists are only logged for those with confidential data.
+        'form.viewed' => 'health', 'list.viewed' => 'health', 'event_folder.exported' => 'health',
+        'person.emergency_contacts_changed' => 'health', 'person.emergency_contacts_viewed' => 'health', 'person.emergency_order' => 'health',
     ];
 
     /** The part of the action before the first dot. */
@@ -43,7 +43,6 @@ final class AuditCategories
         'import' => 'people', 'payer' => 'people',
         'event' => 'events', 'participation' => 'events', 'registration' => 'events', 'waitlist' => 'events', 'list' => 'events', 'statistics' => 'events',
         'form' => 'forms', 'public_form' => 'forms',
-        'safety_sheet' => 'safety',
         'accounting' => 'finance', 'bank_line' => 'finance', 'cost_center' => 'finance', 'deferral' => 'finance', 'expense_claim' => 'finance',
         'expense_claims' => 'finance', 'fixed_asset' => 'finance', 'invoice' => 'finance', 'invoice_archive' => 'finance', 'journal' => 'finance',
         'payment' => 'finance', 'period' => 'finance', 'refund' => 'finance', 'supplier_invoice' => 'finance', 'supplier_invoices' => 'finance',
@@ -62,7 +61,7 @@ final class AuditCategories
         'Event' => 'events', 'EventSeries' => 'events', 'EventRole' => 'events', 'EventPrice' => 'events', 'EventInstallment' => 'events',
         'EventDocument' => 'events', 'EventTemplate' => 'events', 'Participation' => 'events', 'EventRecurrence' => 'events', 'OwnList' => 'events',
         'Form' => 'forms', 'FormField' => 'forms', 'PublicForm' => 'forms',
-        'EmergencyContact' => 'safety',
+        'EmergencyContact' => 'health',
         'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'AccountGroup' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',
         'AllocationRule' => 'finance', 'Fund' => 'finance', 'Period' => 'finance', 'ExpenseClaim' => 'finance',
         'FixedAsset' => 'finance', 'Supplier' => 'finance', 'Organisation' => 'finance', 'SupplierInvoice' => 'finance', 'SupplierPayment' => 'finance',
@@ -74,7 +73,7 @@ final class AuditCategories
     ];
 
     /**
-     * Actions that are about safety data when their entry says so ('confidential' => true in the details): saving a form
+     * Actions that are about health data when their entry says so ('confidential' => true in the details): saving a form
      * with confidential fields (the safety sheet), sending its summary, exporting a list with health data.
      */
     public const array CONFIDENTIAL = ['form.saved', 'form.saved_by_api', 'form.confirmed_unchanged', 'form.summary_sent', 'list.exported'];
@@ -82,7 +81,7 @@ final class AuditCategories
     /** An export of a table of the admin interface belongs to the area of its page (details: 'area'). */
     private const array AREAS = [
         'people' => 'people', 'events' => 'events', 'forms' => 'forms', 'finance' => 'finance', 'mailings' => 'mail', 'mail_settings' => 'mail',
-        'automations' => 'automations', 'settings' => 'system', 'privacy' => 'privacy', 'safety' => 'safety', 'audit' => 'system',
+        'automations' => 'automations', 'settings' => 'system', 'privacy' => 'privacy', 'health' => 'health', 'audit' => 'system',
     ];
 
     /**
@@ -93,7 +92,7 @@ final class AuditCategories
     public static function of(string $action, ?array $meta = null): string
     {
         if (($meta['confidential'] ?? false) === true && in_array($action, self::CONFIDENTIAL, true)) {
-            return 'safety';
+            return 'health';
         }
         if ($action === 'table.exported' && is_string($meta['area'] ?? null) && isset(self::AREAS[$meta['area']])) {
             return self::AREAS[$meta['area']];

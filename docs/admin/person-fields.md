@@ -96,8 +96,8 @@ order** with the custom fields. Under each name it says what Kasmin needs the fi
 ## 1. Creating a field
 
 *People → Custom fields → New* (roles with the right to edit *Settings*: administrators and the board; the others do
-not see the page). A field of another area than *People* (e.g. *Safety*) is moved to another area, shown in the portal or
-deleted only by who may change the field itself – otherwise the board could open a field of the area *Safety* to itself
+not see the page). A field of another area than *People* (e.g. *Health data*) is moved to another area, shown in the portal or
+deleted only by who may change the field itself – otherwise the board could open a field of the area *Health data* to itself
 (in the API the token needs the scopes of the area, e.g. `health:read` and `health:write`):
 
 | Setting | Meaning |
@@ -155,7 +155,7 @@ Both are an **area of the permissions** of the roles, the same as under *Adminis
 | Area | Typical use |
 |---|---|
 | People | everybody who sees people may see the field (default) |
-| Safety | only the safety role and administrators, e.g. *Lifeguard badge until* |
+| Health data | only the health officer and administrators, e.g. *Lifeguard badge until* |
 | Finance | only the finance roles, e.g. *Direct debit mandate since* |
 | Settings | only administration, e.g. a member number that nobody else may change |
 
@@ -163,12 +163,12 @@ Administrators always see and edit every field. Example with three fields and fo
 
 ```
                          Spirit name        Member number        Lifeguard badge until
-                         sees: People       sees: People         sees: Safety
-                         edits: People      edits: Settings      edits: Safety
+                         sees: People       sees: People         sees: Health data
+                         edits: People      edits: Settings      edits: Health data
   ─────────────────────  ─────────────────  ───────────────────  ──────────────────────
   Administrator          sees, edits        sees, edits          sees, edits
   Board                  sees, edits        sees, edits          –
-  Safety officer         sees               sees                 sees, edits
+  Health officer         sees               sees                 sees, edits
   Treasurer              sees               sees                 –
 ```
 
@@ -177,7 +177,7 @@ export and in the notifications. A field it sees but may not edit is shown locke
 changed value of a locked field, whatever the browser sends. Editing needs the person form, i.e. the right to edit
 *People*. Roles for their own events see a field of their area only in the
 lists of their events (the list of participants and its questions), not on the person page and not in the list of people.
-Example: a board member (without *Safety*) with a role with *Safety* for the holiday camp sees *Lifeguard badge until* in the
+Example: a board member (without *Health data*) with a role with *Health data* for the holiday camp sees *Lifeguard badge until* in the
 list of participants of the holiday camp, but not in the one of another camp.
 
 ## 2. On the person page
@@ -302,7 +302,7 @@ installation; it can be changed on the person page.
 
 A date field with *Reminder before expiry: 30* sends **one notification** per person and date 30 days before the date,
 in the topic *Expiring dates (custom fields)* (*My notifications*: at once, daily or weekly digest). It only reaches
-people who may see people **and** the field – a lifeguard badge of the area *Safety* is not announced to the board.
+people who may see people **and** the field – a lifeguard badge of the area *Health data* is not announced to the board.
 The check runs every morning (06:45, needs the cron job).
 
 ```
@@ -327,9 +327,9 @@ Every field of the area *People* (*Who sees it: People*, the default) is a place
 *Field: Member number* – nobody has to know the internal key. With `|default('')` a template still works when the field
 is deleted later. Conditions work too: *Insert condition → Field: Rank equals Corporal*.
 
-**Fields of other areas are never in mails** (e.g. *Safety*, *Finance*), nor answers to questions that are such a field.
+**Fields of other areas are never in mails** (e.g. *Health data*, *Finance*), nor answers to questions that are such a field.
 A mail is seen by more people than its recipient – the preview of the editor, the review of a prepared mailing, the mail log
-and REST/MCP – and the area limits who sees a field everywhere. A badge of the area *Safety* in a mail of the board would show
+and REST/MCP – and the area limits who sees a field everywhere. A badge of the area *Health data* in a mail of the board would show
 it to the board.
 
 Values in mails: dates as `01.03.2027` (German) or `1 March 2027` (English), numbers with the decimal separator of the
@@ -362,7 +362,7 @@ your member number is {{ recipient.fields.member_number|default('') }}.
 | **Import** (file, Webling, API) | columns `field:<field>` | who may change the field |
 | **Questions** of events and public forms | the answer goes into the field | who may change the field sets the question up |
 
-The area of a field (*Who sees it*, *Who edits it*) counts everywhere: a field of the area *Safety* is missing for the
+The area of a field (*Who sees it*, *Who edits it*) counts everywhere: a field of the area *Health data* is missing for the
 board on the person page, in the list of participants, in the rules of groups, in the wizard of the import and in the
 form builder – and in the REST API and MCP the token needs the scope of the area.
 
@@ -418,7 +418,7 @@ the values need and the placeholder), changing fields with `settings:write`, the
 `assign_person_numbers`, `create_person_field`, `update_person_field`, `delete_person_field` (with `portal`). The other
 places take fields as well: `get_event_list` (`fields`), `create_group` / `update_group` (rules), `import_preview` /
 `import_people` (columns `field:…`), `save_form_definition` (questions of the type `person_field`). A field of the area
-*Safety* needs `health:read` / `health:write` with the switch *Health and safety data* of the token, and for a token for AI
+*Health data* needs `health:read` / `health:write` with the switch *Health data* of the token, and for a token for AI
 assistants also the AI setting "All data" (REST and MCP alike).
 
 ## 15. For some people only: fields for groups
@@ -477,7 +477,7 @@ at the end of its block of rows; the automations of the groups then run as for e
 
 A person is never in a group twice, also when two requests add it at the same moment. The person page and the portal show
 the memberships as now. The rights per field stay as they are: *Who sees it* and *Who edits it* count in addition – a field of the area
-*Safety* for the group *Counsellors* is seen only by the safety role, and there only for counsellors.
+*Health data* for the group *Counsellors* is seen only by the health officer, and there only for counsellors.
 
 A group that a field is for **can be deleted**: it drops out of the field; a field whose last group it was
 applies to everybody from then on, and its stored values become visible for everybody. The delete dialog names the fields

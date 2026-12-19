@@ -14,8 +14,8 @@ use Illuminate\Auth\Access\AuthorizationException;
  */
 class ApiContext
 {
-    /** The scopes of health and safety data: they count only with the switch "Health and safety data" of the token. */
-    public const SAFETY_SCOPES = ['health:read', 'health:write'];
+    /** The scopes of health data: they count only with the switch "Health data" of the token. */
+    public const HEALTH_SCOPES = ['health:read', 'health:write'];
 
     private static ?ApiToken $token = null;
 
@@ -49,10 +49,10 @@ class ApiContext
         if (self::$token === null || ! self::$token->can($scope)) {
             return false;
         }
-        // Health and safety data (MI12, Q41): only with the switch of the token, and for a token of AI assistants only
+        // Health data (MI12, Q41): only with the switch of the token, and for a token of AI assistants only
         // while the organisation allows the AI processing of all data – on REST as on MCP.
-        if (in_array($scope, self::SAFETY_SCOPES, true)) {
-            return self::$token->safety_data && (! self::$token->mcp || Settings::get('ai_processing') === 'all');
+        if (in_array($scope, self::HEALTH_SCOPES, true)) {
+            return self::$token->health_data && (! self::$token->mcp || Settings::get('ai_processing') === 'all');
         }
 
         return true;

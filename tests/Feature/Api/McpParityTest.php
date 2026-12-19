@@ -168,7 +168,7 @@ class McpParityTest extends TestCase
      */
     private const array FILE_TOOLS = [
         'events:read' => ['download_event_document', 'export_event_list'],
-        'events:read,health:read' => ['download_event_camp_folder', 'download_camp_folder'],
+        'events:read,health:read' => ['download_event_folder', 'download_event_folder_job'],
         'finance:read' => ['download_invoice_pdf', 'download_receipt', 'preview_document_template'], // package 20: the PDF of a template
         'mail:read' => ['download_letters_part', 'download_letters_pdf'],
         'people:read' => ['download_labels'],
@@ -384,7 +384,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(92, $new);
-        $this->assertCount(291, $names); // N11: four of own lists, three of the mails that wait for an approval, seven an assistant missed (F44); N7: list_person_core_fields, update_person_core_field, list_update_history; N3: list_contact_points, add_contact_point and remove_contact_point gone (update_person); N1: propose_left_out_again; package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder; 0.50: delete_group; package 05: eight of the files
+        $this->assertCount(291, $names); // N11: four of own lists, three of the mails that wait for an approval, seven an assistant missed (F44); N7: list_person_core_fields, update_person_core_field, list_update_history; N3: list_contact_points, add_contact_point and remove_contact_point gone (update_person); N1: propose_left_out_again; package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; package 05: eight of the files
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -470,13 +470,13 @@ class McpParityTest extends TestCase
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'guardian.changed')->sole()->actor_type);
         $this->assertSame($admin->id, AuditEvent::query()->where('action', 'guardian.changed')->sole()->meta['on_behalf_of'] ?? null);
 
-        // Emergency contacts: safety data – they also need health:read / health:write, and via MCP only when the organisation
+        // Emergency contacts: health data – they also need health:read / health:write, and via MCP only when the organisation
         // allows the AI processing of all data (MI12).
-        $this->assertStringContainsString('health:write', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []], 'safety data'));
-        $safety = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
-        $this->refused($safety, 'get_emergency_contacts', ['person' => $ann->public_id], 'only with AI processing of all data');
+        $this->assertStringContainsString('health:write', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []], 'health data'));
+        $health = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
+        $this->refused($health, 'get_emergency_contacts', ['person' => $ann->public_id], 'only with AI processing of all data');
         Settings::set('ai_processing', 'all');
-        $token = $safety;
+        $token = $health;
         // The legal guardian first, then the further contacts of the child (e.g. the other legal guardian) and of its legal guardian.
         $saved = $this->tool($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => [['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01']]]);
         $this->assertSame([['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'email' => null, 'note' => null]], $saved['data']['own'] ?? null);
@@ -1098,14 +1098,14 @@ class McpParityTest extends TestCase
         $this->assertSame(1, $this->tool($read, 'list_consents', ['kind' => 'newsletter', 'person' => $ann->public_id])['meta']['total'] ?? null);
         $this->assertSame($ann->public_id, $this->tool($read, 'list_deletion_requests')['data'][0]['person'] ?? null);
 
-        // Export without health or safety data.
+        // Export without health or health data.
         $arguments = ['id' => $ann->public_id];
         $export = $this->tool($read, 'export_person_data', $arguments);
         $this->assertSame('ann@example.org', data_get($export, 'data.person.contacts.email'));
         $entry = AuditEvent::query()->where('action', 'privacy.data_exported')->sole();
         $this->assertSame(['mcp', 'mcp'], [$entry->actor_type, $entry->meta['source'] ?? null]);
 
-        // Emergency contacts the person entered are safety data.
+        // Emergency contacts the person entered are health data.
         $ann->emergencyContacts()->create(['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'sort' => 0]);
         $refused = $this->callTool($read, 'export_person_data', $arguments);
         $this->assertStringContainsString('HTTP 403', (string) $refused->json('result.content.0.text'));

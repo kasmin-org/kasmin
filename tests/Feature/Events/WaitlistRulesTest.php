@@ -80,7 +80,7 @@ class WaitlistRulesTest extends TestCase
 
         $this->assertSame(['Cleo', 'Eve', 'Ben', 'Finn', 'Dan', 'Ann'], array_map(fn (array $place): ?string => $place['entry']->person?->first_name, $list));
         foreach ($list as $place) {
-            $this->assertSame($place['position'], $place['entry']->waitlistPosition());
+            $this->assertSame($place['position'], Participation::query()->findOrFail($place['entry']->id)->waitlistPosition());
         }
         $this->assertNull($event->participations()->where('status', 'registered')->sole()->waitlistPosition());
     }
@@ -193,7 +193,7 @@ class WaitlistRulesTest extends TestCase
         $event = $this->event(capacity: 1);
         $first = $this->join($event, $this->child('First'), minute: 1);
         $second = $this->join($event, $this->child('Second'), minute: 2);
-        $this->login('camp_leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
+        $this->login('leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         $page = fn () => Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class]);
         $page()->assertOk()->assertCanSeeTableRecords([$first, $second], inOrder: true);
         $page()->assertSee('Order: priority first, then the date of registration.');

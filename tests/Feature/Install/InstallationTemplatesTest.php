@@ -82,8 +82,8 @@ class InstallationTemplatesTest extends TestCase
         $camp = EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->sole();
         $this->assertSame('staggered', $camp->getAttribute('sibling_mode'), 'the discount for siblings');
         $this->assertSame(2, PersonField::query()->count());
-        $this->assertSame('Leader', Role::query()->where('key', 'camp_leader')->firstOrFail()->label(), 'N10: a generic name');
-        $this->assertSame('Team', Role::query()->where('key', 'counsellor')->firstOrFail()->label(), 'N10 (17): as without children');
+        $this->assertSame('Leader', Role::query()->where('key', 'leader')->firstOrFail()->label(), 'N10: a generic name');
+        $this->assertSame('Team', Role::query()->where('key', 'team')->firstOrFail()->label(), 'N10 (17): as without children');
         $this->assertTrue(MailTemplate::query()->where('key', 'safety_sheet_request')->exists());
     }
 
@@ -130,7 +130,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(['date', 'year_membership'], [$fields->last()?->type, $fields->last()?->auto_assign]);
 
         $this->assertEqualsCanonicalizing(array_keys(AutomationDefaults::definitions()), Automation::query()->pluck('key')->all(), 'the same automations as with children');
-        $reminder = Automation::query()->where('key', 'safety_sheet_reminders')->firstOrFail();
+        $reminder = Automation::query()->where('key', 'form_reminders')->firstOrFail();
         $this->assertNull($reminder->config['form'] ?? null, 'every form with reminders');
         $this->assertStringNotContainsString('Sicherheitsblatt', (string) $reminder->getAttribute('description'));
         $this->assertTrue(Automation::query()->where('key', 'membership_invoices')->exists());
@@ -143,8 +143,8 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame([], $templates->flatMap(fn (EventTemplate $t) => $t->roles->pluck('role_key'))->intersect(['child', 'junior_counsellor'])->values()->all());
 
         $this->assertSame(['regular', 'supporting', 'honorary', 'former'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
-        $this->assertSame('Leitung', Role::query()->where('key', 'camp_leader')->firstOrFail()->label(), 'N10: a generic name');
-        $this->assertSame('Team', Role::query()->where('key', 'counsellor')->firstOrFail()->label());
+        $this->assertSame('Leitung', Role::query()->where('key', 'leader')->firstOrFail()->label(), 'N10: a generic name');
+        $this->assertSame('Team', Role::query()->where('key', 'team')->firstOrFail()->label());
         $this->assertTrue(MailTemplate::query()->where('key', 'invoice')->exists());
 
         // Everything stays changeable: children can be switched on, the form is an ordinary form.
@@ -252,7 +252,7 @@ class InstallationTemplatesTest extends TestCase
         $board->contactPoints()->create(['type' => 'email', 'value' => 'board@example.org', 'verified_at' => now()]);
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $this->actingAs(self::loginAddress($board->id, 'board@example.org'))->withSession(['two_factor_passed' => true]);
-        $this->assertSame([false, true, false], [$list->isConfidential(), OwnLists::mayManage(), Permissions::current('safety')]);
+        $this->assertSame([false, true, false], [$list->isConfidential(), OwnLists::mayManage(), Permissions::current('health')]);
 
         $this->assertSame(1, app(CampDefaults::class)->install('en')['lists'], 'the list of the insurance');
         $list = $list->fresh() ?? $list;

@@ -219,7 +219,7 @@ class PersonPickerTest extends TestCase
         $this->join($this->team, $cyd); // only people the camp leader may not see
         $secret = Group::query()->create(['name' => 'Room secret', 'kind' => 'manual', 'event_id' => $other->id]);
         $this->join($secret, $ben);
-        $user = $this->login('camp_leader', $mine);
+        $user = $this->login('leader', $mine);
 
         $choice = new PersonChoice;
         $browse = $choice->browse(true);
@@ -227,7 +227,7 @@ class PersonPickerTest extends TestCase
         $this->assertSame(['Board', 'No group'], array_keys($groups), 'the group of people outside the rights is left out with its name');
         $this->assertSame(['Ann Ash'], $groups['Board']);
         $this->assertSame(1, $browse['groups'][0]['count'], 'counts only people within the rights');
-        $this->assertSame(['Login Camp_leader'], $groups['No group'], 'oneself');
+        $this->assertSame(['Login Leader'], $groups['No group'], 'oneself');
         $this->assertSame(['My camp'], array_column($browse['events'], 'title'));
         $this->assertSame([], $choice->search('ben', true)['people']);
         $this->assertSame([], $choice->search('other', true)['events']);

@@ -23,7 +23,7 @@ use App\Support\Automations\Engine;
 use App\Support\Fields\ReadyChoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
-use App\Support\Lists\CampFolder;
+use App\Support\Lists\EventFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
 use App\Support\Mail\Notifier;
@@ -151,7 +151,7 @@ class FormSettingsTest extends TestCase
         $lists = app(EventLists::class);
         $missing = $lists->build($this->event, 'missing')->rows;
         $this->assertContains(['Kid Birch', 'Bike check', __('forms.status.missing'), 'G Birch', '–'], $missing);
-        $this->assertContains(['id' => $this->event->id, 'event' => 'Summer camp 2027', 'form' => 'Bike check', 'confirmed' => 0, 'missing' => 1, 'changed' => 0], app(DashboardData::class)->safetySheets());
+        $this->assertContains(['id' => $this->event->id, 'event' => 'Summer camp 2027', 'form' => 'Bike check', 'confirmed' => 0, 'missing' => 1, 'changed' => 0], app(DashboardData::class)->forms());
 
         // The reminder by hand: the general template names the form, with its link and by when it is needed.
         $result = app(MissingSheets::class)->remind($this->event, array_keys(app(MissingSheets::class)->labels($this->event)));
@@ -164,7 +164,7 @@ class FormSettingsTest extends TestCase
         // Without "Ask for it for events" the form is in neither list nor the dashboard.
         $form->update(['track_missing' => false]);
         $this->assertNotContains('Bike check', array_column($lists->build($this->event, 'missing')->rows, 1));
-        $this->assertNotContains('Bike check', array_column(app(DashboardData::class)->safetySheets(), 'form'));
+        $this->assertNotContains('Bike check', array_column(app(DashboardData::class)->forms(), 'form'));
         $this->assertNotNull($child);
     }
 
@@ -174,7 +174,7 @@ class FormSettingsTest extends TestCase
         $own = MailTemplate::query()->create(['key' => 'own_bike', 'group' => 'form', 'audience' => 'guardians', 'name' => 'Bike reminder', 'subject' => 'Bikes: {{ form.title }}', 'html' => '<p>{{ form.title }} for {{ event.title }}</p>']);
         $form->update(['reminder_template_id' => $own->id, 'request_template_id' => $own->id]);
         $this->child('Cedar');
-        $automation = Automation::query()->where('key', 'safety_sheet_reminders')->firstOrFail();
+        $automation = Automation::query()->where('key', 'form_reminders')->firstOrFail();
         $automation->update(['active' => true, 'mode' => 'automatic', 'config' => ['interval_days' => 7, 'max' => 4, 'window_days' => 60]]);
 
         $this->travelTo(now()->setTime(19, 0));
@@ -190,12 +190,12 @@ class FormSettingsTest extends TestCase
         $form->fields()->create(['key' => 'pills', 'type' => 'text', 'label' => 'Pills', 'sensitivity' => 'health', 'sort' => 20]);
         $child = $this->child('Dune');
         $answers = fn (): array => app(EventLists::class)->build($this->event, 'answers')->headers;
-        $forms = fn (): array => array_column(app(CampFolder::class)->sheets($this->event)[0]['forms'], 'title');
+        $forms = fn (): array => array_column(app(EventFolder::class)->sheets($this->event)[0]['forms'], 'title');
         $this->assertSame(['Name', 'Has a helmet'], $answers(), 'ordinary answers for everybody who sees the event');
         $this->assertNotContains('Bike check', $forms());
 
         $notifier = Mockery::mock(Notifier::class);
-        $notifier->shouldReceive('event')->once()->with('safety_updates', Mockery::any(), Mockery::any());
+        $notifier->shouldReceive('event')->once()->with('health_updates', Mockery::any(), Mockery::any());
         $this->app->instance(Notifier::class, $notifier);
         $form->update(['health_data' => true]);
         $this->assertSame(['Name'], $answers(), 'only for who may see health data');

@@ -47,7 +47,7 @@ class ClubDefaults
     private function automations(bool $de, bool $children): void
     {
         $changed = $children ? [] : [
-            'safety_sheet_reminders' => [
+            'form_reminders' => [
                 'description' => $de ? 'Erinnert Teilnehmende ohne ausgefülltes oder bestätigtes Formular (jedes Formular mit „Erinnerungen schicken“) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.'
                     : 'Reminds participants without a filled in or confirmed form (every form with "Send reminders") every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.',
             ],

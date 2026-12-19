@@ -16,27 +16,27 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * The camp folder of a whole event in the background (0.49, review 0.48 / 1A). DomPDF builds a PDF in the memory of one
- * request as a whole: a camp folder of 300 children took more than 30 seconds and – in one piece – more memory than a web
+ * The event folder of a whole event in the background (0.49, review 0.48 / 1A). DomPDF builds a PDF in the memory of one
+ * request as a whole: an event folder of 300 children took more than 30 seconds and – in one piece – more memory than a web
  * host gives (0.48 asked for 256 MB). So the folder of more than $perBlock children is a print job of the kind "folder",
  * made by the engine of the letters PDF (PrintJobs, 0.46): the pages of $perBlock children per block, each block a PDF of
  * its own in the private storage, joined into one file at the end (PdfJoin).
  *
  * - The blocks are made by whoever comes first: the tab "Lists" (it asks by itself every few seconds while the folder is
- *   made), POST /camp-folder/jobs/{id}/continue (REST, MCP) or the cron job – each within the time budget of its request.
- * - Every block with the rights of who started it: the person of the page needs the safety data of the event, the token of
+ *   made), POST /event-folder/jobs/{id}/continue (REST, MCP) or the cron job – each within the time budget of its request.
+ * - Every block with the rights of who started it: the person of the page needs the health data of the event, the token of
  *   REST/MCP events:read and health:read (for MCP also the AI processing of all data). Who lost them ends the job.
  * - One job per event: a second click, a second person or the API while it runs get the running job (running_key).
  * - The job keeps the people of the folder (ids only) in the order of its pages, taken when it starts: a child that no longer
  *   takes part when its block is made gets no page; a child registered meanwhile is in the next folder. When the job ends
  *   (done, failed, expired) the list goes, only the number stays (review 0.49 / 7B, feedback round 02e).
  * - The file lies in the private storage for 24 hours (PrintJobs::KEEP_HOURS); every download is in the audit log
- *   (camp_folder.exported, without values). Anonymising a person ends the jobs with their page at once; a new folder of
+ *   (event_folder.exported, without values). Anonymising a person ends the jobs with their page at once; a new folder of
  *   the same event deletes the file of the one before as soon as it is done (8B), deleting the event deletes the files of
  *   its folders at once (9B).
  * - A small camp (up to $perBlock children) and the page of one child are still made at once in the request.
  */
-class CampFolderJobs implements PrintJobKind
+class EventFolderJobs implements PrintJobKind
 {
     public const KIND = 'folder';
 
@@ -48,17 +48,17 @@ class CampFolderJobs implements PrintJobKind
      */
     public static int $perBlock = 30;
 
-    public function __construct(private readonly CampFolder $folder) {}
+    public function __construct(private readonly EventFolder $folder) {}
 
-    /** Whether a camp folder of so many people is made in the background (more than one block). */
+    /** Whether an event folder of so many people is made in the background (more than one block). */
     public static function inBackground(int $people): bool
     {
         return $people > self::$perBlock;
     }
 
     /**
-     * Starts the camp folder of the event in the background – or gives the running one of the event – and works on it
-     * within the time budget. The caller has checked that the starter may see the safety data of the event.
+     * Starts the event folder of the event in the background – or gives the running one of the event – and works on it
+     * within the time budget. The caller has checked that the starter may see the health data of the event.
      */
     public function start(Event $event, ?TimeBudget $budget = new TimeBudget): PrintJob
     {
@@ -102,7 +102,7 @@ class CampFolderJobs implements PrintJobKind
         if ($job->channel === 'page') {
             $person = Auth::user();
 
-            return $person instanceof Person && EventLists::mayViewSafety($person, $job->event_id) ? null : (string) __('lists.folder_jobs.errors.starter');
+            return $person instanceof Person && EventLists::mayViewHealth($person, $job->event_id) ? null : (string) __('lists.folder_jobs.errors.starter');
         }
 
         return null; // the command line
@@ -125,14 +125,14 @@ class CampFolderJobs implements PrintJobKind
 
     public function file(PrintJob $job): string
     {
-        return 'camp-folder.pdf';
+        return 'event-folder.pdf';
     }
 
     public function downloadName(PrintJob $job): string
     {
         $title = Event::query()->whereKey($job->event_id)->value('title');
 
-        return ListExport::fileName(str((is_string($title) ? $title.'-' : '').__('lists.folder'))->ascii()->toString(), 'pdf');
+        return ListExport::fileName((is_string($title) ? $title.'-' : '').__('lists.folder'), 'pdf');
     }
 
     public function notification(PrintJob $job): array
@@ -144,7 +144,7 @@ class CampFolderJobs implements PrintJobKind
             : [(string) __('lists.folder_jobs.notify_failed', ['event' => $title]), self::pageUrl($job->event_id)];
     }
 
-    /** The tab "Lists" of the event, where the camp folder is started and downloaded; the list of events when the event is gone. */
+    /** The tab "Lists" of the event, where the event folder is started and downloaded; the list of events when the event is gone. */
     public static function pageUrl(?int $event): string
     {
         return url('/admin/events'.($event !== null ? '/'.$event.'/lists' : ''));
@@ -158,11 +158,11 @@ class CampFolderJobs implements PrintJobKind
     {
         $older = PrintJob::query()->where('kind', self::KIND)->where('event_id', $job->event_id)->where('status', 'done')->where('id', '<', $job->id)->get();
         foreach ($older as $old) {
-            app(PrintJobs::class)->end($old, 'replaced by a newer camp folder'); // done: only its file goes, no message
+            app(PrintJobs::class)->end($old, 'replaced by a newer event folder'); // done: only its file goes, no message
         }
     }
 
-    /** @var array<int, list<int>> the camp folder jobs of events being deleted (9B) */
+    /** @var array<int, list<int>> the event folder jobs of events being deleted (9B) */
     private static array $deleting = [];
 
     /**
@@ -174,7 +174,7 @@ class CampFolderJobs implements PrintJobKind
     }
 
     /**
-     * The event was deleted (9B): the files of its camp folders go at once – not at the next run of the cron job; inside a
+     * The event was deleted (9B): the files of its event folders go at once – not at the next run of the cron job; inside a
      * transaction once it is committed (rolled back, the event and its files stay).
      */
     public static function deleted(Event $event): void
@@ -195,8 +195,8 @@ class CampFolderJobs implements PrintJobKind
     }
 
     /**
-     * The camp folder of the event for the lists page: the running one, or the last one finished within the time its file
-     * is kept – of whoever started it (everyone with the safety data of the event may see and download it).
+     * The event folder of the event for the lists page: the running one, or the last one finished within the time its file
+     * is kept – of whoever started it (everyone with the health data of the event may see and download it).
      */
     public static function latest(Event $event): ?PrintJob
     {
@@ -205,14 +205,14 @@ class CampFolderJobs implements PrintJobKind
             ->latest('id')->first();
     }
 
-    /** Whether a person may see the job and download its file: who may see the safety data of its event (as the folder itself). */
+    /** Whether a person may see the job and download its file: who may see the health data of its event (as the folder itself). */
     public static function maySee(PrintJob $job, Person $person): bool
     {
-        return $job->kind === self::KIND && $job->event_id !== null && EventLists::mayViewSafety($person, $job->event_id);
+        return $job->kind === self::KIND && $job->event_id !== null && EventLists::mayViewHealth($person, $job->event_id);
     }
 
     /**
-     * People were anonymised: the camp folders with their page end at once – a running one fails, the file of a finished
+     * People were anonymised: the event folders with their page end at once – a running one fails, the file of a finished
      * one is deleted (as the letters PDF, 0.46). Returns how many. A running job knows its people; a finished one no longer
      * does (7B), so its file goes when one of them is registered for its event in any status – to be on the safe side.
      *
@@ -249,7 +249,7 @@ class CampFolderJobs implements PrintJobKind
         $running = $job->status === PrintJobs::RUNNING;
 
         return [
-            'id' => $job->id, 'kind' => 'camp_folder', 'event' => Event::query()->whereKey($job->event_id)->value('public_id'), 'status' => $job->status,
+            'id' => $job->id, 'kind' => 'event_folder', 'event' => Event::query()->whereKey($job->event_id)->value('public_id'), 'status' => $job->status,
             'block' => min($job->blocks, $job->done + ($running ? 1 : 0)), 'blocks' => $job->blocks,
             'people' => $job->person_ids !== null ? count((array) $job->person_ids) : (int) ($stats['people'] ?? 0),
             'children' => (int) ($stats['children'] ?? 0), 'without_sheet' => (int) ($stats['without_sheet'] ?? 0), 'pages' => $stats['pages'] ?? null, 'size' => $job->size,

@@ -16,7 +16,7 @@ use App\Support\Events\Divisions;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\AttendanceList;
-use App\Support\Lists\CampFolder;
+use App\Support\Lists\EventFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
 use App\Support\Lists\OwnLists;
@@ -83,7 +83,7 @@ class ListQueriesTest extends TestCase
     /** @param  array<string, mixed>  $more */
     private function event(string $title, string $from, string $to, array $more = []): Event
     {
-        $event = Event::query()->create($more + ['title' => $title, 'starts_at' => $from.' 09:00', 'ends_at' => $to.' 16:00', 'status' => 'open', 'safety_confirm_days' => 90]);
+        $event = Event::query()->create($more + ['title' => $title, 'starts_at' => $from.' 09:00', 'ends_at' => $to.' 16:00', 'status' => 'open', 'forms_confirm_days' => 90]);
         $event->roles()->create(['role_key' => 'child', 'name' => 'Child']);
 
         return $event;
@@ -142,9 +142,9 @@ class ListQueriesTest extends TestCase
 
         return $build + [
             'attendance with every column' => fn (): mixed => $attendance->build($event(), null, ['columns' => array_keys($attendance->columns($this->event)), 'groups' => [$this->group->id], 'members' => true]),
-            'folder' => fn (): mixed => app(CampFolder::class)->sheets($event()),
+            'folder' => fn (): mixed => app(EventFolder::class)->sheets($event()),
             'families to remind' => fn (): mixed => app(MissingSheets::class)->labels($event()),
-            'dashboard' => fn (): mixed => app(DashboardData::class)->safetySheets(),
+            'dashboard' => fn (): mixed => app(DashboardData::class)->forms(),
         ];
     }
 

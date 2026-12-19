@@ -188,7 +188,7 @@ return new class extends Migration
                 $table->string('contact_phone', 40)->nullable();
                 $table->string('image_path')->nullable();
                 $table->boolean('public_page')->default(false);
-                $table->unsignedSmallInteger('safety_confirm_days')->nullable(); // confirmation not older than … days before the start
+                $table->unsignedSmallInteger('forms_confirm_days')->nullable(); // confirmation not older than … days before the start
                 $table->unsignedInteger('bus_seats')->nullable(); // null = no bus is booked
                 $table->boolean('deferrals_held')->default(false);
                 $table->string('membership_fee', 10)->default('included');

@@ -71,7 +71,7 @@ class TokenScopeGridTest extends TestCase
         $this->assertStringContainsString('It may not be used by AI assistants', $text);
         $german = TokenScopes::summary(['health:read'], true, 'de');
         $this->assertStringContainsString('Dieser Token darf:', $german);
-        $this->assertStringContainsString('Gesundheitsdaten: Gesundheits- und Sicherheitsdaten sehen', $german);
+        $this->assertStringContainsString('Gesundheitsdaten: sehen', $german);
         $this->assertStringNotContainsString('keine Gesundheitsdaten', $german);
         $this->assertStringContainsString('Er darf von KI-Assistenten (MCP) verwendet werden.', $german);
         $this->assertSame(__('api.grid.summary.nothing'), TokenScopes::summary([]));
@@ -87,7 +87,7 @@ class TokenScopeGridTest extends TestCase
 
         $token = ApiToken::query()->sole();
         $this->assertSame(['people:read', 'people:write', 'health:read'], $token->scopes, 'reading added, single scopes stored');
-        $this->assertTrue($token->safety_data, 'health data ticked in the grid');
+        $this->assertTrue($token->health_data, 'health data ticked in the grid');
     }
 
     public function test_a_token_without_a_scope_or_with_an_unknown_one_is_refused(): void
@@ -96,7 +96,7 @@ class TokenScopeGridTest extends TestCase
         Livewire::test(ListApiTokens::class)->callAction('create', ['name' => 'Odd', 'scopes' => ['people:read', 'root']])->assertHasActionErrors(['scopes']);
         Livewire::test(ListApiTokens::class)->callAction('create', ['name' => 'Reader', 'scopes' => TokenScopes::PRESETS['read_only']])->assertHasNoActionErrors();
         $token = ApiToken::query()->sole();
-        $this->assertFalse($token->safety_data);
+        $this->assertFalse($token->health_data);
         $this->assertFalse($token->mcp);
     }
 }

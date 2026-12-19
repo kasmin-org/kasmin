@@ -38,8 +38,8 @@ use Throwable;
  * reminders before a date expires; and what the fields give to mails, the data export, the API and the anonymisation.
  *
  * Values are unencrypted on purpose (they are filtered, listed, exported, put into mails). Who may see or edit a field
- * is an area of the permissions (RO04): "people" for everybody who sees people, or e.g. "safety" or "finance" for a
- * field only these roles need. In the REST API and MCP the area becomes a scope (safety → health:read …).
+ * is an area of the permissions (RO04): "people" for everybody who sees people, or e.g. "health" or "finance" for a
+ * field only these roles need. In the REST API and MCP the area becomes a scope (health → health:read …).
  *
  * @phpstan-type Value string|int|float|array{option: int, text?: string}|list<array{option: int, text?: string}>
  */
@@ -54,7 +54,7 @@ class PersonFields
     /** Area of the permissions => scope of the API (base or exact). */
     private const array SCOPES = [
         'people' => 'people', 'events' => 'events', 'forms' => 'events', 'finance' => 'finance', 'mailings' => 'mail', 'mail_settings' => 'mail',
-        'automations' => 'automations', 'settings' => 'settings:write', 'privacy' => 'privacy:write', 'safety' => 'health', 'audit' => 'audit:read',
+        'automations' => 'automations', 'settings' => 'settings:write', 'privacy' => 'privacy:write', 'health' => 'health', 'audit' => 'audit:read',
     ];
 
     public const MAX_NUMBER = 99999999999999;
@@ -178,7 +178,7 @@ class PersonFields
     }
 
     /**
-     * A field of another area than people (e.g. safety): moving it to another area, changing what the portal shows or
+     * A field of another area than people (e.g. health): moving it to another area, changing what the portal shows or
      * deleting it with its values needs the right to change the field (in the API the scopes of its areas), before and
      * after. Fields of the area people stay with who edits the settings. Without a user or token (console, update) it is
      * allowed.

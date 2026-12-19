@@ -58,7 +58,7 @@ class OrganisationSettingsPage extends SettingsPage
     {
         return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', Currency::SETTING, 'privacy_policy_url', 'organisation_legal_footer', 'public_logo', 'mail_logo', 'mail_color', 'mail_footer',
             'own_event_days', 'min_login_age', 'guardian_until_age', 'own_registrations',
-            'retention_safety_years', 'retention_mail_years', 'retention_invoice_years', 'audit_ip_days', 'retention_audit_years'];
+            'retention_health_years', 'retention_mail_years', 'retention_invoice_years', 'audit_ip_days', 'retention_audit_years'];
     }
 
     protected static function section(): string
@@ -114,7 +114,7 @@ class OrganisationSettingsPage extends SettingsPage
                 Select::make('own_registrations')->visible(fn () => Children::used())->label(__('admin.settings.own_registrations'))->options(__('admin.settings.own_registrations_options'))->required()->hintIcon(...$hint('own_registrations')),
             ]),
             Section::make(__('admin.settings.retention'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
-                TextInput::make('retention_safety_years')->label(__('admin.settings.retention_safety_years'))->numeric()->minValue(1)->maxValue(30)->required(),
+                TextInput::make('retention_health_years')->label(__('admin.settings.retention_health_years'))->numeric()->minValue(1)->maxValue(30)->required(),
                 TextInput::make('retention_mail_years')->label(__('admin.settings.retention_mail_years'))->numeric()->minValue(0)->maxValue(30)->required()->hintIcon(...$hint('retention_mail_years')),
                 TextInput::make('retention_invoice_years')->label(__('admin.settings.retention_invoice_years'))->numeric()->minValue(1)->maxValue(30)->required(),
                 TextInput::make('audit_ip_days')->label(__('admin.settings.audit_ip_days'))->numeric()->minValue(0)->maxValue(3650)->required()->hintIcon(...$hint('audit_ip_days')),

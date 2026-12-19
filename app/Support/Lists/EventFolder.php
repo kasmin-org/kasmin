@@ -11,33 +11,33 @@ use Carbon\CarbonInterface;
 use RuntimeException;
 
 /**
- * Camp folder (SF26): one page per child with emergency contacts and safety sheet, confidential.
+ * Event folder (SF26): one page per child with emergency contacts and safety sheet, confidential.
  *
  * DomPDF builds a PDF in memory as a whole, so a folder grows with the camp: in one piece it took more than 30 seconds from
- * about 200 children, and 0.48 asked for 256 MB. Since 0.49 the folder of more than CampFolderJobs::$perBlock children is
- * made in the background in blocks (CampFolderJobs), each block well within 128 MB; a small camp and the page of one child
+ * about 200 children, and 0.48 asked for 256 MB. Since 0.49 the folder of more than EventFolderJobs::$perBlock children is
+ * made in the background in blocks (EventFolderJobs), each block well within 128 MB; a small camp and the page of one child
  * are still made at once in the request.
  */
-class CampFolder
+class EventFolder
 {
     public function __construct(private readonly EventLists $lists) {}
 
     /**
-     * The PDF of a small camp (up to CampFolderJobs::$perBlock people, one block) or of one person ($only: one page).
+     * The PDF of a small camp (up to EventFolderJobs::$perBlock people, one block) or of one person ($only: one page).
      *
-     * @throws RuntimeException for a larger camp: it is made in the background (CampFolderJobs)
+     * @throws RuntimeException for a larger camp: it is made in the background (EventFolderJobs)
      */
     public function render(Event $event, ?Person $only = null): string
     {
-        if ($only === null && CampFolderJobs::inBackground(count($this->people($event)))) {
-            throw new RuntimeException((string) __('lists.folder_jobs.too_large', ['max' => CampFolderJobs::$perBlock]));
+        if ($only === null && EventFolderJobs::inBackground(count($this->people($event)))) {
+            throw new RuntimeException((string) __('lists.folder_jobs.too_large', ['max' => EventFolderJobs::$perBlock]));
         }
 
         return $this->output($event, $this->sheets($event, $only));
     }
 
     /**
-     * The people of the camp folder in the order of its pages (0.49): who takes part, by name – the job in the background
+     * The people of the event folder in the order of its pages (0.49): who takes part, by name – the job in the background
      * keeps this list, so that a block always has the same people however the event changes meanwhile.
      *
      * @return list<int>
@@ -75,7 +75,7 @@ class CampFolder
     /** @param  list<array<string, mixed>>  $sheets */
     private function output(Event $event, array $sheets, ?CarbonInterface $at = null): string
     {
-        return Pdf::loadView('pdf.camp-folder', ['event' => $event, 'sheets' => $sheets, 'at' => $at ?? now()])->setPaper('a4')->output();
+        return Pdf::loadView('pdf.event-folder', ['event' => $event, 'sheets' => $sheets, 'at' => $at ?? now()])->setPaper('a4')->output();
     }
 
     /**
@@ -85,7 +85,7 @@ class CampFolder
     public function sheets(Event $event, ?Person $only = null, ?array $people = null): array
     {
         $sheets = [];
-        $safetyForms = $this->lists->safetyForms(); // once, not once per person
+        $healthForms = $this->lists->healthForms(); // once, not once per person
         $participants = $this->lists->participants($event, null, $only !== null ? [(int) $only->id] : $people);
         $read = new ListPeople($event, $participants);
         foreach ($participants as $participation) {
@@ -94,7 +94,7 @@ class CampFolder
                 continue;
             }
             $forms = [];
-            foreach ($safetyForms as $form) {
+            foreach ($healthForms as $form) {
                 $status = $read->forms->status($form, $person);
                 if ($status === 'not_applicable') {
                     continue;

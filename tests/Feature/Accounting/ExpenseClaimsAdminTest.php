@@ -63,7 +63,7 @@ class ExpenseClaimsAdminTest extends TestCase
     {
         $this->claim();
         $auditor = $this->user('auditor', 'Audrey');
-        $counsellor = $this->user('counsellor', 'Cara');
+        $counsellor = $this->user('team', 'Cara');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/expense-claims')->assertOk()->assertSee('Craft material')->assertSee('Enter expense claim');
 
@@ -112,7 +112,7 @@ class ExpenseClaimsAdminTest extends TestCase
     {
         Storage::fake('local');
         $claim = app(ExpenseClaims::class)->submit($this->kim, ['date' => now()->toDateString(), 'amount_cents' => 900, 'purpose' => 'Glue', 'receipt' => UploadedFile::fake()->image('r.jpg')]);
-        $counsellor = $this->user('counsellor', 'Cara');
+        $counsellor = $this->user('team', 'Cara');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true])->get(route('admin.expense-claims.receipt', $claim->id))->assertOk();
         $this->actingAs($counsellor)->get(route('admin.expense-claims.receipt', $claim->id))->assertForbidden();
     }

@@ -9,7 +9,7 @@ use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
 use App\Support\Events\EventStatus;
 use App\Support\Events\Organisers;
-use App\Support\Lists\CampFolderJobs;
+use App\Support\Lists\EventFolderJobs;
 use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  * @property bool $registration_binding
  * @property Carbon|null $age_reference_date
  * @property Carbon|null $answers_until
- * @property int|null $safety_confirm_days
+ * @property int|null $forms_confirm_days
  * @property bool $is_template
  * @property bool $public_page
  * @property Carbon|null $announce_at
@@ -98,10 +98,10 @@ class Event extends BaseModel
             if (self::namedByDocuments($event->id)) {
                 throw AccountingException::because('event_documents', ['event' => $event->title]);
             }
-            CampFolderJobs::deleting($event);
+            EventFolderJobs::deleting($event);
         });
-        // The files of its camp folders go at once with the event (review 0.49 / 9B), not at the next run of the cron job.
-        static::deleted(fn (Event $event) => CampFolderJobs::deleted($event));
+        // The files of its event folders go at once with the event (review 0.49 / 9B), not at the next run of the cron job.
+        static::deleted(fn (Event $event) => EventFolderJobs::deleted($event));
         static::updated(function (Event $event) {
             if ($event->wasChanged('starts_at') && ! $event->is_template) {
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));

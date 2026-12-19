@@ -22,7 +22,7 @@ return [
         'offer_expiry' => 'Unbeantwortete Angebote verfallen lassen',
         'invoice_run' => 'Rechnungen erstellen und senden',
         'send_template' => 'E-Mail an Teilnehmende senden',
-        'safety_sheet_reminder' => 'Erinnerungen an Formulare',
+        'form_reminder' => 'Erinnerungen an Formulare',
         'close_event' => 'Veranstaltung abschließen (als teilgenommen markieren)',
     ],
     'triggers' => [

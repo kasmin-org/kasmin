@@ -10,7 +10,7 @@
 Antworten können bis **Antworten änderbar bis** geändert werden (Voreinstellung: Beginn der Veranstaltung). Sie erscheinen auf der Liste
 *Antworten*, bei der teilnehmenden Person (*Antworten*) und in Mails: *Platzhalter einfügen* im Editor der Vorlagen führt jede Frage mit
 ihrer Bezeichnung an (*Antwort: …*) und fügt sie richtig geschrieben ein. Felder mit der
-Vertraulichkeit *Gesundheit* oder *Ausweis-/Versicherungsnummer* werden verschlüsselt. Nur die Rolle Sicherheitsdaten sieht sie, und
+Vertraulichkeit *Gesundheit* oder *Ausweis-/Versicherungsnummer* werden verschlüsselt. Nur die Rolle Gesundheitsdaten sieht sie, und
 sie kommen nie in Mails oder auf diese Liste. Der Text einer Einwilligung wird so gespeichert, wie er angezeigt wurde.
 
 Vor der Anmeldung sehen Erziehungsberechtigte Plätze, Preis, Raten und Stornobedingungen.
@@ -192,10 +192,10 @@ Gruppen, Mitgliedschaften, Veranstaltungen mit Rolle und Status, Rechnungen, Ein
 oder warum nicht, jede Anmelde-Adresse mit *bestätigt* / *noch nicht bestätigt*, eine Sperre, eine frühe Anmeldung eines Kindes,
 letzte Anmeldung, zweiter Faktor ([Anmelden](login.md#stand-der-anmeldung)). Veranstaltungen, Rechnungen und Einwilligungen
 erscheinen nur für Rollen mit dem Recht dafür; Antworten aus Formularen wie dem Sicherheitsblatt bleiben bei der Rolle
-Sicherheitsdaten. Darunter legen Rollen, die Personen bearbeiten
+Gesundheitsdaten. Darunter legen Rollen, die Personen bearbeiten
 dürfen, die **erziehungsberechtigte Person** fest, wechseln oder beenden sie (siehe
 [Erziehungsberechtigte Person wechseln](families.md#erziehungsberechtigte-person-wechseln)), verknüpfen **Kinder**; die Rolle
-Sicherheitsdaten pflegt die weiteren **Notfallkontakte** der Person (z. B. die andere erziehungsberechtigte Person eines Kindes).
+Gesundheitsdaten pflegt die weiteren **Notfallkontakte** der Person (z. B. die andere erziehungsberechtigte Person eines Kindes).
 
 **Alter am heutigen Tag**: Unter dem Geburtsdatum – auf der Seite der Person und im Formular der Person – zeigt Kasmin
 das Alter, das die Person heute hat, z. B. *Alter heute: 10 Jahre* (*unter 1 Jahr*, *1 Jahr*). Im Formular ändert es sich sofort

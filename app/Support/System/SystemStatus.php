@@ -107,7 +107,7 @@ class SystemStatus
         $checks[] = [
             'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('admin/hosting'), 'status' => $memoryStatus,
             'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::memoryMb(), 'recommended' => Requirements::recommendedMemoryMb()])
-                // 0.49: no function needs more than 128 MB any more (the camp folder is made in blocks); more is room only.
+                // 0.49: no function needs more than 128 MB any more (the event folder is made in blocks); more is room only.
                 .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_kept'),
         ];
         // P02 (0.46.2): files outside public/ must never be delivered (the domain points to the wrong folder).

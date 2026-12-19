@@ -83,7 +83,7 @@ class SafetySheetCompleteTest extends TestCase
 
     private function event(Person $child, ?int $days, int $startsIn = 90): Event
     {
-        $event = Event::query()->create(['title' => 'Camp', 'status' => 'open', 'starts_at' => now()->addDays($startsIn), 'ends_at' => now()->addDays($startsIn + 7), 'safety_confirm_days' => $days]);
+        $event = Event::query()->create(['title' => 'Camp', 'status' => 'open', 'starts_at' => now()->addDays($startsIn), 'ends_at' => now()->addDays($startsIn + 7), 'forms_confirm_days' => $days]);
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
 
         return $event;
@@ -236,7 +236,7 @@ class SafetySheetCompleteTest extends TestCase
     {
         // Review after 0.44: the upgrade made the other legal guardian an emergency contact with its e-mail address, also when
         // Kasmin had no phone number of it. The safety sheet in the portal said "no phone number on file", the summary and
-        // the camp folder showed nothing, and a contact without a relation showed "()".
+        // the event folder showed nothing, and a contact without a relation showed "()".
         [$user, $guardian, $child] = $this->family();
         $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'sort' => 0]);
         $child->emergencyContacts()->create(['name' => 'Gran', 'relation' => null, 'phone' => '+43 1', 'sort' => 1]);
@@ -303,7 +303,7 @@ class SafetySheetCompleteTest extends TestCase
     {
         [, $guardian, $child] = $this->family();
         $event = $this->event($child, null);
-        $this->login('camp_leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
+        $this->login('leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         $key = 'family:'.Families::key($child->id);
         $page = Livewire::test(EventListsPage::class, ['record' => $event->id])->set('list', 'missing')->assertSee('Kim Example')->set('selected', [$key])->call('remind');
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->where('subject', 'like', 'Reminder: safety sheet%')->count());
@@ -390,7 +390,7 @@ class SafetySheetCompleteTest extends TestCase
             }
         }
         FormField::query()->findOrFail($allergies->id)->update(['label' => 'Allergies!']); // ordinary changes stay possible
-        $this->login('safety_officer');
+        $this->login('health_officer');
         FormField::query()->findOrFail($allergies->id)->update(['sensitivity' => 'normal']);
         $this->assertSame('normal', FormField::query()->whereKey($allergies->id)->value('sensitivity'));
     }

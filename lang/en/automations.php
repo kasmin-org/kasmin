@@ -22,7 +22,7 @@ return [
         'offer_expiry' => 'Expire unanswered offers',
         'invoice_run' => 'Create and send invoices',
         'send_template' => 'Send a mail to participants',
-        'safety_sheet_reminder' => 'Form reminders',
+        'form_reminder' => 'Form reminders',
         'close_event' => 'Close event (mark as attended)',
     ],
     'triggers' => [

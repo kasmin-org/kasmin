@@ -35,7 +35,7 @@ use Tests\TestCase;
 /**
  * Parity of REST and MCP (Q41, 0.40): the same token decides alike on both ways. An MCP tool only passes the call on to
  * the REST API; every check sits there and depends on the token (its scopes, its switch "May be used by AI assistants",
- * its switch "Health and safety data"), never on the way the request came in.
+ * its switch "Health data"), never on the way the request came in.
  *
  * The first test walks every tool of the server – new tools are part of it without a change here – calls it via MCP,
  * takes the REST request the tool made and sends it again directly to the REST API with the same token: the status and
@@ -70,9 +70,9 @@ class RestMcpParityTest extends TestCase
     }
 
     /** @param  list<string>  $scopes */
-    private function token(array $scopes, bool $ai = true, ?bool $safety = null): string
+    private function token(array $scopes, bool $ai = true, ?bool $health = null): string
     {
-        return ApiToken::issue($this->admin, 'parity', $scopes, $ai, null, $safety)['plain'];
+        return ApiToken::issue($this->admin, 'parity', $scopes, $ai, null, $health)['plain'];
     }
 
     /** @return list<string> every scope but the given ones */
@@ -402,7 +402,7 @@ class RestMcpParityTest extends TestCase
         $this->withToken($this->token(['settings:write'], false))->postJson("/api/v1/webhooks/{$hook->id}/secret")->assertOk();
     }
 
-    public function test_health_and_safety_data_follow_the_switch_of_the_token_and_the_ai_setting(): void
+    public function test_health_data_follow_the_switch_of_the_token_and_the_ai_setting(): void
     {
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $scopes = ['people:read', 'people:write', 'health:read', 'health:write'];
@@ -410,9 +410,9 @@ class RestMcpParityTest extends TestCase
             // [AI setting, AI token, switch, expected]
             ['all', true, true, 200], ['all', true, false, 403], ['non_confidential', true, true, 403], ['non_confidential', false, true, 200], ['none', false, true, 200], ['none', false, false, 403],
         ];
-        foreach ($cases as [$setting, $ai, $safety, $expected]) {
+        foreach ($cases as [$setting, $ai, $health, $expected]) {
             Settings::set('ai_processing', $setting);
-            $token = $this->token($scopes, $ai, $safety);
+            $token = $this->token($scopes, $ai, $health);
             $this->withToken($token)->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertStatus($expected);
             if ($ai) {
                 $this->assertSameDecision($token, 'get_emergency_contacts', ['person' => $robin->public_id], $expected);
@@ -421,7 +421,7 @@ class RestMcpParityTest extends TestCase
         // Without health scopes the switch alone gives nothing; with them and without the switch nothing either.
         Settings::set('ai_processing', 'all');
         $this->withToken($this->token(['people:read'], false, true))->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertForbidden();
-        $this->withToken($this->token(['people:read'], false, true))->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.safety_data', true);
+        $this->withToken($this->token(['people:read'], false, true))->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.health_data', true);
     }
 
     public function test_a_token_of_ai_assistants_follows_the_ai_setting_on_rest_as_well(): void
@@ -590,10 +590,10 @@ class RestMcpParityTest extends TestCase
         $this->assertSame(0, DB::table('system_meta')->whereIn('key', ['proxy_enabled', 'proxy_type', 'proxy_addresses'])->count());
     }
 
-    /** A token for AI assistants with health:read reads health and safety data exactly while the setting is "All data". */
+    /** A token for AI assistants with health:read reads health data exactly while the setting is "All data". */
     public function test_an_ai_token_reads_health_data_only_while_the_setting_allows_it(): void
     {
-        $token = ApiToken::issue($this->admin, 'assistant', ['people:read', 'health:read'], true, safetyData: true)['plain'];
+        $token = ApiToken::issue($this->admin, 'assistant', ['people:read', 'health:read'], true, healthData: true)['plain'];
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         foreach (['non_confidential' => 403, 'all' => 200] as $setting => $status) {
             Settings::set('ai_processing', $setting);

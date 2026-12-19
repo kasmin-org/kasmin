@@ -21,7 +21,7 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
-use App\Support\Lists\CampFolderJobs;
+use App\Support\Lists\EventFolderJobs;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Letters;
 use App\Support\People\Guardianships;
@@ -39,7 +39,7 @@ use Tests\TestCase;
 
 /**
  * Package 05 (review 0.46, 2B → A): every file of the REST API is also an MCP tool, with exactly the rights of REST – the
- * tool passes the call on and the API decides (scopes, the switch "Health and safety data", the AI setting of the
+ * tool passes the call on and the API decides (scopes, the switch "Health data", the AI setting of the
  * organisation), the audit log records the export as "mcp". The file comes as an embedded resource of MCP (a CSV as text,
  * everything else as base64) after a text with its data, up to ApiTool::$maxFileBytes; a larger one is refused with a hint
  * to REST, before it is read into memory.
@@ -53,8 +53,8 @@ class McpFilesTest extends TestCase
         'download_event_document' => 'events:read',
         'download_invoice_pdf' => 'finance:read',
         'export_event_list' => 'events:read',
-        'download_event_camp_folder' => 'events:read,health:read',
-        'download_camp_folder' => 'events:read,health:read',
+        'download_event_folder' => 'events:read,health:read',
+        'download_event_folder_job' => 'events:read,health:read',
         'download_receipt' => 'finance:read',
         'download_letters_part' => 'mail:read',
         'download_letters_pdf' => 'mail:read',
@@ -108,15 +108,15 @@ class McpFilesTest extends TestCase
             ['account' => Account::query()->where('name', 'Food')->value('id'), 'debit' => 4250], ['account' => 'cash', 'credit' => 4250],
         ]);
         app(Composer::class)->queue('application_welcome', $this->kim);
-        $job = $this->campFolderJob();
+        $job = $this->eventFolderJob();
         $letters = $this->lettersJob();
 
         $this->arguments = [
             'download_event_document' => ['id' => $document->id],
             'download_invoice_pdf' => ['id' => $invoice->id],
             'export_event_list' => ['id' => $event, 'key' => 'participants', 'format' => 'pdf'],
-            'download_event_camp_folder' => ['id' => $event],
-            'download_camp_folder' => ['id' => $job],
+            'download_event_folder' => ['id' => $event],
+            'download_event_folder_job' => ['id' => $job],
             'download_receipt' => ['id' => $booking->id],
             'download_letters_part' => [],
             'download_letters_pdf' => ['id' => $letters],
@@ -126,8 +126,8 @@ class McpFilesTest extends TestCase
             'download_event_document' => '/event-documents/'.$document->id.'/download',
             'download_invoice_pdf' => '/invoices/'.$invoice->id.'/pdf',
             'export_event_list' => '/events/'.$event.'/lists/participants/export?format=pdf',
-            'download_event_camp_folder' => '/events/'.$event.'/camp-folder',
-            'download_camp_folder' => '/camp-folder/jobs/'.$job.'/download',
+            'download_event_folder' => '/events/'.$event.'/folder',
+            'download_event_folder_job' => '/event-folder/jobs/'.$job.'/download',
             'download_receipt' => '/accounting/bookings/'.$booking->id.'/receipt',
             'download_letters_part' => '/letters/pdf',
             'download_letters_pdf' => '/letters/jobs/'.$letters.'/download',
@@ -138,24 +138,25 @@ class McpFilesTest extends TestCase
     protected function tearDown(): void
     {
         ApiTool::$maxFileBytes = 8 * 1048576;
-        CampFolderJobs::$perBlock = 30;
+        EventFolderJobs::$perBlock = 30;
         TimeBudget::$seconds = null;
         parent::tearDown();
     }
 
-    /** A camp folder made in the background, done. */
-    private function campFolderJob(): int
+    /** An event folder made in the background, done. */
+    private function eventFolderJob(): int
     {
-        CampFolderJobs::$perBlock = 1;
+        EventFolderJobs::$perBlock = 1;
         $token = ApiToken::issue($this->admin, 'folder', ['events:read', 'health:read'])['plain'];
-        $job = $this->withToken($token)->postJson('/api/v1/events/'.$this->event->public_id.'/camp-folder/jobs')->assertSuccessful();
+        $job = $this->withToken($token)->postJson('/api/v1/events/'.$this->event->public_id.'/folder/jobs')->assertSuccessful();
+        $id = PrintJob::query()->latest('id')->firstOrFail()->id;
         for ($i = 0; $job->json('data.status') === 'running' && $i < 5; $i++) {
-            $job = $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$job->json('data.id').'/continue')->assertSuccessful();
+            $job = $this->withToken($token)->postJson('/api/v1/event-folder/jobs/'.$id.'/continue')->assertSuccessful();
         }
         $this->assertSame('done', $job->json('data.status'));
-        CampFolderJobs::$perBlock = 30;
+        EventFolderJobs::$perBlock = 30;
 
-        return (int) $job->json('data.id');
+        return $id;
     }
 
     /** A letters PDF made in the background, done. */
@@ -171,9 +172,9 @@ class McpFilesTest extends TestCase
     /**
      * @param  list<string>  $scopes
      */
-    private function token(array $scopes, bool $ai = true, ?bool $safety = null): string
+    private function token(array $scopes, bool $ai = true, ?bool $health = null): string
     {
-        return ApiToken::issue($this->admin, 'assistant', $scopes, $ai, null, $safety)['plain'];
+        return ApiToken::issue($this->admin, 'assistant', $scopes, $ai, null, $health)['plain'];
     }
 
     /**
@@ -244,7 +245,7 @@ class McpFilesTest extends TestCase
             $this->assertStringEndsWith('.pdf', (string) ($data['file_name'] ?? ''), $name);
             $restBytes = $this->restBytes($rest, $name);
             // Files from the disk are the same bytes; a PDF made for the request differs at most in its time stamps.
-            in_array($name, ['download_event_document', 'download_receipt', 'download_camp_folder', 'download_letters_pdf'], true)
+            in_array($name, ['download_event_document', 'download_receipt', 'download_event_folder_job', 'download_letters_pdf'], true)
                 ? $this->assertSame($restBytes, $bytes, $name)
                 : $this->assertEqualsWithDelta(strlen($restBytes), strlen($bytes), 64, $name);
             $files[$name] = $data;
@@ -317,13 +318,13 @@ class McpFilesTest extends TestCase
 
     public function test_health_data_need_the_switch_of_the_token_and_the_ai_setting(): void
     {
-        $confidential = ['download_event_camp_folder', 'download_camp_folder'];
+        $confidential = ['download_event_folder', 'download_event_folder_job'];
         $this->arguments['export_event_list']['key'] = 'emergency';
         $this->rest['export_event_list'] = '/events/'.$this->event->public_id.'/lists/emergency/export?format=pdf';
         $confidential[] = 'export_event_list';
         $scopes = ['events:read', 'health:read'];
 
-        // Without the switch "Health and safety data" of the token: refused on both ways.
+        // Without the switch "Health data" of the token: refused on both ways.
         $noSwitch = $this->token($scopes, true, false);
         foreach ($confidential as $name) {
             $this->refused($noSwitch, $name, 'without the switch of the token');
@@ -336,14 +337,14 @@ class McpFilesTest extends TestCase
             $this->refused($ai, $name, 'AI processing of non-confidential data only');
             $this->withToken($ai)->getJson('/api/v1'.$this->rest[$name])->assertForbidden();
         }
-        $this->assertSame(0, AuditEvent::query()->whereIn('action', ['camp_folder.exported', 'list.exported'])->count(), 'a refused export is not logged');
+        $this->assertSame(0, AuditEvent::query()->whereIn('action', ['event_folder.exported', 'list.exported'])->count(), 'a refused export is not logged');
         // All data: the files come, and every export is in the audit log as "mcp", without values.
         Settings::set('ai_processing', 'all');
         foreach ($confidential as $name) {
             $this->file($ai, $name);
         }
-        $logged = AuditEvent::query()->whereIn('action', ['camp_folder.exported', 'list.exported'])->orderBy('id')->get();
-        $this->assertSame(['camp_folder.exported', 'camp_folder.exported', 'list.exported'], $logged->pluck('action')->all());
+        $logged = AuditEvent::query()->whereIn('action', ['event_folder.exported', 'list.exported'])->orderBy('id')->get();
+        $this->assertSame(['event_folder.exported', 'event_folder.exported', 'list.exported'], $logged->pluck('action')->all());
         $this->assertSame(['mcp'], $logged->pluck('actor_type')->unique()->values()->all());
         $this->assertSame(['mcp'], $logged->map(fn (AuditEvent $e) => $e->meta['channel'] ?? null)->unique()->values()->all());
         $this->assertTrue((bool) ($logged->last()->meta['confidential'] ?? false));
@@ -358,7 +359,7 @@ class McpFilesTest extends TestCase
 
     public function test_the_invoice_pdf_the_documents_and_the_letters_are_logged_on_both_ways(): void
     {
-        // 15B (package 12c): like receipts and the camp folder – over MCP the file goes to the AI provider.
+        // 15B (package 12c): like receipts and the event folder – over MCP the file goes to the AI provider.
         $actions = ['download_event_document' => 'event.document_downloaded', 'download_invoice_pdf' => 'invoice.pdf_downloaded',
             'download_letters_part' => 'letters.pdf_downloaded', 'download_letters_pdf' => 'letters.pdf_downloaded'];
         $scopes = ['events:read', 'finance:read', 'mail:read', 'people:read'];
@@ -456,8 +457,8 @@ class McpFilesTest extends TestCase
         $this->assertStringContainsString('HTTP 404', $this->refused($mcp, 'download_event_document', 'no such document'));
         $this->arguments['download_receipt']['id'] = JournalEntry::query()->whereNull('receipt_path')->value('id');
         $this->assertStringContainsString('HTTP 404', $this->refused($mcp, 'download_receipt', 'a booking without a receipt'));
-        // The camp folder after a day: 410, as in REST.
+        // The event folder after a day: 410, as in REST.
         $this->travel(25)->hours();
-        $this->assertStringContainsString('HTTP 410', $this->refused($mcp, 'download_camp_folder', 'deleted after a day'));
+        $this->assertStringContainsString('HTTP 410', $this->refused($mcp, 'download_event_folder_job', 'deleted after a day'));
     }
 }

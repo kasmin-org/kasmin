@@ -9,7 +9,7 @@
 Answers can be changed until **Answers can be changed until** (default: start of the event). They appear on the list
 *Answers*, at the participant (*Answers*) and in mails: *Insert placeholder* in the template editor lists every question
 by its label (*Answer: …*) and inserts it in the right form. Fields with the sensitivity
-*health* or *identity* are encrypted, visible only to the safety role and never part of mails or of that list. The text of
+*health* or *identity* are encrypted, visible only to the health officer and never part of mails or of that list. The text of
 a consent is stored as it was shown.
 
 Before registering, legal guardians see places, price, instalments and cancellation conditions.
@@ -182,9 +182,9 @@ Without children (global switch *Use children and legal guardians* off) the sett
 *People → (person)* shows the master data with the address and an **overview**: legal guardian, children, roles,
 groups, memberships, events with role and status, invoices, consents and the **login**: may log in or why not, every login address
 with *confirmed* / *not confirmed yet*, a lock, an early login of a child, last login, second factor ([Login](login.md#login-status)).
-Events, invoices and consents appear only for roles with the right for them; answers of forms such as the safety sheet stay
-with the safety role. Below, people who may edit people set, change and end the **legal guardian** (see
-[Changing the legal guardian](families.md#changing-the-legal-guardian)), link **children**; the role for safety data keeps the
+Events, invoices and consents appear only for roles with the right for them; answers of forms such as the safety sheet only
+for the right *Health data*. Below, people who may edit people set, change and end the **legal guardian** (see
+[Changing the legal guardian](families.md#changing-the-legal-guardian)), link **children**; the role for health data keeps the
 further **emergency contacts** of the person (e.g. the other legal guardian of a child).
 
 **Age as of today**: below the birth date – on the person page and in the form of the person – Kasmin shows the

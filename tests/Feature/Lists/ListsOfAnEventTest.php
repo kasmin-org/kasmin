@@ -86,12 +86,12 @@ class ListsOfAnEventTest extends TestCase
         return [
             'administrator' => ['administrator', null, false, true, true, true],
             'board' => ['board', null, false, true, true, false],
-            'safety officer' => ['safety_officer', null, false, true, true, true],
-            'leader of the own event' => ['camp_leader', null, true, true, true, false],
+            'health officer' => ['health_officer', null, false, true, true, true],
+            'leader of the own event' => ['leader', null, true, true, true, false],
             'organiser of own events' => ['event_organiser', null, true, true, true, false],
-            'health data only' => ['first_aid', ['safety' => 'view'], false, false, false, true],
-            'health data of the own event only' => ['own_first_aid', ['safety' => 'view'], true, false, false, true],
-            'events and health data of the own event' => ['own_both', ['events' => 'view', 'safety' => 'view'], true, true, true, true],
+            'health data only' => ['first_aid', ['health' => 'view'], false, false, false, true],
+            'health data of the own event only' => ['own_first_aid', ['health' => 'view'], true, false, false, true],
+            'events and health data of the own event' => ['own_both', ['events' => 'view', 'health' => 'view'], true, true, true, true],
             'finance only' => ['treasurer', null, false, true, false, false],
             'people only' => ['people', ['people' => 'view'], false, false, false, false],
         ];
@@ -154,7 +154,7 @@ class ListsOfAnEventTest extends TestCase
     /** A confidential list is logged once each time it is looked at, not again while the page only draws it anew. */
     public function test_every_view_of_a_confidential_list_is_logged(): void
     {
-        $this->actAs('safety_officer');
+        $this->actAs('health_officer');
         $views = fn (): array => AuditEvent::query()->where('action', 'list.viewed')->orderBy('id')->get()->map(fn (AuditEvent $e): mixed => $e->meta['name'] ?? $e->meta['list'] ?? null)->all();
         $this->get('/admin/events/'.$this->mine->id.'/lists')->assertOk();
         $this->assertSame([], $views(), 'the list of participants is not confidential');
@@ -171,7 +171,7 @@ class ListsOfAnEventTest extends TestCase
 
     public function test_the_rights_are_asked_again_with_every_request_of_an_open_page(): void
     {
-        $user = $this->actAs('own_first_aid', ['safety' => 'view'], own: true);
+        $user = $this->actAs('own_first_aid', ['health' => 'view'], own: true);
         $page = Livewire::test(EventListsPage::class, ['record' => $this->mine->id])->set('list', self::listKey('Kitchen'))->assertSee('Nuts of Ann');
         auth()->forgetUser();
         $user->roleAssignments()->get()->each->delete();
@@ -183,7 +183,7 @@ class ListsOfAnEventTest extends TestCase
     {
         $this->actAs('board');
         $this->get('/admin/lists')->assertNotFound();
-        $this->get('/admin/events')->assertOk()->assertDontSee('/admin/lists"', false);
+        $this->get('/admin/events')->assertOk()->assertDontSeeHtml('/admin/lists"');
         $child = Person::factory()->create(['first_name' => 'Cem', 'last_name' => 'Ash', 'birth_date' => '2015-08-03']);
         Participation::query()->create(['event_id' => $this->mine->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         $link = e(EventResource::getUrl('lists', ['record' => $this->mine, 'list' => 'missing']));

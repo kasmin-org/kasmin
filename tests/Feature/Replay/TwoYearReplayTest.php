@@ -167,7 +167,7 @@ class TwoYearReplayTest extends TestCase
         $this->admin = self::loginAddress($person->id, 'admin@'.$domain);
 
         $this->series = EventSeries::query()->create(['name' => 'Sommerlager']);
-        Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'safety_sheet_reminders', 'close_event', 'event_information', 'offer_expiry'])->update(['active' => true]);
+        Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'form_reminders', 'close_event', 'event_information', 'offer_expiry'])->update(['active' => true]);
 
         foreach ($this->data['families'] as $family) {
             $this->families[$family['id']] = $family;
@@ -482,7 +482,7 @@ class TwoYearReplayTest extends TestCase
         $person = Person::query()->create(['first_name' => $adult['first_name'], 'last_name' => $adult['last_name'], 'birth_date' => $adult['birth_date'], 'gender' => $adult['gender'] ?: null]);
         $person->contactPoints()->create(['type' => 'email', 'value' => $adult['email']]);
         $person->contactPoints()->create(['type' => 'phone', 'value' => $adult['phone']]);
-        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'team')->value('id')]);
         self::loginAddress($person->id, $adult['email']);
 
         return $this->people[$adult['id']] = $person;
@@ -556,7 +556,7 @@ class TwoYearReplayTest extends TestCase
         }
     }
 
-    /** Every list of the event in every format, as the safety officer would open them. */
+    /** Every list of the event in every format, as the health officer would open them. */
     private function lists(int $year): void
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);

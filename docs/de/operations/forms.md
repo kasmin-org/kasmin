@@ -1,14 +1,14 @@
 # Einstellungen von Formularen – technische Details
 
-Kein Formular von Kasmin ist wegen seines internen Schlüssels besonders. Was das Sicherheitsblatt kann – Listen
-des Sicherheitsteams, Erinnerungen, das Dashboard, die Dankesmail –, sind **Einstellungen jedes
+Kein Formular von Kasmin ist wegen seines internen Schlüssels besonders. Was das Sicherheitsblatt kann – vertrauliche
+Listen, Erinnerungen, das Dashboard, die Dankesmail –, sind **Einstellungen jedes
 Personenformulars**. Diese Seite erklärt die Einstellungen, wo jede wirkt, und die Grenzen. Die
 Kurzfassung für die tägliche Arbeit steht auf der Seite [Formulare und Sicherheitsblatt](../admin/forms.md).
 
 ## Warum Einstellungen statt eines festen Sicherheitsblatts
 
 Die Erinnerungs-Automation, die Liste *Fehlende Formulare*, das Dashboard, die Benachrichtigung *Gesundheitsdaten*, die
-Listen des Sicherheitsteams, die Aufgaben im Portal und die Dankesmail fragen alle nach einer Einstellung des Formulars, nie
+vertraulichen Listen, die Aufgaben im Portal und die Dankesmail fragen alle nach einer Einstellung des Formulars, nie
 nach einem bestimmten Formular. So kann ein Verein ein zweites Formular mit Erinnerungen haben – etwa einen Fahrrad-Check vor
 einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einfach alle diese Einstellungen an.
 
@@ -26,10 +26,10 @@ einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einf
 Die Vertraulichkeit hängt **nicht** an *Enthält Gesundheitsdaten*: Jedes Feld behält seine eigene Vertraulichkeit (*Gesundheit*,
 *Identität*), wird verschlüsselt gespeichert und nur Personen mit dem Recht *Gesundheitsdaten* gezeigt –
 in jedem Formular, mit oder ohne Einstellung. Die Einstellung auszuschalten, sobald es Antworten gibt, braucht dieses Recht
-ebenfalls (REST und MCP: Scope `health:write`); ein Formular aus den Listen des Sicherheitsteams zu nehmen, öffnet also nie etwas.
+ebenfalls (REST und MCP: Scope `health:write`); ein Formular aus den vertraulichen Listen zu nehmen, öffnet also nie etwas.
 
 ```text
-  Formular ──► Enthält Gesundheitsdaten ──► Listen des Sicherheitsteams, Benachrichtigung „Gesundheitsdaten“, Kind sieht es erst ausgefüllt
+  Formular ──► Enthält Gesundheitsdaten ──► vertrauliche Listen, Benachrichtigung „Gesundheitsdaten“, Kind sieht es erst ausgefüllt
            ──► Für Veranstaltungen verlangen ─► „Fehlende Formulare“, Dashboard, Aufgabe im Portal, Bestätigungsfrist der Veranstaltung
            ──► Erinnerungen schicken ────────► Automation „Erinnerungen an Formulare“, Knopf „Erinnern“
                                                 └─► Vorlage des Formulars, sonst die allgemeine Vorlage
@@ -73,8 +73,8 @@ Die Formulardefinition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form
 `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` und `mail_templates`
 (`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, interne Schlüssel; `null` = allgemeine Vorlage).
 Die Liste der Formulare
-(`GET /api/v1/forms`) zeigt die Alter und die drei Einstellungen. Die Automation behält ihren Aktionsschlüssel
-`safety_sheet_reminder`; ohne `config.form` erinnert sie an jedes Formular mit *Erinnerungen schicken*, mit `config.form` nur an
+(`GET /api/v1/forms`) zeigt die Alter und die drei Einstellungen. Die Aktion der Automation ist
+`form_reminder`; ohne `config.form` erinnert sie an jedes Formular mit *Erinnerungen schicken*, mit `config.form` nur an
 dieses – und nur, solange es *Erinnerungen schicken* hat: Ausschalten der Einstellung beendet seine Erinnerungen in beiden Fällen.
 
 ## Grenzen

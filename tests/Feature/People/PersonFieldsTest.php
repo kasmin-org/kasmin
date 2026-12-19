@@ -159,7 +159,7 @@ class PersonFieldsTest extends TestCase
     {
         $open = $this->field('Spirit name', 'text');
         $locked = $this->field('Insurance number', 'text', ['edit_area' => 'audit']);
-        $hidden = $this->field('Swimmer badge', 'text', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $hidden = $this->field('Swimmer badge', 'text', ['view_area' => 'health', 'edit_area' => 'health']);
         $person = Person::factory()->create();
         app(PersonFields::class)->setMany($person, [$open->id => 'Owl', $locked->id => 'INS-1', $hidden->id => 'Gold-7QX']);
 
@@ -313,7 +313,7 @@ class PersonFieldsTest extends TestCase
 
     public function test_only_who_may_change_a_field_moves_it_to_another_area_or_deletes_it(): void
     {
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         $admin = $this->user('administrator', 'admin@example.org');
         // The board edits the settings but has no safety: it cannot open the field to itself, show it in the portal or delete it.
         $this->actAs('board', 'board@example.org');
@@ -325,13 +325,13 @@ class PersonFieldsTest extends TestCase
             }
         }
         $badge->refresh()->update(['name' => 'Lifeguard until', 'help' => 'From the card']); // the rest of the field stays editable
-        $this->assertSame(['safety', 'safety', 'hidden'], [$badge->refresh()->view_area, $badge->edit_area, $badge->portal]);
+        $this->assertSame(['health', 'health', 'hidden'], [$badge->refresh()->view_area, $badge->edit_area, $badge->portal]);
         Livewire::test(ManagePersonFields::class)->assertTableActionHidden('delete', $badge);
         // A token with settings:write but without health:* neither.
         $token = ApiToken::issue($admin, 'fields', ['settings:write', 'people:read'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/person-fields/'.$badge->id, ['view_area' => 'people'])->assertForbidden();
         $this->withToken($token)->deleteJson('/api/v1/person-fields/'.$badge->id, ['confirm' => true])->assertForbidden();
-        $this->assertSame('safety', $badge->refresh()->view_area);
+        $this->assertSame('health', $badge->refresh()->view_area);
         // Who may change it may.
         $this->actingAs($admin);
         $badge->update(['view_area' => 'people', 'edit_area' => 'people']);
@@ -340,7 +340,7 @@ class PersonFieldsTest extends TestCase
 
     public function test_the_copy_of_the_data_through_the_api_needs_the_scope_of_each_field(): void
     {
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         $spirit = $this->field('Spirit name', 'text');
         $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         app(PersonFields::class)->setMany($alex, [$spirit->id => 'Owl']);
@@ -356,7 +356,7 @@ class PersonFieldsTest extends TestCase
     public function test_fields_of_another_area_than_people_are_never_in_mails(): void
     {
         $spirit = $this->field('Spirit name', 'text');
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
         $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1980-01-01']);
         app(PersonFields::class)->setMany($alex, [$spirit->id => 'Owl', $badge->id => '2027-03-01']);
 
@@ -373,7 +373,7 @@ class PersonFieldsTest extends TestCase
     public function test_reminders_before_a_date_expires_go_to_who_may_see_the_field(): void
     {
         $aid = $this->field('First aid course until', 'date', ['reminder_days' => 30]);
-        $badge = $this->field('Lifeguard badge until', 'date', ['reminder_days' => 10, 'view_area' => 'safety', 'edit_area' => 'safety']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['reminder_days' => 10, 'view_area' => 'health', 'edit_area' => 'health']);
         $fields = app(PersonFields::class);
         $ann = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash']);
         $ben = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Birch']);
@@ -381,8 +381,8 @@ class PersonFieldsTest extends TestCase
         $fields->setMany($ben, [$aid->id => now()->addDays(45)->toDateString(), $badge->id => now()->subDay()->toDateString()]);
 
         $board = $this->user('board', 'board@example.org');
-        $safety = $this->user('safety_officer', 'safety@example.org');
-        foreach ([$board, $safety] as $user) {
+        $health = $this->user('health_officer', 'safety@example.org');
+        foreach ([$board, $health] as $user) {
             NotificationSubscription::query()->create(['person_id' => $user->id, 'topic' => 'field_reminders', 'frequency' => 'immediate', 'last_sent_at' => now()]);
         }
 
@@ -390,7 +390,7 @@ class PersonFieldsTest extends TestCase
         $this->assertSame(0, $fields->remind(), 'once per date');
         $events = NotificationEvent::query()->where('topic', 'field_reminders')->orderBy('id')->get();
         $this->assertSame('First aid course until of Ann Ash expires on '.PersonFields::display($aid, now()->addDays(20)->toDateString(), 'en').' (in 20 days).', $events->firstOrFail()->summary);
-        $this->assertSame('safety', $events->last()?->getAttribute('area'));
+        $this->assertSame('health', $events->last()?->getAttribute('area'));
         $this->assertSame(1, OutgoingMail::query()->where('to_address', 'board@example.org')->count(), 'the board does not see the lifeguard badge');
         $this->assertSame(2, OutgoingMail::query()->where('to_address', 'safety@example.org')->count());
 

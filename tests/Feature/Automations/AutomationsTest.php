@@ -298,7 +298,7 @@ class AutomationsTest extends TestCase
     public function test_scheduled_reminders_respect_interval_and_maximum(): void
     {
         $this->family('Alpha');
-        $automation = $this->automation('safety_sheet_reminders');
+        $automation = $this->automation('form_reminders');
         $automation->update(['mode' => 'automatic', 'config' => ['form' => 'safety_sheet', 'interval_days' => 7, 'max' => 2, 'window_days' => 120]]);
         $this->assertNotNull(Form::query()->where('key', 'safety_sheet')->first());
         $engine = app(Engine::class);
@@ -342,7 +342,7 @@ class AutomationsTest extends TestCase
         $this->assertNotNull($ofRobin);
         $this->assertSame([$sam->id, $lou->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($ofRobin, $robin)));
 
-        $automation = $this->automation('safety_sheet_reminders');
+        $automation = $this->automation('form_reminders');
         $this->assertCount(2, app(Engine::class)->preview($automation, $this->event));
         $run = app(Engine::class)->trigger($automation, 'manual', $this->event, null, $this->board);
         $this->assertSame('done', $run?->status);

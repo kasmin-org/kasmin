@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_event_list')]
-#[Description('One list of an event as a table (headers, rows). "Still missing" in a cell means that nobody has answered yet, never "nothing to report"; notes say how many have not answered and how many were not asked. The attendance list (key attendance, with a column to sign) takes columns, groups, members and blank; its answer names the columns that can be chosen and the parts per group. Confidential lists (health and safety data) need the permission health:read, need the switch "Health and safety data" of the token, and are refused while the organisation does not allow AI processing of all data, and every read of one is recorded in the audit log. Request a confidential list only when the task needs it.')]
+#[Description('One list of an event as a table (headers, rows). "Still missing" in a cell means that nobody has answered yet, never "nothing to report"; notes say how many have not answered and how many were not asked. The attendance list (key attendance, with a column to sign) takes columns, groups, members and blank; its answer names the columns that can be chosen and the parts per group. Confidential lists (health data) need the permission health:read, need the switch "Health data" of the token, and are refused while the organisation does not allow AI processing of all data, and every read of one is recorded in the audit log. Request a confidential list only when the task needs it.')]
 #[IsReadOnly]
 class GetEventList extends ApiTool
 {

@@ -22,7 +22,7 @@ use Illuminate\Support\Collection;
  * form with "Send reminders", or only the form of the setting "form" if it has "Send reminders" –, one mail per family and form, repeated every
  * interval_days (default 7), at most max (default 4) times; afterwards a "still missing" notification to the team. The
  * mails are the templates of the form (request or yearly confirmation first, then reminders). Config: form (optional),
- * window_days (default 60), interval_days, max. The action keeps its key "safety_sheet_reminder".
+ * window_days (default 60), interval_days, max.
  *
  *   form:<form>:event:<event>:<family>   one counter per form, event and family
  */
@@ -107,8 +107,8 @@ class FormReminder implements Action, Finishes
             $groups[$form->id.':'.$e->id] = $group;
         }
         foreach ($groups as $group) {
-            // A form with health data goes to who receives "safety data changed", the others to "profile changes".
-            app(Notifier::class)->event($group['form']->health_data ? 'safety_updates' : 'profile_updates', __('automations.notify.form_missing', [
+            // A form with health data goes to who receives "health data changed", the others to "profile changes".
+            app(Notifier::class)->event($group['form']->health_data ? 'health_updates' : 'profile_updates', __('automations.notify.form_missing', [
                 'event' => $group['event']->title, 'form' => $group['form']->label(), 'count' => $group['count'], 'names' => implode(', ', $group['names']),
             ]), url('/admin/events/'.$group['event']->id.'/edit'));
         }

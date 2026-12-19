@@ -71,7 +71,7 @@ return new class extends Migration
             $table->string('prefix', 12); // first characters, to recognise a token in lists
             $table->json('scopes');
             $table->boolean('mcp')->default(false); // may be used by AI assistants via MCP
-            $table->boolean('safety_data')->default(false);
+            $table->boolean('health_data')->default(false);
             $table->boolean('hold_mails')->default(false); // what it would send waits for an approval (HeldMails)
             $table->dateTime('expires_at')->nullable();
             $table->dateTime('last_used_at')->nullable();

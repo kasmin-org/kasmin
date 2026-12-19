@@ -48,12 +48,12 @@ class NotificationsTest extends TestCase
         $treasurer = $this->user('treasurer');
         $this->actingAs($treasurer)->withSession(['two_factor_passed' => true]);
         Livewire::test(NotificationsPage::class)->assertOk()->assertSee('Payments')->assertDontSee('Health data')
-            ->set('choices', ['payments' => 'immediate', 'safety_updates' => 'immediate', 'profile_updates' => 'nonsense'])->call('save');
+            ->set('choices', ['payments' => 'immediate', 'health_updates' => 'immediate', 'profile_updates' => 'nonsense'])->call('save');
         $this->assertSame(['payments' => 'immediate'], NotificationSubscription::query()->where('person_id', $treasurer->id)->where('frequency', '!=', 'off')->pluck('frequency', 'topic')->all());
 
         $notifier = app(Notifier::class);
         $notifier->event('payments', 'Payment of 10 €');
-        $notifier->event('safety_updates', 'Safety sheet changed');
+        $notifier->event('health_updates', 'Safety sheet changed');
         $this->assertSame(1, $this->mails($treasurer));
         Livewire::test(NotificationsPage::class)->assertSee('Payment of 10 €')->assertDontSee('Safety sheet changed');
     }
@@ -62,9 +62,9 @@ class NotificationsTest extends TestCase
     {
         $treasurer = $this->user('treasurer');
         NotificationSubscription::query()->create(['person_id' => $treasurer->id, 'topic' => 'payments', 'frequency' => 'immediate']);
-        NotificationSubscription::query()->create(['person_id' => $treasurer->id, 'topic' => 'safety_updates', 'frequency' => 'immediate']);
+        NotificationSubscription::query()->create(['person_id' => $treasurer->id, 'topic' => 'health_updates', 'frequency' => 'immediate']);
         $notifier = app(Notifier::class);
-        $notifier->event('safety_updates', 'x');
+        $notifier->event('health_updates', 'x');
         $this->assertSame(0, $this->mails($treasurer));
         $treasurer->roleAssignments()->toBase()->update(['ends_on' => now()->subDay()->toDateString()]);
         Permissions::forget(); // rights are worked out once per request (0.39.1); a write past the models counts from the next one
@@ -74,7 +74,7 @@ class NotificationsTest extends TestCase
 
     public function test_roles_for_own_events_get_nothing_about_the_whole_organisation(): void
     {
-        $leader = $this->user('camp_leader');
+        $leader = $this->user('leader');
         $event = Event::query()->create(['title' => 'Camp', 'status' => 'open', 'starts_at' => now()->addDays(30), 'ends_at' => now()->addDays(37)]);
         $leader->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         NotificationSubscription::query()->create(['person_id' => $leader->id, 'topic' => 'registrations', 'frequency' => 'immediate']);

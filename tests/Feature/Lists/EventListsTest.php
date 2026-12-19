@@ -15,7 +15,7 @@ use App\Support\Events\Divisions;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
-use App\Support\Lists\CampFolder;
+use App\Support\Lists\EventFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
@@ -175,18 +175,23 @@ class EventListsTest extends TestCase
         $this->assertSame('Robin Birch (legal guardian) robin@example.org', $rows['Ann Ash'][1]);
     }
 
+    public function test_the_name_of_a_file_keeps_umlauts_readable(): void
+    {
+        $this->assertSame(['Kueche-Ferienlager-2027.pdf', 'Groesse-ss.csv', 'Zoe-Pena.xlsx'], [ListExport::fileName('Küche – Ferienlager 2027', 'pdf'), ListExport::fileName('"Größe" ß-', 'csv'), ListExport::fileName('Zoë Peña', 'xlsx')]);
+    }
+
     public function test_children_over_the_age_limit_are_not_on_safety_lists(): void
     {
         $this->fill($this->ann, ['allergies' => 'Nuts']);
         $this->ann->update(['birth_date' => '2010-01-01']);
         $this->assertNotContains('Ann', array_column($this->list('Kitchen')->rows, 0));
         $this->assertNotContains('Ann', array_column($this->list('Medical needs')->rows, 0));
-        $this->assertNotContains('Ann Ash', array_map(fn (array $s) => $s['person']->fullName(), app(CampFolder::class)->sheets($this->event)));
+        $this->assertNotContains('Ann Ash', array_map(fn (array $s) => $s['person']->fullName(), app(EventFolder::class)->sheets($this->event)));
     }
 
     public function test_confidential_lists_are_for_the_safety_role_only(): void
     {
-        $leader = $this->actAs('camp_leader');
+        $leader = $this->actAs('leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
         // With a basis for every list: a bus, a division, a question, an event before, and a role that makes people members for the duration.
         $this->event->update(['bus_seats' => 20]);
@@ -216,7 +221,7 @@ class EventListsTest extends TestCase
     public function test_views_and_exports_of_the_safety_role_are_logged_without_values(): void
     {
         $this->fill($this->ann, ['allergies' => 'Nuts']);
-        $this->actAs('safety_officer');
+        $this->actAs('health_officer');
         Livewire::test(EventListsPage::class, ['record' => $this->event->id])->set('list', self::listKey('Kitchen'))->assertSee('Nuts');
         $this->assertSame(1, AuditEvent::query()->where('action', 'list.viewed')->count());
         $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, self::listKey('Kitchen'), 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf')
@@ -225,7 +230,7 @@ class EventListsTest extends TestCase
         $this->get(route('admin.lists.folder', [$this->event, $this->ann]))->assertOk();
         $this->get(route('admin.lists.folder', [$this->event, Person::factory()->create()]))->assertNotFound();
         $this->assertSame(1, AuditEvent::query()->where('action', 'list.exported')->count());
-        $this->assertSame(2, AuditEvent::query()->where('action', 'camp_folder.exported')->count());
+        $this->assertSame(2, AuditEvent::query()->where('action', 'event_folder.exported')->count());
         $this->assertStringNotContainsString('Nuts', (string) AuditEvent::query()->get()->toJson());
     }
 
@@ -248,34 +253,34 @@ class EventListsTest extends TestCase
     }
 
     /**
-     * 0.49 (review 0.48 / 1A): the camp folder no longer needs 256 MB – a larger camp is made in blocks in the background
-     * (CampFolderInBackgroundTest). A server that keeps PHP at 128 MB has every function: no greyed-out button, no warning.
+     * 0.49 (review 0.48 / 1A): the event folder no longer needs 256 MB – a larger camp is made in blocks in the background
+     * (EventFolderInBackgroundTest). A server that keeps PHP at 128 MB has every function: no greyed-out button, no warning.
      */
-    public function test_the_camp_folder_works_with_128_mb_that_cannot_be_raised(): void
+    public function test_the_event_folder_works_with_128_mb_that_cannot_be_raised(): void
     {
         $this->fill($this->ann, ['allergies' => 'Nuts']);
         $admin = $this->actAs('administrator'); // tokens belong to administrators
         $token = ApiToken::issue($admin, 'folder', ['events:read', 'health:read'], false, null, true)['plain'];
-        $this->actAs('safety_officer');
+        $this->actAs('health_officer');
         try {
             Requirements::$assumedLimit = '128M'; // the test process itself takes more: the real limit stays
             config(['kasmin.memory_raise' => false]); // as at a hoster that fixes the limit of the package
-            Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertDontSeeHtml('data-camp-folder-unavailable')->assertSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]));
+            Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertDontSeeHtml('data-event-folder-unavailable')->assertSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]));
             $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.folder', [$this->event]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
-            $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/folder')->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $checks = collect(app(SystemStatus::class)->checks());
-            $this->assertNull($checks->firstWhere('key', 'camp_folder'), 'no check of its own any more');
+            $this->assertNull($checks->firstWhere('key', 'event_folder'), 'no check of its own any more');
             $memory = $checks->firstWhere('key', 'memory');
             $this->assertSame('ok', $memory['status'] ?? null);
             $this->assertStringContainsString('every function works with 128 MB', (string) ($memory['detail'] ?? ''));
-            $this->assertStringNotContainsString('camp folder is therefore not available', (string) ($memory['detail'] ?? ''));
+            $this->assertStringNotContainsString('event folder is therefore not available', (string) ($memory['detail'] ?? ''));
         } finally {
             Requirements::$assumedLimit = null;
         }
-        // Health data: without health:read no camp folder.
+        // Health data: without health:read no event folder.
         $plain = ApiToken::issue($admin, 'no health', ['events:read'], false)['plain'];
-        $this->withToken($plain)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertForbidden();
-        $this->assertSame(2, AuditEvent::query()->where('action', 'camp_folder.exported')->count(), 'only the downloads that were made');
+        $this->withToken($plain)->get('/api/v1/events/'.$this->event->public_id.'/folder')->assertForbidden();
+        $this->assertSame(2, AuditEvent::query()->where('action', 'event_folder.exported')->count(), 'only the downloads that were made');
     }
 
     /**

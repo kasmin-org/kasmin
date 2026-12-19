@@ -135,7 +135,7 @@ class CalendarFeedsTest extends TestCase
         $this->event('Draft I organise', '2027-04-05 08:00', ['organiser_id' => $me->id, 'status' => 'draft']);
         $led = $this->event('Workshop', '2027-05-05 09:00');
         $other = $this->event('Somebody else', '2027-03-03 19:00');
-        $me->roleAssignments()->create(['role_id' => Role::query()->where('key', 'camp_leader')->value('id'), 'event_id' => $led->id]);
+        $me->roleAssignments()->create(['role_id' => Role::query()->where('key', 'leader')->value('id'), 'event_id' => $led->id]);
         foreach ([[$mine, $me, 'registered'], [$camp, $child, 'confirmed'], [$waiting, $me, 'waitlist'], [$other, $this->person('Sam'), 'registered'], [$camp, $me, 'cancelled']] as [$event, $who, $status]) {
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $who->id, 'role_key' => 'guest', 'status' => $status, 'registered_at' => now()]);
         }

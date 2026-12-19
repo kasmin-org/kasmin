@@ -11,7 +11,7 @@ use App\Models\PersonField;
 use App\Models\RegistrationAnswer;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
-use App\Support\Lists\CampFolder;
+use App\Support\Lists\EventFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListTable;
 use App\Support\People\PersonFields;
@@ -148,7 +148,7 @@ class NothingToReportTest extends TestCase
     {
         $dora = $this->child('Dora');
         $this->answer($dora, array_diff_key(self::nothing(), ['allergies' => 1]), confirm: false);
-        $fields = array_column(app(CampFolder::class)->sheets($this->event)[0]['forms'][0]['fields'], 'value', 'label');
+        $fields = array_column(app(EventFolder::class)->sheets($this->event)[0]['forms'][0]['fields'], 'value', 'label');
         $this->assertSame(['Fehlt noch', 'Keine', '–'], [$fields['Bekannte Allergien'], $fields['Nahrungsmittel-Unverträglichkeiten'], $fields['Dauerhafte Medikation']]);
     }
 

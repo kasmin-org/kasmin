@@ -92,7 +92,7 @@ class ApprovalSummaryTest extends TestCase
 
         // A new request and one decided in between: only what is new and open.
         app(Engine::class)->decide($first, $this->board, false);
-        $this->request('safety_sheet_reminders', 'Remind family Cedar');
+        $this->request('form_reminders', 'Remind family Cedar');
         $this->travelTo(Carbon::parse('2027-03-04 07:05'));
         app(Engine::class)->tick();
         $latest = $this->mails()->last() ?? throw new \RuntimeException('no mail');
@@ -130,7 +130,7 @@ class ApprovalSummaryTest extends TestCase
 
         // Switched off: every request is a mail of its own, at once, as before.
         Settings::set('approval_summary_time', '');
-        $this->request('safety_sheet_reminders', 'Remind family Cedar');
+        $this->request('form_reminders', 'Remind family Cedar');
         $this->assertSame('Approval needed: Form reminders', $this->mails()->last()?->subject);
         $this->assertSame(0, app(Approvals::class)->sendSummaries());
     }

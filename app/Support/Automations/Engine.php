@@ -36,7 +36,7 @@ class Engine
         'invoice_run' => Actions\InvoiceRun::class,
         'custom' => Actions\Custom::class,
         'send_template' => Actions\SendTemplate::class,
-        'safety_sheet_reminder' => Actions\FormReminder::class,
+        'form_reminder' => Actions\FormReminder::class,
         'close_event' => Actions\CloseEvent::class,
         'payment_reminders' => Actions\PaymentReminders::class,
         'invoice_corrections' => Actions\InvoiceCorrections::class,

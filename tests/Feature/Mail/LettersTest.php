@@ -238,7 +238,7 @@ class LettersTest extends TestCase
         $treasurer = Person::factory()->create();
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $leader = Person::factory()->create();
-        $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'camp_leader')->value('id')]);
+        $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'leader')->value('id')]);
         $leader = self::loginAddress($leader->id, 'leader@example.org');
         $this->actingAs(self::loginAddress($treasurer->id, 'treasurer@example.org'))->withSession(['two_factor_passed' => true]);
         $this->get('/admin/letters')->assertOk()->assertSee('Kim Krause');

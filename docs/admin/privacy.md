@@ -137,7 +137,7 @@ categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-cate
 | 2 | People and memberships (`people`) | people and their contact data (`Person.updated`, `ContactPoint.created`), legal guardians, groups and their members, memberships and membership types, custom fields, duplicates merged, imports of people |
 | 3 | Events and registrations (`events`) | events, series, prices and instalments, registrations and their status (`Participation.updated`, `participation.offered`), waitlists, divisions, lists without health data (`list.exported`), statistics |
 | 4 | Forms (`forms`) | forms and their fields, forms without confidential fields filled in (`form.saved`), public forms |
-| 5 | Safety data (`safety`) | reading and changing safety sheets and health data: forms with confidential fields saved or opened (`form.saved`, `form.viewed`), lists with health data seen or exported (`list.viewed`, `list.exported`), the event folder, emergency contacts (`EmergencyContact.created`, `person.emergency_contacts_viewed`), reminders for missing safety sheets |
+| 5 | Health data (`health`) | reading and changing safety sheets and health data: forms with confidential fields saved or opened (`form.saved`, `form.viewed`), lists with health data seen or exported (`list.viewed`, `list.exported`), the event folder, emergency contacts (`EmergencyContact.created`, `person.emergency_contacts_viewed`), reminders for missing safety sheets |
 | 6 | Finance and accounting (`finance`) | invoices, payments, refunds, bookings (`journal.posted`), periods, budgets (`Budget.created`, `period.budgets_copied`), chart of accounts, cost centres, funds, expense claims, suppliers, fixed assets, bank reconciliation, reports and exports (`accounting.report_exported`), receipts opened, templates of invoices and letters (`DocumentTemplate.updated`) |
 | 7 | Mail and mailings (`mail`) | mail templates, mail accounts and senders, mailings, failed mails and undeliverable addresses, the newsletter and its subscriptions |
 | 8 | Automations and approvals (`automations`) | automations changed, runs requested, approved, denied and executed (`automation.executed`) |
@@ -146,8 +146,8 @@ categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-cate
 
 Two actions depend on what they are about, as the entry says:
 
-- **Confidential data:** saving a form, confirming it unchanged and sending its summary is *Forms* – but *Safety data* when the form has
-  confidential fields (the safety sheet). Exporting a list is *Events* – but *Safety data* for a confidential list (emergency contacts, kitchen …).
+- **Confidential data:** saving a form, confirming it unchanged and sending its summary is *Forms* – but *Health data* when the form has
+  confidential fields (the safety sheet). Exporting a list is *Events* – but *Health data* for a confidential list (emergency contacts, kitchen …).
 - **Exports of a table** (`table.exported`) belong to the area of the page: the export of the invoices to *Finance and accounting*, of
   the people to *People and memberships*; an export of the audit log itself is *Settings and system*.
 
@@ -157,7 +157,7 @@ Example: a role sees only *Finance and accounting* and *Data protection*. Of the
 10:02  login.succeeded                       1 Login and security         ✗ not shown
 10:05  journal.posted (B-2027-41)            6 Finance and accounting     ✓
 10:09  table.exported (invoices)             6 Finance and accounting     ✓
-10:12  form.saved (safety sheet)             5 Safety data                ✗ not shown
+10:12  form.saved (safety sheet)             5 Health data                ✗ not shown
 10:15  privacy.data_exported                 9 Data protection            ✓
 ```
 

@@ -41,7 +41,7 @@ class ExpensesPortalTest extends TestCase
         $email = strtolower($first).'@example.org';
         $person->contactPoints()->create(['type' => 'email', 'value' => $email]);
         if ($team) {
-            $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
+            $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'team')->value('id')]);
         }
 
         return Person::query()->find($person->id) ?? self::loginAddress($person->id, $email);

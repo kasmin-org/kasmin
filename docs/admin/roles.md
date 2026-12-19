@@ -70,7 +70,7 @@ its members get its roles, not those of the group above it. Nor do members of th
 
 If Bo shall have the role *Team* too: add Bo to the group *Team* as well, or give *Team holiday camp* the role *Team* too. Why no
 inheritance: rights must be visible where they are given. With inheritance, moving a group under another one (or creating a
-subgroup for a project) would quietly hand out rights – e.g. the right to see health data of the parent group *Safety* to
+subgroup for a project) would quietly hand out rights – e.g. the right to see health data of the parent group *First aid* to
 every member of a subgroup. The person page lists every role with the group it comes from (*Through groups: …*), so it is
 always clear why somebody has a right. The other things groups decide work the same way – see
 [Groups](groups.md#several-groups-subgroups-and-what-groups-decide): a mailing to a group is the only thing that includes its
@@ -81,7 +81,7 @@ subgroups.
 *Administration → Roles* (administrators only): access per area – none, view or edit – and own roles, each with a name of
 its own (two roles cannot have the same name). Defaults:
 
-| Area | Administrator | Board | Treasurer | Safety officer | Leader | Auditor | Auditor with audit log | Event organiser |
+| Area | Administrator | Board | Treasurer | Health officer | Leader | Auditor | Auditor with audit log | Event organiser |
 |---|---|---|---|---|---|---|---|---|
 | People and groups | edit | edit | view | view | view | – | – | view (own events) |
 | Events and participants | edit | edit | prices only | view | edit | view | view | edit (own events, may create them) |
@@ -99,7 +99,7 @@ The column **Event organiser** counts for **own events only** ([below](#own-even
 (*May create own events*, [delegation](#create-own-events-delegation)). Example: the leader of the drama group has the role. She
 enters the rehearsal weekend in March with herself as organiser, edits it and sees its 14 participants and their legal
 guardians (*People: view*, only these). The holiday camp, which she does not organise, she does not see; nor safety sheets,
-invoices or mailings. To see the health data of her participants she additionally needs *Safety* in the role and the role for
+invoices or mailings. To see the health data of her participants she additionally needs *Health data* in the role and the role for
 the event (*Person → Roles → Event*) – being the organiser is not enough for that.
 
 Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, time
@@ -123,7 +123,7 @@ Every entry of the audit log has one of ten categories – from *Login and secur
   not in the list, not in the details, not in the filter, not in an export (Excel, CSV, PDF) and not through REST and MCP.
 
 ```text
-Role "Safety officer"   Audit log: view   ── selected: 5 Safety data
+Role "Health officer"   Audit log: view   ── selected: 5 Health data
   sees:     form.viewed (safety sheet), list.exported (medical), EmergencyContact.updated …
   does not: login.succeeded, journal.posted, privacy.data_exported …
 ```
@@ -133,7 +133,7 @@ another is both; a role that counts for all categories opens all. Administrators
 one category; without the permission *Audit log* the choice is removed. The list of roles shows the choice, e.g. *Audit log (View:
 Finance and accounting)*.
 
-Examples of use: the safety officer checks who read or changed health data (*Safety data*); auditors check the
+Examples of use: the health officer checks who read or changed health data (*Health data*); auditors check the
 accounting (*Finance and accounting*, the standard role below); a data protection officer sees exports, consents and deletions
 (*Data protection*) and the logins (*Login and security*).
 
@@ -166,7 +166,7 @@ admin interface, the role asks for the second factor at the login where the inst
 The standard role **Auditor with audit log** is the auditor plus the part of the audit log about the accounting: *Finance: view* and
 *Audit log: view* for the category *Finance and accounting* only. The auditors then also see who booked, reversed, paid, closed or
 reopened what and when, who changed the chart of accounts or a budget, and every report, export and receipt opened – but no logins,
-changes of people, safety data or mails.
+changes of people, health data or mails.
 
 | | Auditor | Auditor with audit log |
 |---|---|---|
@@ -201,15 +201,15 @@ Own events are events
 - the role was assigned for (*Person → Roles → Event*),
 - the person takes part in in a role of the kind *care* or *team* ([Participant roles](participant-roles.md)), e.g. as team
   member or junior counsellor. Somebody who only registered itself does not count until the team confirms it, and
-- the person **organises** (field *Organiser* of the event, 0.36) – for the areas *Events* and *People* only; *Safety*,
+- the person **organises** (field *Organiser* of the event, 0.36) – for the areas *Events* and *People* only; *Health data*,
   *Finance* and the others need the role for the event or a confirmed place in the team.
 
 They count until 180 days after the end (*Administration → Organisation → Own events: days of access after the end*). People with such a role see these events, their participants and the legal guardians of these,
 the lists, and the schedule. Registrations a child made itself do not show its legal guardian. Everything else is closed: other events,
 groups, imports, statistics, mailings, the to-do list, and searching for other people. Health data needs the additional right
-*Safety* in the role and then also only counts for the own events.
+*Health data* in the role and then also only counts for the own events.
 
-**Counsellors** have no admin interface. They find *My events (team)* in the portal, with participants, contacts, bus list and
+**People with the role *Team*** have no admin interface. They find *My events (team)* in the portal, with participants, contacts, bus list and
 birthdays. Every view is logged, and a link in a mail is not enough to open it.
 
 ## Create own events (delegation)

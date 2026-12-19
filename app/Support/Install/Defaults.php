@@ -25,12 +25,10 @@ class Defaults
         'administrator' => ['de' => 'Administration', 'en' => 'Administrator', 'admin' => true],
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
         'treasurer' => ['de' => 'Finanzen', 'en' => 'Treasurer', 'admin' => true],
-        'safety_officer' => ['de' => 'Sicherheitsdaten', 'en' => 'Safety officer', 'admin' => true],
+        'health_officer' => ['de' => 'Gesundheitsdaten', 'en' => 'Health officer', 'admin' => true],
         // Sees the changes of the registrations of its events in the timeline of a person (P40); never the audit log page.
-        // N10 (17, 19): generic names ("Leitung", before "Lagerleitung"); the key stays. The update renames unchanged old names.
-        'camp_leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
-        // N10 (17): "Team" with and without children (before "Betreuung"/"Counsellor" with children).
-        'counsellor' => ['de' => 'Team', 'en' => 'Team', 'admin' => false, 'own' => true],
+        'leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
+        'team' => ['de' => 'Team', 'en' => 'Team', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
         // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
         'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],

@@ -110,7 +110,7 @@ guardian of Kim (born 2015), Sam (2016) and Lou (2017); Robin is the legal guard
 Only the administration changes the legal guardian of a child – a legal guardian cannot pass a child on, and nobody can take
 it over in the portal. Nobody but an **administrator** can make **itself** the legal guardian of a child – in the admin
 interface and in the import (with REST and MCP only administrators have tokens anyway): the legal guardian sees the safety sheet
-of the child in the portal, also without the right for safety data. In the portal a person still adds its own new child. On the person page of the child, section *Legal guardian*: *Change the legal guardian*, choose the
+of the child in the portal, also without the right for health data. In the portal a person still adds its own new child. On the person page of the child, section *Legal guardian*: *Change the legal guardian*, choose the
 new person, confirm. The same with REST `PUT /people/{id}/guardian` (`guardian` = id of the new legal guardian, scope
 `people:write`) and MCP `change_guardian`; both answer with the new legal guardian and the day it runs from.
 
@@ -185,9 +185,9 @@ all of Alex's children). A contact entered twice appears once.
 
 Where: in the portal *Emergency contacts* – the legal guardian's own contacts (*For me and all my children*) and the contacts
 of each own child (*Only for Kim*); in the administration on the person page (section *Emergency contacts*, with the right
-for safety data – like the emergency list); with REST `GET/PUT /people/{id}/emergency-contacts` or MCP
+for health data – like the emergency list); with REST `GET/PUT /people/{id}/emergency-contacts` or MCP
 `get_emergency_contacts` / `save_emergency_contacts` (fields `name`, `relation`, `phone`, `email`, `note`; scopes
-`people:read` / `people:write` and `health:read` / `health:write` with the switch *Health and safety data* of the token; a
+`people:read` / `people:write` and `health:read` / `health:write` with the switch *Health data* of the token; a
 token for AI assistants only while AI processing of all data is allowed). Name and phone are required, the e-mail address is
 optional. The lists *Emergency contacts*, the event folder and the safety sheets show the same order.
 

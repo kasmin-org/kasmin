@@ -70,7 +70,7 @@ class Presenter
             'recurrence' => $e->getAttribute('recurrence_id') !== null ? ['id' => (int) $e->getAttribute('recurrence_id'), 'day' => $e->recurrence_date?->toDateString()] : null,
         ];
         if ($details) {
-            foreach (['address', 'map_url', 'contact_name', 'contact_email', 'contact_phone', 'description', 'safety_confirm_days'] as $key) {
+            foreach (['address', 'map_url', 'contact_name', 'contact_email', 'contact_phone', 'description', 'forms_confirm_days'] as $key) {
                 $data[$key] = $e->getAttribute($key);
             }
             $data += [

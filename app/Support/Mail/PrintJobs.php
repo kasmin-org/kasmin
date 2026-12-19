@@ -10,7 +10,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Requirements;
-use App\Support\Lists\CampFolderJobs;
+use App\Support\Lists\EventFolderJobs;
 use App\Support\LocalTime;
 use App\Support\Settings;
 use App\Support\System\DatabaseErrors;
@@ -53,7 +53,7 @@ use Throwable;
  * Address labels are light (200 in about 1 s): their blocks are whole sheets of at most Labels::$perPdf labels, so that the
  * sheets of the file are full except the last one.
  *
- * Other kinds use the same engine (0.49, PrintJobKind): the camp folder of an event (CampFolderJobs, kind "folder") says
+ * Other kinds use the same engine (0.49, PrintJobKind): the event folder of an event (EventFolderJobs, kind "folder") says
  * what its blocks hold, who may go on with it and how its file and notification are called; everything else here is shared.
  * The functions of the letters (maySee, forPerson, data, markPrinted, forgetLetters) are for the letters and labels only.
  */
@@ -79,12 +79,12 @@ class PrintJobs
     public const LETTER_KINDS = ['letters', 'labels'];
 
     /** @var array<string, class-string<PrintJobKind>> */
-    private const array KINDS = [CampFolderJobs::KIND => CampFolderJobs::class];
+    private const array KINDS = [EventFolderJobs::KIND => EventFolderJobs::class];
 
     /** The job started in this request: it needs no notification when it is done before the answer. */
     private ?int $starting = null;
 
-    /** The kind of a job that is not about letters (the camp folder), or null for the letters and labels. */
+    /** The kind of a job that is not about letters (the event folder), or null for the letters and labels. */
     private static function kind(PrintJob $job): ?PrintJobKind
     {
         $class = self::KINDS[$job->kind] ?? null;
@@ -549,7 +549,7 @@ class PrintJobs
     }
 
     /**
-     * Review 0.49 / 7B (feedback round 02e): the people of a camp folder (ids, in the order of its pages) are needed only while
+     * Review 0.49 / 7B (feedback round 02e): the people of an event folder (ids, in the order of its pages) are needed only while
      * it is made. When the job ends – done, failed or expired – the list goes and only their number stays (stats.people).
      *
      * @param  array<string, mixed>  $stats
@@ -617,7 +617,7 @@ class PrintJobs
     public static function maySee(PrintJob $job, bool $everything): bool
     {
         if (! in_array($job->kind, self::LETTER_KINDS, true)) {
-            return false; // another kind (the camp folder) has rights of its own (0.49): never through the letters
+            return false; // another kind (the event folder) has rights of its own (0.49): never through the letters
         }
         if ($everything) {
             return true;
@@ -652,7 +652,7 @@ class PrintJobs
 
     /**
      * Ends a job at once because data in it were deleted (a person anonymised): a running one fails, the file of a finished
-     * one is deleted (the job counts as expired) instead of a day later. Every kind (0.49: the camp folder of a person).
+     * one is deleted (the job counts as expired) instead of a day later. Every kind (0.49: the event folder of a person).
      */
     public function end(PrintJob $job, string $error): void
     {

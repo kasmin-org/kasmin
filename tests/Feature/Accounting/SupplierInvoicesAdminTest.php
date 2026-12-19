@@ -62,7 +62,7 @@ class SupplierInvoicesAdminTest extends TestCase
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $this->invoice($lodge, '2027-118', 12000);
         $auditor = $this->user('auditor', 'Audrey');
-        $counsellor = $this->user('counsellor', 'Cara');
+        $counsellor = $this->user('team', 'Cara');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/supplier-invoices')->assertOk()->assertSee('2027-118')->assertSee('Enter supplier invoice');
         $this->get('/admin/organisations')->assertOk()->assertSee('Hillside Lodge')->assertSee('New organisation');
@@ -102,7 +102,7 @@ class SupplierInvoicesAdminTest extends TestCase
     {
         Storage::fake('local');
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864']);
-        $counsellor = $this->user('counsellor', 'Cara');
+        $counsellor = $this->user('team', 'Cara');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         Livewire::test(ManageSupplierInvoices::class)->callAction('enter', [
             'supplier_id' => $lodge->id, 'number' => '2027-118', 'issued_on' => now()->subDays(3)->toDateString(), 'due_on' => now()->addDays(10)->toDateString(),

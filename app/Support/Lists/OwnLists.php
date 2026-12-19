@@ -213,7 +213,7 @@ final class OwnLists
     {
         $allowed = match (true) {
             ApiContext::token() !== null => ApiContext::allows('health:read'),
-            auth()->check() => Permissions::current('safety'),
+            auth()->check() => Permissions::current('health'),
             default => true, // console and installation
         };
 

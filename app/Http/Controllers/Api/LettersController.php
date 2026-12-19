@@ -229,7 +229,7 @@ class LettersController extends ApiController
             'job' => PrintJobs::data($model)]]);
     }
 
-    /** A print job the token may see: all its letters (labels: also people:read); otherwise not found – also a camp folder (0.49). */
+    /** A print job the token may see: all its letters (labels: also people:read); otherwise not found – also an event folder (0.49). */
     private function printJob(int $id): PrintJob
     {
         $this->eitherScope('mail:read', 'finance:read');

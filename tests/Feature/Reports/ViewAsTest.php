@@ -47,9 +47,9 @@ class ViewAsTest extends TestCase
     public function test_other_administrative_roles_cannot_preview(): void
     {
         app(Defaults::class)->install('en');
-        Role::query()->where('key', 'camp_leader')->update(['scope' => 'all']);
+        Role::query()->where('key', 'leader')->update(['scope' => 'all']);
         $family = Person::factory()->create(['first_name' => 'Secretfamily']);
-        foreach (['treasurer', 'board', 'camp_leader', 'auditor'] as $role) {
+        foreach (['treasurer', 'board', 'leader', 'auditor'] as $role) {
             auth()->forgetUser(); // roles are assigned by the system here
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);

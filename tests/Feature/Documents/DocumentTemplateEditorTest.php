@@ -133,7 +133,7 @@ class DocumentTemplateEditorTest extends TestCase
         Livewire::test(ListDocumentTemplates::class)->assertActionHidden('create');
 
         $this->app['auth']->forgetGuards();
-        $this->login('counsellor', 'Cam');
+        $this->login('team', 'Cam');
         $this->get('/admin/document-templates')->assertForbidden();
         $this->get(route('admin.document-templates.sample', $template))->assertForbidden();
     }

@@ -22,15 +22,15 @@ use Illuminate\Support\Facades\DB;
  */
 class Permissions
 {
-    public const AREAS = ['people', 'events', 'forms', 'finance', 'mailings', 'mail_settings', 'automations', 'settings', 'privacy', 'safety', 'audit'];
+    public const AREAS = ['people', 'events', 'forms', 'finance', 'mailings', 'mail_settings', 'automations', 'settings', 'privacy', 'health', 'audit'];
 
     /** Role => area => view or edit. Not listed = no access. */
     public const DEFAULTS = [
         'board' => ['people' => 'edit', 'events' => 'edit', 'forms' => 'edit', 'finance' => 'edit', 'mailings' => 'edit', 'automations' => 'edit', 'settings' => 'edit', 'privacy' => 'edit'],
         'treasurer' => ['people' => 'view', 'finance' => 'edit'],
-        'safety_officer' => ['people' => 'view', 'events' => 'view', 'safety' => 'edit'],
-        'camp_leader' => ['people' => 'view', 'events' => 'edit', 'audit' => 'view'], // audit: "Events and registrations" only (P40)
-        'counsellor' => ['events' => 'view'],
+        'health_officer' => ['people' => 'view', 'events' => 'view', 'health' => 'edit'],
+        'leader' => ['people' => 'view', 'events' => 'edit', 'audit' => 'view'], // audit: "Events and registrations" only (P40)
+        'team' => ['events' => 'view'],
         'auditor' => ['finance' => 'view'], // reads the accounting, nothing else (0.33)
         'auditor_with_log' => ['finance' => 'view', 'audit' => 'view'], // and the audit log of the accounting (Q6, Role::audit_categories)
         'event_organiser' => ['people' => 'view', 'events' => 'edit'], // own events only, may create them (V14, Role::create_own_events)
@@ -143,7 +143,7 @@ class Permissions
                 ->reject(fn (Participation $p) => $p->isOwn() && $p->status === 'registered')->pluck('event_id'));
         }
         // The events the person organises (V14): own events of its roles for the own events – for the areas events and people
-        // only, as who creates own events organises them itself; safety, finance and the rest need the role for the event or
+        // only, as who creates own events organises them itself; health data, finance and the rest need the role for the event or
         // a confirmed place in the team – and the events of the right "create own events", which sees and edits them
         // whatever else the role may.
         if (($byRole && in_array($area, self::ORGANISED_AREAS, true)) || ($area === 'events' && $admin && self::createsOwnEvents($person))) {

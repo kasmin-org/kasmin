@@ -60,7 +60,7 @@ class AttendanceListTest extends TestCase
         $this->meeting = Event::query()->create(['title' => 'General meeting 2027', 'status' => 'open', 'starts_at' => '2027-03-20 18:00', 'ends_at' => '2027-03-20 21:00', 'location' => 'Club house']);
         $this->meeting->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self', 'registration_form_id' => $form->id]);
         $this->number = PersonField::query()->create(['name' => 'Member number', 'type' => 'text']);
-        $this->badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'safety', 'edit_area' => 'safety']);
+        $this->badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
         $this->north = Group::query()->create(['name' => 'Group north', 'kind' => 'manual']);
         $this->south = Group::query()->create(['name' => 'Group south', 'kind' => 'manual']);
 
@@ -122,7 +122,7 @@ class AttendanceListTest extends TestCase
         $this->assertArrayHasKey('question:'.$this->meeting->roles()->value('registration_form_id').':meal', $columns);
         $this->assertNotContains('Health notes', $columns, 'confidential questions are never on the list');
         $this->assertContains('Member number', $columns);
-        $this->assertNotContains('Badge', $columns, 'a custom field of the area safety needs that right');
+        $this->assertNotContains('Badge', $columns, 'a custom field of the area health needs that right');
 
         $chosen = app(AttendanceList::class)->build($this->meeting, null, ['columns' => ['field:'.$this->number->id, 'birth_date', 'field:'.$this->badge->id, 'unknown'], 'blank' => 2]);
         $this->assertSame(['No.', 'Name', 'Member number', 'Date of birth', 'Signature'], $chosen->headers);
@@ -153,7 +153,7 @@ class AttendanceListTest extends TestCase
 
     public function test_downloads_and_rights_in_the_admin_interface(): void
     {
-        $this->login('camp_leader', $this->meeting);
+        $this->login('leader', $this->meeting);
         $this->get(route('admin.lists.export', [$this->meeting, 'attendance', 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $csv = (string) $this->get(route('admin.lists.export', [$this->meeting, 'attendance', 'csv', 'columns' => 'birth_date,field:'.$this->number->id]))->assertOk()->getContent();
         $this->assertStringContainsString('No.;Name;"Date of birth";"Member number";Signature', $csv);
@@ -175,8 +175,8 @@ class AttendanceListTest extends TestCase
     {
         $fay = Person::query()->where('first_name', 'Fay')->sole();
         app(PersonFields::class)->setMany($fay, [$this->badge->id => 'B-Fay']);
-        // People: view for everybody (treasurer), the area safety only for this event (a role for the own events).
-        $own = Role::query()->create(['key' => 'own_first_aid', 'name' => 'First aid of the event', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['events' => 'view', 'safety' => 'view']]);
+        // People: view for everybody (treasurer), the area health only for this event (a role for the own events).
+        $own = Role::query()->create(['key' => 'own_first_aid', 'name' => 'First aid of the event', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['events' => 'view', 'health' => 'view']]);
         $user = $this->login('treasurer');
         auth()->forgetUser();
         $user->roleAssignments()->create(['role_id' => $own->id, 'event_id' => $this->meeting->id]);
@@ -192,7 +192,7 @@ class AttendanceListTest extends TestCase
         $this->login('auditor_with_log');
         $this->assertArrayNotHasKey('address', app(AttendanceList::class)->columns($this->meeting), 'the auditor sees events, not people');
         $this->assertSame(['No.', 'Name', 'Signature'], app(AttendanceList::class)->build($this->meeting, null, ['columns' => ['address']])->headers);
-        $this->login('camp_leader', $this->meeting);
+        $this->login('leader', $this->meeting);
         $this->assertArrayHasKey('address', app(AttendanceList::class)->columns($this->meeting), 'people of the own event');
     }
 

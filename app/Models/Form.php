@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $applies_to all, children (people with a running legal guardian), adults (V7) or groups: only the members of its groups (P8, 0.43)
  * @property int|null $confirm_every_days
  * @property bool $family_emergency_contacts
- * @property bool $health_data contains health data: lists of the safety role, notification "safety data changed" (N4)
+ * @property bool $health_data contains health data: confidential lists, notification "health data changed" (N4)
  * @property bool $send_reminders reminders by the automation and the list "Still missing" (N4)
  * @property bool $track_missing asked for for events: list "Still missing", dashboard, tasks in the portal (N4)
  * @property int|null $request_template_id

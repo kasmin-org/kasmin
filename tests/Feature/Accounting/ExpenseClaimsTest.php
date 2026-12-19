@@ -58,7 +58,7 @@ class ExpenseClaimsTest extends TestCase
         app(Periods::class)->create('This year', now()->subMonths(6)->toDateString(), now()->addMonths(6)->toDateString());
         $this->claims = app(ExpenseClaims::class);
         $this->kim = $this->person('Kim', 'Kale', 'kim@example.org');
-        $this->kim->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
+        $this->kim->roleAssignments()->create(['role_id' => Role::query()->where('key', 'team')->value('id')]);
         $this->treasurer = $this->user('treasurer', 'Toni', 'Teller');
     }
 

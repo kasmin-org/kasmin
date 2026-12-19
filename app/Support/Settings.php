@@ -42,7 +42,7 @@ class Settings
         'guardian_until_age' => '18',      // PE05
         'own_registrations' => 'hidden',   // PE05a: hidden, informed, visible
         'newsletter_ask' => '1',           // CO02
-        'retention_safety_years' => '7', // CO01
+        'retention_health_years' => '7', // CO01
         'retention_invoice_years' => '7',
         'public_url' => '',
         'backup_keep' => '7',

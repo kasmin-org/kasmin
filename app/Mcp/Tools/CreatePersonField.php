@@ -36,7 +36,7 @@ class CreatePersonField extends ApiTool
             'unique' => $schema->boolean()->description('text and number: no two people have the same value'),
             'active' => $schema->boolean()->description('switched off, the field is hidden everywhere and its values are kept'),
             'sort' => $schema->integer()->description('order (lower first)'),
-            'view_area' => $schema->string()->description('area of the permissions that sees the field: people (default), safety, finance, events …'),
+            'view_area' => $schema->string()->description('area of the permissions that sees the field: people (default), health, finance, events …'),
             'edit_area' => $schema->string()->description('area of the permissions that edits the field'),
             'reminder_days' => $schema->integer()->description('date fields: a notification this many days before the date expires'),
             'number_format' => $schema->string()->description('auto_number: e.g. M-{number:4} or {year}-{number}'),

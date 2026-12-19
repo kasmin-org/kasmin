@@ -234,7 +234,7 @@ class OffersTest extends TestCase
         Event::query()->create(['title' => 'Draft camp', 'starts_at' => '2027-10-01', 'ends_at' => '2027-10-08', 'status' => 'draft']);
         $ann = $this->child('Ann');
         $this->join($ann, 'waitlist'); // the leader sees the people of this event only
-        $this->actAs('camp_leader', $this->event);
+        $this->actAs('leader', $this->event);
         $page = Livewire::test(ListPeople::class)->mountTableBulkAction('offer_places', [$ann]);
         $page->assertMountedActionModalSee('Camp 2027')->assertMountedActionModalDontSee(['Other camp', 'Draft camp']);
         Livewire::test(ListPeople::class)->callTableBulkAction('offer_places', [$ann], ['event_id' => $other->id] + $this->data())->assertHasTableBulkActionErrors(['event_id']);

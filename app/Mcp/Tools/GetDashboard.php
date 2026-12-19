@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_dashboard')]
-#[Description('The figures of the dashboard: the next event of every series with registrations, free places, waitlist and bus; to-dos; safety sheets confirmed and missing per upcoming event (counts only). With finance:read also open and overdue invoices (amounts in cents), with automations:read the runs that are due and failed.')]
+#[Description('The figures of the dashboard: the next event of every series with registrations, free places, waitlist and bus; to-dos; the forms asked for for events, confirmed and missing per upcoming event (counts only). With finance:read also open and overdue invoices (amounts in cents), with automations:read the runs that are due and failed.')]
 #[IsReadOnly]
 class GetDashboard extends ApiTool
 {

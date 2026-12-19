@@ -6,6 +6,7 @@ use App\Models\ArchivedInvoice;
 use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
+use App\Models\OutgoingPayment;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\SupplierInvoice;
@@ -64,7 +65,7 @@ final class Currency
     /** Why the currency cannot be changed any more, or null. */
     public static function whyStays(): ?string
     {
-        foreach ([Invoice::class, Payment::class, Refund::class, SupplierInvoice::class, ExpenseClaim::class, JournalEntry::class, ArchivedInvoice::class] as $amounts) {
+        foreach ([Invoice::class, Payment::class, OutgoingPayment::class, Refund::class, SupplierInvoice::class, ExpenseClaim::class, JournalEntry::class, ArchivedInvoice::class] as $amounts) {
             if ($amounts::query()->exists()) {
                 return (string) __('finance.currency.stays', ['currency' => self::code()]);
             }

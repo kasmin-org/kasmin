@@ -74,6 +74,7 @@ return new class extends Migration
             $table->id();
             $table->string('account')->nullable();
             $table->string('file_name');
+            $table->char('file_hash', 64)->nullable()->index(); // SHA-256 of the content: the same file is not read with other columns
             $table->json('mapping');
             $table->unsignedInteger('rows')->default(0);
             $table->foreignId('created_by_id')->nullable()->constrained('people')->nullOnDelete();

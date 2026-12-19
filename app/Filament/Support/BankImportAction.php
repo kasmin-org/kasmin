@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Models\Account;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\BankStatement;
 use Filament\Actions\Action;
@@ -46,7 +47,6 @@ final class BankImportAction
             ])
             ->action(function (array $data) {
                 $layout = BankStatement::with([], $data);
-                BankStatement::remember($layout);
                 // One bank account: as before, the standard bank. Several: the statement belongs to the one chosen.
                 $bank = Accounting::used() && filled($data['account_id'] ?? null) ? BankStatement::banks()->firstWhere('id', (int) $data['account_id']) : null;
                 $path = (string) $data['file'];
@@ -54,9 +54,14 @@ final class BankImportAction
                 abort_unless(StoredFiles::isIn($path, BankStatement::UPLOADS), 422);
                 try {
                     $result = BankStatement::import(Storage::disk('local')->path($path), basename($path), $layout, $bank);
+                } catch (AccountingException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+
+                    return;
                 } finally {
                     StoredFiles::delete($path, BankStatement::UPLOADS); // bank data is not kept as a file
                 }
+                BankStatement::remember($layout);
                 $notification = Notification::make()->title(__('admin.finance.import_done', $result))
                     ->body($result['outgoing'] > 0 ? (string) __('accounting.bank.import_outgoing', $result) : null)->persistent();
                 if ($result['remaining'] > 0) {

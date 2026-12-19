@@ -267,7 +267,8 @@ Gut zu wissen:
   und geben Sie an, in welcher Spalte Datum, Betrag, Verwendungszweck und (optional) Name und IBAN stehen. Die Zuordnung der Spalten wird gemerkt.
   Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Finanzen → Zahlungen → Ausgänge*
   und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](bank-reconciliation.md). Gibt es mehr als ein
-  Bankkonto, fragt der Import, zu welchem der Auszug gehört. Eine Zeile wird übersprungen, wenn dieselbe Datei noch einmal importiert wird (gleiche Zeilen in einer Datei werden alle importiert). Die Datei wird
+  Bankkonto, fragt der Import, zu welchem der Auszug gehört. Eine Zeile wird übersprungen, wenn dieselbe Datei noch einmal importiert wird (gleiche Zeilen in einer Datei werden alle importiert). Mit anderen Spalten nimmt
+  Kasmin dieselbe Datei nicht noch einmal an, sonst kämen ihre Zahlungen doppelt herein. Die Datei wird
   danach gelöscht.
 - **Unklare Beträge werden abgelehnt** – überall: im Bankimport, im Import des Rechnungsarchivs, in der
   Eröffnungsbilanz, beim Stand laut Kontoauszug und in jedem Betragsfeld der Formulare (wie über REST). So wird ein Betrag gelesen:

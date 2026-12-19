@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
@@ -23,6 +24,7 @@ use App\Support\Mail\Notifier;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +42,9 @@ use RuntimeException;
  */
 class Payments
 {
+    /** The columns that say whether a line of a statement was taken in before. */
+    private const array RECOGNISED_BY = ['date', 'amount', 'reference', 'name', 'iban', 'date_format'];
+
     /** @var Collection<int, Invoice>|null the open invoices while a statement is imported, read once (not again per row) */
     private ?Collection $open = null;
 
@@ -274,10 +279,14 @@ class Payments
      *
      * @param  array<string, mixed>  $mapping
      * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int, ambiguous: int}
+     *
+     * @throws AccountingException when the same file was taken in with other columns
      */
     public function import(string $path, string $fileName, array $mapping, ?string $account = null, ?float $seconds = null): array
     {
-        $import = BankImport::query()->create(['account' => $account, 'file_name' => $fileName, 'mapping' => $mapping, 'created_by_id' => auth()->id()]);
+        $file = (string) hash_file('sha256', $path);
+        self::sameColumns($file, $mapping, $account);
+        $import = BankImport::query()->create(['account' => $account, 'file_name' => $fileName, 'file_hash' => $file, 'mapping' => $mapping, 'created_by_id' => auth()->id()]);
         $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0, 'ambiguous' => 0];
         $skip = (int) ($mapping['skip_rows'] ?? 1);
         $reconciliation = app(BankReconciliation::class);
@@ -302,6 +311,28 @@ class Payments
         }
 
         return $result;
+    }
+
+    /**
+     * A line taken in before is recognised by what these columns say. The same file read with others would bring its payments a second
+     * time, so it has to be read as before.
+     *
+     * @param  array<string, mixed>  $mapping
+     */
+    private static function sameColumns(string $file, array $mapping, ?string $account): void
+    {
+        $before = BankImport::query()->where('file_hash', $file)->where('account', $account)->where(fn ($q) => $q->where('rows', '>', 0)->orWhereHas('payments'))->latest('id')->first();
+        $columns = fn (mixed $layout): array => array_map(fn (string $key): ?string => is_array($layout) && is_scalar($layout[$key] ?? null) ? (string) $layout[$key] : null, array_combine(self::RECOGNISED_BY, self::RECOGNISED_BY));
+        if ($before === null || $columns($before->mapping) === $columns($mapping)) {
+            return;
+        }
+        $said = [];
+        foreach ($columns($before->mapping) as $key => $value) {
+            if ($value !== null) {
+                $said[] = __('admin.finance.'.($key === 'date_format' ? $key : 'column_'.$key)).' '.($key === 'date_format' ? BankStatement::DATE_FORMATS[$value] ?? $value : (int) $value + 1);
+            }
+        }
+        throw AccountingException::because('statement_other_columns', ['date' => $before->created_at?->isoFormat('L') ?? '', 'columns' => implode(', ', $said)]);
     }
 
     /**
@@ -361,10 +392,16 @@ class Payments
 
                 continue;
             }
-            $payment = Payment::query()->create([
-                'amount_cents' => $amount, 'paid_on' => ($date ?? LocalTime::today())->toDateString(), 'method' => 'bank', 'reference' => Str::limit($reference, 250),
-                'payer_name' => Str::limit($name, 250), 'iban' => $iban ?: null, 'bank_import_id' => $import->id, 'hash' => $hash, 'match' => 'unmatched',
-            ]);
+            try {
+                $payment = Payment::query()->create([
+                    'amount_cents' => $amount, 'paid_on' => ($date ?? LocalTime::today())->toDateString(), 'method' => 'bank', 'reference' => Str::limit($reference, 250),
+                    'payer_name' => Str::limit($name, 250), 'iban' => $iban ?: null, 'bank_import_id' => $import->id, 'hash' => $hash, 'match' => 'unmatched',
+                ]);
+            } catch (UniqueConstraintViolationException) { // somebody else takes in the same file at this moment
+                $result['duplicates']++;
+
+                continue;
+            }
             $result['imported']++;
             $several = $this->several($payment);
             if ($several !== null) {

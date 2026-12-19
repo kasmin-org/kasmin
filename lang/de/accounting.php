@@ -28,6 +28,7 @@ return [
     ],
     'reversal_of' => 'Storno von Nr. :number: :text',
     'errors' => [
+        'statement_other_columns' => 'Diese Datei wurde am :date schon eingelesen, mit diesen Spalten: :columns. Mit anderen Spalten kämen ihre Zahlungen ein zweites Mal herein. Bitte dieselben Spalten angeben.',
         'opening_balance_closed' => 'Die Eröffnungsbilanz lässt sich nur ändern, solange die erste Periode offen ist. Öffnen Sie sie zuerst wieder.',
         'opening_balance_row' => 'Keine Zeile der Eröffnungsbilanz: :key.',
         'opening_balance_automatic' => '„:account“ kommt aus den Belegen (offene Posten): Es wird über diese korrigiert, nicht hier.',

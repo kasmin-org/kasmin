@@ -325,8 +325,8 @@ class ExpenseClaimResource extends Resource
         $qr = app(ExpenseClaims::class)->qrCode($record);
         $person = $record->person;
 
-        return new HtmlString('<div class="space-y-2 text-sm" data-qr>'.($qr !== null ? '<img src="'.e($qr).'" alt="'.e(__('accounting.expenses.admin.qr')).'" style="width:14rem;height:14rem">' : '')
-            .'<p>'.e(__('accounting.expenses.admin.qr_hint')).'</p><p>'.e($person->fullName()).'<br>IBAN '.e(Iban::format((string) $person->payout_iban)).'<br>'.e($record->amount()).'<br>'
+        return new HtmlString('<div class="space-y-2 text-sm" data-qr>'.($qr !== null ? '<img src="'.e($qr).'" alt="'.e(__('accounting.expenses.admin.qr')).'" style="width:14rem;height:14rem"><p>'.e(__('accounting.expenses.admin.qr_hint')).'</p>' : '')
+            .'<p>'.e($person->fullName()).'<br>IBAN '.e(Iban::format((string) $person->payout_iban)).'<br>'.e($record->amount()).'<br>'
             .e(__('accounting.expenses.transfer_text', ['purpose' => $record->purpose])).'</p></div>');
     }
 

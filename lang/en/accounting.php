@@ -28,6 +28,7 @@ return [
     ],
     'reversal_of' => 'Reversal of no. :number: :text',
     'errors' => [
+        'statement_other_columns' => 'This file was taken in on :date already, with these columns: :columns. With other columns its payments would come in a second time. Please give the same columns.',
         'opening_balance_closed' => 'The opening balance sheet can be changed only while the first period is open. Reopen it first.',
         'opening_balance_row' => 'Not a line of the opening balance sheet: :key.',
         'opening_balance_automatic' => '“:account” comes from the documents (open items): it is corrected through them, not here.',

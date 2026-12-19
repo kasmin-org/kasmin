@@ -7,12 +7,15 @@ use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
+use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
+use App\Models\OutgoingPayment;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
+use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SepaCreditTransfer;
 use App\Support\Accounting\SupplierInvoices;
@@ -154,5 +157,22 @@ class CurrencyTest extends TestCase
             }
             $this->assertSame(0, JournalEntry::query()->where('kind', 'supplier_payment')->count(), 'nothing is booked without the file');
         }
+    }
+
+    public function test_a_claim_in_francs_has_no_payment_code_in_euro(): void
+    {
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Berg']);
+        $kim->forceFill(['payout_iban' => 'CH9300762011623852957'])->save();
+        $claim = ExpenseClaim::query()->create(['person_id' => $kim->id, 'date' => '2027-02-01', 'amount_cents' => 5000, 'purpose' => 'Paint', 'status' => 'approved']);
+        $this->assertNotNull(app(ExpenseClaims::class)->qrCode($claim));
+        Settings::set(Currency::SETTING, 'CHF');
+        $this->assertNull(app(ExpenseClaims::class)->qrCode($claim), 'the code is always in euro: CHF 50 would be paid as EUR 50');
+    }
+
+    public function test_a_payment_that_left_the_bank_locks_the_currency(): void
+    {
+        $this->assertNull(Currency::whyStays());
+        OutgoingPayment::query()->create(['account_id' => Account::system('bank')->id, 'amount_cents' => 5000, 'booked_on' => '2027-03-01', 'hash' => 'a']);
+        $this->assertNotNull(Currency::whyStays());
     }
 }

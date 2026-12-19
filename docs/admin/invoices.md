@@ -262,7 +262,8 @@ Good to know:
   and enter which column holds date, amount, reference and (optional) name and IBAN. The mapping is remembered.
   Incoming payments are matched with the invoices here; outgoing lines (negative amounts) go to *Finance → Outgoing
   payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
-  than one bank account the import asks which one the statement belongs to. A row is skipped when the same file is imported again (rows that are alike within one file are all imported). The
+  than one bank account the import asks which one the statement belongs to. A row is skipped when the same file is imported again (rows that are alike within one file are all imported).
+  Kasmin does not take the same file in again with other columns: its payments would come in twice. The
   file is deleted afterwards.
 - **Amounts that are not clear are refused** – everywhere: in the bank import, the import of the invoice
   archive, the opening balance sheet, the balance of a bank statement and in every amount field of the forms (as over REST).

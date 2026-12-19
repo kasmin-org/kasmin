@@ -15,6 +15,7 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Files\StoredFiles;
+use App\Support\Finance\Currency;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Language;
@@ -653,14 +654,14 @@ class ExpenseClaims
         return $this->donate($claim, $by);
     }
 
-    /** The EPC payment code for one approved claim, to pay it with a banking app (null without IBAN). */
+    /** The EPC payment code for one approved claim, to pay it with a banking app (null without IBAN, and in francs). */
     public function qrCode(ExpenseClaim $claim): ?string
     {
         $iban = (string) $claim->person->payout_iban;
         if ($claim->status !== 'approved' || ! Iban::valid($iban)) {
             return null;
         }
-        $payload = InvoicePdf::epc('', $claim->person->fullName(), $iban, $claim->amount_cents, '', $this->transferText($claim->purpose));
+        $payload = InvoicePdf::epc(Currency::code(), '', $claim->person->fullName(), $iban, $claim->amount_cents, '', $this->transferText($claim->purpose));
 
         return $payload === null ? null : InvoicePdf::qrImage($payload);
     }

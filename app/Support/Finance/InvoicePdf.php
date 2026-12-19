@@ -68,26 +68,22 @@ class InvoicePdf
         return preg_replace('/[^A-Za-z0-9_.-]+/', '-', $prefix.'-'.($invoice->number ?? 'draft').($paid ? '-'.__('finance.paid') : '')).'.pdf';
     }
 
-    /**
-     * EPC069-12 payload (version 002, SCT). Null when no IBAN is configured, the currency is not EUR or nothing is open.
-     */
+    /** The payment code of an invoice (epc()). Null when no IBAN is configured, the currency is not EUR or nothing is open. */
     public static function epcPayload(Invoice $invoice): ?string
     {
         $org = self::organisation();
-        if ($invoice->currency !== 'EUR') {
-            return null;
-        }
 
-        return self::epc($org['bic'], $org['name'], $org['iban'], $invoice->openCents(), (string) $invoice->reference);
+        return self::epc($invoice->currency, $org['bic'], $org['name'], $org['iban'], $invoice->openCents(), (string) $invoice->reference);
     }
 
     /**
-     * EPC069-12 payload for any transfer in euro to a payee: a structured reference (RF…) or a free text. Null without
-     * an IBAN or with an amount the code cannot carry.
+     * EPC069-12 payload (version 002, SCT) for a transfer to a payee: a structured reference (RF…) or a free text. The code is
+     * always in euro, so there is none for another currency: a banking app would turn CHF 50 into EUR 50. Null as well without an
+     * IBAN or with an amount the code cannot carry.
      */
-    public static function epc(string $bic, string $name, string $iban, int $cents, string $reference = '', string $text = ''): ?string
+    public static function epc(string $currency, string $bic, string $name, string $iban, int $cents, string $reference = '', string $text = ''): ?string
     {
-        if ($iban === '' || $cents <= 0 || $cents > 99999999999) {
+        if ($currency !== 'EUR' || $iban === '' || $cents <= 0 || $cents > 99999999999) {
             return null;
         }
 

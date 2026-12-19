@@ -6,15 +6,13 @@ use App\Support\Backup\DatabaseBackup;
 use App\Support\Install\ConfiguredMarker;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
-use App\Support\System\EnvUpgrade;
 use App\Support\System\UpdateHistory;
 use App\Support\System\UpgradeReport;
 use Illuminate\Console\Command;
 use Throwable;
 
 /**
- * Upgrades the database to the installed code version: backup, lock, migrations, version record – and the few changes an
- * update makes in .env by itself (EnvUpgrade).
+ * Upgrades the database to the installed code version: backup, lock, migrations, version record.
  */
 class UpgradeCommand extends Command
 {
@@ -80,10 +78,6 @@ class UpgradeCommand extends Command
                 $say($line);
             }
             UpgradeReport::printed($changed);
-            // 0.47.1: what the update changes in .env by itself (old log defaults, the token of /install), in its report.
-            foreach (app(EnvUpgrade::class)->apply() as $line) {
-                $say($line);
-            }
             UpdateHistory::record($from, $guard->codeVersion(), true, $report, $migrated);
 
             return self::SUCCESS;

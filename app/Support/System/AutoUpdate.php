@@ -3,6 +3,7 @@
 namespace App\Support\System;
 
 use App\Support\Audit\Audit;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Schema\SchemaGuard;
@@ -123,12 +124,10 @@ class AutoUpdate
     /** @param  array<string, mixed>  $state */
     private function finish(array $state): string
     {
-        // 0.47.1: also when the release has no migrations. Review after 0.47.1: the finish step that install() calls has
-        // changed .env already (keepReport()) – this run then finds nothing more, and the mail lacked what was changed.
-        $env = [...array_map(strval(...), (array) ($state['env_report'] ?? [])), ...app(EnvUpgrade::class)->apply()];
+        $lines = array_map(strval(...), (array) ($state['report'] ?? [])); // what the finish step that install() calls changed (keepReport())
         if ($this->schema->status(fresh: true) === SchemaStatus::UpgradeRequired) {
             Artisan::call('kasmin:upgrade', ['--no-backup' => true]); // the backup was made before the files were replaced
-            $env = [...$env, ...UpgradeReport::pulled()]; // package 07: what the migrations changed in the data
+            $lines = [...$lines, ...UpgradeReport::pulled()]; // package 07: what the migrations changed in the data
         }
         if ($this->schema->status(fresh: true) !== SchemaStatus::Ok) {
             return 'upgrade pending';
@@ -140,7 +139,7 @@ class AutoUpdate
         if (version_compare($version, (string) $state['installing'], '<')) {
             return 'not installed'; // the files were rolled back; the failure was already reported
         }
-        $report = $env === [] ? '' : '<ul>'.implode('', array_map(fn (string $line) => '<li>'.e($line).'</li>', $env)).'</ul>';
+        $report = $lines === [] ? '' : '<ul>'.implode('', array_map(fn (string $line) => '<li>'.e($line).'</li>', $lines)).'</ul>';
         $this->mail('done', ['version' => $version, 'from' => (string) ($state['from'] ?? '')], $report.self::changes($version));
         Audit::record('system.auto_updated', null, null, ['from' => $state['from'] ?? null, 'to' => $version], 'system');
 
@@ -148,8 +147,8 @@ class AutoUpdate
     }
 
     /**
-     * What the finish step of an automatic update changed in .env (Updater::finish(), in the request that install() calls),
-     * kept for the mail of finish() in the next run of the cron job. Nothing while no automatic update is being installed.
+     * What the finish step of an automatic update changed (Updater::finish(), in the request that install() calls), kept for
+     * the mail of finish() in the next run of the cron job. Nothing while no automatic update is being installed.
      *
      * @param  list<string>  $lines
      */
@@ -160,7 +159,7 @@ class AutoUpdate
         if ($lines === [] || ($state['installing'] ?? null) === null) {
             return;
         }
-        $state['env_report'] = [...array_map(strval(...), (array) ($state['env_report'] ?? [])), ...$lines];
+        $state['report'] = [...array_map(strval(...), (array) ($state['report'] ?? [])), ...$lines];
         Settings::set(self::STATE, (string) json_encode($state));
     }
 
@@ -204,7 +203,7 @@ class AutoUpdate
     private function mail(string $kind, array $values, string $html = ''): void
     {
         foreach ($this->notifications->administrators() as $admin) {
-            $locale = $admin->locale;
+            $locale = Language::current();
             $body = '<p>'.e(__('system.auto_update.'.$kind, $values, $locale)).'</p>'.$html.'<p><a href="'.e(url('/admin/updates')).'">'.e(__('system.update.back', [], $locale)).'</a></p>';
             app(Composer::class)->queueRaw((string) $admin->loginEmail(), $admin->fullName(), 'Kasmin: '.__('system.auto_update.'.$kind.'_subject', $values, $locale), $body, $locale);
         }

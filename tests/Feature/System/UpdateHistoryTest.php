@@ -16,6 +16,7 @@ use App\Support\System\UpdateHistory;
 use App\Support\System\UpgradeReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Tests\TestCase;
 
 /**
@@ -49,13 +50,15 @@ class UpdateHistoryTest extends TestCase
     {
         @unlink(ConfiguredMarker::path());
         $this->databaseAt('1.1.0');
-        UpgradeReport::add('countries_invalid', ['count' => 3]);
+        __('system.update'); // loads the file of texts; the line of a later migration comes to it
+        Lang::addLines(['system.upgrade_report.example' => 'Example: :count values changed.'], 'en');
+        UpgradeReport::add('example', ['count' => 3]);
         $this->artisan('kasmin:upgrade', ['--no-backup' => true])->assertSuccessful(); // @phpstan-ignore method.nonObject
         $run = UpdateRun::query()->sole();
         $this->assertSame(['1.1.0', '1.2.0', 'manual', 'done'], [$run->from_version, $run->to_version, $run->kind, $run->status]);
         $this->assertContains('Database is at version 1.2.0.', $run->report ?? []);
-        $this->assertContains((string) __('system.upgrade_report.countries_invalid', ['count' => 3]), $run->report ?? []);
-        // 211B: an installation of before N2 (or without the set-up script) gets the marker from the update.
+        $this->assertContains('Example: 3 values changed.', $run->report ?? []);
+        // 211B: an installation without the marker of the set-up script gets it from the update.
         $this->assertFileExists(ConfiguredMarker::path());
         $this->assertSame('storage/app/private/kasmin-configured.txt', ConfiguredMarker::PATH);
 
@@ -71,10 +74,9 @@ class UpdateHistoryTest extends TestCase
         $this->assertSame(['1.1.5', 'automatic', '2027-03-01'], [$auto->from_version, $auto->kind, $auto->started_at?->toDateString()]);
         Settings::set(AutoUpdate::STATE, null);
         $this->databaseAt('1.1.9');
-        UpdateHistory::selfUpdate(['File .env: LOG_LEVEL changed from debug to warning']);
+        UpdateHistory::selfUpdate();
         $this->artisan('kasmin:upgrade', ['--no-backup' => true])->assertSuccessful(); // @phpstan-ignore method.nonObject
-        $self = UpdateRun::query()->latest('id')->firstOrFail();
-        $this->assertSame(['self_update', 'File .env: LOG_LEVEL changed from debug to warning'], [$self->kind, ($self->report ?? [])[0] ?? null]);
+        $this->assertSame('self_update', UpdateRun::query()->latest('id')->firstOrFail()->kind);
     }
 
     public function test_an_update_without_migrations_is_noticed_by_the_first_request_and_the_finish_step_adds_to_it(): void
@@ -82,11 +84,11 @@ class UpdateHistoryTest extends TestCase
         $this->databaseAt('1.1.0');
         app(SchemaGuard::class)->status(fresh: true); // a request after the files were replaced: no migration, the version is written
         $this->assertSame(['1.1.0', '1.2.0', 'manual'], [UpdateRun::query()->sole()->from_version, UpdateRun::query()->sole()->to_version, UpdateRun::query()->sole()->kind]);
-        UpdateHistory::selfUpdate(['File .env: KASMIN_INSTALL_TOKEN removed']);
+        UpdateHistory::selfUpdate();
         $this->artisan('kasmin:upgrade', ['--no-backup' => true])->assertSuccessful(); // @phpstan-ignore method.nonObject
         $run = UpdateRun::query()->sole();
         $this->assertSame(['1.1.0', 'self_update', 'done'], [$run->from_version, $run->kind, $run->status]);
-        $this->assertContains('File .env: KASMIN_INSTALL_TOKEN removed', $run->report ?? []);
+        $this->assertContains('Database is at version 1.2.0.', $run->report ?? []);
     }
 
     public function test_only_administrators_see_the_history(): void

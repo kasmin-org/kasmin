@@ -119,8 +119,8 @@ abstract class TestCase extends BaseTestCase
         StagedInstallation::$path = storage_path('framework/testing/install-running.json');
         StagedInstallation::$budget = null;
         StagedInstallation::forget();
-        // 0.47.1: updates and the installer change the file .env themselves (EnvUpgrade, InstallToken) – never that of the
-        // checkout the tests run in. A test that needs one writes it into a folder of its own.
+        // 0.47.1: the installer changes the file .env itself (EnvFile, InstallToken) – never that of the checkout the tests
+        // run in. A test that needs one writes it into a folder of its own.
         $this->app->useEnvironmentPath(sys_get_temp_dir().'/kasmin-tests-without-env');
     }
 

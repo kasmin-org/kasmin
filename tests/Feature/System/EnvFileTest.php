@@ -3,7 +3,6 @@
 namespace Tests\Feature\System;
 
 use App\Support\System\EnvFile;
-use App\Support\System\EnvUpgrade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
@@ -70,12 +69,12 @@ class EnvFileTest extends TestCase
     public function test_a_linked_env_file_stays_a_link_and_its_target_is_changed(): void
     {
         File::ensureDirectoryExists($this->dir.'/shared');
-        file_put_contents($this->dir.'/shared/kasmin.env', "APP_KEY=base64:c2VjcmV0\nLOG_LEVEL=debug\n");
+        file_put_contents($this->dir.'/shared/kasmin.env', "APP_KEY=base64:c2VjcmV0\nDB_PREFIX=\n");
         symlink($this->dir.'/shared/kasmin.env', $this->env);
 
-        $this->assertSame([['name' => 'LOG_LEVEL', 'from' => 'debug', 'to' => 'warning']], (new EnvFile($this->env))->replaceExact(['LOG_LEVEL' => ['debug', 'warning']]));
+        $this->assertTrue((new EnvFile($this->env))->set('DB_PREFIX', 'kasmin_'));
         $this->assertTrue(is_link($this->env), 'the link of a deployment stays');
-        $this->assertSame("APP_KEY=base64:c2VjcmV0\nLOG_LEVEL=warning\n", file_get_contents($this->dir.'/shared/kasmin.env'));
+        $this->assertSame("APP_KEY=base64:c2VjcmV0\nDB_PREFIX=kasmin_\n", file_get_contents($this->dir.'/shared/kasmin.env'));
         $this->assertSame([], glob($this->dir.'/.env.kasmin-*'));
         $this->assertSame([], glob($this->dir.'/shared/kasmin.env.kasmin-*'));
     }
@@ -85,13 +84,13 @@ class EnvFileTest extends TestCase
         if (self::root()) {
             $this->markTestSkipped('root may write any file');
         }
-        file_put_contents($this->env, "LOG_LEVEL=debug\nKASMIN_INSTALL_TOKEN=abc\n");
+        file_put_contents($this->env, "DB_PREFIX=\nKASMIN_INSTALL_TOKEN=abc\n");
         chmod($this->env, 0440); // made read-only on purpose; the folder stays writable
         $file = new EnvFile($this->env);
 
-        $this->assertSame([], $file->replaceExact(['LOG_LEVEL' => ['debug', 'warning']]));
+        $this->assertFalse($file->set('DB_PREFIX', 'kasmin_'));
         $this->assertFalse($file->remove('KASMIN_INSTALL_TOKEN'));
-        $this->assertSame("LOG_LEVEL=debug\nKASMIN_INSTALL_TOKEN=abc\n", file_get_contents($this->env));
+        $this->assertSame("DB_PREFIX=\nKASMIN_INSTALL_TOKEN=abc\n", file_get_contents($this->env));
         $this->assertSame('0440', self::mode($this->env));
     }
 
@@ -132,20 +131,20 @@ class EnvFileTest extends TestCase
 
     public function test_a_pattern_that_fails_never_empties_the_file(): void
     {
-        // Long lines, and PCRE gives up (backtrack limit): preg_replace_callback() answers null, which became an empty file.
-        $env = "LOG_STACK=single\nAPP_KEY=base64:c2VjcmV0\n".str_repeat('LOG_LEVEL=debug'.str_repeat(' ', 2000)."x\n", 50);
+        // PCRE gives up (backtrack limit): preg_replace() answers null, which became an empty file.
+        $env = "APP_KEY=base64:c2VjcmV0\nDB_PREFIX=\nKASMIN_INSTALL_TOKEN=abc\n";
         file_put_contents($this->env, $env);
         $jit = (string) ini_get('pcre.jit');
         $limit = (string) ini_get('pcre.backtrack_limit');
         ini_set('pcre.jit', '0');
-        ini_set('pcre.backtrack_limit', '1000');
+        ini_set('pcre.backtrack_limit', '1');
         try {
-            $changed = (new EnvFile($this->env))->replaceExact(EnvUpgrade::LOG_DEFAULTS);
+            $changed = [(new EnvFile($this->env))->set('DB_PREFIX', 'kasmin_'), (new EnvFile($this->env))->remove('KASMIN_INSTALL_TOKEN')];
         } finally {
             ini_set('pcre.jit', $jit);
             ini_set('pcre.backtrack_limit', $limit);
         }
-        $this->assertSame([], $changed);
+        $this->assertSame([false, false], $changed);
         $this->assertSame($env, file_get_contents($this->env), 'nothing written');
     }
 }

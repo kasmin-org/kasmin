@@ -39,38 +39,6 @@ class EnvFile
     }
 
     /**
-     * Replaces values, but only where a variable has exactly the given old value (also in quotes): NAME => [old, new].
-     * Any other value – also one that differs only in upper and lower case – stays. Returns what was changed.
-     *
-     * @param  array<string, array{0: string, 1: string}>  $changes
-     * @return list<array{name: string, from: string, to: string}>
-     */
-    public function replaceExact(array $changes): array
-    {
-        return $this->locked(function () use ($changes): array {
-            $content = $this->read();
-            if ($content === null) {
-                return [];
-            }
-            $done = [];
-            foreach ($changes as $name => [$old, $new]) {
-                // NAME=old, NAME="old" or NAME='old' as a whole line; the line ending (\n or \r\n) stays.
-                $pattern = '/^('.preg_quote($name, '/').'[ \t]*=[ \t]*)(["\']?)'.preg_quote($old, '/').'\2([ \t]*)(?=\r?$)/m';
-                $content = preg_replace_callback($pattern, function (array $m) use ($name, $old, $new, &$done) {
-                    $done[$name] = ['name' => $name, 'from' => $old, 'to' => $new];
-
-                    return $m[1].$m[2].$new.$m[2].$m[3];
-                }, $content);
-                if ($content === null) {
-                    return []; // PCRE gave up (a very long line): never write what is left – that was an empty file
-                }
-            }
-
-            return $done !== [] && $this->write($content) ? array_values($done) : [];
-        });
-    }
-
-    /**
      * Sets a variable to a value (96A: DB_PREFIX, chosen in the installer): the first line that sets it is replaced, further
      * ones are removed; without one, a line is added at the end. Only for plain values (letters, digits, "_", "-", "."), which
      * need no quotes. Returns whether the file was written.

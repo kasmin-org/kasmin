@@ -7,37 +7,28 @@ use App\Models\UpdateRun;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
  * N7 (238): the history of the updates. Every way of updating ends in kasmin:upgrade – the automatic update, the update in
  * Kasmin (page or hook of a pipeline: Updater::finish()), files replaced by hand and the database upgraded on the upgrade page
  * or on the command line – so kasmin:upgrade writes one entry per update: from → to, how, when, done or failed, and the whole
- * report (backup, what the migrations changed in the data, what changed in .env). Running kasmin:upgrade again without a
- * change writes nothing. Entries are kept for good.
+ * report (backup, what the migrations changed in the data). Running kasmin:upgrade again without a change writes nothing.
+ * Entries are kept for good.
  *
  * The report can name people (e.g. people whose address became the same), so only administrators see the history – the page
  * Administration → Updates and REST/MCP (a token always belongs to an administrator, and needs audit:read).
  */
 final class UpdateHistory
 {
-    /** @var list<string> lines of the report of this request that kasmin:upgrade does not print itself (Updater::finish()) */
-    private static array $carried = [];
-
     private static ?string $kind = null;
 
     private static ?Carbon $startedAt = null;
 
-    /**
-     * Updater::finish(): the update in Kasmin – what it changed in .env before it runs kasmin:upgrade belongs to the report.
-     *
-     * @param  list<string>  $lines
-     */
-    public static function selfUpdate(array $lines, ?Carbon $startedAt = null): void
+    /** Updater::finish(): the kasmin:upgrade it runs next belongs to an update in Kasmin. */
+    public static function selfUpdate(?Carbon $startedAt = null): void
     {
         self::$kind = 'self_update';
-        self::$carried = $lines;
         self::$startedAt = $startedAt;
     }
 
@@ -54,13 +45,10 @@ final class UpdateHistory
      */
     public static function record(?string $from, string $to, bool $done, array $lines, bool $migrated): void
     {
-        $lines = array_values(array_filter([...self::$carried, ...$lines], fn (string $l) => trim($l) !== ''));
+        $lines = array_values(array_filter($lines, fn (string $l) => trim($l) !== ''));
         [$kind, $started] = self::kind();
-        [self::$carried, self::$kind, self::$startedAt] = [[], null, null];
+        [self::$kind, self::$startedAt] = [null, null];
         try {
-            if (! Schema::hasTable('update_history')) {
-                return; // the migration that creates it failed or has not run (an upgrade that fails before it)
-            }
             if ($from === $to && ! $migrated) {
                 $same = UpdateRun::query()->where('to_version', mb_substr($to, 0, 40))->where('finished_at', '>=', now()->subMinutes(self::SAME_UPDATE_MINUTES))
                     ->latest('finished_at')->orderByDesc('id')->first();
@@ -114,7 +102,7 @@ final class UpdateHistory
      */
     public static function latest(int $limit = 100): Collection
     {
-        return Schema::hasTable('update_history') ? UpdateRun::query()->latest('finished_at')->orderByDesc('id')->limit($limit)->get() : new Collection;
+        return UpdateRun::query()->latest('finished_at')->orderByDesc('id')->limit($limit)->get();
     }
 
     /**

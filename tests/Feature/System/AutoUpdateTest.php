@@ -8,11 +8,16 @@ use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use App\Support\System\AutoUpdate;
+use App\Support\System\Opcache;
 use App\Support\System\Releases;
 use App\Support\System\Updater;
+use App\Support\System\UpgradeReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 use Mockery;
 use RuntimeException;
 use Tests\TestCase;
@@ -30,12 +35,18 @@ class AutoUpdateTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         config(['kasmin.version' => '1.0.0', 'app.timezone' => 'UTC']);
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         self::loginAddress($person->id, 'admin@example.org');
         Settings::set('auto_update', '1');
-        Settings::set('auto_update_time', '04:00'); // an installation from before 0.47.2 (new ones: 05:00)
+        Settings::set('auto_update_time', '04:00');
         $this->travelTo(Carbon::parse('2027-03-01 12:00'));
+    }
+
+    protected function tearDown(): void
+    {
+        Opcache::$resetUsing = null;
+        parent::tearDown();
     }
 
     private function release(string $version, string $published): void
@@ -152,6 +163,36 @@ class AutoUpdateTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-03 04:10'));
         $this->assertSame('failed', $this->tick());
         $this->assertSame('1.0.0', config('kasmin.version'));
+    }
+
+    public function test_the_mail_names_what_the_migrations_changed_also_when_the_finish_step_ran_them(): void
+    {
+        // Review after 0.47.1: the automatic update calls the finish step itself (a request nobody sees); the next run of the
+        // cron job found nothing more to do, so the mail never said what was changed.
+        __('system.update'); // loads the file of texts; the line of a later migration comes to it
+        Lang::addLines(['system.upgrade_report.example' => 'Example: :count values changed.'], 'en');
+        UpgradeReport::add('example', ['count' => 3]);
+        Settings::set(AutoUpdate::STATE, (string) json_encode(['installing' => '1.0.0', 'from' => '0.9.0']));
+        $token = $this->finishStep();
+        $this->get('/system/update/finish?token='.$token)->assertOk()->assertSee('Example: 3 values changed.');
+        $this->assertSame('done', $this->tick());
+        $this->assertStringContainsString('Example: 3 values changed.', OutgoingMail::query()->latest('id')->firstOrFail()->text);
+        $this->assertSame([], app(AutoUpdate::class)->state(), 'the report goes with the state');
+
+        // An update by hand (no automatic update being installed) keeps nothing for a later mail.
+        UpgradeReport::add('example', ['count' => 4]);
+        $this->get('/system/update/finish?token='.$this->finishStep())->assertOk()->assertSee('Example: 4 values changed.');
+        $this->assertSame([], app(AutoUpdate::class)->state());
+    }
+
+    /** What the update wrote before its last step, the request with the new code. Returns the token of that request. */
+    private function finishStep(): string
+    {
+        $token = Str::random(48);
+        File::put(storage_path('framework/kasmin-update.json'), (string) json_encode(['token' => hash('sha256', $token), 'expires' => now()->addMinutes(5)->timestamp, 'version' => '1.0.0']));
+        Opcache::$resetUsing = fn () => true;
+
+        return $token;
     }
 
     public function test_changes_of_a_version_are_read_from_the_changelog(): void

@@ -108,8 +108,12 @@ nicht, wenn die Sitzung ablief, der Browser abstürzte oder der Akku des Handys 
   *Bearbeiten*, *Zeitplan*, *Gruppen, Zimmer, Dienste* und bei einem Termin einer Wiederholung *Wiederkehrende Termine*. Die
   Zeilenaktion *Anmeldungen* der Liste und das Dashboard führen dorthin. Eine eigene Übersichtsseite gibt es nicht: Die Kachel
   der Veranstaltung auf dem Dashboard ist die Übersicht.
-- **Reiter** im Formular (`Tabs`, `persistTabInQueryString`): *Allgemein*, *Rollen & Plätze*, *Preise & Raten*.
-  Die Felder behalten ihre Namen; REST, MCP und das Kopieren von Veranstaltungen bleiben gleich. Filament
-  öffnet den Reiter des ersten Felds mit Fehler.
-- **Eingeklappt:** *Weitere Angaben* (13 seltene Felder) und jede gespeicherte Rolle (`EventForm::roleSummary()` als Titel).
+- **Reiter** im Formular (`Tabs`, `persistTabInQueryString`): *Allgemein*, *Rollen und Plätze*, *Preise und Raten*.
+  Filament öffnet den Reiter des ersten Felds mit Fehler. Der Schlüssel eines Reiters darf nicht so heißen wie eine Liste darin
+  (`tab-roles`, nicht `roles`): Die Knöpfe der Liste würden sonst nicht gefunden.
+- **Eingeklappt:** *Weitere Angaben* und jede gespeicherte Rolle und Rate (`EventForm::roleSummary()` und `installmentSummary()` als Titel).
+- **Funktionen, die wenige Veranstaltungen brauchen** (`App\Filament\Support\MoreFunctions`, `FormFunction`): Ein Knopf fügt den Abschnitt mit
+  seinen Feldern hinzu, Ausgefülltes ist immer sichtbar. Gespeichert wird darüber nichts. Solange eine Funktion nicht gezeigt wird,
+  speichern versteckte Felder ihre leeren Werte, ohne die Regeln der Felder und nur für Berechtigte; so kann kein Fehler in einem Feld
+  stehen, das niemand sieht.
 - **Weitere Aktionen** (`ActionGroup`): Absagen, Findet doch statt, Löschen – auch *Löschen* einer Person.

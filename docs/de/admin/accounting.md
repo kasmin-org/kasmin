@@ -1668,7 +1668,7 @@ Ein kleiner Verein, Periode 1. Jänner bis 31. Dezember 2027:
 1. 1\. Jänner: 1.000,00 auf der Bank aus der Zeit vor dem Start (Eröffnungsbuchung).
 2. 1\. Februar: Versicherung 120,00 von der Bank bezahlt.
 3. 10\. März: drei Mitgliedsbeiträge zu 50,00 verrechnet; zwei werden am 20. März bezahlt, einer ist am Jahresende noch offen.
-4. 1\. April: das Ferienlager, 450,00 mit 50,00 Geschwisterermäßigung – Rechnung über 400,00, bezahlt am 15. April.
+4. 1\. April: das Ferienlager, 450,00 mit 50,00 Geschwisterrabatt – Rechnung über 400,00, bezahlt am 15. April.
 5. 1\. Juni: 300,00 von der Bank in die Kassa für die Verpflegung im Ferienlager; 20. August: Lebensmittel um 250,00 werden daraus
    bezahlt.
 6. 10\. Juli: eine Spende von 200,00.

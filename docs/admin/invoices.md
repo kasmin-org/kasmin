@@ -55,25 +55,24 @@ tried with a bank yet – upload one small payment first.
 *Events → edit event*:
 
 - **Price per role** (e.g. child, junior counsellor, vision seeker – roles have free names, see
-  [Participant roles](participant-roles.md)) in the *Roles* section.
+  [Participant roles](participant-roles.md)) in the tab *Roles and places*.
   Who pays less, e.g. junior counsellors, gets a role with a lower price.
-- **Payment plan** (*Prices, payment plan and sibling discount*): any number of instalments, each with a name that is
+- **Payment plan** (tab *Prices and instalments*): any number of instalments, each with a name that is
   unique within the event, either a **fixed amount** (e.g. deposit 100 €) or the **remaining amount** (price minus all
   fixed instalments). Each
   instalment has a fixed due date or "due after … days", can be marked refundable, and has the switch *Apply
   discounts* – usually discounts are applied to the balance only, not to the deposit.
-- **Sibling discount**:
+- **Sibling discount** (*Add more functions → Sibling discount*):
   - *Staggered*: the 2nd child gets the amount once, the 3rd child twice and so on, up to the **cap** (e.g. cap 3:
     from the 3rd child on the discount stays at twice the amount).
-  - *All siblings the same*: every child gets the amount once at least the minimum number of children take part.
+  - *The same for all*: every child gets the amount once at least the minimum number of children take part.
   - The **oldest child** is always the first and pays the full price with *Staggered*.
   - Everybody counts who is registered by legal guardians (*Registered by* of the role): children and e.g. junior counsellors, not the
     team and not who registers itself.
 
   Siblings are the children of the same legal guardian – the [family](families.md) – who take part (see the example in
   [Children and their legal guardian](families.md#example-one-legal-guardian-three-children)); children of different legal
-  guardians are no siblings. Who registered itself or is of the age at which guardianships end is no sibling. While *Use children and legal guardians* is off there is no sibling discount, and these
-  fields are hidden.
+  guardians are no siblings. Who registered itself or is of the age at which guardianships end is no sibling. While *Use children and legal guardians* is off there is no sibling discount.
 - **Reminder days** per event (optional, otherwise the global setting).
 
 Example: price 420 €, deposit 100 € (no discounts), balance = 320 €, staggered 25 € with cap 3. Three siblings pay
@@ -100,11 +99,12 @@ discounts by kind.
   is a line of its own on the invoice of the first instalment, part of the price or in addition – see
   [Membership for the duration of an event](event-memberships.md#the-fee-on-the-invoice).
 - **Member discount** per role, see below.
+- **Cancellation** (*Add more functions → Cancellation*): the fee, and the terms people read before they register and cancel.
 - **After payment** (per instalment): confirm the place, add the person to a group, remove the person from a group.
 
 ### Member discount
 
-Per role of an event (*Roles* section), **Member discount (amount)** or **Member discount (%)** – one of them, not both. It is for
+Per role of an event (*Prices and instalments → Add more functions → Member discount*), **Member discount (amount)** or **Member discount (%)** – one of them, not both. It is for
 everybody who has a **running open-ended membership on the day of the registration** (the date of the registration in the
 list of participants): not for people who are members only for the duration of an event, and not for who becomes a member after
 registering.
@@ -474,7 +474,7 @@ changed: what changes later is a booking of its own.
 
 **Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. A line of a
 single invoice goes to its own income account (section 3, *Single invoices*). Otherwise the income account of the
-instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set; membership fees – an instalment
+instalment (*Events → edit → Prices and instalments*), if one is set; membership fees – an instalment
 of the kind *Membership fee* or the yearly membership fee invoice – go to the income account of the membership type (*People →
 Membership types*; required, *Membership fees* is preselected); other lines of an event to *Income from
 events*; other invoices without an event to *Other income*.

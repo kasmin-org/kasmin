@@ -404,7 +404,7 @@ Scopes `events:read` / `events:write`.
   `bus_seats`, `membership_fee`) und `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
   `waitlist_first`, `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = ID
   oder Name eines Formulars mit Fragen einer Veranstaltung …; siehe [Teilnehmerrollen](participant-roles.md#rest-api-und-mcp)).
-  Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der Veranstaltung. Der Mitgliederrabatt ist ein Betrag oder
+  Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der Veranstaltung. Der Mitgliedsrabatt ist ein Betrag oder
   ein Prozentsatz: Der gesendete ersetzt den anderen (z. B. `member_discount: 5` an eine Rolle mit 10 % ergibt 5,00 und 0 %),
   `null` leert ihn.
   Ein Bus ist gebucht, sobald `bus_seats` gesetzt ist (`null`: keiner). Die Antwort hat dann `bus` mit `seats`, `riders`, `free`,
@@ -1570,7 +1570,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Erziehungsberechtigte Person wechseln, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Doppelte Einträge: anführen, zusammenführen, als verschieden markieren | ja | ja | ja | – |
 | Mitgliedschaften einer Person (Art zuweisen) | ja | ja | ja | – |
-| Mitgliedschaft für die Dauer einer Veranstaltung (Art je Rolle, Zustimmung), Mitgliederrabatt einer Rolle | ja | ja | ja | – |
+| Mitgliedschaft für die Dauer einer Veranstaltung (Art je Rolle, Zustimmung), Mitgliedsrabatt einer Rolle | ja | ja | ja | – |
 | Mitgliedsarten | ja | ja | ja | – |
 | Stammdatenfelder: Felder, Werte, Filter, automatische Nummern | ja | ja | ja | – |
 | Schlüssel der Installation sichern | ja | nein | nein | n/a: bewusst nur in der Verwaltung (siehe [System](system.md#warum-nicht-über-die-rest-api-oder-mcp)) |

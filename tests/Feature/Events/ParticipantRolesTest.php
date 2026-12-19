@@ -19,6 +19,7 @@ use App\Support\Lists\EventLists;
 use App\Support\People\Children;
 use App\Support\Reports\Statistics;
 use App\Support\Settings;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -235,7 +236,7 @@ class ParticipantRolesTest extends TestCase
     {
         $this->actingAs($this->admin);
         $page = Livewire::test(CreateEvent::class)->fillForm(['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00',
-            'sibling_mode' => 'none']);
+            'roles' => [[]]]);
         $item = (string) array_key_first((array) $page->get('data.roles'));
         $page->set("data.roles.{$item}.template", 'staff')
             ->assertSet("data.roles.{$item}.name", 'Team')->assertSet("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'admin')
@@ -254,7 +255,7 @@ class ParticipantRolesTest extends TestCase
         $this->assertSame(['guardian', 'admin'], $usual());
 
         $this->actingAs($this->admin);
-        $page = Livewire::test(CreateEvent::class);
+        $page = Livewire::test(CreateEvent::class)->assertSet('data.roles', [])->callAction(TestAction::make('add')->schemaComponent('roles'));
         $item = (string) array_key_first((array) $page->get('data.roles'));
         $page->assertSet("data.roles.{$item}.registered_by", 'guardian')
             ->set("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'admin')
@@ -276,7 +277,7 @@ class ParticipantRolesTest extends TestCase
         Children::set(false, 'test');
         $this->assertSame(['staff' => 'Team', 'guest' => 'Guest'], EventRole::offeredTemplates());
         $this->actingAs($this->admin);
-        $page = Livewire::test(CreateEvent::class);
+        $page = Livewire::test(CreateEvent::class)->fillForm(['roles' => [[]]]);
         $item = (string) array_key_first((array) $page->get('data.roles'));
         $page->assertFormFieldExists("roles.{$item}.template", fn (Select $field) => array_keys($field->getOptions()) === ['staff', 'guest']);
     }

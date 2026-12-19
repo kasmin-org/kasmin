@@ -18,7 +18,7 @@ return [
     'cancels_invoice' => 'Storniert die Rechnung', 'not_cancellable' => 'Diese Rechnung lässt sich nicht mehr stornieren: Sie ist schon storniert.',
     'paid' => 'Bezahlt',
     'line' => ':installment – :name',
-    'discount_sibling' => 'Geschwisterermäßigung (:position. Kind)',
+    'discount_sibling' => 'Geschwisterrabatt (:position. Kind)',
     'notify_paid' => 'Rechnung :number vollständig bezahlt (:amount)',
     'issued_on' => 'Rechnungsdatum',
     'due_on' => 'Fällig am',
@@ -58,9 +58,8 @@ return [
         'returned' => 'Rückläufer einer Auszahlung',
     ],
     'sibling_mode' => [
-        'none' => 'Keine Geschwisterermäßigung',
-        'staggered' => 'Gestaffelt (2. Kind 1×, 3. Kind 2× … bis zur Obergrenze)',
-        'all' => 'Alle Geschwister gleich (ab einer Mindestanzahl)',
+        'staggered' => 'Gestaffelt: ab dem 2. Kind',
+        'all' => 'Für alle gleich: ab einer Mindestzahl',
     ],
     'installment_kind' => [
         'member' => 'Mitgliedsbeitrag',

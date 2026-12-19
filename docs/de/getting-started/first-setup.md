@@ -123,16 +123,16 @@ nachweisen, was akzeptiert wurde.
 1. **Veranstaltung**: **Titel** `Ferienlager 2027`, **Reihe** `Ferienlager`, **Beginn** und **Ende**, **Ort**.
 2. **Status**: *Anmeldung offen* – nur zu offenen Veranstaltungen kann man sich anmelden (lassen Sie *Entwurf*, solange
    Sie vorbereiten). Mit *Anmeldung öffnet* und *Anmeldung schließt* wechselt der Status zu diesen Zeiten von selbst.
-3. **Rollen, Plätze und Altersgrenzen** – eine Rolle ist schon da:
+3. Reiter **Rollen und Plätze**, *Rolle hinzufügen*:
    - **Name**: z. B. `Kind` (oder `Teilnahme`), **Art der Rolle** *Teilnahme*;
    - **Plätze**: z. B. `40` (leer = unbegrenzt) – sind sie vergeben, kommen weitere Anmeldungen auf die Warteliste;
    - **Mindestalter** / **Höchstalter**: z. B. `8` und `12`;
    - **Anmeldung durch**: *Erziehungsberechtigte* für Kinder (sie melden im Portal an), *Person selbst* für Erwachsene;
    - **Preis**: z. B. `300,00`;
    - **Fragen bei der Anmeldung**: das Formular aus Schritt 5.
-4. **Preise, Ratenplan und Geschwisterermäßigung** (aufklappen): **Stornogebühr** und **Stornobedingungen** (der Text, der
-   vor der Anmeldung und beim Stornieren angezeigt wird); ein **Ratenplan** mit Raten (Anzahlung und Rest), wenn Sie
-   wollen ([Rechnungen](../admin/invoices.md)).
+4. Reiter **Preise und Raten**: ein **Ratenplan** mit Raten (Anzahlung und Rest), wenn Sie wollen, und unter *Weitere Funktionen
+   hinzufügen* → *Storno* die **Stornogebühr** und die **Stornobedingungen** (der Text, der vor der Anmeldung und beim Stornieren
+   angezeigt wird) ([Rechnungen](../admin/invoices.md)).
 5. **Erstellen**.
 
 ```text

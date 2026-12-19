@@ -22,6 +22,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **The form of an event is short**: it shows what every event needs. The bus, the sibling discount, the member discount and the cancellation fee
+  with its terms come with *Add more functions* and stay while they are filled in; *Remove* empties them. Fields without a basis are gone, e.g. the
+  amount without a sibling discount. A new event begins without a role: without one, nobody registers. Roles and instalments are
+  collapsed with a summary ([Events](docs/admin/events.md#the-pages-of-an-event)).
 - **The registration closes at the start of the event** unless another time is entered. *Registration closes* shows the start at once and moves
   with it, also in copies, recurring dates, REST and MCP. A time after the start is possible for late registrations: the form warns in
   yellow, REST and MCP in `warnings`, and the registration really stays open until then. The fields *Announce on*, *Registration opens* and
@@ -157,6 +161,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Fixed (N11)
 
+- **A second role and a price by age can be added again** in the form of an event; the buttons *Add role* and *Add price* did nothing.
+- **An event from a template no longer gets a hundred times the sibling discount and the cancellation fee**, when the template was chosen in the form
+  *Create event*.
 - **Dates that a template fills into a new event keep their time.** Outside of UTC they were an hour or two later, and a day too early for an event
   that starts soon after midnight.
 - **Registrations at the same moment no longer take more places than there are.** On MariaDB and MySQL, several registrations in

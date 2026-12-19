@@ -33,10 +33,15 @@ Jede Veranstaltung hat oben vier Reiter: **Anmeldungen** · **Bearbeiten** · **
 
 - **Anmeldungen**: die Liste der Anmeldungen (Person anmelden, Platz anbieten, Status ändern, Bus, Antworten) und die
   Warteliste in ihrer Reihenfolge – nicht mehr ganz unten im Formular.
-- **Bearbeiten**: das Formular in Reitern – *Allgemein*, *Rollen & Plätze*, *Preise & Raten*. Unter
-  *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Karte, Kontakt, Fristen, Erinnerungen, Sicherheitsblatt)
-  eingeklappt; eine gespeicherte Rolle ist mit ihrer Zusammenfassung eingeklappt (*Kind · 20 Plätze · 8–13 J. · 420,00 €*) und
-  öffnet sich per Klick. Ein Feld mit Fehler öffnet seinen Reiter.
+- **Bearbeiten**: Das Formular in Reitern – *Allgemein*, *Rollen und Plätze*, *Preise und Raten* – zeigt, was jede Veranstaltung braucht.
+  Unter *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Karte, Kontakt, veranstaltende Person, Bild, Dokumente, Fristen)
+  eingeklappt; eine gespeicherte Rolle oder Rate ist mit ihrer Zusammenfassung eingeklappt (*Kind · 20 Plätze · 8–13 J. · 420,00 €*)
+  und öffnet sich per Klick. Ein Feld mit Fehler öffnet seinen Reiter. Eine Veranstaltung ohne Rolle nimmt keine Anmeldungen an,
+  z. B. eine Generalversammlung.
+- **Weitere Funktionen hinzufügen** am Ende eines Reiters zeigt, was nur manche Veranstaltungen brauchen: den **Bus**; den
+  **Geschwisterrabatt** (mit Kindern), den **Mitgliedsrabatt** (mit Rollen und Mitgliedsarten) und **Storno** mit Gebühr und Bedingungen.
+  Ausgefülltes ist immer sichtbar, auch in Kopien und Veranstaltungen aus Vorlagen. *Entfernen* leert es – nach einer Rückfrage, wenn
+  etwas eingetragen ist –, sobald Sie speichern.
 - *Veranstaltung absagen*, *Findet doch statt* und *Löschen* stehen rechts oben unter **Weitere Aktionen**, nicht als rote
   Knöpfe.
 - Ein Formular, das noch nicht gespeichert ist, bleibt als **Entwurf in diesem Browser**: Nach einer abgelaufenen Sitzung oder

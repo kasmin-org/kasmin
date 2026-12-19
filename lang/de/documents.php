@@ -250,7 +250,7 @@ return [
         'enclosure' => 'Tagesordnung.pdf',
         'line_1' => 'Sommerkurs – Robin Muster',
         'line_2' => 'Busfahrt – Robin Muster',
-        'discount' => 'Geschwisterermäßigung',
+        'discount' => 'Geschwisterrabatt',
         'event' => 'Sommerkurs',
     ],
 ];

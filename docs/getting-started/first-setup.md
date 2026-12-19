@@ -114,16 +114,16 @@ The text of a consent is stored with the answer exactly as it was shown, so you 
 1. **Event**: **Title** `Holiday camp 2027`, **Series** `Holiday camp`, **Start** and **End**, **Location**.
 2. **Status**: *Registration open* – only open events can be registered for (keep *Draft* while you prepare). With
    *Registration opens* and *Registration closes* the status changes by itself at these times.
-3. **Roles, places and age limits** – one role is there already:
+3. Tab **Roles and places**, *Add role*:
    - **Name**: e.g. `Child` (or `Participant`), **Kind of role** *Participant*;
    - **Places**: e.g. `40` (empty = unlimited) – when they are taken, further registrations go to the waitlist;
    - **Minimum age** / **Maximum age**: e.g. `8` and `12`;
    - **Registered by**: *Legal guardians* for children (they register in the portal), *The person* for adults;
    - **Price**: e.g. `300.00`;
    - **Questions when registering**: the form of step 5.
-4. **Prices, payment plan and sibling discount** (fold out): **Cancellation fee** and **Cancellation conditions** (the
-   text shown before registering and when cancelling); a **payment plan** with instalments (deposit and balance) if you
-   want ([Invoices](../admin/invoices.md)).
+4. Tab **Prices and instalments**: a **payment plan** with instalments (deposit and balance) if you want, and under *Add more functions* →
+   *Cancellation* the **cancellation fee** and **terms** (the text shown before registering and when cancelling)
+   ([Invoices](../admin/invoices.md)).
 5. **Create**.
 
 ```text

@@ -87,9 +87,11 @@ class EventPagesTest extends TestCase
     public function test_the_form_is_in_tabs_with_the_rare_fields_collapsed_and_keeps_a_draft(): void
     {
         // G8: tabs, "More details" collapsed, a role collapsed with its summary.
-        $this->get(EventResource::getUrl('edit', ['record' => $this->event]))->assertOk()->assertSeeHtml(['General', 'Roles &amp; places', 'Prices &amp; instalments', 'More details']);
+        $this->get(EventResource::getUrl('edit', ['record' => $this->event]))->assertOk()->assertSeeHtml(['General', 'Roles and places', 'Prices and instalments', 'More details']);
         $this->assertSame('Child · 20 places · 8–13 years · 420,00 €', EventForm::roleSummary(['name' => 'Child', 'capacity' => '20', 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]));
         $this->assertSame('Team', EventForm::roleSummary(['name' => 'Team', 'capacity' => null, 'price_cents' => 0]));
+        $this->assertSame('Deposit · 80,00 € · due after 14 days', EventForm::installmentSummary(['label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 8000, 'due_days' => '14']));
+        $this->assertSame('Balance · rest · due on 01/05/2027', EventForm::installmentSummary(['label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-05-01']));
         Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->assertSee('Child · 20 places · 8–13 years · 420,00 €');
         Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->fillForm(['title' => 'Camp 2027 (new)', 'contact_name' => 'Kim'])
             ->call('save')->assertHasNoFormErrors();

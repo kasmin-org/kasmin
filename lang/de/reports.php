@@ -7,7 +7,7 @@ return [
     'cost_per_participant' => 'Kosten pro teilnehmender Person (:count)', 'no_costs' => 'Noch keine Buchung von Kosten nennt diese Veranstaltung: die Veranstaltung in der Auslage, der Eingangsrechnung oder der Zeile einer eingegebenen Buchung wählen.',
     'costs_booked' => 'Kosten (für die Veranstaltung gebucht)', 'costs_without_accounting' => 'Die Kosten kommen aus den Buchungen der Veranstaltung; die Buchhaltung ist ausgeschaltet.',
     'costs_deferred' => 'Dazu sind :amount für die Veranstaltung im Voraus bezahlt und abgegrenzt: Sie zählen als Kosten, sobald Kasmin sie in die Periode der Veranstaltung umbucht.',
-    'discounts' => 'Ermäßigungen', 'sibling_position' => 'Geschwisterermäßigung, :position. Kind', 'no_sibling' => 'Keine Geschwisterermäßigungen.',
+    'discounts' => 'Ermäßigungen', 'sibling_position' => 'Geschwisterrabatt, :position. Kind', 'no_sibling' => 'Keine Geschwisterrabatte.',
     'years' => 'Teilnehmende pro Veranstaltung', 'series' => 'Reihe', 'participants' => 'Teilnehmende', 'returning' => 'wiederkehrend', 'new' => 'neu',
     'returning_hint' => 'Wiederkehrend: war schon bei einer früheren Veranstaltung dieser Reihe dabei – egal in welchem Jahr, nicht nur im Vorjahr. Neu: zum ersten Mal bei dieser Reihe.',
     'export' => 'Export', 'export_fields' => 'Felder je Person', 'export_as' => 'Exportieren als', 'export_note' => 'Der Export folgt der oben gewählten Veranstaltung, Rolle und Anzahl der Gruppen. Er wird protokolliert.', 'fields' => ['group' => 'Gruppe', 'first_name' => 'Vorname', 'last_name' => 'Nachname', 'age' => 'Alter bei Beginn', 'birth_date' => 'Geburtsdatum', 'gender' => 'Geschlecht', 'role' => 'Rolle'],

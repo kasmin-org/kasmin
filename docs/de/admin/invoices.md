@@ -55,17 +55,17 @@ Referenz ihrer QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im 
 *Veranstaltungen → Veranstaltung bearbeiten*:
 
 - **Preis pro Rolle** (z. B. Kind, Nachwuchs-Betreuung, Visionssuchende – Rollen haben freie Namen, siehe
-  [Teilnehmerrollen](participant-roles.md)) im Abschnitt *Rollen, Plätze und Altersgrenzen*.
+  [Teilnehmerrollen](participant-roles.md)) im Reiter *Rollen und Plätze*.
   Wer weniger zahlt, z. B. die Nachwuchs-Betreuung, bekommt eine Rolle mit niedrigerem Preis.
-- **Ratenplan** (*Preise, Ratenplan und Geschwisterermäßigung*): beliebig viele Raten, jede mit einem Namen, der innerhalb der
+- **Ratenplan** (Reiter *Preise und Raten*): beliebig viele Raten, jede mit einem Namen, der innerhalb der
   Veranstaltung eindeutig ist, und entweder ein **fester Betrag** (z. B. Anzahlung 100 €) oder der **Restbetrag** (Preis minus alle
   festen Raten). Jede
   Rate hat ein festes Fälligkeitsdatum oder „Fällig nach … Tagen“, kann als erstattbar markiert werden und hat den Schalter
   *Ermäßigungen anwenden* – üblich sind Ermäßigungen nur beim Restbetrag, nicht bei der Anzahlung.
-- **Geschwisterermäßigung**:
+- **Geschwisterrabatt** (*Weitere Funktionen hinzufügen → Geschwisterrabatt*):
   - *Gestaffelt*: Das 2. Kind bekommt den Betrag einmal, das 3. Kind zweimal und so weiter, bis zur **Obergrenze** (z. B. Obergrenze 3:
-    Ab dem 3. Kind bleibt die Ermäßigung beim doppelten Betrag).
-  - *Alle Geschwister gleich*: Jedes Kind bekommt den Betrag, sobald mindestens die Mindestanzahl Kinder teilnimmt.
+    Ab dem 3. Kind bleibt der Rabatt beim doppelten Betrag).
+  - *Für alle gleich*: Jedes Kind bekommt den Betrag, sobald mindestens die Mindestanzahl Kinder teilnimmt.
   - Das **älteste Kind** ist immer das erste und zahlt bei *Gestaffelt* den vollen Preis.
   - Es zählt, wen Erziehungsberechtigte anmelden (*Anmeldung durch* der Rolle): Kinder und z. B. die Nachwuchs-Betreuung, nicht das
     Team und nicht, wer sich selbst anmeldet.
@@ -74,7 +74,7 @@ Referenz ihrer QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im 
   Beispiel unter [Kinder und ihre erziehungsberechtigte Person](families.md#beispiel-eine-erziehungsberechtigte-person-drei-kinder));
   Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister. Wer sich selbst angemeldet hat oder das Alter
   erreicht hat, mit dem Erziehungsberechtigungen enden, ist kein Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
-  verwenden* aus ist, gibt es keine Geschwisterermäßigung, und diese Felder sind ausgeblendet.
+  verwenden* aus ist, gibt es keinen Geschwisterrabatt.
 - **Erinnerung … Tage vor Fälligkeit** pro Veranstaltung (optional, sonst die globale Einstellung).
 
 Beispiel: Preis 420 €, Anzahlung 100 € (ohne Ermäßigungen), Restbetrag = 320 €, gestaffelt 25 € mit Obergrenze 3. Drei Geschwister zahlen
@@ -82,31 +82,32 @@ Anzahlungen von 3 × 100 € und Restbeträge von 320 €, 295 € und 270 €. 
 ältestem Kind:
 
 ```
-                                      Preis  Anzahlung  Restbetrag  Geschwisterermäßigung  zu zahlen (Rest)
+                                      Preis  Anzahlung  Restbetrag  Geschwisterrabatt  zu zahlen (Rest)
  Ann, 15, Nachwuchs-Betreuung (1.)     270      100        170               –                   170
  Ben, 12, Kind (2.)                    420      100        320             −25                   295
  Cat, 10, Kind (3.)                    420      100        320             −50                   270
 ```
 
 Auf der Rechnung ist jede Ermäßigung eine **eigene Position** unter der Zeile, zu der sie gehört – z. B. *Restbetrag Ben 320,00* und
-darunter *Geschwisterermäßigung (2. Kind) −25,00* –, so muss niemand den Betrag nachrechnen, und die Statistik zählt die Ermäßigungen
+darunter *Geschwisterrabatt (2. Kind) −25,00* –, so muss niemand den Betrag nachrechnen, und die Statistik zählt die Ermäßigungen
 nach Art.
 
 - **Preise nach Alter oder Anmeldedatum**: z. B. ein niedrigerer Preis für jüngere Kinder, ein Frühbucherpreis bis zu einem Datum oder ein höherer
   Preis ab einem Datum. Die erste passende Zeile zählt; sonst der Preis der Rolle.
 - **Ermäßigter Platz**: In der Liste der Teilnehmenden legt *Ermäßigter Platz* den Gesamtpreis einer Person fest (0 = gratis), mit einem
-  Grund. Preis und Grund können nur Finanzrollen eintragen und sehen; ein ermäßigter Platz bekommt keine Geschwisterermäßigung.
+  Grund. Preis und Grund können nur Finanzrollen eintragen und sehen; ein ermäßigter Platz bekommt keinen Geschwisterrabatt.
 - **Mitgliedsbeitrag als Rate**: Die Art *Mitgliedsbeitrag* verwendet den Jahresbeitrag einer Mitgliedsart (nur Arten für ein
   Kalenderjahr); er wird in einem Jahr nicht zweimal verrechnet.
 - **Mitgliedschaft für die Dauer der Veranstaltung**: je Rolle werden Nicht-Mitglieder für die Dauer Mitglied; der Beitrag steht
   als eigene Zeile auf der Rechnung der ersten Rate, im Preis enthalten oder zusätzlich – siehe
   [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#der-beitrag-auf-der-rechnung).
-- **Mitgliederrabatt** je Rolle, siehe unten.
+- **Mitgliedsrabatt** je Rolle, siehe unten.
+- **Storno** (*Weitere Funktionen hinzufügen → Storno*): die Gebühr und die Bedingungen, die man vor dem Anmelden und dem Stornieren liest.
 - **Nach Zahlung** (pro Rate): den Platz bestätigen, die Person zu einer Gruppe hinzufügen, die Person aus einer Gruppe entfernen.
 
-### Mitgliederrabatt
+### Mitgliedsrabatt
 
-Je Rolle einer Veranstaltung (Abschnitt *Rollen*) **Mitgliederrabatt (Betrag)** oder **Mitgliederrabatt (%)** – eines davon, nicht
+Je Rolle einer Veranstaltung (*Preise und Raten → Weitere Funktionen hinzufügen → Mitgliedsrabatt*) **Mitgliedsrabatt (Betrag)** oder **Mitgliedsrabatt (%)** – eines davon, nicht
 beides. Er gilt für alle, die **am Tag der Anmeldung eine laufende unbefristete Mitgliedschaft** haben (das Anmeldedatum in der
 Liste der Teilnehmenden): nicht für Personen, die nur für die Dauer einer Veranstaltung Mitglied sind, und nicht für wer erst
 nach der Anmeldung Mitglied wird.
@@ -115,24 +116,24 @@ nach der Anmeldung Mitglied wird.
   auf den Cent gerundet – 10 % von 420,00 sind 42,00.
 - Er gilt für **dieselben Raten wie die anderen Ermäßigungen** (*Ermäßigungen anwenden*, meist der Restbetrag), nie mehr, als von
   der Rate übrig ist, und nicht für einen ermäßigten Platz (dessen Preis von Hand festgelegt ist).
-- **Zusammen mit der Geschwisterermäßigung gelten beide**, jede als **eigene Position** unter der Zeile, der
-  Mitgliederrabatt nach der anderen. Im Rechnungslauf, bei Korrekturen und in Gutschriften (mit umgekehrtem Vorzeichen) gleich.
+- **Zusammen mit dem Geschwisterrabatt gelten beide**, jeder als **eigene Position** unter der Zeile, der
+  Mitgliedsrabatt nach der anderen. Im Rechnungslauf, bei Korrekturen und in Gutschriften (mit umgekehrtem Vorzeichen) gleich.
 - Gebucht wird er wie die anderen Ermäßigungen: der Ertrag vor den Ermäßigungen, die Ermäßigung auf das Konto *Gewährte
-  Ermäßigungen*, auf der Kostenstelle der Zeile. Die Statistik zählt ihn als *Mitgliederrabatt*.
+  Ermäßigungen*, auf der Kostenstelle der Zeile. Die Statistik zählt ihn als *Mitgliedsrabatt*.
 
 ```
-Visionssuchende: Preis 450,00, Anzahlung 100,00 (ohne Ermäßigungen), Restbetrag = der Rest, Mitgliederrabatt 20,00
+Visionssuchende: Preis 450,00, Anzahlung 100,00 (ohne Ermäßigungen), Restbetrag = der Rest, Mitgliedsrabatt 20,00
   Sky (Mitglied seit 2026)           Rain (kein Mitglied)
   Restbetrag – Sky Ash ... 350,00    Restbetrag – Rain Ash .. 350,00
-  Mitgliederrabatt ....... −20,00
+  Mitgliedsrabatt ....... −20,00
                            ──────                            ──────
                            330,00                            350,00
 
-Ferienlager, Kinder: Preis 420,00, Anzahlung 100,00, Restbetrag = 320,00, Geschwisterermäßigung gestaffelt 25,00, Mitgliederrabatt 10 %
+Ferienlager, Kinder: Preis 420,00, Anzahlung 100,00, Restbetrag = 320,00, Geschwisterrabatt gestaffelt 25,00, Mitgliedsrabatt 10 %
   Restbetrag – Ann Ash .................. 320,00     (erstes Kind, kein Mitglied)
   Restbetrag – Ben Ash .................. 320,00     (zweites Kind, Mitglied)
-  Geschwisterermäßigung (2. Kind) ........ −25,00
-  Mitgliederrabatt (10 %) ................ −42,00
+  Geschwisterrabatt (2. Kind) ........ −25,00
+  Mitgliedsrabatt (10 %) ................ −42,00
                                           ──────
   Summe der Rechnung                      573,00
 ```
@@ -399,13 +400,13 @@ Klammern, darunter ihre Ermäßigung als eigene Position mit umgekehrtem Vorzeic
 und ihre Summe ist die Summe der Rechnung, negativ.
 
 Beispiel (erfundene Zahlen): Preis 450,00, Anzahlung 100,00, die Restzahlung ist also 350,00 für jedes von zwei Kindern, mit einer
-Geschwisterermäßigung von 25,00 für das zweite. Die Restzahlungsrechnung wird mit dem Grund *Ferienlager abgesagt* storniert:
+Geschwisterrabatt von 25,00 für das zweite. Die Restzahlungsrechnung wird mit dem Grund *Ferienlager abgesagt* storniert:
 
 ```text
 Rechnung R516                                   Gutschrift R517 · storniert die Rechnung R516
 Restbetrag – Ann Muster            350,00       Restbetrag – Ann Muster (Ferienlager abgesagt)     -350,00
 Restbetrag – Ben Muster            350,00       Restbetrag – Ben Muster (Ferienlager abgesagt)     -350,00
-  Geschwisterermäßigung (2. Kind)  −25,00         Geschwisterermäßigung (2. Kind)             +25,00
+  Geschwisterrabatt (2. Kind)  −25,00         Geschwisterrabatt (2. Kind)             +25,00
 Gesamt                             675,00       Gesamt                                       -675,00
 ```
 
@@ -483,7 +484,7 @@ geändert: Was sich später ändert, ist eine eigene Buchung.
 
 **Ertragskonto einer Zeile**: Mahnspesen gehen auf *Mahngebühren*, Stornogebühren auf *Stornogebühren*. Eine Position einer
 Einzelrechnung geht auf ihr eigenes Ertragskonto (Abschnitt 3, *Einzelrechnungen*). Sonst das Ertragskonto der Rate
-(*Veranstaltungen → bearbeiten → Preise, Ratenplan und Geschwisterermäßigung*), wenn eines eingestellt ist; Mitgliedsbeiträge – eine
+(*Veranstaltungen → bearbeiten → Preise und Raten*), wenn eines eingestellt ist; Mitgliedsbeiträge – eine
 Rate der Art *Mitgliedsbeitrag* oder die jährliche Rechnung über den Mitgliedsbeitrag – auf das Ertragskonto der Mitgliedsart (*Personen →
 Mitgliedsarten*; Pflicht, vorausgewählt ist *Mitgliedsbeiträge*); andere Zeilen einer Veranstaltung auf
 *Einnahmen aus Veranstaltungen*; andere Rechnungen ohne Veranstaltung auf *Sonstige Einnahmen*.
@@ -514,7 +515,7 @@ Gut zu wissen:
   Kommandozeile macht `php artisan kasmin:book-documents` dasselbe – nur als Alternative. Siehe
   [Buchhaltung → Belege warten auf ihre Periode](accounting.md#belege-warten-auf-ihre-periode).
 
-Beispiel (erfundene Zahlen): zwei Geschwister, Preis je 450,00, Anzahlung 100,00 schon verrechnet, Geschwisterermäßigung
+Beispiel (erfundene Zahlen): zwei Geschwister, Preis je 450,00, Anzahlung 100,00 schon verrechnet, Geschwisterrabatt
 20,00 für das zweite Kind; die Reihe der Veranstaltung bucht auf die Kostenstelle *Ferienlager*. Die Restzahlung ist 350,00 + 330,00 = 680,00:
 
 | Konto | Soll | Haben | Kostenstelle |

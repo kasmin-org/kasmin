@@ -32,10 +32,13 @@ dashboard links them too.
 
 - **Registrations**: the list of registrations (register somebody, offer a place, change the status, bus, answers) and the
   waiting list in its order – no longer at the bottom of the form.
-- **Edit**: the form in tabs – *General*, *Roles & places*, *Prices & instalments*. Under *General*
-  the section **More details** (address, map, contact, deadlines, reminders, safety sheet) is collapsed; a saved role
+- **Edit**: the form in tabs – *General*, *Roles and places*, *Prices and instalments* – shows what every event needs. Under *General*
+  the section **More details** (address, map, contact, organiser, image, documents, deadlines) is collapsed; a saved role or instalment
   is collapsed with its summary (*Child · 20 places · 8–13 years · 420,00 €*) and opens with a click. A field with an error
-  opens its tab.
+  opens its tab. An event without a role takes no registrations, e.g. a general assembly.
+- **Add more functions** at the end of a tab shows what only some events need: the **bus**; the **sibling discount** (with children),
+  the **member discount** (with roles and membership types) and the **cancellation** fee and terms. What is filled in is always shown, also
+  in copies and events from templates. *Remove* empties it – after a question, if something is entered – and takes effect once you save.
 - *Cancel the event*, *Take place after all* and *Delete* are under **More actions** at the top right, not as red buttons.
 - A form that is not saved yet is kept as a **draft in this browser**: after a lost session or a closed tab, the page offers
   *Restore* or *Discard* ([details](../operations/admin-forms.md#drafts-in-the-browser)). The same for mailings.

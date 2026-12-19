@@ -1,6 +1,6 @@
 <?php
 
-// Mitgliedschaft für die Dauer einer Veranstaltung (V3/P2) und Mitgliederrabatt (V5)
+// Mitgliedschaft für die Dauer einer Veranstaltung (V3/P2) und Mitgliedsrabatt (V5)
 return [
     // Paket 16: „Gilt für“ heißt „Dauer“; der Wert year bleibt (kein Breaking Change), beschrieben als „unbefristet“.
     'duration' => 'Dauer', 'durations' => ['year' => 'unbefristet', 'event' => 'für die Dauer einer Veranstaltung'],
@@ -26,9 +26,9 @@ return [
     'filter_validity' => 'Art der Mitgliedschaft', 'filter_durations' => ['year' => 'nur unbefristete', 'event' => 'nur für die Dauer einer Veranstaltung'],
     'list_consent' => 'Zugestimmt am', 'list_consent_missing' => 'Zustimmung fehlt', 'list_consent_by' => 'Zugestimmt von', 'list_consent_text' => 'Text der Zustimmung',
     'list_membership' => 'Mitgliedschaft', 'list_member' => 'schon Mitglied', 'list_none' => '–',
-    // Mitgliederrabatt (V5)
-    'member_discount' => 'Mitgliederrabatt', 'member_discount_cents' => 'Mitgliederrabatt (Betrag)', 'member_discount_percent' => 'Mitgliederrabatt (%)',
-    'member_discount_help' => 'Für alle, die am Tag der Anmeldung eine laufende unbefristete Mitgliedschaft haben (nicht für Mitglieder nur für die Dauer einer Veranstaltung). Ein Betrag oder ein Prozentsatz des Preises; eigene Zeile auf der Rechnung, auch zusammen mit dem Geschwisterermäßigung.',
+    // Mitgliedsrabatt (V5)
+    'member_discount' => 'Mitgliedsrabatt', 'member_discount_cents' => 'Mitgliedsrabatt (Betrag)', 'member_discount_percent' => 'Mitgliedsrabatt (%)',
+    'member_discount_help' => 'Für alle, die am Tag der Anmeldung eine laufende unbefristete Mitgliedschaft haben (nicht für Mitglieder nur für die Dauer einer Veranstaltung). Ein Betrag oder ein Prozentsatz des Preises; eigene Zeile auf der Rechnung, auch zusammen mit dem Geschwisterrabatt.',
     'member_discount_one' => 'Entweder einen Betrag oder einen Prozentsatz angeben, nicht beides.',
-    'discount_line' => 'Mitgliederrabatt', 'discount_line_percent' => 'Mitgliederrabatt (:percent %)',
+    'discount_line' => 'Mitgliedsrabatt', 'discount_line_percent' => 'Mitgliedsrabatt (:percent %)',
 ];

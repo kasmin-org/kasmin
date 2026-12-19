@@ -111,8 +111,11 @@ ran out, the browser crashed or the battery of the phone was empty. Now (`resour
   *Schedule*, *Groups, rooms, duties* and, for a date of a recurrence, *Recurring dates*. The row action *Registrations* of the
   list and the dashboard lead there. There is no separate overview page: the tile of the event on the dashboard is the
   overview.
-- **Tabs** in the form (`Tabs`, `persistTabInQueryString`): *General*, *Roles & places*, *Prices & instalments*.
-  Fields keep their names; REST, MCP and the copy of events are unchanged. Filament opens the tab of the
-  first field with an error.
-- **Collapsed:** *More details* (13 rare fields) and every saved role (`EventForm::roleSummary()` as its label).
+- **Tabs** in the form (`Tabs`, `persistTabInQueryString`): *General*, *Roles and places*, *Prices and instalments*.
+  Filament opens the tab of the first field with an error. The key of a tab must not be the name of a list in it (`tab-roles`, not
+  `roles`): the buttons of the list would not be found.
+- **Collapsed:** *More details* and every saved role and instalment (`EventForm::roleSummary()` and `installmentSummary()` as labels).
+- **Functions that few events need** (`App\Filament\Support\MoreFunctions`, `FormFunction`): a button adds the section with its fields, what is
+  filled in is always shown. Nothing about it is stored. While a function is not shown, hidden fields store its empty values, without the
+  rules of the fields and only for who may change them, so no error can stand in a field that nobody sees.
 - **More actions** (`ActionGroup`): cancel, take place after all, delete – also *Delete* of a person.

@@ -58,9 +58,8 @@ return [
         'returned' => 'Payout that came back',
     ],
     'sibling_mode' => [
-        'none' => 'No sibling discount',
-        'staggered' => 'Staggered (2nd child 1×, 3rd child 2× … up to the cap)',
-        'all' => 'All siblings the same (from a minimum number)',
+        'staggered' => 'Staggered: from the 2nd child on',
+        'all' => 'The same for all: from a number of children on',
     ],
     'installment_kind' => [
         'member' => 'Membership fee',

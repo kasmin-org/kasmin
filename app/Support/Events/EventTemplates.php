@@ -2,6 +2,7 @@
 
 namespace App\Support\Events;
 
+use App\Filament\Support\Money;
 use App\Models\Event;
 use App\Models\EventTemplate;
 use Filament\Schemas\Components\Utilities\Get;
@@ -37,7 +38,8 @@ final class EventTemplates
         if ($withValues) {
             foreach (array_keys($template->getAttributes()) as $key) {
                 if (array_key_exists($key, $state) && ! in_array($key, [...self::NOT_TAKEN, ...EventCopier::DATES], true)) {
-                    $set($key, $template->getAttribute($key));
+                    $value = $template->getAttribute($key);
+                    $set($key, str_ends_with($key, '_cents') ? Money::fromCents($value) : $value);
                 }
             }
         }

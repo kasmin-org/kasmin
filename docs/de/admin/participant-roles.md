@@ -7,7 +7,7 @@ Altersgrenzen. Vier übliche Rollen stehen als **Vorlagen** bereit.
 
 ```
 Veranstaltung „Visionssuche 2027“
- ├─ Visionssuchende   Teilnahme  · meldet sich selbst an · ab 18 · 450,00 · 12 Plätze · Mitgliederrabatt 20,00
+ ├─ Visionssuchende   Teilnahme  · meldet sich selbst an · ab 18 · 450,00 · 12 Plätze · Mitgliedsrabatt 20,00
  ├─ Unterstützende    Team       · meldet sich selbst an · ab 18 · 200,00 ·  6 Plätze
  └─ Team              Team       · nur das Team          ·          0,00
 ```
@@ -23,7 +23,7 @@ Veranstaltung „Visionssuche 2027“
 | **Neue Anmeldungen kommen auf die Warteliste** | niemand bekommt direkt einen Platz, das Team vergibt die Plätze ([Warteliste](events.md#warteliste)). |
 | **Mindest- und Höchstalter** | zum Beginn der Veranstaltung oder zu ihrem Stichtag. |
 | **Anmeldung durch** | *Erziehungsberechtigte* (Kinder), *Person selbst* (Erwachsene melden sich selbst an) oder *Nur Team*. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, nur *Person selbst* und *Nur Team*. Vorgeschlagen nach der Art: Teilnehmende melden ihre Erziehungsberechtigten an (ohne Kinder: sie selbst), Personen des Teams nur das Team. REST und MCP nehmen dasselbe, wenn `registered_by` fehlt. |
-| **Preis**, **Mitgliederrabatt** | der Preis der Rolle ([Rechnungen](invoices.md)); der Mitgliederrabatt gilt für Mitglieder mit einer unbefristeten Mitgliedschaft ([Rechnungen → Mitgliederrabatt](invoices.md#mitgliederrabatt)). |
+| **Preis**, **Mitgliedsrabatt** | der Preis der Rolle ([Rechnungen](invoices.md)); der Mitgliedsrabatt gilt für Mitglieder mit einer unbefristeten Mitgliedschaft ([Rechnungen → Mitgliedsrabatt](invoices.md#mitgliedsrabatt)). |
 | **Fragen** | das Formular mit den Fragen bei der Anmeldung, je Rolle. |
 | **Mitgliedschaft für die Dauer** | wer am ersten Tag kein Mitglied ist, wird für die Dauer der Veranstaltung Mitglied dieser Art ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). |
 
@@ -42,7 +42,7 @@ Die **Art** entscheidet, egal wie die Rolle heißt. Die Nachwuchs-Betreuung zum 
 
 Weitere Eigenschaften einer Rolle entscheiden den Rest:
 
-- **Geschwisterermäßigung** und wer standardmäßig in Gruppen, Zimmer und Dienste eingeteilt wird – *Anmeldung durch*: wen
+- **Geschwisterrabatt** und wer standardmäßig in Gruppen, Zimmer und Dienste eingeteilt wird – *Anmeldung durch*: wen
   Erziehungsberechtigte anmelden, Kinder und z. B. die Nachwuchs-Betreuung. Bei einer Veranstaltung für Erwachsene werden die
   Teilnehmenden eingeteilt.
 - **Wer zahlt** – *Anmeldung durch*: Wer von Erziehungsberechtigten angemeldet wird und minderjährig ist, für den zahlt seine

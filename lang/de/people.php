@@ -27,9 +27,8 @@ return [
         'created' => [
             'forms' => '{1} ein Formular|[2,*] :count Formulare', 'form_fields' => '{1} eine Frage im Sicherheitsblatt|[2,*] :count Fragen im Sicherheitsblatt',
             'mail_templates' => '{1} eine Mailvorlage|[2,*] :count Mailvorlagen', 'membership_types' => '{1} eine Mitgliedsart|[2,*] :count Mitgliedsarten',
-            'automations' => '{1} eine Automation|[2,*] :count Automationen', 'event_templates' => '{1} eine Veranstaltungsvorlage|[2,*] :count Veranstaltungsvorlagen',
+            'event_templates' => '{1} eine Veranstaltungsvorlage|[2,*] :count Veranstaltungsvorlagen',
         ],
-        'automations_off' => 'Automationen sind ausgeschaltet – bitte prüfen und einschalten.',
     ],
     'guardianship' => [
         'title' => 'Erziehungsberechtigte Person', 'since' => 'seit',

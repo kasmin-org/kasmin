@@ -27,9 +27,8 @@ return [
         'created' => [
             'forms' => '{1} one form|[2,*] :count forms', 'form_fields' => '{1} one question of the safety sheet|[2,*] :count questions of the safety sheet',
             'mail_templates' => '{1} one mail template|[2,*] :count mail templates', 'membership_types' => '{1} one membership type|[2,*] :count membership types',
-            'automations' => '{1} one automation|[2,*] :count automations', 'event_templates' => '{1} one event template|[2,*] :count event templates',
+            'event_templates' => '{1} one event template|[2,*] :count event templates',
         ],
-        'automations_off' => 'Automations are switched off – please review and switch them on.',
     ],
     'guardianship' => [
         'title' => 'Legal guardian', 'since' => 'since',

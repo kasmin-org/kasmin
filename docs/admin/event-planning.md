@@ -9,7 +9,36 @@
   payment plan and documents come with the new event. *Copy* at an event makes the next one; *Save as template* keeps
   it as a type.
 - All dates move by the same number of days – local calendar days, also for an event that starts after midnight; a time keeps
-  its local time of day across summer time. People, invoices and bookings are never copied. A new event is a draft.
+  its local time of day across summer time. Invoices and bookings are never copied, participants only if you want it
+  ([below](#taking-participants-along)). A new event is a draft.
+
+## Taking participants along
+
+*Copy* and *Use an existing event as the template …* ask in a second step who is registered in the new event at once – e.g. the children of
+the last camp with its waitlist, or everybody of the course before. Without a tick nobody is taken over.
+
+1. **Tick the roles.** Next to each you see how many have a place and how many wait. Who cancelled or did not come is not there.
+2. **Check the names.** Everybody whose age fits on the new date is ticked. Take ticks away, or set them for people who are too old or too
+   young.
+3. **Read what will happen**: who gets a place and who goes to the waitlist. Nothing is created before the last button, e.g. *Create and take over
+   38 people* – all or nothing.
+
+| Before | In the new event |
+|---|---|
+| a place (registered, confirmed or attended) | a place, in the order of the registrations before; without a free place the waitlist. Reserve places stay free |
+| waitlist | waitlist, with the date and the priority from before: nobody loses the place in the queue |
+| too old, too young, without a date of birth | only when you tick the person |
+| anonymised, asked for the deletion of the data, a child without a legal guardian | never; the reason is shown |
+
+**It happens quietly.** Nobody gets a mail or an invoice, and automations that start at a registration do not run. As long as the new event is a
+draft, the people taken over do not see it in the portal either. With *Send a confirmation*, everybody taken over (for a child its legal guardian)
+gets the usual confirmation of the registration with the status, and the registration is in the portal at once.
+
+The prices and instalments are those of the new event. A reduced price, a reserve place and the answers to the questions of the registration are
+not taken over. Nothing changes in the old event.
+
+Who may edit the old event can take its participants along. REST and MCP do the same, with a preview (`dry_run`,
+[API](api.md#taking-participants-along)).
 
 ## Status by date
 

@@ -14,9 +14,9 @@ use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Models\Role;
 use App\Support\Forms\Forms;
+use App\Support\Install\AutomationDefaults;
 use App\Support\Install\CampDefaults;
 use App\Support\Install\ChildrenDefaults;
-use App\Support\Install\ClubDefaults;
 use App\Support\Install\Defaults;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
@@ -71,7 +71,6 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(['safety_sheet', 'all', 15], [$sheet->key, $sheet->applies_to, $sheet->max_age]);
         $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields()->orderBy('sort')->pluck('key')->all());
         $this->assertNotNull($sheet->reminder_template_id, 'the mails of the safety sheet are chosen in the form');
-        $this->assertTrue(Automation::query()->where('key', 'start_season')->exists());
         $this->assertSame('guardians', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null, 'the texts of a camp');
         // N10 (17), N11 (S20): the base for adults, what every club with children has, and the camp.
         $this->assertSame(['regular', 'supporting', 'honorary', 'former', 'child', 'junior_counsellor'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
@@ -96,7 +95,6 @@ class InstallationTemplatesTest extends TestCase
         $event = EventTemplate::query()->where('title', 'Event for children')->with('roles')->sole();
         $this->assertSame([['child', null, null], ['staff', null, null]], $event->roles->sortBy('sort')->map(fn (EventRole $r): array => [$r->role_key, $r->min_age, $r->max_age])->values()->all());
         $this->assertFalse(EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->exists());
-        $this->assertFalse(Automation::query()->where('key', 'start_season')->exists());
         $this->assertTrue(MailTemplate::query()->where('key', 'safety_sheet_request')->exists());
     }
 
@@ -127,7 +125,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(['auto_number', 'year_membership', 'M-{number:4}', 'visible'], [$number->type, $number->auto_assign, $number->number_format, $number->portal]);
         $this->assertSame(['date', 'year_membership'], [$fields->last()?->type, $fields->last()?->auto_assign]);
 
-        $this->assertFalse(Automation::query()->whereIn('key', ClubDefaults::WITHOUT)->exists());
+        $this->assertEqualsCanonicalizing(array_keys(AutomationDefaults::definitions()), Automation::query()->pluck('key')->all(), 'the same automations as with children');
         $reminder = Automation::query()->where('key', 'safety_sheet_reminders')->firstOrFail();
         $this->assertNull($reminder->config['form'] ?? null, 'every form with reminders');
         $this->assertStringNotContainsString('Sicherheitsblatt', (string) $reminder->getAttribute('description'));
@@ -169,7 +167,7 @@ class InstallationTemplatesTest extends TestCase
 
     public function test_the_content_of_children_and_of_a_camp_can_be_created_later_once(): void
     {
-        $nothing = ['forms' => 0, 'form_fields' => 0, 'mail_templates' => 0, 'membership_types' => 0, 'automations' => 0, 'event_templates' => 0];
+        $nothing = ['forms' => 0, 'form_fields' => 0, 'mail_templates' => 0, 'membership_types' => 0, 'event_templates' => 0];
         $this->install('club', 'de');
         $this->assertEquals(['forms' => 1, 'mail_templates' => 5, 'membership_types' => 1, 'event_templates' => 1] + $nothing, app(ChildrenDefaults::class)->install('de'));
         $sheet = Form::query()->sole();
@@ -195,7 +193,7 @@ class InstallationTemplatesTest extends TestCase
         }
         $forms->save($sheet->load('fields'), $child, $answers + ['photos_internal' => true, 'photos_public' => false, 'notes' => 'Schläft gern lang.'], null);
         $this->assertSame('confirmed', $forms->status($sheet, $child));
-        $this->assertEquals(['form_fields' => 4, 'membership_types' => 1, 'automations' => 1, 'event_templates' => 1] + $nothing, app(CampDefaults::class)->install('de'));
+        $this->assertEquals(['form_fields' => 4, 'membership_types' => 1, 'event_templates' => 1] + $nothing, app(CampDefaults::class)->install('de'));
         $sheet = Form::query()->with('fields')->sole();
         $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields->sortBy('sort')->pluck('key')->values()->all());
         $this->assertSame(['Unser Blatt', 'all', null, 'Allergien aller Art'], [$sheet->name, $sheet->applies_to, $sheet->max_age, $sheet->fields->firstWhere('key', 'allergies')?->label]);
@@ -225,7 +223,7 @@ class InstallationTemplatesTest extends TestCase
         $press('camp_content')->assertNotified('Everything is there already; nothing was created.');
 
         $this->assertSame('one form, 4 mail templates, one membership type.', GlobalSettingsPage::createdText(['forms' => 1, 'form_fields' => 0, 'mail_templates' => 4, 'membership_types' => 1]));
-        $this->assertSame('4 questions of the safety sheet, one automation. Automations are switched off – please review and switch them on.', GlobalSettingsPage::createdText(['form_fields' => 4, 'automations' => 1]));
+        $this->assertSame('4 questions of the safety sheet, one event template.', GlobalSettingsPage::createdText(['form_fields' => 4, 'forms' => 0, 'event_templates' => 1]));
         $this->assertNull(GlobalSettingsPage::createdText(['forms' => 0]));
     }
 

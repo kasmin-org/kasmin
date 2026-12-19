@@ -327,11 +327,15 @@ class ParticipantRolesTest extends TestCase
         $event = $this->event();
         $event->roles()->create(['name' => 'Vision seekers', 'registered_by' => 'self']);
         $token = $this->token(['automations:read', 'automations:write', 'people:read', 'people:write', 'approvals:decide']);
-        $automation = Automation::query()->where('key', 'start_season')->sole();
-        $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['config' => ['role' => 'Vision seekers', 'next_role' => 'Junior counsellor']])->assertOk()
-            ->assertJsonPath('data.config.role', 'Vision seekers')->assertJsonPath('data.config.next_role', 'Junior counsellor');
-        $this->assertSame('vision_seekers', $automation->refresh()->setting('role'));
-        $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['config' => ['role' => 'Nobody']])->assertUnprocessable();
+        $steps = [['type' => 'notify_team', 'text' => 'Hello']];
+        $this->withToken($token)->postJson('/api/v1/automations', ['name' => 'Welcome', 'trigger' => 'on_status', 'trigger_config' => ['statuses' => ['registered'], 'roles' => ['Vision seekers']],
+            'config' => ['target' => ['source' => 'subject'], 'steps' => $steps]])->assertCreated()->assertJsonPath('data.trigger_config.roles', ['Vision seekers']);
+        $this->withToken($token)->postJson('/api/v1/automations', ['name' => 'Soon', 'trigger' => 'before_event', 'trigger_config' => ['days' => 3],
+            'config' => ['target' => ['source' => 'event', 'roles' => ['Vision seekers', 'Junior counsellor']], 'steps' => $steps]])->assertCreated()->assertJsonPath('data.config.target.roles', ['Vision seekers', 'Junior counsellor']);
+        $automation = Automation::query()->where('trigger', 'on_status')->where('is_standard', false)->sole();
+        $this->assertSame(['vision_seekers'], $automation->triggerSetting('roles'));
+        $this->assertSame(['vision_seekers', 'junior_counsellor'], data_get(Automation::query()->where('trigger', 'before_event')->where('is_standard', false)->sole()->config, 'target.roles'));
+        $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['trigger_config' => ['statuses' => ['registered'], 'roles' => ['Nobody']]])->assertUnprocessable();
 
         $group = $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'Seekers', 'kind' => 'event', 'event' => $event->public_id, 'filter' => ['roles' => ['Vision seekers']]])->assertCreated()
             ->assertJsonPath('data.filter.roles', ['Vision seekers'])->json('data');

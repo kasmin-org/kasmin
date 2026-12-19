@@ -243,7 +243,6 @@ vaccinations, co-insurance and swimming in the safety sheet, junior counsellors 
 | Settings | *Own login from age* and *Guardianship ends at age* are hidden (their values are kept) |
 | Portal | no children, no *Add a child*; the start page shows the own registrations, data, invoices and expense claims; the own emergency contacts stay |
 | Events | "registered by" offers only *the person* and *team only*; no sibling discount; group divisions have no sibling option |
-| Automations | *Start season* proposes no move to the next role (e.g. junior counsellor) |
 | Mails | no choice "legal guardian / person / both" in templates and mailings – everything goes to the person |
 | Import | rows with legal guardian columns are refused with a message |
 | REST / MCP | setting or changing a legal guardian answers 422 "Children and legal guardians are not used" |

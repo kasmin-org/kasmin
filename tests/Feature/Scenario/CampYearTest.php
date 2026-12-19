@@ -17,6 +17,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Automations\Engine;
 use App\Support\Events\EventStatus;
 use App\Support\Events\Registrations;
+use App\Support\Events\TakeOver;
 use App\Support\Finance\Payments;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
@@ -30,7 +31,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * One camp year from the first settings to the start of the next season, with invented families. Legal guardians use the
+ * One camp year from the first settings to the copy for the next year, with invented families. Legal guardians use the
  * portal over HTTP; the team works through the automations (scheduler tick, then the approval of a board member).
  *
  * Families: Ash (two children), Birch (one child, never pays), Cedar (waitlist, moves up), Dogwood (stays on the waitlist).
@@ -59,7 +60,7 @@ class CampYearTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
     }
 
-    public function test_a_whole_camp_year_from_the_settings_to_the_next_season(): void
+    public function test_a_whole_camp_year_from_the_settings_to_the_next_camp(): void
     {
         $this->organisationAndEvent();
         $this->familiesRegister();
@@ -69,7 +70,7 @@ class CampYearTest extends TestCase
         $this->safetySheet();
         $this->listsBeforeTheCamp();
         $this->afterTheCamp();
-        $this->nextSeason();
+        $this->nextCamp();
         // The board got its requests as summaries (one mail with everything since the last one), never as single mails.
         $this->assertTrue(OutgoingMail::query()->where('to_address', 'board@example.org')->where('subject', 'like', '%waiting for you')->exists());
         $this->assertFalse(OutgoingMail::query()->where('to_address', 'board@example.org')->where('subject', 'like', 'Approval needed%')->exists());
@@ -380,38 +381,30 @@ class CampYearTest extends TestCase
         $this->post('/logout');
     }
 
-    /** Step 8: the next season takes over who was there and who was waiting. */
-    private function nextSeason(): void
+    /** Step 8: the next event is a copy of this one, with who was there and who was waiting. */
+    private function nextCamp(): void
     {
         $this->travelTo(Carbon::parse('2028-01-10 12:00'));
-        $next = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $this->event->event_series_id, 'starts_at' => '2028-07-30 09:00', 'ends_at' => '2028-08-06 16:00', 'status' => 'open']);
-        $next->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
-        $next->roles()->create(['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'team', 'registered_by' => 'guardian', 'capacity' => 2, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 20000]);
+        $takeOver = app(TakeOver::class);
+        $start = Carbon::parse('2028-07-30');
+        $plan = collect($takeOver->plan($this->event, $start))->flatMap(fn (array $part) => $part['entries'])->mapWithKeys(fn (array $e) => [$e['person']->first_name => [$e['result'], $e['reason']]])->sortKeys()->all();
+        $this->assertSame(['Alder' => [null, 'too_old'], 'Aspen' => ['place', null], 'Cy' => ['place', null], 'Dale' => ['waitlist', null]], $plan, 'Bay cancelled');
 
-        $automation = Automation::query()->where('key', 'start_season')->firstOrFail();
-        $ids = fn (string ...$names) => array_map(fn (string $n) => $this->children[$n]->id, $names);
-        $plan = app(Engine::class)->preview($automation, $next);
-        $keys = array_column($plan, 'key');
-        sort($keys);
-        $expected = ['propose:'.$ids('Alder')[0], 'register:'.$ids('Aspen')[0], 'register:'.$ids('Cy')[0], 'waitlist:'.$ids('Dale')[0]];
-        sort($expected);
-        $this->assertSame($expected, $keys);
-
-        $run = app(Engine::class)->trigger($automation, 'manual', $next, null, $this->board);
-        $this->assertSame('done', $run?->status);
+        $chosen = array_map(fn (string $child) => $this->participation($child)->id, ['Aspen', 'Cy', 'Dale']);
+        ['event' => $next] = $takeOver->copy($this->event, 'Camp 2028', $start, $chosen, confirm: true);
         $this->assertSame(['Aspen' => 'registered', 'Cy' => 'registered', 'Dale' => 'waitlist'], $this->statuses($next));
-        $dale = Participation::query()->where('event_id', $next->id)->where('person_id', $this->children['Dale']->id)->firstOrFail();
+        $dale = $this->participation('Dale', $next);
         $this->assertTrue($this->participation('Dale')->registered_at->equalTo($dale->registered_at), 'the place in the queue is kept');
         $this->assertSame(1, $dale->waitlistPosition());
         $this->assertSame(1, $this->mails('ash', 'Registration for Camp 2028: Aspen Ash'));
         $this->assertSame(1, $this->mails('cedar', 'Registration for Camp 2028: Cy Cedar'));
         // The family on the waitlist is told that its entry was carried over.
         $this->assertSame(1, $this->mails('dogwood', '%Camp 2028%'));
-        // One place is free although somebody waits: it is offered by the daily waitlist automation, if that is switched on.
+        // One place is free although somebody waits: it is offered by the daily waitlist automation, if that is switched on – once the
+        // event is no draft any more.
+        $this->assertCount(0, app(Engine::class)->preview($this->automation('waitlist_offers_daily')));
+        $next->update(['status' => 'open']);
         $this->assertCount(1, app(Engine::class)->preview($this->automation('waitlist_offers_daily')));
-
-        // A second run has nothing to do; the proposal for the child that is too old is made once.
-        $this->assertSame([], app(Engine::class)->preview($automation, $next));
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------------

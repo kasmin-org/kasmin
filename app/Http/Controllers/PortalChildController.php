@@ -87,7 +87,7 @@ class PortalChildController extends Controller
     {
         $child = $this->child($request, $publicId);
         $viewer = $this->guardian($request);
-        $participations = $child->participations()->with('event')->latest('registered_at')->get()->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->values();
+        $participations = $child->participations()->with('event')->latest('registered_at')->get()->filter(fn (Participation $p) => $p->shownInPortal($viewer))->values();
 
         return view('portal.child', [
             'child' => $child,

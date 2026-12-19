@@ -9,8 +9,36 @@
   Formular vor, und Rollen, Preise, Ratenplan und Dokumente kommen mit der neuen Veranstaltung. *Kopieren* bei einer
   Veranstaltung erstellt die nächste; *Als Vorlage speichern* behält sie als Art.
 - Alle Termine verschieben sich um gleich viele Tage – Kalendertage der eigenen Zeitzone, auch bei einer Veranstaltung, die nach
-  Mitternacht beginnt; eine Uhrzeit bleibt über die Sommerzeit gleich. Personen, Rechnungen und Buchungen werden nie kopiert. Eine neue Veranstaltung ist
-  ein Entwurf.
+  Mitternacht beginnt; eine Uhrzeit bleibt über die Sommerzeit gleich. Rechnungen und Buchungen werden nie kopiert, Teilnehmende nur auf Wunsch
+  ([unten](#teilnehmende-übernehmen)). Eine neue Veranstaltung ist ein Entwurf.
+
+## Teilnehmende übernehmen
+
+*Kopieren* und *Bestehende Veranstaltung als Vorlage verwenden …* fragen im zweiten Schritt, wer in der neuen Veranstaltung gleich angemeldet
+sein soll – z. B. die Kinder des letzten Lagers samt Warteliste oder alle aus dem vorigen Kurs. Ohne Häkchen wird niemand übernommen.
+
+1. **Rollen anhaken.** Daneben steht, wie viele einen Platz haben und wie viele warten. Wer abgesagt hat oder nicht erschienen ist, kommt nicht vor.
+2. **Namen prüfen.** Angehakt sind alle, deren Alter zum neuen Termin passt. Haken lassen sich wegnehmen und bei zu alten oder zu jungen Personen
+   setzen.
+3. **Lesen, was passiert**: wer einen Platz bekommt und wer auf die Warteliste kommt. Angelegt wird erst mit dem letzten Knopf, z. B. *Anlegen und 38
+   Personen übernehmen* – alles oder nichts.
+
+| Bisher | In der neuen Veranstaltung |
+|---|---|
+| Platz (angemeldet, bestätigt oder teilgenommen) | ein Platz, in der Reihenfolge der bisherigen Anmeldung; sind alle vergeben, die Warteliste. Reserveplätze bleiben frei |
+| Warteliste | Warteliste, mit dem bisherigen Datum und Vorrang: Niemand verliert den Platz in der Reihe |
+| zu alt, zu jung, ohne Geburtsdatum | nur, wenn Sie die Person einzeln anhaken |
+| anonymisiert, Löschung der Daten verlangt, Kind ohne erziehungsberechtigte Person | nie; der Grund steht dabei |
+
+**Es geht leise zu.** Niemand bekommt eine Mail oder eine Rechnung, und Automatisierungen, die bei einer Anmeldung starten, laufen nicht. Solange die
+neue Veranstaltung ein Entwurf ist, sehen die Übernommenen sie auch im Portal nicht. Mit dem Häkchen *Bestätigung senden* bekommt jede übernommene
+Person (bei Kindern die erziehungsberechtigte) die übliche Bestätigung der Anmeldung mit ihrem Status, und die Anmeldung steht gleich im Portal.
+
+Es gelten Preise und Raten der neuen Veranstaltung. Ein ermäßigter Preis, ein Reserveplatz und die Antworten auf Fragen der Anmeldung werden nicht
+übernommen. An der alten Veranstaltung ändert sich nichts.
+
+Teilnehmende übernehmen kann, wer die alte Veranstaltung bearbeiten darf. REST und MCP können dasselbe, mit Vorschau (`dry_run`,
+[API](api.md#teilnehmende-übernehmen)).
 
 ## Status nach Termin
 

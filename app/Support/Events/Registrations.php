@@ -73,10 +73,7 @@ class Registrations
         return $participation;
     }
 
-    /**
-     * Confirmation mail to the legal guardians (or the person itself) with status and waitlist position (A01), and an
-     * admin notification (NT02).
-     */
+    /** Confirmation mail with status and waitlist position (A01), and an admin notification (NT02). */
     private function confirm(Participation $participation): void
     {
         $person = $participation->person;
@@ -84,20 +81,29 @@ class Registrations
         if ($person === null || $event === null) {
             return;
         }
-        $recipients = Routing::recipients('registration_confirmation', $person, $participation);
-        foreach ($recipients as $recipient) {
-            app(Composer::class)->queue('registration_confirmation', $recipient, [
-                'event' => $event, 'participation' => $participation, 'children' => [$person],
-            ]);
-        }
-        if ($participation->isOwn() && Settings::get('own_registrations') === 'informed') {
+        $this->mailConfirmation($participation);
+        app(Notifier::class)->event($participation->status === 'waitlist' ? 'waitlist' : 'registrations',
+            __('events.notify_registration', ['name' => $person->fullName(), 'event' => $event->title, 'status' => __('events.status.'.$participation->status)]),
+            url('/admin/events/'.$participation->event_id.'/edit'));
+    }
+
+    /**
+     * The confirmation of a registration to the legal guardians (or the person itself), also for people taken over from another event
+     * (TakeOver).
+     *
+     * @return int mails (or letters) in the queue
+     */
+    public function mailConfirmation(Participation $participation): int
+    {
+        $mails = $this->tell('registration_confirmation', $participation);
+        $person = $participation->person;
+        if ($person !== null && $participation->isOwn() && Settings::get('own_registrations') === 'informed') {
             foreach ($person->guardians()->get() as $guardian) { // only that there is a registration (PE05a)
                 app(Composer::class)->queue('own_registration_notice', $guardian, ['children' => [$person]]);
             }
         }
-        app(Notifier::class)->event($participation->status === 'waitlist' ? 'waitlist' : 'registrations',
-            __('events.notify_registration', ['name' => $person->fullName(), 'event' => $event->title, 'status' => __('events.status.'.$participation->status)]),
-            url('/admin/events/'.$participation->event_id.'/edit'));
+
+        return $mails;
     }
 
     /**
@@ -134,17 +140,22 @@ class Registrations
         return $participation;
     }
 
-    /** Confirms to the legal guardians what happened to a registration (CA01): cancelled, declined, or an offer that ran out. */
-    public function tell(string $template, Participation $participation): void
+    /**
+     * Tells the legal guardians (or the person itself) what happened to a registration (CA01): confirmed, cancelled, declined, or an offer
+     * that ran out.
+     *
+     * @return int mails (or letters) in the queue
+     */
+    public function tell(string $template, Participation $participation): int
     {
         $participation->loadMissing('event', 'person');
         $person = $participation->person;
         if ($person === null || $participation->event === null || $person->getAttribute('anonymised_at') !== null) {
-            return;
+            return 0;
         }
-        foreach (Routing::recipients($template, $person, $participation) as $recipient) {
-            app(Composer::class)->queue($template, $recipient, ['event' => $participation->event, 'participation' => $participation, 'children' => [$person]]);
-        }
+        $about = ['event' => $participation->event, 'participation' => $participation, 'children' => [$person]];
+
+        return count(array_filter(array_map(fn (Person $recipient) => app(Composer::class)->queue($template, $recipient, $about), Routing::recipients($template, $person, $participation))));
     }
 
     /**

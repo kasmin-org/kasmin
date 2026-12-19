@@ -16,6 +16,7 @@ use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
 use App\Support\Api\Presenter;
+use App\Support\Api\TakeOverInput;
 use App\Support\Automations\Schedule;
 use App\Support\Events\Bus;
 use App\Support\Events\Cancellation;
@@ -24,6 +25,7 @@ use App\Support\Events\Offers;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Events\ReservePlaces;
+use App\Support\Events\TakeOver;
 use App\Support\Finance\Corrections;
 use App\Support\LocalTime;
 use App\Support\People\EventMemberships;
@@ -70,22 +72,47 @@ class EventsController extends ApiController
      * configured, all dates moved – as "From a template" and "Copy" in the admin interface; change it with PATCH.
      * Without registration_closes_at the registration closes at the start of the event and moves with it; an end after the start is
      * possible, and the answer says so in warnings. Documents have their own endpoints; the image is set in the admin interface.
+     *
+     * With copy_of, take_over takes the participants along (as the second step of "Copy"): everybody in these roles whose age fits on the new
+     * date gets a place, who registered first comes first; without a free place, and for who waited, it is the waitlist – who waited keeps the
+     * date and the priority. take_over_also adds people whose age does not fit, take_over_not leaves people out. Nobody is told and nothing is
+     * invoiced, unless send_confirmation is true (the usual confirmation of a registration). The answer says in take_over for every person
+     * what happened: result place, waitlist or left_out, and the reason too_old, too_young, no_birth_date, no_guardian, deletion (asked for
+     * the deletion of the data), anonymised or not_chosen. dry_run true answers the same and creates nothing. Needs events:read as well.
      */
+    #[BodyParameter('copy_of', 'id of an event: the new event is a copy of it, all dates moved', type: 'string')]
+    #[BodyParameter('take_over', 'with copy_of: roles of the copied event (ids or exact names) whose people come along', type: 'array')]
+    #[BodyParameter('take_over_also', 'with take_over: ids of people in these roles who come along although the age does not fit', type: 'array')]
+    #[BodyParameter('take_over_not', 'with take_over: ids of people in these roles who do not come along', type: 'array')]
+    #[BodyParameter('send_confirmation', 'with take_over: everybody gets the confirmation of the registration by mail (default false: nobody is told)', type: 'boolean')]
+    #[BodyParameter('dry_run', 'with take_over: only what would become of everybody; creates nothing', type: 'boolean')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('events:write');
-        if ($request->has('template') || $request->has('copy_of')) {
-            $copy = $request->validate([
-                'template' => ['required_without:copy_of', 'prohibits:copy_of', 'string'], 'copy_of' => ['required_without:template', 'string'],
-                'title' => ['required', 'string', 'max:200'], 'starts_at' => ['required', 'date'],
-            ]);
-            $source = isset($copy['template']) ? EventTemplate::query()->where('public_id', $copy['template'])->firstOrFail() : $this->event((string) $copy['copy_of']);
-            $event = app(EventCopier::class)->copy($source, $copy['title'], LocalTime::local(LocalTime::parse((string) $copy['starts_at'])) ?? LocalTime::now()); // its local day
-
-            return $this->saved($this->event($event->public_id), 201);
+        if (! $request->has('template') && ! $request->has('copy_of') && ! $request->hasAny(['take_over', 'take_over_also', 'take_over_not']) && ! $request->boolean('send_confirmation') && ! $request->boolean('dry_run')) {
+            return $this->saved($this->create($request, new Event), 201);
         }
+        $copy = $request->validate([
+            'template' => ['required_without:copy_of', 'prohibits:copy_of,take_over', 'string'], 'copy_of' => ['required_without:template', 'string'],
+            'title' => ['required', 'string', 'max:200'], 'starts_at' => ['required', 'date'],
+            'take_over' => ['required_with:take_over_also,take_over_not', 'required_if_accepted:send_confirmation', 'required_if_accepted:dry_run', 'array', 'list', 'max:50'], 'take_over.*' => ['required', 'max:100'],
+            'take_over_also' => ['sometimes', 'array', 'list', 'max:1000'], 'take_over_also.*' => ['required', 'string', 'distinct'],
+            'take_over_not' => ['sometimes', 'array', 'list', 'max:1000'], 'take_over_not.*' => ['required', 'string', 'distinct'],
+            'send_confirmation' => ['sometimes', 'boolean'], 'dry_run' => ['sometimes', 'boolean'],
+        ]);
+        $source = isset($copy['template']) ? EventTemplate::query()->where('public_id', $copy['template'])->firstOrFail() : $this->event((string) $copy['copy_of']);
+        $start = LocalTime::local(LocalTime::parse((string) $copy['starts_at'])) ?? LocalTime::now(); // its local day
+        $people = TakeOverInput::of($request, $source, $start);
+        if ($people === null) {
+            return $this->saved($this->event(app(EventCopier::class)->copy($source, (string) $copy['title'], $start)->public_id), 201);
+        }
+        $this->scope('events:read'); // the answer names the people
+        if ($request->boolean('dry_run')) {
+            return response()->json(['data' => ['dry_run' => true, 'take_over' => $people->shown(app(TakeOver::class)->plan($source, $start, $people->chosen))]]);
+        }
+        $done = app(TakeOver::class)->copy($source, (string) $copy['title'], $start, $people->chosen, $request->boolean('send_confirmation'));
 
-        return $this->saved($this->create($request, new Event), 201);
+        return $this->saved($this->event($done['event']->public_id), 201, ['take_over' => $people->shown($done['parts']), 'mails_queued' => $done['mails']]);
     }
 
     /**
@@ -256,11 +283,15 @@ class EventsController extends ApiController
         return response()->json(['data' => null]);
     }
 
-    /** The event as it was saved. warnings: what the form warns of as well – the registration closes only after the start. */
-    private function saved(Event $event, int $status = 200): JsonResponse
+    /**
+     * The event as it was saved. warnings: what the form warns of as well – the registration closes only after the start.
+     *
+     * @param  array<string, mixed>  $more
+     */
+    private function saved(Event $event, int $status = 200, array $more = []): JsonResponse
     {
         return response()->json(['data' => Presenter::event($event->load('series', 'roles', 'installments', 'prices'), true),
-            'warnings' => $event->closesAfterStart() ? [(string) __('admin.event.closes_late')] : []], $status);
+            'warnings' => $event->closesAfterStart() ? [(string) __('admin.event.closes_late')] : []] + $more, $status);
     }
 
     private function create(Request $request, Event $event): Event

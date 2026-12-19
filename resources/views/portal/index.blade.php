@@ -36,7 +36,7 @@
                         @endif
                         @if (in_array($sheets[$child->id] ?? null, ['missing', 'expired', 'confirmed'], true))<p class="mt-1 text-sm">{{ __('portal.sheet') }}: <strong>{{ __('forms.status.'.$sheets[$child->id]) }}</strong></p>@endif
                         @foreach ($childForms[$child->id] ?? [] as $missing)<p class="mt-1 text-sm" data-child-form>{{ $missing['label'] }}: <strong>{{ $missing['status'] }}</strong></p>@endforeach
-                        @foreach ($child->participations()->with('event')->whereNotIn('status', ['cancelled', 'declined'])->get()->filter(fn ($p) => $p->visibleInPortal($person)) as $p)
+                        @foreach ($child->participations()->with('event')->whereNotIn('status', ['cancelled', 'declined'])->get()->filter(fn ($p) => $p->shownInPortal($person)) as $p)
                             <p class="mt-1 text-sm">{{ $p->event->title }}: <strong>{{ __('events.status.'.$p->status) }}</strong>@if ($p->status === 'waitlist') ({{ __('events.waitlist_position', ['position' => $p->waitlistPosition(), 'total' => $p->event->roles()->where('role_key', $p->role_key)->first()?->waitlistLength()]) }})@endif</p>
                         @endforeach
                     </a>

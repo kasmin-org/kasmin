@@ -36,11 +36,6 @@ class AutomationDefaults
                 'description' => ['de' => 'Nach Ablauf der Frist geht der Platz an die nächste Person.', 'en' => 'After the deadline the place goes to the next person.'],
                 'action' => 'offer_expiry', 'trigger' => 'daily', 'trigger_config' => ['time' => '07:30'], 'mode' => 'automatic',
             ],
-            'start_season' => [
-                'name' => ['de' => 'Saison starten', 'en' => 'Start season'],
-                'description' => ['de' => 'Übernimmt die Kinder der letzten Veranstaltung derselben Reihe, deren Alter noch passt; zu alte werden für die nächste Rolle oder den Austritt vorgeschlagen.', 'en' => 'Takes over the children of the last event of the same series whose age still fits; those too old are proposed for the next role or for leaving.'],
-                'action' => 'start_season', 'config' => ['role' => 'child', 'next_role' => 'junior_counsellor'], 'trigger' => 'manual', 'mode' => 'manual',
-            ],
             'deposit_invoices' => [
                 'name' => ['de' => 'Anzahlungsrechnungen', 'en' => 'Deposit invoices'],
                 'description' => ['de' => 'Erstellt und versendet die Anzahlungsrechnungen pro zahlender Person.', 'en' => 'Creates and sends the deposit invoices per paying person.'],

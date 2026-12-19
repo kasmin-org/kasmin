@@ -395,7 +395,7 @@ Scopes `events:read` / `events:write`.
   `not_on_bus`. Without `registration_closes_at` the registration closes at the start and moves with it; an end after the start is
   saved, and the answer has a text in `warnings` (else an empty list). The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
-  `cancellation_fee`, `cancellation_text.de` / `.en`, `reminder_days_before` (list of days), `prices` (prices by
+  `cancellation_fee`, `cancellation_text`, `reminder_days_before` (list of days), `prices` (prices by
   age or date: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – the list replaces the stored
   one) and `installments` (`id`, `label` = the name, unique within the event, `kind` = `fixed`, `rest` or `member`,
   `amount`, `due_date`, `due_days`, `membership_type` = id or name, `refundable`, `refund_until_days`,
@@ -415,7 +415,8 @@ Scopes `events:read` / `events:write`.
   template (or send the fields of an event to create one from scratch); `PATCH /event-templates/{id}`,
   `DELETE /event-templates/{id}`. `POST /events` with `template` (or `copy_of` = an event), `title` and
   `starts_at` creates an event as a copy with everything that is configured and all dates moved, as
-  *From a template* and *Copy* do; people, invoices and bookings are not copied.
+  *From a template* and *Copy* do; invoices and bookings are not copied, people only with `take_over`
+  ([below](#taking-participants-along)).
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
   booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
   creates a cost centre with the name of the series (or takes the one with that name); `null` is refused. A series that gets
@@ -478,6 +479,36 @@ Scopes `events:read` / `events:write`.
 Example: `POST /events/{id}/offers` with `{"people": ["01JA…", "01JB…"], "role": "Junior counsellor", "until": "2027-01-15", "reason":
 "Board 12.12."}` → `201 {"data": {"offers": 1, "free": 4, "waiting": 0, "people": [{"person": "01JA…", "name": "Kim Ash", "result":
 "offered", "reason": null, "mail": true, …}, {"person": "01JB…", "name": "Lou Ash", "result": "skipped", "reason": "age"}]}}`.
+
+### Taking participants along
+
+`POST /events` with `copy_of` takes the participants along if you want it, by the same rules as the second step of *Copy*
+([Templates and copies](event-planning.md#taking-participants-along)):
+
+| Field | Meaning |
+|---|---|
+| `take_over` | roles of the copied event (id or exact name): everybody in them whose age fits on the new date |
+| `take_over_also` | ids of people in these roles who come along although they are too old or too young or have no date of birth |
+| `take_over_not` | ids of people in these roles who do not come along |
+| `send_confirmation` | `true`: everybody gets the confirmation of the registration (default `false`: nobody is told) |
+| `dry_run` | `true`: only say what would become of everybody; nothing is created |
+
+```http
+POST /api/v1/events
+{"copy_of": "01J…", "title": "Holiday camp 2028", "starts_at": "2028-07-30", "take_over": ["Child"], "take_over_not": ["01K…"], "dry_run": true}
+```
+
+```json
+{"data": {"dry_run": true, "take_over": [{"role": "Child", "places": 40, "people": [
+  {"person": "01H…", "name": "Kim Example", "age": 11, "was": "attended", "registered_at": "2027-01-10T09:00:00+00:00", "result": "place", "reason": null},
+  {"person": "01G…", "name": "Robin Example", "age": 14, "was": "attended", "registered_at": "2027-01-11T09:00:00+00:00", "result": "left_out", "reason": "too_old"}]}]}}
+```
+
+`result` is `place`, `waitlist` or `left_out`; `reason` says why somebody does not come along or what does not fit: `too_old`, `too_young`, `no_birth_date`,
+`no_guardian` (a child without a legal guardian), `deletion` (asked for the deletion of the data), `anonymised`, `not_chosen`. Without `dry_run` the request
+answers with the new event (201), next to it `take_over` in the same form and `mails_queued`. Somebody who is not in these roles or can never come along is
+refused (422), not passed over; so is `dry_run` without `copy_of` and `take_over`. It needs `events:read` as well as `events:write`, because the answer names
+people. MCP: the same fields in `create_event`.
 
 ### Groups, rooms and duties of an event
 
@@ -1574,7 +1605,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Mail accounts, sender profiles | yes | part (sender profiles) | part (sender profiles) | n/a for accounts and passwords |
 | Automations: read, change, preview, run, approvals | yes | yes | yes | – |
 | Own automations: create, delete | yes | yes (approval settings: a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
-| Season wizard / schedule of an event | yes | part (schedule) | part (schedule) | REST and MCP: season wizard |
+| Copy an event with its participants (with a preview), schedule of an event | yes | yes | yes | – |
 | Import of people | yes | yes | yes | – |
 | Statistics, dashboard figures | yes | yes | yes | – |
 | Settings | yes | yes (mailing_approval_above: a token for AI assistants also needs approvals:decide; settings that delete something or redirect money or data only in the interface) | yes (as REST) | – |

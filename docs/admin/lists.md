@@ -48,7 +48,7 @@ phone. Escape, Tab or leaving the field without choosing puts the chosen entry b
 ```
 
 A role the newly chosen event does not have falls back to *All roles*. The same searchable select is used on *Statistics*
-(event, role), *New season* (the event to copy), the preview of a mail template (event) and *Finance → Reports*
+(event, role), the preview of a mail template (event) and *Finance → Reports*
 (period, cost centre, account), and every select of the administration whose entries grow over the years – events, groups,
 event series, event templates, mail templates, forms, public forms, membership types, accounts, cost centres, funds,
 periods – can be searched by typing (a test checks this rule for new selects).

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Events\Tables;
 
 use App\Filament\Resources\Events\EventResource;
 use App\Filament\Resources\EventTemplates\EventTemplateResource;
+use App\Filament\Support\CopyEventAction;
 use App\Filament\Support\NamedCreateButton;
 use App\Models\Event;
 use App\Support\Events\EventCopier;
@@ -11,12 +12,10 @@ use App\Support\Events\Organisers;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Carbon;
 
 class EventsTable
 {
@@ -45,10 +44,7 @@ class EventsTable
                     ->url(fn (Event $record) => EventResource::getUrl('registrations', ['record' => $record]))->visible(fn (Event $record) => EventResource::canView($record)),
                 EditAction::make(),
                 ActionGroup::make([
-                    Action::make('copy')->visible(fn () => EventResource::canCreate())->label(__('admin.event.copy'))->icon('heroicon-o-document-duplicate')
-                        ->fillForm(fn (Event $record) => ['title' => self::nextTitle($record), 'starts_on' => $record->starts_at->copy()->addWeeks(52)->toDateString()])
-                        ->schema(self::copyFields())
-                        ->action(fn (Event $record, array $data, $livewire) => $livewire->redirect(EventResource::getUrl('edit', ['record' => app(EventCopier::class)->copy($record, (string) $data['title'], Carbon::parse((string) $data['starts_on']))]))),
+                    CopyEventAction::ofRecord(), // S12: also who of the participants comes along
                     Action::make('template')->label(__('admin.event.save_template'))->icon('heroicon-o-bookmark-square')
                         ->visible(fn () => EventTemplateResource::canCreate())
                         ->fillForm(fn (Event $record) => ['title' => $record->series->name ?? $record->title])
@@ -59,22 +55,5 @@ class EventsTable
                         }),
                 ]),
             ]);
-    }
-
-    /** @return list<TextInput|DatePicker> */
-    public static function copyFields(): array
-    {
-        return [
-            TextInput::make('title')->label(__('admin.event.title'))->required()->maxLength(200),
-            DatePicker::make('starts_on')->label(__('admin.event.starts_at'))->required()->helperText(__('admin.event.copy_hint')),
-        ];
-    }
-
-    /** "Camp 2027" becomes "Camp 2028". */
-    public static function nextTitle(Event $event): string
-    {
-        $year = $event->starts_at->year;
-
-        return str_replace((string) $year, (string) ($year + 1), $event->title);
     }
 }

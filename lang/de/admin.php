@@ -259,7 +259,6 @@ return [
         'import_batch' => 'Die bisherigen Importe von Personen, mit dem, was jeweils angelegt oder geändert wurde – z. B. um die wöchentliche Übernahme aus dem alten Programm zu prüfen oder einen falschen Import zurückzurollen.',
         'event' => 'Alles, wofür sich Personen anmelden, mit Terminen, Plätzen, Preisen und Anmeldungen – z. B. ein Ferienlager im Sommer oder ein Erste-Hilfe-Kurs an einem Abend.',
         'event_series' => 'Eine Reihe fasst Veranstaltungen zusammen, die sich wiederholen – z. B. die wöchentliche Chorprobe oder das Ferienlager jedes Jahr.',
-        'season_wizard' => 'Legt die Veranstaltungen der nächsten Saison als Kopie der letzten an und zeigt vorher, was angelegt wird – z. B. das Ferienlager des nächsten Jahres oder das neue Semester der Tanzkurse.',
         'event_lists' => 'Fertige Listen einer Veranstaltung zum Drucken oder Herunterladen – z. B. die Anwesenheitsliste zum Unterschreiben bei der Generalversammlung oder die Kontaktliste für die Busfahrt.',
         'calendar' => 'Termine, die regelmäßig stattfinden, und die Kalender zum Abonnieren und für die Website – z. B. das Training jeden Dienstag oder die Terminliste auf der Startseite des Vereins.',
         'statistics' => 'Zahlen zu den Teilnehmenden einer Veranstaltung – z. B. die Altersverteilung bei einem Turnier oder wie viele bei einem Kurs zum ersten Mal dabei sind.',

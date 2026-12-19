@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Automations;
 
-use App\Filament\Pages\SeasonWizardPage;
 use App\Filament\Resources\Automations\Pages\CreateAutomation;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
 use App\Models\Automation;
@@ -18,11 +17,9 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
-use App\Support\Auth\Permissions;
 use App\Support\Automations\Engine;
 use App\Support\Automations\Schedule;
 use App\Support\Automations\Triggers;
-use App\Support\Events\SeasonWizard;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use App\Support\Reports\DashboardData;
@@ -34,7 +31,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Own automations, change triggers, several approvals, schedule and season wizard (AT01, X09, RO03, EC02, AD05, AD32).
+ * Own automations, change triggers, several approvals and the schedule (AT01, X09, RO03, EC02, AD05).
  */
 class OwnAutomationsTest extends TestCase
 {
@@ -253,26 +250,6 @@ class OwnAutomationsTest extends TestCase
         $leader = $this->user('camp_leader', 'leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
         $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/events/'.$this->event->id.'/schedule')->assertOk()->assertSee('Registration closes')->assertSee('Own');
-    }
-
-    public function test_season_wizard_shows_everything_and_changes_nothing(): void
-    {
-        $this->event->update(['starts_at' => now()->subDays(300), 'ends_at' => now()->subDays(293), 'status' => 'finished']);
-        $this->join($this->child('Kim', 9), 'attended');
-        $wizard = app(SeasonWizard::class);
-        $before = [Event::query()->count(), Participation::query()->count(), OutgoingMail::query()->count()];
-        $preview = $wizard->preview($this->event, 'Camp next', now()->addDays(64));
-        $this->assertSame(['Camp next', 1], [$preview['title'], count($preview['people'])]);
-        $this->assertSame($before, [Event::query()->count(), Participation::query()->count(), OutgoingMail::query()->count()]);
-
-        $this->actingAs($this->user('administrator', 'admin'))->withSession(['two_factor_passed' => true]);
-        Livewire::test(SeasonWizardPage::class, ['source' => $this->event->id])->set('source', $this->event->id)->set('newTitle', 'Camp next')->set('startsOn', now()->addDays(64)->toDateString())
-            ->call('check')->assertSee('Nothing has been created yet')->assertSee('Kim Example')->call('create');
-        $copy = Event::query()->where('title', 'Camp next')->sole();
-        $this->assertSame(['draft', 0], [$copy->status, $copy->participations()->count()]);
-        $this->actingAs($this->user('camp_leader', 'leader2'));
-        auth()->user()?->refresh();
-        $this->assertSame(SeasonWizardPage::canAccess(), Permissions::current('events', 'edit'));
     }
 
     public function test_own_automations_are_created_switched_off_and_only_they_can_be_deleted(): void

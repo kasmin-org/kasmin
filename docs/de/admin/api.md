@@ -411,7 +411,7 @@ Scopes `events:read` / `events:write`.
   `over` und `not_on_bus`. Ohne `registration_closes_at` schließt die Anmeldung mit dem Beginn und wandert mit; ein Ende nach dem
   Beginn wird gespeichert, und die Antwort hat einen Text in `warnings` (sonst eine leere Liste). Das Bild wird in der Verwaltung gesetzt.
 - Preise und Ratenplan, in denselben Anfragen: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
-  `cancellation_fee`, `cancellation_text.de` / `.en`, `reminder_days_before` (Liste von Tagen), `prices` (Preise nach
+  `cancellation_fee`, `cancellation_text`, `reminder_days_before` (Liste von Tagen), `prices` (Preise nach
   Alter oder Datum: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – die Liste ersetzt die
   gespeicherte) und `installments` (`id`, `label` = der Name, eindeutig innerhalb der Veranstaltung, `kind` = `fixed`, `rest`
   oder `member`, `amount`, `due_date`, `due_days`, `membership_type` = ID oder Name, `refundable`, `refund_until_days`,
@@ -432,7 +432,8 @@ Scopes `events:read` / `events:write`.
   Vorlage (oder senden Sie die Felder einer Veranstaltung, um eine Vorlage neu anzulegen); `PATCH /event-templates/{id}`,
   `DELETE /event-templates/{id}`. `POST /events` mit `template` (oder `copy_of` = eine Veranstaltung), `title` und
   `starts_at` legt eine Veranstaltung als Kopie an, mit allem, was eingestellt ist, und allen Terminen verschoben, wie es
-  *Aus Vorlage* und *Kopieren* tun; Personen, Rechnungen und Buchungen werden nicht kopiert.
+  *Aus Vorlage* und *Kopieren* tun; Rechnungen und Buchungen werden nicht kopiert, Personen nur mit `take_over`
+  ([unten](#teilnehmende-übernehmen)).
 - Veranstaltungsreihen: `GET|POST /event-series` (`name`, `cost_center` = ID oder genauer Name der Kostenstelle, auf die
   ihre Veranstaltungen gebucht werden), `PATCH /event-series/{number}`. Solange Buchhaltung und Kostenstellen verwendet werden,
   legt `POST` ohne `cost_center` eine Kostenstelle mit dem Namen der Reihe an (oder nimmt die mit diesem Namen); `null` wird
@@ -502,6 +503,36 @@ Esche", "result": "offered", "reason": null, "mail": true, …}, {"person": "01J
   Terminliste, für alle und je Reihe; `GET /people/{id}/calendar-link` (`people:read`) – ob die Person einen persönlichen Feed
   hat und wann er zuletzt abgerufen wurde; `DELETE /people/{id}/calendar-link` (`people:write`) beendet ihn. Die geheime Adresse
   wird nie gezeigt und nur von der Person im Portal erstellt.
+
+### Teilnehmende übernehmen
+
+`POST /events` mit `copy_of` nimmt auf Wunsch die Teilnehmenden mit, nach denselben Regeln wie der zweite Schritt von *Kopieren*
+([Vorlagen und Kopien](event-planning.md#teilnehmende-übernehmen)):
+
+| Feld | Bedeutung |
+|---|---|
+| `take_over` | Rollen der kopierten Veranstaltung (ID oder genauer Name): alle darin, deren Alter zum neuen Termin passt |
+| `take_over_also` | IDs von Personen aus diesen Rollen, die mitkommen, obwohl sie zu alt oder zu jung sind oder kein Geburtsdatum haben |
+| `take_over_not` | IDs von Personen aus diesen Rollen, die nicht mitkommen |
+| `send_confirmation` | `true`: Alle bekommen die Bestätigung der Anmeldung (voreingestellt `false`: Niemand erfährt davon) |
+| `dry_run` | `true`: nur sagen, was aus allen würde; angelegt wird nichts |
+
+```http
+POST /api/v1/events
+{"copy_of": "01J…", "title": "Ferienlager 2028", "starts_at": "2028-07-30", "take_over": ["Kind"], "take_over_not": ["01K…"], "dry_run": true}
+```
+
+```json
+{"data": {"dry_run": true, "take_over": [{"role": "Kind", "places": 40, "people": [
+  {"person": "01H…", "name": "Kim Muster", "age": 11, "was": "attended", "registered_at": "2027-01-10T09:00:00+00:00", "result": "place", "reason": null},
+  {"person": "01G…", "name": "Robin Muster", "age": 14, "was": "attended", "registered_at": "2027-01-11T09:00:00+00:00", "result": "left_out", "reason": "too_old"}]}]}}
+```
+
+`result` ist `place`, `waitlist` oder `left_out`; `reason` sagt, warum jemand nicht mitkommt oder was nicht passt: `too_old`, `too_young`, `no_birth_date`,
+`no_guardian` (Kind ohne erziehungsberechtigte Person), `deletion` (Löschung der Daten verlangt), `anonymised`, `not_chosen`. Ohne `dry_run` antwortet die
+Anfrage mit der neuen Veranstaltung (201), daneben stehen `take_over` in derselben Form und `mails_queued`. Wer nicht in diesen Rollen ist oder nie
+mitkommen kann, wird abgelehnt (422) statt übergangen; ebenso `dry_run` ohne `copy_of` und `take_over`. Zusätzlich zu `events:write` braucht es
+`events:read`, weil die Antwort Personen nennt. MCP: dieselben Felder in `create_event`.
 
 ### Gruppen, Zimmer und Dienste einer Veranstaltung
 
@@ -1624,7 +1655,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Mailkonten, Absenderprofile | ja | teils (Absenderprofile) | teils (Absenderprofile) | entfällt für Konten und Passwörter |
 | Automatisierungen: lesen, ändern, Probelauf, ausführen, Freigaben | ja | ja | ja | – |
 | Eigene Automatisierungen: anlegen, löschen | ja | ja (Einstellungen zur Freigabe: ein Token für KI-Assistenten braucht zusätzlich approvals:decide) | ja (wie REST) | – |
-| Neue Saison / Zeitplan einer Veranstaltung | ja | teils (Zeitplan) | teils (Zeitplan) | REST und MCP: Neue Saison |
+| Veranstaltung mit ihren Teilnehmenden kopieren (mit Vorschau), Zeitplan einer Veranstaltung | ja | ja | ja | – |
 | Import von Personen | ja | ja | ja | – |
 | Statistik, Zahlen des Dashboards | ja | ja | ja | – |
 | Einstellungen | ja | ja (mailing_approval_above: ein Token für KI-Assistenten braucht zusätzlich approvals:decide; Einstellungen, die etwas löschen oder Geld oder Daten umleiten, nur in der Verwaltung) | ja (wie REST) | – |

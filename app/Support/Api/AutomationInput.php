@@ -47,7 +47,7 @@ class AutomationInput
     private const array CONFIG_KEYS = [
         'send_template' => ['template', 'statuses', 'to'], 'invoice_run' => ['installment', 'send'], 'invoice_corrections' => ['send'],
         'membership_invoices' => ['send', 'year'], 'membership_period_invoices' => ['send'], 'joining_fee_invoices' => ['send'], 'payment_followup' => ['days'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
-        'safety_sheet_reminder' => ['form', 'interval_days', 'max', 'window_days'], 'start_season' => ['role', 'next_role'],
+        'safety_sheet_reminder' => ['form', 'interval_days', 'max', 'window_days'],
         'custom' => ['target', 'conditions', 'once', 'steps'],
     ];
 
@@ -203,11 +203,6 @@ class AutomationInput
         if (is_scalar($config['form'] ?? null)) {
             $config['form'] = Records::require(Form::query()->where('kind', 'person'), $config['form'], 'config.form')->key;
         }
-        foreach (['role', 'next_role'] as $key) {
-            if (is_string($config[$key] ?? null)) {
-                $config[$key] = self::roleKeys([$config[$key]])[0];
-            }
-        }
         $count = ['nullable', 'integer', 'min:1', 'max:100000'];
         $rules = array_intersect_key([
             'template' => ['nullable', 'string', 'exists:mail_templates,key'],
@@ -219,8 +214,6 @@ class AutomationInput
             'year' => ['nullable', 'integer', 'between:2000,2100'],
             'offer_days' => $count, 'interval_days' => $count, 'max' => $count, 'window_days' => $count,
             'form' => ['nullable', 'string', 'exists:forms,key'],
-            'role' => ['nullable', Rule::in(array_keys(EventRole::catalogue()))],
-            'next_role' => ['nullable', Rule::in(array_keys(EventRole::catalogue()))],
         ], array_flip($allowed)) + ['statuses.*' => ['string', 'distinct', Rule::in(['registered', 'confirmed', 'offered', 'waitlist', 'attended'])]];
         $valid = self::prefixed('config', $config, $rules);
         foreach ($valid as $key => $value) {

@@ -8,7 +8,7 @@ The admin interface has five **areas**, shown at the top next to the logo: **Peo
 | Area | Pages |
 |---|---|
 | People | People, Groups, Membership types, Custom fields; *Maintenance:* Duplicate entries, Import people, Imports; *Forms:* Forms, Public forms, Submissions |
-| Events | Events, Event series, New season, Lists, Calendar and website, Statistics; *Templates:* Event templates |
+| Events | Events, Event series, Lists, Calendar and website, Statistics; *Templates:* Event templates |
 | Communication | Mailings, Mail templates, Mail log, Mails to approve (only with [a token that holds mails back](mail.md#mails-that-an-ai-assistant-sets-off)), To print (only with [letters by post](letters.md)), Undeliverable addresses, Consents and opt-outs, Newsletter |
 | Finance | Overview, Chart of accounts, Budget, Bookings, Invoices, Payments (tabs *Incoming*, *Outgoing*), Expense claims, Reports, Periods, Settings ([the menu of the area Finance](accounting.md#menu)). With *Use accounting* off only Invoices, Payments and Settings (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
 | Administration | Global settings, Organisation, Roles, E-mail sending, Deletion and retention, Audit log, API tokens, Webhooks; *Automations:* Automations, Runs and approvals; *System:* System status, Backups, Update |

@@ -125,7 +125,7 @@ class GlobalSettingsPage extends SettingsPage
         $created = array_filter($created, fn (int $count): bool => $count > 0);
         $parts = array_map(fn (int $count, string $what): string => trans_choice('people.content.created.'.$what, $count, ['count' => $count]), $created, array_keys($created));
 
-        return $parts === [] ? null : implode(', ', $parts).'.'.(isset($created['automations']) ? ' '.__('people.content.automations_off') : '');
+        return $parts === [] ? null : implode(', ', $parts).'.';
     }
 
     protected function sections(): array

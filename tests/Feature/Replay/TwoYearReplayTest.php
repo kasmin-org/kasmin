@@ -23,6 +23,7 @@ use App\Support\Automations\Engine;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
+use App\Support\Events\TakeOver;
 use App\Support\Finance\Payments;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
@@ -43,8 +44,8 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * Replay of two camp years, day by day, as a real organisation lived them: families sign up and register, the season
- * starts for those who come back, deposits and balances are invoiced on the real dates and paid on the real dates,
+ * Replay of two camp years, day by day, as a real organisation lived them: families sign up and register, those who
+ * come back come along into the copy for the next year, deposits and balances are invoiced on the real dates and paid on the real dates,
  * some leave before or after paying, some never pay, the team takes part, the bus is too small, groups and rooms are
  * made, safety sheets are confirmed, the camp is closed, a weekend for adults happens in between.
  *
@@ -209,7 +210,7 @@ class TwoYearReplayTest extends TestCase
                 continue;
             }
             $start = Carbon::parse(min($issued))->subDays(14)->toDateString();
-            $this->on($start, fn () => $this->openSeason($year, $previous !== []));
+            $this->on($start, fn () => $this->openSeason($year, $previous !== [] ? $years[$index - 1] : null));
             $coming = array_column($registrations, 'person');
 
             // Who was there last year but is not on this year's list says so right after the season has started.
@@ -220,7 +221,7 @@ class TwoYearReplayTest extends TestCase
             foreach ($registrations as $r) {
                 $id = (string) $r['person'];
                 $first = $r['deposit'] ?? $r['both'];
-                // New children are registered by the legal guardian some days before the invoice; who comes back is registered by "start season".
+                // New children are registered by the legal guardian some days before the invoice; who comes back comes along into the copy of the event.
                 if (! in_array($id, $previous, true)) {
                     $day = max($start, Carbon::parse($first['issued_on'])->subDays(1 + crc32($id) % 9)->toDateString());
                     $this->on($day, fn () => $this->register($year, $id));
@@ -281,9 +282,23 @@ class TwoYearReplayTest extends TestCase
 
     // ---- what people do ---------------------------------------------------------------------------------------------
 
-    private function openSeason(int $year, bool $returning): void
+    /** The first camp is made from nothing; every later one is a copy of the one before, with who was there. */
+    private function openSeason(int $year, ?int $before): void
     {
         [$from, $to, $price] = self::CAMP[$year];
+        if ($before !== null) {
+            $takeOver = app(TakeOver::class);
+            $children = array_filter($takeOver->plan($this->camps[$before], Carbon::parse($from)), fn (array $part) => $part['role']->role_key === 'child'); // the team is asked anew every year
+            $coming = array_filter(array_merge(...array_column($children, 'entries')), fn (array $e) => $e['result'] !== null);
+            $done = $takeOver->copy($this->camps[$before], 'Sommerlager '.$year, Carbon::parse($from), array_values(array_map(fn (array $e) => $e['participation']->id, $coming)), confirm: true);
+            $event = $this->camps[$year] = $done['event'];
+            $event->update(['status' => 'open']);
+            $event->roles()->where('role_key', 'child')->firstOrFail()->update(['price_cents' => $price]);
+            $this->check(count($coming) === $done['places'] + $done['waitlist'] && $coming !== [], "take over into {$year}: ".count($coming).' chosen, '.$done['places'].' + '.$done['waitlist'].' registered');
+            $this->check($event->ends_at->toDateString() === $to, "the copy for {$year} ends on {$event->ends_at->toDateString()}");
+
+            return;
+        }
         $event = Event::query()->create([
             'title' => 'Sommerlager '.$year, 'event_series_id' => $this->series->id, 'starts_at' => $from.' 09:00', 'ends_at' => $to.' 16:00', 'status' => 'open',
             'location' => 'Mistelbach', 'sibling_mode' => 'staggered', 'sibling_amount_cents' => 4000, 'sibling_cap_position' => 3,
@@ -293,10 +308,6 @@ class TwoYearReplayTest extends TestCase
         $event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 8000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
         $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => Carbon::parse($from)->subDays(40)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
         $this->camps[$year] = $event;
-        if ($returning) {
-            $run = app(Engine::class)->trigger(Automation::query()->where('key', 'start_season')->firstOrFail(), 'manual', $event, null, $this->admin);
-            $this->check($run !== null && $run->status === 'done', "start season {$year}: ".json_encode($run?->result));
-        }
     }
 
     private function register(int $year, string $id): void

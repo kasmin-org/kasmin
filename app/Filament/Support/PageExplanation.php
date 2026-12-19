@@ -13,8 +13,8 @@ use Illuminate\Support\Str;
  * 02h: every page of the navigation explains itself. Under the heading of its list page (a resource) or of the page
  * itself (a page of its own) stands what it is for, in one to three sentences with two examples from different areas,
  * next to the link "Help for this page". The texts are in lang/<locale>/admin.php under "explanations", by the name of
- * the class without "Resource" or "Page" in snake case (EventSeriesResource → event_series, SeasonWizardPage →
- * season_wizard). Pages to create, edit or view a record show none: their heading says what they are.
+ * the class without "Resource" or "Page" in snake case (EventSeriesResource → event_series, StatisticsPage →
+ * statistics). Pages to create, edit or view a record show none: their heading says what they are.
  */
 final class PageExplanation
 {

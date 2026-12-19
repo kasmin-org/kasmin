@@ -9,7 +9,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Automations\Actions\OfferExpiry;
-use App\Support\Automations\Actions\StartSeason;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
@@ -19,7 +18,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Gaps found when the yearly work was compared with the product (CA01, WL08, ST05, EC03a).
+ * Gaps found when the yearly work was compared with the product (CA01, ST05, EC03a).
  */
 class WorkflowGapsTest extends TestCase
 {
@@ -71,32 +70,6 @@ class WorkflowGapsTest extends TestCase
 
         $this->assertNotSame('offered', $waiting->refresh()->status);
         $this->assertTrue(OutgoingMail::query()->where('to_address', 'birch@example.org')->where('subject', 'Offer expired: Camp 2027')->exists());
-    }
-
-    public function test_start_season_keeps_the_waitlist_with_its_dates(): void
-    {
-        $registered = app(Registrations::class)->register($this->event, $this->child('Ash'));
-        $this->travel(1)->days();
-        $waiting = app(Registrations::class)->register($this->event, $this->child('Birch'));
-        $this->assertSame('waitlist', $waiting->status);
-
-        $this->travelTo(Carbon::parse('2028-01-10 12:00'));
-        $next = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $this->event->event_series_id, 'starts_at' => '2028-08-01 09:00', 'ends_at' => '2028-08-08 16:00', 'status' => 'open']);
-        $next->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13]);
-        $automation = Automation::query()->where('action', 'start_season')->firstOrFail();
-        $action = app(StartSeason::class);
-        $items = $action->plan($automation, $next);
-        $this->assertSame(['waitlist:'.$waiting->person_id, 'register:'.$registered->person_id], array_column($items, 'key'));
-        foreach ($items as $item) {
-            $action->execute($automation, $item, $next);
-        }
-
-        $carried = Participation::query()->where('event_id', $next->id)->where('person_id', $waiting->person_id)->firstOrFail();
-        $this->assertSame('waitlist', $carried->status);
-        $this->assertTrue($waiting->registered_at->equalTo($carried->registered_at));
-        $this->assertSame(1, $carried->waitlistPosition());
-        $this->assertSame('registered', Participation::query()->where('event_id', $next->id)->where('person_id', $registered->person_id)->value('status'));
-        $this->assertSame([], $action->plan($automation, $next));
     }
 
     public function test_figures_and_gender_in_the_lists(): void

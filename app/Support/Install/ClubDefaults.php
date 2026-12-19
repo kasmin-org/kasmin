@@ -11,15 +11,12 @@ use App\Models\PersonField;
 /**
  * N10 (17): the base of the standard content, for adults – what every installation with standard content gets, with or without
  * children (before N10 the installation template "Club without children", V8): example custom fields (member number, member
- * since), membership types of a club, the standard automations (without the ones of children) and event types without
+ * since), membership types of a club, the standard automations and event types without
  * children's roles. With children ChildrenDefaults adds what children need. Everything is an ordinary record afterwards and can
  * be changed or deleted. Texts in the language of the installation, never twice.
  */
 class ClubDefaults
 {
-    /** Standard automations that only make sense with children (V6). */
-    public const WITHOUT = ['start_season'];
-
     /**
      * @param  bool  $children  N10: with children the automations get the texts of a camp (families, legal guardians) and
      *                          ChildrenDefaults adds the rest
@@ -62,9 +59,6 @@ class ClubDefaults
             'invoice_corrections' => ['description' => $de ? 'Schlägt Korrekturen vor, wenn sich Preise oder Anmeldungen geändert haben.' : 'Proposes corrections when prices or registrations have changed.'],
         ];
         foreach (AutomationDefaults::definitions() as $key => $definition) {
-            if (in_array($key, self::WITHOUT, true)) {
-                continue; // with children: ChildrenDefaults
-            }
             Automation::query()->firstOrCreate(['key' => $key], array_merge($definition, $changed[$key] ?? []) + ['is_standard' => true, 'active' => false]);
         }
     }

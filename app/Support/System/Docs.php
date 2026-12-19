@@ -25,7 +25,6 @@ class Docs
         'pages.privacy' => 'admin/privacy',
         'resources.consents' => 'admin/privacy',
         'resources.audit-events' => 'admin/privacy',
-        'pages.season' => 'admin/event-planning',
         'resources.events.schedule' => 'admin/event-planning',
         'resources.events.groups' => 'admin/events',
         'resources.events.recurrence' => 'admin/calendar',

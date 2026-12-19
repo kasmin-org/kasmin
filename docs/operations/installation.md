@@ -579,7 +579,7 @@ would like to begin with**. Each template has everything of the one before it:
 | Custom fields | *Member number* (`M-0001`, with the first open-ended membership, shown in the portal) and *Member since* ([fills itself in with this membership](../admin/person-fields.md#a-date-from-the-first-membership-member-since); for the person who installs Kasmin the day of the installation) | – | – |
 | Membership types | Regular member, Supporting member, Honorary member, Former member | Child (associate member) | Junior counsellor |
 | Event templates | Event with registration (roles *Participant* and *Team*, price); Meeting (free); General meeting (role *Member*) | Event for children (roles *Child* and *Team*, no limits of age, one price) | Camp (roles *Child* 8–13, *Junior counsellor* 14–15 and *Team* from 16, deposit and balance, staggered sibling discount) |
-| Automations (all switched off) | the standard automations | – | *Start season* |
+| Automations (all switched off) | the standard automations | – | – |
 
 **Always** created, also with *No standard content* (`none`): the roles of the administration (*Administrator*, *Board*, *Treasurer*, *Leader*,
 *Team* …), the chart of accounts, the templates of invoices and letters and the sign-up form. The demo data are always a camp.

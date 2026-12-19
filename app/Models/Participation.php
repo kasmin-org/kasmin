@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $registered_at
  * @property bool $reserve_place
  * @property bool $bus has a seat on the bus, if the event has one (Bus)
+ * @property bool $quiet came along from another event without being told (TakeOver)
  * @property Carbon|null $offer_expires_at
  * @property int|null $price_cents
  * @property string|null $price_reason
@@ -43,7 +44,7 @@ class Participation extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['priority' => false, 'bus' => true];
+    protected $attributes = ['priority' => false, 'bus' => true, 'quiet' => false];
 
     /** @var list<string> reasons for priority can be about somebody's social situation: the log only says that they changed */
     protected array $auditRedacted = ['waitlist_note'];
@@ -60,7 +61,7 @@ class Participation extends BaseModel
 
     protected function casts(): array
     {
-        return ['membership_consent_at' => 'datetime', 'registered_at' => 'datetime', 'reserve_place' => 'boolean', 'bus' => 'boolean', 'offer_expires_at' => 'datetime', 'cancelled_at' => 'datetime', 'priority' => 'boolean', 'skipped_at' => 'datetime'];
+        return ['membership_consent_at' => 'datetime', 'registered_at' => 'datetime', 'reserve_place' => 'boolean', 'bus' => 'boolean', 'quiet' => 'boolean', 'offer_expires_at' => 'datetime', 'cancelled_at' => 'datetime', 'priority' => 'boolean', 'skipped_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Event, $this> */
@@ -97,6 +98,12 @@ class Participation extends BaseModel
     public function visibleInPortal(Person $viewer): bool
     {
         return ! $this->isOwn() || $viewer->id === $this->person_id || Settings::get('own_registrations') === 'visible';
+    }
+
+    /** What the pages of the portal show: not yet who came along quietly into an event that the team still prepares (a draft). */
+    public function shownInPortal(Person $viewer): bool
+    {
+        return ! ($this->quiet && $this->event?->status === 'draft') && $this->visibleInPortal($viewer);
     }
 
     /** Position on the waitlist (1-based) by the rules of the role, or null if not waiting (WL02). */

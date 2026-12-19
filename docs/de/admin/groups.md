@@ -142,7 +142,7 @@ Kreis; die nächste Änderung oder der stündliche Lauf holt den Rest nach. Eine
 nur für einige Gruppen gilt, hängt ebenso von diesen Gruppen ab – nur die Werte ihrer Mitglieder zählen –, und kommt deshalb auch
 nach ihnen.
 
-**Viele Änderungen auf einmal** – ein Import, ein Rechnungslauf, der Saison-Assistent, eine Massenaktion – werden **einmal am Ende**
+**Viele Änderungen auf einmal** – ein Import, ein Rechnungslauf, übernommene Teilnehmende, eine Massenaktion – werden **einmal am Ende**
 der Anfrage für alle geänderten Personen neu berechnet, nicht Zeile für Zeile. Der Import arbeitet in Blöcken von etwa 20 Sekunden;
 jeder Block berechnet am Ende die Personen neu, die er importiert hat. Automationen der Gruppen („tritt der Gruppe bei“, „verlässt die
 Gruppe“) laufen wie bei jeder anderen Änderung – auch nach einem Import, der selbst ohne Automationen läuft.

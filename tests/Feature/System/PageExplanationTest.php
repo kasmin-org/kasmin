@@ -3,7 +3,6 @@
 namespace Tests\Feature\System;
 
 use App\Filament\Pages\EventListsPage;
-use App\Filament\Pages\SeasonWizardPage;
 use App\Filament\Resources\EventSeries\EventSeriesResource;
 use App\Filament\Support\PageExplanation;
 use App\Models\Person;
@@ -61,7 +60,6 @@ class PageExplanationTest extends TestCase
     {
         return [
             'event series' => ['/admin/event-series', EventSeriesResource::class],
-            'new season' => ['/admin/season', SeasonWizardPage::class],
             'lists' => ['/admin/lists', EventListsPage::class],
         ];
     }

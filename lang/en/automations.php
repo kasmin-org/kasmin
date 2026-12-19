@@ -14,7 +14,6 @@ return [
     'installment_position_n' => 'Instalment no. :n', 'form_all' => 'All forms with "Send reminders"', 'form_name' => 'Form',
     'send' => 'Send the invoices right away', 'offer_days' => 'Days to answer an offer',
     'interval_days' => 'Days between reminders', 'max' => 'At most … reminders', 'window_days' => 'Events starting within … days',
-    'role' => 'Role', 'next_role' => 'Next role (proposal)',
     'actions' => [
         'custom' => 'Own steps',
         'group_waitlist_offer' => 'Offer free places in groups',
@@ -24,7 +23,6 @@ return [
         'invoice_run' => 'Create and send invoices',
         'send_template' => 'Send a mail to participants',
         'safety_sheet_reminder' => 'Form reminders',
-        'start_season' => 'Start season (take over returning children)',
         'close_event' => 'Close event (mark as attended)',
     ],
     'triggers' => [
@@ -56,7 +54,7 @@ return [
     'planned' => 'Planned actions', 'decided_by' => 'Decided by', 'excluded' => 'Not carried out',
     'trigger_label' => 'Triggered by', 'created' => 'Created', 'expires' => 'Expires',
     'items' => [
-        'season_waitlist' => ':name stays on the waitlist (age :age)', 'position' => ':name is now at position :position (:event)',
+        'position' => ':name is now at position :position (:event)',
         'mailing' => 'Send ":name" (:count mails)',
         'reminder_fee' => 'fee :amount',
         'reminder' => 'Reminder for invoice :number (:name)', 'reminder_before_due' => ':days days before the due date', 'reminder_overdue' => ':days days overdue',
@@ -65,9 +63,6 @@ return [
         'offer_until' => 'answer until :date',
         'offer_expired' => 'Offer to :name expired on :date (:event)',
         'reminder_no' => 'reminder no. :no',
-        'season_register' => 'Register :name (age :age)',
-        'season_propose' => 'Propose the next role to :name (age :age)',
-        'season_leaving' => ':name (age :age) is too old – leaving proposal',
         'attended' => ':name attended',
     ],
     'notify' => [

@@ -317,6 +317,7 @@ return new class extends Migration
                 $table->dateTime('skipped_at')->nullable();
                 $table->string('skip_reason', 250)->nullable();
                 $table->boolean('bus')->default(true); // has a seat on the bus of the event, if one is booked
+                $table->boolean('quiet')->default(false); // came along from another event without being told: not in the portal while the event is a draft
                 $table->dateTime('membership_consent_at')->nullable();
                 $table->text('membership_consent_text')->nullable();
                 $table->foreignId('membership_consent_by_id')->nullable()->constrained('people')->nullOnDelete();

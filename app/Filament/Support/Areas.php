@@ -42,7 +42,6 @@ final class Areas
 
         Resources\Events\EventResource::class => ['events', null, 10],
         Resources\EventSeries\EventSeriesResource::class => ['events', null, 20],
-        Pages\SeasonWizardPage::class => ['events', null, 30],
         Pages\EventListsPage::class => ['events', null, 40],
         Pages\CalendarPage::class => ['events', null, 45],
         Pages\StatisticsPage::class => ['events', null, 50],

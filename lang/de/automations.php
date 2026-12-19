@@ -14,7 +14,6 @@ return [
     'installment_position_n' => ':n. Rate', 'form_all' => 'Alle Formulare mit „Erinnerungen schicken“', 'form_name' => 'Formular',
     'send' => 'Rechnungen gleich versenden', 'offer_days' => 'Tage Zeit für die Antwort auf ein Angebot',
     'interval_days' => 'Tage zwischen Erinnerungen', 'max' => 'Höchstens … Erinnerungen', 'window_days' => 'Veranstaltungen, die in … Tagen beginnen',
-    'role' => 'Rolle', 'next_role' => 'Nächste Rolle (Vorschlag)',
     'actions' => [
         'custom' => 'Eigene Schritte',
         'group_waitlist_offer' => 'Freie Plätze in Gruppen anbieten',
@@ -24,7 +23,6 @@ return [
         'invoice_run' => 'Rechnungen erstellen und senden',
         'send_template' => 'E-Mail an Teilnehmende senden',
         'safety_sheet_reminder' => 'Erinnerungen an Formulare',
-        'start_season' => 'Saison starten (wiederkehrende Kinder übernehmen)',
         'close_event' => 'Veranstaltung abschließen (als teilgenommen markieren)',
     ],
     'triggers' => [
@@ -56,7 +54,7 @@ return [
     'planned' => 'Geplante Aktionen', 'decided_by' => 'Entschieden von', 'excluded' => 'Nicht ausgeführt',
     'trigger_label' => 'Ausgelöst durch', 'created' => 'Erstellt', 'expires' => 'Läuft ab',
     'items' => [
-        'season_waitlist' => ':name bleibt auf der Warteliste (Alter :age)', 'position' => ':name ist jetzt auf Platz :position (:event)',
+        'position' => ':name ist jetzt auf Platz :position (:event)',
         'mailing' => '„:name“ verschicken (:count Mails)',
         'reminder_fee' => 'Spesen :amount',
         'reminder' => 'Erinnerung zu Rechnung :number (:name)', 'reminder_before_due' => ':days Tage vor Fälligkeit', 'reminder_overdue' => ':days Tage überfällig',
@@ -65,9 +63,6 @@ return [
         'offer_until' => 'Antwort bis :date',
         'offer_expired' => 'Angebot an :name am :date abgelaufen (:event)',
         'reminder_no' => ':no. Erinnerung',
-        'season_register' => ':name anmelden (Alter :age)',
-        'season_propose' => ':name die nächste Rolle vorschlagen (Alter :age)',
-        'season_leaving' => ':name (Alter :age) ist zu alt – Vorschlag Austritt',
         'attended' => ':name hat teilgenommen',
     ],
     'notify' => [

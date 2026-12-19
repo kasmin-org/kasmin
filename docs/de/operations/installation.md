@@ -595,7 +595,7 @@ fragt, **womit Sie beginnen möchten**. Jede Vorlage enthält alles der vorigen:
 | Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* ([trägt sich mit dieser Mitgliedschaft ein](../admin/person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum); bei der Person, die Kasmin installiert, der Tag der Installation) | – | – |
 | Mitgliedsarten | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied | Kind (außerordentliches Mitglied) | Nachwuchs-Betreuung |
 | Veranstaltungsvorlagen | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen (gratis); Generalversammlung (Rolle *Mitglied*) | Veranstaltung für Kinder (Rollen *Kind* und *Team*, ohne Altersgrenzen, ein Preis) | Ferienlager (Rollen *Kind* 8–13, *Nachwuchs-Betreuung* 14–15 und *Team* ab 16, Anzahlung und Restbetrag, gestaffelter Geschwisterrabatt) |
-| Automationen (alle ausgeschaltet) | die Standard-Automationen | – | *Saison starten* |
+| Automationen (alle ausgeschaltet) | die Standard-Automationen | – | – |
 
 **Immer** angelegt, auch *Ohne Standardinhalte* (`none`): die Rollen der Verwaltung (*Administration*, *Vorstand*, *Finanzen*, *Leitung*,
 *Team* …), der Kontenplan, die Vorlagen für Rechnungen und Briefe und das Registrierungsformular. Die Demo-Daten sind immer ein

@@ -47,15 +47,13 @@ Weitere Eigenschaften einer Rolle entscheiden den Rest:
   Teilnehmenden eingeteilt.
 - **Wer zahlt** – *Anmeldung durch*: Wer von Erziehungsberechtigten angemeldet wird und minderjährig ist, für den zahlt seine
   erziehungsberechtigte Person; alle anderen zahlen selbst ([Kinder und ihre erziehungsberechtigte Person](families.md)).
-- **Bus** – ohne Geburtsdatum zählt als minderjährig, wer von Erziehungsberechtigten angemeldet wird.
 - **Warteliste**, **Reserveplätze**, **Fragen** und **Preise nach Alter oder Datum** gehören zu einer Rolle
   der Veranstaltung, ausgewählt über ihren Namen.
 
 ## Dieselbe Rolle über eine Reihe
 
-Jede Rolle hat eine **interne Kennung**, die nie angezeigt wird. Kopien einer Veranstaltung, Veranstaltungsvorlagen und der
-Assistent für eine neue Saison behalten sie, so weiß Kasmin, dass *Visionssuchende* von 2028 die Rolle *Visionssuchende* von
-2027 ist – auch nach einer Umbenennung:
+Jede Rolle hat eine **interne Kennung**, die nie angezeigt wird. Kopien einer Veranstaltung und Veranstaltungsvorlagen behalten
+sie, so weiß Kasmin, dass *Visionssuchende* von 2028 die Rolle *Visionssuchende* von 2027 ist – auch nach einer Umbenennung:
 
 ```
 Visionssuche 2027             Kopie / Vorlage             Visionssuche 2028
@@ -63,9 +61,7 @@ Visionssuche 2027             Kopie / Vorlage             Visionssuche 2028
   Unterstützende  ─────────── dieselbe Rolle ────────────▶  Unterstützende
 ```
 
-Das verwenden die Automation
-*Saison starten* (Rolle und nächste Rolle), die Gruppenregel *Bisherige Veranstaltungen* (in einer Rolle) und eigene
-Automationen (*Rollen*). Eine **neue** Rolle übernimmt die Kennung einer Rolle mit **gleichem Namen** in einer anderen
+Das verwenden die Gruppenregel *Bisherige Veranstaltungen* (in einer Rolle) und eigene Automationen (*Rollen*). Eine **neue** Rolle übernimmt die Kennung einer Rolle mit **gleichem Namen** in einer anderen
 Veranstaltung oder Vorlage – oder einer Vorlage (*Kind*, *Team*, …) –, so sind Rollen mit gleichem Namen dieselbe Rolle, auch
 wenn sie von Hand angelegt wurden.
 
@@ -100,7 +96,7 @@ wenn sie Anmeldungen haben). Zwei Rollen mit einem Namen, eine unbekannte `id`
   Anmeldungen, Angeboten, freigegebenen Reserveplätzen, Preisen (`prices.*.role`, auch eine Rolle derselben Anfrage),
   Listen, Einteilungen (`options.roles`) und der Statistik (dort auch `participants` und `all`). Teilnahmen, Preise,
   Einteilungen, öffentliche Formulare und das Dashboard antworten mit `role` (dem Namen) und `role_id`.
-- Automationen (`trigger_config.roles`, `config.role`, `config.next_role`, `config.target.roles`) und Gruppen (`filter.roles` einer
+- Automationen (`trigger_config.roles`, `config.target.roles`) und Gruppen (`filter.roles` einer
   Gruppe einer Veranstaltung – dort die Rollen ihrer Veranstaltung –, die Regel `events`) nehmen Rollen mit ihrem genauen
 Namen und antworten mit Namen.
 - MCP: dieselben Felder in `create_event`, `update_event`, `register_participant`, `offer_places`, `release_reserve_places`,

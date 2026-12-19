@@ -166,8 +166,6 @@ class AutomationResource extends Resource
                 TextInput::make('config.interval_days')->label(__('automations.interval_days'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder')),
                 TextInput::make('config.max')->label(__('automations.max'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder')),
                 TextInput::make('config.window_days')->label(__('automations.window_days'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder')),
-                Select::make('config.role')->label(__('automations.role'))->options(fn () => EventRole::catalogue())->visible($is('start_season')),
-                Select::make('config.next_role')->label(__('automations.next_role'))->options(fn () => EventRole::catalogue())->visible($is('start_season')),
             ]),
         ]);
     }

@@ -259,7 +259,6 @@ anlegen, was noch fehlt: **Kinder-Inhalte anlegen** (kurzes Sicherheitsblatt, Mi
 | Einstellungen | *Eigener Zugang ab Alter* und *Erziehungsberechtigung endet mit Alter* sind ausgeblendet (die Werte bleiben) |
 | Portal | keine Kinder, kein *Kind hinzufügen*; die Startseite zeigt die eigenen Anmeldungen, Daten, Rechnungen und Auslagen; die eigenen Notfallkontakte bleiben |
 | Veranstaltungen | „Wer meldet an“ bietet nur *die Person* und *nur das Team*; kein Geschwisterrabatt; Einteilungen ohne Geschwister-Option |
-| Automationen | *Saison starten (wiederkehrende Kinder übernehmen)* schlägt keinen Wechsel in die nächste Rolle vor (z. B. Nachwuchs-Betreuung) |
 | Mails | keine Auswahl „Erziehungsberechtigte Person / Person / beide“ in Vorlagen und Aussendungen – alles geht an die Person |
 | Import | Zeilen mit Spalten für Erziehungsberechtigte werden mit Meldung abgelehnt |
 | REST / MCP | eine erziehungsberechtigte Person festlegen oder wechseln antwortet 422 „Kinder und Erziehungsberechtigte werden nicht verwendet“ |

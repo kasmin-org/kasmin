@@ -259,7 +259,6 @@ return [
         'import_batch' => 'The imports of people so far, with what each one created or changed – e.g. to check the weekly transfer from the old program or to roll back a wrong import.',
         'event' => 'Everything people register for, with dates, places, prices and registrations – e.g. a holiday camp in summer or a first-aid course on one evening.',
         'event_series' => 'A series brings together events that repeat – e.g. the weekly choir rehearsal or the holiday camp every year.',
-        'season_wizard' => 'Creates the events of the next season as copies of the last ones and shows beforehand what will be created – e.g. next year\'s holiday camp or the new term of dance classes.',
         'event_lists' => 'Ready-made lists of an event to print or download – e.g. the attendance list to sign at the general meeting or the contact list for the bus trip.',
         'calendar' => 'Dates that take place regularly, and the calendars to subscribe to and for your website – e.g. the training every Tuesday or the list of dates on your organisation\'s home page.',
         'statistics' => 'Figures about the participants of an event – e.g. the ages at a tournament or how many people take a course for the first time.',

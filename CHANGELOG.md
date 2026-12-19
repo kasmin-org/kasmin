@@ -22,6 +22,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **BREAKING: the participants of an event come along into its copy.** *Copy* and *Create event → Use an existing event as the template* ask in a second step
+  who is registered in the new event at once: role by role and by name, with the age on the new date. Before anything is created you see who
+  gets a place and who goes to the waitlist; who waited keeps the date and the priority. Too old or too young: only when ticked one by one.
+  Nobody gets a mail or an invoice unless *Send a confirmation* is ticked. REST and MCP do the same, with a preview (`take_over`, `dry_run`). The page
+  *New season* and the automation *Start season* (`start_season`) are gone ([Taking participants along](docs/admin/event-planning.md#taking-participants-along)).
+- **A draft stays quiet**: the automations of the waitlist offer no places in an event that is still a draft.
 - **"Health data" instead of "safety sheet"** in the settings, the rights, the notifications and the form of an event, because any form can
   have health data. *Health data not older than … days* is there only with such a form. The standard form keeps its name.
 - **A membership for the duration of an event** is mentioned only where it exists: the field of a role and the choice in the statistics with

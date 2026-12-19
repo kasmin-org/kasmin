@@ -125,11 +125,6 @@ REST and MCP: in `config.steps` of `POST|PATCH /automations` (`create_automation
 *Events → Schedule* shows everything around an event: its dates, due dates, automations before and after it (also those that
 are switched off) and the runs so far. The dashboard shows the runs of the next 14 days.
 
-## New season
-
-*Events → New season* copies an event and shows before anything is created what will happen: dates, places, prices, schedule, and who
-*Start season* would register. The season can be started in the same step; people who may not approve this only send the request.
-
 ## Approvals by e-mail
 
 Approvers get **one e-mail with everything that waits for them** instead of one e-mail per request: all requests that came in since the last
@@ -154,7 +149,6 @@ once a membership type has days for it.
 | Offer free places to the waitlist | the next person on the waitlist gets an offer with a deadline (default 7 days); mail *Place offered from the waitlist* | when a place becomes free · approval |
 | Check the waitlist daily | the same, e.g. after the capacity was raised | daily 08:00 · approval |
 | Expire unanswered offers | after the deadline the offer is declined and the place goes to the next person | daily 07:30 · automatic |
-| Start season | children of the previous event of the same series are registered if their age still fits; those too old are proposed for the next role (e.g. junior counsellor) or for leaving – as a notice to the team. Children on the waitlist of the previous event stay on the waitlist of the new one, with the date of their first registration, so nobody loses the position | by button · manual |
 | Deposit invoices / Balance invoices | invoices of the first / last instalment of the payment plan per paying person, issued and sent ([Invoices](invoices.md)) | by button / 90 days before · approval |
 | Payment reminders | reminders before and after the due date as set under *Invoice settings* ([Invoices](invoices.md)); **active** | daily · approval |
 | Correct invoices | credit note and new invoice where an issued invoice no longer fits; **active** | daily · approval |
@@ -167,8 +161,10 @@ once a membership type has days for it.
 | Information before the event | template *Event information* to all participants (or their legal guardians) | 14 days before · approval |
 | Close the event | registered participants become "attended" | 1 day after · approval |
 
-While *Use children and legal guardians* is off ([Families](families.md)), *Start season* proposes no next role; mails of all
-automations go to the person itself.
+While *Use children and legal guardians* is off ([Families](families.md)), the mails of all automations go to the person itself.
+
+The participants of the last event are taken over by *Copy* at the event, with its waitlist, not by an automation
+([Taking participants along](event-planning.md#taking-participants-along)).
 
 An invoice run does not name one instalment, as it runs for whatever event it is started with: its setting
 *Instalment* is the position in the payment plan of that event – *1st instalment*, *2nd instalment*, *3rd instalment*

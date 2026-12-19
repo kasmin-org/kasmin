@@ -37,7 +37,6 @@ class Engine
         'custom' => Actions\Custom::class,
         'send_template' => Actions\SendTemplate::class,
         'safety_sheet_reminder' => Actions\FormReminder::class,
-        'start_season' => Actions\StartSeason::class,
         'close_event' => Actions\CloseEvent::class,
         'payment_reminders' => Actions\PaymentReminders::class,
         'invoice_corrections' => Actions\InvoiceCorrections::class,
@@ -55,7 +54,7 @@ class Engine
     public const CONFIRM_ONLY = ['membership_nonpayment'];
 
     /** Actions that work on one event and need it from the trigger or the button. */
-    public const NEEDS_EVENT = ['invoice_run', 'send_template', 'start_season', 'close_event'];
+    public const NEEDS_EVENT = ['invoice_run', 'send_template', 'close_event'];
 
     public function __construct(private readonly Approvals $approvals, private readonly Schedule $schedule) {}
 

@@ -182,7 +182,7 @@ class Presenter
         if ($config === null) {
             return null;
         }
-        $config = self::roleNames($config, ['role', 'next_role', 'roles']) ?? [];
+        $config = self::roleNames($config, ['roles']) ?? [];
         if (is_array($config['target'] ?? null)) {
             $config['target'] = self::roleNames($config['target'], ['roles']);
         }

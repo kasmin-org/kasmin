@@ -140,7 +140,7 @@ Groups that name each other (A needs B, B needs A) are recalculated once each, i
 circle; the next change or the hourly run catches up. A rule on a [custom field](person-fields.md) that is only for some groups
 depends on these groups in the same way – only the values of their members count –, so it comes after them as well.
 
-**Many changes at once** – an import, an invoice run, the season wizard, a mass action – are recalculated **once at the end**
+**Many changes at once** – an import, an invoice run, participants taken over, a mass action – are recalculated **once at the end**
 of the request for all the people they changed, not row by row. The import works in blocks of about 20 seconds; each block
 recalculates the people it imported at its end. Automations of the groups ("joins the group", "leaves the group") run as for
 every other change – also after an import, which itself runs without automations.

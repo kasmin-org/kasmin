@@ -56,7 +56,20 @@ return [
     'offer_skipped' => ['already' => 'registered already', 'offered' => 'has an open offer already', 'declined' => 'declined or cancelled', 'age' => 'age does not fit the role', 'anonymised' => 'anonymised', 'no_place' => 'no place left', 'no_role' => 'the role no longer exists', 'not_open' => 'the event takes nobody any more'],
     'group_waitlist' => 'Waitlist', 'group_waitlists' => 'Waitlists',
     'reserve_places_left' => 'free reserve places: :count', 'reserve_release' => 'Release reserve places', 'reserve_release_hint' => 'Free reserve places become ordinary places; then the automation for free places runs.', 'reserve_count' => 'Number', 'reserve_released' => ':count reserve places released.',
-    'season' => ['title' => 'New season', 'step1' => '1. Copy an event', 'step2' => '2. Check and create', 'source' => 'Event to copy', 'preview' => 'Preview', 'nothing_yet' => 'Nothing has been created yet. This is exactly what will happen:', 'copied' => 'Copied', 'prices' => 'prices', 'installments' => 'instalments', 'documents' => 'documents', 'people' => 'Start season: :count people of the last event', 'start' => 'Start the season, too (register the people above)', 'start_hint' => 'The participants or their legal guardians get a registration confirmation. If you may not approve this, the approvers are asked first.', 'confirm' => 'Create the event now?', 'create' => 'Create event'],
+    // N11 (S12): the participants come along into the copy of an event.
+    'take_over' => [
+        'title' => 'Take over participants', 'roles' => 'Who is registered in the new event at once?', 'hint' => 'Without a tick nobody is taken over. The prices and instalments are those of the new event.',
+        'role' => ':role (:took with a place, :waited on the waitlist)', 'years' => '{1} :count year|[0,*] :count years', 'waited' => 'on the waitlist since :date',
+        'unlimited' => '{0} Nobody gets a place.|{1} One person gets a place (unlimited).|[2,*] :count people get a place (unlimited).',
+        'places' => '{0} Nobody gets a place (:places places).|{1} One person gets a place (:places places).|[2,*] :count people get a place (:places places).',
+        'no_place' => '{1} No place left, goes to the waitlist:|[2,*] No place left, :count go to the waitlist:',
+        'waiting' => '{1} One person who waits stays on the waitlist with the date from before.|[2,*] :count people who wait stay on the waitlist with the date from before.',
+        'never' => 'Not possible:',
+        'reasons' => ['too_old' => 'too old (:min–:max years)', 'too_young' => 'too young (:min–:max years)', 'no_birth_date' => 'no date of birth entered', 'anonymised' => 'anonymised', 'deletion' => 'asked for the deletion of the data', 'no_guardian' => 'has no legal guardian any more'],
+        'confirm' => 'Send a confirmation', 'confirm_hint' => 'Everybody taken over (for a child its legal guardian) gets the mail "Registration confirmed" with the status. Without a tick no mail goes out.',
+        'submit' => '{1} Create and take over 1 person|[2,*] Create and take over :count people', 'done' => 'Event created: :places registered, :waitlist on the waitlist.',
+        'mails' => '{1} One confirmation is in the queue.|[2,*] :count confirmations are in the queue.', 'no_mails' => 'No mail has gone out.',
+    ],
     'confirmation' => ['title' => 'Confirmation of participation', 'file' => 'Confirmation', 'text' => ':organisation confirms that the following person took part:', 'name' => 'Name', 'event' => 'Event', 'period' => 'Period', 'role' => 'Took part as', 'paid' => 'Amount paid', 'note' => 'This confirmation was made by the system and is valid without a signature.'],
     'bus' => [
         'title' => 'Bus', 'seats' => 'Seats on the bus', 'seats_hint' => 'Without the driver. Everybody is on the bus at first; who comes another way is unticked in the registrations.',

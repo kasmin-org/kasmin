@@ -24,8 +24,8 @@ class WaitlistOffer implements Action
         $days = (int) $automation->setting('offer_days', 7);
         $items = [];
         foreach ($events as $e) {
-            // A cancelled event offers no place (0.36): a registration cancelled after the cancellation frees one.
-            if ($e->status === 'cancelled') {
+            // A draft offers no place, nor does a cancelled event (0.36): a registration cancelled after the cancellation frees one.
+            if (! in_array($e->status, Offers::STATUSES, true)) {
                 continue;
             }
             foreach ($e->roles as $role) {

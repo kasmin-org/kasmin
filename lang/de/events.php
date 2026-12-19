@@ -56,7 +56,20 @@ return [
     'offer_skipped' => ['already' => 'schon angemeldet', 'offered' => 'hat schon ein offenes Angebot', 'declined' => 'hat abgesagt oder storniert', 'age' => 'Alter passt nicht zur Rolle', 'anonymised' => 'anonymisiert', 'no_place' => 'kein Platz mehr frei', 'no_role' => 'die Rolle gibt es nicht mehr', 'not_open' => 'die Veranstaltung nimmt niemanden mehr auf'],
     'group_waitlist' => 'Warteliste', 'group_waitlists' => 'Wartelisten',
     'reserve_places_left' => 'freie Reserveplätze: :count', 'reserve_release' => 'Reserveplätze freigeben', 'reserve_release_hint' => 'Freie Reserveplätze werden zu normalen Plätzen; danach läuft die Automatisierung für freie Plätze.', 'reserve_count' => 'Anzahl', 'reserve_released' => ':count Reserveplätze freigegeben.',
-    'season' => ['title' => 'Neue Saison', 'step1' => '1. Veranstaltung kopieren', 'step2' => '2. Prüfen und anlegen', 'source' => 'Vorlage', 'preview' => 'Vorschau', 'nothing_yet' => 'Es wurde noch nichts angelegt. Genau das wird passieren:', 'copied' => 'Kopiert', 'prices' => 'Preise', 'installments' => 'Raten', 'documents' => 'Dokumente', 'people' => 'Saison starten: :count Personen der letzten Veranstaltung', 'start' => 'Auch die Saison starten (die Personen oben anmelden)', 'start_hint' => 'Die Teilnehmenden bzw. ihre Erziehungsberechtigten bekommen eine Anmeldebestätigung. Wenn Sie das nicht freigeben dürfen, werden zuerst die Freigebenden gefragt.', 'confirm' => 'Veranstaltung jetzt anlegen?', 'create' => 'Veranstaltung anlegen'],
+    // N11 (S12): the participants come along into the copy of an event.
+    'take_over' => [
+        'title' => 'Teilnehmende übernehmen', 'roles' => 'Wer soll in der neuen Veranstaltung gleich angemeldet sein?', 'hint' => 'Ohne Häkchen wird niemand übernommen. Es gelten die Preise und Raten der neuen Veranstaltung.',
+        'role' => ':role (:took mit Platz, :waited auf der Warteliste)', 'years' => '{1} :count Jahr|[0,*] :count Jahre', 'waited' => 'Warteliste seit :date',
+        'unlimited' => '{0} Niemand bekommt einen Platz.|{1} Eine Person bekommt einen Platz (unbegrenzt).|[2,*] :count Personen bekommen einen Platz (unbegrenzt).',
+        'places' => '{0} Niemand bekommt einen Platz (:places Plätze).|{1} Eine Person bekommt einen Platz (:places Plätze).|[2,*] :count Personen bekommen einen Platz (:places Plätze).',
+        'no_place' => '{1} Kein Platz mehr, kommt auf die Warteliste:|[2,*] Kein Platz mehr, :count kommen auf die Warteliste:',
+        'waiting' => '{1} Eine wartende Person bleibt mit ihrem bisherigen Datum auf der Warteliste.|[2,*] :count Wartende bleiben mit ihrem bisherigen Datum auf der Warteliste.',
+        'never' => 'Nicht möglich:',
+        'reasons' => ['too_old' => 'zu alt (:min–:max Jahre)', 'too_young' => 'zu jung (:min–:max Jahre)', 'no_birth_date' => 'kein Geburtsdatum eingetragen', 'anonymised' => 'anonymisiert', 'deletion' => 'hat die Löschung der Daten verlangt', 'no_guardian' => 'hat keine erziehungsberechtigte Person mehr'],
+        'confirm' => 'Bestätigung senden', 'confirm_hint' => 'Jede übernommene Person (bei Kindern die erziehungsberechtigte) bekommt die Mail „Anmeldung bestätigt“ mit ihrem Status. Ohne Häkchen geht keine Mail hinaus.',
+        'submit' => '{1} Anlegen und 1 Person übernehmen|[2,*] Anlegen und :count Personen übernehmen', 'done' => 'Veranstaltung angelegt: :places angemeldet, :waitlist auf der Warteliste.',
+        'mails' => '{1} Eine Bestätigung ist in der Warteschlange.|[2,*] :count Bestätigungen sind in der Warteschlange.', 'no_mails' => 'Es ist keine Mail hinausgegangen.',
+    ],
     'confirmation' => ['title' => 'Teilnahmebestätigung', 'file' => 'Teilnahmebestaetigung', 'text' => ':organisation bestätigt die Teilnahme der folgenden Person:', 'name' => 'Name', 'event' => 'Veranstaltung', 'period' => 'Zeitraum', 'role' => 'Teilnahme als', 'paid' => 'Bezahlter Betrag', 'note' => 'Diese Bestätigung wurde vom System erstellt und gilt ohne Unterschrift.'],
     'bus' => [
         'title' => 'Bus', 'seats' => 'Sitzplätze im Bus', 'seats_hint' => 'Ohne Fahrerin oder Fahrer. Alle sind zuerst im Bus; wer anders kommt, wird bei den Anmeldungen abgewählt.',

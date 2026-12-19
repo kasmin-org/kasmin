@@ -14,7 +14,7 @@ use App\Models\MembershipType;
  * Idempotent: what exists already (by its key; the event type by the role of children) is left as it is – it may have been changed
  * or deleted on purpose. Texts in the language of the installation.
  *
- * @phpstan-type Created array{forms: int, form_fields: int, mail_templates: int, membership_types: int, automations: int, event_templates: int}
+ * @phpstan-type Created array{forms: int, form_fields: int, mail_templates: int, membership_types: int, event_templates: int}
  */
 class ChildrenDefaults
 {
@@ -35,7 +35,7 @@ class ChildrenDefaults
                 app(EventTemplateDefaults::class)->installChildren($locale !== 'en');
             }
 
-            return ['forms' => $form['forms'], 'form_fields' => $form['fields'], 'mail_templates' => $mails, 'automations' => 0, 'event_templates' => (int) $event,
+            return ['forms' => $form['forms'], 'form_fields' => $form['fields'], 'mail_templates' => $mails, 'event_templates' => (int) $event,
                 'membership_types' => (int) self::membershipType('child', $locale === 'en' ? 'Child (associate member)' : 'Kind (außerordentliches Mitglied)', 50)];
         });
     }

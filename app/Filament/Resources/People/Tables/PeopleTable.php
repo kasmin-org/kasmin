@@ -102,7 +102,7 @@ class PeopleTable
                     SelectConstraint::make('membership')->label(__('admin.finance.membership_type'))->multiple()
                         ->options(fn () => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                         ->relationship('memberships', 'membership_type_id'),
-                    SelectConstraint::make('role')->label(__('automations.role'))->multiple()
+                    SelectConstraint::make('role')->label(__('roles.role'))->multiple()
                         ->options(fn () => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all())
                         ->relationship('roleAssignments', 'role_id'),
                     SelectConstraint::make('event')->label(__('admin.event.singular'))->multiple()

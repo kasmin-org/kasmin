@@ -65,6 +65,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Registrations at the same moment no longer take more places than there are.** On MariaDB and MySQL, several registrations in
   the portal or through public forms within the same moment could all take the last place.
 - **Notices of undeliverable mails are recognised more often**: also when a mail server quotes the mail only as an attachment.
+- **Date fields of the administration show the date as the language writes it** (*31.12.2026*, *31 Dec 2026*), no longer *Dez. 31, 2026*.
+- **The summary of a collapsed role in the event form showed a hundred times the price** (the price itself was right).
 
 ### Removed (N11)
 

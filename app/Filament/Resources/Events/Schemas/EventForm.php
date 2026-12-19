@@ -284,7 +284,7 @@ class EventForm
     /**
      * G8: the label of a role in the form – its name and what matters at a glance: places, ages and price.
      *
-     * @param  array<array-key, mixed>  $state
+     * @param  array<array-key, mixed>  $state  the role as it would be saved: the price in cents
      */
     public static function roleSummary(array $state): ?string
     {
@@ -303,7 +303,7 @@ class EventForm
         }
         $price = $state['price_cents'] ?? null;
         if (is_numeric($price) && (float) $price > 0) {
-            $parts[] = Invoice::money(Money::toCents($price));
+            $parts[] = Invoice::money((int) $price);
         }
 
         return implode(' · ', $parts);
@@ -324,8 +324,16 @@ class EventForm
      */
     private static function formRoles(Get $get): array
     {
-        return collect((array) $get('../../roles'))->filter(fn ($row) => is_array($row) && filled($row['role_key'] ?? null))
-            ->mapWithKeys(fn (array $row) => [(string) $row['role_key'] => filled($row['name'] ?? null) ? (string) $row['name'] : (string) $row['role_key']])->all();
+        $roles = [];
+        foreach ((array) $get('../../roles') as $row) {
+            $key = is_array($row) ? ($row['role_key'] ?? null) : null;
+            $name = is_array($row) ? ($row['name'] ?? null) : null;
+            if (is_string($key) && $key !== '') {
+                $roles[$key] = is_string($name) && $name !== '' ? $name : $key;
+            }
+        }
+
+        return $roles;
     }
 
     private static function roleInUse(?Event $event, mixed $key): bool

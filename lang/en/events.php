@@ -46,7 +46,7 @@ return [
         'unlimited' => 'This role has no limit of places.', 'free' => '{0} No place is free.|{1} One place is free.|[2,*] :count places are free.',
         'waiting' => '{1} One person is on the waitlist.|[2,*] :count people are on the waitlist.',
         'offers' => '{0} Nobody gets an offer.|{1} One person gets an offer:|[2,*] :count people get an offer:',
-        'skipped' => '{1} One person is left out:|[2,*] :count people are left out:', 'more' => 'and :count more',
+        'skipped' => '{1} One person is left out:|[2,*] :count people are left out:', 'skipped_done' => '{1} One person was left out:|[2,*] :count people were left out:', 'more' => 'and :count more',
         'more_than_free' => 'Send :offers offers although only :free places are free', 'more_than_free_hint' => 'If all of them accept, more people are registered than there are places.',
         'more_than_free_needed' => 'There are more offers than free places. Choose fewer people, or tick the box.',
         'submit' => '{0} Offer places|{1} Offer 1 place|[2,*] Offer :count places', 'too_many' => 'At most :max people at once. Please select fewer.',

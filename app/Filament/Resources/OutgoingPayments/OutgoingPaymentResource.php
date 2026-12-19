@@ -174,7 +174,7 @@ class OutgoingPaymentResource extends Resource
 
         return Action::make('book')->label(__('accounting.bank.book'))->icon('heroicon-o-pencil-square')->color('primary')
             ->visible(fn (OutgoingPayment $record) => self::canCreate() && in_array($record->status, OutgoingPayment::OPEN, true))
-            ->modalDescription(__('accounting.bank.book_hint'))
+            ->modalDescription(__('accounting.bank.book_hint'))->modalSubmitActionLabel(__('accounting.bank.book'))
             ->fillForm(fn (OutgoingPayment $record) => ['kind' => 'account', 'text' => BankReconciliation::defaultText($record)])
             ->schema(fn (OutgoingPayment $record) => [
                 Select::make('kind')->label(__('accounting.bank.book_what'))->required()->live()->options(__('accounting.bank.book_kinds'))->default('account'),

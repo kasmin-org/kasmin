@@ -46,7 +46,7 @@ return [
         'unlimited' => 'Diese Rolle hat keine Platzgrenze.', 'free' => '{0} Es ist kein Platz frei.|{1} Ein Platz ist frei.|[2,*] :count Plätze sind frei.',
         'waiting' => '{1} Eine Person steht auf der Warteliste.|[2,*] :count Personen stehen auf der Warteliste.',
         'offers' => '{0} Niemand bekommt ein Angebot.|{1} Eine Person bekommt ein Angebot:|[2,*] :count Personen bekommen ein Angebot:',
-        'skipped' => '{1} Eine Person wird übersprungen:|[2,*] :count Personen werden übersprungen:', 'more' => 'und :count weitere',
+        'skipped' => '{1} Eine Person wird übersprungen:|[2,*] :count Personen werden übersprungen:', 'skipped_done' => '{1} Eine Person wurde übersprungen:|[2,*] :count Personen wurden übersprungen:', 'more' => 'und :count weitere',
         'more_than_free' => ':offers Angebote hinausschicken, obwohl nur :free Plätze frei sind', 'more_than_free_hint' => 'Nehmen alle an, sind mehr Personen angemeldet, als es Plätze gibt.',
         'more_than_free_needed' => 'Es sind mehr Angebote als freie Plätze. Wählen Sie weniger Personen, oder setzen Sie das Häkchen.',
         'submit' => '{0} Platz anbieten|{1} 1 Platz anbieten|[2,*] :count Plätze anbieten', 'too_many' => 'Höchstens :max Personen auf einmal. Bitte wählen Sie weniger aus.',

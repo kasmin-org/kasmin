@@ -175,7 +175,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Admin interface: dates in the format of the language, labels as written (no title case).
         Resource::titleCaseModelLabel(false);
-        $formats = fn (Table|Schema $c) => $c
+        $formats = fn (Table|Schema|DateTimePicker $c) => $c
             ->defaultDateDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y' : 'j M Y')
             ->defaultDateTimeDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y H:i' : 'j M Y H:i');
         Table::configureUsing($formats);
@@ -186,7 +186,8 @@ class AppServiceProvider extends ServiceProvider
         Schema::configureUsing($formats);
         // G7: date fields of the administration in the format of the language (31.12.2026), not in the one of the browser
         // (12/31/2026 with an English browser): Filament's own picker instead of the browser's. Covers DatePicker as well.
-        DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker->native(false));
+        // It has formats of its own and does not take those of its form.
+        DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $formats($picker->native(false)));
         // Package 11: times are stored in UTC; date-time fields and columns show and take them in the time zone of the settings.
         FilamentTimezone::set(fn (): string => LocalTime::timezone());
         // Package 07: text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).

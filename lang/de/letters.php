@@ -55,7 +55,7 @@ return [
         'start' => 'Beginnen bei Etikett',
         'start_hint' => 'Für einen angebrauchten Bogen: das erste freie Etikett, zeilenweise von links oben gezählt.',
         'merge' => 'Adressetiketten zusammenführen – eines je Anschrift',
-        'merge_hint' => 'Personen mit derselben Anschrift bekommen ein Etikett mit allen Namen; ein Kind bekommt keines – das Etikett geht an seine erziehungsberechtigte Person.',
+        'merge_hint' => 'Personen mit derselben Anschrift bekommen ein Etikett mit allen Namen; ein Kind bekommt keines – das Etikett geht an seine erziehungsberechtigte Person.', 'merge_hint_without_children' => 'Personen mit derselben Anschrift bekommen ein Etikett mit allen Namen.',
         'merge_help' => 'Hilfe',
         'and' => 'und',
         'none' => 'Niemand mit Anschrift.',

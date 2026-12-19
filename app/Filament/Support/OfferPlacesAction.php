@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Offers;
 use App\Support\LocalTime;
+use App\Support\People\Children;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -51,7 +52,7 @@ final class OfferPlacesAction
         return $action->label(__('events.offer_many.label'))->icon('heroicon-o-gift')
             // The rows are people the person may see (the list limits them); the event is one it may edit.
             ->visible(fn () => Permissions::restriction('people') !== [] && Permissions::restriction('events', 'edit') !== [])
-            ->modalDescription(__('events.offer_many.hint'))
+            ->modalDescription(fn (): string => Children::text('events.offer_many.hint'))
             ->fillForm(fn () => ['event_id' => count($events = self::events()) === 1 ? array_key_first($events) : null, 'until' => LocalTime::today()->addDays(self::DAYS)->toDateString()]
                 + (count($events) === 1 ? ['role_key' => self::onlyRole(array_key_first($events))] : []))
             ->schema([

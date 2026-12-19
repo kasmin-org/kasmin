@@ -25,6 +25,9 @@ use Filament\Pages\Page;
 use Filament\Resources\Resource as AdminResource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -154,6 +157,30 @@ class WithoutChildrenTest extends TestCase
         }
 
         return array_filter($found, fn (array $traces): bool => $traces !== []);
+    }
+
+    /** Dialogs are not opened above: whoever shows a text that has a version without children asks for it with Children::text() or choice(). */
+    public function test_texts_with_a_version_without_children_are_never_used_directly(): void
+    {
+        $keys = $used = [];
+        foreach (File::files(lang_path('de')) as $file) {
+            /** @var array<string, mixed> $texts */
+            $texts = Arr::dot((array) require $file->getPathname());
+            foreach ($texts as $key => $text) {
+                if (str_ends_with($key, '_without_children')) {
+                    $this->assertSame([], self::traces(is_string($text) ? $text : ''), $key);
+                    $keys[] = $file->getBasename('.php').'.'.Str::beforeLast($key, '_without_children');
+                }
+            }
+        }
+        foreach ([...File::allFiles(app_path()), ...File::allFiles(resource_path('views'))] as $file) {
+            preg_match_all("/(?:__|trans|trans_choice)\(\s*'([a-z0-9_.]+)'/", $file->getContents(), $found);
+            foreach (array_intersect($found[1], $keys) as $key) {
+                $used[] = $file->getRelativePathname().': '.$key;
+            }
+        }
+        $this->assertGreaterThan(15, count($keys));
+        $this->assertSame([], $used);
     }
 
     public function test_the_mails_and_automations_of_the_standard_content(): void

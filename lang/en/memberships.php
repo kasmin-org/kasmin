@@ -76,7 +76,7 @@ return [
     'interval_event_instalment' => 'The fee of this type is an instalment of the event :event – only a yearly type can be one. Change the instalment of the event first, or use a new type for the shorter interval.',
     // Package 18: ending a membership whose fee is not paid.
     'nonpayment_end_days' => 'End on non-payment after', 'nonpayment_suffix' => 'days after the last reminder',
-    'nonpayment_hint' => 'When an invoice of the fee is still open this many days after its last reminder, the automation "End memberships on non-payment" proposes to end the membership on the last day of the last period paid (yearly 31 December, monthly the end of the month; never paid: the day before its first day). Later open fee invoices are cancelled, the member or its legal guardians get a mail. Nothing happens without an approval. Empty or 0 = off.',
+    'nonpayment_hint' => 'When an invoice of the fee is still open this many days after its last reminder, the automation "End memberships on non-payment" proposes to end the membership on the last day of the last period paid (yearly 31 December, monthly the end of the month; never paid: the day before its first day). Later open fee invoices are cancelled, and the member is told by mail. Nothing happens without an approval. Empty or 0 = off.',
     'nonpayment' => [
         'item' => ':name – :type',
         'details' => 'Ends :date · invoice :invoice (:open) unpaid, last reminder or due date :since',

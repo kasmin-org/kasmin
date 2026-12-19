@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Support\InArea;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\People\Children;
 use App\Support\People\Duplicates;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -58,7 +59,7 @@ class DuplicatesPage extends Page
 
     public function mergeAction(): Action
     {
-        return Action::make('merge')->label(__('people.merge'))->size('sm')->modalDescription(__('people.merge_hint').' '.__('people.merge_contacts_hint'))
+        return Action::make('merge')->label(__('people.merge'))->size('sm')->modalDescription(Children::text('people.merge_hint').' '.__('people.merge_contacts_hint'))
             ->schema(function (array $arguments) {
                 $first = $this->person($arguments, 'first');
                 $second = $this->person($arguments, 'second');

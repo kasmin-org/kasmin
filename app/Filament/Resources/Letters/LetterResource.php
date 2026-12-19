@@ -15,6 +15,7 @@ use App\Support\LocalTime;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use App\Support\Mail\PrintJobs;
+use App\Support\People\Children;
 use App\Support\System\Docs;
 use App\Support\System\TimeBudget;
 use BackedEnum;
@@ -257,7 +258,7 @@ class LetterResource extends Resource
             Select::make('layout')->label(__('letters.labels.sheet'))->options(Labels::options())->default('3x8')->required(),
             TextInput::make('start')->label(__('letters.labels.start'))->helperText(__('letters.labels.start_hint'))->integer()->minValue(1)->maxValue(24)->default(1),
             // Review 0.36, B3: one label per address (labels of people only; a letter needs its own envelope).
-            ...($people ? [Checkbox::make('merge')->label(__('letters.labels.merge'))->helperText(__('letters.labels.merge_hint'))->default(false)
+            ...($people ? [Checkbox::make('merge')->label(__('letters.labels.merge'))->helperText(Children::text('letters.labels.merge_hint'))->default(false)
                 ->hintAction(Action::make('merge_help')->label(__('letters.labels.merge_help'))->icon('heroicon-m-question-mark-circle')
                     ->url(Docs::url('admin/letters').(app()->getLocale() === 'de' ? '#4-adressetiketten' : '#4-address-labels'), shouldOpenInNewTab: true))] : []),
         ];

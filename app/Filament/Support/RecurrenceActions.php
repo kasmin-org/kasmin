@@ -18,6 +18,7 @@ use App\Support\Calendar\Recurrences;
 use App\Support\Events\Cancellation;
 use App\Support\Finance\Reminders;
 use App\Support\LocalTime;
+use App\Support\People\Children;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Contracts\HasActions;
@@ -236,7 +237,7 @@ final class RecurrenceActions
         if ($c['registrations'] > 0) {
             $text[] = trans_choice('calendar.recurrence.cancel_registrations', $c['registrations'], ['count' => $c['registrations']]);
             $text[] = $c['mails'] + $c['letters'] > 0
-                ? trans_choice('calendar.recurrence.cancel_notices', $c['mails'] + $c['letters'], ['count' => $c['mails'] + $c['letters']])
+                ? Children::choice('calendar.recurrence.cancel_notices', $c['mails'] + $c['letters'])
                 : (string) __('calendar.recurrence.cancel_no_notices');
         }
         if ($c['open_invoices'] > 0) {

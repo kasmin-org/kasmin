@@ -58,7 +58,7 @@ class FormForm
                     ->hintIcon(...$hint('applies_to'))->live()
                     ->saveRelationshipsUsing(fn (Form $record, $get) => Audience::setGroups($record, (string) $get('applies_to'), array_values(array_map(intval(...), (array) $get('groups'))), 'data.groups')),
                 // Only for the members of some groups (P8, 0.43).
-                Select::make('groups')->label(__('admin.form.applies_to_groups'))->helperText(__('admin.form.applies_to_groups_hint'))->multiple()->searchable()->preload()
+                Select::make('groups')->label(__('admin.form.applies_to_groups'))->helperText(fn (): string => Children::text('admin.form.applies_to_groups_hint'))->multiple()->searchable()->preload()
                     ->options(fn () => GroupTree::options())
                     ->visible(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')->required(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')
                     ->dehydrated(false)

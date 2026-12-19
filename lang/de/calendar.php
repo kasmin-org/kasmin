@@ -44,7 +44,7 @@ return [
         'deposits_held' => 'Ihre Anzahlungen sind angehalten: Kasmin bucht sie nicht mehr ins Ergebnis ihrer Periode um.',
         'cancel_heading' => '„:event“ absagen?',
         'cancel_registrations' => '{1} Eine Person ist angemeldet (mit Warteliste und offenen Angeboten); die Anmeldung bleibt, wie sie ist.|[2,*] :count Personen sind angemeldet (mit Warteliste und offenen Angeboten); die Anmeldungen bleiben, wie sie sind.',
-        'cancel_notices' => '{1} Eine Nachricht „Absage der Veranstaltung“ geht an sie bzw. ihre Erziehungsberechtigten.|[2,*] :count Nachrichten „Absage der Veranstaltung“ gehen an sie bzw. ihre Erziehungsberechtigten.',
+        'cancel_notices' => '{1} Eine Nachricht „Absage der Veranstaltung“ geht an sie bzw. ihre Erziehungsberechtigten.|[2,*] :count Nachrichten „Absage der Veranstaltung“ gehen an sie bzw. ihre Erziehungsberechtigten.', 'cancel_notices_without_children' => '{1} Eine Nachricht „Absage der Veranstaltung“ geht an sie.|[2,*] :count Nachrichten „Absage der Veranstaltung“ gehen an sie.',
         'cancel_no_notices' => 'Niemand bekommt eine Nachricht (die Mailvorlage „Absage der Veranstaltung“ ist ausgeschaltet, oder niemand hat eine Adresse): Informieren Sie sie selbst, z. B. mit einer Aussendung.',
         'cancel_notify' => 'Nachricht „Absage der Veranstaltung“ an die Angemeldeten schicken',
         'cancel_notify_hint' => 'Aus: Niemand bekommt eine Nachricht – z. B. weil Sie alle schon informiert haben.',

@@ -6,6 +6,7 @@ use App\Filament\Resources\Events\EventResource;
 use App\Models\Event;
 use App\Support\Auth\Permissions;
 use App\Support\Events\TakeOver;
+use App\Support\People\Children;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -66,7 +67,7 @@ final class CopyEventAction
                     CheckboxList::make('roles')->label(__('events.take_over.roles'))->helperText(__('events.take_over.hint'))->options(fn (Get $get): array => self::roles($source(), $get('starts_on')))->live()
                         ->afterStateUpdated(fn (mixed $state, mixed $old, Get $get, Set $set) => self::chooseNew($source(), $get, $set, self::strings($state), self::strings($old))),
                     Group::make(fn (Get $get): array => self::names($source(), $get)),
-                    Checkbox::make('confirm')->label(__('events.take_over.confirm'))->helperText(__('events.take_over.confirm_hint'))->visible(fn (Get $get): bool => self::strings($get('roles')) !== []),
+                    Checkbox::make('confirm')->label(__('events.take_over.confirm'))->helperText(fn (): string => Children::text('events.take_over.confirm_hint'))->visible(fn (Get $get): bool => self::strings($get('roles')) !== []),
                 ]),
             ])
             ->modalSubmitAction(fn (Action $action): Action => $action->label(function () use ($copy, $source): string { // the last button, not "Copy" itself

@@ -40,7 +40,7 @@ return [
         'cancel_invoices' => 'It has one open invoice: it stays, but automatic payment reminders and reminder fees stop while the event is cancelled (they go on when it takes place after all).|It has :count open invoices: they stay, but automatic payment reminders and reminder fees stop while the event is cancelled (they go on when it takes place after all).',
         'cancel_heading' => 'Cancel “:event”?',
         'cancel_registrations' => '{1} One person is registered (counting the waitlist and open offers); the registration stays as it is.|[2,*] :count people are registered (counting the waitlist and open offers); the registrations stay as they are.',
-        'cancel_notices' => '{1} One message “Event cancelled” goes to them or their legal guardians.|[2,*] :count messages “Event cancelled” go to them or their legal guardians.',
+        'cancel_notices' => '{1} One message “Event cancelled” goes to them or their legal guardians.|[2,*] :count messages “Event cancelled” go to them or their legal guardians.', 'cancel_notices_without_children' => '{1} One message “Event cancelled” goes to them.|[2,*] :count messages “Event cancelled” go to them.',
         'cancel_no_notices' => 'Nobody gets a message (the mail template “Event cancelled” is switched off, or nobody has an address): tell them yourself, e.g. with a mailing.',
         'cancel_notify' => 'Send the message “Event cancelled” to the people registered',
         'cancel_notify_hint' => 'Off: nobody gets a message – e.g. because you have told them already.',

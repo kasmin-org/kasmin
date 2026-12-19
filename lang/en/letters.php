@@ -55,7 +55,7 @@ return [
         'start' => 'Start at label',
         'start_hint' => 'For a sheet used in part: the first free label, counted row by row from the top left.',
         'merge' => 'Merge address labels – one per address',
-        'merge_hint' => 'People at the same address get one label with all their names; a child gets none of its own – the label goes to its legal guardian.',
+        'merge_hint' => 'People at the same address get one label with all their names; a child gets none of its own – the label goes to its legal guardian.', 'merge_hint_without_children' => 'People at the same address get one label with all their names.',
         'merge_help' => 'Help',
         'and' => 'and',
         'none' => 'Nobody with an address.',

@@ -31,7 +31,18 @@ final class Children
      */
     public static function text(string $key, array $with = []): string
     {
-        return (string) __($key.(! self::used() && trans()->has($key.'_without_children') ? '_without_children' : ''), $with);
+        return (string) __(self::variant($key), $with);
+    }
+
+    /** The same for a text with a number in it. */
+    public static function choice(string $key, int $count): string
+    {
+        return trans_choice(self::variant($key), $count, ['count' => $count]);
+    }
+
+    private static function variant(string $key): string
+    {
+        return ! self::used() && trans()->has($key.'_without_children') ? $key.'_without_children' : $key;
     }
 
     /** Running links child ↔ legal guardian. */

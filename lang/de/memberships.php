@@ -76,7 +76,7 @@ return [
     'interval_event_instalment' => 'Der Beitrag dieser Art ist eine Rate der Veranstaltung :event – das geht nur mit einer jährlichen Art. Zuerst die Rate der Veranstaltung ändern oder für das kürzere Intervall eine neue Art anlegen.',
     // Package 18: ending a membership whose fee is not paid.
     'nonpayment_end_days' => 'Bei Nichtzahlung beenden nach', 'nonpayment_suffix' => 'Tagen nach der letzten Mahnung',
-    'nonpayment_hint' => 'Ist eine Beitragsrechnung so viele Tage nach der letzten Mahnung noch offen, schlägt die Automatisierung „Mitgliedschaften bei Nichtzahlung beenden“ vor, die Mitgliedschaft zum letzten Tag des letzten bezahlten Zeitraums zu beenden (jährlich 31.12., monatlich Monatsende; nie bezahlt: Tag vor Beginn). Spätere offene Beitragsrechnungen werden storniert, das Mitglied bzw. die Erziehungsberechtigten bekommen eine Mail. Nichts geschieht ohne Freigabe. Leer oder 0 = aus.',
+    'nonpayment_hint' => 'Ist eine Beitragsrechnung so viele Tage nach der letzten Mahnung noch offen, schlägt die Automatisierung „Mitgliedschaften bei Nichtzahlung beenden“ vor, die Mitgliedschaft zum letzten Tag des letzten bezahlten Zeitraums zu beenden (jährlich 31.12., monatlich Monatsende; nie bezahlt: Tag vor Beginn). Spätere offene Beitragsrechnungen werden storniert, das Mitglied wird per Mail verständigt. Nichts geschieht ohne Freigabe. Leer oder 0 = aus.',
     'nonpayment' => [
         'item' => ':name – :type',
         'details' => 'Ende :date · Rechnung :invoice (:open) unbezahlt, letzte Mahnung bzw. Fälligkeit :since',

@@ -94,8 +94,7 @@ Im Portal öffnet der Link **Auslagen** die Seite der Person:
 3. **Beleg**: Am Handy bietet das Feld die Kamera und die Dateien an; Fotos und PDFs bis 10 MB. Ist die Auslage
    erledigt, bleibt die Datei für die Aufbewahrungsfrist der Buchhaltung (Voreinstellung 7 Jahre) und wird dann gelöscht –
    die Auslage bleibt (siehe [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)). Nichts zum Fotografieren, z. B.
-   bei Kilometergeld? Strecke, Kilometer und Satz auf einen Zettel schreiben und ihn fotografieren – oder die Kassa trägt die
-   Auslage ein ([Abschnitt 3](#3-zentral-eintragen)).
+   bei Kilometergeld? *Dafür gibt es keinen Beleg* ankreuzen und bei *wofür* Strecke, Kilometer und Satz angeben.
 4. *Ich verzichte auf die Erstattung* macht den Betrag nach der Freigabe zur Spende.
 
 Unter dem Formular sieht die Person alle eigenen Auslagen mit ihrem Status (eingereicht, freigegeben, abgelehnt mit dem

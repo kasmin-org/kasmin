@@ -69,9 +69,11 @@ class ExpensesPortalTest extends TestCase
         $this->actingAs($this->kim)->get('/portal/expenses')->assertSee('Craft material')->assertSee('61,70')->assertSee('submitted');
         $this->actingAs($this->kim)->get(route('portal.expenses.receipt', $claim->id))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
-        // Without a receipt nothing is submitted.
+        // Without a receipt nothing is submitted, unless there is none (mileage).
+        $this->actingAs($this->kim)->post('/portal/expenses', ['date' => now()->toDateString(), 'amount' => '96.60', 'purpose' => 'Mileage: 230 km', 'no_receipt' => '1'])->assertSessionHasNoErrors();
+        $this->assertNull(ExpenseClaim::query()->where('purpose', 'Mileage: 230 km')->sole()->receipt_path);
         $this->actingAs($this->kim)->post('/portal/expenses', ['date' => now()->toDateString(), 'amount' => '5', 'purpose' => 'Glue'])->assertSessionHasErrors('receipt');
-        $this->assertSame(1, ExpenseClaim::query()->count());
+        $this->assertSame(2, ExpenseClaim::query()->count());
     }
 
     public function test_everybody_sees_only_their_own_claims_and_receipts(): void

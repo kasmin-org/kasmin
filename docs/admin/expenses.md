@@ -89,8 +89,8 @@ In the portal the link **Expenses** opens the page of the person:
    the cost centre (when cost centres are switched on).
 3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB. Once the claim is done,
    the file is kept for the retention period of the accounting (default 7 years) and then deleted – the claim stays (see
-   [Retention](accounting.md#retention-of-receipts-and-iban-copies)). Nothing to photograph, e.g. for mileage? Write the route, the
-   kilometres and the rate on a note and take a photo of it – or the treasurer enters the claim ([section 3](#3-entering-centrally)).
+   [Retention](accounting.md#retention-of-receipts-and-iban-copies)). Nothing to photograph, e.g. for mileage? Tick
+   *There is no receipt* and write the route, the kilometres and the rate in *what for*.
 4. *I waive the refund* makes the amount a donation once it is approved.
 
 Below the form the person sees all own claims with their status (submitted, approved, rejected with the reason, paid,

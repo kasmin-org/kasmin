@@ -36,7 +36,7 @@ return [
     'waitlist_title' => 'Warteliste', 'waitlist_rule' => 'Reihung: zuerst Vorrang, dann Anmeldedatum.',
     'waitlist_priority' => 'Vorrang', 'waitlist_sibling' => 'Geschwister nimmt teil', 'waitlist_why' => 'Vorrang und Hinweise',
     'waitlist_note' => 'Grund oder Notiz (intern)', 'waitlist_note_hint' => 'Bei Vorrang der Grund, z. B. „wohnt im Ort“ oder „hilft in der Küche“. Nur für das Team: Im Portal ist der Grund nie zu sehen.',
-    'reason_hint' => 'Nur für das Team und das Protokoll, nie in der Mail. Bitte keine Gesundheitsdaten.',
+    'reason_hint' => 'Für das Team; nie in der Mail, aber in der Datenauskunft der Person. Bitte keine Gesundheitsdaten.',
     'waitlist_skip' => 'Überspringen', 'waitlist_unskip' => 'Nicht mehr überspringen', 'waitlist_skipped' => 'Übersprungen', 'waitlist_skip_hint' => 'Bleibt am selben Platz auf der Warteliste, bekommt aber kein Angebot, bis das zurückgenommen wird.',
     'waitlist_place' => 'Platz :position auf der Warteliste', 'offered_until' => 'Angeboten bis :date', 'offered_to' => ':name wurde ein Platz angeboten.',
     // Platz anbieten für mehrere Personen (N11)

@@ -34,7 +34,7 @@ class UpdateParticipationStatus extends ApiTool
             'reason' => $schema->string()->description('reason, only with the status cancelled'),
             'priority' => $schema->boolean()->description('only on the waitlist: true puts the person first, false takes that back'),
             'priority_reason' => $schema->string()->description('why the person has priority; needed with priority true, shown in the admin interface only'),
-            'skip_reason' => $schema->string()->description('only on the waitlist: leaves the person out of the offers, with this reason; only for the team and the log, no health data'),
+            'skip_reason' => $schema->string()->description('only on the waitlist: leaves the person out of the offers, with this reason; for the team and the copy of the data of the person, no health data'),
             'clear' => $schema->array()->items($schema->string()->enum(['skip_reason']))->description('skip_reason: the person gets offers again'),
             'membership_consent' => $schema->boolean()->description('true: records the consent to the membership for the duration of the event, given elsewhere (e.g. on paper), where the list says "Consent missing"; only on the word of the human'),
         ];

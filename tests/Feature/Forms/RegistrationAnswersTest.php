@@ -16,6 +16,7 @@ use App\Support\Mail\Placeholders;
 use App\Support\Mail\TemplateCatalogue;
 use App\Support\Mail\TemplateRenderer;
 use App\Support\People\Guardianships;
+use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -183,6 +184,19 @@ class RegistrationAnswersTest extends TestCase
         // A field added later gets its own key from its label, even with the same label.
         $form = Form::query()->where('key', 'camp_questions')->firstOrFail();
         $this->assertSame(['travel_by_bus', 'travel_by_bus_2'], [$form->fields()->create(['type' => 'text', 'label' => 'Travel by bus'])->key, $form->fields()->create(['type' => 'text', 'label' => 'Travel by bus'])->key]);
+    }
+
+    public function test_the_reasons_of_the_team_are_in_the_copy_of_the_data_but_not_in_the_log(): void
+    {
+        $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
+        $reasons = ['offer_reason' => 'secret offer', 'reserve_reason' => 'secret reserve', 'skip_reason' => 'secret skip'];
+        Participation::query()->sole()->fill($reasons)->save();
+        $this->assertSame('[changed]', AuditEvent::query()->where('action', 'Participation.updated')->latest('id')->firstOrFail()->changes['offer_reason'] ?? null);
+        $this->assertStringNotContainsString('secret', AuditEvent::query()->get()->toJson());
+        $export = app(DataExport::class)->for($this->ann);
+        foreach ($reasons as $reason) {
+            $this->assertStringContainsString($reason, (string) json_encode($export));
+        }
     }
 
     public function test_anonymising_deletes_the_answers(): void

@@ -39,7 +39,7 @@ class WaitlistActions
                 ->schema([Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)->helperText(__('events.reason_hint'))])
                 ->action(function (Participation|GroupWaitlistEntry $record, array $data) {
                     $record->fill(['skipped_at' => now(), 'skip_reason' => $data['reason']])->save();
-                    Audit::record('waitlist.skipped', $record, null, ['reason' => $data['reason']]);
+                    Audit::record('waitlist.skipped', $record, null, ['reason_given' => true]); // the text only at the entry: the log cannot be anonymised
                 }),
             Action::make('unskip')->label(__('events.waitlist_unskip'))->icon('heroicon-o-arrow-uturn-left')
                 ->visible(fn (Participation|GroupWaitlistEntry $record) => $waiting($record) && $record->skipped_at !== null)

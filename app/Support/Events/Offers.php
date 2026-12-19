@@ -119,7 +119,7 @@ class Offers
             }
             $offer->fill(['status' => 'offered', 'offer_expires_at' => $until, 'offer_reason' => $reason, 'registered_at' => $offer->exists ? $offer->registered_at : now(),
                 'reserve_place' => false, 'reserve_reason' => null, 'cancelled_at' => null, 'cancel_reason' => null])->save();
-            Audit::record('participation.offered', $offer, null, ['until' => $until->toIso8601String(), 'reason' => $reason]);
+            Audit::record('participation.offered', $offer, null, ['until' => $until->toIso8601String(), 'reason_given' => $reason !== null]);
 
             $template = $waited ? 'waitlist_offer' : 'place_offer';
             $about = ['event' => $event, 'participation' => $offer->load('event', 'person'), 'children' => [$person]];

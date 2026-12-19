@@ -28,7 +28,7 @@ class AssignReservePlace extends ApiTool
     {
         return [
             'id' => $schema->integer()->description('participation id (status waitlist) from list_participants')->required(),
-            'reason' => $schema->string()->description('why this person gets the place; only for the team and the log, no health data')->required(),
+            'reason' => $schema->string()->description('why this person gets the place; for the team and the copy of the data of the person, no health data')->required(),
         ];
     }
 }

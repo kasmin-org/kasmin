@@ -244,7 +244,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Date fields of the administration show the date as the language writes it** (*31.12.2026*, *31 Dec 2026*), no longer *Dez. 31, 2026*.
 - **The summary of a collapsed role in the event form showed a hundred times the price** (the price itself was right).
 - **Anonymising a person also deletes the reason of an offer and of a reserve place.** They stayed with the anonymised registration. All
-  fields for such reasons now say that they are in the log and ask for no health data.
+  fields for such reasons ask for no health data.
+- **The reasons of an offer, of a reserve place and of skipping somebody on a waitlist are no longer in the audit log**, only that there was one: the
+  log stays when a person is anonymised. They are in the copy of the data of the person instead.
+- **An expense claim without a receipt**, e.g. for mileage, can be submitted in the portal with a tick at *There is no receipt*.
 - **The pages with the description of the REST API no longer keep the server busy.** Every call of `/docs/api` made it read the whole
   program for many seconds, and the pages are public. The Docker image now brings the finished description, as the release package
   does, and the address in it is the one from the settings, not the one of the request.

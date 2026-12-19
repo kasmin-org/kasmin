@@ -65,7 +65,8 @@ class PortalExpensesController extends Controller
             'event_id' => ['nullable', 'integer', Rule::in(self::events()->keys()->all())],
             'cost_center_id' => ['nullable', 'integer'],
             'waived' => ['nullable', 'boolean'],
-            'receipt' => ['required', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
+            'no_receipt' => ['nullable', 'boolean'],
+            'receipt' => [Rule::requiredIf(! $request->boolean('no_receipt')), 'nullable', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
         ], ['receipt.required' => __('accounting.expenses.portal.receipt_needed')]);
         /** @var Person $user */
         $user = $request->user();

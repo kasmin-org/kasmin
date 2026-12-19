@@ -202,10 +202,12 @@ class WaitlistRulesTest extends TestCase
         $this->assertStringNotContainsString('talk to us', AuditEvent::query()->where('action', 'Participation.updated')->get()->toJson(), 'the reason is not in the log');
         $this->assertSame(1, $second->fresh()?->waitlistPosition());
         $page()->assertCanSeeTableRecords([$second, $first], inOrder: true);
-        foreach (['offer_now', 'reserve', 'skip'] as $action) { // these reasons are in the log
-            $page()->mountTableAction($action, $second)->assertMountedActionModalSee('Only for the team and the log, never in the mail. Please no health data.');
+        foreach (['offer_now', 'reserve', 'skip'] as $action) {
+            $page()->mountTableAction($action, $second)->assertMountedActionModalSee('For the team; never in the mail, but in the copy of the data of the person. Please no health data.');
         }
         $page()->callTableAction('skip', $second, ['reason' => 'On holiday'])->assertHasNoTableActionErrors();
+        $this->assertSame(1, AuditEvent::query()->where('action', 'waitlist.skipped')->count());
+        $this->assertStringNotContainsString('On holiday', AuditEvent::query()->get()->toJson());
         $this->assertNotNull(Participation::query()->findOrFail($second->id)->skipped_at);
         $page()->callTableAction('offer_now', $first, ['until' => now()->addDays(5)->toDateString(), 'reason' => 'Skipped the first'])->assertHasNoTableActionErrors();
         $this->assertSame('offered', $first->fresh()?->status);

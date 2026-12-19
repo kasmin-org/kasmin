@@ -365,7 +365,7 @@ class EventsController extends ApiController
      * Change the status of a participation, or record a consent given later (membership_consent true, RL8). bus says whether the
      * person has a seat on the bus of the event (everybody has one until it is set to false); without a booked bus it is refused.
      * On the waitlist: priority true (with priority_reason) puts it first, false takes that back; skip_reason leaves it out of the
-     * offers until it is sent as null. The reasons are shown in the admin interface only; skip_reason is also in the log: no health data.
+     * offers until it is sent as null. The reasons are shown in the admin interface; skip_reason is also in the copy of the data of the person: no health data.
      * A price (with price_reason) sets the price of this place by hand, 0 is a free place; null brings the normal price back. It needs
      * finance:write as well and calculates draft invoices anew; invoices already issued stay as they are.
      * Cancelling (status cancelled, with an optional reason

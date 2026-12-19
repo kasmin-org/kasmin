@@ -36,7 +36,7 @@ return [
     'waitlist_title' => 'Waitlist', 'waitlist_rule' => 'Order: priority first, then the date of registration.',
     'waitlist_priority' => 'Priority', 'waitlist_sibling' => 'Sibling takes part', 'waitlist_why' => 'Priority and hints',
     'waitlist_note' => 'Reason or note (internal)', 'waitlist_note_hint' => 'For priority the reason, e.g. "lives in the village" or "helps in the kitchen". Only for the team: the portal never shows it.',
-    'reason_hint' => 'Only for the team and the log, never in the mail. Please no health data.',
+    'reason_hint' => 'For the team; never in the mail, but in the copy of the data of the person. Please no health data.',
     'waitlist_skip' => 'Skip', 'waitlist_unskip' => 'No longer skip', 'waitlist_skipped' => 'Skipped', 'waitlist_skip_hint' => 'Stays on the waitlist at the same position, but gets no offers until this is taken back.',
     'waitlist_place' => 'Position :position on the waitlist', 'offered_until' => 'Offered until :date', 'offered_to' => 'A place was offered to :name.',
     // Offering places to several people (N11)

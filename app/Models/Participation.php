@@ -47,7 +47,7 @@ class Participation extends BaseModel
     protected $attributes = ['priority' => false, 'bus' => true, 'quiet' => false];
 
     /** @var list<string> reasons for priority can be about somebody's social situation: the log only says that they changed */
-    protected array $auditRedacted = ['waitlist_note'];
+    protected array $auditRedacted = ['waitlist_note', 'offer_reason', 'reserve_reason', 'skip_reason'];
 
     protected static function booted(): void
     {

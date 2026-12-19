@@ -22,8 +22,8 @@ Under **Submit expense claim**:
      └──► rejected (with the reason)
 ```
 
-No receipt, e.g. for mileage? Write the route and the kilometres on a note and take a photo of it, or ask the treasurer to
-enter the claim for you.
+No receipt, e.g. for mileage? Tick *There is no receipt* and say in *what for* how the amount came about, e.g. *Mileage: 230 km ×
+0.42, to the camp and back*.
 
 ## Your expense claims
 

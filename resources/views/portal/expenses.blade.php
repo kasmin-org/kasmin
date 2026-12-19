@@ -43,8 +43,9 @@
             </div>
             <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.receipt') }}</span>
                 {{-- No "capture": phones then offer the camera and the files. --}}
-                <input type="file" name="receipt" accept="image/*,application/pdf" required class="block w-full rounded-lg border border-kasmin-field bg-white px-3 py-3 text-sm">
+                <input type="file" name="receipt" accept="image/*,application/pdf" class="block w-full rounded-lg border border-kasmin-field bg-white px-3 py-3 text-sm">
                 <span class="mt-1 block text-xs text-kasmin-muted">{{ __('accounting.expenses.portal.receipt_hint') }}</span></label>
+            <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="no_receipt" value="1" @checked(old('no_receipt')) class="mt-1 h-5 w-5"> <span>{{ __('accounting.expenses.portal.no_receipt') }}</span></label>
             <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="waived" value="1" @checked(old('waived')) class="mt-1 h-5 w-5"> <span>{{ __('accounting.expenses.portal.waive_label') }}</span></label>
             <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('accounting.expenses.portal.submit') }}</button>
         </form>

@@ -23,8 +23,8 @@ Unter **Auslage einreichen**:
       └──► abgelehnt (mit Grund)
 ```
 
-Kein Beleg, z. B. bei Kilometergeld? Schreiben Sie Strecke und Kilometer auf einen Zettel und fotografieren Sie ihn, oder
-bitten Sie die Kassa, die Auslage für Sie einzutragen.
+Kein Beleg, z. B. bei Kilometergeld? Kreuzen Sie *Dafür gibt es keinen Beleg* an und schreiben Sie bei *wofür*, wie der Betrag
+zustande kommt, z. B. *Kilometergeld: 230 km × 0,42, zum Ferienlager und zurück*.
 
 ## Ihre Auslagen
 

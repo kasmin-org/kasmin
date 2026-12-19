@@ -277,6 +277,7 @@ class OffersTest extends TestCase
         $log = AuditEvent::query()->where('action', 'participation.offered')->get();
         $this->assertCount(3, $log);
         $this->assertStringNotContainsString('Ash', $log->toJson());
+        $this->assertSame([true], $log->pluck('meta.reason_given')->unique()->values()->all());
 
         $this->event->update(['status' => 'draft']);
         $this->withToken($token)->postJson($url, $body)->assertUnprocessable()->assertJsonValidationErrors('event');

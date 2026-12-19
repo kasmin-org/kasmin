@@ -31,7 +31,7 @@ class OfferPlaces extends ApiTool
             'people' => $schema->array()->items($schema->string())->description('person ids, at most 200')->required(),
             'role' => $schema->string()->description('role of the event: its id or exact name')->required(),
             'until' => $schema->string()->description('last day of the offer YYYY-MM-DD')->required(),
-            'reason' => $schema->string()->description('why these people get a place now; only for the team and the log, no health data')->required(),
+            'reason' => $schema->string()->description('why these people get a place now; for the team and the copy of the data of the person, no health data')->required(),
             'dry_run' => $schema->boolean()->description('true: only show what would happen'),
             'more_than_free' => $schema->boolean()->description('true: also more offers than free places, after the human has agreed'),
         ];

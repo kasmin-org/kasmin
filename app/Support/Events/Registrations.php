@@ -122,7 +122,7 @@ class Registrations
                 throw RegistrationException::because('no_reserve');
             }
             $participation->fill(['status' => 'registered', 'reserve_place' => true, 'reserve_reason' => $reason])->save();
-            Audit::record('participation.reserve_place_assigned', $participation, null, ['reason' => $reason]);
+            Audit::record('participation.reserve_place_assigned', $participation, null, ['reason_given' => true]);
 
             return $participation;
         });

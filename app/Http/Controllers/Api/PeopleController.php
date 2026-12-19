@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\EventRole;
 use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Countries;
@@ -36,7 +37,7 @@ class PeopleController extends ApiController
             'search' => ['nullable', 'string', 'max:100'], 'group' => ['nullable', 'integer'], 'updated_since' => ['nullable', 'date'],
             'age_from' => ['nullable', 'integer', 'between:0,120'], 'age_to' => ['nullable', 'integer', 'between:0,120'], 'age_on' => ['nullable', 'date'],
             'events_min' => ['nullable', 'integer', 'between:0,999'], 'events_max' => ['nullable', 'integer', 'between:0,999'],
-            'events_series' => ['nullable', 'integer', 'exists:event_series,id'], 'events_kind' => ['nullable', Rule::in(PastEvents::KINDS)],
+            'events_series' => ['nullable', 'integer', 'exists:event_series,id'], 'events_kind' => ['nullable', Rule::in(EventRole::KINDS)],
             'field' => ['nullable', 'string', 'max:150'], 'field_value' => ['nullable', 'string', 'max:255'], 'field_from' => ['nullable', 'string', 'max:40'], 'field_to' => ['nullable', 'string', 'max:40'],
         ]);
         $query = Person::query();

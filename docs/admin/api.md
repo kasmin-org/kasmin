@@ -339,14 +339,13 @@ Scopes `events:read` / `events:write`.
 - `GET|POST /events`, `GET|PATCH /events/{id}` with the fields of the event form: basic data (title, dates,
   status – also `cancelled` –, `series_id`, `organiser` = the id of a person or `null`, registration window, place, contact,
   `bus_booked`, `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
-  `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
+  `waitlist_first`, `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
   or name of a form with questions …; see [Participant roles](participant-roles.md#rest-api-and-mcp)). Everywhere else a role
   is its id or exact name within the event. The member discount is an amount or a percentage: the one sent replaces the
   other (e.g. `member_discount: 5` to a role with 10 % gives 5.00 and 0 %), `null` empties it.
   A booked bus needs its number of seats. The answer has `bus` with `riders`, `cars`, `free`, `over`,
   `adults_on_bus` and `children_by_car`. The image is set in the admin interface.
-- Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`
-  (`oldest`, `highest_price`, `registration`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
+- Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
   `cancellation_fee`, `cancellation_text.de` / `.en`, `reminder_days_before` (list of days), `prices` (prices by
   age or date: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – the list replaces the stored
   one) and `installments` (`id`, `label` = the name, unique within the event, `kind` = `fixed`, `rest` or `member`,
@@ -397,7 +396,9 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
-  recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled.
+  recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. On the waitlist:
+  `priority` `true` with `priority_reason` puts the person first, `skip_reason` leaves it out of the offers (`null`: no longer). The
+  answer has `priority` and `skipped`; the reasons are shown in the admin interface only.
 - Offer places ([details](events.md#offering-places)): `POST /events/{id}/offers` with `people` (ids, at most 200), `role`, `until`
   (date) and `reason` (required, only for the team). Each person gets an offer and a mail of its own. The answer has `offers` (how many
   were made), `free` and `waiting` (before), and for every person in `people` the `result` `offered` (with `mail` and
@@ -1478,7 +1479,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
 | Registration, participants, travel | yes | yes | yes | – |
-| Offers, reserve places, waitlist flags | yes | part (offers, reserve places) | part (as REST) | REST and MCP: waitlist flags and skipping |
+| Offers, reserve places, priority and skipping on the waitlist | yes | yes (the reasons are only written, not read) | yes (as REST) | – |
 | Groups, rooms, duties of an event | yes | yes | yes | – |
 | Lists of an event (participants, attendance list, bus, kitchen …) | yes | yes (JSON and files; health lists need health:read) | yes (JSON and files; health lists as REST, a token for AI assistants only with "All data") | – |
 | Confirmation of participation (PDF) | yes | no | no | REST |

@@ -17,9 +17,6 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 final class PastEvents
 {
-    /** In a role of the kind participant, or in one of the team of the event. */
-    public const array KINDS = ['participant', 'team'];
-
     /** The number of past events of each person of the query around it (table people), as a subquery; an event counts once. */
     public static function count(?int $series = null, ?string $kind = null): QueryBuilder
     {
@@ -28,7 +25,7 @@ final class PastEvents
             ->where('events.is_template', false)->where('events.ends_at', '<', now())
             ->when($series !== null, fn (Builder $q) => $q->where('events.event_series_id', $series));
         if ($kind !== null) {
-            EventRole::whereKind($query, $kind === 'participant' ? ['participant'] : EventRole::TEAM_KINDS);
+            EventRole::whereKind($query, $kind);
         }
 
         return $query->toBase()->selectRaw(Tables::sql('count(distinct {participations.event_id})'));

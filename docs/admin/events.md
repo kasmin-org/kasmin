@@ -81,7 +81,7 @@ In the event, **Groups, rooms, duties** (tab at the top) divides the people who 
 *Groups* with five groups, one *Rooms* with the rooms of the house, one *Kitchen duty* with a shift per day.
 
 1. **New division**: choose the kind, a name, how many groups or rooms, and optionally the places in each (for rooms: the beds). Choose
-   who is divided (by default the roles of the kinds participant and care for groups, participants for rooms and duties) and what
+   who is divided (by default the roles that legal guardians register for; in an event for adults the participants) and what
    the proposal looks at:
    - *Mix the ages* and *Mix the genders* – for groups and duties: every group gets younger and older children, and about the same share
      of each gender.
@@ -124,10 +124,12 @@ how many people wait already. The public page, the portal, public forms, the lis
 **New registrations go to the waitlist** (tick of the role, off): nobody gets a place directly, also while places are free. The team
 gives the places – e.g. first to the people of last year, then to the waitlist. It also works for a role without a limit of places.
 
-- **Order**: per role, criteria one after the other – priority, took part last time, number of events so far. The registration date
-  always decides in the end. The portal shows the rule, but never the reasons of others.
-- **Priority** flags (sibling, social reasons, other) are set by the team; a sibling that takes part counts automatically (somebody of
-  the same family, not if it registered itself; not while *Use children and legal guardians* is off). Flags and notes are internal.
+- **Order**: first who has priority, then the date of the registration – the same for every role and for the waitlists of groups. The
+  portal shows the rule, but never the reasons.
+- **Priority** is a tick with a reason in your own words, set by the team (*Priority* in the menu of a row), e.g. "lives in the
+  village". The reason is internal; the audit log only says that it changed.
+- **Siblings**: Kasmin shows when a brother or sister of somebody waiting has a place (the same legal guardian, not if it registered
+  itself). That alone changes nothing: whether it means priority is for the team to decide.
 - *Events → Waitlist* shows the order with its reason and open offers with their deadlines. The team can offer a place (out of turn
   only with a reason), assign a reserve place, set priority, or **skip** somebody with a reason: the position stays, but there are no
   offers until this is taken back.
@@ -137,8 +139,7 @@ gives the places – e.g. first to the people of last year, then to the waitlist
 reserve places). Only the team assigns a reserve place to someone on the waitlist, with an internal reason
 (e.g. special needs). The waitlist order of the others is not affected, and the portal does not show reserve places.
 
-Free reserve places can be **released** to the waitlist there, with a reason. With *Reserve places: remind on*, all administrators get
-a mail on that day if reserve places are still free; *Release automatically* is off by default.
+Free reserve places can be **released** to the waitlist there, with a reason.
 
 ## Offering places
 

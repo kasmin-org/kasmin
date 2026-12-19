@@ -111,7 +111,7 @@ class ChildrenSwitchTest extends TestCase
 
         // No sibling discount.
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01', 'ends_at' => '2027-07-08', 'status' => 'open', 'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500]);
-        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10, 'price_cents' => 30000, 'counts_as_sibling' => true]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10, 'price_cents' => 30000, 'registered_by' => 'guardian']);
         $other = Person::factory()->create(['birth_date' => '2016-01-01']);
         $participations = collect([$child, $other])->map(fn (Person $p) => Participation::query()->create(['event_id' => $event->id, 'person_id' => $p->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]));
         $discounts = app(SiblingDiscounts::class)->compute($event->load('roles'), $participations);
@@ -144,14 +144,13 @@ class ChildrenSwitchTest extends TestCase
         Settings::set(Children::SETTING, '0');
         $event = Event::query()->create(['title' => 'Assembly', 'starts_at' => '2027-07-01 18:00', 'ends_at' => '2027-07-01 21:00', 'status' => 'open', 'public_page' => true]);
         $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 1, 'registered_by' => 'guardian']);
-        $waiting = Participation::query()->create(['event_id' => $event->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
+        Participation::query()->create(['event_id' => $event->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
 
         Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'adults', 'groups']);
         Livewire::test(CreateMailing::class)->assertFormFieldIsHidden('one_per_family');
         Livewire::test(CreateAutomation::class)->fillForm(['action' => 'send_template'])
             ->assertFormFieldExists('config.to', fn (Select $field) => array_keys($field->getOptions()) === ['person']);
-        Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class])->mountTableAction('flags', $waiting)
-            ->assertTableActionDataSet(['flags' => []])->assertDontSee(__('events.waitlist_flags.sibling'));
+        Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class])->assertOk()->assertDontSee(__('events.waitlist_sibling'));
         $this->get('/events/'.$event->public_id)->assertOk()->assertDontSee(__('public.register_child'));
 
         Settings::set(Children::SETTING, '1');

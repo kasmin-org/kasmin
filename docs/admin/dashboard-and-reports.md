@@ -78,7 +78,7 @@ can be changed in the preview. A banner shows the preview and ends it. Start and
 - **Costs and income** (finance roles): invoiced amounts, still open, discounts given, the **costs booked for the event** per
   expense account, the result and the costs per participant. Only valid invoices count: a cancelled or corrected invoice no
   longer, and its credit note not a second time. See *Costs of an event* below.
-- **Discounts** (finance roles): sibling discounts by child position and role discounts, with sums.
+- **Discounts** (finance roles): sibling discounts by child position and member discounts, with sums.
 - **Participants per event** of every series: returning and new participants. *Returning* means: was already at an
   earlier event of the same series, in any year – not only the year before. The question mark next to the word shows
   this when the mouse is over it (on a phone: tap it).

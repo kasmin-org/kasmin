@@ -19,15 +19,12 @@ class EventDivision extends BaseModel
 {
     public const KINDS = ['groups', 'rooms', 'duty'];
 
-    /** What the proposal looks at, by kind; the roles by default are those of ROLE_KINDS (V4), see defaultRoles(). */
+    /** What the proposal looks at, by kind; who is divided by default: defaultRoles(). */
     public const DEFAULTS = [
         'groups' => ['balance_age' => true, 'balance_gender' => true, 'separate_gender' => false, 'siblings' => 'apart', 'roles' => null],
         'rooms' => ['balance_age' => false, 'balance_gender' => false, 'separate_gender' => true, 'siblings' => 'together', 'roles' => null],
         'duty' => ['balance_age' => true, 'balance_gender' => true, 'separate_gender' => false, 'siblings' => 'any', 'roles' => null],
     ];
-
-    /** Who is divided by default (V4): groups take participants and care, rooms and duties participants. */
-    public const ROLE_KINDS = ['groups' => ['participant', 'care'], 'rooms' => ['participant'], 'duty' => ['participant']];
 
     protected $guarded = ['id'];
 
@@ -37,13 +34,17 @@ class EventDivision extends BaseModel
     }
 
     /**
-     * The roles of the event a new division of this kind is for by default.
+     * The roles of the event a new division is for by default: those that legal guardians register for (children and e.g. junior
+     * counsellors), else – an event for adults – the participants.
      *
      * @return list<string> keys
      */
-    public static function defaultRoles(Event $event, string $kind): array
+    public static function defaultRoles(Event $event): array
     {
-        return array_values($event->roles()->get()->whereIn('kind', self::ROLE_KINDS[$kind] ?? ['participant'])->pluck('role_key')->map(fn ($k) => (string) $k)->all());
+        $roles = $event->roles()->get();
+        $byGuardians = $roles->where('registered_by', 'guardian');
+
+        return array_values(($byGuardians->isNotEmpty() ? $byGuardians : $roles->where('kind', 'participant'))->map(fn (EventRole $role) => $role->role_key)->all());
     }
 
     public function option(string $key): mixed

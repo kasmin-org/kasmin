@@ -68,6 +68,16 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `list_registration_rounds` and `save_registration_rounds`, and accepting an offer by paying (`registration.by_payment` in mail
   templates). Instead: new registrations go to the waitlist, and the team offers places. An instalment with *Payment confirms the
   place* still confirms it. The mail template *Place offered* has the key `place_offer`.
+- **BREAKING: kinds of roles are only *Participant* and *Team*.** *Care* is now *Team*. Divisions into groups, rooms and duties propose
+  the roles that legal guardians register for.
+- **BREAKING: role discount, *Counts as sibling* and *Who pays the full price* are gone.** Give a role its lower price directly. For the
+  sibling discount everybody counts whom legal guardians register, and the oldest child is always the first
+  (`role_discount`, `counts_as_sibling`, `sibling_order` in REST and MCP).
+- **BREAKING: one order for every waitlist:** priority first, then the date of the registration. Priority is a tick with a reason of
+  your own; that a sibling takes part is shown, but changes nothing by itself. The order per role and group (`waitlist_order`) and the
+  fixed reasons are gone. REST and MCP can give priority and skip somebody (`priority`, `priority_reason`, `skip_reason`).
+- **BREAKING: the reminder and the automatic release of reserve places are gone** (`reserve_reminder_on`, `reserve_auto_release`).
+  The team releases them by hand.
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129

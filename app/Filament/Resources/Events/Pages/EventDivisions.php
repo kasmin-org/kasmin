@@ -60,7 +60,7 @@ class EventDivisions extends Page
 
     protected function getHeaderActions(): array
     {
-        $defaults = fn (string $key) => fn ($get) => $key === 'roles' ? EventDivision::defaultRoles($this->event(), $get('kind') ?: 'groups') : EventDivision::DEFAULTS[$get('kind') ?: 'groups'][$key];
+        $defaults = fn (string $key) => fn ($get) => $key === 'roles' ? EventDivision::defaultRoles($this->event()) : EventDivision::DEFAULTS[$get('kind') ?: 'groups'][$key];
 
         return [
             Action::make('create')->label(__('events.divisions.new'))->icon('heroicon-o-plus')->visible(fn () => $this->mayEdit())
@@ -68,7 +68,7 @@ class EventDivisions extends Page
                     Select::make('kind')->label(__('events.divisions.kind'))->options(__('events.divisions.kinds'))->default('groups')->required()->live()
                         ->afterStateUpdated(function ($state, $set) {
                             foreach (EventDivision::DEFAULTS[$state ?: 'groups'] as $key => $value) {
-                                $set($key, $key === 'roles' ? EventDivision::defaultRoles($this->event(), $state ?: 'groups') : $value);
+                                $set($key, $key === 'roles' ? EventDivision::defaultRoles($this->event()) : $value);
                             }
                         }),
                     TextInput::make('name')->label(__('events.divisions.name'))->required()->maxLength(120)->placeholder(__('events.divisions.name_example')),

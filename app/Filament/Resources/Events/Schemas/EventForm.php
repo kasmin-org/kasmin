@@ -17,7 +17,6 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Cancellation;
 use App\Support\Events\EventTemplates;
-use App\Support\Events\Waitlist;
 use App\Support\People\Children;
 use App\Support\Records\Records;
 use Closure;
@@ -109,8 +108,6 @@ class EventForm
                             TextInput::make('contact_phone')->label(__('lists.phone'))->maxLength(40),
                             DateTimePicker::make('announce_at')->label(__('admin.event.announce_at'))->seconds(false)->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.dates_hint')),
                             DatePicker::make('answers_until')->label(__('admin.event.answers_until'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.answers_until_hint')),
-                            DatePicker::make('reserve_reminder_on')->label(__('events.reserve_reminder_on'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.reserve_reminder_hint')),
-                            Checkbox::make('reserve_auto_release')->label(__('events.reserve_auto_release'))->inline(false),
                             TextInput::make('safety_confirm_days')->label(__('admin.event.safety_confirm_days'))->numeric()->minValue(1)->maxValue(365)->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.safety_confirm_hint')),
                         ]),
                     Section::make(__('events.bus.title'))->disabled(fn (?Event $record) => ! self::mayEdit($record))->columnSpanFull()->columns(2)
@@ -140,7 +137,6 @@ class EventForm
                                         $set('name', EventRole::templateName((string) $state));
                                         $set('kind', $template['kind']);
                                         $set('registered_by', $template['registered_by']);
-                                        $set('counts_as_sibling', $template['counts_as_sibling']);
                                         $set('role_key', self::newRoleKey((string) EventRole::templateName((string) $state), $get));
                                     }),
                                 Hidden::make('id')->dehydrated(false),
@@ -168,8 +164,6 @@ class EventForm
                                     ->options(fn () => Children::used() ? __('admin.event.registered_by_options') : collect(__('admin.event.registered_by_options'))->except('guardian')->all())
                                     ->default(fn () => EventRole::usuallyRegisteredBy('participant')),
                                 Money::input('price_cents', __('admin.finance.price')),
-                                Money::input('role_discount_cents', __('admin.finance.role_discount'))
-                                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.role_discount_hint')),
                                 // V5: member discount as an amount or a percentage, not both.
                                 Money::input('member_discount_cents', __('event_memberships.member_discount_cents'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.member_discount_help'))
                                     ->rule(fn ($get) => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
@@ -179,10 +173,6 @@ class EventForm
                                     }),
                                 TextInput::make('member_discount_percent')->label(__('event_memberships.member_discount_percent'))->numeric()->integer()->minValue(0)->maxValue(100)->default(0)->suffix('%')
                                     ->dehydrateStateUsing(fn ($state) => (int) $state),
-                                Checkbox::make('counts_as_sibling')->label(__('admin.finance.counts_as_sibling'))->default(true)->inline(false)->visible(fn () => Children::used())
-                                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.counts_as_sibling_hint')),
-                                Select::make('waitlist_order')->label(__('events.waitlist_order'))->placeholder(__('admin.event.placeholders.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())->columnSpanFull()
-                                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
                                 Select::make('registration_form_id')->searchable()->label(__('admin.event.registration_form'))->placeholder(__('admin.event.placeholders.form'))->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all())
                                     ->columnSpanFull(),
                                 // V3: who is no member at the start becomes a member of this type for the duration.
@@ -195,7 +185,6 @@ class EventForm
                 Tab::make(__('admin.event.tabs.prices'))->key('prices', isInheritable: false)->icon('heroicon-o-banknotes')->schema([
                     Section::make(__('admin.finance.pricing'))->disabled(fn (?Event $record) => ! self::mayEdit($record) && ! Permissions::current('finance', 'edit'))->columnSpanFull()->columns(['md' => 3])->schema([
                         Select::make('sibling_mode')->label(__('admin.finance.sibling_mode'))->options(__('finance.sibling_mode'))->default('none')->required()->live()->columnSpan(2)->visible(fn () => Children::used()),
-                        Select::make('sibling_order')->label(__('admin.finance.sibling_order'))->options(__('finance.sibling_order'))->default('oldest')->required()->visible(fn () => Children::used()),
                         Money::input('sibling_amount_cents', __('admin.finance.sibling_amount'))->visible(fn () => Children::used())
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.sibling_amount_hint')),
                         TextInput::make('sibling_cap_position')->label(__('admin.finance.sibling_cap'))->numeric()->minValue(2)

@@ -52,7 +52,7 @@ class MemberDiscountTest extends TestCase
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'sibling_cap_position' => 3]);
         $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'price_cents' => 42000, 'member_discount_percent' => 10]);
-        $this->event->roles()->create(['name' => 'Vision seekers', 'registered_by' => 'self', 'counts_as_sibling' => false, 'price_cents' => 45000, 'member_discount_cents' => 2000]);
+        $this->event->roles()->create(['name' => 'Vision seekers', 'registered_by' => 'self', 'price_cents' => 45000, 'member_discount_cents' => 2000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'sort' => 2]);
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);

@@ -29,9 +29,6 @@ use Illuminate\Support\Facades\DB;
  * @property bool $registration_binding
  * @property Carbon|null $age_reference_date
  * @property Carbon|null $answers_until
- * @property Carbon|null $reserve_reminder_on
- * @property bool $reserve_auto_release
- * @property Carbon|null $reserve_reminded_at
  * @property int|null $safety_confirm_days
  * @property bool $is_template
  * @property bool $public_page
@@ -48,7 +45,6 @@ use Illuminate\Support\Facades\DB;
  * @property int $sibling_amount_cents
  * @property int|null $sibling_cap_position
  * @property int $sibling_min_children
- * @property string $sibling_order
  * @property list<int>|null $reminder_days_before
  * @property string $membership_fee included or extra: the fee of a membership for the duration of the event (V3)
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
@@ -69,7 +65,7 @@ class Event extends BaseModel
     protected $guarded = ['id', 'public_id'];
 
     /** Defaults like in the database, also before the model is reloaded. */
-    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false, 'membership_fee' => 'included'];
+    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'registration_binding' => true, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'deferrals_held' => false, 'membership_fee' => 'included'];
 
     protected static function booted(): void
     {
@@ -77,11 +73,7 @@ class Event extends BaseModel
         static::addGlobalScope('template', fn (Builder $query) => $query->where('events.is_template', static::class === EventTemplate::class));
         // Who is entered as organiser (V14): only itself, unless the person may edit all events.
         static::saving(fn (Event $event) => Organisers::guard($event));
-        // A new date for the reserve places means a new reminder (WL06).
         static::updating(function (Event $event) {
-            if ($event->isDirty('reserve_reminder_on')) {
-                $event->reserve_reminded_at = null;
-            }
             // 105A (package 15): an event set back by hand from a status the status by date skips (finished, archived,
             // cancelled) to an active one counts as checked now – otherwise every date that passed meanwhile would act at the
             // next run of the cron job and override the status chosen (as Cancellation::reinstate() since 0.65.1).
@@ -151,7 +143,7 @@ class Event extends BaseModel
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reminder_days_before' => 'array', 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */

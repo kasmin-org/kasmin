@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  * @property int $event_id
  * @property string $role_key
  * @property string $name
- * @property string $kind participant, care or team
+ * @property string $kind participant or team
  * @property int $sort
  * @property int $member_discount_cents member discount as an amount (V5), 0 = none
  * @property int $member_discount_percent member discount as a percentage of the price (V5), 0 = none
@@ -33,32 +33,29 @@ use Illuminate\Validation\ValidationException;
  * @property int|null $min_age
  * @property int|null $max_age
  * @property string $registered_by
- * @property list<string>|null $waitlist_order
  * @property int $price_cents
- * @property int $role_discount_cents
- * @property bool $counts_as_sibling
  * @property int|null $registration_form_id
  */
 class EventRole extends BaseModel
 {
     use Auditable;
 
-    /** Participants, care (e.g. junior counsellors) and the team of the event. */
-    public const KINDS = ['participant', 'care', 'team'];
-
-    /** Kinds that belong to the team of an event: access to it with "own events only", flat rates, spread first in divisions. */
-    public const TEAM_KINDS = ['care', 'team'];
+    /**
+     * Participants and the team of the event (also e.g. junior counsellors): access to the event with "own events only", spread
+     * first in divisions.
+     */
+    public const KINDS = ['participant', 'team'];
 
     /**
      * Templates for a new role (V4); their names are texts of the language (events.roles).
      *
-     * @var array<string, array{kind: string, registered_by: string, counts_as_sibling: bool}>
+     * @var array<string, array{kind: string, registered_by: string}>
      */
     public const TEMPLATES = [
-        'child' => ['kind' => 'participant', 'registered_by' => 'guardian', 'counts_as_sibling' => true],
-        'junior_counsellor' => ['kind' => 'care', 'registered_by' => 'guardian', 'counts_as_sibling' => true],
-        'staff' => ['kind' => 'team', 'registered_by' => 'admin', 'counts_as_sibling' => false],
-        'guest' => ['kind' => 'participant', 'registered_by' => 'self', 'counts_as_sibling' => false],
+        'child' => ['kind' => 'participant', 'registered_by' => 'guardian'],
+        'junior_counsellor' => ['kind' => 'team', 'registered_by' => 'guardian'],
+        'staff' => ['kind' => 'team', 'registered_by' => 'admin'],
+        'guest' => ['kind' => 'participant', 'registered_by' => 'self'],
     ];
 
     /** Statuses that take a place. */
@@ -66,7 +63,7 @@ class EventRole extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'waitlist_first' => false, 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
+    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'waitlist_first' => false, 'price_cents' => 0, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
 
     protected static function booted(): void
     {
@@ -102,7 +99,7 @@ class EventRole extends BaseModel
 
     protected function casts(): array
     {
-        return ['counts_as_sibling' => 'boolean', 'waitlist_first' => 'boolean', 'waitlist_order' => 'array', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
+        return ['waitlist_first' => 'boolean', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
     }
 
     /**
@@ -124,7 +121,7 @@ class EventRole extends BaseModel
     /**
      * The values of a new role made from a template.
      *
-     * @return array{role_key: string, name: string, kind: string, registered_by: string, counts_as_sibling: bool}
+     * @return array{role_key: string, name: string, kind: string, registered_by: string}
      */
     public static function template(string $key): array
     {
@@ -264,16 +261,15 @@ class EventRole extends BaseModel
     }
 
     /**
-     * Limits participations to those in roles of these kinds.
+     * Limits participations to those in roles of this kind.
      *
      * @param  Builder<Participation>  $query
-     * @param  list<string>  $kinds
      * @return Builder<Participation>
      */
-    public static function whereKind(Builder $query, array $kinds): Builder
+    public static function whereKind(Builder $query, string $kind): Builder
     {
         return $query->whereExists(fn ($role) => $role->from('event_roles')->whereColumn('event_roles.event_id', 'participations.event_id')
-            ->whereColumn('event_roles.role_key', 'participations.role_key')->whereIn('event_roles.kind', $kinds));
+            ->whereColumn('event_roles.role_key', 'participations.role_key')->where('event_roles.kind', $kind));
     }
 
     /**

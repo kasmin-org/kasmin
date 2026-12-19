@@ -20,7 +20,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array<string, mixed>|null $filter
  * @property bool $has_waitlist
  * @property int|null $capacity
- * @property list<string>|null $waitlist_order
  */
 class Group extends BaseModel
 {
@@ -56,7 +55,7 @@ class Group extends BaseModel
 
     protected function casts(): array
     {
-        return ['filter' => 'array', 'updated_members_at' => 'datetime', 'has_waitlist' => 'boolean', 'waitlist_order' => 'array'];
+        return ['filter' => 'array', 'updated_members_at' => 'datetime', 'has_waitlist' => 'boolean'];
     }
 
     /** @return BelongsTo<Group, $this> */

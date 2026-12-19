@@ -185,7 +185,7 @@ group). Through REST and MCP the same list comes as answer `409` until the delet
 ## Waitlists of groups
 
 Groups by hand can have a **waitlist** and a number of places, e.g. for future junior counsellors. People are listed by the team; the
-order works like for events (see [Events](events.md)). The automation *Offer free places in groups* (off by default) or the team offers
+order is the one of events: priority first, then the date ([Waitlist](events.md#waitlist)). The automation *Offer free places in groups* (off by default) or the team offers
 a place until a deadline; legal guardians accept or decline in the portal. A person can be on several waitlists.
 
 ## Choosing people in forms

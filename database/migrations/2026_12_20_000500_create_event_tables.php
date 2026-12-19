@@ -125,7 +125,6 @@ return new class extends Migration
                 $table->unsignedInteger('sibling_amount_cents')->default(0);
                 $table->unsignedTinyInteger('sibling_cap_position')->nullable(); // staggered: discount stops growing here
                 $table->unsignedTinyInteger('sibling_min_children')->default(2); // mode "all"
-                $table->string('sibling_order', 16)->default('oldest'); // oldest, highest_price, registration
                 $table->json('reminder_days_before')->nullable(); // default [3] (DU01)
                 $table->unsignedInteger('cancellation_fee_cents')->default(0);
                 $table->text('cancellation_text')->nullable(); // shown before cancelling (PA03)
@@ -144,9 +143,6 @@ return new class extends Migration
                 $table->string('image_path')->nullable();
                 $table->boolean('public_page')->default(false);
                 $table->unsignedSmallInteger('safety_confirm_days')->nullable(); // confirmation not older than … days before the start
-                $table->date('reserve_reminder_on')->nullable();
-                $table->boolean('reserve_auto_release')->default(false);
-                $table->dateTime('reserve_reminded_at')->nullable();
                 $table->boolean('bus_booked')->default(false);
                 $table->unsignedInteger('bus_seats')->nullable();
                 $table->boolean('deferrals_held')->default(false);
@@ -169,7 +165,6 @@ return new class extends Migration
                 $table->dateTime('updated_members_at')->nullable();
                 $table->boolean('has_waitlist')->default(false);
                 $table->unsignedInteger('capacity')->nullable();
-                $table->json('waitlist_order')->nullable();
                 $table->datetimes();
             });
 
@@ -192,8 +187,8 @@ return new class extends Migration
                 $table->foreignId('person_id')->constrained()->cascadeOnDelete();
                 $table->string('status', 16)->default('waiting'); // waiting, offered, joined, declined, removed
                 $table->dateTime('listed_at')->useCurrent();
-                $table->json('waitlist_flags')->nullable();
-                $table->string('waitlist_note', 250)->nullable();
+                $table->boolean('priority')->default(false); // comes first on the waitlist
+                $table->string('waitlist_note', 250)->nullable(); // why, or another note of the team
                 $table->dateTime('skipped_at')->nullable();
                 $table->string('skip_reason', 250)->nullable();
                 $table->dateTime('offer_expires_at')->nullable();
@@ -226,12 +221,9 @@ return new class extends Migration
                 $table->unsignedTinyInteger('max_age')->nullable();
                 $table->string('registered_by', 16); // guardian, self, admin
                 $table->unsignedInteger('price_cents')->default(0);
-                $table->unsignedInteger('role_discount_cents')->default(0); // e.g. junior counsellors; 0 = none (SD09)
-                $table->boolean('counts_as_sibling')->default(true);
                 $table->foreignId('registration_form_id')->nullable()->constrained('forms')->nullOnDelete();
-                $table->json('waitlist_order')->nullable(); // criteria in order; empty = registration date
                 $table->string('name', 100);
-                $table->string('kind', 16)->default('participant');
+                $table->string('kind', 16)->default('participant'); // participant, team
                 $table->unsignedSmallInteger('sort')->default(0);
                 $table->foreignId('event_membership_type_id')->nullable()->constrained('membership_types')->nullOnDelete();
                 $table->unsignedInteger('member_discount_cents')->default(0);
@@ -263,7 +255,7 @@ return new class extends Migration
                 $table->date('due_date')->nullable();
                 $table->unsignedSmallInteger('due_days')->nullable(); // days after issuing
                 $table->boolean('refundable')->default(true);
-                $table->boolean('discounts_apply')->default(false); // sibling/role discounts are applied here (SD06)
+                $table->boolean('discounts_apply')->default(false); // the discounts are taken off here (SD06)
                 $table->unsignedSmallInteger('sort')->default(0);
                 $table->unsignedSmallInteger('refund_until_days')->nullable(); // refundable until n days before the start; null = always
                 $table->foreignId('membership_type_id')->nullable()->constrained()->nullOnDelete(); // kind "member"
@@ -293,8 +285,8 @@ return new class extends Migration
                 $table->string('cancel_reason')->nullable();
                 $table->string('offer_reason')->nullable(); // offered by an administrator (RR03)
                 $table->unsignedInteger('notified_position')->nullable();
-                $table->json('waitlist_flags')->nullable();
-                $table->string('waitlist_note', 250)->nullable();
+                $table->boolean('priority')->default(false); // comes first on the waitlist
+                $table->string('waitlist_note', 250)->nullable(); // why, or another note of the team
                 $table->dateTime('skipped_at')->nullable();
                 $table->string('skip_reason', 250)->nullable();
                 $table->string('travel', 8)->default('bus');

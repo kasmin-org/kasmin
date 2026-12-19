@@ -39,10 +39,7 @@ Einzelheiten: [Vorlagen für Rechnungen und Briefe](templates.md).
 
 - **Preis pro Rolle** (z. B. Kind, Nachwuchs-Betreuung, Visionssuchende – Rollen haben freie Namen, siehe
   [Teilnehmerrollen](participant-roles.md)) im Abschnitt *Rollen, Plätze und Altersgrenzen*.
-- **Ermäßigung für die Rolle** (optional), z. B. für Nachwuchs-Betreuung. Sie *ersetzt* die Geschwisterermäßigung, aber die Person
-  zählt weiter als Geschwisterkind. Jüngere Geschwister behalten also ihre Stufe.
-- **Zählt als Geschwisterkind**: ob Anmeldungen in dieser Rolle bei der Geschwisterermäßigung mitgezählt werden (meist ja bei
-  Kindern und Nachwuchs-Betreuung, nein beim Team).
+  Wer weniger zahlt, z. B. die Nachwuchs-Betreuung, bekommt eine Rolle mit niedrigerem Preis.
 - **Ratenplan** (*Preise, Ratenplan und Geschwisterermäßigung*): beliebig viele Raten, jede mit einem Namen, der innerhalb der
   Veranstaltung eindeutig ist, und entweder ein **fester Betrag** (z. B. Anzahlung 100 €) oder der **Restbetrag** (Preis minus alle
   festen Raten). Jede
@@ -52,17 +49,27 @@ Einzelheiten: [Vorlagen für Rechnungen und Briefe](templates.md).
   - *Gestaffelt*: Das 2. Kind bekommt den Betrag einmal, das 3. Kind zweimal und so weiter, bis zur **Obergrenze** (z. B. Obergrenze 3:
     Ab dem 3. Kind bleibt die Ermäßigung beim doppelten Betrag).
   - *Alle Geschwister gleich*: Jedes Kind bekommt den Betrag, sobald mindestens die Mindestanzahl Kinder teilnimmt.
-  - *Wer zahlt den vollen Preis*: das älteste Kind (Voreinstellung), die teuerste Anmeldung oder nach Reihenfolge der Anmeldung.
+  - Das **älteste Kind** ist immer das erste und zahlt bei *Gestaffelt* den vollen Preis.
+  - Es zählt, wen Erziehungsberechtigte anmelden (*Anmeldung durch* der Rolle): Kinder und z. B. die Nachwuchs-Betreuung, nicht das
+    Team und nicht, wer sich selbst anmeldet.
 
   Geschwister sind die Kinder derselben erziehungsberechtigten Person – die [Familie](families.md) –, die teilnehmen (siehe das
   Beispiel unter [Kinder und ihre erziehungsberechtigte Person](families.md#beispiel-eine-erziehungsberechtigte-person-drei-kinder));
   Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister. Wer sich selbst angemeldet hat oder das Alter
   erreicht hat, mit dem Erziehungsberechtigungen enden, ist kein Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
-  verwenden* aus ist, gibt es keine Geschwisterermäßigung, und diese Felder und *Zählt als Geschwisterkind* sind ausgeblendet.
+  verwenden* aus ist, gibt es keine Geschwisterermäßigung, und diese Felder sind ausgeblendet.
 - **Erinnerung … Tage vor Fälligkeit** pro Veranstaltung (optional, sonst die globale Einstellung).
 
 Beispiel: Preis 420 €, Anzahlung 100 € (ohne Ermäßigungen), Restbetrag = 320 €, gestaffelt 25 € mit Obergrenze 3. Drei Geschwister zahlen
-Anzahlungen von 3 × 100 € und Restbeträge von 320 €, 295 € und 270 €.
+Anzahlungen von 3 × 100 € und Restbeträge von 320 €, 295 € und 270 €. Mit einer Nachwuchs-Betreuung (Preis der Rolle 270 €) als
+ältestem Kind:
+
+```
+                                      Preis  Anzahlung  Restbetrag  Geschwisterermäßigung  zu zahlen (Rest)
+ Ann, 15, Nachwuchs-Betreuung (1.)     270      100        170               –                   170
+ Ben, 12, Kind (2.)                    420      100        320             −25                   295
+ Cat, 10, Kind (3.)                    420      100        320             −50                   270
+```
 
 Auf der Rechnung ist jede Ermäßigung eine **eigene Position** unter der Zeile, zu der sie gehört – z. B. *Restbetrag Ben 320,00* und
 darunter *Geschwisterermäßigung (2. Kind) −25,00* –, so muss niemand den Betrag nachrechnen, und die Statistik zählt die Ermäßigungen
@@ -91,7 +98,7 @@ nach der Anmeldung Mitglied wird.
   auf den Cent gerundet – 10 % von 420,00 sind 42,00.
 - Er gilt für **dieselben Raten wie die anderen Ermäßigungen** (*Ermäßigungen anwenden*, meist der Restbetrag), nie mehr, als von
   der Rate übrig ist, und nicht für einen ermäßigten Platz (dessen Preis von Hand festgelegt ist).
-- **Zusammen mit der Geschwister- oder Rollen-Ermäßigung gelten beide**, jede als **eigene Position** unter der Zeile, der
+- **Zusammen mit der Geschwisterermäßigung gelten beide**, jede als **eigene Position** unter der Zeile, der
   Mitgliederrabatt nach der anderen. Im Rechnungslauf, bei Korrekturen und in Gutschriften (mit umgekehrtem Vorzeichen) gleich.
 - Gebucht wird er wie die anderen Ermäßigungen: der Ertrag vor den Ermäßigungen, die Ermäßigung auf das Konto *Gewährte
   Ermäßigungen*, auf der Kostenstelle der Zeile. Die Statistik zählt ihn als *Mitgliederrabatt*.

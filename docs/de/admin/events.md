@@ -85,7 +85,7 @@ In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Reiter oben) die Teilne
 *Gruppen* mit fünf Gruppen, eine Einteilung *Zimmer* mit den Zimmern des Hauses, eine Einteilung *Küchendienst* mit einer Schicht pro Tag.
 
 1. **Neue Einteilung**: Wählen Sie die Art, einen Namen, wie viele Gruppen oder Zimmer und auf Wunsch die Plätze in jeder (bei Zimmern: die Betten). Wählen Sie,
-   wer eingeteilt wird (vorbelegt: bei Gruppen die Rollen der Arten Teilnahme und Betreuung, bei Zimmern und Diensten Teilnahme)
+   wer eingeteilt wird (vorbelegt: die Rollen, die Erziehungsberechtigte anmelden; bei einer Veranstaltung für Erwachsene die Teilnehmenden)
    und worauf der Vorschlag achtet:
    - *Alter mischen* und *Geschlechter mischen* – für Gruppen und Dienste: Jede Gruppe bekommt jüngere und ältere Kinder und etwa denselben Anteil
      jedes Geschlechts.
@@ -129,10 +129,12 @@ Terminliste und die API zeigen überall dasselbe: *Neue Anmeldungen kommen auf d
 sind. Das Team vergibt die Plätze – z. B. zuerst an die Personen vom letzten Jahr, dann an die Warteliste. Das geht auch bei einer
 Rolle ohne Platzgrenze.
 
-- **Reihung**: pro Rolle, Kriterien nacheinander – Vorrang, zuletzt dabei, Anzahl bisheriger Veranstaltungen. Zuletzt entscheidet
-  immer das Anmeldedatum. Das Portal zeigt die Regel, aber nie die Gründe anderer.
-- **Vorrang** (Geschwister nimmt teil, soziale Gründe, anderer Grund) setzt das Team; ein Geschwisterkind, das teilnimmt, zählt automatisch (jemand
-  aus derselben Familie, nicht, wenn es sich selbst angemeldet hat; nicht, solange *Kinder und Erziehungsberechtigte verwenden* aus ist). Vorrang und Notizen sind intern.
+- **Reihung**: zuerst, wer Vorrang hat, dann das Anmeldedatum – gleich für jede Rolle und für die Wartelisten von Gruppen. Das Portal
+  zeigt die Regel, aber nie die Gründe.
+- **Vorrang** ist ein Häkchen mit einem Grund in eigenen Worten, gesetzt vom Team (*Vorrang* im Menü einer Zeile), z. B. „wohnt im
+  Ort“. Der Grund ist intern; das Audit-Protokoll sagt nur, dass er sich geändert hat.
+- **Geschwister**: Kasmin zeigt an, wenn ein Geschwisterkind einer wartenden Person einen Platz hat (dieselbe erziehungsberechtigte
+  Person, nicht, wenn es sich selbst angemeldet hat). Das allein ändert nichts: Ob es Vorrang bedeutet, entscheidet das Team.
 - *Veranstaltungen → Warteliste* zeigt die Reihung mit ihrem Grund und offene Angebote mit ihren Fristen. Das Team kann einen Platz anbieten (außer der Reihe
   nur mit Begründung), einen Reserveplatz vergeben, Vorrang setzen oder jemanden mit Begründung **überspringen**: Der Platz auf der Liste bleibt, aber es gibt keine
   Angebote, bis das zurückgenommen wird.
@@ -142,8 +144,7 @@ Rolle ohne Platzgrenze.
 Reserveplätze). Nur das Team vergibt einen Reserveplatz an jemanden auf der Warteliste, mit einem internen Grund
 (z. B. besondere Bedürfnisse). Die Reihung der anderen ändert sich dadurch nicht, und das Portal zeigt keine Reserveplätze.
 
-Freie Reserveplätze können dort für die Warteliste **freigegeben** werden, mit Begründung. Mit *Reserveplätze: erinnern am* bekommen alle Administratorinnen
-und Administratoren an diesem Tag eine Mail, wenn noch Reserveplätze frei sind; *An diesem Tag automatisch freigeben* ist standardmäßig aus.
+Freie Reserveplätze können dort für die Warteliste **freigegeben** werden, mit Begründung.
 
 ## Plätze anbieten
 

@@ -18,7 +18,6 @@ use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
 use App\Support\Finance\Reminders;
-use App\Support\Finance\SiblingDiscounts;
 use App\Support\Install\Defaults;
 use App\Support\Install\MailTemplateDefaults;
 use App\Support\People\Guardianships;
@@ -51,8 +50,7 @@ class InvoicesTest extends TestCase
             'title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(6), 'ends_at' => now()->addMonths(6)->addWeek(), 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3,
         ]);
-        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000, 'counts_as_sibling' => true]);
-        $this->event->roles()->create(['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'care', 'capacity' => 6, 'price_cents' => 45000, 'role_discount_cents' => 15000, 'counts_as_sibling' => true]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => now()->addMonths(4)->toDateString(), 'discounts_apply' => true]);
 
@@ -61,47 +59,12 @@ class InvoicesTest extends TestCase
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
     }
 
-    private function child(string $name, string $birth, string $role = 'child'): Participation
+    private function child(string $name, string $birth): Participation
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => $birth]);
         app(Guardianships::class)->add($child, $this->guardian, 'admin');
 
-        return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => $role, 'status' => 'registered', 'registered_at' => now()]);
-    }
-
-    public function test_staggered_sibling_discount_oldest_pays_full_and_cap(): void
-    {
-        $a = $this->child('Ann', '2014-01-01');
-        $b = $this->child('Ben', '2016-01-01');
-        $c = $this->child('Cat', '2017-01-01');
-        $d = $this->child('Dan', '2018-01-01');
-        $result = app(SiblingDiscounts::class)->compute($this->event->load('roles'), collect([$d, $b, $a, $c])->each->load('person'));
-
-        $this->assertSame([0, 2000, 4000, 4000], [$result[$a->id]['discount'], $result[$b->id]['discount'], $result[$c->id]['discount'], $result[$d->id]['discount']]);
-    }
-
-    public function test_role_discount_replaces_sibling_discount_but_counts_as_sibling(): void
-    {
-        $a = $this->child('Ann', '2010-01-01', 'junior_counsellor');
-        $b = $this->child('Ben', '2015-01-01');
-        $result = app(SiblingDiscounts::class)->compute($this->event->load('roles'), collect([$a, $b])->each->load('person'));
-
-        $this->assertSame(['role', 15000], [$result[$a->id]['kind'], $result[$a->id]['discount']]);
-        $this->assertSame(['sibling', 2000, 2], [$result[$b->id]['kind'], $result[$b->id]['discount'], $result[$b->id]['position']]);
-    }
-
-    public function test_all_siblings_mode_needs_minimum(): void
-    {
-        $this->event->update(['sibling_mode' => 'all', 'sibling_amount_cents' => 1500, 'sibling_min_children' => 3]);
-        $this->event->refresh();
-        $a = $this->child('Ann', '2014-01-01');
-        $b = $this->child('Ben', '2016-01-01');
-        $two = app(SiblingDiscounts::class)->compute($this->event->load('roles'), collect([$a, $b])->each->load('person'));
-        $this->assertSame([0, 0], array_column($two, 'discount'));
-
-        $c = $this->child('Cat', '2017-01-01');
-        $three = app(SiblingDiscounts::class)->compute($this->event->load('roles'), collect([$a, $b, $c])->each->load('person'));
-        $this->assertSame([1500, 1500, 1500], (array_column($three, 'discount')));
+        return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
     }
 
     public function test_invoice_run_deposit_then_balance_with_discounts_only_on_balance(): void

@@ -8,7 +8,7 @@ Altersgrenzen. Vier übliche Rollen stehen als **Vorlagen** bereit.
 ```
 Veranstaltung „Visionssuche 2027“
  ├─ Visionssuchende   Teilnahme  · meldet sich selbst an · ab 18 · 450,00 · 12 Plätze · Mitgliederrabatt 20,00
- ├─ Unterstützende    Betreuung  · meldet sich selbst an · ab 18 · 200,00 ·  6 Plätze
+ ├─ Unterstützende    Team       · meldet sich selbst an · ab 18 · 200,00 ·  6 Plätze
  └─ Team              Team       · nur das Team          ·          0,00
 ```
 
@@ -16,15 +16,15 @@ Veranstaltung „Visionssuche 2027“
 
 | Feld | Bedeutung |
 |---|---|
-| **Vorlage** (nur neue Rollen) | füllt Name, Art, *Anmeldung durch* und *Zählt als Geschwisterkind* aus wie bei den Rollen früherer Versionen: *Kind*, *Nachwuchs-Betreuung*, *Team*, *Gast*. Danach ist alles änderbar. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, werden *Kind* und *Nachwuchs-Betreuung* (Anmeldung durch die erziehungsberechtigte Person) nicht angeboten. |
+| **Vorlage** (nur neue Rollen) | füllt Name, Art und *Anmeldung durch* einer üblichen Rolle aus: *Kind*, *Nachwuchs-Betreuung*, *Team*, *Gast*. Danach ist alles änderbar. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, werden *Kind* und *Nachwuchs-Betreuung* (Anmeldung durch die erziehungsberechtigte Person) nicht angeboten. |
 | **Name** | frei, höchstens 100 Zeichen, innerhalb der Veranstaltung eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung). Steht im Portal, auf der öffentlichen Seite, in Listen, Mails (`{{ registration.role }}`), Rechnungen und in der API. |
-| **Art der Rolle** | *Teilnahme*, *Betreuung* oder *Team* – was Kasmin mit der Rolle macht, siehe unten. |
-| **Plätze**, **Reserveplätze** | wie bisher: leer = unbegrenzt; die Warteliste beginnt, wenn die buchbaren Plätze (Plätze − Reserveplätze) vergeben sind. |
+| **Art der Rolle** | *Teilnahme* oder *Team* – was Kasmin mit der Rolle macht, siehe unten. |
+| **Plätze**, **Reserveplätze** | leer = unbegrenzt; die Warteliste beginnt, wenn die buchbaren Plätze (Plätze − Reserveplätze) vergeben sind. |
+| **Neue Anmeldungen kommen auf die Warteliste** | niemand bekommt direkt einen Platz, das Team vergibt die Plätze ([Warteliste](events.md#warteliste)). |
 | **Mindest- und Höchstalter** | zum Beginn der Veranstaltung oder zu ihrem Stichtag. |
 | **Anmeldung durch** | *Erziehungsberechtigte* (Kinder), *Person selbst* (Erwachsene melden sich selbst an) oder *Nur Team*. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, nur *Person selbst* und *Nur Team*. Vorgeschlagen nach der Art: Teilnehmende melden ihre Erziehungsberechtigten an (ohne Kinder: sie selbst), Personen des Teams nur das Team. REST und MCP nehmen dasselbe, wenn `registered_by` fehlt. |
-| **Preis**, **Rollen-Ermäßigung**, **Mitgliederrabatt** | der Preis der Rolle; die Rollen-Ermäßigung ersetzt den Geschwisterermäßigung ([Rechnungen](invoices.md)); der Mitgliederrabatt gilt für Mitglieder mit einer unbefristeten Mitgliedschaft ([Rechnungen → Mitgliederrabatt](invoices.md#mitgliederrabatt)). |
-| **Zählt als Geschwisterkind** | ob die Rolle für den Geschwisterermäßigung zählt (nur mit Kindern und Erziehungsberechtigten). |
-| **Reihung der Warteliste**, **Fragen** | je Rolle, wie bisher. |
+| **Preis**, **Mitgliederrabatt** | der Preis der Rolle ([Rechnungen](invoices.md)); der Mitgliederrabatt gilt für Mitglieder mit einer unbefristeten Mitgliedschaft ([Rechnungen → Mitgliederrabatt](invoices.md#mitgliederrabatt)). |
+| **Fragen** | das Formular mit den Fragen bei der Anmeldung, je Rolle. |
 | **Mitgliedschaft für die Dauer** | wer am ersten Tag kein Mitglied ist, wird für die Dauer der Veranstaltung Mitglied dieser Art ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). |
 
 Die Reihenfolge der Rollen im Formular ist überall die Reihenfolge (zum Ändern die Rollen verschieben). Eine Rolle mit
@@ -32,21 +32,19 @@ Anmeldungen lässt sich nicht entfernen – der Knopf zum Löschen fehlt, und di
 
 ## Die Arten: was davon abhängt
 
-Frühere Versionen erkannten die festen Rollen an ihrem Namen (*Team* und *Nachwuchs-Betreuung* gehörten zum Team, *Kind* war
-die Rolle der Auswahl, …). Jetzt entscheidet die **Art**, egal wie die Rolle heißt:
+Die **Art** entscheidet, egal wie die Rolle heißt. Die Nachwuchs-Betreuung zum Beispiel ist *Team*:
 
-| | Teilnahme | Betreuung | Team |
-|---|:-:|:-:|:-:|
-| Zugriff auf die Veranstaltung mit einer Rolle für *Nur eigene Veranstaltungen* ([Rollen](roles.md)) | – | ✓ | ✓ |
-| Vorschlag für Pauschalen der Veranstaltung ([Auslagen](expenses.md)) | – | ✓ | ✓ |
-| Einteilung in **Gruppen**: standardmäßig eingeteilt | ✓ | ✓ | – |
-| Einteilung in **Zimmer** und **Dienste**: standardmäßig eingeteilt | ✓ | – | – |
-| Bei Einteilungen zuerst verteilt (eine Person je Gruppe vor einer zweiten) | – | ✓ | ✓ |
-| Statistik: die Vorauswahl *Alle Rollen der Art Teilnahme* | ✓ | – | – |
+| | Teilnahme | Team |
+|---|:-:|:-:|
+| Zugriff auf die Veranstaltung mit einer Rolle für *Nur eigene Veranstaltungen* ([Rollen](roles.md)) | – | ✓ |
+| Bei Einteilungen zuerst verteilt (eine Person je Gruppe vor einer zweiten) | – | ✓ |
+| Statistik: die Vorauswahl *Alle Rollen der Art Teilnahme* | ✓ | – |
 
 Weitere Eigenschaften einer Rolle entscheiden den Rest:
 
-- **Geschwisterermäßigung** – *Zählt als Geschwisterkind* (nicht der Name).
+- **Geschwisterermäßigung** und wer standardmäßig in Gruppen, Zimmer und Dienste eingeteilt wird – *Anmeldung durch*: wen
+  Erziehungsberechtigte anmelden, Kinder und z. B. die Nachwuchs-Betreuung. Bei einer Veranstaltung für Erwachsene werden die
+  Teilnehmenden eingeteilt.
 - **Wer zahlt** – *Anmeldung durch*: Wer von Erziehungsberechtigten angemeldet wird und minderjährig ist, für den zahlt seine
   erziehungsberechtigte Person; alle anderen zahlen selbst ([Kinder und ihre erziehungsberechtigte Person](families.md)).
 - **Bus** – ohne Geburtsdatum zählt als minderjährig, wer von Erziehungsberechtigten angemeldet wird.
@@ -91,8 +89,8 @@ kennt: die Vorlagen und die Rollen aller Veranstaltungen und Vorlagen, jede einm
 ## REST-API und MCP
 
 - Eine Veranstaltung (`GET /events/{id}`, `GET /event-templates`) zeigt ihre Rollen mit `id`, `name`, `kind` (`participant`,
-  `care`, `team`), `capacity`, `reserve_places`, `occupied`, `bookable_left`, `waitlist`, `min_age`, `max_age`,
-  `price`, `role_discount`, `member_discount`, `member_discount_percent`, `registered_by`, `counts_as_sibling`, `waitlist_order`,
+  `team`), `capacity`, `reserve_places`, `occupied`, `bookable_left`, `waitlist`, `min_age`, `max_age`,
+  `price`, `member_discount`, `member_discount_percent`, `registered_by`, `waitlist_first`, `direct_left`,
   `registration_form` und `event_membership_type`.
 - `POST /events` und `PATCH /events/{id}` nehmen `roles` wie das Formular: Ein Eintrag mit `id` ändert diese Rolle (auch ihren
   Namen), ein Eintrag mit `name` ändert die Rolle mit diesem Namen oder legt sie an; nicht genannte Rollen werden entfernt (422,

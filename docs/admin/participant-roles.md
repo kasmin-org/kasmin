@@ -7,7 +7,7 @@ it needs, each with its own price, places and age limits. Four usual roles are o
 ```
 Event "Vision quest 2027"
  ├─ Vision seekers   participant · registers itself · 18+ · 450.00 · 12 places · member discount 20.00
- ├─ Supporters       care        · registers itself · 18+ · 200.00 ·  6 places
+ ├─ Supporters       team        · registers itself · 18+ · 200.00 ·  6 places
  └─ Team             team        · only the team    ·       0.00
 ```
 
@@ -15,15 +15,15 @@ Event "Vision quest 2027"
 
 | Field | Meaning |
 |---|---|
-| **Template** (new roles only) | fills in name, kind, *Registered by* and *Counts as sibling* like the roles of earlier versions: *Child*, *Junior counsellor*, *Team*, *Guest*. Everything can be changed afterwards. While *Use children and legal guardians* is off, *Child* and *Junior counsellor* (registered by the legal guardian) are not offered. |
+| **Template** (new roles only) | fills in name, kind and *Registered by* of a usual role: *Child*, *Junior counsellor*, *Team*, *Guest*. Everything can be changed afterwards. While *Use children and legal guardians* is off, *Child* and *Junior counsellor* (registered by the legal guardian) are not offered. |
 | **Name** | free, at most 100 characters, unique within the event (regardless of upper and lower case). Shown in the portal, on the public page, in lists, mails (`{{ registration.role }}`), invoices and the API. |
-| **Kind of role** | *Participant*, *Care* or *Team* – what Kasmin does with the role, see below. |
-| **Places**, **reserve places** | as before: empty = unlimited; the waitlist starts when the bookable places (places − reserve places) are taken. |
+| **Kind of role** | *Participant* or *Team* – what Kasmin does with the role, see below. |
+| **Places**, **reserve places** | empty = unlimited; the waitlist starts when the bookable places (places − reserve places) are taken. |
+| **New registrations go to the waitlist** | nobody gets a place directly, the team gives the places ([Waitlist](events.md#waitlist)). |
 | **Minimum and maximum age** | at the start of the event or at its reference date. |
 | **Registered by** | *legal guardians* (children), *the person* (adults register themselves) or *team only*. While *Use children and legal guardians* is off, only *the person* and *team only*. The kind proposes it: participants are registered by their legal guardians (without children: by themselves), people of the team only by the team. REST and MCP use the same when `registered_by` is not given. |
-| **Price**, **role discount**, **member discount** | the price of the role; a role discount replaces the sibling discount ([Invoices](invoices.md)); the member discount is for members with an open-ended membership ([Invoices → Member discount](invoices.md#member-discount)). |
-| **Counts as sibling** | whether the role counts for the sibling discount (only with children and legal guardians). |
-| **Waitlist order**, **questions** | per role, as before. |
+| **Price**, **member discount** | the price of the role ([Invoices](invoices.md)); the member discount is for members with an open-ended membership ([Invoices → Member discount](invoices.md#member-discount)). |
+| **Questions** | the form with the questions at the registration, per role. |
 | **Membership for the duration** | who is no member on the first day becomes a member of this type for the duration of the event ([Membership for the duration of an event](event-memberships.md)). |
 
 The order of the roles in the form is the order everywhere (drag the roles to change it). A role that has registrations
@@ -31,21 +31,18 @@ cannot be removed – the delete button is not shown, and the API refuses it.
 
 ## The kinds: what depends on them
 
-Earlier versions recognised the fixed roles by their names (*staff* and *junior counsellor* belonged to the team, *child* was
-the role of the selection, …). Now the **kind** decides, whatever the name:
+The **kind** decides, whatever the name of the role. Junior counsellors, for example, are *Team*:
 
-| | Participant | Care | Team |
-|---|:-:|:-:|:-:|
-| Access to the event with a role for *own events only* ([Roles](roles.md)) | – | ✓ | ✓ |
-| Suggested for flat rates of the event ([Expense claims](expenses.md)) | – | ✓ | ✓ |
-| Divisions into **groups**: divided by default | ✓ | ✓ | – |
-| Divisions into **rooms** and **duties**: divided by default | ✓ | – | – |
-| Spread first in divisions (one per group before a second one) | – | ✓ | ✓ |
-| Statistics: the default *All roles of the kind participant* | ✓ | – | – |
+| | Participant | Team |
+|---|:-:|:-:|
+| Access to the event with a role for *own events only* ([Roles](roles.md)) | – | ✓ |
+| Spread first in divisions (one per group before a second one) | – | ✓ |
+| Statistics: the default *All roles of the kind participant* | ✓ | – |
 
 Further properties of a role decide the rest:
 
-- **Sibling discount** – *Counts as sibling* (not the name).
+- **Sibling discount** and who is divided by default into groups, rooms and duties – *Registered by*: whom legal guardians register,
+  children and e.g. junior counsellors. In an event for adults the participants are divided.
 - **Who pays** – *Registered by*: who is registered by legal guardians and is a minor is paid for by its legal guardian;
   everybody else pays itself ([Children and their legal guardian](families.md)).
 - **Bus** – without a date of birth, who is registered by legal guardians counts as a minor.
@@ -85,9 +82,8 @@ and the roles of all events and event templates, each once with its newest name.
 
 ## REST API and MCP
 
-- An event (`GET /events/{id}`, `GET /event-templates`) lists its roles with `id`, `name`, `kind` (`participant`, `care`,
-  `team`), `capacity`, `reserve_places`, `occupied`, `bookable_left`, `waitlist`, `min_age`, `max_age`, `price`,
-  `role_discount`, `member_discount`, `member_discount_percent`, `registered_by`, `counts_as_sibling`, `waitlist_order`,
+- An event (`GET /events/{id}`, `GET /event-templates`) lists its roles with `id`, `name`, `kind` (`participant`, `team`), `capacity`, `reserve_places`, `occupied`, `bookable_left`, `waitlist`, `min_age`, `max_age`, `price`,
+  `member_discount`, `member_discount_percent`, `registered_by`, `waitlist_first`, `direct_left`,
   `registration_form` and `event_membership_type`.
 - `POST /events` and `PATCH /events/{id}` take `roles` as in the form: an item with `id` changes that role (also its name), an
   item with `name` changes the role of that name or adds it; roles that are not listed are removed (422 if they have

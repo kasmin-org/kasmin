@@ -77,7 +77,7 @@ class WaitlistRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->description(fn () => __('events.waitlist_order').' '.Waitlist::text(Waitlist::criteria($this->group()->waitlist_order)).' · '.__('events.places_left', ['count' => app(GroupWaitlist::class)->free($this->group()) ?? '∞']))
+            ->description(fn () => __('events.waitlist_rule').' '.__('events.places_left', ['count' => app(GroupWaitlist::class)->free($this->group()) ?? '∞']))
             ->modifyQueryUsing(function (Builder $query) {
                 $query->whereIn('status', GroupWaitlistEntry::ACTIVE);
                 $bindings = [];
@@ -97,7 +97,7 @@ class WaitlistRelationManager extends RelationManager
                 TextColumn::make('status')->label(__('admin.event.status'))->badge()
                     ->state(fn (GroupWaitlistEntry $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : ($record->skipped_at !== null ? __('events.waitlist_skipped') : __('events.status.waitlist')))
                     ->tooltip(fn (GroupWaitlistEntry $record) => $record->skip_reason),
-                TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (GroupWaitlistEntry $record) => WaitlistActions::score($this->places()[$record->id] ?? null))->description(fn (GroupWaitlistEntry $record) => $record->waitlist_note)->wrap(),
+                TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (GroupWaitlistEntry $record) => $record->priority ? __('events.waitlist_priority') : null)->description(fn (GroupWaitlistEntry $record) => $record->waitlist_note)->wrap(),
                 TextColumn::make('listed_at')->label(__('admin.event.registered_at'))->dateTime(),
             ])
             ->headerActions([

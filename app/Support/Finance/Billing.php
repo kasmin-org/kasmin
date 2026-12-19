@@ -167,17 +167,17 @@ class Billing
 
                 continue; // nothing to pay in this instalment; a reduced place stays visible with 0
             }
-            $d = $discounts[$p->id] ?? ['discount' => 0, 'kind' => null, 'position' => 0];
+            $d = $discounts[$p->id] ?? ['discount' => 0, 'position' => 0];
             $discount = min($base, $d['discount']);
             $description = trans('finance.line', ['installment' => $installment->labelText($locale), 'name' => $p->person?->fullName()], $locale);
             // The discount is its own position on the invoice (B10).
-            $label = $discount > 0 ? (string) trans('finance.discount_'.$d['kind'], ['position' => $d['position']], $locale) : null;
-            // The member discount (V5): on the same instalments as the other discounts, as a position of its own after them.
+            $label = $discount > 0 ? (string) trans('finance.discount_sibling', ['position' => $d['position']], $locale) : null;
+            // The member discount (V5): on the same instalments as the sibling discount, as a position of its own after it.
             $memberDiscount = $installment->discounts_apply ? min($base - $discount, $this->memberDiscount($event, $p)) : 0;
             $role = $event->roles->firstWhere('role_key', $p->role_key);
             $memberLabel = $role !== null && $role->member_discount_cents === 0 && $role->member_discount_percent > 0
                 ? (string) trans('event_memberships.discount_line_percent', ['percent' => $role->member_discount_percent], $locale) : (string) trans('event_memberships.discount_line', [], $locale);
-            $result[] = $this->line($event, $installment, $p, $description, $base - $discount - $memberDiscount, $discount, $discount > 0 ? $d['kind'] : null, $label, $discount > 0 && $d['kind'] === 'sibling' ? (int) $d['position'] : null,
+            $result[] = $this->line($event, $installment, $p, $description, $base - $discount - $memberDiscount, $discount, $discount > 0 ? 'sibling' : null, $label, $discount > 0 ? $d['position'] : null,
                 memberDiscount: $memberDiscount, memberLabel: $memberLabel);
             if ($membership !== null) {
                 $result[] = $membership;
@@ -209,13 +209,12 @@ class Billing
     }
 
     /**
-     * Sibling and role discounts: the children registered by legal guardians count with their whole family; who pays
-     * itself only gets a role discount.
+     * The sibling discounts: the children registered by legal guardians count with their whole family.
      *
      * @param  Collection<int, Participation>  $active
      * @param  Collection<int, Participation>|null  $all
      * @param  array<int, int>|null  $keys
-     * @return array<int, array{position: int, discount: int, kind: ?string}>
+     * @return array<int, array{position: int, discount: int}>
      */
     private function discounts(Event $event, Collection $active, ?Collection $all, ?array $keys): array
     {
@@ -225,9 +224,6 @@ class Billing
         $discounts = [];
         foreach ($siblings->groupBy(fn (Participation $p) => $keys[$p->person_id] ?? -$p->person_id) as $family) {
             $discounts += $this->discounts->compute($event, $family->values());
-        }
-        foreach ($active->reject(fn (Participation $p) => self::byGuardian($p))->whereNull('price_cents') as $p) {
-            $discounts += $this->discounts->compute($event, collect([$p]));
         }
 
         return $discounts;

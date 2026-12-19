@@ -14,8 +14,8 @@ use Illuminate\Support\Carbon;
  * @property int $person_id
  * @property string $status
  * @property Carbon $listed_at
- * @property list<string>|null $waitlist_flags
- * @property string|null $waitlist_note
+ * @property bool $priority comes first on the waitlist, decided by the team
+ * @property string|null $waitlist_note why (internal), or another note of the team
  * @property Carbon|null $skipped_at
  * @property string|null $skip_reason
  * @property Carbon|null $offer_expires_at
@@ -28,11 +28,14 @@ class GroupWaitlistEntry extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['status' => 'waiting'];
+    protected $attributes = ['status' => 'waiting', 'priority' => false];
+
+    /** @var list<string> reasons for priority can be about somebody's social situation: the log only says that they changed */
+    protected array $auditRedacted = ['waitlist_note'];
 
     protected function casts(): array
     {
-        return ['listed_at' => 'datetime', 'waitlist_flags' => 'array', 'skipped_at' => 'datetime', 'offer_expires_at' => 'datetime'];
+        return ['listed_at' => 'datetime', 'priority' => 'boolean', 'skipped_at' => 'datetime', 'offer_expires_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Group, $this> */

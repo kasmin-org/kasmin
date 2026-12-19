@@ -3,61 +3,46 @@
 namespace App\Support\Finance;
 
 use App\Models\Event;
-use App\Models\EventRole;
 use App\Models\Participation;
 use App\Support\People\Children;
 use Illuminate\Support\Collection;
 
 /**
- * Sibling and role discounts of one family in one event (SD01–SD09). The family is a legal guardian and its children
- * (P38); without children and legal guardians (V6) there is no sibling discount, only role discounts.
+ * The sibling discount of one family in one event (SD01–SD07). The family is a legal guardian and its children (P38); without
+ * children and legal guardians (V6) there is none.
  *
- * - staggered: discount per sibling position (2nd child 1×, 3rd child 2× …) up to the cap position;
- * - all: every child gets the same discount once at least N children take part;
- * - order: the oldest child pays the full price (default), alternatively highest price or registration order;
- * - a participant with a role discount (e.g. junior counsellor) gets that instead, but still counts as a sibling.
+ * - Who counts: everybody in a role that legal guardians register for – also e.g. junior counsellors, whose role has its own price.
+ * - The oldest child is the first and pays the full price; without a date of birth a child comes last, twins as registered.
+ * - staggered: the 2nd child gets the amount once, the 3rd child twice … up to the cap position;
+ * - all: every child gets the amount once at least N children take part.
+ *
+ *   amount 25.00, staggered, cap 3:  Ann 15 (junior counsellor 300.00)  ─  300.00
+ *                                    Ben 12 (child 450.00)  −25.00      =  425.00
+ *                                    Cat 10 (child 450.00)  −50.00      =  400.00
+ *                                    Dan  8 (child 450.00)  −50.00      =  400.00   (cap)
  */
 class SiblingDiscounts
 {
     /**
      * @param  Collection<int, Participation>  $participations  participations of one family in the event
-     * @return array<int, array{position: int, discount: int, kind: ?string}> keyed by participation id
+     * @return array<int, array{position: int, discount: int}> keyed by participation id; position 0: does not count
      */
     public function compute(Event $event, Collection $participations): array
     {
-        $roles = $event->roles->keyBy('role_key');
-        $counting = $participations->filter(fn (Participation $p) => ($roles[$p->role_key] ?? null)->counts_as_sibling ?? false);
-        $ordered = match ($event->sibling_order) {
-            'highest_price' => $counting->sortByDesc(fn (Participation $p) => $roles[$p->role_key]->price_cents ?? 0),
-            'registration' => $counting->sortBy('registered_at'),
-            default => $counting->sortBy(fn (Participation $p) => $p->person->birth_date->timestamp ?? PHP_INT_MAX),
-        };
-
-        $result = [];
-        $position = 0;
-        $count = $ordered->count();
-        foreach ($ordered->values() as $p) {
-            $position++;
-            /** @var EventRole|null $role */
-            $role = $roles[$p->role_key] ?? null;
-            if ($role !== null && $role->role_discount_cents > 0) {
-                $result[$p->id] = ['position' => $position, 'discount' => $role->role_discount_cents, 'kind' => 'role'];
-
-                continue;
-            }
-            $discount = ! Children::used() ? 0 : match ($event->sibling_mode) {
-                'staggered' => $event->sibling_amount_cents * (min($position, $event->sibling_cap_position ?? PHP_INT_MAX) - 1),
-                'all' => $count >= $event->sibling_min_children ? $event->sibling_amount_cents : 0,
-                default => 0,
-            };
-            $result[$p->id] = ['position' => $position, 'discount' => max(0, $discount), 'kind' => $discount > 0 ? 'sibling' : null];
+        $result = $participations->mapWithKeys(fn (Participation $p) => [$p->id => ['position' => 0, 'discount' => 0]])->all();
+        if (! Children::used()) {
+            return $result;
         }
-        // Participants that do not count as siblings and have a role discount.
-        foreach ($participations as $p) {
-            if (! isset($result[$p->id])) {
-                $role = $roles[$p->role_key] ?? null;
-                $result[$p->id] = ['position' => 0, 'discount' => $role->role_discount_cents ?? 0, 'kind' => ($role->role_discount_cents ?? 0) > 0 ? 'role' : null];
-            }
+        $byGuardians = $event->roles->where('registered_by', 'guardian')->pluck('role_key')->all();
+        $children = $participations->filter(fn (Participation $p) => in_array($p->role_key, $byGuardians, true))
+            ->sortBy(fn (Participation $p) => [$p->person?->birth_date?->getTimestamp() ?? PHP_INT_MAX, $p->id])->values();
+        foreach ($children as $i => $p) {
+            $position = $i + 1;
+            $result[$p->id] = ['position' => $position, 'discount' => match ($event->sibling_mode) {
+                'staggered' => $event->sibling_amount_cents * (min($position, $event->sibling_cap_position ?? PHP_INT_MAX) - 1),
+                'all' => $children->count() >= $event->sibling_min_children ? $event->sibling_amount_cents : 0,
+                default => 0,
+            }];
         }
 
         return $result;

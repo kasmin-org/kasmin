@@ -57,7 +57,7 @@
                 @if ($p->status === 'waitlist')
                     @php($role = $p->event->roles()->where('role_key', $p->role_key)->first())
                     <p class="mt-2 font-medium">{{ __('events.waitlist_position', ['position' => $p->waitlistPosition(), 'total' => $role?->waitlistLength()]) }}</p>
-                    <p class="text-sm text-kasmin-muted">{{ __('events.waitlist_order') }} {{ \App\Support\Events\Waitlist::ruleText($role) }}</p>
+                    <p class="text-sm text-kasmin-muted">{{ __('events.waitlist_rule') }}</p>
                 @endif
                 @if (! in_array($p->status, ['cancelled', 'declined'], true) && isset($answerForms[$p->id]))
                     <p class="mt-2 text-sm"><a class="underline" href="{{ route('portal.child.answers', [$child->public_id, $p->id]) }}">{{ __('portal.answers') }}</a></p>
@@ -104,7 +104,7 @@
                         </div>
                     @else
                         <p class="mt-1 font-medium">{{ __('events.waitlist_place', ['position' => app(\App\Support\People\GroupWaitlist::class)->position($entry) ?? '–']) }}</p>
-                        <p class="text-sm text-kasmin-muted">{{ __('events.waitlist_order') }} {{ \App\Support\Events\Waitlist::text(\App\Support\Events\Waitlist::criteria($entry->group->waitlist_order)) }}</p>
+                        <p class="text-sm text-kasmin-muted">{{ __('events.waitlist_rule') }}</p>
                     @endif
                 </article>
             @endforeach

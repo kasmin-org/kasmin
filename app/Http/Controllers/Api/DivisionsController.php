@@ -48,7 +48,7 @@ class DivisionsController extends ApiController
             'options.balance_age' => ['sometimes', 'boolean'], 'options.balance_gender' => ['sometimes', 'boolean'], 'options.separate_gender' => ['sometimes', 'boolean'],
             'options.siblings' => ['sometimes', Rule::in(['apart', 'together', 'any'])],
         ]);
-        $given = ($data['options'] ?? []) + ['roles' => EventDivision::defaultRoles($model, $data['kind'])] + EventDivision::DEFAULTS[$data['kind']];
+        $given = ($data['options'] ?? []) + ['roles' => EventDivision::defaultRoles($model)] + EventDivision::DEFAULTS[$data['kind']];
         if (isset($data['options']['roles'])) {
             $given['roles'] = array_map(fn ($ref, $i) => EventRole::requireIn($model, $ref, "options.roles.{$i}")->role_key, $data['options']['roles'], array_keys($data['options']['roles']));
         }

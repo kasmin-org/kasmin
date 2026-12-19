@@ -31,7 +31,6 @@ class Schedule
         $add($event->registration_opens_at, (string) __('automations.schedule.opens'));
         $add($event->registration_closes_at, (string) __('automations.schedule.closes'));
         $add($event->answers_until, (string) __('automations.schedule.answers'));
-        $add($event->reserve_reminder_on, (string) __($event->reserve_auto_release ? 'automations.schedule.reserve_release' : 'automations.schedule.reserve'));
         $add($event->starts_at, (string) __('automations.schedule.start'));
         $add($event->ends_at, (string) __('automations.schedule.end'));
         foreach ($event->installments()->get() as $installment) {

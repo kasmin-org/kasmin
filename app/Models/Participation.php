@@ -24,8 +24,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $price_cents
  * @property string|null $price_reason
  * @property int|null $notified_position
- * @property list<string>|null $waitlist_flags
- * @property string|null $waitlist_note
+ * @property bool $priority comes first on the waitlist, decided by the team
+ * @property string|null $waitlist_note why (internal), or another note of the team
  * @property Carbon|null $skipped_at
  * @property string|null $skip_reason
  * @property Carbon|null $cancelled_at
@@ -42,6 +42,11 @@ class Participation extends BaseModel
 
     protected $guarded = ['id'];
 
+    protected $attributes = ['priority' => false];
+
+    /** @var list<string> reasons for priority can be about somebody's social situation: the log only says that they changed */
+    protected array $auditRedacted = ['waitlist_note'];
+
     protected static function booted(): void
     {
         // A membership for the duration of the event follows the registration (V3).
@@ -54,7 +59,7 @@ class Participation extends BaseModel
 
     protected function casts(): array
     {
-        return ['membership_consent_at' => 'datetime', 'registered_at' => 'datetime', 'reserve_place' => 'boolean', 'offer_expires_at' => 'datetime', 'cancelled_at' => 'datetime', 'waitlist_flags' => 'array', 'skipped_at' => 'datetime'];
+        return ['membership_consent_at' => 'datetime', 'registered_at' => 'datetime', 'reserve_place' => 'boolean', 'offer_expires_at' => 'datetime', 'cancelled_at' => 'datetime', 'priority' => 'boolean', 'skipped_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Event, $this> */

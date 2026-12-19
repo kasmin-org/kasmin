@@ -206,7 +206,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/events', $base + ['roles' => [['name' => 'Child', 'registration_form' => 'Safety sheet']]])->assertUnprocessable()->assertJsonValidationErrors('roles.0.registration_form');
         $created = $this->withToken($token)->postJson('/api/v1/events', $base + [
             'roles' => [['name' => 'Child', 'capacity' => 20, 'price' => 400, 'registration_form' => 'Camp questions']],
-            'sibling_mode' => 'staggered', 'sibling_order' => 'registration', 'sibling_amount' => 25.5, 'sibling_cap_position' => 3, 'reminder_days_before' => [7, 2],
+            'sibling_mode' => 'staggered', 'sibling_amount' => 25.5, 'sibling_cap_position' => 3, 'reminder_days_before' => [7, 2],
             'cancellation_fee' => 50, 'cancellation_text' => 'Free until May.',
             'prices' => [['role' => 'child', 'max_age' => 9, 'price' => 350], ['role' => 'child', 'until_date' => '2027-03-01', 'price' => 380]],
             'installments' => [

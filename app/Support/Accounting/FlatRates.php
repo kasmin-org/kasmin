@@ -226,7 +226,7 @@ class FlatRates
      */
     public static function team(Event $event): array
     {
-        return EventRole::whereKind(Participation::query(), EventRole::TEAM_KINDS)->where('event_id', $event->id)->whereIn('status', EventLists::STATUSES)
+        return EventRole::whereKind(Participation::query(), 'team')->where('event_id', $event->id)->whereIn('status', EventLists::STATUSES)
             ->with('person')->get()->map(fn (Participation $p) => $p->person)->filter(fn (?Person $p) => $p !== null && $p->getAttribute('anonymised_at') === null)
             ->unique('id')->sortBy(fn (Person $p) => mb_strtolower($p->fullName()))->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all();
     }

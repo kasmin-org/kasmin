@@ -48,7 +48,7 @@ class PayersTest extends TestCase
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3]);
         $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 45000]);
-        $this->event->roles()->create(['role_key' => 'helper', 'name' => 'helper', 'capacity' => 10, 'price_cents' => 20000, 'counts_as_sibling' => false]);
+        $this->event->roles()->create(['role_key' => 'helper', 'name' => 'helper', 'capacity' => 10, 'price_cents' => 20000, 'registered_by' => 'self']);
         $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
         $this->alex = $this->adult('Alex', 'Ash', ['street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT']);

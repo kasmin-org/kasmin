@@ -6,6 +6,7 @@ use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\WaitlistRelationManager;
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\RelationManagers\WaitlistRelationManager as GroupWaitlistManager;
+use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -16,7 +17,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Automations\Engine;
-use App\Support\Events\EventCopier;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
@@ -45,11 +45,10 @@ class WaitlistRulesTest extends TestCase
         $this->series = EventSeries::query()->create(['name' => 'Summer']);
     }
 
-    /** @param  list<string>|null  $order */
-    private function event(int $capacity = 2, int $reserve = 0, ?array $order = null, int $inDays = 100): Event
+    private function event(int $capacity = 2, int $reserve = 0, int $inDays = 100): Event
     {
         $event = Event::query()->create(['title' => 'Camp', 'event_series_id' => $this->series->id, 'status' => 'open', 'starts_at' => now()->addDays($inDays), 'ends_at' => now()->addDays($inDays + 7)]);
-        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $capacity, 'reserve_places' => $reserve, 'waitlist_order' => $order]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => $capacity, 'reserve_places' => $reserve]);
 
         return $event;
     }
@@ -87,53 +86,59 @@ class WaitlistRulesTest extends TestCase
         return array_map(fn (array $p) => (string) $p['entry']->person?->first_name, app(Waitlist::class)->ofEvent($event, 'child'));
     }
 
-    public function test_without_rules_the_registration_date_counts(): void
+    public function test_the_registration_date_counts_and_priority_comes_first(): void
     {
         $event = $this->event();
         $late = $this->join($event, $this->child('Late'), minute: 5);
         $early = $this->join($event, $this->child('Early'), minute: 1);
         $this->assertSame(['Early', 'Late'], $this->names($event));
         $this->assertSame([2, 1, null], [$late->waitlistPosition(), $early->waitlistPosition(), $this->join($event, $this->child('In'), 'registered')->waitlistPosition()]);
+
+        // Priority first; among those with priority the date again.
+        $late->update(['priority' => true, 'waitlist_note' => 'Lives in the village']);
+        $this->join($event, $this->child('Later'), minute: 9)->update(['priority' => true]);
+        $this->assertSame(['Late', 'Later', 'Early'], $this->names($event));
+        $this->assertSame([1, 3], [$late->refresh()->waitlistPosition(), $early->refresh()->waitlistPosition()]);
     }
 
-    public function test_order_by_previous_event_number_of_events_and_date(): void
+    public function test_earlier_events_do_not_change_the_order(): void
     {
-        $older = $this->event(inDays: -800);
         $previous = $this->event(inDays: -400);
-        $event = $this->event(order: ['previous', 'camps']);
-        $new = $this->child('New');
+        $event = $this->event();
         $once = $this->child('LastYear');
-        $twice = $this->child('LastYearTwice');
-        $former = $this->child('Former');
         $this->join($previous, $once, 'attended');
-        $this->join($previous, $twice, 'attended');
-        $this->join($older, $twice, 'attended');
-        $this->join($older, $former, 'attended');
-        foreach ([$new, $former, $once, $twice] as $i => $person) {
-            $this->join($event, $person, minute: $i);
-        }
-        $this->assertSame(['LastYearTwice', 'LastYear', 'Former', 'New'], $this->names($event));
+        $this->join($event, $this->child('New'), minute: 1);
+        $this->join($event, $once, minute: 2);
+        $this->assertSame(['New', 'LastYear'], $this->names($event));
     }
 
-    public function test_priority_flags_and_siblings_that_take_part(): void
+    public function test_siblings_that_take_part_are_shown_but_do_not_change_the_order(): void
     {
-        $event = $this->event(order: ['flags']);
+        $event = $this->event();
         $brother = $this->child('Brother');
         $shared = $brother->guardians()->firstOrFail();
-        $this->join($event, $brother, 'registered');
-        $this->join($event, $this->child('First'), minute: 1);
+        $taking = $this->join($event, $brother, 'registered');
+        $first = $this->join($event, $this->child('First'), minute: 1);
         // A sister: the same legal guardian as the brother – the same family (P38).
         $sister = $this->child('Sister');
         app(Guardianships::class)->change($sister, $shared, 'test');
         $this->join($event, $sister, minute: 2);
-        $social = $this->join($event, $this->child('Social'), minute: 3);
-        $social->update(['waitlist_flags' => ['social', 'other', 'unknown']]);
         // An ended guardianship links nobody any more: no sibling.
         $former = $this->child('Former');
         app(Guardianships::class)->change($former, $shared, 'test');
         app(Guardianships::class)->end($former, $shared, 'test');
-        $this->join($event, $former);
-        $this->assertSame(['Social', 'Sister', 'Former', 'First'], $this->names($event));
+        $this->join($event, $former, minute: 3);
+        $this->assertSame(['First', 'Sister', 'Former'], $this->names($event));
+        $people = [$first->person_id, $sister->id, $former->id];
+        $this->assertSame([$sister->id], app(Waitlist::class)->withSiblings($event, $people));
+
+        $this->login();
+        $page = fn () => Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class]);
+        $page()->assertSee('Sibling takes part');
+        // What the brother registered itself stays private (PE05a).
+        $taking->update(['registered_by_id' => $brother->id]);
+        $this->assertSame([], app(Waitlist::class)->withSiblings($event, $people));
+        $page()->assertDontSee('Sibling takes part');
     }
 
     public function test_skipped_people_keep_their_position_but_get_no_offer(): void
@@ -166,35 +171,18 @@ class WaitlistRulesTest extends TestCase
         app(ReservePlaces::class)->release($role, 1, ' ');
     }
 
-    public function test_reserve_places_reminder_to_administrators_once_and_automatic_release_only_if_set(): void
-    {
-        $this->login();
-        $event = $this->event(capacity: 3, reserve: 1);
-        $event->update(['reserve_reminder_on' => now()->toDateString()]);
-        app(ReservePlaces::class)->tick();
-        app(ReservePlaces::class)->tick();
-        $this->assertSame(1, OutgoingMail::query()->where('to_address', 'administrator@example.org')->where('subject', 'like', 'Reserve places still free%')->count());
-        $this->assertSame(1, $event->roles()->firstOrFail()->reserve_places, 'nothing is released without the setting');
-
-        $event->refresh()->update(['reserve_reminder_on' => now()->subDay()->toDateString(), 'reserve_auto_release' => true]);
-        $this->assertNull($event->fresh()?->reserve_reminded_at);
-        app(ReservePlaces::class)->tick();
-        $this->assertSame(0, $event->roles()->firstOrFail()->reserve_places);
-
-        $copy = app(EventCopier::class)->copy($event->fresh() ?? $event, 'Next', now()->addYears(2));
-        $this->assertNull($copy->fresh()?->reserve_reminded_at);
-    }
-
     public function test_waitlist_page_shows_the_order_and_manual_actions(): void
     {
-        $event = $this->event(capacity: 1, order: ['flags']);
+        $event = $this->event(capacity: 1);
         $first = $this->join($event, $this->child('First'), minute: 1);
         $second = $this->join($event, $this->child('Second'), minute: 2);
         $this->login('camp_leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         $page = fn () => Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class]);
         $page()->assertOk()->assertCanSeeTableRecords([$first, $second], inOrder: true);
-        $page()->assertSee('priority, registration date');
-        $page()->callTableAction('flags', $second, ['flags' => ['social'], 'note' => 'Please talk to us'])->assertHasNoTableActionErrors();
+        $page()->assertSee('Order: priority first, then the date of registration.');
+        $page()->callTableAction('priority', $second, ['priority' => true, 'note' => ''])->assertHasTableActionErrors(['note' => 'required']);
+        $page()->callTableAction('priority', $second, ['priority' => true, 'note' => 'Please talk to us'])->assertHasNoTableActionErrors();
+        $this->assertStringNotContainsString('talk to us', (string) AuditEvent::query()->where('action', 'Participation.updated')->get()->toJson(), 'the reason is not in the log');
         $this->assertSame(1, $second->fresh()?->waitlistPosition());
         $page()->assertCanSeeTableRecords([$second, $first], inOrder: true);
         $page()->callTableAction('skip', $second, ['reason' => 'On holiday'])->assertHasNoTableActionErrors();
@@ -209,7 +197,7 @@ class WaitlistRulesTest extends TestCase
         $guardian = $child->guardians()->firstOrFail();
         $user = self::loginAddress($guardian->id, 'second@example.org');
         auth()->forgetUser();
-        $this->actingAs($user)->get('/portal/children/'.$child->public_id)->assertOk()->assertSee('Position 1 of 1')->assertSee('priority, registration date')->assertDontSee('Please talk to us')->assertDontSee('Social reasons')->assertDontSee('On holiday');
+        $this->actingAs($user)->get('/portal/children/'.$child->public_id)->assertOk()->assertSee('Position 1 of 1')->assertSee('Order: priority first, then the date of registration.')->assertDontSee('Please talk to us')->assertDontSee('On holiday');
     }
 
     public function test_waitlist_of_a_group_with_offer_deadline_and_portal(): void
@@ -242,6 +230,11 @@ class WaitlistRulesTest extends TestCase
         $this->assertTrue($group->people()->whereKey($one->id)->exists());
         $this->assertSame('joined', GroupWaitlistEntry::query()->findOrFail($first->id)->status);
 
+        // The same order as at events: priority first.
+        $third = $service->add($group, $this->child('Three'));
+        $third->update(['priority' => true, 'waitlist_note' => 'Trained already']);
+        $this->assertSame([1, 2], [$service->position($third), $service->position($second->refresh())]);
+        $third->delete();
         $group->update(['capacity' => 2]);
         $this->assertTrue($service->offer($second->refresh(), now()->addDay()));
         $this->travel(2)->days();

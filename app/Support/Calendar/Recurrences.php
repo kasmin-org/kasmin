@@ -35,10 +35,10 @@ use Illuminate\Validation\ValidationException;
 class Recurrences
 {
     /** Columns of an event that apply() never carries over: identity, the day, state and links of the date itself. */
-    private const array OWN = ['id', 'public_id', 'created_at', 'updated_at', 'status', 'status_checked_at', 'reserve_reminded_at', 'deferrals_held', 'is_template', 'recurrence_id', 'recurrence_date', 'starts_at', 'ends_at'];
+    private const array OWN = ['id', 'public_id', 'created_at', 'updated_at', 'status', 'status_checked_at', 'deferrals_held', 'is_template', 'recurrence_id', 'recurrence_date', 'starts_at', 'ends_at'];
 
     /** Date columns that move with the day of each date (as when copying). */
-    private const array RELATIVE = ['age_reference_date', 'answers_until', 'reserve_reminder_on', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
+    private const array RELATIVE = ['age_reference_date', 'answers_until', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
 
     public function __construct(private readonly EventCopier $copier) {}
 

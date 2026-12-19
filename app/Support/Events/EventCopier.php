@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class EventCopier
 {
-    public const array DATES = ['starts_at', 'ends_at', 'age_reference_date', 'answers_until', 'reserve_reminder_on', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
+    public const array DATES = ['starts_at', 'ends_at', 'age_reference_date', 'answers_until', 'announce_at', 'registration_opens_at', 'registration_closes_at'];
 
     public function copy(Event $source, string $title, Carbon $startsOn, bool $asTemplate = false): Event
     {
@@ -32,7 +32,7 @@ class EventCopier
             $event = new Event;
             // Raw values: casts must not encode JSON a second time.
             // A copy is a single event, not a date of the recurrence of its source (V14).
-            $event->setRawAttributes(array_diff_key($source->getAttributes(), array_flip(['id', 'public_id', 'created_at', 'updated_at', 'status_checked_at', 'reserve_reminded_at', 'deferrals_held', 'recurrence_id', 'recurrence_date'])));
+            $event->setRawAttributes(array_diff_key($source->getAttributes(), array_flip(['id', 'public_id', 'created_at', 'updated_at', 'status_checked_at', 'deferrals_held', 'recurrence_id', 'recurrence_date'])));
             $event->forceFill(['title' => $title, 'status' => 'draft', 'is_template' => $asTemplate, 'public_page' => ! $asTemplate && $source->public_page]);
             foreach (self::DATES as $field) {
                 $event->setAttribute($field, DayShift::column($source, $field, $days));

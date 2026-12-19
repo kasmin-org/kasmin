@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('update_participation_status')]
-#[Description('Changes the status of a participation. The status cancelled frees the place for the waitlist (which can send offers to others), sends the cancellation confirmation to the legal guardians and recalculates draft invoices; a reason can be stored. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. Other statuses are set as they are, without mails and without the checks of a registration. With membership_consent true it records a consent to the membership for the duration given elsewhere. Ask the human first.')]
+#[Description('Changes the status of a participation. The status cancelled frees the place for the waitlist (which can send offers to others), sends the cancellation confirmation to the legal guardians and recalculates draft invoices; a reason can be stored. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. Other statuses are set as they are, without mails and without the checks of a registration. With membership_consent true it records a consent to the membership for the duration given elsewhere. On the waitlist, priority true (with priority_reason) puts the person first, and skip_reason leaves it out of the offers. Ask the human first.')]
 #[IsDestructive]
 class UpdateParticipationStatus extends ApiTool
 {
@@ -22,7 +22,7 @@ class UpdateParticipationStatus extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->args($request), ['participation' => 'id']);
+        return $this->callEndpoint($this->argsWithClear($request, ['skip_reason']), ['participation' => 'id']);
     }
 
     /** @return array<string, Type> */
@@ -30,8 +30,12 @@ class UpdateParticipationStatus extends ApiTool
     {
         return [
             'id' => $schema->integer()->description('participation id from list_participants')->required(),
-            'status' => $schema->string()->description('requested, registered, confirmed, waitlist, offered, cancelled, declined, attended or no_show (not needed with membership_consent)'),
+            'status' => $schema->string()->description('requested, registered, confirmed, waitlist, offered, cancelled, declined, attended or no_show (not needed with membership_consent, priority or skip_reason)'),
             'reason' => $schema->string()->description('reason, only with the status cancelled'),
+            'priority' => $schema->boolean()->description('only on the waitlist: true puts the person first, false takes that back'),
+            'priority_reason' => $schema->string()->description('why the person has priority; needed with priority true, shown in the admin interface only'),
+            'skip_reason' => $schema->string()->description('only on the waitlist: leaves the person out of the offers, with this reason'),
+            'clear' => $schema->array()->items($schema->string()->enum(['skip_reason']))->description('skip_reason: the person gets offers again'),
             'membership_consent' => $schema->boolean()->description('true: records the consent to the membership for the duration of the event, given elsewhere (e.g. on paper), where the list says "Consent missing"; only on the word of the human'),
         ];
     }

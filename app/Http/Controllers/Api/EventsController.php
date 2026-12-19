@@ -24,7 +24,6 @@ use App\Support\Events\Offers;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Events\ReservePlaces;
-use App\Support\Events\Waitlist;
 use App\Support\Finance\Corrections;
 use App\Support\LocalTime;
 use App\Support\People\EventMemberships;
@@ -328,6 +327,8 @@ class EventsController extends ApiController
 
     /**
      * Change the status or the travel of a participation, or record a consent given later (membership_consent true, RL8).
+     * On the waitlist: priority true (with priority_reason) puts it first, false takes that back; skip_reason leaves it out of the
+     * offers until it is sent as null. The reasons are shown in the admin interface only.
      * Cancelling (status cancelled, with an optional reason
      * that is stored) frees the place for the waitlist, tells the family and recalculates draft invoices, as in the
      * admin interface; a participation that is cancelled, declined, attended or a no-show cannot be cancelled.
@@ -337,7 +338,8 @@ class EventsController extends ApiController
         $this->scope('events:write');
         $model = Participation::query()->with('event', 'person')->findOrFail($participation);
         $data = $request->validate([
-            'status' => ['required_without_all:travel,membership_consent', Rule::in(Participation::STATUSES)], 'travel' => ['sometimes', Rule::in(['bus', 'car'])],
+            'status' => ['required_without_all:travel,membership_consent,priority,skip_reason', Rule::in(Participation::STATUSES)], 'travel' => ['sometimes', Rule::in(['bus', 'car'])],
+            'priority' => ['sometimes', 'boolean'], 'priority_reason' => ['required_if_accepted:priority', 'nullable', 'string', 'max:250'], 'skip_reason' => ['sometimes', 'nullable', 'string', 'max:250'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:250', 'prohibited_unless:status,cancelled'],
             'membership_consent' => ['sometimes', 'accepted'],
         ]);
@@ -351,8 +353,18 @@ class EventsController extends ApiController
         if (isset($data['travel'])) {
             Bus::set($model, (string) $data['travel']);
         }
+        if (array_key_exists('priority', $data) || array_key_exists('skip_reason', $data)) {
+            abort_unless($model->status === 'waitlist', 422, 'Only somebody on the waitlist can have priority or be skipped.');
+            if (array_key_exists('priority', $data)) {
+                $model->fill(['priority' => (bool) $data['priority'], 'waitlist_note' => $data['priority_reason'] ?? null]);
+            }
+            if (array_key_exists('skip_reason', $data)) {
+                $model->fill(['skipped_at' => $data['skip_reason'] !== null ? now() : null, 'skip_reason' => $data['skip_reason']]);
+            }
+            $model->save();
+        }
         if (! isset($data['status'])) {
-            // only the travel was changed
+            // only something else was changed
         } elseif ($data['status'] === 'cancelled') {
             abort_if(in_array($model->status, ['cancelled', 'declined', 'attended', 'no_show'], true), 422, 'This participation cannot be cancelled any more.');
             app(Registrations::class)->cancel($model, isset($data['reason']) && trim($data['reason']) !== '' ? trim($data['reason']) : null);
@@ -472,10 +484,10 @@ class EventsController extends ApiController
             'map_url' => ['sometimes', 'nullable', 'url', 'starts_with:https://', 'max:500'],
             'contact_name' => $text(150), 'contact_email' => ['sometimes', 'nullable', 'email', 'max:254'], 'contact_phone' => $text(40),
             'description' => $text(20000),
-            'registration_binding' => ['sometimes', 'boolean'], 'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'], 'reserve_auto_release' => ['sometimes', 'boolean'],
+            'registration_binding' => ['sometimes', 'boolean'], 'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'],
             'bus_booked' => ['sometimes', 'boolean'], 'bus_seats' => ['sometimes', 'nullable', 'integer', 'between:1,1000'],
             'safety_confirm_days' => ['sometimes', 'nullable', 'integer', 'between:1,365'],
-            'age_reference_date' => ['sometimes', 'nullable', 'date'], 'answers_until' => ['sometimes', 'nullable', 'date'], 'reserve_reminder_on' => ['sometimes', 'nullable', 'date'],
+            'age_reference_date' => ['sometimes', 'nullable', 'date'], 'answers_until' => ['sometimes', 'nullable', 'date'],
             'announce_at' => ['sometimes', 'nullable', 'date'], 'registration_opens_at' => ['sometimes', 'nullable', 'date'], 'registration_closes_at' => ['sometimes', 'nullable', 'date'],
             'roles' => ['sometimes', 'array', 'max:50'],
             'roles.*.id' => ['sometimes', 'nullable', 'integer'],
@@ -491,13 +503,9 @@ class EventsController extends ApiController
             'roles.*.max_age' => ['nullable', 'integer', 'between:0,120'],
             'roles.*.registered_by' => ['nullable', Rule::in(['guardian', 'self', 'admin'])],
             'roles.*.price' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
-            'roles.*.role_discount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
-            'roles.*.counts_as_sibling' => ['nullable', 'boolean'],
-            'roles.*.waitlist_order' => ['nullable', 'array'],
-            'roles.*.waitlist_order.*' => ['string', 'distinct', Rule::in(Waitlist::CRITERIA)],
             'roles.*.registration_form' => ['nullable'], // id or name of a form with questions
             // Prices, payment plan and sibling discount, as in the section of the form.
-            'sibling_mode' => ['sometimes', Rule::in(['none', 'staggered', 'all'])], 'sibling_order' => ['sometimes', Rule::in(['oldest', 'highest_price', 'registration'])],
+            'sibling_mode' => ['sometimes', Rule::in(['none', 'staggered', 'all'])],
             'sibling_amount' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'sibling_cap_position' => ['sometimes', 'nullable', 'integer', 'between:2,255'], 'sibling_min_children' => ['sometimes', 'integer', 'between:2,255'],
             'reminder_days_before' => ['sometimes', 'nullable', 'array', 'max:10'], 'reminder_days_before.*' => ['integer', 'between:0,365'],
@@ -748,12 +756,12 @@ class EventsController extends ApiController
         foreach ($roles as $sort => $role) {
             $values = array_intersect_key($role, array_flip(['capacity', 'min_age', 'max_age']));
             $values += ['name' => $role['_name'], 'sort' => $sort + 1];
-            foreach (['kind', 'reserve_places', 'waitlist_first', 'registered_by', 'counts_as_sibling', 'waitlist_order', 'member_discount_percent'] as $key) {
+            foreach (['kind', 'reserve_places', 'waitlist_first', 'registered_by', 'member_discount_percent'] as $key) {
                 if (isset($role[$key])) {
                     $values[$key] = $role[$key];
                 }
             }
-            foreach (['price' => 'price_cents', 'role_discount' => 'role_discount_cents', 'member_discount' => 'member_discount_cents'] as $key => $column) {
+            foreach (['price' => 'price_cents', 'member_discount' => 'member_discount_cents'] as $key => $column) {
                 if (isset($role[$key])) {
                     $values[$column] = Amount::cents($role[$key]);
                 }

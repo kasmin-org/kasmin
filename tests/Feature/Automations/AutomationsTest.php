@@ -53,7 +53,7 @@ class AutomationsTest extends TestCase
         Settings::set('approval_summary_time', ''); // these tests are about single requests; the summary has its own tests
 
         $this->event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
-        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 2, 'price_cents' => 40000, 'counts_as_sibling' => true]);
+        $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 2, 'price_cents' => 40000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
 
         $person = Person::factory()->create();

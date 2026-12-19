@@ -30,7 +30,7 @@ class Divisions
     {
         $kind = in_array($kind, EventDivision::KINDS, true) ? $kind : 'groups';
         $division = EventDivision::query()->create([
-            'event_id' => $event->id, 'name' => $name, 'kind' => $kind, 'options' => $options + ['roles' => EventDivision::defaultRoles($event, $kind)] + EventDivision::DEFAULTS[$kind],
+            'event_id' => $event->id, 'name' => $name, 'kind' => $kind, 'options' => $options + ['roles' => EventDivision::defaultRoles($event)] + EventDivision::DEFAULTS[$kind],
             'sort' => (int) EventDivision::query()->where('event_id', $event->id)->max('sort') + 1,
         ]);
         for ($i = 1; $i <= max(1, min(100, $units)); $i++) {

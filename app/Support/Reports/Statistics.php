@@ -227,26 +227,23 @@ class Statistics
     }
 
     /**
-     * Sibling, role and member discounts of an event (AD65, V5): how many lines got which discount, and the sums.
+     * Sibling and member discounts of an event (AD65, V5): how many lines got which discount, and the sums.
      *
-     * @return array{sibling: array<int, array{count: int, cents: int}>, role: array{count: int, cents: int}, member: array{count: int, cents: int}}
+     * @return array{sibling: array<int, array{count: int, cents: int}>, member: array{count: int, cents: int}}
      */
     public function discounts(Event $event): array
     {
         $valid = fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']);
         $members = InvoiceLine::query()->whereHas('invoice', $valid)->where('member_discount_cents', '>', 0)->get();
-        $lines = InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get();
         $sibling = [];
-        foreach ($lines->where('discount_kind', 'sibling') as $line) {
+        foreach (InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_kind', 'sibling')->where('discount_cents', '>', 0)->get() as $line) {
             $position = (int) $line->discount_position;
             $sibling[$position]['count'] = ($sibling[$position]['count'] ?? 0) + 1;
             $sibling[$position]['cents'] = ($sibling[$position]['cents'] ?? 0) + $line->discount_cents;
         }
         ksort($sibling);
-        $role = $lines->where('discount_kind', 'role');
 
-        return ['sibling' => $sibling, 'role' => ['count' => $role->count(), 'cents' => (int) $role->sum('discount_cents')],
-            'member' => ['count' => $members->count(), 'cents' => (int) $members->sum('member_discount_cents')]];
+        return ['sibling' => $sibling, 'member' => ['count' => $members->count(), 'cents' => (int) $members->sum('member_discount_cents')]];
     }
 
     /**

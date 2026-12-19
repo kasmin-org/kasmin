@@ -215,7 +215,7 @@ class WaitlistFirstTest extends TestCase
     public function test_the_tick_in_the_form_and_the_hint_where_the_team_registers(): void
     {
         $this->actingAs($this->admin());
-        Livewire::test(CreateEvent::class)->fillForm(['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00', 'sibling_mode' => 'none', 'sibling_order' => 'oldest',
+        Livewire::test(CreateEvent::class)->fillForm(['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00', 'sibling_mode' => 'none',
             'roles' => [['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self', 'waitlist_first' => true], ['name' => 'Cooks', 'kind' => 'team', 'registered_by' => 'admin']]])
             ->call('create')->assertHasNoFormErrors();
         $this->assertSame([true, false], Event::query()->where('title', 'Quest')->sole()->roles()->get()->map(fn (EventRole $r) => $r->waitlist_first)->all());

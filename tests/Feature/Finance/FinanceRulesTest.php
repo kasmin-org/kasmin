@@ -107,7 +107,7 @@ class FinanceRulesTest extends TestCase
     /** Found by the replay of two real years: the team got deposit invoices although it takes part for free. */
     public function test_who_takes_part_for_free_gets_no_invoice_and_free_places_no_invoice_over_zero(): void
     {
-        $this->event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => null, 'registered_by' => 'admin', 'counts_as_sibling' => false]);
+        $this->event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => null, 'registered_by' => 'admin']);
         $team = Person::factory()->create(['first_name' => 'Toby', 'last_name' => 'Team', 'birth_date' => '1995-01-01']);
         $team->contactPoints()->create(['type' => 'email', 'value' => 'toby@example.org']);
         $staff = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $team->id, 'role_key' => 'staff', 'status' => 'registered', 'registered_at' => now()]);

@@ -77,7 +77,7 @@ kann nichts geändert werden. Ein Balken zeigt die Vorschau an und beendet sie. 
 - **Kosten und Einnahmen** (Finanzrollen): verrechnete Beträge, davon noch offen, gewährte Ermäßigungen, die **für die Veranstaltung
   gebuchten Kosten** je Aufwandskonto, das Ergebnis und die Kosten pro teilnehmender Person. Es zählen nur gültige Rechnungen: eine
   stornierte oder korrigierte nicht mehr und ihre Gutschrift nicht ein zweites Mal. Siehe *Kosten einer Veranstaltung* unten.
-- **Ermäßigungen** (Finanzrollen): Geschwisterermäßigungen nach Stufe des Kindes und Rollen-Ermäßigungen, mit Summen.
+- **Ermäßigungen** (Finanzrollen): Geschwisterermäßigungen nach Stufe des Kindes und Mitgliederrabatte, mit Summen.
 - **Teilnehmende pro Veranstaltung** jeder Reihe: wiederkehrende und neue Teilnehmende. *Wiederkehrend* heißt: war schon bei einer
   früheren Veranstaltung derselben Reihe dabei, egal in welchem Jahr – nicht nur im Vorjahr. Das Fragezeichen neben dem Wort zeigt
   das, wenn die Maus darüber steht (am Telefon: antippen).

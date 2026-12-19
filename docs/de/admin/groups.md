@@ -188,7 +188,7 @@ Formular und die Gruppe). Über REST und MCP kommt dieselbe Liste als Antwort `4
 ## Wartelisten von Gruppen
 
 Gruppen von Hand können eine **Warteliste** und eine Zahl an Plätzen haben, z. B. für künftige Nachwuchs-Betreuung. Das Team setzt
-die Personen auf die Liste; die Reihung funktioniert wie bei Veranstaltungen (siehe [Veranstaltungen](events.md)). Die
+die Personen auf die Liste; die Reihung ist die der Veranstaltungen: zuerst Vorrang, dann das Datum ([Warteliste](events.md#warteliste)). Die
 Automatisierung *Freie Plätze in Gruppen anbieten* (standardmäßig aus) oder das Team bietet einen Platz bis zu einer Frist an;
 Erziehungsberechtigte nehmen im Portal an oder lehnen ab. Eine Person kann auf mehreren Wartelisten stehen.
 

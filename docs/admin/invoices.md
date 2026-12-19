@@ -39,10 +39,7 @@ invoices and letters](templates.md).
 
 - **Price per role** (e.g. child, junior counsellor, vision seeker – roles have free names, see
   [Participant roles](participant-roles.md)) in the *Roles* section.
-- **Role discount** (optional), e.g. for junior counsellors. It *replaces* the sibling discount, but the person still
-  counts as a sibling, so younger siblings keep their position.
-- **Counts as sibling**: whether registrations in this role count for the sibling discount (usually yes for
-  children and junior counsellors, no for staff).
+  Who pays less, e.g. junior counsellors, gets a role with a lower price.
 - **Payment plan** (*Prices, payment plan and sibling discount*): any number of instalments, each with a name that is
   unique within the event, either a **fixed amount** (e.g. deposit 100 €) or the **remaining amount** (price minus all
   fixed instalments). Each
@@ -52,16 +49,25 @@ invoices and letters](templates.md).
   - *Staggered*: the 2nd child gets the amount once, the 3rd child twice and so on, up to the **cap** (e.g. cap 3:
     from the 3rd child on the discount stays at twice the amount).
   - *All siblings the same*: every child gets the amount once at least the minimum number of children take part.
-  - *Who pays the full price*: the oldest child (default), the most expensive registration, or by registration order.
+  - The **oldest child** is always the first and pays the full price with *Staggered*.
+  - Everybody counts who is registered by legal guardians (*Registered by* of the role): children and e.g. junior counsellors, not the
+    team and not who registers itself.
 
   Siblings are the children of the same legal guardian – the [family](families.md) – who take part (see the example in
   [Children and their legal guardian](families.md#example-one-legal-guardian-three-children)); children of different legal
-  guardians are no siblings. Who registered itself or is of the age at which guardianships end is no sibling. While *Use children and legal guardians* is off there is no sibling discount, and these fields and
-  *Counts as sibling* are hidden.
+  guardians are no siblings. Who registered itself or is of the age at which guardianships end is no sibling. While *Use children and legal guardians* is off there is no sibling discount, and these
+  fields are hidden.
 - **Reminder days** per event (optional, otherwise the global setting).
 
 Example: price 420 €, deposit 100 € (no discounts), balance = 320 €, staggered 25 € with cap 3. Three siblings pay
-deposits of 3 × 100 € and balances of 320 €, 295 € and 270 €.
+deposits of 3 × 100 € and balances of 320 €, 295 € and 270 €. With a junior counsellor (price of the role 270 €) as the oldest:
+
+```
+                                      price   deposit   balance   sibling discount   to pay (balance)
+ Ann, 15, junior counsellor (1st)      270      100       170            –                170
+ Ben, 12, child (2nd)                  420      100       320          −25                295
+ Cat, 10, child (3rd)                  420      100       320          −50                270
+```
 
 On the invoice, every discount is **its own position** below the line it belongs to – e.g. *Balance Ben 320.00* and
 below it *Sibling discount (2nd child) −25.00* –, so nobody has to work out the amount, and the statistics count the
@@ -90,7 +96,7 @@ registering.
   fits), rounded to the cent – 10 % of 420.00 are 42.00.
 - It applies to the **same instalments as the other discounts** (*Apply discounts*, usually the balance), never more than is left
   of the instalment, and not to a reduced place (its price is set by hand).
-- **Together with the sibling or the role discount both apply**, each as a **position of its own** below the line, the member
+- **Together with the sibling discount both apply**, each as a **position of its own** below the line, the member
   discount after the other one. In the invoice run, in corrections and in credit notes (with the opposite sign) alike.
 - It is booked like the other discounts: the income before the discounts, the discount on the account *Discounts granted*,
   on the cost centre of the line. The statistics count it as *Member discount*.

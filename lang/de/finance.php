@@ -18,7 +18,6 @@ return [
     'paid' => 'Bezahlt',
     'line' => ':installment – :name',
     'discount_sibling' => 'Geschwisterermäßigung (:position. Kind)',
-    'discount_role' => 'Ermäßigung für die Rolle',
     'notify_paid' => 'Rechnung :number vollständig bezahlt (:amount)',
     'issued_on' => 'Rechnungsdatum',
     'due_on' => 'Fällig am',
@@ -61,11 +60,6 @@ return [
         'none' => 'Keine Geschwisterermäßigung',
         'staggered' => 'Gestaffelt (2. Kind 1×, 3. Kind 2× … bis zur Obergrenze)',
         'all' => 'Alle Geschwister gleich (ab einer Mindestanzahl)',
-    ],
-    'sibling_order' => [
-        'oldest' => 'Das älteste Kind zahlt den vollen Preis',
-        'highest_price' => 'Die teuerste Anmeldung zahlt den vollen Preis',
-        'registration' => 'Nach Reihenfolge der Anmeldung',
     ],
     'installment_kind' => [
         'member' => 'Mitgliedsbeitrag',

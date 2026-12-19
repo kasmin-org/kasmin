@@ -184,7 +184,7 @@ class DemoData
         ]);
         $next->roles()->createMany([
             ['capacity' => 20, 'reserve_places' => 1, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000] + EventRole::template('child'),
-            ['capacity' => 4, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 42000, 'role_discount_cents' => 15000] + EventRole::template('junior_counsellor'),
+            ['capacity' => 4, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 27000] + EventRole::template('junior_counsellor'),
             ['min_age' => 16] + EventRole::template('staff'),
         ]);
         $next->installments()->createMany([

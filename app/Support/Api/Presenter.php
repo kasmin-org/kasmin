@@ -72,10 +72,10 @@ class Presenter
                 $data[$key] = $e->getAttribute($key);
             }
             $data += [
-                'registration_binding' => $e->registration_binding, 'public_page' => $e->public_page, 'reserve_auto_release' => $e->reserve_auto_release,
+                'registration_binding' => $e->registration_binding, 'public_page' => $e->public_page,
                 'announce_at' => $e->announce_at?->toIso8601String(), 'registration_opens_at' => $e->registration_opens_at?->toIso8601String(),
                 'registration_closes_at' => $e->registration_closes_at?->toIso8601String(), 'age_reference_date' => $e->age_reference_date?->toDateString(),
-                'answers_until' => $e->answers_until?->toDateString(), 'reserve_reminder_on' => $e->reserve_reminder_on?->toDateString(),
+                'answers_until' => $e->answers_until?->toDateString(),
             ];
             $data += ['bus_booked' => (bool) $e->getAttribute('bus_booked'), 'bus_seats' => $e->getAttribute('bus_seats'), 'bus' => Bus::status($e)];
             $data['roles'] = $e->roles->map(fn (EventRole $r) => [
@@ -83,9 +83,8 @@ class Presenter
                 'bookable_left' => $r->bookableLeft(), 'waitlist' => $r->waitlistLength(), 'waitlist_first' => $r->waitlist_first,
                 'direct_left' => $r->directLeft(), // what a new registration gets at once: 0 while somebody waits or with waitlist_first
                 'min_age' => $r->min_age, 'max_age' => $r->max_age,
-                'price' => $r->price_cents / 100, 'role_discount' => $r->role_discount_cents / 100, 'registered_by' => $r->registered_by,
+                'price' => $r->price_cents / 100, 'registered_by' => $r->registered_by,
                 'member_discount' => $r->member_discount_cents / 100, 'member_discount_percent' => $r->member_discount_percent, // V5
-                'counts_as_sibling' => $r->counts_as_sibling, 'waitlist_order' => $r->waitlist_order ?? [],
                 'registration_form' => $r->registration_form_id,
                 'event_membership_type' => $r->event_membership_type_id, // V3
             ])->values()->all();
@@ -103,7 +102,7 @@ class Presenter
                 'role' => EventRole::nameIn($e, $p->role_key), 'role_id' => $e->roles->firstWhere('role_key', $p->role_key)?->id, 'min_age' => $p->min_age, 'max_age' => $p->max_age, 'from_date' => $p->from_date?->toDateString(), 'until_date' => $p->until_date?->toDateString(), 'price' => $p->price_cents / 100,
             ])->values()->all();
             $data += [
-                'currency' => $e->currency, 'sibling_mode' => $e->sibling_mode, 'sibling_order' => $e->sibling_order, 'sibling_amount' => $e->sibling_amount_cents / 100,
+                'currency' => $e->currency, 'sibling_mode' => $e->sibling_mode, 'sibling_amount' => $e->sibling_amount_cents / 100,
                 'sibling_cap_position' => $e->sibling_cap_position, 'sibling_min_children' => $e->sibling_min_children, 'reminder_days_before' => $e->getAttribute('reminder_days_before'),
                 'cancellation_fee' => ((int) $e->getAttribute('cancellation_fee_cents')) / 100, 'cancellation_text' => $e->getAttribute('cancellation_text'),
                 'membership_fee' => $e->membership_fee, // V3: included or extra
@@ -121,6 +120,7 @@ class Presenter
         return [
             'id' => $p->id, 'event' => $p->event?->public_id, 'event_title' => $p->event?->title, 'person' => $p->person?->public_id,
             'name' => $p->person?->fullName(), 'role' => $p->roleName(), 'role_id' => $p->eventRole()?->id, 'status' => $p->status, 'waitlist_position' => $p->waitlistPosition(),
+            'priority' => $p->priority, 'skipped' => $p->skipped_at !== null, // on the waitlist; the reasons stay in the admin interface
             'travel' => Bus::travel($p), 'registered_at' => $p->registered_at->toIso8601String(), 'offer_expires_at' => $p->offer_expires_at?->toIso8601String(),
             'membership_consent_at' => $p->membership_consent_at?->toIso8601String(), // V3
         ];

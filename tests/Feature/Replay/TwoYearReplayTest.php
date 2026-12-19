@@ -287,7 +287,7 @@ class TwoYearReplayTest extends TestCase
             'location' => 'Mistelbach', 'sibling_mode' => 'staggered', 'sibling_amount_cents' => 4000, 'sibling_cap_position' => 3,
         ]);
         $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 60, 'min_age' => 5, 'max_age' => 17, 'price_cents' => $price]);
-        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => null, 'min_age' => 16, 'registered_by' => 'admin', 'counts_as_sibling' => false]);
+        $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => null, 'min_age' => 16, 'registered_by' => 'admin']);
         $event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 8000, 'due_days' => 14, 'discounts_apply' => false, 'refundable' => false, 'sort' => 1]);
         $event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => Carbon::parse($from)->subDays(40)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
         $this->camps[$year] = $event;
@@ -585,7 +585,7 @@ class TwoYearReplayTest extends TestCase
         $open = Carbon::parse($issued)->subDays(12)->toDateString();
         $this->on($open, function () use ($year, $issued): void {
             $event = Event::query()->create(['title' => 'Wochenende '.$year, 'starts_at' => Carbon::parse($issued)->addDays(60)->toDateString().' 17:00', 'ends_at' => Carbon::parse($issued)->addDays(62)->toDateString().' 14:00', 'status' => 'open']);
-            $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 40, 'min_age' => 15, 'registered_by' => 'self', 'counts_as_sibling' => false, 'price_cents' => 9500]);
+            $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 40, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 9500]);
             $event->installments()->create(['key' => 'deposit', 'label' => 'Fee', 'kind' => 'rest', 'due_days' => 14, 'discounts_apply' => false, 'refundable' => true, 'sort' => 1]);
             $this->camps[-$year] = $event;
         });

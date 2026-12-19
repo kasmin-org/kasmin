@@ -94,7 +94,7 @@ class ParticipantRolesTest extends TestCase
         $event = $this->event();
         $event->roles()->createMany([
             ['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self'],
-            ['name' => 'Supporters', 'kind' => 'care', 'registered_by' => 'self'],
+            ['name' => 'Supporters', 'kind' => 'team', 'registered_by' => 'self'],
             ['name' => 'Kitchen', 'kind' => 'team', 'registered_by' => 'admin'],
         ]);
         $people = [];
@@ -114,14 +114,16 @@ class ParticipantRolesTest extends TestCase
         $this->assertTrue(Bus::adult($grownOn->load('event.roles', 'person')));
     }
 
-    public function test_divisions_take_participants_and_care_and_spread_care_first(): void
+    public function test_divisions_take_who_legal_guardians_register_and_spread_the_team_first(): void
     {
         $event = $this->event();
         $event->roles()->createMany([
-            ['name' => 'Kids', 'kind' => 'participant'], ['name' => 'Helpers', 'kind' => 'care'], ['name' => 'Cooks', 'kind' => 'team'],
+            ['name' => 'Kids', 'kind' => 'participant'], ['name' => 'Helpers', 'kind' => 'team', 'registered_by' => 'guardian'], ['name' => 'Cooks', 'kind' => 'team'],
         ]);
-        $this->assertSame(['kids', 'helpers'], EventDivision::defaultRoles($event, 'groups'));
-        $this->assertSame(['kids'], EventDivision::defaultRoles($event, 'rooms'));
+        $this->assertSame(['kids', 'helpers'], EventDivision::defaultRoles($event));
+        $adults = $this->event('Weekend');
+        $adults->roles()->createMany([['name' => 'Riders', 'registered_by' => 'self'], ['name' => 'Cooks', 'kind' => 'team']]);
+        $this->assertSame(['riders'], EventDivision::defaultRoles($adults), 'an event for adults: the participants');
         $join = function (string $role, int $age) use ($event): Participation {
             $person = Person::factory()->create(['birth_date' => $event->starts_at->copy()->subYears($age)->subMonth()]);
 
@@ -145,7 +147,7 @@ class ParticipantRolesTest extends TestCase
         $event = $this->event();
         $event->roles()->createMany([
             ['name' => 'Vision seekers', 'registered_by' => 'self', 'price_cents' => 45000],
-            ['name' => 'Supporters', 'registered_by' => 'self', 'kind' => 'care', 'price_cents' => 20000],
+            ['name' => 'Supporters', 'registered_by' => 'self', 'kind' => 'team', 'price_cents' => 20000],
             ['name' => 'Kitchen', 'registered_by' => 'admin', 'kind' => 'team'],
         ]);
         $person = self::loginAddress($this->adult(), 'robin@example.org');
@@ -162,7 +164,7 @@ class ParticipantRolesTest extends TestCase
         $event = $this->event();
         $event->roles()->createMany([
             ['name' => 'Vision seekers', 'registered_by' => 'self', 'price_cents' => 45000],
-            ['name' => 'Supporters', 'registered_by' => 'self', 'kind' => 'care', 'price_cents' => 20000],
+            ['name' => 'Supporters', 'registered_by' => 'self', 'kind' => 'team', 'price_cents' => 20000],
         ]);
         $person = self::loginAddress($this->adult(), 'robin@example.org');
         $url = route('portal.child.register', $person->public_id);
@@ -181,7 +183,7 @@ class ParticipantRolesTest extends TestCase
     public function test_statistics_take_the_roles_of_the_kind_participant_by_default(): void
     {
         $event = $this->event();
-        $event->roles()->createMany([['name' => 'Kids'], ['name' => 'Guests of honour'], ['name' => 'Helpers', 'kind' => 'care']]);
+        $event->roles()->createMany([['name' => 'Kids'], ['name' => 'Guests of honour'], ['name' => 'Helpers', 'kind' => 'team']]);
         $event->load('roles');
         $this->assertSame(['kids', 'guests_of_honour'], Statistics::roleKeys($event, 'participants'));
         $this->assertSame([], Statistics::roleKeys($event, 'all'));
@@ -222,21 +224,21 @@ class ParticipantRolesTest extends TestCase
     public function test_the_event_form_saves_free_roles_with_unique_names(): void
     {
         $this->actingAs($this->admin);
-        $base = ['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00', 'sibling_mode' => 'none', 'sibling_order' => 'oldest'];
+        $base = ['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00', 'sibling_mode' => 'none'];
         Livewire::test(CreateEvent::class)->fillForm($base + ['roles' => [
             ['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self'],
-            ['name' => ' seekers', 'kind' => 'care', 'registered_by' => 'self'],
+            ['name' => ' seekers', 'kind' => 'team', 'registered_by' => 'self'],
         ]])->call('create')->assertHasFormErrors();
         $this->assertSame(0, Event::query()->where('title', 'Quest')->count());
 
         Livewire::test(CreateEvent::class)->fillForm($base + ['roles' => [
             ['name' => 'Seekers', 'kind' => 'participant', 'registered_by' => 'self'],
-            ['name' => 'Supporters', 'kind' => 'care', 'registered_by' => 'self'],
+            ['name' => 'Supporters', 'kind' => 'team', 'registered_by' => 'self'],
         ]])->call('create')->assertHasNoFormErrors();
         $roles = Event::query()->where('title', 'Quest')->sole()->roles()->get();
         $this->assertSame(['Seekers', 'Supporters'], $roles->pluck('name')->all());
         $this->assertSame(['seekers', 'supporters'], $roles->pluck('role_key')->all());
-        $this->assertSame(['participant', 'care'], $roles->pluck('kind')->all());
+        $this->assertSame(['participant', 'team'], $roles->pluck('kind')->all());
         $this->assertSame([1, 2], $roles->pluck('sort')->map(fn ($s) => (int) $s)->all());
     }
 
@@ -244,7 +246,7 @@ class ParticipantRolesTest extends TestCase
     {
         $this->actingAs($this->admin);
         $page = Livewire::test(CreateEvent::class)->fillForm(['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00',
-            'sibling_mode' => 'none', 'sibling_order' => 'oldest']);
+            'sibling_mode' => 'none']);
         $item = (string) array_key_first((array) $page->get('data.roles'));
         $page->set("data.roles.{$item}.template", 'staff')
             ->assertSet("data.roles.{$item}.name", 'Team')->assertSet("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'admin')
@@ -295,7 +297,7 @@ class ParticipantRolesTest extends TestCase
         $token = $this->token(['events:read', 'events:write']);
         $created = $this->withToken($token)->postJson('/api/v1/events', ['title' => 'Quest', 'starts_at' => '2027-09-01', 'ends_at' => '2027-09-04', 'roles' => [
             ['name' => 'Vision seekers', 'kind' => 'participant', 'registered_by' => 'self', 'price' => 450, 'min_age' => 18],
-            ['name' => 'Supporters', 'kind' => 'care', 'registered_by' => 'self', 'price' => 200],
+            ['name' => 'Supporters', 'kind' => 'team', 'registered_by' => 'self', 'price' => 200],
             ['name' => 'Team', 'kind' => 'team', 'registered_by' => 'admin'],
         ], 'prices' => [['role' => 'Vision seekers', 'until_date' => '2027-05-01', 'price' => 400]]])->assertCreated()
             ->assertJsonPath('data.roles.0.name', 'Vision seekers')->assertJsonPath('data.roles.0.kind', 'participant')->assertJsonPath('data.roles.0.price', 450)

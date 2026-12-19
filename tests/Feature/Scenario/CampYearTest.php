@@ -385,7 +385,7 @@ class CampYearTest extends TestCase
         $this->travelTo(Carbon::parse('2028-01-10 12:00'));
         $next = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $this->event->event_series_id, 'starts_at' => '2028-07-30 09:00', 'ends_at' => '2028-08-06 16:00', 'status' => 'open']);
         $next->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 3, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
-        $next->roles()->create(['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'care', 'capacity' => 2, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 20000]);
+        $next->roles()->create(['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'team', 'registered_by' => 'guardian', 'capacity' => 2, 'min_age' => 14, 'max_age' => 15, 'price_cents' => 20000]);
 
         $automation = Automation::query()->where('key', 'start_season')->firstOrFail();
         $ids = fn (string ...$names) => array_map(fn (string $n) => $this->children[$n]->id, $names);

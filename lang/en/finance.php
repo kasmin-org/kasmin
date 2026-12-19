@@ -18,7 +18,6 @@ return [
     'paid' => 'Paid',
     'line' => ':installment – :name',
     'discount_sibling' => 'sibling discount (child no. :position)',
-    'discount_role' => 'role discount',
     'notify_paid' => 'Invoice :number paid in full (:amount)',
     'issued_on' => 'Invoice date',
     'due_on' => 'Due on',
@@ -61,11 +60,6 @@ return [
         'none' => 'No sibling discount',
         'staggered' => 'Staggered (2nd child 1×, 3rd child 2× … up to the cap)',
         'all' => 'All siblings the same (from a minimum number)',
-    ],
-    'sibling_order' => [
-        'oldest' => 'The oldest child pays the full price',
-        'highest_price' => 'The most expensive registration pays the full price',
-        'registration' => 'By order of registration',
     ],
     'installment_kind' => [
         'member' => 'Membership fee',

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Person;
 use App\Support\People\PastEvents;
@@ -80,7 +81,7 @@ final class PastEventColumns
     {
         $kind = $data['kind'] ?? null;
 
-        return ['series' => self::number($data['series'] ?? null), 'kind' => is_string($kind) && in_array($kind, PastEvents::KINDS, true) ? $kind : null];
+        return ['series' => self::number($data['series'] ?? null), 'kind' => is_string($kind) && in_array($kind, EventRole::KINDS, true) ? $kind : null];
     }
 
     private static function number(mixed $value): ?int

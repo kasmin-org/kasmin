@@ -13,7 +13,7 @@ class EventSchema
     /** Optional fields that can be emptied by name ("clear"). */
     public const CLEARABLE = [
         'series_id', 'organiser', 'location', 'address', 'map_url', 'meeting_point', 'return_point', 'contact_name', 'contact_email', 'contact_phone', 'description',
-        'announce_at', 'registration_opens_at', 'registration_closes_at', 'age_reference_date', 'answers_until', 'safety_confirm_days', 'reserve_reminder_on',
+        'announce_at', 'registration_opens_at', 'registration_closes_at', 'age_reference_date', 'answers_until', 'safety_confirm_days',
         'bus_seats', 'sibling_cap_position', 'reminder_days_before', 'cancellation_text',
     ];
 
@@ -43,9 +43,7 @@ class EventSchema
             'age_reference_date' => $schema->string()->description('date the age limits refer to'),
             'answers_until' => $schema->string()->description('date until which forms have to be answered'),
             'safety_confirm_days' => $schema->integer()->description('days before the start in which the safety sheet has to be confirmed'),
-            'reserve_auto_release' => $schema->boolean()->description('reserved places are released automatically'),
-            'reserve_reminder_on' => $schema->string()->description('date of the reminder about reserved places'),
-            'roles' => $schema->array()->items($schema->object())->description('all roles of the event with a free name (V4): objects with id (an existing role) or name, kind (participant, care or team), capacity, reserve_places, waitlist_first (true: new registrations go to the waitlist, the team gives the places), min_age, max_age, registered_by (guardian, self or admin), price, role_discount, counts_as_sibling, waitlist_order, registration_form (id or exact name of a form with questions), event_membership_type (id or exact name of a membership type for the duration of an event: who is no member at the start becomes one), member_discount (amount) or member_discount_percent (0–100) for members of an open-ended type'),
+            'roles' => $schema->array()->items($schema->object())->description('all roles of the event with a free name (V4): objects with id (an existing role) or name, kind (participant or team), capacity, reserve_places, waitlist_first (true: new registrations go to the waitlist, the team gives the places), min_age, max_age, registered_by (guardian, self or admin; by default guardian – without children self – for a participant and admin for a team), price, registration_form (id or exact name of a form with questions), event_membership_type (id or exact name of a membership type for the duration of an event: who is no member at the start becomes one), member_discount (amount) or member_discount_percent (0–100) for members of an open-ended type'),
         ];
     }
 
@@ -60,7 +58,6 @@ class EventSchema
             'bus_booked' => $schema->boolean()->description('a bus is booked for the event'),
             'bus_seats' => $schema->integer()->description('seats of the bus; required with a booked bus'),
             'sibling_mode' => $schema->string()->description('sibling discount: none, staggered or all'),
-            'sibling_order' => $schema->string()->description('who counts as the first child: oldest, highest_price or registration'),
             'sibling_amount' => $schema->number()->description('amount of the sibling discount'),
             'sibling_cap_position' => $schema->integer()->description('from this child on the discount does not grow any more'),
             'sibling_min_children' => $schema->integer()->description('number of children from which the discount applies'),

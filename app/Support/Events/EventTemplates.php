@@ -22,10 +22,10 @@ final class EventTemplates
 {
     /** Settings that are not taken over: the new event has its own title and status; files are copied with the event. */
     private const array NOT_TAKEN = ['id', 'public_id', 'title', 'status', 'is_template', 'public_page', 'image_path', 'created_at', 'updated_at',
-        'status_checked_at', 'reserve_reminded_at', 'deferrals_held', 'recurrence_id', 'recurrence_date', 'organiser_id'];
+        'status_checked_at', 'deferrals_held', 'recurrence_id', 'recurrence_date', 'organiser_id'];
 
     /** Date fields without a time (DatePicker); the others are points in time shown in the local time zone. */
-    private const array DAYS = ['age_reference_date', 'answers_until', 'reserve_reminder_on'];
+    private const array DAYS = ['age_reference_date', 'answers_until'];
 
     /** @param  array<array-key, mixed>  $state  the state of the form: only its fields are filled */
     public static function fill(Get $get, Set $set, array $state, bool $withValues): void

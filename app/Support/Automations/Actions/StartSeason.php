@@ -49,7 +49,7 @@ class StartSeason implements Action
                 return 'skipped';
             }
             $new = Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $old->role_key, 'status' => 'waitlist', 'registered_at' => $old->registered_at,
-                'registered_by_id' => $old->registered_by_id, 'waitlist_flags' => $old->waitlist_flags, 'waitlist_note' => $old->waitlist_note]);
+                'registered_by_id' => $old->registered_by_id, 'priority' => $old->priority, 'waitlist_note' => $old->waitlist_note]);
             app(Registrations::class)->tell('registration_confirmation', $new);
 
             return 'waitlist';

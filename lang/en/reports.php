@@ -7,7 +7,7 @@ return [
     'cost_per_participant' => 'Costs per participant (:count)', 'no_costs' => 'No booking of costs names this event yet: choose the event in the expense claim, the supplier invoice or the line of a typed booking.',
     'costs_booked' => 'Costs (booked for the event)', 'costs_without_accounting' => 'Costs come from the bookings of the event; the accounting is switched off.',
     'costs_deferred' => 'In addition :amount paid in advance for the event are deferred: they count as costs once Kasmin moves them into the period of the event.',
-    'discounts' => 'Discounts', 'sibling_position' => 'Sibling discount, child no. :position', 'no_sibling' => 'No sibling discounts.', 'role_discounts' => 'Role discounts',
+    'discounts' => 'Discounts', 'sibling_position' => 'Sibling discount, child no. :position', 'no_sibling' => 'No sibling discounts.',
     'years' => 'Participants per event', 'series' => 'Series', 'participants' => 'Participants', 'returning' => 'returning', 'new' => 'new',
     'returning_hint' => 'Returning: was already at an earlier event of this series – in any year, not only the year before. New: at this series for the first time.',
     'export' => 'Export', 'export_fields' => 'Fields per person', 'export_as' => 'Export as', 'export_note' => 'The export follows the event, the role and the number of groups chosen above. It is recorded in the log.', 'fields' => ['group' => 'Group', 'first_name' => 'First name', 'last_name' => 'Last name', 'age' => 'Age at the start', 'birth_date' => 'Date of birth', 'gender' => 'Gender', 'role' => 'Role'],

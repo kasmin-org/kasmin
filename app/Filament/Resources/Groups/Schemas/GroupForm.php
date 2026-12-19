@@ -10,7 +10,6 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
 use App\Support\Auth\GroupRoles;
-use App\Support\Events\Waitlist;
 use App\Support\People\PersonFields;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Repeater;
@@ -42,9 +41,8 @@ class GroupForm
                 Select::make('filter.roles')->label(__('admin.event.role'))->multiple()->options(fn ($get) => EventRole::optionsOf(filled($get('event_id')) ? (int) $get('event_id') : null))->visible($kind('event')),
                 Textarea::make('description')->label(__('admin.form.description'))->rows(2)->columnSpanFull(),
                 Checkbox::make('has_waitlist')->label(__('events.group_waitlist'))->inline(false)->live()->visible($kind('manual'))->disabled(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record)),
-                TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist')),
-                Select::make('waitlist_order')->label(__('events.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())
-                    ->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
+                TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist'))
+                    ->helperText(__('events.waitlist_rule')),
             ]),
             Section::make(__('admin.group.rules'))->visible($kind('dynamic'))->columnSpanFull()->schema([
                 Select::make('filter.match')->label(__('admin.group.match'))->options(__('admin.group.matches'))->default('all')->required(),

@@ -37,7 +37,9 @@ docker stop -t 3 "$ID-a" >/dev/null
 run b "${env_[@]}" -e KASMIN_INVOICE_DUE_DAYS=30 -e KASMIN_MAIL_HOST=mail.example.org -e KASMIN_MAIL_PASSWORD=geheim-2 -v "$ID-storage:/var/www/html/storage" -v "$ID-tls:/var/lib/kasmin"
 up b; has b 'KASMIN_INVOICE_DUE_DAYS is "30", but the database contains "21"'; has b "KASMIN_MAIL_PASSWORD differs"
 ! grep -q geheim <<< "$(logs b)" || fail b "a secret is in the log"; ok "no secret in the log"
-v="$(in_ b php -r 'require "vendor/autoload.php"; (require "bootstrap/app.php")->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Support\Settings::get("invoice_due_days");')"
+# With the environment of the container (env.sh, as the command kasmin has it) – without it the database is another one.
+read_='require "vendor/autoload.php"; (require "bootstrap/app.php")->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Support\Settings::get("invoice_due_days");'
+v="$(in_ b bash -c '. /usr/local/lib/kasmin/env.sh; exec php -r "$1"' _ "$read_")"
 [ "$v" = 21 ] || { echo "value: $v"; fail b "value was overwritten"; }; ok "the database value is kept"
 in_ b kasmin kasmin:status > "$W/r" || { cat "$W/r"; fail b "the command kasmin"; }; ok "the command kasmin works"
 [ "$(in_ b sha256sum storage/app/private/app.key)" = "$key1" ] || fail b "new key"; ok "the application key is kept"

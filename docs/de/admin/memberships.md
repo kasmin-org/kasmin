@@ -148,7 +148,8 @@ Jede Änderung steht im Protokoll (*Membership.created*, *.updated*, *.deleted*)
 Eine **Mitgliedsnummer** ist ein Stammdatenfeld der Art *automatische Nummer*; bei *Nummer vergeben bei: erster
 unbefristeter Mitgliedschaft* (Voreinstellung) bekommt eine Person die nächste Nummer, sobald ihre erste unbefristete
 Mitgliedschaft eingetragen wird – auf der Personenseite, über die API, MCP oder einen Import gleichermaßen (siehe
-[Stammdatenfelder](person-fields.md), Abschnitt *Automatische Nummern*).
+[Stammdatenfelder](person-fields.md), Abschnitt *Automatische Nummern*). Genauso trägt sich das **Eintrittsdatum** ein, solange es
+leer ist ([ein Datum aus der ersten Mitgliedschaft](person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum)).
 
 ## In der Personenliste
 

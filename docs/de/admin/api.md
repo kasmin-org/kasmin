@@ -296,7 +296,7 @@ Scopes `people:read` / `people:write`.
   Möglichkeit ([Auswahl: Möglichkeiten](#auswahl-möglichkeiten)). Ein Feld, dessen Bereich nicht *Personen* ist,
   braucht zusätzlich dessen Scope (*Sicherheit* → `health:read` / `health:write`, *Finanzen* → `finance:…`).
   `POST /person-fields/{field}/numbers` (`people:write`) vergibt die nächsten automatischen Nummern an `people` (IDs)
-  oder an alle ohne Nummer. `GET /people` filtert mit `field` (ID oder Name) und `field_value` (bei einer Auswahl die
+  oder an alle ohne Nummer; bei einem Datum, das sich mit der Mitgliedschaft einträgt, füllt es die leeren. `GET /people` filtert mit `field` (ID oder Name) und `field_value` (bei einer Auswahl die
   Bezeichnung oder ID einer Möglichkeit, auch einer nicht mehr angebotenen), oder `field_from` /
   `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`;
   mit `age_from`, `age_to` und `age_on` (Voreinstellung heute); und mit `events_min`, `events_max`, `events_series` (ID) und
@@ -304,7 +304,9 @@ Scopes `people:read` / `people:write`.
   [nur den Newsletter bekommen](newsletter.md#personen-die-nur-den-newsletter-bekommen)). `portal` (`hidden` – die
   Voreinstellung –, `visible`, `editable`) sagt, ob die Person das Feld im Portal sieht und ändert; eine automatische
   Nummer ist nie `editable` (sie wird `visible`). `auto_assign` einer automatischen Nummer ist `new`, `year_membership`
-  (Voreinstellung; *erster unbefristeter Mitgliedschaft*), `any_membership` oder `manual`.
+  (Voreinstellung; *erster unbefristeter Mitgliedschaft*), `any_membership` oder `manual`; bei einem Datum trägt
+  `year_membership` oder `any_membership` den ersten Tag der ersten solchen Mitgliedschaft ein, solange es leer ist (Voreinstellung
+  `manual`).
   `applies_to` (`all`, `groups`) mit `groups` (IDs oder Namen) macht ein Feld zu einem Feld nur für Mitglieder
   bestimmter Gruppen: `PATCH /people/{id}/fields` lehnt einen Wert für alle anderen mit 422 ab (Leeren geht), und
   `GET /people/{id}/fields` liefert ein solches Feld mit `"applies": false` und `value: null`. `section` (ID oder Name)

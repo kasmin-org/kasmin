@@ -284,14 +284,15 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   "2029-05-31"}}` – all are checked first, nothing is stored when one is wrong; `null` empties a field that is not
   required. A choice is named by its id or its label ([Choices](#choices)). A field whose area is not *People* needs its scope as well (*Safety* → `health:read` / `health:write`,
   *Finance* → `finance:…`). `POST /person-fields/{field}/numbers` (`people:write`) gives out the next automatic
-  numbers to `people` (ids) or to everybody without one. `GET /people` filters with `field` (id or name) and
+  numbers to `people` (ids) or to everybody without one; for a date that comes with the membership it fills in the empty ones. `GET /people` filters with `field` (id or name) and
   `field_value` (for a choice its label or id, also of one that is no longer offered), or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`;
   with `age_from`, `age_to` and `age_on` (default today); and with `events_min`, `events_max`, `events_series` (id) and
   `events_kind` (`participant`, `team`) by the number of past events – the answer then has `past_events`;
   and with `newsletter` (`subscribed`, `not`, or `only` for people who get [nothing but the newsletter](newsletter.md#people-who-only-get-the-newsletter)).
   `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
   portal; an automatic number is never `editable` (it becomes `visible`). `auto_assign` of an automatic number is `new`,
-  `year_membership` (the default; *with the first open-ended membership*), `any_membership` or `manual`. `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
+  `year_membership` (the default; *with the first open-ended membership*), `any_membership` or `manual`; for a date `year_membership` or
+  `any_membership` fills in the first day of the first such membership while it is empty (default `manual`). `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
   field one for the members of some groups only: `PATCH /people/{id}/fields` refuses a value for anybody else with 422 (emptying is allowed), and
   `GET /people/{id}/fields` gives such a field with `"applies": false` and `value: null`. `section` (id or name) puts a
   field under a heading; the sections: `GET /person-field-sections` (`people:read`), `POST /person-field-sections`,

@@ -593,7 +593,7 @@ Kinder hinzu:
 |---|---|---|
 | Kinder und Erziehungsberechtigte | **aus** ([Schalter](../admin/families.md#schalter-kinder-und-erziehungsberechtigte-verwenden)) | an |
 | Personenformulare | – | *Sicherheitsblatt* (für alle bis 16, von den Erziehungsberechtigten ausgefüllt, mit seinen vier Mailvorlagen) und *Allgemeine Angaben* |
-| Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* | – |
+| Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* ([trägt sich mit dieser Mitgliedschaft ein](../admin/person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum); bei der Person, die Kasmin installiert, der Tag der Installation) | – |
 | Mitgliedsarten | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied | Kind (außerordentliches Mitglied), Nachwuchs-Betreuung |
 | Veranstaltungsarten | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen gratis; Generalversammlung (Rolle *Mitglied*) | Ferienlager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt |
 | Automationen (alle ausgeschaltet) | alle Standard-Automationen ohne die für Kinder | *Saison starten* |

@@ -150,7 +150,9 @@ Schritt 2 des Assistenten hat einen Abschnitt *Stammdatenfelder* mit den Feldern
 die wie ein Feld heißt, wird von selbst zugeordnet. Die Werte werden wie auf der Personenseite geprüft – Datumswerte auch als
 `31.12.2027`, Auswahlen mit der Bezeichnung der Möglichkeit (Groß- und Kleinschreibung zählen nicht; siehe unten). Eine **leere Zelle lässt den
 Wert**, den die Person hat; ein Import leert nie einen Wert. Eine **automatische Nummer** aus der Datei wird so übernommen, und
-die Person bekommt für dieses Feld keine neue Nummer (der Zähler überspringt vergebene Nummern). Die Werte einer Zeile werden
+die Person bekommt für dieses Feld keine neue Nummer (der Zähler überspringt vergebene Nummern). Ebenso zählt ein Datum aus der
+Datei vor dem, das sich [mit der Mitgliedschaft einträgt](person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum);
+ohne Angabe gilt `membership_start`. Die Werte einer Zeile werden
 alle gesetzt oder keiner: Eine Nummer, die schon eine andere Person hat, wird für die Zeile gemeldet, und die anderen Felder
 dieser Zeile bleiben, wie sie waren.
 

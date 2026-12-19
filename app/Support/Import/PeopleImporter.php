@@ -112,6 +112,9 @@ class PeopleImporter
     /** @var array<string, PersonField|null> custom fields of the columns, by the reference after the prefix */
     private array $customFields = [];
 
+    /** @var list<int>|null the dates that fill themselves in with a membership (the day of joining), once read */
+    private ?array $ownDates = null;
+
     /** @return list<string> */
     private function rowMessages(): array
     {
@@ -769,6 +772,7 @@ class PeopleImporter
             foreach (Memberships::plan($person, $type, $startsOn, $endsOn) as $ending) {
                 $this->recordUpdated($ending);
             }
+            $empty = $this->emptyDates($person);
             $membership = Memberships::add($person, $type, $startsOn, $endsOn, 0, 1); // imported members have joined before (V18)
         } catch (ValidationException $e) {
             $this->rowMessages[] = 'membership_type '.$type->label().': '.collect($e->errors())->flatten()->first();
@@ -776,6 +780,19 @@ class PeopleImporter
             return;
         }
         $this->recordCreated($membership);
+        // N11 (36): the day of joining it has filled in goes with it when the import is taken back, so that the next one fills it in.
+        $filled = array_values(array_diff($empty, $this->emptyDates($person)));
+        if ($filled !== []) {
+            $this->recordFields($person, $filled, []);
+        }
+    }
+
+    /** @return list<int> the dates that fill themselves in with a membership and are empty for the person */
+    private function emptyDates(Person $person): array
+    {
+        $this->ownDates ??= array_values(array_map(intval(...), PersonField::query()->where('type', 'date')->where('active', true)->get()->filter(fn (PersonField $f): bool => $f->fillsItself())->modelKeys()));
+
+        return $this->ownDates === [] ? [] : array_values(array_diff($this->ownDates, PersonFieldValue::query()->where('person_id', $person->id)->whereIn('person_field_id', $this->ownDates)->get()->map(fn (PersonFieldValue $value): int => $value->person_field_id)->all()));
     }
 
     /** Historical participations "Event title:role:status;…" (MI05); the event must exist. */
@@ -1109,15 +1126,23 @@ class PeopleImporter
         if ($values === []) {
             return;
         }
-        $before = PersonFieldValue::query()->where('person_id', $person->id)->whereIn('person_field_id', array_keys($values))->get()
-            ->map(fn (PersonFieldValue $v) => array_diff_key($v->getAttributes(), ['id' => 1]))->values()->all();
-        DB::table('import_records')->insert(['import_batch_id' => $this->batch?->id, 'model_type' => self::FIELD_RECORD, 'model_id' => $person->id, 'action' => 'updated',
-            'before' => json_encode(['fields' => array_keys($values), 'rows' => $before])]);
+        $this->recordFields($person, array_keys($values), PersonFieldValue::query()->where('person_id', $person->id)->whereIn('person_field_id', array_keys($values))->get()
+            ->map(fn (PersonFieldValue $v) => array_diff_key($v->getAttributes(), ['id' => 1]))->values()->all());
         try {
             app(PersonFields::class)->setMany($person, $values);
         } catch (ValidationException $e) {
             array_push($this->rowMessages, ...array_values(array_map(strval(...), Arr::flatten($e->errors()))));
         }
+    }
+
+    /**
+     * @param  list<int|string>  $fields
+     * @param  array<int, array<string, mixed>>  $rows  the values before
+     */
+    private function recordFields(Person $person, array $fields, array $rows): void
+    {
+        DB::table('import_records')->insert(['import_batch_id' => $this->batch?->id, 'model_type' => self::FIELD_RECORD, 'model_id' => $person->id, 'action' => 'updated',
+            'before' => json_encode(['fields' => $fields, 'rows' => $rows])]);
     }
 
     /** @param  array<string, mixed>  $snapshot  {fields: ids, rows: the values before the import} */

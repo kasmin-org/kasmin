@@ -144,7 +144,9 @@ Step 2 of the wizard has a section *Custom fields* with the fields the user may 
 assigned by itself. Values are checked like on the person page – dates also as `31.12.2027`, choices by their label
 (upper and lower case do not matter; see below). An **empty cell leaves the value** the person has; a value is never emptied
 by an import. An **automatic number** from the file is taken as it is, and the person gets no new number for that field
-(the counter skips numbers that are taken). The values of a row are all set or none: a number that another person has
+(the counter skips numbers that are taken). In the same way a date from the file counts before the one that
+[comes with the membership](person-fields.md#a-date-from-the-first-membership-member-since); without one it is
+`membership_start`. The values of a row are all set or none: a number that another person has
 already is reported for the row, and the other fields of that row stay as they were.
 
 ```

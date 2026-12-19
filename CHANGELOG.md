@@ -72,6 +72,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   address of the first administrator, Kasmin reminds of it on every page.
 - **Installer: country and currency** of the organisation are asked in step 4 (`--country`, `--currency`; `KASMIN_ORGANISATION_COUNTRY` for
   Docker). The Enter key goes on to the next step instead of back.
+- **The date of joining fills itself in**: a custom field of the type *Date* can take the first day of the first membership, as long as it
+  is empty – however the membership is added, and never over a date that is there. *Member since* of the standard content does; the person
+  who installs Kasmin gets the day of the installation. *Fill in for everybody without a date* does it for existing members
+  ([Custom fields](docs/admin/person-fields.md#a-date-from-the-first-membership-member-since)).
 - **The button of a dialog says what happens** – *Create drafts*, *Offer a place*, *Cancel mailing* – instead of *Submit* or *Confirm*.
 - **Locked settings say why**: in the custom fields, the dialog and the switches name the reason. Without children the e-mail address
   can be made required ([Fixed fields](docs/operations/fixed-person-fields.md)).

@@ -38,7 +38,7 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $number_format
  * @property int $next_number
  * @property array{all?: bool, people?: list<int>}|null $numbers_pending whom numbers are still to be given (0.45, in blocks)
- * @property string|null $auto_assign
+ * @property string|null $auto_assign when the field gets its value by itself (AUTO_ASSIGN)
  * @property string $portal hidden, visible or editable: what the person and its legal guardians do with it in the portal
  * @property string $applies_to all, or groups: only for the members of its groups (P8, 0.43)
  * @property int|null $section_id the section (heading) it is shown under, null: "More details"
@@ -53,12 +53,16 @@ class PersonField extends BaseModel
     public const TYPES = ['text', 'number', 'date', 'choice', 'auto_number'];
 
     /**
-     * When an automatic number is given out (P7, 0.43): to every new person, with the first yearly membership (default),
-     * with the first membership of any kind (also one for the duration of an event), or only by hand.
+     * When a field gets its value by itself. An automatic number (P7, 0.43): for every new person, with the first yearly
+     * membership (default), with the first membership of any kind (also one for the duration of an event), or only by hand.
+     * A date (N11, 36), e.g. the day of joining: the first day of such a membership, while it is empty; only by hand by default.
      */
-    public const AUTO_ASSIGN = ['new', 'year_membership', 'any_membership', 'manual'];
+    public const array AUTO_ASSIGN = [
+        'auto_number' => ['new', 'year_membership', 'any_membership', 'manual'],
+        'date' => ['year_membership', 'any_membership', 'manual'],
+    ];
 
-    public const DEFAULT_AUTO_ASSIGN = 'year_membership';
+    public const array DEFAULT_AUTO_ASSIGN = ['auto_number' => 'year_membership', 'date' => 'manual'];
 
     /** For whom the field is (P8, 0.43): everybody, or only the members of the chosen groups. */
     public const APPLIES_TO = ['all', 'groups'];
@@ -173,6 +177,20 @@ class PersonField extends BaseModel
     public function isUnique(): bool
     {
         return $this->type === 'auto_number' || ($this->is_unique && in_array($this->type, ['text', 'number'], true));
+    }
+
+    /** When a field of this type gets its value by itself: as given, else the default of the type; null: types without that. */
+    public static function autoAssignOf(string $type, mixed $given): ?string
+    {
+        $default = self::DEFAULT_AUTO_ASSIGN[$type] ?? null;
+
+        return is_string($given) && in_array($given, self::AUTO_ASSIGN[$type] ?? [], true) ? $given : $default;
+    }
+
+    /** Whether Kasmin can fill the field in for everybody without a value: a number always, a date that follows the memberships. */
+    public function fillsItself(): bool
+    {
+        return $this->type === 'auto_number' || ($this->type === 'date' && self::autoAssignOf($this->type, $this->auto_assign) !== 'manual');
     }
 
     /** The column of person_field_values that holds the value. */

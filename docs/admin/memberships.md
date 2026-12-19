@@ -145,7 +145,8 @@ Every change is in the audit log (*Membership.created*, *.updated*, *.deleted*).
 
 A **member number** is a custom field of the type *Automatic number*; given out *with the first open-ended membership* (the
 default), a person gets the next number when its first open-ended membership is added – on the person page, by the API, MCP
-or an import alike (see [Custom fields](person-fields.md), section *Automatic numbers*).
+or an import alike (see [Custom fields](person-fields.md), section *Automatic numbers*). *Member since*, the **date of joining**,
+fills itself in the same way while it is empty ([a date from the first membership](person-fields.md#a-date-from-the-first-membership-member-since)).
 
 ## In the list of people
 

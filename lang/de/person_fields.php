@@ -17,6 +17,12 @@ return [
     'next_number' => 'Nächste Nummer', 'next_number_hint' => 'Die Nummer, die die nächste Person bekommt. Eine schon vergebene Nummer wird übersprungen.',
     'auto_assign' => 'Nummer vergeben bei', 'auto_assign_choices' => ['new' => 'jeder neuen Person', 'year_membership' => 'erster unbefristeter Mitgliedschaft', 'any_membership' => 'erster Mitgliedschaft, auch für die Dauer einer Veranstaltung', 'manual' => 'nur von Hand (Knopf, Sammelaktion, API)'],
     'auto_assign_help' => 'Unbefristete Mitgliedschaft: eine Mitgliedsart mit der Dauer „unbefristet“ (die übliche Mitgliedsnummer). Auch für die Dauer einer Veranstaltung: zählt zusätzlich Mitgliedschaften, die nur für eine Veranstaltung gelten, z. B. eine Gastmitgliedschaft für ein Turnier. Nur von Hand: Kasmin vergibt keine Nummer von selbst.',
+    // N11 (36): a date that follows the memberships
+    'auto_date' => 'Automatisch eintragen', 'auto_date_choices' => ['manual' => 'nicht automatisch', 'year_membership' => 'erster Tag der ersten unbefristeten Mitgliedschaft', 'any_membership' => 'erster Tag der ersten Mitgliedschaft, auch für die Dauer einer Veranstaltung'],
+    'auto_date_help' => 'Für ein Datum wie das Eintrittsdatum: Kasmin trägt es mit der ersten Mitgliedschaft ein, solange das Feld leer ist. Danach ändert Kasmin es nicht mehr, auch wenn sich die Mitgliedschaft ändert.',
+    'fill_missing' => 'Bei allen ohne Datum eintragen', 'fill_missing_hint' => 'Trägt bei allen, deren Feld leer ist, den ersten Tag ihrer ersten Mitgliedschaft ein. Wer schon ein Datum hat, behält es.',
+    'filled' => '{0} Es gab nichts einzutragen.|{1} Bei einer Person eingetragen.|[2,*] Bei :count Personen eingetragen.',
+    'filled_rest' => 'Bei :count Personen trägt Kasmin es in den nächsten Minuten ein (Cronjob) – oder klicken Sie noch einmal, um gleich weiterzumachen.',
     'applies_to' => 'Gilt für', 'applies_to_options' => ['all' => 'alle Personen', 'groups' => 'nur Mitglieder ausgewählter Gruppen'],
     'applies_to_hint' => 'Für alle anderen ist das Feld unsichtbar (Personenseite, Portal, Listen, Mails) und keine Pflicht; vorhandene Werte bleiben gespeichert. Untergruppen zählen nicht.',
     'groups' => 'Gruppen', 'groups_needed' => 'Bitte mindestens eine Gruppe wählen.',
@@ -33,7 +39,7 @@ return [
     'assigned' => '{0} Niemand war ohne Nummer.|{1} Eine Nummer vergeben: :number|[2,*] :count Nummern vergeben.',
     // 0.45: many numbers are given in blocks within the time limit of a request
     'assigned_rest' => ':count Personen warten noch auf ihre Nummer: Kasmin vergibt sie in den nächsten Minuten in Blöcken weiter (Cronjob) – oder klicken Sie noch einmal, um gleich weiterzumachen.',
-    'numbers_pending' => 'noch :count zu vergeben',
+    'numbers_pending' => 'noch :count offen',
     'number_empty' => 'leer – wird beim Speichern vergeben',
     'expires_in' => 'läuft in :days Tagen ab', 'expired' => 'abgelaufen',
     'reminder' => ':field von :name läuft am :date ab (in :days Tagen).',

@@ -134,7 +134,7 @@ class WebhosterLimitsTest extends TestCase
         $this->actAsAdmin();
         Livewire::test(ManagePersonFields::class)->callTableAction('assign_missing', $third)->assertNotified();
         $this->assertSame(131, app(PersonFields::class)->pendingCount($third->refresh()));
-        Livewire::test(ManagePersonFields::class)->assertSee('131 still to give');
+        Livewire::test(ManagePersonFields::class)->assertSee('131 still open');
     }
 
     public function test_a_long_journal_is_printed_in_parts_by_days_and_the_pack_lists_them(): void

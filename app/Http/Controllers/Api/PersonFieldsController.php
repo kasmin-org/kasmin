@@ -94,7 +94,7 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
-    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first open-ended membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual).', type: 'string')]
+    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first open-ended membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual). Date: filled in with the first day of the first such membership while it is empty (year_membership, any_membership), or only by hand (manual, default).', type: 'string')]
     #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
     #[BodyParameter('applies_to', 'For whom the field is: all (default) or groups – only the members of the groups in "groups"; for everybody else it is hidden and not required.', type: 'string')]
     #[BodyParameter('groups', 'With applies_to groups: the groups (ids or exact names, at least one); giving groups alone sets applies_to to groups.', type: 'array')]
@@ -129,7 +129,7 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
-    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first open-ended membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual).', type: 'string')]
+    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first open-ended membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual). Date: filled in with the first day of the first such membership while it is empty (year_membership, any_membership), or only by hand (manual, default).', type: 'string')]
     #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
     #[BodyParameter('applies_to', 'For whom the field is: all (default) or groups – only the members of the groups in "groups"; for everybody else it is hidden and not required.', type: 'string')]
     #[BodyParameter('groups', 'With applies_to groups: the groups (ids or exact names, at least one); giving groups alone sets applies_to to groups.', type: 'array')]
@@ -166,8 +166,9 @@ class PersonFieldsController extends ApiController
     /**
      * Gives out the next numbers of an automatic field: to the people named in "people" (ids), or to everybody without
      * a number (by the mode of the field: with year_membership everybody with an open-ended membership, with any_membership
-     * everybody with any membership). Works within the time limit of the request (0.45): "remaining" people still wait, and
-     * get their numbers with the cron job in the next minutes or with the next call.
+     * everybody with any membership). A date with one of these two modes is filled in the same way, with the first day of the
+     * first such membership of everybody whose date is empty. Works within the time limit of the request (0.45): "remaining"
+     * people still wait, and get their numbers with the cron job in the next minutes or with the next call.
      */
     public function numbers(Request $request, string $field): JsonResponse
     {
@@ -176,8 +177,8 @@ class PersonFieldsController extends ApiController
         if (! PersonFields::apiMayEdit($model)) {
             throw new AuthorizationException('The token lacks the scope '.PersonFields::apiScope($model->edit_area, 'edit').' for this field.');
         }
-        if ($model->type !== 'auto_number') {
-            throw ValidationException::withMessages(['field' => 'Only an automatic number gives out numbers.']);
+        if (! $model->fillsItself()) {
+            throw ValidationException::withMessages(['field' => 'Only an automatic number, or a date with auto_assign year_membership or any_membership, can be filled in for everybody.']);
         }
         $data = $request->validate(['people' => ['sometimes', 'array', 'max:5000'], 'people.*' => ['string', 'max:40']]);
         $ids = array_key_exists('people', $data) ? Person::query()->whereIn('public_id', $data['people'])->whereNull('anonymised_at')->pluck('id')->map(fn ($id) => (int) $id)->all() : null;
@@ -186,7 +187,7 @@ class PersonFieldsController extends ApiController
         // minute), or with the next call.
         $result = $this->fields->assignInTime($model, $ids);
 
-        return response()->json(['data' => ['assigned' => $result['assigned'], 'remaining' => $result['remaining'], 'next_number' => (int) $model->refresh()->next_number]]);
+        return response()->json(['data' => ['assigned' => $result['assigned'], 'remaining' => $result['remaining'], 'next_number' => $model->type === 'auto_number' ? (int) $model->refresh()->next_number : null]]);
     }
 
     /** The values of a person: only the fields the token may see. A choice is {"option": id, "label": …} with its "text", several are a list of them. */
@@ -297,6 +298,7 @@ class PersonFieldsController extends ApiController
     private function data(Request $request, ?PersonField $model): array
     {
         $need = $model === null ? 'required' : 'sometimes';
+        $wanted = $request->input('type', $model?->type);
         $data = $request->validate([
             'name' => [$need, 'string', 'max:150', new UniqueName(PersonField::query(), $model?->getKey())],
             'type' => [$need, Rule::in(PersonField::TYPES)],
@@ -312,7 +314,7 @@ class PersonFieldsController extends ApiController
                 }
             }],
             'next_number' => ['sometimes', 'integer', 'min:1', 'max:'.PersonFields::MAX_NUMBER],
-            'auto_assign' => ['sometimes', Rule::in(PersonField::AUTO_ASSIGN)],
+            'auto_assign' => ['sometimes', Rule::in(PersonField::AUTO_ASSIGN[is_string($wanted) ? $wanted : ''] ?? PersonField::AUTO_ASSIGN['auto_number'])],
             'portal' => ['sometimes', Rule::in(PersonField::PORTAL)],
             'section' => ['sometimes', 'nullable'],
         ]);
@@ -329,7 +331,8 @@ class PersonFieldsController extends ApiController
             throw ValidationException::withMessages(['type' => (string) __('person_fields.type_locked')]);
         }
         $type = (string) ($data['type'] ?? $model?->type);
-        $merged = $data + ($model?->only(['multiple', 'number_format', 'auto_assign', 'required', 'is_unique', 'reminder_days', 'portal']) ?? []);
+        // When the field gets its value by itself means something else for another type: it starts with the default there.
+        $merged = $data + ($model?->only(['multiple', 'number_format', 'required', 'is_unique', 'reminder_days', 'portal', ...($type === $model->type ? ['auto_assign'] : [])]) ?? []);
         $clean = PersonFieldResource::clean(['type' => $type] + $merged, $model);
         if ($type === 'choice') {
             $this->checkChoices($clean, $model);
@@ -392,7 +395,7 @@ class PersonFieldsController extends ApiController
             'scopes' => ['read' => PersonFields::apiScope($f->view_area), 'write' => PersonFields::apiScope($f->edit_area, 'edit')],
             'visible' => PersonFields::apiMayView($f), 'editable' => PersonFields::apiMayEdit($f),
             'reminder_days' => $f->reminder_days, 'number_format' => $f->type === 'auto_number' ? $f->number_format : null,
-            'next_number' => $f->type === 'auto_number' ? $f->next_number : null, 'auto_assign' => $f->auto_assign, 'portal' => $f->portal,
+            'next_number' => $f->type === 'auto_number' ? $f->next_number : null, 'auto_assign' => PersonField::autoAssignOf($f->type, $f->auto_assign), 'portal' => $f->portal,
             'applies_to' => $f->applies_to, 'groups' => $f->forGroups() ? $f->groups()->orderBy('name')->get(['groups.id', 'groups.name'])->map(fn (Group $g) => ['id' => $g->id, 'name' => $g->name])->values()->all() : [],
             'section' => $f->section_id !== null ? ['id' => $f->section_id, 'name' => (string) PersonFieldSection::query()->whereKey($f->section_id)->value('name')] : null,
             'placeholder' => '{{ '.PersonFields::placeholder($f).' }}',

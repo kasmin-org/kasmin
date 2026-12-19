@@ -31,6 +31,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -105,6 +107,7 @@ class PersonFieldResource extends Resource
             TextInput::make('name')->label(__('person_fields.name'))->helperText(__('person_fields.name_hint'))->required()->maxLength(150)
                 ->rule(fn (?PersonField $record) => new UniqueName(PersonField::query(), $record?->getKey())),
             Select::make('type')->label(__('person_fields.type'))->options(__('person_fields.types'))->required()->live()->default('text')
+                ->afterStateUpdated(fn (mixed $state, Set $set): mixed => $set('auto_assign', PersonField::autoAssignOf(is_string($state) ? $state : '', null)))
                 ->disabled(fn (?PersonField $record) => $record !== null && $record->values()->exists())
                 ->helperText(fn (?PersonField $record) => $record !== null && $record->values()->exists() ? __('person_fields.type_locked') : null),
             Checkbox::make('multiple')->label(__('fields.multiple'))->helperText(__('fields.multiple_hint'))->visible($is('choice'))
@@ -139,7 +142,7 @@ class PersonFieldResource extends Resource
                 Checkbox::make('is_unique')->label(__('person_fields.is_unique'))->helperText(__('person_fields.is_unique_hint'))->visible($is('text', 'number')),
             ]),
             TextInput::make('reminder_days')->label(__('person_fields.reminder_days'))->helperText(__('person_fields.reminder_days_hint'))->integer()->minValue(1)->maxValue(3650)->visible($is('date')),
-            Grid::make(3)->visible($is('auto_number'))->schema([
+            Grid::make(2)->visible($is('auto_number'))->schema([
                 TextInput::make('number_format')->label(__('person_fields.number_format'))->helperText(__('person_fields.number_format_hint'))->default(PersonField::DEFAULT_FORMAT)->maxLength(64)
                     ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
                         if (! PersonField::validFormat(is_string($value) ? $value : null)) {
@@ -147,9 +150,12 @@ class PersonFieldResource extends Resource
                         }
                     }),
                 TextInput::make('next_number')->label(__('person_fields.next_number'))->helperText(__('person_fields.next_number_hint'))->integer()->minValue(1)->maxValue(PersonFields::MAX_NUMBER)->default(1),
-                Select::make('auto_assign')->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_choices'))->default(PersonField::DEFAULT_AUTO_ASSIGN)->selectablePlaceholder(false)
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.auto_assign_help')),
             ]),
+            // A number, or a date that follows the memberships (N11, 36): each with its own words.
+            Select::make('auto_assign')->selectablePlaceholder(false)->visible($is('auto_number', 'date'))
+                ->label(fn (Get $get) => __($get('type') === 'date' ? 'person_fields.auto_date' : 'person_fields.auto_assign'))
+                ->options(fn (Get $get) => __($get('type') === 'date' ? 'person_fields.auto_date_choices' : 'person_fields.auto_assign_choices'))
+                ->hintIcon('heroicon-m-question-mark-circle', tooltip: fn (Get $get) => __($get('type') === 'date' ? 'person_fields.auto_date_help' : 'person_fields.auto_assign_help')),
             Select::make('portal')->label(__('person_fields.portal'))->helperText(__('person_fields.portal_hint'))->default('hidden')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record))
                 ->options(fn ($get) => $get('type') === 'auto_number' ? array_diff_key((array) __('person_fields.portal_options'), ['editable' => 1]) : __('person_fields.portal_options')),
             Checkbox::make('active')->label(__('person_fields.active'))->helperText(__('person_fields.active_hint'))->default(true),
@@ -200,14 +206,16 @@ class PersonFieldResource extends Resource
     }
 
     /**
-     * What the dialog of an own field shows besides its columns: the choices, and the sign that they are the ones of this moment.
+     * What the dialog of an own field shows besides its columns: the choices, the sign that they are the ones of this moment, and
+     * when the field gets its value by itself.
      *
      * @param  array<array-key, mixed>  $data
      * @return array<array-key, mixed>
      */
     public static function withChoices(array $data, PersonField $record): array
     {
-        return ['choices' => ChoicesEditor::rows($record->choices), 'choices_stamp' => ChoiceList::stamp($record->choices)] + $data;
+        return ['choices' => ChoicesEditor::rows($record->choices), 'choices_stamp' => ChoiceList::stamp($record->choices),
+            'auto_assign' => PersonField::autoAssignOf($record->type, $record->auto_assign)] + $data;
     }
 
     private static function stampRule(?PersonField $record): Closure
@@ -259,13 +267,12 @@ class PersonFieldResource extends Resource
         if ($type !== 'date') {
             $data['reminder_days'] = null;
         }
+        $data['auto_assign'] = PersonField::autoAssignOf($type, $data['auto_assign'] ?? null);
         if ($type !== 'auto_number') {
             $data['number_format'] = null;
-            $data['auto_assign'] = null;
         } else {
             $data['required'] = false;
             $data['number_format'] = trim((string) ($data['number_format'] ?? '')) ?: PersonField::DEFAULT_FORMAT;
-            $data['auto_assign'] = in_array($data['auto_assign'] ?? null, PersonField::AUTO_ASSIGN, true) ? $data['auto_assign'] : PersonField::DEFAULT_AUTO_ASSIGN;
         }
         if (! in_array($type, ['text', 'number'], true)) {
             $data['is_unique'] = false;
@@ -325,27 +332,28 @@ class PersonFieldResource extends Resource
                     return CoreFields::update(CoreFields::keyOf($record), ['name' => $data['name'] ?? '', 'section_id' => $data['section_id'] ?? null]
                         + array_filter(['shown_in_admin' => $data['active'] ?? null, 'portal' => $data['portal'] ?? null, 'required' => $data['required'] ?? null], fn ($v) => $v !== null));
                 }),
-            Action::make('assign_missing')->label(__('person_fields.assign_missing'))->icon('heroicon-o-hashtag')->color('gray')->requiresConfirmation()
-                ->visible(fn (PersonField $record) => $record->type === 'auto_number' && $record->active && Permissions::current('people', 'edit') && ! self::areaLocked($record))
+            Action::make('assign_missing')->label(fn (PersonField $record) => __($record->type === 'date' ? 'person_fields.fill_missing' : 'person_fields.assign_missing'))
+                ->icon(fn (PersonField $record) => $record->type === 'date' ? 'heroicon-o-calendar-days' : 'heroicon-o-hashtag')->color('gray')->requiresConfirmation()
+                ->modalDescription(fn (PersonField $record) => $record->type === 'date' ? __('person_fields.fill_missing_hint') : null)
+                ->visible(fn (PersonField $record) => $record->fillsItself() && $record->active && Permissions::current('people', 'edit') && ! self::areaLocked($record))
                 ->action(function (PersonField $record): void {
                     // Within the time limit of the request; the rest follows in blocks (0.45).
-                    $result = app(PersonFields::class)->assignInTime($record);
-                    self::numbersDone($result);
+                    self::numbersDone(app(PersonFields::class)->assignInTime($record), $record->type === 'date');
                 }),
             DeleteAction::make()->visible(fn (PersonField $record) => ! $record->isCore() && ! self::areaLocked($record))->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
         ]);
     }
 
     /**
-     * The message after numbers were given within the time of a request (0.45): how many, and how many follow.
+     * The message after numbers (or dates) were given within the time of a request (0.45): how many, and how many follow.
      *
      * @param  array{assigned: int, remaining: int}  $result
      */
-    public static function numbersDone(array $result): void
+    public static function numbersDone(array $result, bool $dates = false): void
     {
-        $notification = Notification::make()->title(trans_choice('person_fields.assigned', $result['assigned'], ['count' => $result['assigned'], 'number' => '']));
+        $notification = Notification::make()->title(trans_choice($dates ? 'person_fields.filled' : 'person_fields.assigned', $result['assigned'], ['count' => $result['assigned'], 'number' => '']));
         if ($result['remaining'] > 0) {
-            $notification->body(__('person_fields.assigned_rest', ['count' => $result['remaining']]))->warning()->persistent();
+            $notification->body(__($dates ? 'person_fields.filled_rest' : 'person_fields.assigned_rest', ['count' => $result['remaining']]))->warning()->persistent();
         } else {
             $notification->success();
         }

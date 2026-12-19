@@ -27,7 +27,7 @@ Formular, nicht in ein Stammdatenfeld. Gesundheitsdaten kommen nie in ein Stammd
 | Angabe | Wohin | Warum |
 |---|---|---|
 | Mitgliedsnummer | **Stammdatenfeld** (automatische Nummer) | von Kasmin vergeben, eindeutig, gebraucht in Listen, Mails, Rechnungen und im Export |
-| Eintrittsdatum | **Stammdatenfeld** (Datum) | ein einfaches Datum; Filter „seit 25 Jahren Mitglied“, Regeln von Gruppen |
+| Eintrittsdatum | **Stammdatenfeld** (Datum) | ein einfaches Datum, das sich mit der ersten Mitgliedschaft [selbst einträgt](#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum); Filter „seit 25 Jahren Mitglied“, Regeln von Gruppen |
 | T-Shirt-Größe | **Stammdatenfeld** (Auswahl) | ein Wert, gebraucht als Spalte der Teilnehmerliste und zum Bestellen der Shirts |
 | Auto (Kennzeichen, Sitzplätze) | **Stammdatenfeld** (Text), nur für das Team | gebraucht für den Fahrtenplan; nicht vertraulich |
 | Erste-Hilfe-Kurs gültig bis | **Stammdatenfeld** (Datum mit Erinnerung) | Kasmin erinnert vor Ablauf; Filter und Gruppe „Kurs läuft ab“ |
@@ -112,6 +112,7 @@ des Bereichs *Sicherheit* selbst öffnen (in der API braucht das Token die Scope
 | Eindeutig | Text und Zahl: keine zwei Personen haben denselben Wert (Groß- und Kleinschreibung zählen nicht) |
 | Wer sieht es / Wer bearbeitet es | ein Bereich der Rechte der Rollen (siehe unten) |
 | Erinnerung vor Ablauf | Datumsfelder: eine Benachrichtigung so viele Tage vor dem Datum |
+| Automatisch eintragen | Datumsfelder: der erste Tag der ersten Mitgliedschaft, siehe [Abschnitt 4](#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum) |
 | Format, nächste Nummer, Nummer vergeben bei | automatische Nummern, siehe Abschnitt 4 |
 | Gilt für, Gruppen | *alle Personen* (Voreinstellung) oder *nur Mitglieder ausgewählter Gruppen*, siehe Abschnitt 15 |
 | Feldgruppe | die Überschrift, unter der das Feld auf der Personenseite und im Portal steht, siehe Abschnitt 16; leer: *Weitere Angaben* |
@@ -124,7 +125,7 @@ folgen ihr.
 |---|---|---|
 | Text | *Kraftname*: Flinker Otter | bis 255 Zeichen |
 | Zahl | *Schuhgröße*: 42,5, *Parzelle*: 17 | bis 14 Stellen und 4 Nachkommastellen; `41,5` und `41.5` werden beide verstanden |
-| Datum | *Erste-Hilfe-Kurs bis*: 31.05.2029 | ein Tag; auf Wunsch mit Erinnerung |
+| Datum | *Erste-Hilfe-Kurs bis*: 31.05.2029 | ein Tag; auf Wunsch mit Erinnerung oder aus der ersten Mitgliedschaft |
 | Auswahl | *Dienstgrad*: Gefreite:r / Korporal / Wachtmeister:in; mit *Mehrere möglich* z. B. *Dienste*: Küche, Zelte | welche Möglichkeit gewählt wurde, mit ihrem Text – nicht die Bezeichnung |
 | Automatische Nummer | *Mitgliedsnummer*: M-0042 | von Kasmin vergeben, eindeutig |
 
@@ -279,10 +280,36 @@ einer unbefristeten Mitgliedschaft).
 (zuerst werden die Personen des Blocks gesperrt, dann das Feld – dieselbe Reihenfolge wie bei einer einzelnen Nummer, sodass sich
 beide nie gegenseitig blockieren), höchstens etwa 20 Sekunden je Klick oder API-Aufruf. 4.000 Personen dauern etwa 9 Sekunden
 und sind sofort fertig. Warten mehr Personen, als in die Zeit
-einer Anfrage passen, sagt die Meldung „… Personen warten noch auf ihre Nummer“, die Liste der Felder zeigt *noch … zu vergeben*
+einer Anfrage passen, sagt die Meldung „… Personen warten noch auf ihre Nummer“, die Liste der Felder zeigt *noch … offen*
 unter der Anzahl, und der **Cronjob** vergibt den Rest in den nächsten Minuten (ein Block von 20 Sekunden je Lauf) – oder Sie
 klicken noch einmal, um gleich weiterzumachen. Eine Auswahl der Sammelaktion wartet als diese Auswahl; *Allen ohne Nummer eine
 vergeben* geht einer Auswahl vor. Die API antwortet mit `remaining`.
+
+### Ein Datum aus der ersten Mitgliedschaft (Eintrittsdatum)
+
+Auch ein **Datumsfeld** kann sich selbst füllen. Dafür gibt es *Automatisch eintragen*:
+
+| Einstellung | Was Kasmin einträgt |
+|---|---|
+| *nicht automatisch* (Voreinstellung) | nichts |
+| *erster Tag der ersten unbefristeten Mitgliedschaft* | den ersten Tag der frühesten Mitgliedschaft einer Art mit der Dauer **unbefristet**. So ist das *Eintrittsdatum* der Grundausstattung eingestellt |
+| *erster Tag der ersten Mitgliedschaft, auch für die Dauer einer Veranstaltung* | wie oben, aber auch eine Mitgliedschaft nur für eine Veranstaltung zählt |
+
+Kasmin trägt das Datum ein, sobald eine Mitgliedschaft dazukommt und das Feld **leer** ist – auf der Personenseite, mit einem
+Mitgliedsantrag, einem Import oder über die API gleichermaßen. Ein Datum, das schon da ist, ändert Kasmin **nie**: nicht, wenn die
+Art der Mitgliedschaft wechselt oder sie endet, und auch nicht, wenn Sie ihren ersten Tag später berichtigen. Dann ändern Sie das
+Datum von Hand.
+
+```
+  Ann   Mitglied ab 01.03.2027                              → Eintrittsdatum 01.03.2027
+        ab 01.01.2031 Ehrenmitglied                         → bleibt 01.03.2027
+  Ben   Import: field:Eintrittsdatum 12.05.2001,
+        membership_start 01.01.2027                         → 12.05.2001 (was in der Datei steht, zählt)
+```
+
+*Bei allen ohne Datum eintragen* in der Liste der Felder füllt das Feld bei allen, die schon Mitglied sind – z. B. wenn Sie es erst
+später anlegen (API: `POST /person-fields/{field}/numbers`). Wer Kasmin installiert, hat noch keine Mitgliedschaft und bekommt den Tag
+der Installation; er lässt sich auf der Personenseite ändern.
 
 ## 5. Erinnerung vor Ablauf
 

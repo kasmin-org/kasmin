@@ -10,6 +10,7 @@ use App\Models\MailTemplate;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Models\PersonFieldValue;
 use App\Models\Role;
 use App\Support\Install\ChildrenDefaults;
 use App\Support\Install\ClubDefaults;
@@ -93,6 +94,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(['Mitgliedsnummer', 'Eintrittsdatum'], $fields->pluck('name')->all());
         $number = $fields->firstOrFail();
         $this->assertSame(['auto_number', 'year_membership', 'M-{number:4}', 'visible'], [$number->type, $number->auto_assign, $number->number_format, $number->portal]);
+        $this->assertSame(['date', 'year_membership'], [$fields->last()?->type, $fields->last()?->auto_assign]);
 
         $this->assertFalse(Automation::query()->whereIn('key', ClubDefaults::WITHOUT)->exists());
         $reminder = Automation::query()->where('key', 'safety_sheet_reminders')->firstOrFail();
@@ -115,6 +117,23 @@ class InstallationTemplatesTest extends TestCase
         // Everything stays changeable: children can be switched on, the form is an ordinary form.
         Children::set(true, 'test');
         $this->assertTrue(Children::used());
+    }
+
+    /** N11 (36): who installs Kasmin has no membership yet; the date of joining is the day of the installation, as its time zone has it. */
+    public function test_the_first_administrator_joins_on_the_day_of_the_installation(): void
+    {
+        $this->travelTo('2027-06-30 22:30:00');
+        $this->install('club', 'de', 'de');
+        $alex = Person::query()->sole();
+        $since = PersonField::query()->where('name', 'Eintrittsdatum')->sole();
+        $this->assertSame([$since->id => '2027-07-01'], app(PersonFields::class)->values($alex), 'the next day in Vienna, and no member number without a membership');
+        $this->assertTrue($alex->roleAssignments()->whereDate('starts_on', '2027-07-01')->exists());
+    }
+
+    public function test_without_standard_content_there_is_no_date_of_joining(): void
+    {
+        $this->install('club', 'de', 'none');
+        $this->assertSame([0, 0], [PersonField::query()->count(), PersonFieldValue::query()->count()]);
     }
 
     public function test_the_children_content_can_be_created_later_once(): void

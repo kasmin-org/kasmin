@@ -27,7 +27,7 @@ form, not into a custom field. Health data never go into a custom field.
 | Detail | Where | Why |
 |---|---|---|
 | Member number | **custom field** (automatic number) | given out by Kasmin, unique, needed in lists, mails, invoices and the export |
-| Date of joining | **custom field** (date) | a plain date; filter "members for 25 years", rules of groups |
+| Date of joining (*Member since*) | **custom field** (date) | a plain date that [fills itself in](#a-date-from-the-first-membership-member-since) with the first membership; filter "members for 25 years", rules of groups |
 | T-shirt size | **custom field** (choice) | one value, needed as a column of the list of the camp and to order shirts |
 | Car (number plate, seats) | **custom field** (text), only for the team | needed for the plan of the drives; not confidential |
 | First aid course valid until | **custom field** (date with reminder) | Kasmin reminds before it expires; filter and group "course runs out" |
@@ -109,6 +109,7 @@ deleted only by who may change the field itself – otherwise the board could op
 | Unique | text and number: no two people have the same value (upper and lower case do not count) |
 | Who sees it / Who edits it | an area of the permissions of the roles (see below) |
 | Reminder before expiry | dates: a notification this many days before the date |
+| Filled in automatically | dates: the first day of the first membership, see [section 4](#a-date-from-the-first-membership-member-since) |
 | Format, next number, given out | automatic numbers, see section 4 |
 | For whom, groups | *All people* (default) or *Only members of chosen groups*, see section 15 |
 | Section | the heading the field is shown under on the person page and in the portal, see section 16; empty: *More details* |
@@ -120,7 +121,7 @@ The order of the fields is set by dragging the rows of the list; the person page
 |---|---|---|
 | Text | *Spirit name*: Swift Otter | up to 255 characters |
 | Number | *Shoe size*: 42.5, *Plot*: 17 | up to 14 digits and 4 decimals; `41,5` and `41.5` are both understood |
-| Date | *First aid course until*: 31.05.2029 | a day; optionally with a reminder |
+| Date | *First aid course until*: 31.05.2029 | a day; optionally with a reminder, or from the first membership |
 | Choice | *Rank*: Private / Corporal / Sergeant; with *Several possible* e.g. *Duties*: Kitchen, Tents | which choice was taken, with its text – not its label |
 | Automatic number | *Member number*: M-0042 | given out by Kasmin, unique |
 
@@ -266,9 +267,34 @@ open-ended membership).
 **Many people at once:** numbers are given in **blocks of 100 people**, each in one transaction (the people of
 the block are locked first, then the field – the same order as a single number, so the two never block each other), for at
 most about 20 seconds per click or API call. 4,000 people take about 9 seconds and are done at once. If more people wait than fit into the time of one request, the message says
-"… people still wait for their number", the list of fields shows *… still to give* under the count, and the **cron job** gives
+"… people still wait for their number", the list of fields shows *… still open* under the count, and the **cron job** gives
 the rest in the next minutes (one block of 20 seconds per run) – or click again to go on at once. A selection of the bulk
 action waits as this selection; *Give numbers to everybody* wins over a selection. The API answers `remaining`.
+
+### A date from the first membership (Member since)
+
+A **date** can fill itself in, too. That is what *Filled in automatically* is for:
+
+| Setting | What Kasmin fills in |
+|---|---|
+| *not automatically* (default) | nothing |
+| *first day of the first open-ended membership* | the first day of the earliest membership of a type with the duration **open-ended**. *Member since* of the standard content is set to this |
+| *first day of the first membership, also one for the duration of an event* | as above, but a membership for one event only counts as well |
+
+Kasmin fills in the date as soon as a membership is added and the field is **empty** – on the person page, with a membership
+application, an import or by the API alike. A date that is there already is **never** changed: not when the type of the membership
+changes or it ends, and not when you correct its first day later. Change the date by hand then.
+
+```
+  Ann   member from 01.03.2027                              → Member since 01.03.2027
+        honorary member from 01.01.2031                     → stays 01.03.2027
+  Ben   import: field:Member since 12.05.2001,
+        membership_start 01.01.2027                         → 12.05.2001 (what the file says counts)
+```
+
+*Fill in for everybody without a date* in the list of fields fills the field for everybody who is a member already – e.g. when you add
+it later (API: `POST /person-fields/{field}/numbers`). Whoever installs Kasmin has no membership yet and gets the day of the
+installation; it can be changed on the person page.
 
 ## 5. Reminders before a date expires
 

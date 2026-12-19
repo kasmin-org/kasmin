@@ -33,7 +33,7 @@ class ClubDefaults
         $this->membershipTypes($de);
     }
 
-    /** Example custom fields: the member number (with the first membership) and the date of joining. */
+    /** Example custom fields: the member number and the date of joining, both with the first open-ended membership. */
     private function fields(bool $de): void
     {
         if (PersonField::query()->exists()) {
@@ -41,7 +41,7 @@ class ClubDefaults
         }
         foreach ([
             ['name' => $de ? 'Mitgliedsnummer' : 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'year_membership', 'edit_area' => 'settings', 'portal' => 'visible', 'sort' => 10],
-            ['name' => $de ? 'Eintrittsdatum' : 'Member since', 'type' => 'date', 'help' => $de ? 'Tag des Eintritts in den Verein.' : 'Day of joining the club.', 'portal' => 'visible', 'sort' => 20],
+            ['name' => $de ? 'Eintrittsdatum' : 'Member since', 'type' => 'date', 'auto_assign' => 'year_membership', 'help' => $de ? 'Tag des Eintritts in den Verein.' : 'Day of joining the club.', 'portal' => 'visible', 'sort' => 20],
         ] as $attributes) {
             (new PersonField)->fill($attributes)->save();
         }

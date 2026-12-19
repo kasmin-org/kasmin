@@ -8,6 +8,7 @@ use App\Support\Countries;
 use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
+use App\Support\People\PersonFields;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\Tables;
@@ -105,13 +106,14 @@ class Installer
         $defaults = $defaults === 'none' ? 'none' : $locale;
 
         $this->guard->recordCodeVersion();
+        $zone = $locale === 'de' ? 'Europe/Vienna' : 'Europe/London'; // can be changed in the settings
 
         foreach ([
             'organisation_name' => $organisation,
             'default_locale' => $locale,
             'installed_defaults' => $defaults,
             'installed_template' => $template,
-            'timezone' => $locale === 'de' ? 'Europe/Vienna' : 'Europe/London', // can be changed in the settings
+            'timezone' => $zone,
             'installed_at' => now()->toIso8601String(),
             // N11 (F37): the country of the organisation says which currency it uses, unless another one was chosen.
             'organisation_country' => (string) Countries::normalise($country),
@@ -121,12 +123,14 @@ class Installer
             DB::table('system_meta')->updateOrInsert(['key' => $key], ['value' => $value, 'created_at' => now(), 'updated_at' => now()]);
         }
 
+        config(['kasmin.timezone' => $zone]); // "today" is from here on the day of the installation, not the one of UTC
         $this->defaults->install($defaults, $template);
 
         $email = EmailAddress::normalise($adminEmail);
         [$first, $last] = array_pad(explode(' ', trim($adminName), 2), 2, '');
         $person = Person::query()->create(['first_name' => $first, 'last_name' => $last, 'email' => $email]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id'), 'starts_on' => LocalTime::today()->toDateString()]);
+        app(PersonFields::class)->joinsToday($person);
 
         // 02b: the mail server, so that the mail with the login link reaches the first administrator.
         if ($mail !== null) {

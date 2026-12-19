@@ -79,9 +79,12 @@ class MissingSheets
     {
         $forms ??= array_values(array_filter($this->lists->trackedForms(), fn (Form $form) => $form->send_reminders));
 
-        return Families::group($this->lists->participants($event, $role)->filter(function (Participation $p) use ($forms): bool {
+        $participants = $this->lists->participants($event, $role);
+        $people = new ListPeople($event, $participants);
+
+        return Families::group($participants->filter(function (Participation $p) use ($forms, $people): bool {
             foreach ($forms as $form) {
-                if ($p->person !== null && in_array($this->forms->status($form, $p->person), ['missing', 'expired'], true)) {
+                if ($p->person !== null && in_array($people->forms->status($form, $p->person), ['missing', 'expired'], true)) {
                     return true;
                 }
             }

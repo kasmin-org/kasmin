@@ -106,10 +106,24 @@ class EventMemberships
 
     private static function memberOn(Person|int $person, string $date): bool
     {
+        return self::membersOn([$person instanceof Person ? $person->id : $person], $date) !== [];
+    }
 
-        return Membership::query()->where('person_id', $person instanceof Person ? $person->id : $person)
-            ->whereDate('starts_on', '<=', $date)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $date))
-            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->exists();
+    /**
+     * Who of the people is a member on that day, as isMember().
+     *
+     * @param  array<array-key, int>  $people
+     * @return array<int, true> by id
+     */
+    public static function membersOn(array $people, string $date): array
+    {
+        $members = [];
+        foreach (Membership::query()->whereIntegerInRaw('person_id', $people)->whereDate('starts_on', '<=', $date)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $date))
+            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->distinct()->pluck('person_id') as $id) {
+            $members[is_numeric($id) ? (int) $id : 0] = true;
+        }
+
+        return $members;
     }
 
     /** Whether the participation makes a membership for the duration of its event: a role with such a type and no member on the first day. */

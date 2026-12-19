@@ -5,7 +5,6 @@ namespace App\Support\Lists;
 use App\Models\Event;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
@@ -21,7 +20,7 @@ use RuntimeException;
  */
 class CampFolder
 {
-    public function __construct(private readonly EventLists $lists, private readonly Forms $forms) {}
+    public function __construct(private readonly EventLists $lists) {}
 
     /**
      * The PDF of a small camp (up to CampFolderJobs::$perBlock people, one block) or of one person ($only: one page).
@@ -87,28 +86,29 @@ class CampFolder
     {
         $sheets = [];
         $safetyForms = $this->lists->safetyForms(); // once, not once per person
-        foreach ($this->lists->participants($event, null, $only !== null ? [(int) $only->id] : $people) as $participation) {
-            /** @var Participation $participation */
+        $participants = $this->lists->participants($event, null, $only !== null ? [(int) $only->id] : $people);
+        $read = new ListPeople($event, $participants);
+        foreach ($participants as $participation) {
             $person = $participation->person;
             if ($person === null || ($only !== null && ! $person->is($only))) {
                 continue;
             }
             $forms = [];
             foreach ($safetyForms as $form) {
-                $status = $this->forms->status($form, $person);
+                $status = $read->forms->status($form, $person);
                 if ($status === 'not_applicable') {
                     continue;
                 }
-                $current = $this->forms->current($form, $person);
-                $changed = $this->lists->changedSince($form, $person, $event) ?? [];
+                $current = $read->forms->current($form, $person);
+                $changed = $read->forms->changedSince($form, $person, $event) ?? [];
                 $fields = [];
                 foreach ($current === null ? [] : $form->fields as $field) {
-                    $fields[] = ['label' => $field->labelText(), 'value' => FormValue::cell($field, $current->values[$field->key] ?? null, $person), 'changed' => in_array($field->key, $changed, true)];
+                    $fields[] = ['label' => $field->labelText(), 'value' => FormValue::cell($field, $current->values[$field->key] ?? null, $person, $read->names($form, $field)), 'changed' => in_array($field->key, $changed, true)];
                 }
                 $forms[] = ['title' => $form->label(), 'status' => (string) __('forms.status.'.$status), 'fields' => $fields];
             }
             if ($forms !== []) {
-                $sheets[] = ['person' => $person, 'contacts' => $this->forms->emergencyContacts($person), 'forms' => $forms];
+                $sheets[] = ['person' => $person, 'contacts' => $read->forms->emergencyContacts($person), 'forms' => $forms];
             }
         }
 

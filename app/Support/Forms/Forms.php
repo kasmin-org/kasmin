@@ -7,7 +7,6 @@ use App\Models\FieldChoice;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
-use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Fields\Choices;
@@ -31,9 +30,48 @@ use InvalidArgumentException;
  */
 class Forms
 {
+    /** The people of a list, whose answers are read together (forPeople()); null: person by person. */
+    private ?FormsOfPeople $people = null;
+
+    /**
+     * For a list of many people: what is asked about them is read at once, not once per person. Only for the moment – it does not see what is saved
+     * later.
+     *
+     * @param  iterable<Person>  $people
+     */
+    public function forPeople(iterable $people): self
+    {
+        $forms = clone $this;
+        $forms->people = new FormsOfPeople($people);
+
+        return $forms;
+    }
+
     public function current(Form $form, Person $person): ?FormResponse
     {
+        if ($this->people?->has($person) === true) {
+            return $this->people->current($form, $person);
+        }
+
         return FormResponse::query()->where('form_id', $form->id)->where('person_id', $person->id)->latest('id')->first();
+    }
+
+    /**
+     * The fields somebody changed since the last event before this one; null without an earlier version to compare with.
+     *
+     * @return list<string>|null
+     */
+    public function changedSince(Form $form, Person $person, Event $event): ?array
+    {
+        $people = $this->people?->has($person) === true ? $this->people : new FormsOfPeople([$person]);
+        $before = $people->before($form, $person, $event);
+        $now = $before === null ? null : $this->current($form, $person);
+        if ($before === null || $now === null) {
+            return null;
+        }
+
+        return array_values(array_filter($form->fields->map(fn (FormField $field): string => $field->key)->all(),
+            fn (string $key): bool => ! FormValue::same($before->values[$key] ?? null, $now->values[$key] ?? null)));
     }
 
     /** @var Collection<int, Event>|null upcoming events with an own confirmation period (SF16) */
@@ -90,10 +128,7 @@ class Forms
      */
     public function status(Form $form, Person $person): string
     {
-        if (! Audience::applies($form, $person)) {
-            return 'not_applicable';
-        }
-        if (! $this->ageFits($form, $person)) {
+        if (! $this->applies($form, $person)) {
             return 'not_applicable';
         }
         $current = $this->current($form, $person);
@@ -102,6 +137,12 @@ class Forms
         }
 
         return $this->periodOver($form, $person, $current->confirmed_at) ? 'expired' : 'confirmed';
+    }
+
+    /** Whether the form is for the person: meant for people like it, and for its age. */
+    public function applies(Form $form, Person $person): bool
+    {
+        return Audience::applies($form, $person, $this->people?->has($person) === true ? $this->people->groups($person) : null) && $this->ageFits($form, $person);
     }
 
     /**
@@ -125,7 +166,8 @@ class Forms
         }
         // Upcoming events may ask for a newer confirmation, from that number of days before the start (SF16).
         if ($form->track_missing && $this->periods()->isNotEmpty()) {
-            foreach (Participation::query()->where('person_id', $person->id)->whereIn('event_id', $this->periods()->keys())->whereIn('status', ['registered', 'confirmed', 'offered'])->pluck('event_id') as $id) {
+            $people = $this->people?->has($person) === true ? $this->people : new FormsOfPeople([$person]);
+            foreach ($people->events($person) as $id) {
                 $event = $this->periods()->get($id);
                 if ($event === null) {
                     continue;
@@ -508,7 +550,8 @@ class Forms
     public function emergencyContacts(Person $person): array
     {
         $contacts = [];
-        $guardian = Guardianships::guardianOf($person);
+        // Lists load the running legal guardian with the people: none is none.
+        $guardian = $person->relationLoaded('guardians') && $person->guardians->isEmpty() ? null : Guardianships::guardianOf($person);
         $guardian?->loadMissing(['contactPoints', 'emergencyContacts']);
         if ($guardian !== null) {
             $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => (string) $guardian->mobile, 'email' => (string) $guardian->email, 'note' => ''];

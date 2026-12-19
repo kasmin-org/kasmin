@@ -165,6 +165,19 @@ class NothingToReportTest extends TestCase
         $this->assertSame(['Anna' => 'Vegetarisch', 'Cem' => 'Fehlt noch'], array_map(fn (array $row): string => $row['Essen'], $this->cells('kitchen')), 'Cem was registered by the team and never asked');
     }
 
+    public function test_the_list_of_answers_tells_an_open_question_from_one_that_may_stay_empty(): void
+    {
+        $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Fragen']);
+        $questions->fields()->create(['key' => 'arrival', 'label' => 'Anreise', 'type' => 'text', 'required' => true, 'sort' => 1]);
+        $questions->fields()->create(['key' => 'wish', 'label' => 'Wünsche', 'type' => 'text', 'sort' => 2]);
+        $this->event->roles()->update(['registration_form_id' => $questions->id]);
+        $adults = Form::query()->create(['name' => 'Führerschein', 'applies_to' => 'all', 'min_age' => 18]);
+        $adults->fields()->create(['key' => 'licence', 'label' => 'Klasse', 'type' => 'text', 'required' => true, 'sort' => 1]);
+        $this->child('Anna');
+        $this->child('Doris')->update(['birth_date' => '1990-01-01']);
+        $this->assertSame(['Anna' => ['Fehlt noch', '–', '–'], 'Doris' => ['Fehlt noch', '–', 'Fehlt noch']], array_map(fn (array $row): array => array_slice(array_values($row), 1), $this->cells('answers')));
+    }
+
     public function test_the_choices_of_a_list_are_read_once_for_fifty_people(): void
     {
         $rank = PersonField::query()->create(['name' => 'Gruppe', 'type' => 'choice', 'choices' => ['Rot', 'Blau']]);

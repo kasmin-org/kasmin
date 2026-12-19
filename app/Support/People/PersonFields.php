@@ -270,8 +270,24 @@ class PersonFields
     /** @return list<int> the groups the person is a member of today (also through rules, as last calculated) */
     public static function groupsOf(Person $person): array
     {
-        return array_values(array_map(intval(...), DB::table('group_memberships')->where('person_id', $person->id)
-            ->where(fn (QueryBuilder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))->distinct()->pluck('group_id')->all()));
+        return self::groupsOfMany([$person->id])[$person->id] ?? [];
+    }
+
+    /**
+     * The same for many people at once.
+     *
+     * @param  list<int>  $people
+     * @return array<int, list<int>> person id => group ids; people without a group are left out
+     */
+    public static function groupsOfMany(array $people): array
+    {
+        $groups = [];
+        foreach (DB::table('group_memberships')->whereIntegerInRaw('person_id', $people)
+            ->where(fn (QueryBuilder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))->distinct()->get(['person_id', 'group_id']) as $row) {
+            $groups[is_numeric($row->person_id) ? (int) $row->person_id : 0][] = is_numeric($row->group_id) ? (int) $row->group_id : 0;
+        }
+
+        return $groups;
     }
 
     /**
@@ -430,8 +446,37 @@ class PersonFields
      */
     public function values(Person $person, ?iterable $rows = null, ?\Illuminate\Support\Collection $fields = null, bool $all = false): array
     {
-        $rows ??= PersonFieldValue::query()->where('person_id', $person->id)->unless($all, fn (Builder $q) => $q->applying())->orderBy('id')->get();
-        $fields ??= $this->fields(true)->keyBy('id');
+        return self::ofRows($rows ?? PersonFieldValue::query()->where('person_id', $person->id)->unless($all, fn (Builder $q) => $q->applying())->orderBy('id')->get(),
+            $fields ?? $this->fields(true)->keyBy('id'));
+    }
+
+    /**
+     * The values of many people in some fields, read at once; only those of fields that apply to the person (P8).
+     *
+     * @param  array<array-key, int>  $people
+     * @param  \Illuminate\Support\Collection<array-key, PersonField>  $fields
+     * @return array<int, array<int, Value>> person id => field id => value
+     */
+    public function valuesOfMany(array $people, \Illuminate\Support\Collection $fields): array
+    {
+        $byId = $fields->keyBy('id');
+        $rows = $byId->isEmpty() ? new Collection : PersonFieldValue::query()->whereIntegerInRaw('person_field_id', $byId->keys()->all())->whereIntegerInRaw('person_id', $people)->applying()->orderBy('id')->get();
+
+        $values = [];
+        foreach ($rows->groupBy(fn (PersonFieldValue $row): int => $row->person_id) as $person => $own) {
+            $values[(int) $person] = self::ofRows($own, $byId);
+        }
+
+        return $values;
+    }
+
+    /**
+     * @param  iterable<PersonFieldValue>  $rows
+     * @param  \Illuminate\Support\Collection<int|string, PersonField>  $fields
+     * @return array<int, Value> field id => value
+     */
+    private static function ofRows(iterable $rows, \Illuminate\Support\Collection $fields): array
+    {
         /** @var array<int, Value> $values */
         $values = [];
         /** @var array<int, array<int, array{option: int, text?: string}>> $chosen */

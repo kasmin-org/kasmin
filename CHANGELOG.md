@@ -26,6 +26,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   the list of events, or at the top of an event, opens them. Who may see only the health data of an event finds it in the list of events as well,
   with its lists and nothing else. The dashboard leads from the number of missing forms to the names. The actions of a row in the list of
   events are no longer cut off on a laptop, and a tap on the row always opens a page you may see ([Lists](docs/admin/lists.md)).
+- **The lists of an event read everything at once**: a list, the event folder and the dashboard ask the database as often for 400 people as for
+  five. The list *Answers* says *Still missing* where a question expects an answer, instead of "–".
 - **BREAKING: the participants of an event come along into its copy.** *Copy* and *Create event → Use an existing event as the template* ask in a second step
   who is registered in the new event at once: role by role and by name, with the age on the new date. Before anything is created you see who
   gets a place and who goes to the waitlist; who waited keeps the date and the priority. Too old or too young: only when ticked one by one.

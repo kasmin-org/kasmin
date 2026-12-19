@@ -245,8 +245,8 @@ class AttendanceListTest extends TestCase
         $this->assertSame(1, substr_count(view('pdf.attendance', ['list' => $empty])->render(), '<table>'));
     }
 
-    /** The answers of a registration are read once for all its question columns, the custom fields once for the event (0.39.1). */
-    public function test_the_answers_are_read_once_per_registration(): void
+    /** The answers of all registrations are read once for all question columns, and so is a custom field (0.39.1, N11). */
+    public function test_the_answers_are_read_once_for_the_list(): void
     {
         $this->login('board');
         $form = (int) $this->meeting->roles()->value('registration_form_id');
@@ -257,9 +257,9 @@ class AttendanceListTest extends TestCase
         });
         $list = app(AttendanceList::class)->build($this->meeting, null, ['columns' => $columns]);
         $this->assertSame(['1', 'Example Ash', 'Bo Birch', 'soup', 'M-1', ''], $list->rows[0]);
-        $answers = count(array_filter($queries, fn (string $sql) => preg_match('/from\W+\w*registration_answers\W.*participation_id\W+= \?/', $sql) === 1));
+        $answers = array_values(array_filter($queries, fn (string $sql) => preg_match('/from\W+\w*registration_answers\W/', $sql) === 1));
         $fields = array_values(array_filter($queries, fn (string $sql) => preg_match('/from\W+\w*person_field_values\W/', $sql) === 1));
-        $this->assertSame(4, $answers, 'one query per registration, not one per question column');
+        $this->assertCount(1, $answers, 'the answers of all four at once: '.implode(' | ', $answers));
         $this->assertCount(1, $fields, 'the custom fields of all four at once: '.implode(' | ', $fields));
     }
 }

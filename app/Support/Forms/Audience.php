@@ -33,13 +33,17 @@ final class Audience
         return $person->relationLoaded('guardians') ? $person->guardians->isNotEmpty() : $person->guardians()->exists();
     }
 
-    /** Whether the form is meant for this person (without the age limit, see Forms::status()). */
-    public static function applies(Form $form, Person $person): bool
+    /**
+     * Whether the form is meant for this person (without the age limit, see Forms::applies()).
+     *
+     * @param  list<int>|null  $groupsOfPerson  the groups of the person today, when known already
+     */
+    public static function applies(Form $form, Person $person, ?array $groupsOfPerson = null): bool
     {
         return match ((string) ($form->getAttribute('applies_to') ?? 'all')) {
             'children' => self::isChild($person),
             'adults' => ! self::isChild($person),
-            'groups' => array_intersect(self::groupIds($form), PersonFields::groupsOf($person)) !== [],
+            'groups' => array_intersect(self::groupIds($form), $groupsOfPerson ?? PersonFields::groupsOf($person)) !== [],
             default => true,
         };
     }

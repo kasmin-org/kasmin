@@ -102,6 +102,42 @@ class RegistrationAnswers
         return $values + ($family?->allValues() ?? []);
     }
 
+    /**
+     * The same for many participants of an event, read at once.
+     *
+     * @param  Collection<int, Participation>  $participations
+     * @param  array<string, Form|null>  $forms  role => the form of its questions
+     * @return array<int, array<string, mixed>> id of the participation => its answers
+     */
+    public function valuesOfMany(Event $event, Collection $participations, array $forms): array
+    {
+        $ids = array_values(array_unique(array_map(fn (Form $form): int => $form->id, array_filter($forms))));
+        $answers = $ids === [] ? new Collection : RegistrationAnswer::query()->where('event_id', $event->id)->whereIn('form_id', $ids)->orderBy('id')->get()->toBase();
+        $ofFamily = $answers->whereNull('participation_id')->whereNotNull('person_id');
+        // The family is a legal guardian and its children, as in familyAnswer(): the key of a child is its legal guardian.
+        $families = Families::keys([...$participations->map(fn (Participation $participation): int => $participation->person_id)->all(), ...$ofFamily->map(fn (RegistrationAnswer $answer): int => (int) $answer->person_id)->all()]);
+        $own = $answers->whereNotNull('participation_id')->groupBy(fn (RegistrationAnswer $answer): string => $answer->form_id.':'.$answer->participation_id);
+        $family = $ofFamily->filter(fn (RegistrationAnswer $answer): bool => $families[(int) $answer->person_id] !== $answer->person_id)
+            ->keyBy(fn (RegistrationAnswer $answer): string => $answer->form_id.':'.$families[(int) $answer->person_id]); // the newest counts
+        $values = [];
+        foreach ($participations as $participation) {
+            $form = $forms[$participation->role_key] ?? null;
+            $values[$participation->id] = [];
+            if ($form === null) {
+                continue;
+            }
+            foreach ($own->get($form->id.':'.$participation->id, []) as $answer) {
+                $values[$participation->id] += $answer->allValues();
+            }
+            $guardian = $families[$participation->person_id] ?? $participation->person_id;
+            if ($guardian !== $participation->person_id) {
+                $values[$participation->id] += $family->get($form->id.':'.$guardian)?->allValues() ?? [];
+            }
+        }
+
+        return $values;
+    }
+
     public function editable(Event $event): bool
     {
         $until = $event->answers_until ?? $event->starts_at;

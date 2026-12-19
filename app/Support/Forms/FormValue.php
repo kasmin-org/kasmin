@@ -13,8 +13,13 @@ use App\Support\People\PersonFields;
  */
 class FormValue
 {
-    /** $person: whose answer it is; a year since birth then shows the age reached in that year. */
-    public static function text(FormField $field, mixed $value, ?Person $person = null): ?string
+    /**
+     * $person: whose answer it is; a year since birth then shows the age reached in that year. $names: of the people named in answers, read for many
+     * answers at once (names()).
+     *
+     * @param  array<string, string>  $names
+     */
+    public static function text(FormField $field, mixed $value, ?Person $person = null, array $names = []): ?string
     {
         if (! self::given($value)) {
             return null;
@@ -27,7 +32,7 @@ class FormValue
             $year !== null => YearSinceBirth::label($year, $person),
             Choices::entries($value) !== [] => Choices::text($custom->choices ?? $field->choices, $value),
             $custom !== null && is_scalar($value) && ! is_bool($value) => self::orNull(PersonFields::display($custom, $value)),
-            $field->type === 'person' && is_array($value) => self::person($value),
+            $field->type === 'person' && is_array($value) => self::person($value, $names),
             is_array($value) => self::orNull(implode('; ', array_map(fn (mixed $row): string => implode(' · ', array_filter(array_map(fn (mixed $cell): string => is_scalar($cell) ? (string) $cell : '', is_array($row) ? $row : [$row]), fn (string $cell): bool => $cell !== '')), $value))),
             default => is_scalar($value) ? (string) $value : null,
         };
@@ -36,10 +41,12 @@ class FormValue
     /**
      * The answer in a list: "Still missing" where an answer is expected – never to be taken for "nothing to report" –, "–" where the question may
      * stay empty.
+     *
+     * @param  array<string, string>  $names
      */
-    public static function cell(FormField $field, mixed $value, ?Person $person = null): string
+    public static function cell(FormField $field, mixed $value, ?Person $person = null, array $names = []): string
     {
-        return self::text($field, $value, $person) ?? (self::missing($field, $value) ? (string) __('forms.status.missing') : '–');
+        return self::text($field, $value, $person, $names) ?? (self::missing($field, $value) ? (string) __('forms.status.missing') : '–');
     }
 
     /** Whether the question has no answer but expects one. */
@@ -95,12 +102,38 @@ class FormValue
         return ! in_array($value, [null, '', []], true);
     }
 
-    /** @param  array<array-key, mixed>  $value */
-    private static function person(array $value): ?string
+    /**
+     * The people named in answers to questions for a person: public id => name of today.
+     *
+     * @param  iterable<mixed>  $answers
+     * @return array<string, string>
+     */
+    public static function names(iterable $answers): array
+    {
+        $ids = [];
+        foreach ($answers as $answer) {
+            if (is_array($answer) && is_string($answer['person'] ?? null)) {
+                $ids[$answer['person']] = true;
+            }
+        }
+        $names = [];
+        foreach ($ids === [] ? [] : Person::query()->whereIn('public_id', array_keys($ids))->get() as $person) {
+            $names[$person->public_id] = $person->fullName();
+        }
+
+        return $names + array_fill_keys(array_keys($ids), ''); // who is deleted: the stored name
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $value
+     * @param  array<string, string>  $names
+     */
+    private static function person(array $value, array $names): ?string
     {
         // The name follows the person (SF10); the stored name is used once the person is deleted.
-        $person = is_string($value['person'] ?? null) ? Person::query()->where('public_id', $value['person'])->first() : null;
-        $name = $person?->fullName() ?? (is_string($value['name'] ?? null) ? $value['name'] : '');
+        $id = is_string($value['person'] ?? null) ? $value['person'] : '';
+        $name = $id === '' ? '' : ($names[$id] ?? Person::query()->where('public_id', $id)->first()?->fullName() ?? '');
+        $name = $name !== '' ? $name : (is_string($value['name'] ?? null) ? $value['name'] : '');
         $number = is_scalar($value['number'] ?? null) ? (string) $value['number'] : '';
 
         return self::orNull(trim($name.($number === '' ? '' : ' ('.$number.')')));

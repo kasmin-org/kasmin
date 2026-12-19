@@ -19,7 +19,6 @@ use App\Support\Automations\Engine;
 use App\Support\Automations\Schedule;
 use App\Support\Events\Bus;
 use App\Support\Forms\Forms;
-use App\Support\Lists\EventLists;
 use App\Support\LocalTime;
 use App\Support\Mail\HeldMails;
 use App\Support\People\Duplicates;
@@ -174,23 +173,22 @@ class DashboardData
         if ($forms->isEmpty()) {
             return [];
         }
-        $status = app(Forms::class);
-        $lists = app(EventLists::class);
         $result = [];
         foreach (Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])->oldest('starts_at')->limit(4)->get() as $event) {
             $people = [];
-            foreach (Participation::query()->where('event_id', $event->id)->whereIn('status', ['registered', 'confirmed', 'offered'])->with('person')->get() as $p) {
+            foreach (Participation::query()->where('event_id', $event->id)->whereIn('status', ['registered', 'confirmed', 'offered'])->with('person.guardians')->get() as $p) {
                 if ($p->person !== null) {
                     $people[] = $p->person;
                 }
             }
+            $status = app(Forms::class)->forPeople($people);
             foreach ($forms as $form) {
                 $counts = ['confirmed' => 0, 'missing' => 0, 'changed' => 0];
                 foreach ($people as $person) {
                     $state = $status->status($form, $person);
                     if ($state === 'confirmed') {
                         $counts['confirmed']++;
-                        $counts['changed'] += (int) (($lists->changedSince($form, $person, $event) ?? []) !== []);
+                        $counts['changed'] += (int) (($status->changedSince($form, $person, $event) ?? []) !== []);
                     } elseif ($state !== 'not_applicable') {
                         $counts['missing']++;
                     }

@@ -12,6 +12,7 @@ use App\Support\Install\Defaults;
 use App\Support\Mail\BadAddresses;
 use App\Support\Mail\Inbox;
 use App\Support\Mail\Sender;
+use App\Support\Schema\Tables;
 use DirectoryTree\ImapEngine\Enums\ImapFetchIdentifier;
 use DirectoryTree\ImapEngine\MessageInterface;
 use DirectoryTree\ImapEngine\MessageQueryInterface;
@@ -22,7 +23,6 @@ use DirectoryTree\ImapEngine\Testing\FakeMessageQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -210,7 +210,7 @@ class InboxTest extends TestCase
         $this->assertSame(0, $this->fetch([1 => $reply, 2 => $this->notice($this->sent('gone@example.org'), 'delayed', '4.4.1')]));
         $this->assertSame([2], $this->loaded, 'only the text of the notice is loaded');
         $this->assertSame('sent', $mail->refresh()->status);
-        foreach (Schema::getTableListing(schemaQualified: false) as $table) {
+        foreach (Tables::own() as $table) {
             $rows = DB::table($table)->get()->toJson();
             $this->assertStringNotContainsString('peanut', $rows, $table);
             $this->assertStringNotContainsString('reply-1@example.org', $rows, $table);

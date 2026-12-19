@@ -392,7 +392,7 @@ Confidential fields stay encrypted and protected with or without *Contains healt
 The automation *Form reminders* first sends the request to fill in the form, or the yearly confirmation if it only has to
 be confirmed, and then reminders – one mail per family and form.
 
-*Events → Lists → Forms still missing* lists the families (for an adult: its own phone number); select some and send them a reminder with one click –
+The list *Forms still missing* in the tab *Lists* of the event names the families (for an adult: its own phone number); select some and send them a reminder with one click –
 each recipient gets one mail per missing form with its own children (needs the right to edit events or safety sheets;
 nobody is reminded twice with the same template within 12 hours).
 

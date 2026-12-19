@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Lists;
 
-use App\Filament\Pages\EventListsPage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Letters\Widgets\PrintJobsWidget;
 use App\Livewire\CampFolderJob;
 use App\Livewire\NotificationBell;
@@ -147,18 +147,18 @@ class CampFolderInBackgroundTest extends TestCase
         $token = ApiToken::issue($this->admin, 'folder', ['events:read', 'health:read'])['plain'];
         $this->actAs($this->admin);
         // 5 children, 2 per block: the page offers "Make event folder" (a POST), no link that makes it at once.
-        Livewire::test(EventListsPage::class, ['event' => $this->event->id])->assertDontSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]))
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertDontSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]))
             ->assertSeeHtml('data-camp-folder-job');
         Livewire::test(CampFolderJob::class, ['event' => $this->event->id])->assertSee('More than 2 participants: the event folder is made in the background')
             ->assertSeeHtml('wire:click="start"')->assertSee('Make event folder')->assertDontSeeHtml('wire:poll');
-        $this->get(route('admin.lists.folder', [$this->event]))->assertStatus(422)->assertSee('made in the background on the lists page');
+        $this->get(route('admin.lists.folder', [$this->event]))->assertStatus(422)->assertSee('made in the background under “Lists” of the event');
         $this->withToken($token)->getJson($this->url())->assertStatus(422)->assertJson(['error' => 'too_large', 'participants' => 5, 'limit' => 2]);
         // The page of one child is made at once, on the page and over REST.
         $this->get(route('admin.lists.folder', [$this->event, $this->children[0]]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->withToken($token)->get($this->url('?person='.$this->children[1]->public_id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         // A small camp (one block) is still made at once.
         CampFolderJobs::$perBlock = 5;
-        Livewire::test(EventListsPage::class, ['event' => $this->event->id])->assertSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]))
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]))
             ->assertDontSeeHtml('data-camp-folder-job');
         $pdf = $this->get(route('admin.lists.folder', [$this->event]))->assertOk()->getContent();
         $this->assertSame(5, self::pages((string) $pdf));

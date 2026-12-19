@@ -116,7 +116,10 @@ test('admin interface: dashboard, lists and forms', async ({ page }, testInfo) =
     test.skip(!link, 'no login link given');
 
     await login(page, link as string);
-    for (const path of ADMIN_PAGES) {
+    // The lists of an event are a tab of it (N11, 44).
+    await page.goto('/admin/events');
+    const lists = new URL((await page.locator('a[href$="/lists"]').first().getAttribute('href')) as string).pathname.replace('/admin', '');
+    for (const path of [...ADMIN_PAGES, lists]) {
         const response = await page.goto('/admin' + path);
         expect(response?.status(), path).toBe(200);
         expect(new URL(page.url()).pathname, 'no redirect to the login').toBe('/admin' + path);

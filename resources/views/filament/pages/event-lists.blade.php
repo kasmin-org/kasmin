@@ -1,7 +1,6 @@
 <x-filament-panels::page>
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end">
         {{-- Feedback round 02e: searchable selects – typing filters, only existing entries can be chosen. --}}
-        <x-combobox wire:model.live="event" :options="$events" :current="$this->event" :label="__('reports.event')" />
         <x-combobox wire:model.live="list" :options="collect($keys)->mapWithKeys(fn ($k) => [$k => __('lists.titles.'.$k)])->all()" :current="$key" :label="__('lists.list')" />
         <x-combobox wire:model.live="role" :options="['' => __('reports.all_roles')] + $roleOptions" :current="$this->role" :label="__('reports.role')" />
         @if ($attendance)
@@ -32,7 +31,9 @@
         @endif
     </div>
 
-    @if ($model && $table)
+    @if ($table === null)
+        <x-filament::section><p class="text-sm">{{ __('lists.none') }}</p></x-filament::section>
+    @else
         <x-filament::section :heading="$table->title.' ('.count($table->rows).')'" :description="$table->confidential ? __('lists.confidential_hint') : null">
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
                 @foreach (\App\Support\Lists\ListExport::FORMATS as $format)
@@ -57,7 +58,7 @@
                     <x-filament::button size="sm" icon="heroicon-o-envelope" wire:click="remind" wire:confirm="{{ __('lists.remind_confirm') }}" style="margin-top:.5rem">{{ __('lists.remind') }}</x-filament::button>
                 </fieldset>
             @endif
-            <div style="overflow-x:auto">
+            <div style="overflow-x:auto" tabindex="0" role="region" aria-label="{{ $table->title }}">
                 <table class="w-full text-sm" style="border-collapse:collapse">
                     <thead><tr>@foreach ($table->headers as $h)<th style="text-align:left;padding:.4rem .6rem;border-bottom:1px solid #9ca3af;white-space:nowrap">{{ $h }}</th>@endforeach</tr></thead>
                     <tbody>

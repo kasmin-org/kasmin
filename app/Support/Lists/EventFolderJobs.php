@@ -22,7 +22,7 @@ use RuntimeException;
  * made by the engine of the letters PDF (PrintJobs, 0.46): the pages of $perBlock children per block, each block a PDF of
  * its own in the private storage, joined into one file at the end (PdfJoin).
  *
- * - The blocks are made by whoever comes first: the lists page (it asks by itself every few seconds while the folder is
+ * - The blocks are made by whoever comes first: the tab "Lists" (it asks by itself every few seconds while the folder is
  *   made), POST /camp-folder/jobs/{id}/continue (REST, MCP) or the cron job – each within the time budget of its request.
  * - Every block with the rights of who started it: the person of the page needs the safety data of the event, the token of
  *   REST/MCP events:read and health:read (for MCP also the AI processing of all data). Who lost them ends the job.
@@ -144,10 +144,10 @@ class CampFolderJobs implements PrintJobKind
             : [(string) __('lists.folder_jobs.notify_failed', ['event' => $title]), self::pageUrl($job->event_id)];
     }
 
-    /** The lists page of the event, where the camp folder is started and downloaded. */
+    /** The tab "Lists" of the event, where the camp folder is started and downloaded; the list of events when the event is gone. */
     public static function pageUrl(?int $event): string
     {
-        return url('/admin/lists').($event !== null ? '?event='.$event : '');
+        return url('/admin/events'.($event !== null ? '/'.$event.'/lists' : ''));
     }
 
     /**

@@ -3,6 +3,7 @@
 return [
     'title' => 'Lists', 'list' => 'List', 'no' => 'No.', 'name' => 'Name', 'phone' => 'Phone', 'email' => 'E-mail', 'date' => 'Date', 'turns' => 'Turns',
     'form' => 'Form', 'field' => 'Field', 'new_value' => 'New value', 'outward' => 'Outward', 'return' => 'Return', 'empty' => 'No entries.',
+    'none' => 'There is no list of this event that you may see.',
     'confidential' => 'Confidential', 'confidential_hint' => 'Confidential – views and exports are logged.', 'changed' => 'Changed since the last event', 'folder' => 'Event folder',
     // Participations in the list of people (N11)
     'past_events' => [
@@ -37,7 +38,7 @@ return [
         'failed' => 'The event folder could not be made.',
         'download' => 'Download event folder',
         'expired' => 'The file was deleted after a day – make the event folder again.',
-        'too_large' => 'More than :max participants: the event folder is made in the background on the lists page.',
+        'too_large' => 'More than :max participants: the event folder is made in the background under “Lists” of the event.',
         'none' => 'Nobody takes part in this event: there is no event folder.',
         'no_sheets' => 'No participant has a safety sheet: the event folder has no page.',
         'notify_done' => 'Event folder ready: :event, :count pages – download',

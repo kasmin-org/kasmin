@@ -23,10 +23,17 @@ class EventRecurrencePage extends Page
 
     protected string $view = 'filament.pages.event-recurrence';
 
+    /** Asked when the page opens, again with every request, and for its tab. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        $event = $parameters['record'] ?? null;
+
+        return $event instanceof Event && EventResource::canView($event);
+    }
+
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
-        abort_unless(EventResource::canView($this->event()), 403);
         // An event without a recurrence has no dates to show: its own page instead of an error (e.g. an old link).
         if ($this->recurrence() === null) {
             $this->redirect(EventResource::getUrl('edit', ['record' => $this->event()]));

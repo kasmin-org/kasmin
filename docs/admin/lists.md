@@ -2,8 +2,12 @@
 
 ## Lists of an event
 
-*Events → Lists*: choose the event, the list and, if needed, one role. Every list can be opened as PDF (for printing), XLSX
-or CSV. Only people who take part are listed (registered, confirmed, attended).
+The lists are a **tab of the event**: open it with **Lists** in its row of the list of events, or at the top of the event. Choose the list
+and, if needed, one role. Every list can be opened as PDF (for printing), XLSX or CSV. Only people who take part are listed (registered,
+confirmed, attended).
+
+Who may see only the health data of an event finds it in the list of events as well, with **Lists** as the only action; this person sees
+nothing else of the event.
 
 | List | Content | Visible for |
 |---|---|---|
@@ -31,23 +35,23 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 - From the age limit of the safety sheet on, people no longer appear on these lists.
 - Every view and export of a confidential list is logged (without the values).
 
-### Choosing event, list and role (searchable)
+### Choosing the list and the role (searchable)
 
-The three fields at the top are **searchable selects**: click or tab into the field, the
-whole list opens; typing filters it – *som* finds *Holiday camp 2028* and *Autumn trip (Somerset)*, upper and lower case and
+The two fields at the top are **searchable selects**: click or tab into the field, the
+whole list opens; typing filters it – *bus* finds *Bus list* and *Not on the bus*, upper and lower case and
 accents do not matter. Only an entry of the list can be chosen: with the arrow keys and Enter, by clicking or by tapping on a
 phone. Escape, Tab or leaving the field without choosing puts the chosen entry back. Example:
 
 ```text
- Event                         List                  Role
- [ som                    ]    [ Participants  ]     [ All roles ]
+ List                          Role
+ [ bus                    ]    [ All roles ]
  ┌──────────────────────────┐
- │ Holiday camp 2028         │  ← arrow keys, Enter
- │ Autumn trip (Somerset)   │
+ │ Bus list                 │  ← arrow keys, Enter
+ │ Not on the bus           │
  └──────────────────────────┘
 ```
 
-A role the newly chosen event does not have falls back to *All roles*. The same searchable select is used on *Statistics*
+The same searchable select is used on *Statistics*
 (event, role), the preview of a mail template (event) and *Finance → Reports*
 (period, cost centre, account), and every select of the administration whose entries grow over the years – events, groups,
 event series, event templates, mail templates, forms, public forms, membership types, accounts, cost centres, funds,
@@ -84,7 +88,7 @@ columns, also in the PDF, XLSX and CSV. Only fields the user may see are offered
 
 ## Attendance list (to sign)
 
-For **every event** – the general meeting, a course, the holiday camp – *Events → Lists → Attendance list (to sign)* prints the
+For **every event** – the general meeting, a course, the holiday camp – the list *Attendance list (to sign)* prints the
 people who take part with a column **Signature**: as PDF (one row of 8 mm per person, so there is room to sign), XLSX or CSV.
 
 **Columns.** Number and name always; under *Columns* choose further ones (several at once):
@@ -134,7 +138,7 @@ other list). MCP: `get_event_list` with the same choices, the file with `export_
 
 ## Event folder
 
-*Events → Lists → Event folder*: one page per child with emergency contacts and safety sheet, marked confidential and
+*Event folder* in the tab *Lists*: one page per child with emergency contacts and safety sheet, marked confidential and
 logged. The address `/admin/events/<event>/camp-folder/<person>` gives the page of one child. Only who may see the safety
 data of the event (area *Safety*) sees the button.
 
@@ -155,14 +159,14 @@ Make event folder (300 children)
   │                                            ──► "Event folder is being made … (block 7 of 10)"
   │
   ├─ whoever comes first makes the next blocks, each with the rights of who started:
-  │     the lists page (it asks by itself every 5 seconds while it is open)
+  │     the tab "Lists" (it asks by itself every 5 seconds while it is open)
   │     the cron job (every run, within its time budget)
   │     the API (POST /camp-folder/jobs/{number}/continue)
   │
   ├─ blocks 7 … 10 (children 181–300)
   ├─ joining: one file, 300 pages
   │
-  └─ ready ──► the lists page shows "Download event folder" · the bell at the top shows
+  └─ ready ──► the tab "Lists" shows "Download event folder" · the bell at the top shows
                "Event folder ready: Holiday camp 2027, 300 pages – download"
 ```
 
@@ -181,7 +185,7 @@ event and the number of pages, never a name or health data.
 
 **One event folder per event:** while the event folder of an event is being made, a second click – a double click, a second tab,
 a second person, the API – gets the **running** one, no second one. Everybody who may see the safety data of the event sees it
-on the lists page and may download it, whoever started it.
+in the tab *Lists* and may download it, whoever started it.
 
 **Which children:** the event folder takes the participants of the event (registered, confirmed, attended) **when it starts**,
 by name, and keeps this list (only their numbers) for its blocks – a child who **leaves** the event before its block is made
@@ -228,7 +232,7 @@ per child: about 3 seconds and 50 MB per block of 30):
 
 | | 100 children (4 blocks) | 300 children (10 blocks) | 1,000 children (34 blocks) |
 |---|---|---|---|
-| lists page open | ready in the click (about 12 seconds) | about 30 seconds | about 2 minutes |
+| tab *Lists* open | ready in the click (about 12 seconds) | about 30 seconds | about 2 minutes |
 | page closed after the click, cron job every **minute** | ready in the click | about 1 minute | about 4–5 minutes |
 | page closed after the click, cron job every **5 minutes** | ready in the click | about 5 minutes | about 20 minutes |
 

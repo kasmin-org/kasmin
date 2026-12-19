@@ -26,9 +26,9 @@ team confirms.
 
 ### The pages of an event
 
-Every event has four tabs at the top: **Registrations** · **Edit** · **Schedule** · **Groups, rooms, duties** (and *Recurring
-dates* for a date of a recurrence). The list of events opens the registrations with **Registrations** in each row; the
-dashboard links them too.
+Every event has five tabs at the top: **Registrations** · **Edit** · **Schedule** · **Groups, rooms, duties** · **Lists** (and
+*Recurring dates* for a date of a recurrence). In the list of events, **Registrations** and **Lists** in each row open the two used
+most; the dashboard links them too. You see only the tabs you have the right for.
 
 - **Registrations**: the list of registrations (register somebody, offer a place, change the status, bus, answers) and the
   waiting list in its order – no longer at the bottom of the form.
@@ -61,7 +61,7 @@ If a bus is booked for the event, enter the **seats on the bus** in its form (wi
   For several at once, tick the rows and choose *Does not take the bus* under *Actions for … registrations*.
 - Above the list and on the dashboard you see how full the bus is: *Bus: 48 of 50 seats taken, 2 free. Not on the bus: 6.* With more
   people than seats it says *Bus overbooked* and how many are too many.
-- **Lists** (*Events → Lists*): the *Bus list* has boxes to tick for the outward and the return journey. *Not on the bus* shows everybody
+- **Lists** (tab *Lists* of the event): the *Bus list* has boxes to tick for the outward and the return journey. *Not on the bus* shows everybody
   else with a phone number, for children that of the legal guardian – so the team knows whom it need not wait for.
 - REST and MCP: `bus_seats` of the event and `bus` (`true` or `false`) of the participation.
 
@@ -90,7 +90,7 @@ In the event, **Groups, rooms, duties** (tab at the top) divides the people who 
    *Start again* takes everybody out and proposes anew. People who cancel drop out by themselves.
 5. Yellow notes show what to check: people without a place, a room with more people than places, a mixed room, siblings together where
    they should be apart.
-6. **Print the lists** (or *Events → Lists → Groups, rooms, duties*): every division with its groups and people as PDF, XLSX or CSV.
+6. **Print the lists** (or the list *Groups, rooms, duties* in the tab *Lists*): every division with its groups and people as PDF, XLSX or CSV.
 
 The proposal uses the gender and the date of birth of the person; people without a gender are placed without looking at it.
 Leaders of the event can divide; other roles with access to the event see the result.

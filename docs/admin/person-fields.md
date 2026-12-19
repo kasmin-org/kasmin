@@ -390,7 +390,7 @@ in the notifications *Updated information*.
 
 ### 10. In the lists of an event
 
-*Events → Lists → Participants → Custom fields as columns*: see [Lists](lists.md#custom-fields-in-the-list-of-participants).
+In the tab *Lists* of an event, list *Participants*, *Custom fields as columns*: see [Lists](lists.md#custom-fields-in-the-list-of-participants).
 
 ### 11. In the rules of groups
 

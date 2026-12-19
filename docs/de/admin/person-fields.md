@@ -407,7 +407,7 @@ Browser für ein Feld schickt, das nicht geändert werden darf, wird ignoriert. 
 
 ### 10. In den Listen einer Veranstaltung
 
-*Veranstaltungen → Listen → Teilnehmende → Stammdatenfelder als Spalten*: siehe [Listen](lists.md#stammdatenfelder-in-der-liste-der-teilnehmenden).
+Im Reiter *Listen* einer Veranstaltung, Liste *Teilnehmende*, *Stammdatenfelder als Spalten*: siehe [Listen](lists.md#stammdatenfelder-in-der-liste-der-teilnehmenden).
 
 ### 11. In den Regeln von Gruppen
 

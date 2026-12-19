@@ -21,10 +21,17 @@ class EventSchedule extends Page
 
     protected string $view = 'filament.pages.event-schedule';
 
+    /** Asked when the page opens, again with every request, and for its tab. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        $event = $parameters['record'] ?? null;
+
+        return $event instanceof Event && EventResource::canView($event);
+    }
+
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
-        abort_unless(EventResource::canView($this->event()), 403);
     }
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;

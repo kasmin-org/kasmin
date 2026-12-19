@@ -5,14 +5,18 @@ namespace App\Filament\Resources\Events\Pages;
 use App\Filament\Resources\Events\EventResource;
 use App\Filament\Support\CopyEventAction;
 use App\Filament\Support\ListTools;
+use App\Models\Event;
 use App\Models\EventTemplate;
+use App\Support\Auth\Permissions;
 use App\Support\Events\EventCopier;
+use App\Support\Lists\EventLists;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 class ListEvents extends ListRecords
@@ -20,6 +24,16 @@ class ListEvents extends ListRecords
     use ListTools;
 
     protected static string $resource = EventResource::class;
+
+    /**
+     * Also the events the person may not open, only see the health data of: for their lists (EventsTable).
+     *
+     * @return Builder<Event>
+     */
+    protected function getTableQuery(): Builder
+    {
+        return Permissions::current('finance') ? Event::query() : EventLists::events();
+    }
 
     /**
      * N4: one button "Create event" with a choice – start empty, from a template, or an existing event as the template

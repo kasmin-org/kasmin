@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Lists;
 
-use App\Filament\Pages\EventListsPage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
@@ -157,7 +157,7 @@ class AttendanceListTest extends TestCase
         $this->assertSame(3, AuditEvent::query()->where('action', 'list.exported')->get()->filter(fn (AuditEvent $e) => ($e->meta['list'] ?? null) === 'attendance')->count());
 
         $this->login('board');
-        Livewire::test(EventListsPage::class)->set('event', $this->meeting->id)->set('list', 'attendance')->assertSee('Signature')->assertSee('Bo Birch')
+        Livewire::test(EventListsPage::class, ['record' => $this->meeting->id])->set('list', 'attendance')->assertSee('Signature')->assertSee('Bo Birch')
             ->assertSee('One part per group')->set('groups', [(string) $this->north->id])->set('members', true)->assertSee('Absent Fay')
             ->set('blank', 3)->assertSee('attendance.pdf', false);
     }

@@ -23,7 +23,7 @@ $table->persistSearchInSession()->persistFiltersInSession()->persistSortInSessio
   wins over the stored state and then becomes the stored state.
 - Saved views (*Views → Save this view*) are unchanged: they keep a state under a name for later and for others.
 - Limit: the columns shown are not part of it (they stay as Filament keeps them); the lists of the pages built with Blade
-  (*Events → Lists*, statistics) keep their choice in the address as before.
+  (tab *Lists* of an event, statistics) keep their choice in the address as before.
 
 ## Filters plainly
 

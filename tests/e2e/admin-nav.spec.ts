@@ -64,7 +64,7 @@ test('the top bar fits on computer screens and the search opens from its button'
 
     // An area with a usual number of pages fits on a laptop screen without a scroll bar on the left.
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto('/admin/lists');
+    await page.goto('/admin/events');
     const nav = await page.locator('.fi-sidebar-nav').evaluate((e) => e.scrollHeight - e.clientHeight);
     expect(nav, 'left navigation of the events scrolls at 1366 × 768').toBeLessThanOrEqual(0);
 });

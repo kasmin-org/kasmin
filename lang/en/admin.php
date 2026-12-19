@@ -259,7 +259,7 @@ return [
         'import_batch' => 'The imports of people so far, with what each one created or changed – e.g. to check the weekly transfer from the old program or to roll back a wrong import.',
         'event' => 'Everything people register for, with dates, places, prices and registrations – e.g. a holiday camp in summer or a first-aid course on one evening.',
         'event_series' => 'A series brings together events that repeat – e.g. the weekly choir rehearsal or the holiday camp every year.',
-        'event_lists' => 'Ready-made lists of an event to print or download – e.g. the attendance list to sign at the general meeting or the contact list for the bus trip.',
+        'event_lists' => 'Lists of this event to look at, print and download – e.g. the attendance list to sign at the general meeting, or the contacts for the bus trip.',
         'calendar' => 'Dates that take place regularly, and the calendars to subscribe to and for your website – e.g. the training every Tuesday or the list of dates on your organisation\'s home page.',
         'statistics' => 'Figures about the participants of an event – e.g. the ages at a tournament or how many people take a course for the first time.',
         'form' => 'Forms with questions people fill in in the portal – e.g. the safety sheet with allergies and emergency contacts or how people travel to a tournament.',

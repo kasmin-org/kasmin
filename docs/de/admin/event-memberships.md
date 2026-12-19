@@ -168,7 +168,7 @@ Kasmin speichert bei der Anmeldung, **wann** zugestimmt wurde (bei einem öffent
 wem** und den **Text, wie er angezeigt wurde**. Meldet das Team jemanden in der Verwaltung oder über die API an, hält *Die Person
 hat der Mitgliedschaft für die Dauer zugestimmt (z. B. auf Papier)* sie genauso fest.
 
-Die Liste **Mitglieder für die Dauer der Veranstaltung** (*Veranstaltungen → Listen*) zeigt alle in einer solchen Rolle: Name,
+Die Liste **Mitglieder für die Dauer der Veranstaltung** (Reiter *Listen* der Veranstaltung) zeigt alle in einer solchen Rolle: Name,
 Rolle, die Mitgliedschaft (Art, erster und letzter Tag – oder *schon Mitglied*), wann und von wem zugestimmt wurde, und den Text.
 Sie ersetzt die Papierliste; sie lässt sich wie jede Liste als PDF, XLSX oder CSV exportieren.
 

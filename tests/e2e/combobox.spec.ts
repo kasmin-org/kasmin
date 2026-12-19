@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Feedback round 02e: the filters at the top of Events → Lists are searchable selects (combobox). Typing filters the
+// Feedback round 02e: the filters at the top of the tab Lists of an event are searchable selects (combobox). Typing filters the
 // options, the keyboard (arrow keys, Enter, Escape) and a tap on the phone choose one, and only an entry of the list can
 // be chosen. Needs one login link of an administrator per project: KASMIN_COMBOBOX_DESKTOP and KASMIN_COMBOBOX_PHONE.
 
@@ -14,7 +14,9 @@ async function login(page: Page, project: string) {
 
 test('the list of an event is chosen by typing, with the keyboard or by tapping', async ({ page }, testInfo) => {
     await login(page, testInfo.project.name);
-    await page.goto('/admin/lists');
+    // The lists are a tab of the event, one click from the list of events.
+    await page.goto('/admin/events');
+    await page.goto((await page.locator('a[href$="/lists"]').first().getAttribute('href')) as string);
     const field = page.locator('#kasmin-combobox-list');
     const options = page.locator('#kasmin-combobox-list-list [role="option"]');
     const before = await field.inputValue();

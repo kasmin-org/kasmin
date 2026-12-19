@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Lists;
 
-use App\Filament\Pages\EventListsPage;
 use App\Filament\Pages\StatisticsPage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Models\Event;
 use App\Models\Person;
 use App\Models\Role;
@@ -48,16 +48,13 @@ class SearchableFiltersTest extends TestCase
 
     public function test_the_lists_page_shows_comboboxes_with_only_the_existing_entries(): void
     {
-        $page = Livewire::test(EventListsPage::class, ['event' => $this->camp->id])->assertOk()
-            ->assertSeeHtml('role="combobox"')->assertSeeHtml('role="listbox"')->assertSeeHtml('aria-controls="kasmin-combobox-event-list"')
-            ->assertSeeHtml('value="Camp 2027"')->assertDontSeeHtml('<select wire:model.live="event"');
-        $html = $page->html();
-        $this->assertStringContainsString('Weekend trip', $html);
-        $this->assertSame(3, substr_count($html, 'role="combobox"'), 'event, list and role');
+        $page = Livewire::test(EventListsPage::class, ['record' => $this->camp->id])->assertOk()
+            ->assertSeeHtml('role="combobox"')->assertSeeHtml('role="listbox"')->assertSeeHtml('aria-controls="kasmin-combobox-list-list"')
+            ->assertSeeHtml('value="Participants"')->assertDontSeeHtml('<select wire:model.live="list"');
+        $this->assertSame(2, substr_count($page->html(), 'role="combobox"'), 'list and role – the event is the one of the page');
 
-        // A role the new event does not have falls back to all roles.
-        $page->set('role', 'team')->assertSet('role', 'team')->set('event', $this->trip->id)->assertSet('role', '');
-        $page->set('role', 'nonsense')->assertSet('role', '');
+        // A role the event does not have falls back to all roles.
+        $page->set('role', 'team')->assertSet('role', 'team')->set('role', 'nonsense')->assertSet('role', '');
         $page->set('role', 'child')->assertSet('role', 'child');
     }
 

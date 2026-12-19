@@ -3,6 +3,7 @@
 return [
     'title' => 'Listen', 'list' => 'Liste', 'no' => 'Nr.', 'name' => 'Name', 'phone' => 'Telefon', 'email' => 'E-Mail', 'date' => 'Datum', 'turns' => 'Wird',
     'form' => 'Formular', 'field' => 'Feld', 'new_value' => 'Neuer Wert', 'outward' => 'Hinfahrt', 'return' => 'Rückfahrt', 'empty' => 'Keine Einträge.',
+    'none' => 'Für diese Veranstaltung gibt es keine Liste, die Sie sehen dürfen.',
     'confidential' => 'Vertraulich', 'confidential_hint' => 'Vertraulich – Ansicht und Export werden protokolliert.', 'changed' => 'Seit der letzten Veranstaltung geändert', 'folder' => 'Mappe der Veranstaltung',
     // Teilnahmen in der Personenliste (N11)
     'past_events' => [
@@ -37,7 +38,7 @@ return [
         'failed' => 'Die Mappe der Veranstaltung konnte nicht erstellt werden.',
         'download' => 'Mappe der Veranstaltung herunterladen',
         'expired' => 'Die Datei wurde nach einem Tag gelöscht – erstellen Sie die Mappe der Veranstaltung neu.',
-        'too_large' => 'Mehr als :max Teilnehmende: Die Mappe der Veranstaltung wird auf der Seite „Listen“ im Hintergrund erstellt.',
+        'too_large' => 'Mehr als :max Teilnehmende: Die Mappe der Veranstaltung wird unter „Listen“ der Veranstaltung im Hintergrund erstellt.',
         'none' => 'An dieser Veranstaltung nimmt niemand teil: Es gibt keine Mappe der Veranstaltung.',
         'no_sheets' => 'Keine teilnehmende Person hat ein Sicherheitsblatt: Die Mappe der Veranstaltung hat keine Seite.',
         'notify_done' => 'Mappe der Veranstaltung fertig: :event, :count Seiten – herunterladen',

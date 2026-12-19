@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Filament\Pages\EventListsPage;
 use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\PersonResource;
@@ -108,8 +108,9 @@ class OwnEventsTest extends TestCase
         [$mine] = $this->child($this->mine, 'Mine');
         [$stranger] = $this->child($this->other, 'Stranger');
         $this->user('camp_leader', $this->mine);
-        Livewire::test(EventListsPage::class)->set('event', $this->mine->id)->set('list', 'participants')->assertSee('Mine')
-            ->set('event', $this->other->id)->assertDontSee('Stranger')->set('selected', ['x'])->call('remind')->assertForbidden();
+        Livewire::test(EventListsPage::class, ['record' => $this->mine->id])->set('list', 'participants')->assertSee('Mine')->assertDontSee('Stranger');
+        $this->get('/admin/events/'.$this->mine->id.'/lists')->assertOk();
+        $this->get('/admin/events/'.$this->other->id.'/lists')->assertNotFound();
         $this->assertSame(0, AuditEvent::query()->where('action', 'list.viewed')->where('subject_id', $this->other->id)->count());
         Livewire::test(ListPeople::class)->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$stranger]);
         // Searching for anybody in the organisation is not possible from the own event.

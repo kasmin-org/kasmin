@@ -86,16 +86,17 @@ class ReportsController extends ApiController
         $this->scope('events:read');
         $finance = ApiContext::allows('finance:read');
         $dashboard = app(DashboardData::class);
-        $events = array_map(function (array $block): array {
+        $public = function (array $block): array {
             $block['id'] = Event::query()->whereKey($block['id'])->value('public_id');
 
             return $block;
-        }, $dashboard->series($finance));
+        };
+        $events = array_map($public, $dashboard->series($finance));
         $todos = $dashboard->todos();
         if (! $finance) {
             unset($todos['unmatched_payments']);
         }
-        $data = ['events' => $events, 'todos' => $todos, 'safety_sheets' => $dashboard->safetySheets()];
+        $data = ['events' => $events, 'todos' => $todos, 'safety_sheets' => array_map($public, $dashboard->safetySheets())];
         if ($finance) {
             $data['finance'] = $dashboard->finance();
         }

@@ -241,24 +241,6 @@ parameters:
 			path: app/Filament/Pages/DuplicatesPage.php
 
 		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: app/Filament/Pages/EventListsPage.php
-
-		-
-			message: '#^Property App\\Filament\\Pages\\EventListsPage\:\:\$event \(int\|null\) does not accept mixed\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Filament/Pages/EventListsPage.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 7
-			path: app/Filament/Pages/EventListsPage.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 5

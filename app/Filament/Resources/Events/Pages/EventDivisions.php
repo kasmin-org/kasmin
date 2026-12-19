@@ -34,10 +34,17 @@ class EventDivisions extends Page
 
     protected string $view = 'filament.pages.event-divisions';
 
+    /** Asked when the page opens, again with every request, and for its tab. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        $event = $parameters['record'] ?? null;
+
+        return $event instanceof Event && Permissions::currentEvent($event->id);
+    }
+
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
-        abort_unless(Permissions::currentEvent($this->event()->id), 403);
     }
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;

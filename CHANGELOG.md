@@ -22,6 +22,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **BREAKING: the lists are a tab of the event.** The page *Events → Lists* is gone, and with it the choice of the event: *Lists* in each row of
+  the list of events, or at the top of an event, opens them. Who may see only the health data of an event finds it in the list of events as well,
+  with its lists and nothing else. The dashboard leads from the number of missing forms to the names. The actions of a row in the list of
+  events are no longer cut off on a laptop, and a tap on the row always opens a page you may see ([Lists](docs/admin/lists.md)).
 - **BREAKING: the participants of an event come along into its copy.** *Copy* and *Create event → Use an existing event as the template* ask in a second step
   who is registered in the new event at once: role by role and by name, with the age on the new date. Before anything is created you see who
   gets a place and who goes to the waitlist; who waited keeps the date and the priority. Too old or too young: only when ticked one by one.
@@ -2432,7 +2436,7 @@ Every page of the navigation says under its heading what it is for.
   only an existing entry can be chosen, arrow keys/Enter/Escape and tapping on the phone; the same on *Statistics*, *New
   season*, the preview of a mail template and *Accounting → Reports*. Every select of the administration with growing lists
   (events, groups, series, event and mail templates, forms, public forms, membership types, accounts, cost centres, funds,
-  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-event-list-and-role-searchable)).
+  periods, advances) is searchable; a test keeps the rule for new selects ([lists.md](docs/admin/lists.md#choosing-the-list-and-the-role-searchable)).
 - **The settings search looks on all settings pages** (item 4): the field *Search in the settings* first filters the open
   page as before; when nothing matches there, it lists the matches on the other settings pages (global settings,
   organisation, e-mail sending, newsletter, invoice and accounting settings, deletion and retention) as *Found in: Global

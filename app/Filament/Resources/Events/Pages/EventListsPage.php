@@ -1,0 +1,225 @@
+<?php
+
+namespace App\Filament\Resources\Events\Pages;
+
+use App\Filament\Resources\Events\EventResource;
+use App\Models\Event;
+use App\Models\EventRole;
+use App\Models\Person;
+use App\Models\PersonField;
+use App\Support\Audit\Audit;
+use App\Support\Auth\Permissions;
+use App\Support\Lists\AttendanceList;
+use App\Support\Lists\CampFolder;
+use App\Support\Lists\CampFolderJobs;
+use App\Support\Lists\EventLists;
+use App\Support\Lists\ListTable;
+use App\Support\Lists\MissingSheets;
+use App\Support\People\GroupTree;
+use App\Support\People\PersonFields;
+use BackedEnum;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\Concerns\InteractsWithRecord;
+use Filament\Resources\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+
+/**
+ * Lists and printouts of an event in one place, as a tab of the event (AD33, EC03, SF25, SF26; N11, 44). Who may see only the health data of the event
+ * finds it in the list of events with this tab alone. The event folder of a larger camp is made in the background (0.49, the component CampFolderJob on
+ * this page).
+ */
+class EventListsPage extends Page
+{
+    use InteractsWithRecord;
+
+    protected static string $resource = EventResource::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedListBullet;
+
+    protected string $view = 'filament.pages.event-lists';
+
+    #[Url]
+    public string $list = '';
+
+    #[Url]
+    public string $role = '';
+
+    /** @var list<int|string> custom fields as further columns of the list of participants (V8) */
+    #[Url]
+    public array $fields = [];
+
+    /** @var list<string> columns of the attendance list (V12); empty = its defaults */
+    #[Url]
+    public array $columns = [];
+
+    /** @var list<int|string> groups of people: one part of the attendance list each (V12) */
+    #[Url]
+    public array $groups = [];
+
+    #[Url]
+    public bool $members = false;
+
+    #[Url]
+    public int $blank = 0;
+
+    /** @var list<string> keys of the selected (a legal guardian with its children, or an adult) */
+    public array $selected = [];
+
+    /** The confidential list, and for which role, that is in the audit log already: drawing the same page again is no new view. */
+    #[Locked]
+    public string $logged = '';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('lists.title');
+    }
+
+    public function getTitle(): string
+    {
+        return __('lists.title').': '.$this->event()->title;
+    }
+
+    public function getBreadcrumb(): string
+    {
+        return __('lists.title');
+    }
+
+    /** Asked when the page opens, again with every request, and for its tab and the action in the list of events. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        $event = $parameters['record'] ?? null;
+
+        return $event instanceof Event && EventLists::mayViewAny($event->id);
+    }
+
+    public function mount(int|string $record): void
+    {
+        $this->record = $this->resolveRecord($record);
+    }
+
+    /** Also an event the person may not open, only see the health data of. */
+    protected function resolveRecord(int|string $key): Model
+    {
+        return EventLists::events()->findOrFail($key);
+    }
+
+    public function updatedRole(): void
+    {
+        // Only existing entries can be chosen (feedback round 02e).
+        if ($this->role !== '' && ! EventRole::query()->where('event_id', $this->event()->id)->where('role_key', $this->role)->exists()) {
+            $this->role = '';
+        }
+    }
+
+    /** One-click reminder to the selected (or their legal guardians) in the list "still missing" (SF19a). */
+    public function remind(): void
+    {
+        abort_unless($this->mayRemind(), 403);
+        if ($this->selected === []) {
+            return;
+        }
+        $result = app(MissingSheets::class)->remind($this->event(), $this->selected, $this->role());
+        $this->selected = [];
+        Notification::make()->title(__('lists.reminded', $result))->success()->send();
+    }
+
+    /** @return array<string, mixed> */
+    protected function getViewData(): array
+    {
+        /** @var Person $person */
+        $person = auth()->user();
+        $event = $this->event();
+        $keys = EventLists::keysFor($person, $event);
+        $key = $this->list = in_array($this->list, $keys, true) ? $this->list : ($keys[0] ?? '');
+        $table = $key === '' ? null : $this->table($event, $key);
+        $safety = EventLists::mayViewSafety($person, $event->id);
+
+        return [
+            'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => EventRole::optionsOf($event->id), 'table' => $table,
+            'attendance' => $key === 'attendance' ? ['columns' => app(AttendanceList::class)->columns($event),
+                'groups' => Permissions::current('people') ? GroupTree::options() : [], 'query' => $this->attendanceQuery()] : null,
+            'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
+            'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
+            'folder' => $safety ? $this->folder($event) : null,
+            'families' => $key === 'missing' && $this->mayRemind() ? app(MissingSheets::class)->labels($event, $this->role()) : [],
+        ];
+    }
+
+    /** The list that is shown. A confidential one goes into the audit log here, where it is handed out – however the page came to show it. */
+    private function table(Event $event, string $key): ListTable
+    {
+        $role = $this->role();
+        $table = $key === 'attendance' ? app(AttendanceList::class)->build($event, $role, $this->attendanceOptions())
+            : app(EventLists::class)->build($event, $key, $role, $key === 'participants' ? $this->chosenFields() : []);
+        $view = $table->confidential ? $key.'|'.$role : '';
+        if ($view !== '' && $view !== $this->logged) {
+            Audit::record('list.viewed', $event, null, ['list' => $key]);
+        }
+        $this->logged = $view;
+
+        return $table;
+    }
+
+    /**
+     * The event folder for the page (0.49): made at once – a link – up to one block, otherwise in the background (the component CampFolderJob).
+     *
+     * @return array{people: int, background: bool}
+     */
+    private function folder(Event $event): array
+    {
+        $people = count(app(CampFolder::class)->people($event));
+
+        return ['people' => $people, 'background' => CampFolderJobs::inBackground($people)];
+    }
+
+    /**
+     * The choices of the attendance list (V12); groups and the members who are not registered only with the people area.
+     *
+     * @return array{columns: list<string>, groups: list<int>, members: bool, blank: int}
+     */
+    private function attendanceOptions(): array
+    {
+        $people = Permissions::current('people');
+
+        return ['columns' => array_values(array_filter(array_map(strval(...), $this->columns), fn (string $column): bool => $column !== '')), 'groups' => $people ? array_values(array_map(intval(...), array_filter($this->groups, fn ($id) => ctype_digit((string) $id)))) : [],
+            'members' => $people && $this->members, 'blank' => max(0, min(AttendanceList::MAX_BLANK, $this->blank))];
+    }
+
+    /** @return array<string, mixed> the choices of the attendance list for its downloads */
+    private function attendanceQuery(): array
+    {
+        $options = $this->attendanceOptions();
+
+        return array_filter(['members' => $options['members'] ? 1 : 0] + $options, fn (mixed $chosen): bool => $chosen !== [] && $chosen !== 0);
+    }
+
+    /** The key of the chosen role, null for all. */
+    private function role(): ?string
+    {
+        return $this->role === '' ? null : $this->role;
+    }
+
+    /** @return list<int> */
+    private function chosenFields(): array
+    {
+        return array_values(array_unique(array_map(intval(...), array_filter($this->fields, fn ($id) => ctype_digit((string) $id)))));
+    }
+
+    private function mayRemind(): bool
+    {
+        $id = $this->event()->id;
+
+        return Permissions::currentEvent($id, 'edit') || Permissions::currentEvent($id, 'edit', 'safety');
+    }
+
+    private function event(): Event
+    {
+        /** @var Event $event */
+        $event = $this->getRecord();
+
+        return $event;
+    }
+}

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Events;
 
-use App\Filament\Pages\EventListsPage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Events\Pages\EventRegistrations;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
 use App\Models\ApiToken;
@@ -136,7 +136,7 @@ class BusTest extends TestCase
         Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EventRegistrations::class])
             ->assertTableColumnHidden('bus')->assertTableBulkActionHidden('no_bus')->assertDontSee('Bus:');
         $this->assertSame([], array_intersect(['bus', 'not_on_bus'], EventLists::keysFor($admin, $this->event)));
-        Livewire::test(EventListsPage::class, ['event' => $this->event->id])->assertDontSee('Bus list')->assertDontSee('Not on the bus');
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertDontSee('Bus list')->assertDontSee('Not on the bus');
 
         $token = ApiToken::issue($admin, 'app', ['events:read', 'events:write'])['plain'];
         $url = '/api/v1/events/'.$this->event->public_id;

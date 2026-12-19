@@ -2,8 +2,12 @@
 
 ## Listen einer Veranstaltung
 
-*Veranstaltungen → Listen*: Wählen Sie die Veranstaltung, die Liste und bei Bedarf eine Rolle. Jede Liste lässt sich als PDF (zum Drucken), XLSX
-oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, bestätigt, teilgenommen).
+Die Listen sind ein **Reiter der Veranstaltung**: Öffnen Sie ihn mit **Listen** in der Zeile der Veranstaltungsliste oder oben in der
+Veranstaltung. Wählen Sie die Liste und bei Bedarf eine Rolle. Jede Liste lässt sich als PDF (zum Drucken), XLSX oder CSV öffnen. Angeführt
+werden nur Personen, die teilnehmen (angemeldet, bestätigt, teilgenommen).
+
+Wer nur die Gesundheitsdaten einer Veranstaltung sehen darf, findet sie ebenfalls in der Veranstaltungsliste, mit **Listen** als einziger
+Aktion; von der Veranstaltung selbst sieht diese Person nichts weiter.
 
 | Liste | Inhalt | Sichtbar für |
 |---|---|---|
@@ -31,24 +35,24 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 - Ab der Altersgrenze des Sicherheitsblatts erscheinen Personen nicht mehr auf diesen Listen.
 - Jede Ansicht und jeder Export einer vertraulichen Liste wird protokolliert (ohne die Werte).
 
-### Veranstaltung, Liste und Rolle wählen (durchsuchbar)
+### Liste und Rolle wählen (durchsuchbar)
 
-Die drei Felder oben sind **durchsuchbare Auswahllisten**: Ein Klick oder die Tab-Taste ins
-Feld öffnet die ganze Liste; Tippen filtert sie – *som* findet *Ferienlager 2028* und *Herbstfahrt (Somerset)*, Groß- und
+Die beiden Felder oben sind **durchsuchbare Auswahllisten**: Ein Klick oder die Tab-Taste ins
+Feld öffnet die ganze Auswahl; Tippen filtert sie – *bus* findet *Busliste* und *Nicht im Bus*, Groß- und
 Kleinschreibung und Akzente sind egal. Gewählt werden kann nur ein Eintrag der Liste: mit den Pfeiltasten und Enter, per Klick
 oder am Handy durch Antippen. Escape, Tab oder das Verlassen des Felds ohne Auswahl stellen den gewählten Eintrag wieder her.
 Beispiel:
 
 ```text
- Veranstaltung                 Liste                 Rolle
- [ som                    ]    [ Teilnehmende  ]     [ Alle Rollen ]
+ Liste                         Rolle
+ [ bus                    ]    [ Alle Rollen ]
  ┌──────────────────────────┐
- │ Ferienlager 2028         │  ← Pfeiltasten, Enter
- │ Herbstfahrt (Somerset)   │
+ │ Busliste                 │  ← Pfeiltasten, Enter
+ │ Nicht im Bus             │
  └──────────────────────────┘
 ```
 
-Hat die neu gewählte Veranstaltung die gewählte Rolle nicht, gilt wieder *Alle Rollen*. Dieselbe durchsuchbare Auswahl gibt es
+Dieselbe durchsuchbare Auswahl gibt es
 unter *Statistik* (Veranstaltung, Rolle), in der Vorschau einer Mailvorlage (Veranstaltung) und unter *Finanzen → Berichte*
 (Periode, Kostenstelle, Konto); und jede Auswahl der Verwaltung,
 deren Einträge mit den Jahren mehr werden – Veranstaltungen, Gruppen, Veranstaltungsreihen, Veranstaltungsvorlagen,
@@ -86,8 +90,8 @@ Felder), MCP `get_event_list` mit `fields`.
 
 ## Anwesenheitsliste zum Unterschreiben
 
-Für **jede Veranstaltung** – die Generalversammlung, einen Kurs, das Ferienlager – druckt *Veranstaltungen → Listen →
-Anwesenheitsliste (zum Unterschreiben)* die Teilnehmenden mit einer Spalte **Unterschrift**: als PDF (eine Zeile mit 8 mm je
+Für **jede Veranstaltung** – die Generalversammlung, einen Kurs, das Ferienlager – druckt die Liste
+*Anwesenheitsliste (zum Unterschreiben)* die Teilnehmenden mit einer Spalte **Unterschrift**: als PDF (eine Zeile mit 8 mm je
 Person, damit Platz zum Unterschreiben ist), XLSX oder CSV.
 
 **Spalten.** Nummer und Name immer; unter *Spalten* wählen Sie weitere (mehrere auf einmal):
@@ -137,7 +141,7 @@ Antwort nennt sie in `columns`), `groups` und `members` (mit `people:read`) und 
 
 ## Mappe der Veranstaltung
 
-*Veranstaltungen → Listen → Mappe der Veranstaltung*: eine Seite pro Kind mit Notfallkontakten und Sicherheitsblatt, als vertraulich gekennzeichnet und
+*Mappe der Veranstaltung* im Reiter *Listen*: eine Seite pro Kind mit Notfallkontakten und Sicherheitsblatt, als vertraulich gekennzeichnet und
 protokolliert. Die Adresse `/admin/events/<event>/camp-folder/<person>` liefert die Seite eines Kindes. Den Knopf sieht nur,
 wer die Sicherheitsdaten der Veranstaltung sehen darf (Bereich *Sicherheit*).
 
@@ -159,14 +163,14 @@ Mappe der Veranstaltung erstellen (300 Kinder)
   │                                            ──► „Mappe der Veranstaltung wird erstellt … (Block 7 von 10)“
   │
   ├─ wer zuerst kommt, macht die nächsten Blöcke, jeweils mit den Rechten der startenden Person:
-  │     die Seite „Listen“ (sie fragt alle 5 Sekunden von selbst nach, solange sie offen ist)
+  │     der Reiter „Listen“ (er fragt alle 5 Sekunden von selbst nach, solange er offen ist)
   │     der Cronjob (bei jedem Lauf, innerhalb seines Zeitbudgets)
   │     die API (POST /camp-folder/jobs/{number}/continue)
   │
   ├─ Blöcke 7 … 10 (Kinder 181–300)
   ├─ Zusammenfügen: eine Datei, 300 Seiten
   │
-  └─ fertig ──► die Seite „Listen“ zeigt „Mappe der Veranstaltung herunterladen“ · die Glocke oben zeigt
+  └─ fertig ──► der Reiter „Listen“ zeigt „Mappe der Veranstaltung herunterladen“ · die Glocke oben zeigt
                 „Mappe der Veranstaltung fertig: Ferienlager 2027, 300 Seiten – herunterladen“
 ```
 
@@ -186,7 +190,7 @@ Veranstaltung und die Zahl der Seiten, nie einen Namen oder Gesundheitsdaten.
 
 **Eine Mappe der Veranstaltung je Veranstaltung:** Während die Mappe der Veranstaltung einer Veranstaltung entsteht, bekommt ein zweiter Klick – ein
 Doppelklick, ein zweiter Tab, eine zweite Person, die API – die **laufende**, keine zweite. Alle, die die Sicherheitsdaten der
-Veranstaltung sehen dürfen, sehen sie auf der Seite *Listen* und dürfen sie herunterladen, egal wer sie gestartet hat.
+Veranstaltung sehen dürfen, sehen sie im Reiter *Listen* und dürfen sie herunterladen, egal wer sie gestartet hat.
 
 **Welche Kinder:** Die Mappe der Veranstaltung nimmt die Teilnehmenden der Veranstaltung (angemeldet, bestätigt, teilgenommen) **beim
 Start**, nach Namen, und behält diese Liste (nur ihre Nummern) für ihre Blöcke – ein Kind, das **abgemeldet** wird, bevor sein
@@ -237,7 +241,7 @@ Antworten je Kind: etwa 3 Sekunden und 50 MB je Block zu 30):
 
 | | 100 Kinder (4 Blöcke) | 300 Kinder (10 Blöcke) | 1.000 Kinder (34 Blöcke) |
 |---|---|---|---|
-| Seite *Listen* offen | fertig im Klick (etwa 12 Sekunden) | etwa 30 Sekunden | etwa 2 Minuten |
+| Reiter *Listen* offen | fertig im Klick (etwa 12 Sekunden) | etwa 30 Sekunden | etwa 2 Minuten |
 | Seite nach dem Klick geschlossen, Cronjob **jede Minute** | fertig im Klick | etwa 1 Minute | etwa 4–5 Minuten |
 | Seite nach dem Klick geschlossen, Cronjob **alle 5 Minuten** | fertig im Klick | etwa 5 Minuten | etwa 20 Minuten |
 

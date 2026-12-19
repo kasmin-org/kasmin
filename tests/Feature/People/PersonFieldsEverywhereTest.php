@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\People;
 
-use App\Filament\Pages\EventListsPage;
 use App\Filament\Pages\ImportPeoplePage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Mail\ConfirmSubmissionMail;
@@ -208,7 +208,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $csv = (string) $this->get(route('admin.lists.export', ['event' => $event->id, 'key' => 'participants', 'format' => 'csv', 'fields' => [$size->id, $badge->id]]))->assertOk()->getContent();
         $this->assertStringContainsString('Size', $csv);
         $this->assertStringNotContainsString('Lifeguard', $csv);
-        Livewire::test(EventListsPage::class, ['event' => $event->id, 'list' => 'participants'])
+        Livewire::test(EventListsPage::class, ['record' => $event->id])
             ->assertSee('Size')->assertDontSee('Lifeguard badge until')->set('fields', [(string) $size->id])->assertSee('M');
     }
 

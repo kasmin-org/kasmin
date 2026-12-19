@@ -27,9 +27,9 @@ bestätigt.
 
 ### Die Seiten einer Veranstaltung
 
-Jede Veranstaltung hat oben vier Reiter: **Anmeldungen** · **Bearbeiten** · **Zeitplan** · **Gruppen, Zimmer, Dienste** (und
-*Wiederkehrende Termine* bei einem Termin einer Wiederholung). Die Veranstaltungsliste öffnet die Anmeldungen mit
-**Anmeldungen** in jeder Zeile; das Dashboard verlinkt sie ebenfalls.
+Jede Veranstaltung hat oben fünf Reiter: **Anmeldungen** · **Bearbeiten** · **Zeitplan** · **Gruppen, Zimmer, Dienste** · **Listen**
+(und *Wiederkehrende Termine* bei einem Termin einer Wiederholung). In der Veranstaltungsliste öffnen **Anmeldungen** und **Listen** in
+jeder Zeile die beiden meistgebrauchten; das Dashboard verlinkt sie ebenfalls. Sie sehen nur die Reiter, für die Sie das Recht haben.
 
 - **Anmeldungen**: die Liste der Anmeldungen (Person anmelden, Platz anbieten, Status ändern, Bus, Antworten) und die
   Warteliste in ihrer Reihenfolge – nicht mehr ganz unten im Formular.
@@ -66,7 +66,7 @@ Ist für die Veranstaltung ein Bus gebucht, tragen Sie im Formular die **Sitzpl�
   Rückfahrt zusammen. Für mehrere auf einmal: Zeilen anhaken und *Fährt nicht mit dem Bus* unter *Aktionen für … Anmeldungen* wählen.
 - Über der Liste und im Dashboard steht, wie voll der Bus ist: *Bus: 48 von 50 Plätzen belegt, 2 frei. Nicht im Bus: 6.* Sind es mehr
   Personen als Plätze, heißt es *Bus überbucht* mit der Zahl, um wie viele es zu viel sind.
-- **Listen** (*Veranstaltungen → Listen*): Die *Busliste* hat Kästchen zum Abhaken für Hin- und Rückfahrt. *Nicht im Bus* zeigt alle
+- **Listen** (Reiter *Listen* der Veranstaltung): Die *Busliste* hat Kästchen zum Abhaken für Hin- und Rückfahrt. *Nicht im Bus* zeigt alle
   anderen mit Telefonnummer, bei Kindern die der erziehungsberechtigten Person. So weiß das Team, auf wen es nicht warten muss.
 - REST und MCP: `bus_seats` der Veranstaltung und `bus` (`true` oder `false`) der Teilnahme.
 
@@ -95,7 +95,7 @@ In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Reiter oben) die Teilne
    *Neu beginnen* nimmt alle heraus und schlägt neu vor. Wer storniert, fällt von selbst heraus.
 5. Gelbe Hinweise zeigen, was zu prüfen ist: Personen ohne Platz, ein Zimmer mit mehr Personen als Plätzen, ein gemischtes Zimmer, Geschwister zusammen, wo
    sie getrennt sein sollten.
-6. **Listen drucken** (oder *Veranstaltungen → Listen → Gruppen, Zimmer, Dienste*): jede Einteilung mit ihren Gruppen und Personen als PDF, XLSX oder CSV.
+6. **Listen drucken** (oder im Reiter *Listen* die Liste *Gruppen, Zimmer, Dienste*): jede Einteilung mit ihren Gruppen und Personen als PDF, XLSX oder CSV.
 
 Der Vorschlag verwendet das Geschlecht und das Geburtsdatum der Person; Personen ohne Angabe zum Geschlecht werden eingeteilt, ohne darauf zu achten.
 Die Leitung der Veranstaltung kann einteilen; andere Rollen mit Zugriff auf die Veranstaltung sehen das Ergebnis.

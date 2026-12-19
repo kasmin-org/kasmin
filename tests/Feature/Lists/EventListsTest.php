@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Lists;
 
-use App\Filament\Pages\EventListsPage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
@@ -194,7 +194,7 @@ class EventListsTest extends TestCase
         }
         $this->get(route('admin.lists.folder', [$this->event]))->assertForbidden();
         $this->fill($this->ann, ['allergies' => 'Nuts']);
-        Livewire::test(EventListsPage::class)->set('list', 'kitchen')->assertDontSee('Nuts');
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->set('list', 'kitchen')->assertDontSee('Nuts');
         $this->assertSame(0, AuditEvent::query()->where('action', 'list.viewed')->count());
     }
 
@@ -209,7 +209,7 @@ class EventListsTest extends TestCase
     {
         $this->fill($this->ann, ['allergies' => 'Nuts']);
         $this->actAs('safety_officer');
-        Livewire::test(EventListsPage::class)->set('list', 'kitchen')->assertSee('Nuts');
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->set('list', 'kitchen')->assertSee('Nuts');
         $this->assertSame(1, AuditEvent::query()->where('action', 'list.viewed')->count());
         $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, 'kitchen', 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Cache-Control', 'no-store, private');
@@ -252,7 +252,7 @@ class EventListsTest extends TestCase
         try {
             Requirements::$assumedLimit = '128M'; // the test process itself takes more: the real limit stays
             config(['kasmin.memory_raise' => false]); // as at a hoster that fixes the limit of the package
-            Livewire::test(EventListsPage::class)->assertDontSeeHtml('data-camp-folder-unavailable')->assertSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]));
+            Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertDontSeeHtml('data-camp-folder-unavailable')->assertSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]));
             $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.folder', [$this->event]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $checks = collect(app(SystemStatus::class)->checks());

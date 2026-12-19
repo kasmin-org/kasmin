@@ -23,7 +23,7 @@ $table->persistSearchInSession()->persistFiltersInSession()->persistSortInSessio
 - Gespeicherte Ansichten (*Ansichten → Diese Ansicht speichern*) bleiben, wie sie sind: Sie behalten einen Stand unter einem
   Namen für später und für andere.
 - Grenze: Die angezeigten Spalten gehören nicht dazu (sie bleiben, wie Filament sie behält); die mit Blade gebauten Listen
-  (*Veranstaltungen → Listen*, Statistik) behalten ihre Auswahl wie bisher in der Adresse.
+  (Reiter *Listen* einer Veranstaltung, Statistik) behalten ihre Auswahl wie bisher in der Adresse.
 
 ## Filter verständlich
 

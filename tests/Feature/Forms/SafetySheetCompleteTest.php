@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Forms;
 
-use App\Filament\Pages\EventListsPage;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Models\ApiToken;
@@ -305,13 +305,13 @@ class SafetySheetCompleteTest extends TestCase
         $event = $this->event($child, null);
         $this->login('camp_leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         $key = 'family:'.Families::key($child->id);
-        $page = Livewire::test(EventListsPage::class)->set('event', $event->id)->set('list', 'missing')->assertSee('Kim Example')->set('selected', [$key])->call('remind');
+        $page = Livewire::test(EventListsPage::class, ['record' => $event->id])->set('list', 'missing')->assertSee('Kim Example')->set('selected', [$key])->call('remind');
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->where('subject', 'like', 'Reminder: safety sheet%')->count());
         $page->set('selected', [$key])->call('remind');
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->count(), 'not twice within hours');
 
         $this->login('auditor');
-        Livewire::test(EventListsPage::class)->assertForbidden();
+        Livewire::test(EventListsPage::class, ['record' => $event->id])->assertNotFound();
     }
 
     public function test_webhook_tells_that_a_sheet_was_confirmed_without_values(): void

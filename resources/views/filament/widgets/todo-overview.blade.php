@@ -30,6 +30,8 @@
     $tasks = collect($todos)->except('new_registrations')->reject(fn ($count, $key) => $key === 'unmatched_payments' && $finance === null)->filter(fn ($count) => $count > 0);
     // The warnings name only events the person may open (TodoOverview): each leads to the registrations of its event (G26).
     $eventUrl = fn (int $id) => \App\Filament\Resources\Events\EventResource::getUrl('registrations', ['record' => $id]);
+    // Who is still missing leads to the list with the names, for who may see it.
+    $mayList = fn (int $id) => \App\Support\Lists\EventLists::mayView(auth()->user(), 'missing', $id);
 @endphp
 <x-filament-widgets::widget>
     <div style="{{ $grid }}">
@@ -70,7 +72,7 @@
                 <ul class="text-sm">
                     @php($oneForm = collect($safety)->pluck('form')->unique()->count() <= 1)
                     @foreach ($safety as $s)
-                        <li>{{ $s['event'] }}@unless ($oneForm) · {{ $s['form'] }}@endunless: <span style="color:var(--kasmin-good)">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, <span @if ($s['missing'] > 0) style="color:var(--kasmin-warn)" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
+                        <li>{{ $s['event'] }}@unless ($oneForm) · {{ $s['form'] }}@endunless: <span style="color:var(--kasmin-good)">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, @if ($s['missing'] > 0 && $mayList($s['id']))<a href="{{ \App\Filament\Resources\Events\EventResource::getUrl('lists', ['record' => $s['id'], 'list' => 'missing']) }}" class="underline" style="color:var(--kasmin-warn)">{{ $s['missing'] }} {{ __('dashboard.missing') }}</a>@else<span @if ($s['missing'] > 0) style="color:var(--kasmin-warn)" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@endif@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
                     @endforeach
                 </ul>
             </x-filament::section>

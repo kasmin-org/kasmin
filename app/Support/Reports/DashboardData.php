@@ -166,7 +166,7 @@ class DashboardData
      * The forms asked for for events (N4: every active form with "Ask for it for events", before the safety sheet only) per
      * upcoming event (AD04): confirmed / missing or expired – counts only.
      *
-     * @return list<array{event: string, form: string, confirmed: int, missing: int, changed: int}>
+     * @return list<array{id: int, event: string, form: string, confirmed: int, missing: int, changed: int}>
      */
     public function safetySheets(): array
     {
@@ -195,7 +195,7 @@ class DashboardData
                         $counts['missing']++;
                     }
                 }
-                $result[] = ['event' => $event->title, 'form' => $form->label()] + $counts;
+                $result[] = ['id' => $event->id, 'event' => $event->title, 'form' => $form->label()] + $counts;
             }
         }
 

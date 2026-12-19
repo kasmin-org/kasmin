@@ -396,7 +396,7 @@ Vertrauliche Felder bleiben mit und ohne *Enthält Gesundheitsdaten* verschlüss
 Die Automation *Erinnerungen an Formulare* sendet zuerst die Bitte, das Formular auszufüllen – oder die jährliche Bestätigung, wenn
 es nur bestätigt werden muss –, und danach Erinnerungen; je Familie und Formular eine Mail.
 
-*Veranstaltungen → Listen → Fehlende Formulare* führt die Familien an (bei Erwachsenen mit der eigenen Telefonnummer); wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
+Die Liste *Fehlende Formulare* im Reiter *Listen* der Veranstaltung führt die Familien an (bei Erwachsenen mit der eigenen Telefonnummer); wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
 jede Empfängerin und jeder Empfänger bekommt je fehlendem Formular eine Mail mit den eigenen Kindern (braucht das Recht,
 Veranstaltungen oder Sicherheitsblätter zu bearbeiten; niemand wird innerhalb von 12 Stunden mit derselben Vorlage zweimal
 erinnert).

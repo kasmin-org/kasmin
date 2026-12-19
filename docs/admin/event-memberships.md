@@ -158,7 +158,7 @@ Kasmin keeps with the registration **when** the consent was given (for a public 
 the **text as it was shown**. When the team registers somebody in the admin interface or via the API, *The person consented
 (e.g. on paper)* records it the same way.
 
-The list **Members for the duration of the event** (*Events → Lists*) shows everybody in such a role: name, role, the membership
+The list **Members for the duration of the event** (tab *Lists* of the event) shows everybody in such a role: name, role, the membership
 (type, first and last day – or *member already*), when and by whom the consent was given, and its text. It replaces the list on
 paper; it can be exported as PDF, XLSX or CSV like every list.
 

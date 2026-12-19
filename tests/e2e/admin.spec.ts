@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 // function on (functions-on.php): the pages of one that is off answer 403.
 const pages = ['', '/reports', '/privacy', '/audit-events', '/consents', '/api-tokens', '/webhooks/create', '/import/people',
     '/people', '/events', '/invoices', '/payments', '/mailings', '/automations', '/automation-runs', '/settings/organisation', '/settings/invoices', '/settings/accounting', '/settings/global', '/system', '/backups', '/updates',
-    '/lists', '/duplicates', '/notifications', '/mail-templates', '/outgoing-mails', '/bad-addresses', '/archived-invoices', '/refunds', '/groups', '/forms', '/roles', '/membership-types',
+    '/duplicates', '/notifications', '/mail-templates', '/outgoing-mails', '/bad-addresses', '/archived-invoices', '/refunds', '/groups', '/forms', '/roles', '/membership-types',
     '/journal-entries', '/periods', '/organisations', '/supplier-invoices', '/fixed-assets', '/outgoing-payments', '/accounting/reports', '/accounting/reports?report=cash',
     '/cost-centers', '/funds', '/expense-claims', '/accounting/deposits', '/accounting/opening-balance', '/accounting/money', '/accounts',
     '/letters', '/held-mails', '/settings/newsletter', '/public-forms', '/public-submissions', '/calendar', '/person-fields', '/event-series', '/document-templates', '/mail-accounts', '/import-batches', '/webhooks',
@@ -21,7 +21,10 @@ test('admin pages load without errors, styled and without horizontal scrolling',
     await page.goto(new URL(link as string).pathname);
     await page.locator('form button').first().click();
     await page.waitForURL(/\/(admin|portal)/);
-    for (const path of pages) {
+    // The lists of an event are a tab of it.
+    await page.goto('/admin/events');
+    const lists = new URL((await page.locator('a[href$="/lists"]').first().getAttribute('href')) as string).pathname.replace('/admin', '');
+    for (const path of [...pages, lists, lists + '?list=attendance', lists + '?list=emergency']) {
         const response = await page.goto('/admin' + path);
         expect(response?.status(), path).toBe(200);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

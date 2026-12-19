@@ -22,6 +22,7 @@ use App\Support\Forms\RegistrationAnswers;
 use App\Support\People\CoreFields;
 use App\Support\People\EventMemberships;
 use App\Support\People\PersonFields;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -64,6 +65,25 @@ class EventLists
     public static function mayViewSafety(Person $user, ?int $eventId = null): bool
     {
         return $eventId === null ? Permissions::allows($user, 'safety') : Permissions::allowsEvent($user, $eventId, 'view', 'safety');
+    }
+
+    /** Whether the person logged in sees any list of the event: it may view the event, or at least its health data. */
+    public static function mayViewAny(int $eventId): bool
+    {
+        return Permissions::currentEvent($eventId) || Permissions::currentEvent($eventId, area: 'safety');
+    }
+
+    /**
+     * The events of which the person logged in sees any list.
+     *
+     * @return Builder<Event>
+     */
+    public static function events(): Builder
+    {
+        $events = Permissions::restriction();
+        $safety = Permissions::restriction('safety');
+
+        return Event::query()->when($events !== null && $safety !== null, fn (Builder $query) => $query->whereIn('events.id', [...$events ?? [], ...$safety ?? []]));
     }
 
     /**

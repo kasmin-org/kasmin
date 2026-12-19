@@ -150,7 +150,7 @@ class FormSettingsTest extends TestCase
         $lists = app(EventLists::class);
         $missing = $lists->build($this->event, 'missing')->rows;
         $this->assertContains(['Kid Birch', 'Bike check', __('forms.status.missing'), 'G Birch', '–'], $missing);
-        $this->assertContains(['event' => 'Summer camp 2027', 'form' => 'Bike check', 'confirmed' => 0, 'missing' => 1, 'changed' => 0], app(DashboardData::class)->safetySheets());
+        $this->assertContains(['id' => $this->event->id, 'event' => 'Summer camp 2027', 'form' => 'Bike check', 'confirmed' => 0, 'missing' => 1, 'changed' => 0], app(DashboardData::class)->safetySheets());
 
         // The reminder by hand: the general template names the form, with its link and by when it is needed.
         $result = app(MissingSheets::class)->remind($this->event, array_keys(app(MissingSheets::class)->labels($this->event)));

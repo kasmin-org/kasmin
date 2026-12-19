@@ -259,7 +259,7 @@ return [
         'import_batch' => 'Die bisherigen Importe von Personen, mit dem, was jeweils angelegt oder geändert wurde – z. B. um die wöchentliche Übernahme aus dem alten Programm zu prüfen oder einen falschen Import zurückzurollen.',
         'event' => 'Alles, wofür sich Personen anmelden, mit Terminen, Plätzen, Preisen und Anmeldungen – z. B. ein Ferienlager im Sommer oder ein Erste-Hilfe-Kurs an einem Abend.',
         'event_series' => 'Eine Reihe fasst Veranstaltungen zusammen, die sich wiederholen – z. B. die wöchentliche Chorprobe oder das Ferienlager jedes Jahr.',
-        'event_lists' => 'Fertige Listen einer Veranstaltung zum Drucken oder Herunterladen – z. B. die Anwesenheitsliste zum Unterschreiben bei der Generalversammlung oder die Kontaktliste für die Busfahrt.',
+        'event_lists' => 'Fertige Listen dieser Veranstaltung zum Ansehen, Drucken und Herunterladen – z. B. die Anwesenheitsliste zum Unterschreiben bei der Generalversammlung oder die Kontakte für die Busfahrt.',
         'calendar' => 'Termine, die regelmäßig stattfinden, und die Kalender zum Abonnieren und für die Website – z. B. das Training jeden Dienstag oder die Terminliste auf der Startseite des Vereins.',
         'statistics' => 'Zahlen zu den Teilnehmenden einer Veranstaltung – z. B. die Altersverteilung bei einem Turnier oder wie viele bei einem Kurs zum ersten Mal dabei sind.',
         'form' => 'Formulare mit Fragen, die Personen im Portal ausfüllen – z. B. das Sicherheitsblatt mit Allergien und Notfallkontakten oder die Anreise zu einem Turnier.',

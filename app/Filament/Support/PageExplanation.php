@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Support\Mail\Letters;
 use App\Support\People\Children;
 use Filament\Resources\Pages\Page as ResourcePage;
@@ -18,8 +19,8 @@ use Illuminate\Support\Str;
  */
 final class PageExplanation
 {
-    /** Pages outside the navigation that explain themselves too. */
-    public const array EXTRA = [Dashboard::class];
+    /** Pages outside the navigation that explain themselves too, also the lists as a tab of an event. */
+    public const array EXTRA = [Dashboard::class, EventListsPage::class];
 
     /** The key of a page or resource in admin.explanations. */
     public static function key(string $class): string
@@ -49,7 +50,7 @@ final class PageExplanation
             return null;
         }
         $class = $page;
-        if (is_subclass_of($page, ResourcePage::class)) {
+        if (is_subclass_of($page, ResourcePage::class) && ! in_array($page, self::EXTRA, true)) {
             $resource = $page::getResource();
             $index = $resource::getPages()['index'] ?? null;
             if ($index === null || $index->getPage() !== $page) {

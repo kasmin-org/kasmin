@@ -494,13 +494,12 @@ if (PHP_SAPI === 'cli' && realpath(is_string($_SERVER['SCRIPT_FILENAME'] ?? null
         fwrite(STDERR, "Usage: GITHUB_TOKEN=… php tests/ci/clean-images.php --repository=owner/name --main-commits=<file> [--package=name] [--keep-commits=N] [--max-delete=N] [--delete]\n");
         exit(1);
     }
-    /** @param list<string> $headers */
     $http = function (string $method, string $url, array $headers): array {
         $curl = curl_init($url);
         if ($curl === false) {
             return [0, ''];
         }
-        curl_setopt_array($curl, [CURLOPT_CUSTOMREQUEST => $method === 'DELETE' ? 'DELETE' : 'GET', CURLOPT_HTTPHEADER => $headers, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60]);
+        curl_setopt_array($curl, [CURLOPT_CUSTOMREQUEST => $method === 'DELETE' ? 'DELETE' : 'GET', CURLOPT_HTTPHEADER => array_values(array_filter($headers, is_string(...))), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60]);
         $body = curl_exec($curl);
 
         return [is_string($body) ? curl_getinfo($curl, CURLINFO_RESPONSE_CODE) : 0, is_string($body) ? $body : ''];

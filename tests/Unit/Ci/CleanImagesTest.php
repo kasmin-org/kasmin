@@ -238,7 +238,7 @@ class CleanImagesTest extends TestCase
 
         $this->assertStops('Deleting version 21 was answered with 403: stopped after 1 deletions.', delete: true);
         $this->assertSame(['DELETE https://api.github.com/orgs/example-org/packages/container/app/versions/20', 'DELETE https://api.github.com/orgs/example-org/packages/container/app/versions/21'],
-            array_values(array_filter($this->requests, fn (string $r): bool => str_starts_with($r, 'DELETE '))));
+            $this->deletions());
     }
 
     /**
@@ -286,7 +286,7 @@ class CleanImagesTest extends TestCase
         $this->forget();
         $this->cleanup()->run([self::MAIN], self::NOW, $keepCommits, $limit, $delete);
 
-        return array_values(array_map(fn (string $r): int => (int) substr($r, (int) strrpos($r, '/') + 1), array_filter($this->requests, fn (string $r): bool => str_starts_with($r, 'DELETE '))));
+        return array_map(fn (string $r): int => (int) substr($r, (int) strrpos($r, '/') + 1), $this->deletions());
     }
 
     /** @param list<string> $mainCommits */
@@ -300,8 +300,14 @@ class CleanImagesTest extends TestCase
             $this->assertStringContainsString($message, $e->getMessage());
         }
         if (! str_contains($message, 'Deleting version')) {
-            $this->assertSame([], array_filter($this->requests, fn (string $r): bool => str_starts_with($r, 'DELETE ')), 'nothing is deleted');
+            $this->assertSame([], $this->deletions(), 'nothing is deleted');
         }
+    }
+
+    /** @return list<string> the requests that deleted something */
+    private function deletions(): array
+    {
+        return array_values(array_filter($this->requests, fn (string $r): bool => str_starts_with($r, 'DELETE ')));
     }
 
     private function forget(): void

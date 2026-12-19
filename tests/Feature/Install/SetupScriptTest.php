@@ -574,6 +574,34 @@ class SetupScriptTest extends TestCase
         $this->assertSame(['dev-develop'], array_column(\ks_release_list(true, null, $releases), 'tag'));
     }
 
+    /** The release dev-develop was published once; its files are replaced with every build. */
+    public function test_a_development_build_has_the_date_of_its_package(): void
+    {
+        $release = fn (string $tag): array => ['tag_name' => $tag, 'prerelease' => str_starts_with($tag, 'dev-'), 'published_at' => '2026-12-07T01:49:34Z',
+            'assets' => [['browser_download_url' => \KASMIN_DOWNLOAD_PREFIX.$tag.'/'.\ks_package_name($tag), 'updated_at' => '2026-12-19T15:51:40Z']]];
+        $list = \ks_github_releases(fn (): string => (string) json_encode([$release('dev-develop'), $release('v1.2.0')]));
+        $this->assertSame([['2026-12-19'], ['2026-12-07']], [array_column(\ks_release_list(true, null, $list), 'date'), array_column(\ks_release_list(false, null, $list), 'date')]);
+    }
+
+    public function test_what_is_wrong_with_the_database_is_said_in_plain_words(): void
+    {
+        $said = fn (string $message, string $lang = 'en'): string => \ks_database_problem(new \PDOException($message), $lang);
+        $denied = "SQLSTATE[HY000] [1045] Access denied for user 'kasmin'@'localhost' (using password: YES)";
+        $this->assertSame("Benutzer oder Passwort der Datenbank stimmt nicht. Beides finden Sie im Kundenmenü Ihres Hostings bei der Datenbank.\n\nMeldung des Servers: ".$denied, $said($denied, 'de'));
+        $this->assertStringStartsWith('There is no such database, or the user may not use it.', $said("SQLSTATE[HY000] [1049] Unknown database 'kasmin'"));
+        $this->assertStringStartsWith('The database server does not answer.', $said('SQLSTATE[HY000] [2002] Connection refused'));
+        $other = 'SQLSTATE[HY000] [1040] Too many connections';
+        $this->assertSame([$other, 'A message of the script [2002]'], [$said($other), \ks_database_problem(new RuntimeException('A message of the script [2002]'), 'en')]);
+    }
+
+    public function test_the_requirements_are_in_the_language_of_the_page(): void
+    {
+        $labels = fn (string $lang): array => array_column(\ks_requirements($this->dir, lang: $lang), 'label');
+        $this->assertContains('PHP extension intl', $labels('en'));
+        $this->assertContains('PHP-Erweiterung intl', $labels('de'));
+        $this->assertSame([], preg_grep('/extension|downloads/', $labels('de')));
+    }
+
     public function test_package_10_without_a_public_key_the_checksum_decides_as_before(): void
     {
         $this->assertSame([], \KASMIN_RELEASE_KEYS, 'the coordinator sets the first key (docs/development/signing.md)');
@@ -593,7 +621,8 @@ class SetupScriptTest extends TestCase
     public function test_package_10_with_a_public_key_a_package_needs_a_valid_signature(): void
     {
         $key = Minisign::keyPair();
-        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        (new Process([PHP_BINARY, base_path('installer/build-setup.php'), $this->dir.'/kasmin-setup.php']))->mustRun(); // as a release builds it, with its texts
+        $script = (string) file_get_contents($this->dir.'/kasmin-setup.php');
         $script = (string) preg_replace('/^const KASMIN_RELEASE_KEYS = \[.*?\];$/ms', 'const KASMIN_RELEASE_KEYS = ['.var_export($key['id'], true).' => '.var_export($key['public'], true).'];', $script, 1, $keys);
         $script = (string) preg_replace("/^const KASMIN_SIGNED_SINCE = '';$/m", "const KASMIN_SIGNED_SINCE = '0.48.0';", $script, 1, $since);
         $this->assertSame([1, 1], [$keys, $since]);

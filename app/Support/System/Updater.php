@@ -68,17 +68,17 @@ class Updater
         $checks = [];
         $checks[] = ['label' => 'PHP '.PHP_VERSION.' >= '.$target['php'], 'ok' => version_compare(PHP_VERSION, $target['php'], '>=')];
         foreach ($target['extensions'] as $ext) {
-            $checks[] = ['label' => 'PHP extension '.$ext, 'ok' => extension_loaded($ext)];
+            $checks[] = ['label' => (string) __('system.requirements.extension', ['name' => $ext]), 'ok' => extension_loaded($ext)];
         }
         foreach (['ZipArchive' => class_exists(ZipArchive::class), 'hash_file' => function_exists('hash_file'), 'set_time_limit' => function_exists('set_time_limit')] as $name => $ok) {
-            $checks[] = ['label' => 'PHP function '.$name, 'ok' => $ok];
+            $checks[] = ['label' => (string) __('system.requirements.function', ['name' => $name]), 'ok' => $ok];
         }
         foreach (self::REPLACE as $path) {
             $full = base_path($path);
-            $checks[] = ['label' => 'writable: '.$path, 'ok' => is_writable(file_exists($full) ? $full : dirname($full))];
+            $checks[] = ['label' => (string) __('system.requirements.writable', ['path' => $path]), 'ok' => is_writable(file_exists($full) ? $full : dirname($full))];
         }
         $free = @disk_free_space(base_path());
-        $checks[] = ['label' => 'free disk space >= 400 MB', 'ok' => $free === false || $free >= self::MIN_FREE_BYTES];
+        $checks[] = ['label' => (string) __('system.requirements.disk'), 'ok' => $free === false || $free >= self::MIN_FREE_BYTES];
         // N11 (F30): the oldest version the release can be installed over.
         $problem = $reason = null;
         $own = self::versionToUpdate();
@@ -101,14 +101,14 @@ class Updater
                 $problem = DatabaseServer::tooOldMessage($server, $target['database']);
             }
         }
-        $checks[] = ['label' => 'not running in Docker', 'ok' => $this->available()];
+        $checks[] = ['label' => (string) __('system.requirements.no_docker'), 'ok' => $this->available()];
         // A package and its checksum, both files of this release of the Kasmin repository (after 0.46.2).
-        $checks[] = ['label' => 'release package available', 'ok' => $release !== null && Releases::isDownload((string) ($release['zip'] ?? ''), $release['tag'])
+        $checks[] = ['label' => (string) __('system.requirements.package'), 'ok' => $release !== null && Releases::isDownload((string) ($release['zip'] ?? ''), $release['tag'])
             && Releases::isDownload((string) ($release['sha256'] ?? ''), $release['tag'])];
         // Package 10: once Kasmin has a public key, a package is only installed with its signature, verified with ext-sodium.
         if (ReleaseSignature::required()) {
-            $checks[] = ['label' => 'release signature available', 'ok' => $release !== null && Releases::isDownload($release['minisig'] ?? '', $release['tag'])];
-            $checks[] = ['label' => 'PHP extension sodium (release signature)', 'ok' => ReleaseSignature::sodiumAvailable()];
+            $checks[] = ['label' => (string) __('system.requirements.signature'), 'ok' => $release !== null && Releases::isDownload($release['minisig'] ?? '', $release['tag'])];
+            $checks[] = ['label' => (string) __('system.requirements.sodium'), 'ok' => ReleaseSignature::sodiumAvailable()];
         }
 
         return ['release' => $release, 'checks' => $checks, 'passes' => collect($checks)->every(fn ($c) => $c['ok']), 'problem' => $problem, 'reason' => $reason];

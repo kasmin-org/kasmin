@@ -224,7 +224,7 @@ function ks_github_releases(?callable $get = null, ?array &$session = null, ?int
         $assets = [];
         foreach ((array) ($release['assets'] ?? []) as $asset) {
             if (is_array($asset)) {
-                $assets[] = ['name' => (string) ($asset['name'] ?? ''), 'browser_download_url' => (string) ($asset['browser_download_url'] ?? '')];
+                $assets[] = ['name' => (string) ($asset['name'] ?? ''), 'browser_download_url' => (string) ($asset['browser_download_url'] ?? ''), 'updated_at' => (string) ($asset['updated_at'] ?? '')];
             }
         }
         $list[] = ['tag_name' => (string) ($release['tag_name'] ?? ''), 'draft' => (bool) ($release['draft'] ?? false), 'prerelease' => (bool) ($release['prerelease'] ?? false),
@@ -276,12 +276,15 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
         // must name this file, so a package of another (older) version is never accepted under a newer tag – not even when
         // somebody uploaded it, with its valid signature, to the newer release.
         $zip = $sha = $sig = $req = $reqsig = null;
+        $date = (string) ($release['published_at'] ?? '');
         $package = KASMIN_DOWNLOAD_PREFIX.$tag.'/'.ks_package_name($tag);
         $requirements = KASMIN_DOWNLOAD_PREFIX.$tag.'/requirements.json';
         foreach ((array) ($release['assets'] ?? []) as $asset) {
             $url = (string) ($asset['browser_download_url'] ?? '');
             if ($url === $package) {
                 $zip = $url;
+                // The release of a development build stays, only its files are replaced: the date is the one of the package.
+                $date = $isDev && ($asset['updated_at'] ?? '') !== '' ? (string) $asset['updated_at'] : $date;
             } elseif ($url === $package.'.sha256') {
                 $sha = $url;
             } elseif ($url === $package.'.minisig') {
@@ -295,7 +298,7 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
         $list[] = [
             'tag' => $tag,
             'name' => $development ? substr($tag, 4) : $tag,
-            'date' => substr((string) ($release['published_at'] ?? ''), 0, 10),
+            'date' => substr($date, 0, 10),
             'url' => (string) ($release['html_url'] ?? ''),
             'zip' => $zip,
             'sha' => $sha,
@@ -604,6 +607,20 @@ function ks_test_database(array $db, ?string $address = null): array
     }
 
     return ks_check_database_server($pdo);
+}
+
+/**
+ * What is wrong with the database in plain words – user or password, the name, a server that does not answer – and below it the message of the server, for
+ * the hoster. Other errors, also the ones of this script, stay as they are.
+ */
+function ks_database_problem(Throwable $e, string $lang): string
+{
+    $code = $e instanceof PDOException && preg_match('/\[(\d{4})\]/', $e->getMessage(), $m) === 1 ? $m[1] : '';
+    $wrong = match ($code) {
+        '1045', '1698' => 'login', '1044', '1049' => 'name', '2002', '2003', '2005' => 'server', default => null,
+    };
+
+    return $wrong === null ? $e->getMessage() : ks_t('step2.wrong.'.$wrong, $lang)."\n\n".ks_t('step2.wrong.message', $lang, ['message' => $e->getMessage()]);
 }
 
 /** 96A: whether a prefix of the tables can be used ("" is no prefix); the same rule as App\Support\Schema\Tables::validPrefix(). */
@@ -1782,20 +1799,21 @@ function ks_published_requirements(array $requirements, string $version): array
  * signatures, json) and the folder to write to. Each check has a group for the compact list of the page (ks_requirements_groups()).
  *
  * @param  array{php: string, extensions: list<string>, database: array<string, string>}|null  $spec
+ * @param  string  $lang  of the labels: that of the page; English on the command line
  * @return list<array{group: string, label: string, ok: bool}>
  */
-function ks_requirements(string $target, ?array $spec = null, ?callable $loaded = null): array
+function ks_requirements(string $target, ?array $spec = null, ?callable $loaded = null, string $lang = 'en'): array
 {
     $spec ??= ks_requirements_spec();
     $loaded ??= 'extension_loaded';
     $checks = [['group' => 'php', 'label' => 'PHP >= '.$spec['php'].' ('.PHP_VERSION.')', 'ok' => version_compare(PHP_VERSION, $spec['php'], '>=')]];
     foreach (array_unique([...$spec['extensions'], 'zip', 'json']) as $ext) {
-        $checks[] = ['group' => 'extensions', 'label' => 'PHP extension '.$ext, 'ok' => (bool) $loaded($ext)];
+        $checks[] = ['group' => 'extensions', 'label' => ks_t('step1.extension', $lang, ['name' => $ext]), 'ok' => (bool) $loaded($ext)];
     }
     if (KASMIN_RELEASE_KEYS !== []) {
-        $checks[] = ['group' => 'extensions', 'label' => 'PHP extension sodium (signature of the package)', 'ok' => ks_sodium_available()]; // package 10
+        $checks[] = ['group' => 'extensions', 'label' => ks_t('step1.extension_sodium', $lang), 'ok' => ks_sodium_available()]; // package 10
     }
-    $checks[] = ['group' => 'extensions', 'label' => 'HTTPS downloads (curl or allow_url_fopen)', 'ok' => function_exists('curl_init') || (bool) ini_get('allow_url_fopen')];
+    $checks[] = ['group' => 'extensions', 'label' => ks_t('step1.downloads', $lang), 'ok' => function_exists('curl_init') || (bool) ini_get('allow_url_fopen')];
     $parent = is_dir($target) ? $target : dirname($target);
     $checks[] = ['group' => 'writable', 'label' => 'writable: '.$parent, 'ok' => is_writable($parent)];
 
@@ -2713,7 +2731,7 @@ $owned = hash_equals((string) ($state['owner'] ?? ''), (string) $_SESSION['kasmi
 if (! $owned) {
     $done = array_values(array_intersect($done, [1])); // the database of another browser (or none): step 2 again
 }
-$checks = ks_requirements($target);
+$checks = ks_requirements($target, lang: $lang);
 $groups = ks_requirements_groups($checks);
 $requirementsOk = array_reduce($checks, static fn (bool $ok, array $c): bool => $ok && $c['ok'], true);
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -2819,7 +2837,7 @@ if ($post && $error === null && $step === 2 && ($_POST['action'] ?? '') === 'nex
     } catch (KasminTablesNotice $e) {
         [$tablesNotice, $tablesAck] = [$e->getMessage(), $e->ack];
     } catch (Throwable $e) {
-        $error = $e->getMessage();
+        $error = ks_database_problem($e, $lang);
     }
 }
 
@@ -3088,7 +3106,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
     <p style="text-align:right"><a href="?lang=de&amp;step=<?= $showStep ?>">Deutsch</a> · <a href="?lang=en&amp;step=<?= $showStep ?>">English</a></p>
     <h1>Kasmin Setup</h1>
     <?= ks_step_bar($result !== null && $result['phase'] === 'done' ? 4 : $showStep, $result !== null && $result['phase'] === 'done' ? [1, 2, 3] : $done, $lang, $running || ($result['phase'] ?? '') === 'done') ?>
-    <?php if ($error && ! $running) { ?><p class="error" role="alert"><?= $h($error) ?></p><?php } ?>
+    <?php if ($error && ! $running) { ?><div class="error" role="alert"><?= $paragraphs($error) ?></div><?php } ?>
     <?php if ($result !== null && $result['phase'] === 'done') { ?>
         <div class="ok" data-handover>
             <?php if (($result['verified'] ?? '') !== '') { ?><p class="verified" data-verified><?= $h((string) $result['verified']) ?></p><?php } ?>

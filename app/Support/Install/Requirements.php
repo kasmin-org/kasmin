@@ -156,10 +156,10 @@ class Requirements
     {
         $checks = [['label' => 'PHP >= '.self::minPhp().' ('.PHP_VERSION.')', 'ok' => version_compare(PHP_VERSION, self::minPhp(), '>=')]];
         foreach (self::extensions() as $extension) {
-            $checks[] = ['label' => 'PHP extension '.$extension, 'ok' => extension_loaded($extension)];
+            $checks[] = ['label' => (string) __('system.requirements.extension', ['name' => $extension]), 'ok' => extension_loaded($extension)];
         }
         foreach (['storage', 'bootstrap/cache'] as $dir) {
-            $checks[] = ['label' => 'writable: '.$dir, 'ok' => is_writable(base_path($dir))];
+            $checks[] = ['label' => (string) __('system.requirements.writable', ['path' => $dir]), 'ok' => is_writable(base_path($dir))];
         }
         // MariaDB and MySQL: the tables need InnoDB (R26). Not asked for SQLite or while the database cannot be reached.
         $innoDb = app(DatabaseEngine::class)->innoDbAvailable();

@@ -462,6 +462,7 @@ class SimpleInstallTest extends TestCase
             $post = ['step' => '2', 'db_driver' => 'mariadb', 'db_host' => '127.0.0.1', 'db_port' => '1', 'db_name' => 'kasmin', 'db_user' => 'kasmin', 'db_password' => 'wrong'];
             $answer = $send($post, '?step=2');
             $this->assertStringContainsString('class="error"', $answer);
+            $this->assertStringContainsString('The database server does not answer.', $answer);
             $this->assertStringNotContainsString('GitHub', $answer, 'GitHub was not asked');
             $this->assertStringContainsString('name="db_host"', $answer, 'still step 2');
             $this->assertStringNotContainsString('name="release"', $get('?step=3'), 'no version without a database that answered');

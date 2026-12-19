@@ -13,7 +13,7 @@ erklärt, was passiert, wenn es anders läuft – mit den Meldungen, die Sie dan
 | *Dieser Webserver (nginx …) beachtet keine .htaccess-Dateien*, oder im Systemstatus *Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen* | nginx, oder Apache mit `AllowOverride None` | [Server, die .htaccess nicht beachten (nginx)](#server-die-htaccess-nicht-beachten-nginx) |
 | *Der Ordner ist nicht leer* oder *Dieses Skript wird im Ordner /… der Domain aufgerufen* | eine andere Website im Ordner, oder keine eigene Domain | [Der Ordner der Domain](#der-ordner-der-domain) |
 | ein rotes ✗ bei *PHP >= 8.3.0* | eine alte PHP-Version | [PHP-Version](#php-version) |
-| ein rotes ✗ bei *PHP extension …* | eine Erweiterung ist ausgeschaltet | [PHP-Erweiterungen](#php-erweiterungen) |
+| ein rotes ✗ bei *PHP-Erweiterung …* | eine Erweiterung ist ausgeschaltet | [PHP-Erweiterungen](#php-erweiterungen) |
 | *Allowed memory size … exhausted*, eine weiße Seite | zu wenig Arbeitsspeicher | [Arbeitsspeicher](#arbeitsspeicher) |
 | *Der Datenbankserver ist MariaDB 10.6 …* | ein alter Datenbankserver | [Datenbank-Version und `explicit_defaults_for_timestamp`](#datenbank-version-und-explicit_defaults_for_timestamp) |
 | *Der Mailserver hat die Verbindung oder die Anmeldung nicht angenommen* | Server, Port, Verschlüsselung oder Anmeldung des Mailservers | [Der Test des Mailservers schlägt fehl](#der-test-des-mailservers-schlägt-fehl) |

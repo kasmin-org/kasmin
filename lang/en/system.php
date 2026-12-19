@@ -103,6 +103,9 @@ return [
         'warning_shared' => 'Only the tables of Kasmin are replaced: tables of other applications in the same database stay as they are. A backup that also contains tables of other applications is refused.',
     ],
     'requirements' => [
+        // The items of the list before an installation and before an update.
+        'extension' => 'PHP extension :name', 'function' => 'PHP function :name', 'writable' => 'writable: :path', 'disk' => 'free disk space >= 400 MB', 'no_docker' => 'not running in Docker',
+        'package' => 'release package available', 'signature' => 'release signature available', 'sodium' => 'PHP extension sodium (release signature)',
         'show' => 'Show every item', 'recommended' => 'recommended', 'all' => 'all :count items are there', 'some' => 'missing: :names',
         'php' => 'installed: :version',
         'extensions' => ['pdo_mysql' => 'database (MySQL, MariaDB)', 'intl' => 'dates, numbers and amounts in German and English', 'mbstring' => 'texts with umlauts and other characters', 'openssl' => 'encryption of confidential data, mail over TLS, backups', 'zip' => 'updates, export as XLSX, upload of several files', 'gd' => 'QR code on invoices, pictures', 'bcmath' => 'exact amounts of money', 'fileinfo' => 'checks what an uploaded file really is', 'tokenizer' => 'needed by the framework', 'xml' => 'PDFs and files of banks', 'dom' => 'PDFs (invoices, lists, event folder)', 'xmlreader' => 'import from Excel files', 'ctype' => 'needed by the framework', 'json' => 'API, settings, logs', 'iconv' => 'mails and files in other character sets', 'zlib' => 'compressed backups', 'curl' => 'looks for new versions, backup copy outside the server, webhooks – without it these may not work', 'sodium' => 'the encrypted file when the key of the installation is saved (System status → Save the key) – without it the key can only be shown'],

@@ -258,6 +258,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The cross that empties a select with a search is easier to hit:** 24 px, on a phone 44 px, instead of 16 px.
 - **Every field of the administration has a frame.** The columns of a list of an event, the filter of a person's timeline and the fields above the
   preview of a mail looked like plain text; the fields of the accounting reports and the backups had a very faint frame.
+- **The set-up script says in plain words what is wrong with the database**: the user or the password, the name, or a server that does not answer.
+  The message of the server stands below, for the hoster. Before, *SQLSTATE[HY000] [1045] Access denied …* was all.
+- **A development build shows the date of its package** in the set-up script, no longer the day the branch was offered for the first time.
+- **The lists of requirements are in the language of the page**, in the installer and before an update: *PHP-Erweiterung intl* instead of
+  *PHP extension intl* on German pages.
 - **The preview of a mail template speaks one language.** Its example data and the examples next to the placeholders are in the language of the page:
   *Guten Tag Alex Muster … Sommerlager* on German pages, no longer *Guten Tag Alex Example … Summer camp*; dates look as in a real mail.
 - **Confidential questions of an event stay confidential once there are answers.** With the right for forms alone they could be made less

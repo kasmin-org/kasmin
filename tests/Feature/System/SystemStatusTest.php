@@ -270,6 +270,10 @@ class SystemStatusTest extends TestCase
         config(['kasmin.runtime' => null]);
         $this->assertTrue(collect(app(Updater::class)->precheck()['checks'])->contains(fn ($c) => str_starts_with($c['label'], 'PHP '.PHP_VERSION)));
         $this->assertFalse(app(Updater::class)->finish('wrong-token'));
+        app()->setLocale('de');
+        $labels = array_column(app(Updater::class)->precheck()['checks'], 'label');
+        $this->assertContains('PHP-Erweiterung intl', $labels);
+        $this->assertSame([], preg_grep('/extension|function|writable|disk|running|release|system\./', $labels), 'in the language of the page');
     }
 
     public function test_package_10_the_status_says_whether_updates_are_checked_by_their_signature(): void

@@ -21,6 +21,7 @@ return [
         'title' => '1 · Requirements',
         'explain' => "The script checks whether your web hosting offers everything Kasmin needs: the PHP version, the PHP extensions and the permission to write to this folder. If something is missing, you can usually switch it on in the control panel of your hosting (e.g. the PHP version or an extension) – or ask its support.\n\nAll green? Then confirm the disclaimer below and go on to the database.",
         'extensions' => 'PHP extensions: :ok of :total available',
+        'extension' => 'PHP extension :name', 'extension_sodium' => 'PHP extension sodium (signature of the package)', 'downloads' => 'HTTPS downloads (curl or allow_url_fopen)',
         'writable' => 'Permission to write to the folder',
         'not_met' => 'The server does not meet the requirements yet (see the list).',
         'subfolder' => "This script is called in the folder :folder of the domain. Kasmin needs a domain or subdomain of its own (e.g. kasmin.example.org) whose folder is this one: in a folder below another website its pages would not be found.\n\nIn the control panel of your hoster, create a subdomain and point it to this folder, then open the script there (https://<subdomain>/kasmin-setup.php).",
@@ -49,6 +50,12 @@ return [
         'prefix' => 'Prefix of the tables',
         'prefix_hint' => 'Comes before the name of every table (kasmin_people …), so that Kasmin can share the database with other applications. Recommended: kasmin_. Empty: no prefix.',
         'check' => 'Check and continue',
+        'wrong' => [
+            'login' => 'The user or the password of the database is wrong. You find both in the control panel of your hoster, next to the database.',
+            'name' => 'There is no such database, or the user may not use it. Please check the name and the user.',
+            'server' => 'The database server does not answer. Please check the server and the port – the control panel of your hoster names the server next to the database.',
+            'message' => 'Message of the server: :message',
+        ],
         'tables_again' => 'Enter the password of the database again and click "Check and continue" once more to go on like this – or change the prefix.',
     ],
     'code' => [

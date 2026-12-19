@@ -5,7 +5,7 @@
 return [
     'steps' => [
         'label' => 'Schritte der Installation',
-        '1' => 'Voraussetzungen', '2' => 'Datenbank', '3' => 'Version', '4' => 'Organisation', '5' => 'Mailserver', '6' => 'Administrator:in', '7' => 'Inhalte',
+        '1' => 'Voraussetzungen', '2' => 'Datenbank', '3' => 'Version', '4' => 'Organisation', '5' => 'Mailserver', '6' => "Admini\u{AD}strator:in", '7' => 'Inhalte',
         'later' => 'Folgt im Installationsassistenten (/install)',
         'locked' => 'Bitte schließen Sie zuerst die Schritte davor ab.',
     ],
@@ -22,6 +22,7 @@ return [
         'explain' => "Das Skript prüft, ob Ihr Webhosting alles bietet, was Kasmin braucht: die PHP-Version, die PHP-Erweiterungen und Schreibrechte für diesen Ordner. Fehlt etwas, können Sie es meist im Kundenmenü Ihres Hostings einschalten (z. B. die PHP-Version oder eine Erweiterung) – oder Sie fragen den Support.\n\nAlles grün? Dann bestätigen Sie unten den Haftungsausschluss und gehen weiter zur Datenbank.",
         'extensions' => 'PHP-Erweiterungen: :ok von :total vorhanden',
         'writable' => 'Schreibrechte für den Ordner',
+        'extension' => 'PHP-Erweiterung :name', 'extension_sodium' => 'PHP-Erweiterung sodium (Signatur des Pakets)', 'downloads' => 'Herunterladen über HTTPS (curl oder allow_url_fopen)',
         'not_met' => 'Der Server erfüllt die Voraussetzungen noch nicht (siehe Liste).',
         'subfolder' => "Dieses Skript wird im Ordner :folder der Domain aufgerufen. Kasmin braucht eine eigene Domain oder Subdomain (z. B. kasmin.example.org), deren Ordner dieser ist: In einem Ordner unterhalb einer anderen Website würden seine Seiten nicht gefunden.\n\nLegen Sie im Kundenmenü Ihres Hostings eine Subdomain an, die auf diesen Ordner zeigt, und öffnen Sie das Skript dort (https://<subdomain>/kasmin-setup.php).",
         'subfolder_short' => 'Kasmin braucht eine eigene Domain oder Subdomain, die auf diesen Ordner zeigt (siehe oben).',
@@ -49,6 +50,12 @@ return [
         'prefix' => 'Präfix der Tabellen',
         'prefix_hint' => 'Steht vor dem Namen jeder Tabelle (kasmin_people …), damit Kasmin die Datenbank mit anderen Anwendungen teilen kann. Empfohlen: kasmin_. Leer: kein Präfix.',
         'check' => 'Prüfen und weiter',
+        'wrong' => [
+            'login' => 'Benutzer oder Passwort der Datenbank stimmt nicht. Beides finden Sie im Kundenmenü Ihres Hostings bei der Datenbank.',
+            'name' => 'Diese Datenbank gibt es nicht, oder der Benutzer darf sie nicht verwenden. Bitte prüfen Sie den Namen und den Benutzer.',
+            'server' => 'Der Datenbankserver antwortet nicht. Bitte prüfen Sie Server und Port – den Server nennt das Kundenmenü Ihres Hostings bei der Datenbank.',
+            'message' => 'Meldung des Servers: :message',
+        ],
         'tables_again' => 'Geben Sie das Passwort der Datenbank erneut ein und klicken Sie noch einmal auf „Prüfen und weiter“, um so fortzufahren – oder ändern Sie den Präfix.',
     ],
     'code' => [

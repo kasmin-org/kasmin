@@ -5,6 +5,8 @@ namespace Tests\Unit\Ci;
 use ImageCleanup;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\Process\Process;
+use Symfony\Component\Yaml\Yaml;
 
 require_once dirname(__DIR__, 2).'/ci/clean-images.php';
 
@@ -60,6 +62,31 @@ class CleanImagesTest extends TestCase
         $this->assertSame('branch-0.65', ImageCleanup::tagOfBranch('0.65'));
         $this->assertSame('branch-sha-1c8bdb2', ImageCleanup::tagOfBranch('sha-1c8bdb2'));
         $this->assertSame('1-fix', ImageCleanup::tagOfBranch('1-fix'));
+    }
+
+    public function test_the_clean_up_and_the_ci_give_a_branch_the_same_tag(): void
+    {
+        $workflow = (array) Yaml::parseFile(dirname(__DIR__, 3).'/.github/workflows/ci.yml');
+        $jobs = $workflow['jobs'] ?? null;
+        $docker = is_array($jobs) ? ($jobs['docker'] ?? null) : null;
+        $steps = is_array($docker) ? ($docker['steps'] ?? null) : null;
+        $this->assertIsArray($steps);
+        $script = '';
+        foreach ($steps as $step) {
+            if (is_array($step) && ($step['id'] ?? null) === 'publish' && is_string($step['run'] ?? null)) {
+                $script = $step['run'];
+            }
+        }
+        $this->assertNotSame('', $script, 'the step "Publish the image?" of the job docker');
+        $output = (string) tempnam(sys_get_temp_dir(), 'tag');
+        foreach (['feature/0.66-lists', 'fix/über#12', 'latest', 'Develop', 'main', '0.65.0', '1', 'v1.2.0', '1.0.0-rc.1', 'sha-1c8bdb2', 'sha-x', '1-fix', 'release-0.65.0'] as $branch) {
+            file_put_contents($output, '');
+            $process = new Process(['bash', '-e', '-c', $script], null, ['HEAD_REF' => $branch, 'OWN_PR' => 'true', 'GITHUB_EVENT_NAME' => 'pull_request',
+                'GITHUB_OUTPUT' => $output, 'PATH' => (string) getenv('PATH')]);
+            $this->assertSame(0, $process->run(), $process->getErrorOutput());
+            $this->assertStringContainsString('branch='.ImageCleanup::tagOfBranch($branch)."\n", (string) file_get_contents($output), $branch);
+        }
+        unlink($output);
     }
 
     public function test_releases_and_the_newest_of_main_and_develop_always_stay_with_their_parts_and_signatures(): void

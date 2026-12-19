@@ -1,0 +1,71 @@
+name: Clean up container images
+
+# Every image the CI publishes stays in ghcr.io for ever unless something deletes it. Once a week this workflow deletes
+# what nobody needs any more (tests/ci/clean-images.php, docs/development/ci.md):
+#   - release images (X.Y.Z, X.Y, X, latest) and the newest image of main and of develop: always stay;
+#   - the image of a commit (sha-…): 180 days when it was pushed to main, otherwise 30 days;
+#   - the image of a branch: while its pull request is open;
+#   - parts, signatures and attestations: as long as their image.
+# A manual run only lists what it would delete unless "dry-run" is switched off. The script stops without deleting
+# anything when an answer of GitHub is not what it expects.
+#
+# The token of the workflow may delete versions only when this repository has the role Admin for the package (package
+# settings -> Manage Actions access). A scheduled workflow runs from the default branch (main).
+
+on:
+  schedule:
+    # Sunday about 5:40 in Vienna (winter time; 6:40 in summer, GitHub uses UTC): no nightly or weekly run builds then.
+    - cron: "40 4 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Only list what would be deleted"
+        type: boolean
+        default: true
+      keep_commits:
+        description: "Tidy up once: keep only this many of the newest commit images (empty: only their age counts)"
+        type: string
+        default: ""
+      max_delete:
+        description: "Delete at most this many versions in this run (up to 800)"
+        type: string
+        default: "300"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-images
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    name: Delete container images nobody needs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      packages: write
+    steps:
+      # The whole history: the commits pushed to main decide how long the image of a commit stays.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      # No action and no dependency in the job that may delete packages: the PHP of the runner runs one file.
+      - name: List and delete
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Deleting needs an explicit "false": the schedule, or a manual run with the box cleared.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+          KEEP_COMMITS: ${{ inputs.keep_commits }}
+          MAX_DELETE: ${{ inputs.max_delete || '300' }}
+        run: |
+          git rev-list --first-parent origin/main > "$RUNNER_TEMP/main-commits"
+          args=(--repository="$GITHUB_REPOSITORY" --main-commits="$RUNNER_TEMP/main-commits" --max-delete="$MAX_DELETE")
+          if [ -n "$KEEP_COMMITS" ]; then args+=(--keep-commits="$KEEP_COMMITS"); fi
+          if [ "$DRY_RUN" = false ]; then args+=(--delete); fi
+          status=0
+          php tests/ci/clean-images.php "${args[@]}" > "$RUNNER_TEMP/plan.txt" || status=$?
+          cat "$RUNNER_TEMP/plan.txt"
+          { echo '```text'; cat "$RUNNER_TEMP/plan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

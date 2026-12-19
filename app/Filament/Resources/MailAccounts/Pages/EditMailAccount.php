@@ -100,7 +100,7 @@ class EditMailAccount extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label(__('admin.mail.test'))->icon('heroicon-o-paper-airplane')
+            Action::make('test')->label(__('admin.mail.test'))->modalSubmitActionLabel(__('admin.do.test_mail'))->icon('heroicon-o-paper-airplane')
                 ->schema([TextInput::make('to')->label(__('admin.mail.test_to'))->email()->required()->default(fn () => auth()->user()?->getAttribute('email'))])
                 ->action(function (array $data) {
                     try {

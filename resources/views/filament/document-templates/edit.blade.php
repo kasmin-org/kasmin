@@ -44,7 +44,7 @@
                             {{ __('documents.preview_open') }}<span class="sr-only"> {{ __('system.notifications.new_tab') }}</span>
                         </x-filament::link>
                     @endif
-                    <span wire:loading wire:target="refreshPreview" role="status" style="font-size: .875rem; color: #6b7280;">{{ __('documents.preview_loading') }}</span>
+                    <span wire:loading wire:target="refreshPreview" role="status" style="font-size: .875rem; color:var(--kasmin-muted);">{{ __('documents.preview_loading') }}</span>
                 </div>
                 @if (array_filter($previewProblems, fn (array $p) => $p['message'] !== __('documents.payslip_warning')) !== [])
                     <ul style="list-style: none; padding: 0; margin: 0 0 .75rem; display: grid; gap: .375rem;" data-document-problems aria-label="{{ __('documents.problems_title') }}">
@@ -57,7 +57,7 @@
                     </ul>
                 @endif
                 @if ($previewError)
-                    <p role="alert" style="color: #b91c1c;">{{ $previewError }}</p>
+                    <p role="alert" style="color:var(--kasmin-bad);">{{ $previewError }}</p>
                 @endif
                 @if ($previewUrl !== '')
                     <iframe src="{{ $previewUrl }}#pagemode=none&amp;view=FitH" title="{{ __('documents.preview_frame') }}" style="width: 100%; height: 80vh; min-height: 480px; border: 1px solid #d1d5db; border-radius: .5rem; background: #fff;"></iframe>

@@ -150,7 +150,7 @@ class SupplierInvoiceResource extends Resource
                             Notification::make()->title(__('accounting.suppliers.cancelled_done'))->success()->send();
                         }
                     }),
-                Action::make('edit')->label(__('filament-actions::edit.single.label'))->icon('heroicon-o-pencil-square')->color('gray')->visible(fn () => self::canCreate())
+                Action::make('edit')->label(__('filament-actions::edit.single.label'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-pencil-square')->color('gray')->visible(fn () => self::canCreate())
                     ->fillForm(fn (SupplierInvoice $record) => ['due_on' => $record->due_on?->toDateString()])
                     ->schema([
                         DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->required(),

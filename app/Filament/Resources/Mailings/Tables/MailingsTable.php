@@ -56,7 +56,7 @@ class MailingsTable
                         $count = app(Mailings::class)->release($r, $person instanceof Person ? $person : null);
                         Notification::make()->title($count === null ? __('admin.mail.waiting') : __('admin.mail.released', ['count' => $count]))->success()->send();
                     }),
-                Action::make('cancel')->label(__('admin.mail.cancel'))->icon('heroicon-o-x-mark')->color('danger')
+                Action::make('cancel')->label(__('admin.mail.cancel'))->modalSubmitActionLabel(__('admin.do.cancel_mailing'))->icon('heroicon-o-x-mark')->color('danger')
                     ->visible(fn (Mailing $r) => self::mayEdit() && in_array($r->status, ['prepared', 'waiting', 'sending', 'paused'], true))->requiresConfirmation()
                     ->action(fn (Mailing $r) => app(Mailings::class)->cancel($r)),
                 EditAction::make()->visible(fn (Mailing $r) => in_array($r->status, ['draft', 'prepared'], true)),

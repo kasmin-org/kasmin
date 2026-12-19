@@ -69,7 +69,7 @@
                             @foreach ($costs['costs_by_account'] as $account => $cents)
                                 <tr><td class="py-1 pe-4 text-gray-500">– {{ $account }}</td><td class="py-1 ps-4 text-gray-500" style="text-align:right">{{ $money($cents) }}</td></tr>
                             @endforeach
-                            <tr><td class="py-1 pe-4"><strong>{{ __('reports.result') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong @if ($costs['result'] < 0) style="color:#b91c1c" @endif>{{ $money((int) $costs['result']) }}</strong></td></tr>
+                            <tr><td class="py-1 pe-4"><strong>{{ __('reports.result') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong @if ($costs['result'] < 0) style="color:var(--kasmin-bad)" @endif>{{ $money((int) $costs['result']) }}</strong></td></tr>
                             <tr><td class="py-1 pe-4">{{ __('reports.cost_per_participant', ['count' => $costs['participants']]) }}</td><td class="py-1 ps-4" style="text-align:right">{{ $costs['per_participant'] !== null ? $money($costs['per_participant']) : '–' }}</td></tr>
                         @endif
                     </table>

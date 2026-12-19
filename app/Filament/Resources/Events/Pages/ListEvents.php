@@ -29,13 +29,13 @@ class ListEvents extends ListRecords
         return [...$this->listTools(),
             ActionGroup::make([
                 Action::make('create_empty')->label(__('admin.event.create_empty'))->icon('heroicon-o-document-plus')->url(EventResource::getUrl('create')),
-                Action::make('from_template')->label(__('admin.event.from_template_choice'))->icon('heroicon-o-bookmark-square')
+                Action::make('from_template')->label(__('admin.event.from_template_choice'))->modalSubmitActionLabel(__('admin.do.go_on'))->icon('heroicon-o-bookmark-square')
                     ->schema([
                         Select::make('template')->searchable()->label(__('admin.event.template'))->options(fn () => EventTemplate::query()->orderBy('title')->pluck('title', 'id')->all())->required(),
                         ...EventsTable::copyFields(),
                     ])
                     ->action(fn (array $data) => $this->copy(EventTemplate::query()->findOrFail((int) $data['template']), $data)),
-                Action::make('from_event')->label(__('admin.event.from_event_choice'))->icon('heroicon-o-document-duplicate')
+                Action::make('from_event')->label(__('admin.event.from_event_choice'))->modalSubmitActionLabel(__('admin.do.go_on'))->icon('heroicon-o-document-duplicate')
                     ->schema([
                         Select::make('event')->searchable()->label(__('admin.event.singular'))->required()->live()
                             ->getSearchResultsUsing(fn (string $search) => EventResource::getEloquentQuery()->where('title', 'like', '%'.$search.'%')->latest('starts_at')->limit(30)->get()->mapWithKeys(fn (Event $e) => [$e->id => $e->title.' ('.$e->starts_at->isoFormat('L').')'])->all())

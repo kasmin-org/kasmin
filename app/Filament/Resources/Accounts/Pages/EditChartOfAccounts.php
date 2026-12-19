@@ -113,7 +113,7 @@ class EditChartOfAccounts extends Page
 
     public function editAccountAction(): Action
     {
-        return Action::make('editAccount')->label(__('chart.edit.edit_account'))->icon('heroicon-o-pencil-square')->iconButton()->color('gray')
+        return Action::make('editAccount')->label(__('chart.edit.edit_account'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-pencil-square')->iconButton()->color('gray')
             ->modalHeading(fn (array $arguments) => $this->account($arguments)->name)
             ->fillForm(fn (array $arguments) => $this->account($arguments)->only(['name', 'number', 'account_group_id', 'money', 'iban', 'default_cost_center_id', 'active']))
             ->schema(fn (array $arguments) => AccountResource::fields($this->account($arguments)))
@@ -141,7 +141,7 @@ class EditChartOfAccounts extends Page
 
     public function createGroupAction(): Action
     {
-        return Action::make('createGroup')->label(__('chart.edit.add_group'))->icon('heroicon-o-plus')->size('sm')->color('gray')
+        return Action::make('createGroup')->label(__('chart.edit.add_group'))->modalSubmitActionLabel(__('admin.do.group'))->icon('heroicon-o-plus')->size('sm')->color('gray')
             ->modalHeading(fn (array $arguments) => __('chart.edit.add_group_label', ['type' => __('accounting.types.'.self::type($arguments))]))
             ->modalDescription(fn (array $arguments) => __('chart.edit.group_hint', ['type' => __('accounting.types.'.self::type($arguments))]))
             ->schema(fn (array $arguments) => [$this->groupName(self::type($arguments), null)])
@@ -156,7 +156,7 @@ class EditChartOfAccounts extends Page
 
     public function editGroupAction(): Action
     {
-        return Action::make('editGroup')->label(__('chart.edit.edit_group'))->icon('heroicon-o-pencil-square')->iconButton()->color('gray')
+        return Action::make('editGroup')->label(__('chart.edit.edit_group'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-pencil-square')->iconButton()->color('gray')
             ->modalHeading(__('chart.edit.edit_group'))
             ->fillForm(fn (array $arguments) => ['name' => $this->group($arguments)->name])
             ->schema(fn (array $arguments) => [$this->groupName($this->group($arguments)->type, $this->group($arguments))])

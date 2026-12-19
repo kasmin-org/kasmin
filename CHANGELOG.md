@@ -54,6 +54,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Mailings to an event know the event and the registrations**: templates of the group *Event* have the title and the dates, and for each
   recipient the status and the place on the waitlist. Before, such a mailing could not be prepared at all. Brothers and sisters in one
   mail are told apart ([Mailings](docs/operations/mailings.md)).
+- **The button of a dialog says what happens** – *Create drafts*, *Offer a place*, *Cancel mailing* – instead of *Submit* or *Confirm*.
 - **Locked settings say why**: in the custom fields, the dialog and the switches name the reason. Without children the e-mail address
   can be made required ([Fixed fields](docs/operations/fixed-person-fields.md)).
 - *Street* is now called **Street and number**, with an example, in the administration, the portal and the public forms; the import

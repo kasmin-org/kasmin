@@ -34,7 +34,7 @@
                     'extra' => $balance['open_result'] !== 0 ? [__('chart.overview.result_open') => $balance['open_result']] : [], 'totalLabel' => __('chart.overview.total_liabilities')])
             </div>
             @if ($balance['difference'] !== 0)
-                <p class="mt-4 text-sm" style="color:#b91c1c" data-chart-difference>{{ __('chart.overview.difference') }}: {{ $money($balance['difference']) }}</p>
+                <p class="mt-4 text-sm" style="color:var(--kasmin-bad)" data-chart-difference>{{ __('chart.overview.difference') }}: {{ $money($balance['difference']) }}</p>
             @endif
         </x-filament::section>
     @endif

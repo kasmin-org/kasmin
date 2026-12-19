@@ -21,7 +21,7 @@ class ManageOrganisations extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [...$this->listTools(),
-            Action::make('create')->label(__('organisations.create'))->icon('heroicon-o-plus')->visible(fn () => OrganisationResource::canCreate())
+            Action::make('create')->label(__('organisations.create'))->modalSubmitActionLabel(__('admin.do.organisation'))->icon('heroicon-o-plus')->visible(fn () => OrganisationResource::canCreate())
                 ->schema(OrganisationResource::fields())
                 ->action(fn (array $data) => CostCenterResource::attemptOrStay(fn () => app(Organisations::class)->create(OrganisationResource::values($data)))),
         ];

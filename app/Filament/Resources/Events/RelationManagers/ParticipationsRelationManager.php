@@ -182,7 +182,7 @@ class ParticipationsRelationManager extends RelationManager
                                 Notification::make()->title($e->getMessage())->danger()->send();
                             }
                         }),
-                    Action::make('price')->label(__('admin.finance.reduced_place'))->icon('heroicon-o-receipt-percent')
+                    Action::make('price')->label(__('admin.finance.reduced_place'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-receipt-percent')
                         ->visible(fn () => Money::canManage())
                         ->fillForm(fn (Participation $record) => ['price' => $record->price_cents === null ? null : number_format($record->price_cents / 100, 2, '.', ''), 'reason' => $record->price_reason])
                         ->schema([

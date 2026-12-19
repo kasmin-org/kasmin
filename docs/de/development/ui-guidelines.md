@@ -74,6 +74,8 @@ Am Ende steht eine [Checkliste](#checkliste-vor-jedem-commit), die vor jedem Com
   Knöpfe neben der eigentlichen Arbeit.
 - **Rückfragen** nur bei Folgenreichem; sie nennen die konkreten Folgen, die Anzahl und bei bis zu 5 Datensätzen die Namen.
   Der Bestätigungsknopf wiederholt die Aktion mit Anzahl („3 Mitgliedschaften beenden“).
+- **Der Knopf eines Dialogs** trägt von selbst den Namen der Aktion (`AppServiceProvider`), nie „Absenden“ oder „Bestätigen“. Wo der
+  Name ein Hauptwort ist („Rechnungslauf“), sagt `modalSubmitActionLabel()`, was passiert („Entwürfe anlegen“, Texte in `admin.do`).
 - **Sammelaktionen:** Der Knopf nennt die Anzahl („Aktionen für 3 Personen“), das Menü schneidet keine Einträge ab
   (`ListDefaults`).
 - Wo möglich gilt *Rückgängig* statt Rückfrage.
@@ -131,7 +133,8 @@ Am Ende steht eine [Checkliste](#checkliste-vor-jedem-commit), die vor jedem Com
 - Sichtbarer Fokus: ein Ring von 3 px mit 2 px Abstand in der Fokusfarbe (`:focus-visible`) für Links, Menüs, Knöpfe,
   Tabellenzeilen und Felder – in der Verwaltung, im Portal, in den öffentlichen Formularen und im Installer.
 - Farben: die benannten Tokens aus `resources/css/app.css` (Installer: `ks_palette_css()`, Verwaltung: die Stufen von
-  `primary`), keine Farbwerte in Views. Das Kasmin-Grün `#1da029` ist nur für das Logo, nie Schrift oder Knopf.
+  `primary`), keine Farbwerte in Views: Text mit einer Bedeutung nimmt `var(--kasmin-bad)`, `--kasmin-warn`, `--kasmin-good` oder
+  `--kasmin-muted`; sie passen zum hellen und zum dunklen Design. Das Kasmin-Grün `#1da029` ist nur für das Logo, nie Schrift oder Knopf.
 
   | Rolle | Token | Wert |
   |---|---|---|

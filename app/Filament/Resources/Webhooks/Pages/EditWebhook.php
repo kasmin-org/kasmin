@@ -21,7 +21,7 @@ class EditWebhook extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('secret')->label(__('webhooks.new_secret'))->icon('heroicon-o-key')->requiresConfirmation()
+            Action::make('secret')->label(__('webhooks.new_secret'))->modalSubmitActionLabel(__('admin.do.secret'))->icon('heroicon-o-key')->requiresConfirmation()
                 ->modalDescription(__('webhooks.new_secret_hint'))
                 ->action(function () {
                     /** @var Webhook $hook */

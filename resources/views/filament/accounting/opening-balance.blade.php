@@ -17,7 +17,7 @@
                 <p>{{ __('chart.opening.no_period') }}</p>
             @endif
             @if ($closed && $start !== null)
-                <p style="color:#b45309" data-opening-closed>{{ __('chart.opening.closed') }}</p>
+                <p style="color:var(--kasmin-warn)" data-opening-closed>{{ __('chart.opening.closed') }}</p>
             @endif
             <p class="text-gray-500">{{ __('chart.opening.automatic_hint') }}</p>
         </div>
@@ -58,9 +58,9 @@
         <x-filament::section>
             <div role="status" aria-live="polite" class="text-sm" data-opening-check>
                 @if ($check['difference'] === 0)
-                    <p style="color:#15803d;font-weight:600">{{ __('chart.opening.balanced') }}</p>
+                    <p style="color:var(--kasmin-good);font-weight:600">{{ __('chart.opening.balanced') }}</p>
                 @else
-                    <p style="color:#b45309;font-weight:600">{{ __('chart.opening.difference', ['difference' => $money($check['difference']), 'fund' => $money($check['general_fund'])]) }}</p>
+                    <p style="color:var(--kasmin-warn);font-weight:600">{{ __('chart.opening.difference', ['difference' => $money($check['difference']), 'fund' => $money($check['general_fund'])]) }}</p>
                 @endif
             </div>
         </x-filament::section>

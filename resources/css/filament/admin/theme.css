@@ -436,3 +436,23 @@
 .dark .kasmin-group-path {
     color: var(--gray-400);
 }
+
+/* Text in a colour with a meaning, and grey notes, in our own views: readable on the light and on the dark background (at least
+   4.5:1, WCAG 2.2 AA). A colour next to a background of its own (the panels with a warning) stays as it is in both. */
+:root {
+    --kasmin-bad: #b91c1c;
+    --kasmin-warn: #b45309;
+    --kasmin-good: #15803d;
+    --kasmin-muted: #4b5563;
+}
+
+.dark {
+    --kasmin-bad: #f87171;
+    --kasmin-warn: #fbbf24;
+    --kasmin-good: #4ade80;
+    --kasmin-muted: #a1a1aa;
+}
+
+.dark .text-gray-500 {
+    color: var(--kasmin-muted);
+}

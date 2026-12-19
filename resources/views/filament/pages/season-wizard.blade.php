@@ -3,10 +3,10 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem">
             <x-combobox wire:model.live="source" :options="$events" :current="$this->source" :label="__('events.season.source')" input-style="width:100%;border-width:1px;padding:.45rem .6rem" />
             <label class="text-sm">{{ __('admin.event.title') }}<br>
-                <input type="text" wire:model.blur="newTitle" maxlength="200" class="rounded-lg border-gray-300 dark:bg-white/5" style="width:100%;border-width:1px;padding:.45rem .6rem">@error('newTitle')<span style="color:#b91c1c">{{ $message }}</span>@enderror
+                <input type="text" wire:model.blur="newTitle" maxlength="200" class="rounded-lg border-gray-300 dark:bg-white/5" style="width:100%;border-width:1px;padding:.45rem .6rem">@error('newTitle')<span style="color:var(--kasmin-bad)">{{ $message }}</span>@enderror
             </label>
             <label class="text-sm">{{ __('admin.event.starts_at') }}<br>
-                <input type="date" wire:model.blur="startsOn" class="rounded-lg border-gray-300 dark:bg-white/5" style="width:100%;border-width:1px;padding:.45rem .6rem">@error('startsOn')<span style="color:#b91c1c">{{ $message }}</span>@enderror
+                <input type="date" wire:model.blur="startsOn" class="rounded-lg border-gray-300 dark:bg-white/5" style="width:100%;border-width:1px;padding:.45rem .6rem">@error('startsOn')<span style="color:var(--kasmin-bad)">{{ $message }}</span>@enderror
             </label>
         </div>
         <x-filament::button style="margin-top:1rem" icon="heroicon-o-eye" wire:click="check">{{ __('events.season.preview') }}</x-filament::button>

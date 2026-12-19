@@ -24,7 +24,7 @@ class ListDocumentTemplates extends ListRecords
         return [
             Action::make('assign')->label(__('documents.assign'))->icon('heroicon-o-adjustments-horizontal')->color('gray')
                 ->url(fn () => InvoiceSettingsPage::getUrl().'#templates')->visible(fn () => InvoiceSettingsPage::canAccess()),
-            Action::make('create')->label(__('documents.create'))->icon('heroicon-o-plus')->visible(fn () => DocumentTemplateResource::canCreate())
+            Action::make('create')->label(__('documents.create'))->modalSubmitActionLabel(__('admin.do.template'))->icon('heroicon-o-plus')->visible(fn () => DocumentTemplateResource::canCreate())
                 ->modalHeading(__('documents.create'))
                 ->schema([
                     TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)->unique(DocumentTemplate::class, 'name'),

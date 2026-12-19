@@ -296,10 +296,10 @@ class LetterResource extends Resource
             Action::make('pdf')->label(__('letters.pdf_one'))->icon('heroicon-o-document-arrow-down')
                 ->action(fn (OutgoingMail $record) => self::download(collect([$record]), false)),
         ])->toolbarActions([
-            BulkAction::make('print')->label(__('letters.pdf'))->icon('heroicon-o-printer')
+            BulkAction::make('print')->label(__('letters.pdf'))->modalSubmitActionLabel(__('admin.do.pdf'))->icon('heroicon-o-printer')
                 ->schema([self::markToggle()])
                 ->action(fn (Collection $records, array $data, Component $livewire) => self::download(self::ordered($records), (bool) ($data['mark'] ?? false), $livewire)),
-            BulkAction::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->schema(self::labelFields())
+            BulkAction::make('labels')->label(__('letters.labels.action'))->modalSubmitActionLabel(__('admin.do.pdf'))->icon('heroicon-o-tag')->schema(self::labelFields())
                 ->action(fn (Collection $records, array $data, Component $livewire) => self::labels(self::ordered($records), $data, $livewire)),
             BulkAction::make('printed')->label(__('letters.mark'))->icon('heroicon-o-check')->visible(fn () => self::mayMark())->requiresConfirmation()
                 ->action(function (Collection $records) {

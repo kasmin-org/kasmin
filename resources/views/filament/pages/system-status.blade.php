@@ -165,7 +165,7 @@
                     <p class="mt-2 text-gray-500" data-disclaimer-accepted>{{ __('system.disclaimer.accepted', ['date' => $disclaimer['at']->isoFormat('LL'), 'name' => $disclaimer['name'], 'via' => __('system.disclaimer.via.'.$disclaimer['via'])]) }}</p>
                 @else
                     <form method="post" action="{{ route('admin.system.disclaimer') }}" class="mt-3 space-y-2" data-disclaimer-form>@csrf
-                        <p class="font-medium" style="color:#7a4b00">{{ __('system.disclaimer.not_accepted') }}</p>
+                        <p class="font-medium" style="color:var(--kasmin-warn)">{{ __('system.disclaimer.not_accepted') }}</p>
                         <label class="flex items-start gap-2"><input type="checkbox" name="disclaimer" value="1" required class="mt-1"> <span>{{ __('system.disclaimer.accept') }}</span></label>
                         <x-filament::button type="submit" size="sm">{{ __('system.disclaimer.confirm') }}</x-filament::button>
                     </form>

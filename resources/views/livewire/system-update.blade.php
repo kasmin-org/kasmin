@@ -57,7 +57,7 @@
             <x-filament::button color="success" wire:click="update" wire:confirm="{{ __('system.update.confirm') }}" wire:key="start-{{ $target }}">{{ __('system.update.start', ['version' => $target]) }}</x-filament::button>
             <p class="text-gray-500">{{ __('system.update.how') }}</p>
         @else
-            <p style="color:#8a1c1c">{{ __('system.update.precheck_failed') }}</p>
+            <p style="color:var(--kasmin-bad)">{{ __('system.update.precheck_failed') }}</p>
         @endif
     @endif
     <style>.kasmin-changelog h3{font-size:1.05rem;font-weight:700;margin:.75rem 0 .25rem}.kasmin-changelog h3:first-child{margin-top:0}.kasmin-changelog h4{font-weight:600;margin:.5rem 0 .15rem}.kasmin-changelog ul{list-style:disc;padding-left:1.25rem}.kasmin-changelog li{margin:.2rem 0}.kasmin-changelog code{font-family:ui-monospace,monospace;font-size:.9em}</style>

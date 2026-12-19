@@ -46,9 +46,9 @@
                     @isset($b['finance'])
                         <h4 class="mt-4 mb-1 text-sm font-semibold">{{ __('dashboard.invoices') }}</h4>
                         <p class="text-sm">
-                            <span style="color:#15803d">{{ __('dashboard.paid') }} {{ $b['finance']['paid']['count'] }} ({{ $money($b['finance']['paid']['cents']) }})</span> ·
+                            <span style="color:var(--kasmin-good)">{{ __('dashboard.paid') }} {{ $b['finance']['paid']['count'] }} ({{ $money($b['finance']['paid']['cents']) }})</span> ·
                             {{ __('dashboard.open') }} {{ $b['finance']['open']['count'] }} ({{ $money($b['finance']['open']['cents']) }}) ·
-                            <span style="color:#b91c1c">{{ __('dashboard.overdue') }} {{ $b['finance']['overdue']['count'] }} ({{ $money($b['finance']['overdue']['cents']) }})</span>
+                            <span style="color:var(--kasmin-bad)">{{ __('dashboard.overdue') }} {{ $b['finance']['overdue']['count'] }} ({{ $money($b['finance']['overdue']['cents']) }})</span>
                         </p>
                     @endisset
                 </x-filament::section>

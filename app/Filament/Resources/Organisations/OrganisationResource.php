@@ -173,7 +173,7 @@ class OrganisationResource extends Resource
                 }),
             TernaryFilter::make('active')->label(__('accounting.suppliers.active'))->default(true),
         ])->recordActions([
-            Action::make('edit')->label(__('filament-actions::edit.single.label'))->icon('heroicon-o-pencil-square')->visible(fn () => self::canCreate())
+            Action::make('edit')->label(__('filament-actions::edit.single.label'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-pencil-square')->visible(fn () => self::canCreate())
                 ->fillForm(fn (Organisation $record) => $record->only(['name', 'address', 'email', 'bic', 'customer_number', 'note', 'active', 'is_supplier', 'is_customer', 'vat_id', 'contact_person', 'postal_mail']))
                 ->schema(fn (Organisation $record) => self::fields($record))
                 ->action(fn (Organisation $record, array $data) => CostCenterResource::attemptOrStay(fn () => app(Organisations::class)->update($record, self::values($data)))),

@@ -26,7 +26,7 @@ final class BankImportAction
         $saved = BankStatement::layout();
         $column = fn (string $key, bool $required) => TextInput::make($key)->label(__('admin.finance.column_'.$key))->numeric()->minValue(1)->required($required)->default($saved[$key] ?? null);
 
-        return Action::make('import')->label(__('admin.finance.bank_import'))->icon('heroicon-o-arrow-up-tray')
+        return Action::make('import')->label(__('admin.finance.bank_import'))->modalSubmitActionLabel(__('admin.do.read_file'))->icon('heroicon-o-arrow-up-tray')
             ->visible(fn () => Money::canManage())
             // Without the accounting only incoming payments are imported (no bank accounts, no outgoing payments, 0.33).
             ->modalDescription(fn () => __(Accounting::used() ? 'accounting.bank.import_hint' : 'accounting.bank.import_hint_invoices'))

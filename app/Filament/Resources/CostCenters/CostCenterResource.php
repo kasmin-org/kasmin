@@ -89,7 +89,7 @@ class CostCenterResource extends Resource
                         ->options(fn () => Fund::query()->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all()),
                 ])
                 ->action(fn (CostCenter $record, array $data) => self::attempt(fn () => app(CostCenters::class)->setCarries($record, ! $record->carries, isset($data['fund_id']) ? Fund::query()->whereKey((int) $data['fund_id'])->first() : null))),
-            Action::make('active')->label(__('accounting.cost_centers.active_periods'))->icon('heroicon-o-calendar')->color('gray')
+            Action::make('active')->label(__('accounting.cost_centers.active_periods'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-calendar')->color('gray')
                 ->visible(fn () => self::canCreate())
                 ->schema(fn (CostCenter $record) => Period::query()->where('status', 'open')->oldest('starts_on')->get()
                     ->map(fn (Period $p) => Checkbox::make('p'.$p->id)->label($p->name)->default($p->costCenters()->whereKey($record->id)->exists())->disabled($record->is_default))->all())

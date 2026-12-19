@@ -321,7 +321,7 @@ class PersonFieldResource extends Resource
      */
     public static function sectionsAction(): Action
     {
-        return Action::make('sections')->label(__('person_fields.sections'))->icon('heroicon-o-queue-list')->color('gray')
+        return Action::make('sections')->label(__('person_fields.sections'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-queue-list')->color('gray')
             ->visible(fn () => static::mayEdit())
             ->modalDescription(__('person_fields.sections_hint'))
             ->fillForm(fn () => ['sections' => PersonFieldSection::query()->orderBy('sort')->orderBy('id')->get()->map(fn (PersonFieldSection $s) => ['id' => $s->id, 'name' => $s->name])->all()])

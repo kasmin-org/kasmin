@@ -83,7 +83,7 @@ class PeriodResource extends Resource
     {
         $last = fn () => Period::query()->latest('ends_on')->first();
 
-        return Action::make('create')->label(__('accounting.periods.create'))->icon('heroicon-o-plus')->visible(fn () => self::canCreate())
+        return Action::make('create')->label(__('accounting.periods.create'))->modalSubmitActionLabel(__('admin.do.period'))->icon('heroicon-o-plus')->visible(fn () => self::canCreate())
             ->schema(fn () => [
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(80)->default(fn () => (string) (($last()?->ends_on->year ?? LocalTime::now()->year) + ($last() !== null ? 1 : 0))),
                 DatePicker::make('starts_on')->label(__('accounting.periods.from'))->required()->default(fn () => $last()?->ends_on->copy()->addDay())->disabled(fn () => $last() !== null)->dehydrated(),
@@ -98,7 +98,7 @@ class PeriodResource extends Resource
 
     private static function moveAction(): Action
     {
-        return Action::make('move')->label(__('accounting.periods.move'))->icon('heroicon-o-calendar')->color('gray')
+        return Action::make('move')->label(__('accounting.periods.move'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-calendar')->color('gray')
             ->visible(fn (Period $record) => self::canCreate() && ! $record->isClosed())
             ->fillForm(fn (Period $record) => ['name' => $record->name, 'starts_on' => $record->starts_on, 'ends_on' => $record->ends_on])
             ->schema([

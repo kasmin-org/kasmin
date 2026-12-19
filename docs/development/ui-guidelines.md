@@ -75,6 +75,8 @@ user interface.
 - **Dangerous actions** (delete, cancel) are under *Weitere Aktionen*, never large red buttons next to the actual work.
 - **Confirmations** only for actions with consequences; they name the consequences, the count and, for up to 5 records,
   the names. The confirm button repeats the action with the count ("3 Mitgliedschaften beenden").
+- **The button of a dialog** has the name of the action by itself (`AppServiceProvider`), never "Absenden" or "Bestätigen". Where
+  that name is a noun ("Rechnungslauf"), say what happens with `modalSubmitActionLabel()` ("Entwürfe anlegen", texts in `admin.do`).
 - **Bulk actions:** the button names the count ("Aktionen für 3 Personen"); the menu cuts no entry off (`ListDefaults`).
 - Where possible, *Undo* instead of asking.
 
@@ -131,7 +133,8 @@ user interface.
 - Visible focus: one ring of 3 px with a gap of 2 px in the focus colour (`:focus-visible`) for links, menus, buttons, table
   rows and fields – in the admin interface, the portal, the public forms and the installer.
 - Colours: the named tokens of `resources/css/app.css` (the installer: `ks_palette_css()`, the admin interface: the shades
-  of `primary`), no colour values in views. The Kasmin green `#1da029` is for the logo only, never text or a button.
+  of `primary`), no colour values in views: text with a meaning takes `var(--kasmin-bad)`, `--kasmin-warn`, `--kasmin-good` or
+  `--kasmin-muted`, which fit the light and the dark theme. The Kasmin green `#1da029` is for the logo only, never text or a button.
 
   | Role | Token | Value |
   |---|---|---|

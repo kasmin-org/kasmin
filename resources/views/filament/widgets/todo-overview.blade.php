@@ -36,7 +36,7 @@
         <x-filament::section :heading="__('dashboard.todos')" data-todos>
             <ul class="text-sm">
                 @foreach ($warnings as $w)
-                    <li style="display:flex;gap:.5rem;padding:.15rem 0;color:#b91c1c" class="font-medium" data-warning>
+                    <li style="display:flex;gap:.5rem;padding:.15rem 0;color:var(--kasmin-bad)" class="font-medium" data-warning>
                         <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-5 w-5 shrink-0" />
                         <a href="{{ $eventUrl($w['event']) }}" class="underline">{{ $w['text'] }}</a>
                     </li>
@@ -44,7 +44,7 @@
                 @foreach ($tasks as $key => $count)
                     <li style="display:flex;justify-content:space-between;gap:.5rem;padding:.15rem 0" data-todo="{{ $key }}">
                         @if ($open[$key])<a href="{{ $links[$key] }}" class="underline">{{ __('dashboard.todo.'.$key) }}</a>@else<span>{{ __('dashboard.todo.'.$key) }}</span>@endif
-                        <span class="font-semibold" style="color:#b45309">{{ $count }}</span>
+                        <span class="font-semibold" style="color:var(--kasmin-warn)">{{ $count }}</span>
                     </li>
                 @endforeach
                 @if ($warnings === [] && $tasks->isEmpty())
@@ -58,7 +58,7 @@
             <x-filament::section :heading="__('dashboard.finance')">
                 <ul class="text-sm">
                     <li>{{ __('dashboard.open') }}: {{ $finance['open']['count'] }} ({{ $money($finance['open']['cents']) }})</li>
-                    <li style="color:#b91c1c">{{ __('dashboard.overdue') }}: {{ $finance['overdue']['count'] }} ({{ $money($finance['overdue']['cents']) }})</li>
+                    <li style="color:var(--kasmin-bad)">{{ __('dashboard.overdue') }}: {{ $finance['overdue']['count'] }} ({{ $money($finance['overdue']['cents']) }})</li>
                     <li>{{ __('dashboard.todo.unmatched_payments') }}: {{ $finance['unmatched'] }}</li>
                     <li>{{ __('dashboard.last_import') }}: {{ $finance['last_import'] ? \Illuminate\Support\Carbon::parse($finance['last_import'])->diffForHumans() : '–' }}</li>
                 </ul>
@@ -70,7 +70,7 @@
                 <ul class="text-sm">
                     @php($oneForm = collect($safety)->pluck('form')->unique()->count() <= 1)
                     @foreach ($safety as $s)
-                        <li>{{ $s['event'] }}@unless ($oneForm) · {{ $s['form'] }}@endunless: <span style="color:#15803d">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, <span @if ($s['missing'] > 0) style="color:#b45309" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
+                        <li>{{ $s['event'] }}@unless ($oneForm) · {{ $s['form'] }}@endunless: <span style="color:var(--kasmin-good)">{{ $s['confirmed'] }} {{ __('dashboard.confirmed') }}</span>, <span @if ($s['missing'] > 0) style="color:var(--kasmin-warn)" @endif>{{ $s['missing'] }} {{ __('dashboard.missing') }}</span>@if ($s['changed'] > 0), {{ $s['changed'] }} {{ __('dashboard.changed') }}@endif</li>
                     @endforeach
                 </ul>
             </x-filament::section>
@@ -83,7 +83,7 @@
                     <li class="text-gray-500">{{ __('dashboard.no_automations') }}</li>
                 @endforelse
                 @if ($automations['failed'] > 0)
-                    <li style="color:#b91c1c">{{ trans_choice('dashboard.failed_runs', $automations['failed'], ['count' => $automations['failed']]) }}</li>
+                    <li style="color:var(--kasmin-bad)">{{ trans_choice('dashboard.failed_runs', $automations['failed'], ['count' => $automations['failed']]) }}</li>
                 @endif
             </ul>
         </x-filament::section>

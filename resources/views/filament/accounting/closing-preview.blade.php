@@ -119,7 +119,7 @@
                 </tr></thead>
                 <tbody>
                 @foreach ($preview['funds'] as $row)
-                    <tr class="border-t border-gray-200 dark:border-white/10" @if ($row['after'] < 0) style="color:#b91c1c" @endif>
+                    <tr class="border-t border-gray-200 dark:border-white/10" @if ($row['after'] < 0) style="color:var(--kasmin-bad)" @endif>
                         <td class="py-1">{{ $row['fund']->name }}</td>
                         <td class="py-1" style="text-align:end;white-space:nowrap">{{ $money($row['before']) }}</td>
                         <td class="py-1" style="text-align:end;white-space:nowrap">{{ $money($row['result']) }}</td>

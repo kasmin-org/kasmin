@@ -44,7 +44,7 @@ class ListInvoices extends ListRecords
             Action::make('archive')->label(__('finance.archive.first_import'))->icon('heroicon-o-archive-box-arrow-down')->color('gray')
                 ->url(fn (): string => ArchivedInvoiceResource::getUrl('index', ['action' => 'import']))->visible(fn (): bool => Money::canManage() && ArchivedInvoice::query()->doesntExist()),
             // A single invoice (AD24): a draft, checked and issued like all others.
-            Action::make('single')->label(__('admin.finance.single_invoice'))->icon('heroicon-o-plus')->color('gray')->visible(fn () => Money::canManage())
+            Action::make('single')->label(__('admin.finance.single_invoice'))->modalSubmitActionLabel(__('admin.do.draft'))->icon('heroicon-o-plus')->color('gray')->visible(fn () => Money::canManage())
                 ->schema([
                     // A person, or an organisation of the address book (V11): a firm, an organiser, a municipality.
                     ToggleButtons::make('recipient')->label(__('organisations.invoice_to'))->inline()->live()->default('person')
@@ -89,7 +89,7 @@ class ListInvoices extends ListRecords
                     $this->redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
                 }),
             // Invoice run (AD40, IN01): drafts per paying person for one instalment; review, then "issue and send".
-            Action::make('run')->label(__('admin.finance.invoice_run'))->icon('heroicon-o-document-duplicate')
+            Action::make('run')->label(__('admin.finance.invoice_run'))->modalSubmitActionLabel(__('admin.do.drafts'))->icon('heroicon-o-document-duplicate')
                 ->visible(fn () => Money::canManage())
                 ->modalDescription(__('admin.finance.invoice_run_hint'))
                 ->schema([

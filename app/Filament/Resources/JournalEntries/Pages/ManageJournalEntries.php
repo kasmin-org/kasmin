@@ -39,7 +39,7 @@ class ManageJournalEntries extends ManageRecords
     /** A simple booking: date, text, receipt and any number of lines. */
     private function bookAction(): Action
     {
-        return Action::make('book')->label(__('bookings.capture_items.simple'))->icon('heroicon-o-pencil-square')->visible(fn () => JournalEntryResource::canCreate())
+        return Action::make('book')->label(__('bookings.capture_items.simple'))->modalSubmitActionLabel(__('admin.do.book'))->icon('heroicon-o-pencil-square')->visible(fn () => JournalEntryResource::canCreate())
             ->modalHeading(__('accounting.book'))->modalWidth('6xl')->schema(JournalEntryResource::entrySchema())
             ->action(function (array $data) {
                 $lines = array_map(fn (array $l) => ['account' => (int) $l['account'], 'debit' => (int) ($l['debit'] ?? 0), 'credit' => (int) ($l['credit'] ?? 0),

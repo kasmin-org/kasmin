@@ -21,7 +21,7 @@
     </div>
     <p class="text-sm">{{ $chosen !== null ? __('admin.mail.preview_for', ['name' => $chosen]) : __('admin.mail.preview_example') }} {{ __('admin.mail.preview_links') }}</p>
     @if ($preview['error'] !== null)
-        <p role="alert" data-template-error style="color:#b91c1c;font-weight:600;border:1px solid #b91c1c;border-radius:.5rem;padding:.75rem">{{ $preview['error'] }}</p>
+        <p role="alert" data-template-error style="color:var(--kasmin-bad);font-weight:600;border:1px solid #b91c1c;border-radius:.5rem;padding:.75rem">{{ $preview['error'] }}</p>
     @else
         <x-filament::section :heading="$preview['subject']">
             <div style="{{ $width === 'phone' ? 'max-width:375px' : '' }}" wire:key="frame-{{ $width }}-{{ $person }}-{{ $event }}">{{ $preview['frame'] }}</div>

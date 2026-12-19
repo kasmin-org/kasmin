@@ -40,6 +40,8 @@ use Dedoc\Scramble\Support\Generator\Operation;
 use Dedoc\Scramble\Support\Generator\Response as ScrambleResponse;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Dedoc\Scramble\Support\RouteInfo;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -51,6 +53,7 @@ use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Events\LocaleUpdated;
@@ -192,6 +195,10 @@ class AppServiceProvider extends ServiceProvider
         Table::configureUsing($formats);
         // G14: an empty list is no error – a neutral symbol instead of Filament's "X".
         Table::configureUsing(fn (Table $table) => $table->emptyStateIcon('heroicon-o-inbox'));
+        // The button of a dialog says what happens: the name of the action, never "Submit" or "Confirm" (ui-guidelines.md, section 2).
+        // Filament's own actions (create, edit, delete …) bring their names along.
+        Action::configureUsing(fn (Action $action): Action => in_array($action::class, [Action::class, BulkAction::class], true)
+            ? $action->modalSubmitActionLabel(fn (Action $action): ?string => ($label = $action->getLabel()) instanceof Htmlable ? null : $label) : $action);
         // N9c (G16-G18): every list keeps search, filters and sorting for the session; neutral reset; bulk actions name the count.
         ListDefaults::configure();
         Schema::configureUsing($formats);

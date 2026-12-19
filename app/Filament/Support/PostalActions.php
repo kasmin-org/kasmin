@@ -28,10 +28,10 @@ class PostalActions
     public static function bulk(): array
     {
         return [
-            BulkAction::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->visible(fn (): bool => Letters::used())
+            BulkAction::make('labels')->label(__('letters.labels.action'))->modalSubmitActionLabel(__('admin.do.pdf'))->icon('heroicon-o-tag')->visible(fn (): bool => Letters::used())
                 ->schema(LetterResource::labelFields(people: true))
                 ->action(fn (Collection $records, array $data) => self::labels(Person::query()->whereKey($records->modelKeys())->orderBy('last_name')->orderBy('first_name')->get(), $data, 'people')),
-            BulkAction::make('postal_mail')->label(__('letters.bulk_postal'))->icon('heroicon-o-envelope-open')
+            BulkAction::make('postal_mail')->label(__('letters.bulk_postal'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-envelope-open')
                 ->visible(fn () => Letters::used() && Permissions::current('people', 'edit'))
                 ->schema([Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))->default(true)])
                 ->action(function (Collection $records, array $data) {
@@ -67,7 +67,7 @@ class PostalActions
     /** Address labels of the members of a group (with its subgroups). */
     public static function groupLabels(): Action
     {
-        return Action::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->color('gray')
+        return Action::make('labels')->label(__('letters.labels.action'))->modalSubmitActionLabel(__('admin.do.pdf'))->icon('heroicon-o-tag')->color('gray')
             ->visible(fn () => Letters::used() && Permissions::current('people'))
             ->schema(fn (Group $record) => LetterResource::labelFields(Labels::membersOf($record)->count(), Labels::$perPdf, people: true))
             // A big group in parts (F10): "1–200", "201–400" …

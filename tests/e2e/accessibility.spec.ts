@@ -14,6 +14,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // outgoing payments was reported as ".fi-force-enabled").
 const EXCEPTIONS: { rule: string; target: string; html?: string; reason: string }[] = [
     { rule: 'label-content-name-mismatch', target: 'button[title="Filter"]', html: '<button title="Filter" aria-label="Filter"', reason: 'filter button of Filament tables (vendor markup): its visible text is the count badge, its name "Filter"' },
+    { rule: 'label-content-name-mismatch', target: 'button[title="Filtern"]', html: '<button title="Filtern" aria-label="Filtern"', reason: 'the same button in German' },
 ];
 
 type Violation = { id: string; impact?: string | null; help: string; nodes: { target: unknown[]; html: string }[] };
@@ -106,8 +107,11 @@ test('portal: overview, a child, profile and emergency contacts', async ({ page 
 const ADMIN_PAGES = ['', '/people', '/people/create', '/events', '/invoices', '/settings/organisation', '/accounts', '/accounts/edit', '/accounting/opening-balance',
     '/journal-entries', '/outgoing-payments', '/document-templates', '/document-templates/1/edit', '/settings/global', '/held-mails', '/letters', '/expense-claims'];
 
+// Pages with many texts in our own views: the tasks, the status of the system, backups, reports and sums.
+const DARK_PAGES = ['', '/people', '/system', '/backups', '/reports', '/accounting/opening-balance', '/settings/global'];
+
 test('admin interface: dashboard, lists and forms', async ({ page }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const link = process.env[`KASMIN_A11Y_ADMIN_${testInfo.project.name.toUpperCase()}`];
     test.skip(!link, 'no login link given');
 
@@ -117,5 +121,13 @@ test('admin interface: dashboard, lists and forms', async ({ page }, testInfo) =
         expect(response?.status(), path).toBe(200);
         expect(new URL(page.url()).pathname, 'no redirect to the login').toBe('/admin' + path);
         await expectAccessible(page, '/admin' + path);
+    }
+
+    // The dark theme, which the admin interface takes over from the device: our own views bring their colours along.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    for (const path of DARK_PAGES) {
+        await page.goto('/admin' + path);
+        await expect(page.locator('html'), 'the dark theme is on').toHaveClass(/\bdark\b/);
+        await expectAccessible(page, '/admin' + path + ' in the dark theme');
     }
 });

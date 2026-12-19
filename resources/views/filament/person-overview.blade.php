@@ -41,7 +41,7 @@
             <div>{{ $address['address'] }} · {{ $address['confirmed'] ? __('people.login.confirmed') : __('people.login.not_confirmed') }}</div>
         @endforeach
         @if ($login['locked'])
-            <div style="color:#b91c1c">{{ __('people.login.locked_since', ['date' => $login['locked']['at']->isoFormat('LLL')]) }}@if ($login['locked']['by']) · {{ $login['locked']['by'] }}@endif @if ($login['locked']['reason']) · {{ $login['locked']['reason'] }}@endif</div>
+            <div style="color:var(--kasmin-bad)">{{ __('people.login.locked_since', ['date' => $login['locked']['at']->isoFormat('LLL')]) }}@if ($login['locked']['by']) · {{ $login['locked']['by'] }}@endif @if ($login['locked']['reason']) · {{ $login['locked']['reason'] }}@endif</div>
         @endif
         @if ($login['early'])
             <div>{{ __('people.login.early_since', ['date' => $login['early']->isoFormat('LL')]) }}</div>

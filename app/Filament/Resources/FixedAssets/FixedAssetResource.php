@@ -155,7 +155,7 @@ class FixedAssetResource extends Resource
             TernaryFilter::make('disposed')->label(__('accounting.assets.filter_disposed'))->nullable()->attribute('disposed_on')->default(false),
         ])->recordActions([
             ActionGroup::make([
-                Action::make('edit')->label(__('filament-actions::edit.single.label'))->icon('heroicon-o-pencil-square')->visible(fn () => self::canCreate())
+                Action::make('edit')->label(__('filament-actions::edit.single.label'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-pencil-square')->visible(fn () => self::canCreate())
                     ->fillForm(fn (FixedAsset $record) => $record->only(['name', 'cost_cents', 'useful_life_years', 'account_id', 'depreciation_account_id', 'cost_center_id', 'opening_value_cents', 'note'])
                         + ['acquired_on' => $record->acquired_on->toDateString()])
                     ->schema(function (FixedAsset $record) use ($plan) {
@@ -164,7 +164,7 @@ class FixedAssetResource extends Resource
                         return self::fields(false, $booked || $record->acquisition !== 'existing', $booked);
                     })
                     ->action(fn (FixedAsset $record, array $data) => CostCenterResource::attemptOrStay(fn () => app(FixedAssets::class)->update($record, self::values($data)))),
-                Action::make('dispose')->label(__('accounting.assets.dispose'))->icon('heroicon-o-arrow-right-start-on-rectangle')->color('warning')
+                Action::make('dispose')->label(__('accounting.assets.dispose'))->modalSubmitActionLabel(__('admin.do.dispose'))->icon('heroicon-o-arrow-right-start-on-rectangle')->color('warning')
                     ->visible(fn (FixedAsset $record) => self::canCreate() && ! $record->isDisposed())
                     ->modalDescription(fn (FixedAsset $record) => __('accounting.assets.dispose_hint', ['amount' => Money::format($plan->bookValue($record, LocalTime::today()))]))
                     ->schema([

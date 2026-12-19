@@ -37,6 +37,13 @@ return [
         'import_ambiguous' => ':ambiguous row(s) with an ambiguous amount like 0.125 (three digits after the separator: a thousand or a third decimal place?) were not imported. Check the format of the file or record these payments by hand.',
     ],
     // N7 (229): the floating "Save" of forms and settings pages.
+    // What the button of a dialog does, where the name of the action is a noun ("Invoice run").
+    'do' => [
+        'cancel_mailing' => 'Cancel mailing', 'drafts' => 'Create drafts', 'draft' => 'Create draft', 'read_file' => 'Read file', 'book' => 'Book',
+        'dispose' => 'Book disposal', 'period' => 'Create period', 'template' => 'Create template', 'division' => 'Create division',
+        'organisation' => 'Create organisation', 'go_on' => 'Continue', 'test_mail' => 'Send test mail', 'pdf' => 'Create PDF', 'group' => 'Create group',
+        'secret' => 'Create secret',
+    ],
     'draft' => ['region' => 'Draft', 'found' => 'Unsaved draft of :date in this browser.', 'restore' => 'Restore', 'discard' => 'Discard'],
     'badges' => [
         'supplier_invoices' => '{1} 1 invoice is due within 7 days|[2,*] :count invoices are due within 7 days',

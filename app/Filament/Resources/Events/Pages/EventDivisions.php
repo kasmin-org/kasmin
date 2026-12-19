@@ -63,7 +63,7 @@ class EventDivisions extends Page
         $defaults = fn (string $key) => fn ($get) => $key === 'roles' ? EventDivision::defaultRoles($this->event()) : EventDivision::DEFAULTS[$get('kind') ?: 'groups'][$key];
 
         return [
-            Action::make('create')->label(__('events.divisions.new'))->icon('heroicon-o-plus')->visible(fn () => $this->mayEdit())
+            Action::make('create')->label(__('events.divisions.new'))->modalSubmitActionLabel(__('admin.do.division'))->icon('heroicon-o-plus')->visible(fn () => $this->mayEdit())
                 ->schema([
                     Select::make('kind')->label(__('events.divisions.kind'))->options(__('events.divisions.kinds'))->default('groups')->required()->live()
                         ->afterStateUpdated(function ($state, $set) {

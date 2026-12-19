@@ -20,7 +20,7 @@
                                 @elseif (in_array($job->status, ['done', 'expired'], true))
                                     {{ __('letters.jobs.expired') }}
                                 @else
-                                    <span style="color:#b91c1c">{{ __('letters.jobs.failed') }} {{ $job->error }}</span>
+                                    <span style="color:var(--kasmin-bad)">{{ __('letters.jobs.failed') }} {{ $job->error }}</span>
                                 @endif
                             </span>
                             @if ($job->status === 'running')

@@ -13,7 +13,7 @@
                 @elseif (in_array($data['status'], ['done', 'expired'], true))
                     {{ __('lists.folder_jobs.expired') }}
                 @else
-                    <span style="color:#b91c1c">{{ __('lists.folder_jobs.failed') }} {{ $data['error'] }}</span>
+                    <span style="color:var(--kasmin-bad)">{{ __('lists.folder_jobs.failed') }} {{ $data['error'] }}</span>
                 @endif
             </span>
             <span style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">

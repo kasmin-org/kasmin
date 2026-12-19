@@ -37,6 +37,13 @@ return [
         'import_ambiguous' => ':ambiguous Zeile(n) mit einem mehrdeutigen Betrag wie 0.125 (drei Stellen nach dem Trennzeichen: Tausender oder dritte Nachkommastelle?) wurden nicht importiert. Prüfen Sie das Format der Datei oder erfassen Sie diese Zahlungen von Hand.',
     ],
     // N7 (229): the floating "Save" of forms and settings pages.
+    // What the button of a dialog does, where the name of the action is a noun ("Rechnungslauf").
+    'do' => [
+        'cancel_mailing' => 'Aussendung abbrechen', 'drafts' => 'Entwürfe anlegen', 'draft' => 'Entwurf anlegen', 'read_file' => 'Datei einlesen', 'book' => 'Buchen',
+        'dispose' => 'Abgang buchen', 'period' => 'Periode anlegen', 'template' => 'Vorlage anlegen', 'division' => 'Einteilung anlegen',
+        'organisation' => 'Organisation anlegen', 'go_on' => 'Weiter', 'test_mail' => 'Testmail senden', 'pdf' => 'PDF erstellen', 'group' => 'Gruppe anlegen',
+        'secret' => 'Geheimnis erzeugen',
+    ],
     'draft' => ['region' => 'Entwurf', 'found' => 'Ungespeicherter Entwurf vom :date in diesem Browser.', 'restore' => 'Wiederherstellen', 'discard' => 'Verwerfen'],
     'badges' => [
         'supplier_invoices' => '{1} 1 Rechnung ist in den nächsten 7 Tagen fällig|[2,*] :count Rechnungen sind in den nächsten 7 Tagen fällig',

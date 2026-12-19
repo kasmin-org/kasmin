@@ -156,7 +156,7 @@ class RuleEditorTest extends TestCase
         $page->call('create')->assertHasNoErrors();
 
         $group = Group::query()->where('name', 'Mitarbeit')->sole();
-        $this->assertSame($this->nested(), $group->filter);
+        $this->assertEquals($this->nested(), $group->filter); // MySQL gives the keys back in an order of its own
         $this->assertSame(2, $group->people()->count());
 
         // Opened again the block is there; turned round, others fit.
@@ -165,7 +165,7 @@ class RuleEditorTest extends TestCase
         $page->assertSet($block.'.block', true)->assertSet($block.'.match', 'any')->assertSet(self::row($page, 'data.filter.rules', 0).'.block', false);
         $page->set($block.'.not', true)->assertSee('Alter ab 18 UND NICHT (Rolle Aufbau ODER Gruppe Küche)')->assertSee('Zurzeit passt eine Person.');
         $page->call('save')->assertHasNoErrors();
-        $this->assertSame($this->nested(not: true), $group->refresh()->filter);
+        $this->assertEquals($this->nested(not: true), $group->refresh()->filter);
         $this->assertSame(['Cem'], $group->people()->pluck('first_name')->all());
     }
 
@@ -194,7 +194,7 @@ class RuleEditorTest extends TestCase
         $page->set($rule.'.field', 'age')->call('create')->assertHasErrors([$rule.'.min', $rule.'.max']);
         $page->set($rule.'.min', 20)->set($rule.'.max', 10)->call('create')->assertHasErrors([$rule.'.max']);
         $page->set($rule.'.max', 25)->call('create')->assertHasNoErrors();
-        $this->assertSame(['match' => 'all', 'rules' => [['field' => 'age', 'min' => 20, 'max' => 25]]], Group::query()->where('name', 'Falsch')->sole()->filter);
+        $this->assertEquals(['match' => 'all', 'rules' => [['field' => 'age', 'min' => 20, 'max' => 25]]], Group::query()->where('name', 'Falsch')->sole()->filter);
     }
 
     public function test_rules_on_a_custom_field_fit_its_type_and_keep_its_secrets(): void
@@ -209,7 +209,7 @@ class RuleEditorTest extends TestCase
         $page->set($rule.'.from', 'bald')->call('create')->assertHasErrors([$rule.'.from']);
         $page->set($rule.'.from', 'today')->set($rule.'.to', '30.4.2027')->assertSee('„Kurs bis“ von heute bis 30.04.2027')->assertSee('Zurzeit passt eine Person.');
         $page->call('create')->assertHasNoErrors();
-        $this->assertSame([['field' => 'person_field', 'person_field' => $badge->id, 'op' => 'range', 'from' => 'today', 'to' => '2027-04-30']], Group::query()->where('name', 'Kurs läuft ab')->sole()->filter['rules'] ?? null);
+        $this->assertEquals([['field' => 'person_field', 'person_field' => $badge->id, 'op' => 'range', 'from' => 'today', 'to' => '2027-04-30']], Group::query()->where('name', 'Kurs läuft ab')->sole()->filter['rules'] ?? null);
 
         $treasurer = Person::factory()->create();
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->create(['key' => 'members', 'name' => 'Mitglieder', 'is_admin' => true, 'permissions' => ['people' => 'edit']])->id]);
@@ -227,7 +227,7 @@ class RuleEditorTest extends TestCase
         $page->assertSee('Alter ab 18 UND (Rolle Aufbau ODER Gruppe Küche)')->assertSee('Zurzeit passt eine Person.');
         $page->call('create')->assertHasNoErrors();
         $automation = Automation::query()->where('name', 'Eigene')->sole();
-        $this->assertSame($this->nested(), $automation->config['conditions'] ?? null);
+        $this->assertEquals($this->nested(), $automation->config['conditions'] ?? null);
     }
 
     public function test_rest_takes_names_checks_every_place_and_shows_ids(): void
@@ -273,7 +273,7 @@ class RuleEditorTest extends TestCase
         $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'create_group', 'arguments' => ['name' => 'Über MCP', 'kind' => 'dynamic', 'filter' => $this->nested()]]])
             ->assertOk()->assertJsonPath('result.isError', false);
-        $this->assertSame($this->nested(), Group::query()->where('name', 'Über MCP')->sole()->filter);
+        $this->assertEquals($this->nested(), Group::query()->where('name', 'Über MCP')->sole()->filter);
     }
 
     /** The button "Add block" of a list of rules, as callAction() takes it. */

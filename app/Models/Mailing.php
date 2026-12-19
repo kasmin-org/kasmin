@@ -40,7 +40,7 @@ class Mailing extends BaseModel
         // A prepared mailing that is changed (e.g. switched to a newsletter, other recipients) is a draft again: the held
         // mails were made for the old version and would go out as they are, also to people who are not subscribed.
         static::updating(function (Mailing $mailing): void {
-            if ($mailing->getOriginal('status') === 'prepared' && $mailing->status === 'prepared' && $mailing->isDirty(self::CONTENT)) {
+            if ($mailing->getOriginal('status') === 'prepared' && $mailing->status === 'prepared' && $mailing->contentChanged(...self::CONTENT)) {
                 $mailing->mails()->where('status', 'held')->delete();
                 $mailing->forceFill(['status' => 'draft', 'prepared_at' => null]);
             }

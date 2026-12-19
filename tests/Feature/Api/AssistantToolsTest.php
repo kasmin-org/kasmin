@@ -24,6 +24,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -123,6 +124,8 @@ class AssistantToolsTest extends TestCase
         $id = $this->id($this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'News', 'template' => $this->template()->id, 'people' => [$kim->public_id], 'scheduled_at' => '2027-03-05T08:00']));
         $this->withToken($token)->postJson("/api/v1/mailings/{$id}/prepare")->assertOk()->assertJsonPath('data.status', 'prepared')->assertJsonPath('data.mails_count', 1);
 
+        // As MySQL gives a JSON column back: with its keys in another order. That is no change either.
+        DB::table('mailings')->where('id', $id)->update(['recipients' => json_encode(array_reverse(Mailing::query()->findOrFail($id)->recipients, true))]);
         $this->assertSame('prepared', $this->data($this->tool($token, 'update_mailing', ['id' => $id, 'name' => 'News in March']))['status'], 'another name changes no mail');
         $changed = $this->data($this->tool($token, 'update_mailing', ['id' => $id, 'groups' => [$group->id], 'event' => $event->public_id, 'statuses' => ['confirmed']]));
         $this->assertSame(['News in March', 'draft', 0], [$changed['name'], $changed['status'], $changed['mails_count']], 'prepared mails of the old version are gone');

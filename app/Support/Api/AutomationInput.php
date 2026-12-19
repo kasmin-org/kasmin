@@ -140,7 +140,7 @@ class AutomationInput
             ApiContext::requireApprovalRightForAi('change '.implode(', ', self::APPROVAL_FIELDS));
         }
         $unapproved = $automation->getOriginal('mode') === 'automatic'
-            && ($automation->isDirty(['trigger', 'trigger_config', 'config']) || ($automation->isDirty('active') && $automation->active));
+            && ($automation->contentChanged('trigger', 'trigger_config', 'config') || ($automation->isDirty('active') && $automation->active));
         if ($unapproved) {
             throw new AuthorizationException('This automation runs without approval. A token for AI assistants needs the scope approvals:decide to change its trigger or settings or to switch it on.');
         }

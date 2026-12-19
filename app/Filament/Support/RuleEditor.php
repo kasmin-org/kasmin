@@ -10,6 +10,7 @@ use App\Models\PersonField;
 use App\Models\Role;
 use App\Support\Auth\Permissions;
 use App\Support\People\GroupMembers;
+use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleBlocks;
 use App\Support\People\RuleInput;
@@ -227,7 +228,7 @@ final class RuleEditor
         return match ($field) {
             'membership' => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all(),
             'role' => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all(),
-            'group' => Group::query()->orderBy('name')->get(['id', 'name'])->mapWithKeys(fn (Group $g) => [$g->id => $g->name])->all(),
+            'group' => GroupTree::options(),
             'events' => EventRole::catalogue(), // the role across the events of a series (V4)
             default => [],
         };

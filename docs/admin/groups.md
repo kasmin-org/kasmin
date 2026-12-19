@@ -1,7 +1,25 @@
 # Groups
 
-*People → Groups*. A person can be in any number of groups; a group can belong to another one, and mailings to a group include its
-subgroups.
+*People → Groups*. A person can be in any number of groups.
+
+**Subgroups.** A group can be a *subgroup of* another one, as deep as you like. What that means is simple: **mailings** and address
+labels of a group also go to its subgroups. **Nothing else** is passed on – no roles, no custom fields, no forms, no rules
+([what groups decide](#several-groups-subgroups-and-what-groups-decide)). Leave the field empty for a group of its own.
+
+```
+ Groups                        Members
+ ▾ Team                             12      a mailing to "Team" reaches
+   ▾ Kitchen                         4      Team + Kitchen + Washing up + Medical
+       Washing up                    2
+     Medical                         3
+   Board                             5
+```
+
+The list shows the groups as this tree, in alphabetical order on every level; the arrow opens and closes a branch, *Close all* and
+*Open all* do it for all of them. As soon as you search or sort by another column, every group stands alone with the groups above it
+(*Team › Kitchen › Washing up*) – as in every field where a group is chosen. The export of the list has all groups and the column
+*Subgroup of*. A group can never be a subgroup of itself or of one of its own subgroups. When a group is deleted, its subgroups stay
+as groups of their own.
 
 | Kind | Members |
 |---|---|

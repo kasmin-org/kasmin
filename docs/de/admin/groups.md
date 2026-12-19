@@ -1,7 +1,26 @@
 # Gruppen
 
-*Personen → Gruppen*. Eine Person kann in beliebig vielen Gruppen sein; eine Gruppe kann zu einer anderen gehören, und Aussendungen
-an eine Gruppe gehen auch an ihre Untergruppen.
+*Personen → Gruppen*. Eine Person kann in beliebig vielen Gruppen sein.
+
+**Untergruppen.** Eine Gruppe kann *Untergruppe von* einer anderen sein, beliebig tief. Das bedeutet genau eines: **Aussendungen** und
+Adressetiketten einer Gruppe gehen auch an ihre Untergruppen. **Sonst** wird **nichts** weitergegeben – keine Rollen, keine
+Stammdatenfelder, keine Formulare, keine Regeln ([was Gruppen entscheiden](#mehrere-gruppen-untergruppen-und-was-gruppen-entscheiden)).
+Leer bedeutet: eine eigenständige Gruppe.
+
+```
+ Gruppen                       Mitglieder
+ ▾ Team                             12      eine Aussendung an „Team“ erreicht
+   ▾ Küche                           4      Team + Küche + Abwasch + Medizin
+       Abwasch                       2
+     Medizin                         3
+   Vorstand                          5
+```
+
+Die Liste zeigt die Gruppen als diesen Baum, auf jeder Ebene alphabetisch. Der Pfeil klappt einen Ast auf und zu, *Alle zuklappen* und
+*Alle aufklappen* alle zugleich. Sobald Sie suchen oder nach einer anderen Spalte sortieren, steht jede Gruppe für sich, mit den Gruppen
+darüber (*Team › Küche › Abwasch*) – so wie in jedem Feld, in dem eine Gruppe gewählt wird. Der Export der Liste enthält alle Gruppen
+und die Spalte *Untergruppe von*. Eine Gruppe kann nie Untergruppe von sich selbst oder einer ihrer Untergruppen sein. Wird eine Gruppe
+gelöscht, bleiben ihre Untergruppen als eigenständige Gruppen.
 
 | Art | Mitglieder |
 |---|---|

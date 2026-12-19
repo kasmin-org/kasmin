@@ -8,11 +8,13 @@ use App\Filament\Support\PastEventColumns;
 use App\Filament\Support\PeopleBulkActions;
 use App\Filament\Support\PostalActions;
 use App\Models\Event;
+use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
+use App\Support\People\GroupTree;
 use App\Support\People\MembershipOverlaps;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -92,7 +94,7 @@ class PeopleTable
                     TextConstraint::make('first_name')->label(CoreFields::label('first_name')),
                     CoreFields::shownInAdmin('birth_date') ? DateConstraint::make('birth_date')->label(CoreFields::label('birth_date')) : null,
                     RelationshipConstraint::make('groups')->label(__('admin.group.plural'))->multiple()
-                        ->selectable(IsRelatedToOperator::make()->titleAttribute('name')->searchable()->multiple()),
+                        ->selectable(IsRelatedToOperator::make()->titleAttribute('name')->getOptionLabelFromRecordUsing(fn (Group $record): string => GroupTree::path($record))->searchable()->multiple()),
                     CoreFields::shownInAdmin('address') ? TextConstraint::make('city')->label(CoreFields::columnLabel('city')) : null,
                     SelectConstraint::make('membership')->label(__('admin.finance.membership_type'))->multiple()
                         ->options(fn () => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())

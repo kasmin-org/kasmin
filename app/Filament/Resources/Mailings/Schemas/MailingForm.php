@@ -14,6 +14,7 @@ use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\SendTimes;
 use App\Support\People\Children;
+use App\Support\People\GroupTree;
 use App\Support\System\Docs;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
@@ -83,7 +84,7 @@ class MailingForm
                         }
                     })
                     ->visible(fn (?Mailing $record) => Newsletter::enabled() || (bool) $record?->is_newsletter),
-                Select::make('recipients.group_ids')->searchable()->label(__('admin.group.plural'))->placeholder(__('admin.mail.placeholders.groups'))->multiple()->live()->options(fn () => Group::query()->pluck('name', 'id')),
+                Select::make('recipients.group_ids')->searchable()->label(__('admin.group.plural'))->placeholder(__('admin.mail.placeholders.groups'))->multiple()->live()->options(fn () => GroupTree::options()),
                 Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->placeholder(__('admin.mail.placeholders.event'))->live()->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id'))
                     // Statuses that do not occur at the new event drop out of the choice by themselves.
                     ->afterStateUpdated(fn ($state, Get $get, Set $set) => $set('recipients.statuses', array_values(array_intersect(self::strings($get('recipients.statuses')), array_keys(self::statusCounts(self::int($state))))))),

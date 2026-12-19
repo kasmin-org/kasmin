@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Event;
-use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Audit\Audit;
@@ -14,6 +13,7 @@ use App\Support\Lists\CampFolder;
 use App\Support\Lists\CampFolderJobs;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
+use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -155,7 +155,7 @@ class EventListsPage extends Page
             'table' => $event !== null && in_array($key, $keys, true) ? ($key === 'attendance' ? app(AttendanceList::class)->build($event, $this->role ?: null, $this->attendanceOptions())
                 : app(EventLists::class)->build($event, $key, $this->role ?: null, $key === 'participants' ? $this->chosenFields() : [])) : null,
             'attendance' => $event !== null && $key === 'attendance' ? ['columns' => app(AttendanceList::class)->columns($event),
-                'groups' => Permissions::current('people') ? Group::query()->orderBy('name')->pluck('name', 'id')->all() : [], 'query' => $this->attendanceQuery()] : null,
+                'groups' => Permissions::current('people') ? GroupTree::options() : [], 'query' => $this->attendanceQuery()] : null,
             'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event?->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
             'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
             'safety' => $safety,

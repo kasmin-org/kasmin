@@ -14,11 +14,26 @@ class ExportableColumn extends TextColumn
 {
     protected ?Closure $exportUsing = null;
 
+    protected bool $onlyInExport = false;
+
     public function exportUsing(Closure $callback): static
     {
         $this->exportUsing = $callback;
 
         return $this;
+    }
+
+    /** Not on the page, but in the export: what the page shows in another way, e.g. the indentation of the groups (N11). */
+    public function onlyInExport(): static
+    {
+        $this->onlyInExport = true;
+
+        return $this->hidden();
+    }
+
+    public function isOnlyInExport(): bool
+    {
+        return $this->onlyInExport;
     }
 
     /** The text of the export for a record, null for the usual one (the state as shown, without HTML). */

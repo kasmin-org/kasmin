@@ -408,3 +408,31 @@
 .dark .kasmin-rules .kasmin-rules .fi-fo-repeater-item {
     background: transparent;
 }
+
+/* The tree of the groups (N11): a name is indented by its level, less on a phone; the groups above it stand before it in a search. */
+.kasmin-group {
+    display: flex;
+    align-items: center;
+    padding-inline-start: calc(var(--level, 0) * 0.75rem);
+}
+
+@media (min-width: 48rem) {
+    .kasmin-group {
+        padding-inline-start: calc(var(--level, 0) * 1.5rem);
+    }
+}
+
+.kasmin-group-toggle {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-inline-end: 0.25rem;
+}
+
+.kasmin-group-path {
+    color: var(--gray-500);
+}
+
+.dark .kasmin-group-path {
+    color: var(--gray-400);
+}

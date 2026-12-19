@@ -6,13 +6,13 @@ use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Switches\SwitchColumn;
-use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
 use App\Support\People\CoreFields;
+use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
 use BackedEnum;
@@ -120,7 +120,7 @@ class PersonFieldResource extends Resource
                     ->default('all')->required()->live()->selectablePlaceholder(false)
                     ->saveRelationshipsUsing(fn (PersonField $record, $get) => PersonFields::setAppliesTo($record, (string) $get('applies_to'), array_values(array_map(intval(...), (array) $get('groups'))), 'data.groups')),
                 Select::make('groups')->label(__('person_fields.groups'))->multiple()->searchable()->preload()
-                    ->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn () => GroupTree::options())
                     ->visible(fn ($get) => $get('applies_to') === 'groups')->required(fn ($get) => $get('applies_to') === 'groups')
                     ->dehydrated(false)
                     ->loadStateFromRelationshipsUsing(fn (Select $component, ?PersonField $record) => $component->state($record !== null ? PersonFields::groupIds($record) : [])),

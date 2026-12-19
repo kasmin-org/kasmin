@@ -14,6 +14,7 @@ use App\Support\Forms\FieldLabels;
 use App\Support\Forms\Formats;
 use App\Support\Forms\YearSinceBirth;
 use App\Support\People\Children;
+use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
 use Filament\Forms\Components\Checkbox;
@@ -50,7 +51,7 @@ class FormForm
                     ->saveRelationshipsUsing(fn (Form $record, $get) => Audience::setGroups($record, (string) $get('applies_to'), array_values(array_map(intval(...), (array) $get('groups'))), 'data.groups')),
                 // Only for the members of some groups (P8, 0.43).
                 Select::make('groups')->label(__('admin.form.applies_to_groups'))->helperText(__('admin.form.applies_to_groups_hint'))->multiple()->searchable()->preload()
-                    ->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn () => GroupTree::options())
                     ->visible(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')->required(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')
                     ->dehydrated(false)
                     ->loadStateFromRelationshipsUsing(fn (Select $component, ?Form $record) => $component->state($record !== null ? Audience::groupIds($record) : [])),

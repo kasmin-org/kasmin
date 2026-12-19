@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use App\Support\Auth\GroupRoles;
 use App\Support\LocalTime;
 use App\Support\People\GroupDeletion;
+use App\Support\People\GroupTree;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property string $name
  * @property int $id
+ * @property int|null $parent_id the group it is a subgroup of (GroupTree)
  * @property string $kind
  * @property int|null $event_id
  * @property array<string, mixed>|null $filter
@@ -32,7 +34,10 @@ class Group extends BaseModel
     protected static function booted(): void
     {
         // A group with roles stays kept by hand and without waitlist; deleting it takes the roles, logged one by one (V17).
-        static::saving(fn (Group $group) => GroupRoles::guardGroup($group));
+        static::saving(function (Group $group): void {
+            GroupRoles::guardGroup($group);
+            GroupTree::guard($group); // no circle of subgroups (N11)
+        });
         // Custom fields and forms only for this group: it drops out of their setting, the last one makes them for everybody (G2).
         // Nothing is returned: a "deleting" listener that returns something ends the listeners after it.
         static::deleting(function (Group $group): void {

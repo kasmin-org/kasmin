@@ -26,6 +26,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
   ([Groups](docs/admin/groups.md#rules)).
+- **Groups are shown as a tree**, with branches to open and close; a search shows the groups above each hit, and so does every field
+  in which a group is chosen. *Belongs to* is now called *Subgroup of* and says what it does: only mailings and address labels go to
+  subgroups as well. A group can no longer end up below itself ([Groups](docs/admin/groups.md)).
 - **BREAKING: REST API and MCP check the rules of groups and automations** completely: an unknown key, a value that does not belong to
   the field or a limit that is missing is refused with its place, and membership types, roles, groups and custom fields can be given by
   their exact name ([API](docs/admin/api.md#groups)).

@@ -14,12 +14,14 @@ use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\GroupMembers;
+use App\Support\People\GroupTree;
 use App\Support\People\RuleGroupRefresh;
 use Closure;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +40,7 @@ class PeopleBulkActions
     {
         $ids ??= fn (Collection $records) => array_values($records->modelKeys());
         // Groups with roles take and lose members only by administrators (V17).
-        $manual = fn () => Group::query()->where('kind', 'manual')->unless(Permissions::administrator(), fn ($q) => $q->whereDoesntHave('roleAssignments'))->orderBy('name')->pluck('name', 'id')->all();
+        $manual = fn (): array => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->unless(Permissions::administrator(), fn (Builder $q) => $q->whereDoesntHave('roleAssignments')));
 
         return [
             BulkAction::make('add_to_group')->label(__('admin.bulk.add_to_group'))->icon('heroicon-o-user-plus')

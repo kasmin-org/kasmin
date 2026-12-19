@@ -508,7 +508,9 @@ es auch über MCP, mit denselben Rechten: `download_event_camp_folder` (sofort) 
 ### Gruppen
 
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH|DELETE /groups/{number}`,
-`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. Eine Gruppe zeigt ihre `roles`; die
+`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. `parent` (ID oder genauer Name) macht eine
+Gruppe zur [Untergruppe](groups.md) einer anderen, `null` zu einer eigenständigen; die Antwort hat ihre ID und den `path` (*Team ›
+Küche*). Ein Kreis antwortet mit `422`. Eine Gruppe zeigt ihre `roles`; die
 Mitglieder einer Gruppe mit Rollen ändert nur ein Token einer Administratorin oder eines Administrators, das zusätzlich `roles:write`
 hat (ein Token für KI-Assistenten auch `approvals:decide`), sonst 403 – dasselbe gilt fürs Löschen einer solchen Gruppe. Die
 Mitglieder von Regelgruppen folgen jeder Änderung sofort (auch über die API), siehe

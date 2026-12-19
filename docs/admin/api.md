@@ -486,7 +486,9 @@ Scopes `events:read` / `events:write`.
 ### Groups
 
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH|DELETE /groups/{number}`,
-`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. A group shows its `roles`; the members of a
+`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. `parent` (id or exact name) makes a group a
+[subgroup](groups.md) of another one, `null` a group of its own; the answer has its id and the `path` (*Team › Kitchen*). A circle
+answers `422`. A group shows its `roles`; the members of a
 group with roles are changed only with a token of an administrator that also has `roles:write` (a token for AI assistants also `approvals:decide`),
 otherwise 403 – the same holds for deleting such a group. Members of groups with rules follow every change at once (also
 through the API), see [Groups](groups.md#when-groups-with-rules-are-recalculated).

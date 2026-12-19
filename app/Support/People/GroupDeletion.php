@@ -93,8 +93,10 @@ final class GroupDeletion
     public static function message(Group $group): string
     {
         $affected = self::affected($group);
+        $below = $group->children()->count();
+        $subgroups = $below > 0 ? ' '.trans_choice('admin.group.delete_subgroups', $below, ['count' => $below]) : '';
         if ($affected['fields'] === [] && $affected['forms'] === []) {
-            return (string) __('admin.group.delete_plain');
+            return __('admin.group.delete_plain').$subgroups;
         }
         $line = fn (array $row, string $kind) => '- '.__('admin.group.delete_'.$kind, ['name' => $row['name']]).($row['last'] ? ' – **'.__('admin.group.delete_for_everybody').'**' : '');
         $lines = [
@@ -103,7 +105,7 @@ final class GroupDeletion
             ...array_map(fn (array $r) => $line($r, 'field'), $affected['fields']),
             ...array_map(fn (array $r) => $line($r, 'form'), $affected['forms']),
             '',
-            (string) __('admin.group.delete_used_hint', ['url' => self::docsUrl()]),
+            __('admin.group.delete_used_hint', ['url' => self::docsUrl()]).$subgroups,
         ];
 
         return implode("\n", $lines);

@@ -9,7 +9,9 @@ use App\Models\Person;
 use App\Support\Auth\GroupRoles;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
+use App\Support\People\GroupTree;
 use App\Support\People\RuleInput;
+use App\Support\Records\Records;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -126,7 +128,7 @@ class GroupsController extends ApiController
             'kind' => [$need, Rule::in(['manual', 'dynamic', 'event'])],
             'description' => ['nullable', 'string', 'max:2000'],
             'event' => ['nullable', 'string'],
-            'parent' => ['nullable', 'integer', 'exists:groups,id'],
+            'parent' => ['nullable'],
             'filter' => ['nullable', 'array'],
             'filter.statuses' => ['nullable', 'array'],
             'filter.statuses.*' => ['string', 'max:20'],
@@ -148,8 +150,8 @@ class GroupsController extends ApiController
             $data['filter']['roles'][$i] = $event !== null ? EventRole::requireIn($event, $ref, "filter.roles.{$i}")->role_key
                 : EventRole::catalogueKey($ref) ?? throw ValidationException::withMessages(["filter.roles.{$i}" => 'Unknown role: give its exact name.']);
         }
-        if (array_key_exists('parent', $data)) {
-            $data['parent_id'] = $data['parent'];
+        if (array_key_exists('parent', $data)) { // its id or exact name; a circle is refused by the group itself (GroupTree)
+            $data['parent_id'] = filled($data['parent']) ? Records::require(Group::query(), $data['parent'], 'parent')->id : null;
         }
 
         return array_diff_key($data, array_flip(['event', 'parent']));
@@ -177,7 +179,7 @@ class GroupsController extends ApiController
     /** @return array<string, mixed> */
     private function present(Group $g): array
     {
-        return ['id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'parent' => $g->getAttribute('parent_id'), 'event' => $g->event?->public_id,
+        return ['id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'parent' => $g->parent_id, 'path' => GroupTree::path($g), 'event' => $g->event?->public_id,
             'filter' => self::filterWithNames($g), 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count'),
             'roles' => GroupRolesController::present($g)]; // V17: roles everybody in the group has
     }

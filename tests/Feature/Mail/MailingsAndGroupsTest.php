@@ -122,7 +122,7 @@ class MailingsAndGroupsTest extends TestCase
     {
         $parent = Group::query()->create(['name' => 'Parent', 'kind' => 'manual']);
         $sub = Group::query()->create(['name' => 'Sub', 'kind' => 'manual', 'parent_id' => $parent->id]);
-        $parent->update(['parent_id' => $sub->id]); // a loop must not hang
+        DB::table('groups')->where('id', $parent->id)->update(['parent_id' => $sub->id]); // a loop must not hang (two changes at the same moment could make one)
         [$ann, $ben] = [$this->person('Ann'), $this->person('Ben')];
         GroupMembers::join($parent, $ann->id, 'manual');
         GroupMembers::join($sub, $ben->id, 'manual');

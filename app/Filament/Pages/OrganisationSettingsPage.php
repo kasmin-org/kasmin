@@ -9,7 +9,6 @@ use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Countries;
 use App\Support\Finance\Currency;
-use App\Support\Language;
 use App\Support\Mail\MailImages;
 use App\Support\Organisation\PublicLogo;
 use App\Support\People\Children;
@@ -58,7 +57,7 @@ class OrganisationSettingsPage extends SettingsPage
     protected static function keys(): array
     {
         return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', Currency::SETTING, 'privacy_policy_url', 'organisation_legal_footer', 'public_logo', 'mail_logo', 'mail_color', 'mail_footer',
-            'own_event_days', 'min_login_age', 'guardian_until_age', 'own_registrations', 'gender_note_female', 'gender_note_male', 'gender_note_diverse',
+            'own_event_days', 'min_login_age', 'guardian_until_age', 'own_registrations',
             'retention_safety_years', 'retention_mail_years', 'retention_invoice_years', 'audit_ip_days', 'retention_audit_years'];
     }
 
@@ -113,9 +112,6 @@ class OrganisationSettingsPage extends SettingsPage
                 TextInput::make('guardian_until_age')->label(__('admin.settings.guardian_until_age'))->visible(fn () => Children::used())->numeric()->minValue(14)->maxValue(25)->required(),
                 TextInput::make('own_event_days')->label(__('admin.settings.own_event_days'))->numeric()->minValue(0)->maxValue(3650)->required()->hintIcon(...$hint('own_event_days')),
                 Select::make('own_registrations')->visible(fn () => Children::used())->label(__('admin.settings.own_registrations'))->options(__('admin.settings.own_registrations_options'))->required()->hintIcon(...$hint('own_registrations')),
-                Textarea::make('gender_note_female')->visible(fn () => Children::used())->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.female')]))->rows(2)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
-                Textarea::make('gender_note_male')->visible(fn () => Children::used())->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.male')]))->rows(2)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
-                Textarea::make('gender_note_diverse')->visible(fn () => Children::used())->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.diverse')]))->rows(3)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
             ]),
             Section::make(__('admin.settings.retention'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
                 TextInput::make('retention_safety_years')->label(__('admin.settings.retention_safety_years'))->numeric()->minValue(1)->maxValue(30)->required(),
@@ -131,7 +127,6 @@ class OrganisationSettingsPage extends SettingsPage
     {
         $data['mail_logo'] = Settings::get('mail_logo') ?: null;
         $data['public_logo'] = PublicLogo::path();
-        $data['gender_note_diverse'] ??= __('portal.gender_note_diverse');
         $data['organisation_name'] ??= config('app.name');
     }
 
@@ -148,10 +143,6 @@ class OrganisationSettingsPage extends SettingsPage
             Currency::set($value, self::section()); // refused when an amount came in meanwhile; with the old and the new value in the audit log
 
             return Currency::code();
-        }
-        if (str_starts_with($key, 'gender_note_')) {
-            // The unchanged standard text stays "not set", so it keeps following the language of the reader.
-            return $key === 'gender_note_diverse' && trim((string) $value) === __('portal.gender_note_diverse') ? null : trim((string) $value);
         }
 
         return $value;

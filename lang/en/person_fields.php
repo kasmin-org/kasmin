@@ -58,7 +58,7 @@ return [
     'core' => [
         'type' => 'Fixed (Kasmin)',
         'locked' => 'Fixed field: Kasmin needs it. Its type stays, and it cannot be deleted.',
-        'name_hint' => 'Leave empty for the standard name “:default”.',
+        'name_hint' => 'Leave empty for the standard name “:default”.', 'help_hint' => 'Stands with the field where somebody fills it in: in the portal, in public forms and in the administration. Empty: no help text.',
         'shown_admin' => 'Shown in the administration', 'shown_admin_hint' => 'Hidden, the field is missing in the form and the view of a person; stored values stay and REST/MCP still return them.',
         'portal' => 'In the portal', 'portal_options' => ['visible' => 'shown (where Kasmin asks for it)', 'hidden' => 'not shown'],
         'portal_hint' => 'Where the portal asks for it (own data, adding a child, the page of a child). Hidden, the portal does not ask for it and does not require it there.',

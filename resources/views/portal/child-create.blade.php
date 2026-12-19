@@ -10,17 +10,17 @@
         @foreach (\App\Support\People\CoreFields::ordered(['first_name', 'last_name', 'birth_date', 'gender']) as $core)
             @switch($core)
                 @case('first_name')
-                <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('first_name') }}</span>
+                <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('first_name') }}</span><x-core-help field="first_name" />
                     <input name="first_name" required maxlength="120" value="{{ old('first_name') }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3"></label>
                     @break
                 @case('last_name')
-                <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('last_name') }}</span>
+                <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('last_name') }}</span><x-core-help field="last_name" />
                     <input name="last_name" required maxlength="120" value="{{ old('last_name') }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3"></label>
                     @break
                 @case('birth_date')
                 @if (\App\Support\People\CoreFields::shownInPortal('birth_date'))
                         <div>
-                            <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('birth_date') }}</span>
+                            <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('birth_date') }}</span><x-core-help field="birth_date" />
                                 <x-date-input name="birth_date" :label="\App\Support\People\CoreFields::label('birth_date')" birth required :value="old('birth_date')" :max="\App\Support\LocalTime::today()->toDateString()" aria-describedby="birth_date-age" /></label>
                             <x-age-today for="birth_date" :value="old('birth_date')" />
                         </div>
@@ -29,16 +29,11 @@
                 @case('gender')
                 @if (\App\Support\People\CoreFields::shownInPortal('gender'))
                         <div>
-                            <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('gender') }}</span>
-                                {{-- The note of the chosen gender (setting, PE09) appears below; without JavaScript the one of the last choice. --}}
-                                <select name="gender" required class="w-full rounded-lg border border-kasmin-field bg-white px-3 py-3"
-                                    onchange="document.querySelectorAll('[data-gender-note]').forEach((n) => { n.hidden = n.dataset.genderNote !== this.value })">
+                            <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('gender') }}</span><x-core-help field="gender" />
+                                <select name="gender" required class="w-full rounded-lg border border-kasmin-field bg-white px-3 py-3">
                                     <option value="" disabled @selected(old('gender') === null)>{{ __('portal.please_choose') }}</option>
                                     @foreach (['female', 'male', 'diverse'] as $key)<option value="{{ $key }}" @selected(old('gender') === $key)>{{ __('admin.genders.'.$key) }}</option>@endforeach
                                 </select></label>
-                            @foreach ($genderNotes as $key => $note)
-                                <p data-gender-note="{{ $key }}" @if (old('gender') !== $key) hidden @endif class="mt-2 rounded-lg bg-kasmin-page p-3 text-sm" role="note">{!! nl2br(e($note)) !!}</p>
-                            @endforeach
                         </div>
                 @endif
                     @break

@@ -16,7 +16,6 @@ class TemplateEscapingTest extends TestCase
     /** The unescaped outputs that were checked: file => what each of them prints. */
     private const array UNESCAPED = [
         'mail/layout.blade.php' => ['\App\Support\Mail\MailBody::START', '$body', '\App\Support\Mail\MailBody::END', 'nl2br(e($footer))'],
-        'portal/child-create.blade.php' => ['nl2br(e($note))'],
         'livewire/system-update.blade.php' => ['$changes'],
         // N7 (238): the changes of the versions of an entry of the update history – Changelog::between(), escaped as on the page above.
         'filament/pages/update.blade.php' => ['$changes'],

@@ -15,7 +15,7 @@ use Throwable;
  * of the type "core" (key "core:<field>"), which the model hides from everything that works with own fields (a global
  * scope): values, exports, placeholders, filters, forms and the REST endpoints of the own fields never see it.
  *
- * What can change: the name (empty: the standard name of the language), the place in the order and the section, whether the
+ * What can change: the name (empty: the standard name of the language), a help text, the place in the order and the section, whether the
  * administration shows it (column "active"), whether the portal shows it ("portal": visible/hidden) and whether it is
  * required. The type stays, it cannot be deleted. Rules that keep what Kasmin needs (guard(), for the interface, REST, MCP
  * and the switches of the list alike):
@@ -107,6 +107,14 @@ final class CoreFields
         $name = trim(self::field($key)->name);
 
         return $name !== '' ? $name : self::defaultLabel($key);
+    }
+
+    /** The own help text, shown below the field wherever somebody fills it in (N11, S6); null: none. */
+    public static function help(string $key): ?string
+    {
+        $help = trim((string) self::field($key)->help);
+
+        return $help !== '' ? $help : null;
     }
 
     /** N8 (241B): the fixed field a column of people belongs to ("street" → "address"); null for any other column. */
@@ -236,8 +244,8 @@ final class CoreFields
     }
 
     /**
-     * Changes a fixed field (the dialog of the page, REST, MCP): name (null or empty: the standard name), sort, section (id or
-     * null), shown_in_admin, portal (visible/hidden), required. Only what is given changes.
+     * Changes a fixed field (the dialog of the page, REST, MCP): name (null or empty: the standard name), help text, sort, section
+     * (id or null), shown_in_admin, portal (visible/hidden), required. Only what is given changes.
      *
      * @param  array<string, mixed>  $data
      *
@@ -249,6 +257,9 @@ final class CoreFields
         $values = [];
         if (array_key_exists('name', $data)) {
             $values['name'] = is_string($data['name']) ? mb_substr(trim($data['name']), 0, 150) : '';
+        }
+        if (array_key_exists('help', $data)) {
+            $values['help'] = is_string($data['help']) && trim($data['help']) !== '' ? mb_substr(trim($data['help']), 0, 255) : null;
         }
         if (array_key_exists('sort', $data)) {
             $values['sort'] = is_numeric($data['sort']) ? max(0, (int) $data['sort']) : 0;
@@ -309,7 +320,7 @@ final class CoreFields
         $field = self::field($key);
 
         return ['key' => $key, 'name' => self::label($key), 'own_name' => trim($field->name) !== '' ? $field->name : null, 'standard_name' => self::defaultLabel($key),
-            'type' => self::TYPE, 'sort' => $field->sort, 'section_id' => $field->section_id, 'shown_in_admin' => self::shownInAdmin($key), 'portal' => self::shownInPortal($key) ? 'visible' : 'hidden',
+            'help' => self::help($key), 'type' => self::TYPE, 'sort' => $field->sort, 'section_id' => $field->section_id, 'shown_in_admin' => self::shownInAdmin($key), 'portal' => self::shownInPortal($key) ? 'visible' : 'hidden',
             'required' => self::required($key), 'columns' => self::COLUMNS[$key],
             'locked' => ['hide' => self::whyLocked($key, 'shown') !== null, 'required' => self::whyLocked($key, 'required') !== null, 'type' => true, 'delete' => true],
             'locked_because' => ['hide' => self::whyLocked($key, 'shown'), 'required' => self::whyLocked($key, 'required')],

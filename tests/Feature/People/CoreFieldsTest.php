@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\People;
 
+use App\Filament\Resources\People\Pages\CreatePerson;
 use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Models\ApiToken;
@@ -82,6 +83,15 @@ class CoreFieldsTest extends TestCase
         $this->assertSame(['Phone', 'hidden', true], [CoreFields::label('mobile'), $this->core('mobile')->portal, CoreFields::required('mobile')]);
         $page->callTableAction('edit', $this->core('mobile'), data: ['name' => ''])->assertHasNoTableActionErrors();
         $this->assertSame('Mobile number', CoreFields::label('mobile'), 'empty: the standard name');
+
+        // N11 (S6): a help text of its own, shown with the field in the form of a person, in the portal and in public forms.
+        $this->assertNull(CoreFields::help('mobile'));
+        $page->callTableAction('edit', $this->core('mobile'), data: ['help' => ' Only for emergencies. '])->assertHasNoTableActionErrors();
+        $this->assertSame('Only for emergencies.', CoreFields::help('mobile'));
+        CoreFields::update('address', ['help' => 'Where letters reach you.']);
+        Livewire::test(CreatePerson::class)->assertSee('Only for emergencies.')->assertSee('Where letters reach you.');
+        $page->callTableAction('edit', $this->core('mobile'), data: ['help' => ''])->assertHasNoTableActionErrors();
+        $this->assertNull(CoreFields::help('mobile'));
 
         // The rules: names and e-mail address always shown, names always required, the e-mail address never; a required field is shown somewhere.
         foreach ([['first_name', ['shown_in_admin' => false]], ['email', ['portal' => 'hidden']], ['last_name', ['required' => false]], ['email', ['required' => true]],
@@ -203,7 +213,7 @@ class CoreFieldsTest extends TestCase
         $this->assertSame([], $this->withToken($read)->getJson('/api/v1/person-fields')->assertOk()->json('data'), 'never among the own fields');
 
         $this->withToken($read)->patchJson('/api/v1/person-core-fields/mobile', ['required' => true])->assertForbidden();
-        $this->withToken($write)->patchJson('/api/v1/person-core-fields/mobile', ['required' => true, 'name' => 'Phone'])->assertOk()->assertJsonPath('data.required', true)->assertJsonPath('data.name', 'Phone');
+        $this->withToken($write)->patchJson('/api/v1/person-core-fields/mobile', ['required' => true, 'name' => 'Phone', 'help' => 'Only for emergencies.'])->assertOk()->assertJsonPath('data.required', true)->assertJsonPath('data.name', 'Phone')->assertJsonPath('data.help', 'Only for emergencies.');
         $this->withToken($write)->patchJson('/api/v1/person-core-fields/first_name', ['shown_in_admin' => false])->assertUnprocessable();
         $this->withToken($write)->patchJson('/api/v1/person-core-fields/nickname', ['required' => true])->assertNotFound();
 

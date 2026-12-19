@@ -13,7 +13,7 @@
     @foreach (\App\Support\People\CoreFields::ordered(['email', 'mobile', 'address']) as $core)
         @switch($core)
             @case('email')
-                <h2 class="mb-2 text-lg font-semibold">{{ \App\Support\People\CoreFields::label('email') }}</h2>
+                <h2 class="mb-2 text-lg font-semibold">{{ \App\Support\People\CoreFields::label('email') }}</h2><x-core-help field="email" />
                 <div class="mb-6 rounded-xl border border-kasmin-line p-4 text-sm">
                     @if ($email !== null)<p class="font-medium">{{ $email->value }}</p>@endif
                     <form method="post" action="{{ route('portal.profile.email') }}" class="mt-2 space-y-2">@csrf
@@ -25,7 +25,7 @@
                 @break
             @case('mobile')
                 @if (\App\Support\People\CoreFields::shownInPortal('mobile'))
-                    <h2 class="mb-2 text-lg font-semibold">{{ \App\Support\People\CoreFields::label('mobile') }}</h2>
+                    <h2 class="mb-2 text-lg font-semibold">{{ \App\Support\People\CoreFields::label('mobile') }}</h2><x-core-help field="mobile" />
                     <form method="post" action="{{ route('portal.profile.mobile') }}" class="mb-6 space-y-2" data-core-field="mobile">@csrf
                         <input type="tel" name="mobile" value="{{ old('mobile', $person->mobile) }}" maxlength="40" autocomplete="tel" placeholder="{{ __('portal.add_phone') }}" aria-label="{{ \App\Support\People\CoreFields::label('mobile') }}" @required(\App\Support\People\CoreFields::required('mobile')) class="{{ $input }}">
                         <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>

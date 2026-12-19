@@ -31,7 +31,6 @@ use App\Support\People\GroupWaitlist;
 use App\Support\People\Guardians;
 use App\Support\People\Guardianships;
 use App\Support\People\SignUps;
-use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -51,7 +50,7 @@ class PortalChildController extends Controller
             return to_route('portal')->with('status', __('portal.add_child_closed'));
         }
 
-        return view('portal.child-create', ['genderNotes' => Settings::genderNotes()]);
+        return view('portal.child-create');
     }
 
     public function store(Request $request): RedirectResponse

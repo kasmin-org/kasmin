@@ -124,11 +124,11 @@ class ChildrenSwitchTest extends TestCase
     public function test_settings_pages_hide_the_settings_for_children(): void
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsVisible('min_login_age')->assertFormFieldIsVisible('gender_note_female')
+        Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsVisible('min_login_age')
             ->assertFormFieldDoesNotExist('max_guardians'); // 0.44: exactly one legal guardian per child
         Settings::set(Children::SETTING, '0');
         Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsHidden('min_login_age')
-            ->assertFormFieldIsHidden('guardian_until_age')->assertFormFieldIsHidden('gender_note_female')->assertFormFieldIsVisible('own_event_days')
+            ->assertFormFieldIsHidden('guardian_until_age')->assertFormFieldIsVisible('own_event_days')
             ->assertFormFieldIsHidden('own_registrations')->assertSee('Own events')->assertDontSee('Children and legal guardians'); // 0.34.1
         // Saving keeps the hidden values.
         Settings::set('min_login_age', '12');

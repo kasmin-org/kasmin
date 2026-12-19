@@ -25,6 +25,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Mailings;
+use App\Support\People\CoreFields;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -349,17 +350,17 @@ class FamilySelfServiceTest extends TestCase
         $this->assertNotNull($this->guardian->contactPoints()->where('type', 'email')->value('verified_at'));
     }
 
-    public function test_the_gender_of_a_child_must_be_chosen_and_can_carry_a_note(): void
+    /** N11 (S6): no text of Kasmin about the gender; an own help text stands with the field, as with every fixed field. */
+    public function test_the_gender_of_a_child_must_be_chosen_and_can_have_a_help_text(): void
     {
-        $this->actingAs($this->person)->get('/portal/children/new')->assertOk()->assertSeeHtml('data-gender-note="diverse"')->assertSee('We separate the children by gender per room.')->assertDontSeeHtml('data-gender-note="female"')->assertDontSeeHtml('value="unspecified"')->assertDontSee('not specified');
+        $this->actingAs($this->person)->get('/portal/children/new')->assertOk()->assertDontSeeHtml('data-core-help')->assertDontSee('room')->assertDontSeeHtml('value="unspecified"')->assertDontSee('not specified');
         $child = ['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)->toDateString()];
         $this->post('/portal/children', $child)->assertSessionHasErrors('gender');
         $this->post('/portal/children', $child + ['gender' => 'unspecified'])->assertSessionHasErrors('gender');
         $this->post('/portal/children', $child + ['gender' => 'diverse'])->assertSessionHasNoErrors();
         $this->assertSame('diverse', Person::query()->where('first_name', 'Robin')->value('gender'));
 
-        Settings::set('gender_note_diverse', '');
-        Settings::set('gender_note_female', "Rooms for girls are on the first floor.\nSecond line <b>");
-        $this->get('/portal/children/new')->assertOk()->assertDontSeeHtml('data-gender-note="diverse"')->assertSeeHtml('data-gender-note="female"')->assertSeeHtml('Rooms for girls are on the first floor.<br />')->assertSeeHtml('&lt;b&gt;');
+        CoreFields::update('gender', ['help' => 'We plan the rooms with it. <b>Questions?</b>']);
+        $this->get('/portal/children/new')->assertOk()->assertSeeHtml('data-core-help="gender"')->assertSeeHtml('We plan the rooms with it. &lt;b&gt;Questions?&lt;/b&gt;');
     }
 }

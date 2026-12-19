@@ -55,6 +55,7 @@ class PersonFieldsController extends ApiController
 
     /** N7 (204A): changes a fixed field; only what is given changes. The type stays, a fixed field is never deleted. */
     #[BodyParameter('name', 'Own name (at most 150 characters); null or empty: the standard name of the language.', type: 'string')]
+    #[BodyParameter('help', 'Help text shown below the field where somebody fills it in (at most 255 characters); null or empty: none.', type: 'string')]
     #[BodyParameter('sort', 'Place in the order of the person form and the portal (the same scale as "sort" of the own fields).', type: 'integer')]
     #[BodyParameter('section', 'The section (id or exact name, see GET /person-field-sections); null: none.', type: 'string')]
     #[BodyParameter('shown_in_admin', 'Shown in the form and the view of a person (first_name, last_name, email: always).', type: 'boolean')]
@@ -66,7 +67,7 @@ class PersonFieldsController extends ApiController
         abort_unless(in_array($key, CoreFields::KEYS, true), 404, (string) __('person_fields.core.errors.unknown', ['key' => $key]));
         /** @var array<string, mixed> $data */
         $data = $request->validate([
-            'name' => ['sometimes', 'nullable', 'string', 'max:150'], 'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
+            'name' => ['sometimes', 'nullable', 'string', 'max:150'], 'help' => ['sometimes', 'nullable', 'string', 'max:255'], 'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'section' => ['sometimes', 'nullable'], 'shown_in_admin' => ['sometimes', 'boolean'], 'portal' => ['sometimes', 'string', 'in:visible,hidden'],
             'required' => ['sometimes', 'boolean'],
         ]);

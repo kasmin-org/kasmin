@@ -65,7 +65,7 @@ return [
     'sessions_until' => 'angemeldet bis :date (jede Verwendung verlängert)',
     'sessions_duration' => 'Nach einer Anmeldung mit Link oder Code bleibt ein Gerät :days Tage ab der letzten Verwendung angemeldet: Jede Verwendung beginnt die :days Tage neu. Nach einer Anmeldung über einen Link in einer E-Mail (eingeschränkter Zugang) und für Personen mit einer Rolle in der Verwaltung endet die Anmeldung nach :minutes Minuten ohne Verwendung.',
     'no_family_admin' => 'Dieses Konto ist für die Verwaltung; es hat keine Kinder. Ihre Arbeit liegt in der Verwaltungsoberfläche.', 'to_admin' => 'Zur Verwaltungsoberfläche', 'address_replace' => 'Ihre Adresse :old wird durch :new ersetzt.', 'address_add' => 'Die Adresse :new wird Ihrem Konto hinzugefügt.',
-    'please_choose' => 'Bitte wählen', 'gender_note_diverse' => 'Wir trennen die Kinder in den Zimmern nach Geschlecht. Bitte melden Sie sich direkt bei uns und sagen Sie uns, in welchem Zimmer das Kind schlafen möchte, damit wir gut planen können. Gibt es genug diverse Kinder, kommen sie gemeinsam in ein Zimmer.',
+    'please_choose' => 'Bitte wählen',
     'mail_links' => 'Links in E-Mails', 'mail_links_hint' => 'Links in unseren E-Mails öffnen das Portal ohne neue Anmeldung – bei Mails zu einer Veranstaltung bis zu deren Ende. Wenn Sie eine E-Mail weitergeleitet haben oder ein Gerät nicht mehr Ihnen gehört, machen Sie alle diese Links ungültig.',
     'mail_links_end' => 'Alle Links in älteren E-Mails ungültig machen', 'mail_links_confirm' => 'Alle Links in Ihren bisherigen E-Mails werden ungültig. Fortfahren?',
     'mail_links_ended' => '{0} Es gab keine gültigen Links.|{1} Ein Link ist jetzt ungültig.|[2,*] :count Links sind jetzt ungültig.',

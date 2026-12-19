@@ -72,6 +72,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   address of the first administrator, Kasmin reminds of it on every page.
 - **Installer: country and currency** of the organisation are asked in step 4 (`--country`, `--currency`; `KASMIN_ORGANISATION_COUNTRY` for
   Docker). The Enter key goes on to the next step instead of back.
+- **BREAKING: a help text for every fixed field instead of notes about the gender of a child.** The notes of the organisation settings are
+  gone, with their text about rooms; *Help text* in the dialog of a fixed field (REST and MCP: `help`) stands with it in the portal, in public
+  forms and in the administration ([Custom fields](docs/admin/person-fields.md#fixed-fields-of-kasmin)).
 - **The date of joining fills itself in**: a custom field of the type *Date* can take the first day of the first membership, as long as it
   is empty – however the membership is added, and never over a date that is there. *Member since* of the standard content does; the person
   who installs Kasmin gets the day of the installation. *Fill in for everybody without a date* does it for existing members

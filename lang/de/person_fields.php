@@ -58,7 +58,7 @@ return [
     'core' => [
         'type' => 'Fest (Kasmin)',
         'locked' => 'Festes Feld: Kasmin braucht es. Der Typ bleibt, und löschen geht nicht.',
-        'name_hint' => 'Leer lassen für den Standardnamen „:default“.',
+        'name_hint' => 'Leer lassen für den Standardnamen „:default“.', 'help_hint' => 'Steht beim Feld, wo jemand es ausfüllt: im Portal, in öffentlichen Formularen und in der Verwaltung. Leer: kein Hilfetext.',
         'shown_admin' => 'In der Verwaltung angezeigt', 'shown_admin_hint' => 'Ausgeblendet fehlt das Feld im Personenformular und in der Ansicht einer Person; gespeicherte Werte bleiben und REST/MCP liefern sie weiter.',
         'portal' => 'Im Portal', 'portal_options' => ['visible' => 'angezeigt (wo Kasmin danach fragt)', 'hidden' => 'nicht angezeigt'],
         'portal_hint' => 'Wo das Portal danach fragt (eigene Daten, Kind anlegen, Seite des Kindes). Ausgeblendet fragt das Portal nicht danach und verlangt es dort auch nicht.',

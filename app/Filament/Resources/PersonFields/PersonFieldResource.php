@@ -177,6 +177,7 @@ class PersonFieldResource extends Resource
             $dependencies !== '' ? Callout::make(__('person_fields.core.dependencies_label'))->description($dependencies)->warning() : null,
             TextInput::make('name')->label(__('person_fields.name'))->helperText(__('person_fields.core.name_hint', ['default' => CoreFields::defaultLabel($key)]))
                 ->placeholder(CoreFields::defaultLabel($key))->maxLength(150),
+            TextInput::make('help')->label(__('person_fields.help'))->helperText(__('person_fields.core.help_hint'))->maxLength(255),
             Select::make('section_id')->searchable()->preload()->label(__('person_fields.section_field'))->helperText(__('person_fields.section_field_hint'))->placeholder(__('person_fields.section'))
                 ->options(fn () => PersonFieldSection::query()->orderBy('sort')->orderBy('id')->pluck('name', 'id')->all()),
             Checkbox::make('active')->label(__('person_fields.core.shown_admin'))->helperText($shown ?? __('person_fields.core.shown_admin_hint'))->disabled($shown !== null),
@@ -329,7 +330,7 @@ class PersonFieldResource extends Resource
                         return $record;
                     }
 
-                    return CoreFields::update(CoreFields::keyOf($record), ['name' => $data['name'] ?? '', 'section_id' => $data['section_id'] ?? null]
+                    return CoreFields::update(CoreFields::keyOf($record), ['name' => $data['name'] ?? '', 'help' => $data['help'] ?? '', 'section_id' => $data['section_id'] ?? null]
                         + array_filter(['shown_in_admin' => $data['active'] ?? null, 'portal' => $data['portal'] ?? null, 'required' => $data['required'] ?? null], fn ($v) => $v !== null));
                 }),
             Action::make('assign_missing')->label(fn (PersonField $record) => __($record->type === 'date' ? 'person_fields.fill_missing' : 'person_fields.assign_missing'))

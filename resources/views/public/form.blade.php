@@ -18,12 +18,12 @@
             <input type="hidden" name="locale" value="{{ app()->getLocale() }}">
             @include('public.name-fields')
             @if ($askEmail)
-                @include('public.input', ['name' => 'email', 'label' => \App\Support\People\CoreFields::label('email'), 'type' => 'email', 'required' => true, 'max' => 254, 'autocomplete' => 'email'])
+                @include('public.input', ['name' => 'email', 'label' => \App\Support\People\CoreFields::label('email'), 'core' => 'email', 'type' => 'email', 'required' => true, 'max' => 254, 'autocomplete' => 'email'])
             @endif
             @if ($askBirthDate)
                 @if (($minAge ?? 0) > 0)<p class="text-sm text-kasmin-muted">{{ \App\Support\Events\PublicForms::minimumAgeHint($form) }}</p>@endif
                 <div>
-                    <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('birth_date') }}<x-required-mark /></span>
+                    <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('birth_date') }}<x-required-mark /></span><x-core-help field="birth_date" />
                         <x-date-input name="birth_date" :label="\App\Support\People\CoreFields::label('birth_date')" birth required :value="old('birth_date')" :max="\App\Support\LocalTime::today()->toDateString()" autocomplete="bday" aria-describedby="birth_date-age birth_date-error" :aria-invalid="$errors->has('birth_date') || $errors->has('too_young') ? 'true' : null" /></label>
                     <x-age-today for="birth_date" :value="old('birth_date')" />
                     {{-- G37: younger than the minimum age of the form (B1) – only then the text for children, with the way to the portal. --}}
@@ -33,13 +33,14 @@
             @endif
             {{-- N8 (241B): the fixed fields by their own names; one hidden in the portal is not asked. --}}
             @if ($askPhone ?? false)
-                @include('public.input', ['name' => 'phone', 'label' => \App\Support\People\CoreFields::label('mobile'), 'type' => 'tel', 'required' => false, 'max' => 40, 'autocomplete' => 'tel'])
+                @include('public.input', ['name' => 'phone', 'label' => \App\Support\People\CoreFields::label('mobile'), 'core' => 'mobile', 'type' => 'tel', 'required' => false, 'max' => 40, 'autocomplete' => 'tel'])
             @endif
             @if ($askAddress ?? null)
                 {{-- The address of the person (V9): optional or required, as the form says. --}}
                 @php($addressRequired = $askAddress === 'required')
                 <fieldset class="space-y-4">
                     <legend class="mb-1 text-sm font-medium">{{ \App\Support\People\CoreFields::label('address') }}@if ($askAddress === 'optional') <span class="font-normal text-kasmin-muted">({{ __('public_minors.optional') }})</span>@endif</legend>
+                    <x-core-help field="address" />
                     @include('public.input', ['name' => 'street', 'label' => __('admin.person.street'), 'placeholder' => __('admin.person.street_example'), 'required' => $addressRequired, 'max' => 200, 'autocomplete' => 'street-address'])
                     <div class="grid gap-4 sm:grid-cols-3">
                         @include('public.input', ['name' => 'postal_code', 'label' => __('admin.person.postal_code'), 'required' => $addressRequired, 'max' => 16, 'autocomplete' => 'postal-code'])
@@ -47,7 +48,7 @@
                     </div>
                     @if ($askCountry ?? false)
                     <div>
-                        <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('country') }} <span class="font-normal text-kasmin-muted">({{ __('public_minors.country_pick_hint') }})</span></span>
+                        <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('country') }} <span class="font-normal text-kasmin-muted">({{ __('public_minors.country_pick_hint') }})</span></span><x-core-help field="country" />
                             @include('public.country-select', ['selected' => old('country'), 'empty' => __('public_minors.country_own'), 'class' => 'w-full rounded-lg border border-kasmin-field px-3 py-3'])</label>
                         @include('public.field-error', ['id' => 'country', 'keys' => 'country'])
                     </div>

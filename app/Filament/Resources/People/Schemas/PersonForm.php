@@ -23,6 +23,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
@@ -74,6 +75,21 @@ class PersonForm
      * @return list<Component|Field>
      */
     private static function core(string $key): array
+    {
+        $inputs = self::inputs($key);
+        $help = CoreFields::help($key);
+        $first = $inputs[0] ?? null;
+        if ($help !== null && $first instanceof Field) {
+            $first->belowLabel($help); // the own help text (N11, S6); below the input some fields have a hint of Kasmin
+        } elseif ($help !== null && $first !== null) {
+            array_unshift($inputs, Text::make($help)->columnSpanFull()); // the address is a group of inputs
+        }
+
+        return $inputs;
+    }
+
+    /** @return list<Component|Field> */
+    private static function inputs(string $key): array
     {
         $label = CoreFields::label($key);
         $required = CoreFields::required($key);

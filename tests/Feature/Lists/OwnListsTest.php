@@ -406,7 +406,7 @@ class OwnListsTest extends TestCase
         $list = $this->list('Phones', ['first_name', 'phone']);
         $asked = 0;
         DB::listen(function (QueryExecuted $query) use (&$asked): void {
-            $asked += (int) (preg_match('/from .own_lists. where .own_lists.\\..id. =/', $query->sql) === 1);
+            $asked += (int) (preg_match('/from \S+own_lists. where \S+own_lists.\..id. =/', $query->sql) === 1);
         });
         Livewire::withQueryParams(['list' => (string) $list->id])->test(EventListsPage::class, ['record' => $this->event->id])->assertSee('Phones (3)');
         $this->assertGreaterThan(0, $asked);

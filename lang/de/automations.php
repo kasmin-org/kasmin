@@ -14,7 +14,7 @@ return [
     'installment_position_n' => ':n. Rate', 'form_all' => 'Alle Formulare mit „Erinnerungen schicken“', 'form_name' => 'Formular',
     'send' => 'Rechnungen gleich versenden', 'offer_days' => 'Tage Zeit für die Antwort auf ein Angebot',
     'interval_days' => 'Tage zwischen Erinnerungen', 'max' => 'Höchstens … Erinnerungen', 'window_days' => 'Veranstaltungen, die in … Tagen beginnen',
-    'age' => 'Alter', 'role' => 'Rolle', 'next_role' => 'Nächste Rolle (Vorschlag)',
+    'role' => 'Rolle', 'next_role' => 'Nächste Rolle (Vorschlag)',
     'actions' => [
         'custom' => 'Eigene Schritte',
         'group_waitlist_offer' => 'Freie Plätze in Gruppen anbieten',
@@ -26,7 +26,6 @@ return [
         'safety_sheet_reminder' => 'Erinnerungen an Formulare',
         'start_season' => 'Saison starten (wiederkehrende Kinder übernehmen)',
         'close_event' => 'Veranstaltung abschließen (als teilgenommen markieren)',
-        'age_notice' => 'Hinweis, wenn ein Kind ein Alter erreicht',
     ],
     'triggers' => [
         'weekly' => 'Wöchentlich', 'monthly' => 'Monatlich', 'once' => 'Einmal an einem Tag', 'on_status' => 'Status einer Anmeldung ändert sich', 'on_group_joined' => 'Person kommt in eine Gruppe', 'on_group_left' => 'Person verlässt eine Gruppe', 'on_person_created' => 'Neue Person', 'on_person_changed' => 'Feld einer Person ändert sich', 'on_membership_added' => 'Neue Mitgliedschaft',
@@ -70,7 +69,6 @@ return [
         'season_propose' => ':name die nächste Rolle vorschlagen (Alter :age)',
         'season_leaving' => ':name (Alter :age) ist zu alt – Vorschlag Austritt',
         'attended' => ':name hat teilgenommen',
-        'age' => ':name ist am :date :age geworden',
     ],
     'notify' => [
         'approval_needed' => '„:name“ wartet auf Freigabe (:count Aktionen)',

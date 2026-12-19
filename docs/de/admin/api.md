@@ -683,7 +683,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
 - **Buchungen:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `event` = öffentliche ID, `kind`,
   `origin`, `search` in Text und Belegnummer; in Seiten, mit den Zeilen – jede Zeile hat `event` mit `id` und `title` oder `null`),
   `GET /accounting/bookings/{id}` (die `id`, nicht die Buchungsnummer `number`). Jede Buchung hat auch `origin` (woher
-  sie kommt: `manual` = eingegeben, `invoice`, `payment`, `refund`, `expense`, `advance`, `supplier_invoice`, `bank`, `asset`,
+  sie kommt: `manual` = eingegeben, `invoice`, `payment`, `refund`, `expense`, `supplier_invoice`, `bank`, `asset`,
   `deferral`, `opening`, `closing` – wie das Symbol der Liste der Buchungen), `source` (der Beleg: `type` ist einer von
   `invoice`, `payment`, `refund`, `expense_claim`, `supplier_invoice`, `supplier_payment`, `fixed_asset`, `event`,
   `outgoing_payment` und `period` – die Eröffnung der offenen Posten am Starttag kommt von der ersten Periode –, und seine `id` –

@@ -166,10 +166,9 @@ once a membership type has days for it.
 | Form reminders | participants (or their legal guardians) with a missing or unconfirmed form – every form with *Send reminders* (e.g. the safety sheet), one mail per family and form with the template of the form –, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
 | Information before the event | template *Event information* to all participants (or their legal guardians) | 14 days before · approval |
 | Close the event | registered participants become "attended" | 1 day after · approval |
-| Notice: child turns 14 | one notification per child to the team | daily 07:00 · automatic |
 
-While *Use children and legal guardians* is off ([Families](families.md)), *Notice: child turns 14* plans nothing and
-*Start season* proposes no next role; mails of all automations go to the person itself.
+While *Use children and legal guardians* is off ([Families](families.md)), *Start season* proposes no next role; mails of all
+automations go to the person itself.
 
 An invoice run does not name one instalment, as it runs for whatever event it is started with: its setting
 *Instalment* is the position in the payment plan of that event – *1st instalment*, *2nd instalment*, *3rd instalment*

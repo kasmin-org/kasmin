@@ -79,7 +79,7 @@ Wofür die Familie verwendet wird:
 | Wo | Was die Familie bewirkt |
 |---|---|
 | Geschwisterrabatt | es zählen die Kinder derselben erziehungsberechtigten Person, die an der Veranstaltung teilnehmen – so, wie die Familie am ersten Tag der Veranstaltung war (eine Erziehungsberechtigung, die später endet oder wechselt, ändert keine Rechnung mehr) |
-| Warteliste | mit dem Kriterium *Vorrang* bekommt den Vorrang *Geschwister nimmt teil*, wessen Geschwister (gleiche erziehungsberechtigte Person) teilnimmt |
+| Warteliste | zeigt *Geschwister nimmt teil*, wenn ein Geschwister (gleiche erziehungsberechtigte Person) teilnimmt; ob das Vorrang gibt, entscheidet das Team |
 | Gruppeneinteilung | „Geschwister trennen / zusammen“ behandelt die Kinder derselben erziehungsberechtigten Person als Geschwister |
 | Fragen „einmal pro Familie“ | für das erste Kind einer erziehungsberechtigten Person beantwortet, für ihre weiteren Kinder in der Veranstaltung nicht noch einmal gefragt |
 | Mails an Familien | eine Mail je Empfänger:in mit ihren Kindern (siehe [Aussendungen](mail.md#aussendungen)) |
@@ -257,8 +257,8 @@ Geschwisterrabatt an, die eine Installation mit Kindern hätte – nur, was noch
 | Personen | keine Abschnitte *Erziehungsberechtigte Person* und *Kinder* auf der Personenseite, keine Filter dafür |
 | Einstellungen | *Eigener Zugang ab Alter*, *Erziehungsberechtigung endet mit Alter* und die Hinweise zum Geschlecht eines Kindes sind ausgeblendet (die Werte bleiben) |
 | Portal | keine Kinder, kein *Kind hinzufügen*; die Startseite zeigt die eigenen Anmeldungen, Daten, Rechnungen und Auslagen; die eigenen Notfallkontakte bleiben |
-| Veranstaltungen | „Wer meldet an“ bietet nur *die Person* und *nur das Team*; kein Geschwisterrabatt und kein „zählt als Geschwister“; Einteilungen ohne Geschwister-Option; der Vorrang *Geschwister nimmt teil* wird nicht gesetzt |
-| Automationen | *Hinweis, wenn ein Kind ein Alter erreicht* plant nichts; *Saison starten (wiederkehrende Kinder übernehmen)* schlägt keinen Wechsel in die nächste Rolle vor (z. B. Nachwuchs-Betreuung) |
+| Veranstaltungen | „Wer meldet an“ bietet nur *die Person* und *nur das Team*; kein Geschwisterrabatt; Einteilungen ohne Geschwister-Option |
+| Automationen | *Saison starten (wiederkehrende Kinder übernehmen)* schlägt keinen Wechsel in die nächste Rolle vor (z. B. Nachwuchs-Betreuung) |
 | Mails | keine Auswahl „Erziehungsberechtigte Person / Person / beide“ in Vorlagen und Aussendungen – alles geht an die Person |
 | Import | Zeilen mit Spalten für Erziehungsberechtigte werden mit Meldung abgelehnt |
 | REST / MCP | eine erziehungsberechtigte Person festlegen oder wechseln antwortet 422 „Kinder und Erziehungsberechtigte werden nicht verwendet“ |

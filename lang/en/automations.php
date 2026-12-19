@@ -14,7 +14,7 @@ return [
     'installment_position_n' => 'Instalment no. :n', 'form_all' => 'All forms with "Send reminders"', 'form_name' => 'Form',
     'send' => 'Send the invoices right away', 'offer_days' => 'Days to answer an offer',
     'interval_days' => 'Days between reminders', 'max' => 'At most … reminders', 'window_days' => 'Events starting within … days',
-    'age' => 'Age', 'role' => 'Role', 'next_role' => 'Next role (proposal)',
+    'role' => 'Role', 'next_role' => 'Next role (proposal)',
     'actions' => [
         'custom' => 'Own steps',
         'group_waitlist_offer' => 'Offer free places in groups',
@@ -26,7 +26,6 @@ return [
         'safety_sheet_reminder' => 'Form reminders',
         'start_season' => 'Start season (take over returning children)',
         'close_event' => 'Close event (mark as attended)',
-        'age_notice' => 'Notice when a child reaches an age',
     ],
     'triggers' => [
         'weekly' => 'Weekly', 'monthly' => 'Monthly', 'once' => 'Once on a date', 'on_status' => 'Status of a registration changes', 'on_group_joined' => 'Person joins a group', 'on_group_left' => 'Person leaves a group', 'on_person_created' => 'New person', 'on_person_changed' => 'Field of a person changes', 'on_membership_added' => 'New membership',
@@ -70,7 +69,6 @@ return [
         'season_propose' => 'Propose the next role to :name (age :age)',
         'season_leaving' => ':name (age :age) is too old – leaving proposal',
         'attended' => ':name attended',
-        'age' => ':name turned :age on :date',
     ],
     'notify' => [
         'approval_needed' => '":name" waits for approval (:count actions)',

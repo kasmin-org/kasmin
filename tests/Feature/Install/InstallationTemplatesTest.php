@@ -68,7 +68,6 @@ class InstallationTemplatesTest extends TestCase
         $this->assertNotNull($sheet->reminder_template_id, 'the mails of the safety sheet are chosen in the form');
         $this->assertTrue(Form::query()->where('key', 'general_information')->exists());
         $this->assertTrue(Automation::query()->where('key', 'start_season')->exists());
-        $this->assertTrue(Automation::query()->where('key', 'age_notice')->exists());
         $this->assertSame('guardians', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null, 'the texts of a camp');
         // N10 (17): the base for adults and on top of it the children content.
         $this->assertSame(['regular', 'supporting', 'honorary', 'former', 'child', 'junior_counsellor'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
@@ -122,7 +121,7 @@ class InstallationTemplatesTest extends TestCase
     {
         $this->install('club', 'de', 'de');
         $created = app(ChildrenDefaults::class)->install('de');
-        $this->assertSame(['forms' => 2, 'mail_templates' => 4, 'membership_types' => 2, 'automations' => 2, 'event_templates' => 1], $created);
+        $this->assertSame(['forms' => 2, 'mail_templates' => 4, 'membership_types' => 2, 'automations' => 1, 'event_templates' => 1], $created);
         $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
         $this->assertStringContainsString('Sicherheitsblatt', (string) $sheet->name);
         $this->assertNotNull($sheet->request_template_id);

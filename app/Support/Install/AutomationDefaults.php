@@ -120,11 +120,6 @@ class AutomationDefaults
                 'description' => ['de' => 'Markiert angemeldete Teilnehmende einen Tag nach dem Ende als „teilgenommen“.', 'en' => 'Marks registered participants as "attended" one day after the end.'],
                 'action' => 'close_event', 'trigger' => 'after_event', 'trigger_config' => ['days' => 1], 'mode' => 'confirm',
             ],
-            'age_notice' => [
-                'name' => ['de' => 'Hinweis: Kind wird 14', 'en' => 'Notice: child turns 14'],
-                'description' => ['de' => 'Meldet dem Team einmal, wenn ein Kind 14 wird (z. B. für Nachwuchs-Betreuung oder eigenen Zugang).', 'en' => 'Tells the team once when a child turns 14 (e.g. for a junior counsellor role or an own login).'],
-                'action' => 'age_notice', 'config' => ['age' => 14, 'window_days' => 30], 'trigger' => 'daily', 'trigger_config' => ['time' => '07:00'], 'mode' => 'automatic',
-            ],
         ];
     }
 

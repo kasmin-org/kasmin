@@ -169,10 +169,9 @@ selbst verrechnet, *Mitgliedschaften bei Nichtzahlung beenden* erst, wenn eine M
 | Erinnerungen an Formulare | Teilnehmende (bzw. ihre Erziehungsberechtigten) mit fehlendem oder nicht bestätigtem Formular – jedes Formular mit *Erinnerungen schicken* (z. B. das Sicherheitsblatt), je Familie und Formular eine Mail mit der Vorlage des Formulars –, alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach eine Benachrichtigung „fehlt noch“ an das Team | täglich 18:00 · Freigabe |
 | Informationen vor der Veranstaltung | Vorlage *Informationen zur Veranstaltung* an alle Teilnehmenden (bzw. ihre Erziehungsberechtigten) | 14 Tage davor · Freigabe |
 | Veranstaltung abschließen | angemeldete Teilnehmende werden zu „Teilgenommen“ | 1 Tag danach · Freigabe |
-| Hinweis: Kind wird 14 | eine Benachrichtigung pro Kind an das Team | täglich 07:00 · automatisch |
 
-Solange *Kinder und Erziehungsberechtigte verwenden* aus ist ([Familien](families.md)), plant *Hinweis: Kind wird 14* nichts, und
-*Saison starten* schlägt keine nächste Rolle vor; die Mails aller Automatisierungen gehen an die Person selbst.
+Solange *Kinder und Erziehungsberechtigte verwenden* aus ist ([Familien](families.md)), schlägt *Saison starten* keine nächste Rolle
+vor; die Mails aller Automatisierungen gehen an die Person selbst.
 
 Ein Rechnungslauf nennt keine bestimmte Rate, denn er läuft für die Veranstaltung, mit der er gestartet wird: Seine Einstellung
 *Rate* ist die Stelle im Ratenplan dieser Veranstaltung – *1. Rate*, *2. Rate*, *3. Rate* oder *Letzte Rate*, in der Reihenfolge des

@@ -568,7 +568,7 @@ Kasmin is an association management for organisations with events; children's an
 | Custom fields | *Member number* (`M-0001`, with the first open-ended membership, shown in the portal) and *Member since* | – |
 | Membership types | Regular member, Supporting member, Honorary member, Former member | Child (associate member), Junior counsellor |
 | Event types | event with registration (roles *Participant* and *Team*, price); free meeting; general meeting (role *Member*) | camp with the roles child, junior counsellor and staff and the staggered sibling discount |
-| Automations (all switched off) | all standard automations except those for children | *Start season* and *Notice: child turns 14* |
+| Automations (all switched off) | all standard automations except those for children | *Start season* |
 | Roles of the admin interface | always created, also without standard content: *Administrator*, *Board*, *Treasurer*, *Leader*, *Team* … | – |
 | Mail templates, chart of accounts, sign-up form | yes | the mail templates of the safety sheet |
 

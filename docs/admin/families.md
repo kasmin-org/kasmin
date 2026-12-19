@@ -73,7 +73,7 @@ What uses the family:
 | Where | What the family does |
 |---|---|
 | Sibling discount | the children of the same legal guardian who take part in the event count – as the family was on the first day of the event (a guardianship that ends or changes later changes no invoice afterwards) |
-| Waitlist | with the criterion *priority*, whoever has a sibling (same legal guardian) taking part gets the priority *Sibling takes part* |
+| Waitlist | shows *Sibling takes part* for whoever has a sibling (same legal guardian) taking part; the team decides whether that gives priority |
 | Group division | "siblings apart / together" treats the children of the same legal guardian as siblings |
 | Questions "once per family" | answered for the first child of a legal guardian, not asked again for its other children in the event |
 | Mails to families | one mail per recipient listing its children (see [Mailings](mail.md#mailings)) |
@@ -242,8 +242,8 @@ discount that an installation with children would have – only what is still mi
 | People | no sections *Legal guardian* and *Children* on the person page, no filters for them |
 | Settings | *Own login from age*, *Guardianship ends at age* and the notes on the gender of a child are hidden (their values are kept) |
 | Portal | no children, no *Add a child*; the start page shows the own registrations, data, invoices and expense claims; the own emergency contacts stay |
-| Events | "registered by" offers only *the person* and *team only*; no sibling discount and no "counts as sibling"; group divisions have no sibling option; the waitlist flag *sibling* is not set |
-| Automations | *Notice when a child reaches an age* plans nothing; *Start season* proposes no move to the next role (e.g. junior counsellor) |
+| Events | "registered by" offers only *the person* and *team only*; no sibling discount; group divisions have no sibling option |
+| Automations | *Start season* proposes no move to the next role (e.g. junior counsellor) |
 | Mails | no choice "legal guardian / person / both" in templates and mailings – everything goes to the person |
 | Import | rows with legal guardian columns are refused with a message |
 | REST / MCP | setting or changing a legal guardian answers 422 "Children and legal guardians are not used" |

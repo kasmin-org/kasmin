@@ -89,6 +89,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   endpoints `/advances…`, seven MCP tools, `advance` and the status `settled` of an expense claim, and the booking kinds `advance`,
   `advance_return` and `write_off`. Instead, give the kitchen or a team a cash box of its own
   ([example](docs/admin/expenses.md#7-money-in-advance-a-cash-box-of-its-own)).
+- **BREAKING: the automation *Notice: child turns 14* is gone** (`age_notice`).
 - **Kasmin no longer reads or stores replies from the mailbox.** With IMAP it loads only the notices that a mail could not be delivered,
   and keeps only the answer of the server; undeliverable addresses are marked as before
   ([E-mail](docs/admin/mail.md#undeliverable-addresses)).

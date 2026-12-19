@@ -47,7 +47,7 @@ class AutomationInput
     private const array CONFIG_KEYS = [
         'send_template' => ['template', 'statuses', 'to'], 'invoice_run' => ['installment', 'send'], 'invoice_corrections' => ['send'],
         'membership_invoices' => ['send', 'year'], 'membership_period_invoices' => ['send'], 'joining_fee_invoices' => ['send'], 'payment_followup' => ['days'], 'waitlist_offer' => ['offer_days'], 'group_waitlist_offer' => ['offer_days'],
-        'safety_sheet_reminder' => ['form', 'interval_days', 'max', 'window_days'], 'age_notice' => ['window_days', 'age'], 'start_season' => ['role', 'next_role'],
+        'safety_sheet_reminder' => ['form', 'interval_days', 'max', 'window_days'], 'start_season' => ['role', 'next_role'],
         'custom' => ['target', 'conditions', 'once', 'steps'],
     ];
 
@@ -217,7 +217,7 @@ class AutomationInput
             'send' => ['nullable', 'boolean'],
             'days' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'year' => ['nullable', 'integer', 'between:2000,2100'],
-            'offer_days' => $count, 'interval_days' => $count, 'max' => $count, 'window_days' => $count, 'age' => $count,
+            'offer_days' => $count, 'interval_days' => $count, 'max' => $count, 'window_days' => $count,
             'form' => ['nullable', 'string', 'exists:forms,key'],
             'role' => ['nullable', Rule::in(array_keys(EventRole::catalogue()))],
             'next_role' => ['nullable', Rule::in(array_keys(EventRole::catalogue()))],

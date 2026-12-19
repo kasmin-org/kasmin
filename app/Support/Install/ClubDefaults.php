@@ -18,7 +18,7 @@ use App\Models\PersonField;
 class ClubDefaults
 {
     /** Standard automations that only make sense with children (V6). */
-    public const WITHOUT = ['start_season', 'age_notice'];
+    public const WITHOUT = ['start_season'];
 
     /**
      * @param  bool  $children  N10: with children the automations get the texts of a camp (families, legal guardians) and

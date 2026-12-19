@@ -15,7 +15,7 @@ use App\Models\MembershipType;
  * - the form with the safety information of the child (safety sheet: insurance number, allergies, vaccinations …) and the form
  *   "General information", with the mail templates of the safety sheet;
  * - the membership types of children (child, junior counsellor);
- * - the automations of a camp that only make sense with children (start the season, notice when a child reaches an age);
+ * - the automation of a camp that only makes sense with children (start the season);
  * - an event type of a camp with the event roles of children (child, junior counsellor, staff by age) and the sibling discount.
  *
  * Idempotent: whatever exists already (by its key; the event type by a role of children) is left as it is – it may have been

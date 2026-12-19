@@ -39,7 +39,6 @@ class Engine
         'safety_sheet_reminder' => Actions\FormReminder::class,
         'start_season' => Actions\StartSeason::class,
         'close_event' => Actions\CloseEvent::class,
-        'age_notice' => Actions\AgeNotice::class,
         'payment_reminders' => Actions\PaymentReminders::class,
         'invoice_corrections' => Actions\InvoiceCorrections::class,
         'payment_followup' => Actions\PaymentFollowup::class,

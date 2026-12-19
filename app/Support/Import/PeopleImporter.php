@@ -54,8 +54,8 @@ use RuntimeException;
  * nothing was changed afterwards.
  *
  * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, email,
- * mobile (N3: the one e-mail address and mobile number of the person; "phone" is still read as mobile), street, postal_code, city, country, family (rows of one family: recognises the same legal guardians without
- * e-mail address; families are not stored, R2), groups (comma-separated),
+ * mobile (N3: the one e-mail address and mobile number of the person), street, postal_code, city, country, family (rows of one
+ * family: recognises the same legal guardians without e-mail address; families are not stored, R2), groups (comma-separated),
  * membership_type, membership_start, membership_end, guardian1_first_name, guardian1_last_name, guardian1_email,
  * guardian1_mobile (the legal guardian of the child, P38), guardian2_… (same; becomes an emergency contact of the child),
  * guardian1_name / guardian2_name (full name in one field), participations

@@ -9,8 +9,7 @@ use Throwable;
 /**
  * The version of the database server (0.46.2). Kasmin supports MariaDB from 10.11 and MySQL from 8.4 – the oldest
  * versions that still receive security updates and that the CI tests. Older servers behave differently in ways that
- * break data (MariaDB before 10.10 gives TIMESTAMP columns an ON UPDATE nobody asked for, see
- * 2027_11_30_000100_repair_timestamps_without_on_update). A new installation refuses them; an existing one gets a
+ * break data (MariaDB before 10.10 gives TIMESTAMP columns an ON UPDATE nobody asked for). A new installation refuses them; an existing one gets a
  * warning in the system status, and the self-update installs no newer version there (tooOldMessage() says why and who
  * can solve it). SQLite (tests, small set-ups) is not checked.
  */

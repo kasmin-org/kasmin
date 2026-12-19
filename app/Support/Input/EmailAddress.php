@@ -16,8 +16,7 @@ use Normalizer;
  * - the models with an e-mail field (trait App\Models\Concerns\NormalisesEmails): organisations, the sender and its reply-to
  *   address, the contact address of an event, emergency contacts, a pending change of an address;
  * - the settings with an address (Settings::EMAILS): the address of the organisation and the address of the mail test mode;
- * - the answers of a form field of the type "email" (Forms::save());
- * - the update to N6 for the data stored before (migration 2028_04_30_000100_email_addresses_in_small_letters).
+ * - the answers of a form field of the type "email" (Forms::save()).
  *
  * Lookups (the login, the search, the check whether another person has the address) normalise what is typed the same way, and
  * MariaDB/MySQL compare without regard to small and capital letters anyway.

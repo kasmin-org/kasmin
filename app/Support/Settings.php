@@ -57,7 +57,7 @@ class Settings
         'retention_mail_years' => '0',   // ML05; 0 = as long as the person exists
         'auto_update' => '1',            // UP03
         'auto_update_days' => '10',
-        'auto_update_time' => '05:00',  // 0.47.2: new installations (before 04:00, kept by 2027_12_10_000100); the check of GitHub runs a few minutes before
+        'auto_update_time' => '05:00',  // 0.47.2: the check of GitHub runs a few minutes before
         'mail_test_address' => '',       // MS08: all mails go here
         'mail_test_address_last' => '',  // 46B: the address of the test mode last used, offered when it is switched on again
         'mailing_approval_above' => '50', // MM07; 0 = never
@@ -68,7 +68,7 @@ class Settings
         'ai_processing' => 'none', // none, non_confidential, all (MI12)
         'use_accounting' => '1', // 0.33: off = only invoicing (invoices, payments, refunds), no periods, bookings, expense claims, reports
         'use_account_numbers' => '0', // package 19: show the numbers of the accounts (the export for accounting software needs them)
-        'use_budgets' => '0', // 0.39 (Q3b): budgets of the periods; the installer asks, existing installations with budgets keep them on
+        'use_budgets' => '0', // 0.39 (Q3b): budgets of the periods; the installer asks
         'expense_four_eyes' => '0', // E1d.3: a second person approves expense claims
         'retention_receipt_years' => '7', // R38: receipt files of expense claims and typed bookings; "never" = kept for good
         'retention_iban_days' => '60', // R38, Q17: IBAN copies of paid expense claims, deleted once the bank statement confirms the payout, at the latest these days after it; "never" = kept for good

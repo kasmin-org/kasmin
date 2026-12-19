@@ -110,7 +110,7 @@ return [
         'directories' => ['storage' => 'uploads, backups, logs, sessions', 'bootstrap/cache' => 'prepared files of the framework'],
         'memory' => 'Memory for PHP', 'memory_ok' => ':mb MB (needed: :needed MB).', 'memory_unlimited' => 'no limit.', 'memory_low' => 'only :mb MB – Kasmin needs :needed MB. Ask your hoster to raise memory_limit.',
         'memory_recommended_room' => ':mb MB – enough (needed: :needed MB); :recommended MB are recommended as room for large exports and reports.', // 0.49
-        'memory_kept' => 'The server does not let Kasmin take more for large PDFs; that is fine: every function works with 128 MB (since 0.49 the event folder is made in blocks).', // 0.49
+        'memory_kept' => 'The server does not let Kasmin take more for large PDFs; that is fine: every function works with 128 MB (the event folder is made in blocks).', // 0.49
         'memory_more' => 'Large PDFs may take 256 MB for a moment; the server allows that.',
     ],
     'phpinfo' => ['title' => 'PHP configuration (phpinfo)', 'intro' => 'What the server offers: versions, extensions, limits. Hosters ask for it. Keys and passwords of the installation are left out.', 'show' => 'Show / hide', 'new_tab' => 'open in a new tab'],
@@ -270,7 +270,7 @@ return [
         'portal' => 'The portal for legal guardians and participants and the public forms work mostly without JavaScript; self-registration, forms with an e-mail field and fields such as "None / text" or "Another person" need it.',
     ],
     'requirements_48' => [
-        'proc_open' => 'the cron job starts every task as its own PHP command with it, with fresh memory for each; without it all tasks run one after the other in the call itself, within the shared time budget (since 0.48; before, only the heartbeat ran then)',
+        'proc_open' => 'the cron job starts every task as its own PHP command with it, with fresh memory for each; without it all tasks run one after the other in the call itself, within the shared time budget',
     ],
     'public_url' => [
         'label' => 'Public URL',

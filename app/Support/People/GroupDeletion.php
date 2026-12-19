@@ -8,7 +8,6 @@ use App\Models\PersonField;
 use App\Support\Audit\Audit;
 use App\Support\Forms\Audience;
 use App\Support\System\Docs;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,14 +28,10 @@ final class GroupDeletion
      */
     public static function affected(Group $group): array
     {
-        try {
-            $fields = PersonField::query()->where('applies_to', 'groups')->whereIn('id', DB::table('person_field_groups')->select('person_field_id')->where('group_id', $group->id))
-                ->orderBy('name')->get()->map(fn (PersonField $f) => ['id' => (int) $f->id, 'name' => (string) $f->name, 'last' => PersonFields::groupIds($f) === [(int) $group->id]])->values()->all();
-            $forms = Form::query()->where('applies_to', 'groups')->whereIn('id', DB::table('form_groups')->select('form_id')->where('group_id', $group->id))
-                ->orderBy('name')->get()->map(fn (Form $f) => ['id' => (int) $f->id, 'name' => $f->label(), 'last' => Audience::groupIds($f) === [(int) $group->id]])->values()->all();
-        } catch (QueryException) {
-            return ['fields' => [], 'forms' => []]; // before the migrations of 0.43 ran
-        }
+        $fields = PersonField::query()->where('applies_to', 'groups')->whereIn('id', DB::table('person_field_groups')->select('person_field_id')->where('group_id', $group->id))
+            ->orderBy('name')->get()->map(fn (PersonField $f) => ['id' => (int) $f->id, 'name' => (string) $f->name, 'last' => PersonFields::groupIds($f) === [(int) $group->id]])->values()->all();
+        $forms = Form::query()->where('applies_to', 'groups')->whereIn('id', DB::table('form_groups')->select('form_id')->where('group_id', $group->id))
+            ->orderBy('name')->get()->map(fn (Form $f) => ['id' => (int) $f->id, 'name' => $f->label(), 'last' => Audience::groupIds($f) === [(int) $group->id]])->values()->all();
 
         return ['fields' => array_values($fields), 'forms' => array_values($forms)];
     }

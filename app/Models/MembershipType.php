@@ -76,8 +76,7 @@ class MembershipType extends BaseModel
             if ($type->fee_run !== 'before') {
                 $type->fee_run_days = 0;
             }
-            // Package 18: ending on non-payment needs an open-ended type with a membership fee; 0 and empty both mean off. Only
-            // touched when set: a type saved before the column exists (older migrations) does not name it.
+            // Package 18: ending on non-payment needs an open-ended type with a membership fee; 0 and empty both mean off.
             $days = $type->getAttributes()['nonpayment_end_days'] ?? null;
             if ($days !== null && ($type->validity === 'event' || ! (bool) $type->getAttribute('pays_fee') || ! is_numeric($days) || (int) $days <= 0)) {
                 $type->setAttribute('nonpayment_end_days', null);

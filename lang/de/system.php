@@ -110,7 +110,7 @@ return [
         'directories' => ['storage' => 'Uploads, Sicherungen, Protokolle, Sitzungen', 'bootstrap/cache' => 'vorbereitete Dateien des Frameworks'],
         'memory' => 'Arbeitsspeicher für PHP', 'memory_ok' => ':mb MB (benötigt: :needed MB).', 'memory_unlimited' => 'keine Grenze.', 'memory_low' => 'nur :mb MB – Kasmin braucht :needed MB. Bitten Sie Ihren Hoster, memory_limit zu erhöhen.',
         'memory_recommended_room' => ':mb MB – reicht (benötigt: :needed MB); empfohlen sind :recommended MB als Reserve für große Exporte und Berichte.', // 0.49
-        'memory_kept' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen; das ist in Ordnung: Jede Funktion arbeitet mit 128 MB (seit 0.49 entsteht die Mappe der Veranstaltung in Blöcken).', // 0.49
+        'memory_kept' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen; das ist in Ordnung: Jede Funktion arbeitet mit 128 MB (die Mappe der Veranstaltung entsteht in Blöcken).', // 0.49
         'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.',
     ],
     'phpinfo' => ['title' => 'PHP-Konfiguration (phpinfo)', 'intro' => 'Was der Server bietet: Versionen, Erweiterungen, Grenzen. Hoster fragen danach. Schlüssel und Passwörter der Installation sind ausgelassen.', 'show' => 'Anzeigen / verbergen', 'new_tab' => 'in neuem Tab öffnen'],
@@ -270,7 +270,7 @@ return [
         'portal' => 'Das Portal für Erziehungsberechtigte und Teilnehmende und die öffentlichen Formulare funktionieren größtenteils ohne JavaScript; die Selbstregistrierung, Formulare mit E-Mail-Feld und Felder wie „Keine / Text“ oder „Andere Person“ brauchen es.',
     ],
     'requirements_48' => [
-        'proc_open' => 'damit startet der Cronjob jede Aufgabe als eigenen PHP-Befehl, mit frischem Speicher für jede; ohne sie laufen alle Aufgaben nacheinander im Aufruf selbst, im gemeinsamen Zeitbudget (seit 0.48; vorher lief dann nur das Lebenszeichen)',
+        'proc_open' => 'damit startet der Cronjob jede Aufgabe als eigenen PHP-Befehl, mit frischem Speicher für jede; ohne sie laufen alle Aufgaben nacheinander im Aufruf selbst, im gemeinsamen Zeitbudget',
     ],
     'public_url' => [
         'label' => 'Öffentliche Adresse',

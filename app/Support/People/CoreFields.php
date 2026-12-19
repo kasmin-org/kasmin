@@ -229,9 +229,6 @@ final class CoreFields
     public static function update(string $key, array $data): PersonField
     {
         $field = self::field($key);
-        if (! $field->exists) {
-            $field->save(); // a default row before the migration of N7 – saved on the first change
-        }
         $values = [];
         if (array_key_exists('name', $data)) {
             $values['name'] = is_string($data['name']) ? mb_substr(trim($data['name']), 0, 150) : '';

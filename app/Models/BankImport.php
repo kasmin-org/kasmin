@@ -18,4 +18,10 @@ class BankImport extends BaseModel
     {
         return $this->hasMany(Payment::class);
     }
+
+    /** @return HasMany<OutgoingPayment, $this> */
+    public function outgoing(): HasMany
+    {
+        return $this->hasMany(OutgoingPayment::class);
+    }
 }

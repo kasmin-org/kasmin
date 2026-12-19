@@ -17,6 +17,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Finance\BankStatement;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
 use App\Support\Mail\Mailings;
@@ -222,6 +223,31 @@ class AssistantToolsTest extends TestCase
         $send(['skip_rows' => 0])->assertOk()->assertJsonPath('data.duplicates', 2);
         $send(['columns' => ['iban' => null]])->assertUnprocessable()->assertJsonPath('message', 'This file was taken in on 01/03/2027 already, with these columns: Date 1, Amount 2, Reference 3, Name 4, IBAN 5, Date format 31.12.2027. With other columns its payments would come in a second time. Please give the same columns.');
         $this->assertSame([2, 12000], [Payment::query()->count(), (int) Payment::query()->sum('amount_cents')]);
+        // The same account, named this time: still the same file.
+        $send(['account' => Account::system('bank')->id])->assertOk()->assertJsonPath('data.duplicates', 2);
+        $send(['account' => Account::system('bank')->id, 'columns' => ['iban' => null]])->assertUnprocessable();
+        $this->assertSame(12000, (int) Payment::query()->sum('amount_cents'));
+    }
+
+    /** Read with the wrong columns: once nothing of it is left, the file can be read properly. */
+    public function test_a_statement_read_with_wrong_columns_can_be_read_again_once_its_lines_are_gone(): void
+    {
+        $token = $this->token('finance:read', 'finance:write');
+        $csv = "Date;Amount;Reference;Name\n01.03.2027;50,00;Donation;Kim Berg\n02.03.2027;70,00;Thanks;Lee Stone\n";
+        $send = fn (array $columns = [], ?string $other = null) => $this->withToken($token)->postJson('/api/v1/bank-statements', ['content' => $other ?? $csv, 'columns' => $columns + ['iban' => null]]);
+        $send(['reference' => 4, 'name' => 3])->assertOk()->assertJsonPath('data.imported', 2);
+        $ignore = fn (Payment $payment) => app(Payments::class)->ignore($payment);
+        $ignore(Payment::query()->oldest('id')->firstOrFail());
+        $send()->assertUnprocessable(); // one is still there
+        $ignore(Payment::query()->sole());
+        $send()->assertOk()->assertJsonPath('data.imported', 2);
+        $this->assertSame(['Donation', 'Thanks'], Payment::query()->orderBy('id')->pluck('reference')->all());
+
+        // Outgoing lines count as well: they go to the bank reconciliation.
+        Settings::set('use_accounting', '1');
+        $paid = "Date;Amount;Reference;Name\n03.03.2027;-20,00;Rent;Town hall\n";
+        $send([], $paid)->assertOk()->assertJsonPath('data.outgoing', 1);
+        $send(['reference' => 4, 'name' => 3], $paid)->assertUnprocessable();
     }
 
     public function test_a_statement_taken_in_twice_at_the_same_moment_counts_known_lines(): void

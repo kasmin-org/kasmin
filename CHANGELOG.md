@@ -194,8 +194,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Rules of groups and automations tell nobody what a hidden field says.** REST and MCP showed the value of a rule on health data also to
   tokens without that right, and so did the form and the audit log. Whoever may not see the field now sees that there is such a rule,
   cannot change it, and gets no number of people who fit.
-- **A bank statement does not come in twice**: the same file with other columns is refused, and two imports at the same moment no longer end
-  with an error.
+- **A bank statement does not come in twice**: the same file with other columns is refused, also when its bank account was named only once, and two
+  imports at the same moment no longer end with an error. Read with the wrong columns, it can be read again once its payments are gone.
 - **In francs an expense claim has no payment code.** The code is always in euro: a banking app would have paid CHF 50 as EUR 50.
 - **A mailing that is prepared twice at the same moment writes to everybody once**, and files taken off a mailing are deleted.
 - **A mail that waits for an approval also says that its invoice was corrected or that the address has changed.**

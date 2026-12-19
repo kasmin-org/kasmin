@@ -315,13 +315,16 @@ class Payments
 
     /**
      * A line taken in before is recognised by what these columns say. The same file read with others would bring its payments a second
-     * time, so it has to be read as before.
+     * time, so it has to be read as before – while anything of it is there: a file read with the wrong columns is read properly once its payments
+     * are deleted. The account is the same also when it was named only once.
      *
      * @param  array<string, mixed>  $mapping
      */
     private static function sameColumns(string $file, array $mapping, ?string $account): void
     {
-        $before = BankImport::query()->where('file_hash', $file)->where('account', $account)->where(fn ($q) => $q->where('rows', '>', 0)->orWhereHas('payments'))->latest('id')->first();
+        $bank = BankReconciliation::accountOf(new BankImport(['account' => $account]));
+        $before = BankImport::query()->where('file_hash', $file)->where(fn ($q) => $q->whereHas('payments')->orWhereHas('outgoing'))->latest('id')->get()
+            ->first(fn (BankImport $import): bool => BankReconciliation::accountOf($import)->is($bank));
         $columns = fn (mixed $layout): array => array_map(fn (string $key): ?string => is_array($layout) && is_scalar($layout[$key] ?? null) ? (string) $layout[$key] : null, array_combine(self::RECOGNISED_BY, self::RECOGNISED_BY));
         if ($before === null || $columns($before->mapping) === $columns($mapping)) {
             return;

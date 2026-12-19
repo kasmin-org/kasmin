@@ -6,14 +6,56 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### BREAKING: version 0.66 needs a new installation
+
+**Version 0.66 cannot take over the database or a backup of version 0.65.4 or older.** Its database begins anew: nine files
+create it in seconds, instead of 154 that repeated the whole history of Kasmin. From 0.66 on, updates work as before.
+
+- **What you see:** the update of an installation up to 0.65.4 refuses this version before anything changes and names the reason
+  (*Kasmin 0.66 needs a new installation, see docs/admin/upgrading.md*). If the files are there already – replaced by hand, or a
+  newer Docker image – Kasmin says that the database is too old and leaves it alone: with the old files it works again. Restoring
+  a backup of an older version is refused in the same way.
+- **What to do:** install 0.66 next to the old installation – a folder of its own, and an empty database or the same one with
+  another prefix of the tables –, export people and forms there and import them here. Switch off the automatic updates of the old
+  installation, or it mails every night that the update did not work. Step by step:
+  [Updating](docs/admin/upgrading.md#from-a-version-before-066-a-new-installation).
+
+### Changed (N11)
+
+- **BREAKING: REST API and MCP take the id or the exact name only.** Internal keys of older versions are no longer accepted:
+  `role` in the `roles` of an event (give `name`), `key` in its `installments`, keys in place of the name of a role, form,
+  membership type, mail template, automation or instalment, and the argument `key` of the MCP tools
+  ([API](docs/admin/api.md)).
+- **BREAKING: one text instead of one per language.** `cancellation_text`, the `label` of `installments`, the names of membership
+  types and automations are plain text; `{"de": "…", "en": "…"}` is refused. Mail templates have `subject`, `html` and `text`, no
+  `contents` per language, and `group` instead of `category`. Form files with texts per language or `applies_until_age`, and
+  configuration files of `kasmin:config:export` before this version, can no longer be imported.
+- **BREAKING: people have no language of their own.** Kasmin writes in the language of the installation. The field `locale` of
+  people is gone from the REST API, MCP and the import (also the option `--locale` of `kasmin:import:people`).
+- **BREAKING: import of people:** the fields are called `mobile`, `guardian1_mobile` and `guardian2_mobile` only, no longer
+  `…phone`. A column with such a name is still recognised and proposed for them.
+- **BREAKING: `/register` is gone.** The page of an event leads straight to its form; links to confirm a sign-up stay.
+- **BREAKING: the web installer works in steps only.** `POST /install` with all answers in one request no longer installs; scripts
+  use `php artisan kasmin:install`.
+- **The installation is faster:** the database is built in under 2 seconds on MySQL (before about 25) and half a second on
+  MariaDB (before 6).
+- **An update no longer changes values in `.env`.**
+- **An update can name the oldest version it works from** (`minimum_from` in `requirements.json` of a release): Kasmin refuses it
+  before anything is downloaded and says which version to install first ([Updating](docs/admin/upgrading.md#how-an-update-works)).
+
+### Removed (N11)
+
+- The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129
+  texts that nothing used, and the code that read data, logins, settings, backups and files of versions before 0.66.
+
 <!-- N10 -->
 
 Package N10: feedback on the installer (set-up script and `/install`).
 
 ### Changed (N10)
 
-- **The database is set up in stages.** *Install* in step 7 no longer runs all migrations in one request (minutes on web
-  hosting; Cloudflare stops a request after 100 seconds): the page shows *Setting up the database 57/153*, then *Creating the
+- **The database is set up in stages.** *Install* in step 7 no longer sets up the database in one request (Cloudflare stops a
+request after 100 seconds): the page shows *Setting up the database 4/9*, then *Creating the
   content*, a few seconds per request, and goes on after a reload or in another browser with the token; one stage at a time
   ([Installation](docs/operations/installation.md#steps-47-in-install)).
 - **Mail server (step 5).** Proposals with their origin: the MX of the domain of the public address (else of its parent domain),
@@ -27,9 +69,8 @@ Package N10: feedback on the installer (set-up script and `/install`).
   number, membership types, event types and automations of a club); the box *With children* adds the safety sheet with its
   mail templates, *General information*, the children's membership types and automations and the camp with sibling discount.
   New installations no longer get the form *Emergency contact and health*; the role `camp_leader` is named *Leader* there
-  (the update renames it where it is still *Lagerleitung*/*Camp leader*, see below). The role `counsellor` is named *Team*
-  with and without children (before *Betreuung*/*Counsellor* with children; the update renames it where it is unchanged). The
-  roles are always created, also without standard content; the hints say so
+(before *Lagerleitung*/*Camp leader*). The role `counsellor` is named *Team* with and without children (before
+*Betreuung*/*Counsellor* with children). The roles are always created, also without standard content; the hints say so
   ([Templates](docs/operations/installation.md#templates)).
 - **Create children content later:** *Global settings* has the action *Create children content* below the switch for children;
   it creates only what is missing ([Families](docs/admin/families.md#switch-use-children-and-legal-guardians)).
@@ -53,10 +94,8 @@ Package N10: feedback on the installer (set-up script and `/install`).
   compounds in general terms: *Mappe der Veranstaltung* (before *Lagermappe*), *Leitung* (*Lagerleitung*), *Unterkunft*
   (*Lagerhaus*), *Teilnahmebeitrag* (*Lagerbeitrag*), *Rechnung der Veranstaltung* (*Lagerrechnung*); the example *Sommerlager
   2027* is *Ferienlager 2027*. In English: *event folder* (before *camp folder*), *leader* (*camp leader*), *accommodation*
-  (*camp house*), *participation fee* (*camp fee*), *Holiday camp 2027* (*Summer camp 2027*). The update renames the standard
-  names of existing installations only where they are unchanged: the role `camp_leader` *Lagerleitung* → *Leitung* (*Camp
-  leader* → *Leader*), the role `counsellor` *Betreuung* → *Team* (*Counsellor* → *Team*) and the event type *Lager (Kinder,
-  mit Übernachtung)* → *Ferienlager (Kinder, mit Übernachtung)*. The German example addresses are `ferienlager.example.org`
+  (*camp house*), *participation fee* (*camp fee*), *Holiday camp 2027* (*Summer camp 2027*). The event type *Lager (Kinder,
+mit Übernachtung)* is *Ferienlager (Kinder, mit Übernachtung)*. The German example addresses are `ferienlager.example.org`
   and `ferienlager@example.org` (before `lager.…`). Keys, addresses and the API (`camp_leader`, `camp-folder`,
   `start_camp_folder`) stay
   ([glossary](docs/development/guidelines.md#terms-glossary)).
@@ -255,7 +294,7 @@ questions of N2–N5 (numbers of the answers in brackets).
 
 - **The marker "Kasmin is set up" (211B)** `storage/app/private/kasmin-configured.txt` is also written by the installation
   itself (web installer, `kasmin:install`, container) and by every update (`kasmin:upgrade`) – installations without the
-  set-up script or from before N2 get it with their next update ([Installation](docs/operations/installation.md)).
+set-up script get it with their next update ([Installation](docs/operations/installation.md)).
 - **`requirements.json` only with a valid signature (212B)** once a release key is configured – in the set-up script and the
   update in Kasmin; without a signature, with one that does not verify or with the version of another release, the
   requirements of the own version count (fail closed).
@@ -352,9 +391,7 @@ E-mail addresses in small letters (package N6).
   every way in (admin interface, portal, public forms, sign-up, import, REST, MCP, installer): `EmailAddress::normalise()`, the
   model trait `NormalisesEmails`, `Settings::EMAILS`. The login and the search still find an address however it is typed
   ([contact-details.md](docs/operations/contact-details.md#e-mail-addresses-in-small-letters)).
-- **The update** writes the stored addresses in small letters. An address of a person that would thereby become the address of
-  another person stays as it is – nothing is merged, nobody gets the address of another person; the report of the update and a
-  system notification (button to *People → Duplicates*) name these addresses and people.
+
 - **Duplicates:** two people with the same e-mail address are always listed now, whatever their names and birth dates (before,
   their first names had to sound alike) – an address belongs to one person only.
 
@@ -431,9 +468,8 @@ Prefix of the tables and databases shared with other applications (package 14).
 
 ### Fixed
 
-- Raw SQL with table names (reports, journal print, deferrals, unclear payments, waiting lists, overlapping memberships) and
-  four released migrations (overlapping memberships, timestamps without ON UPDATE, the change to UTC, the merge of the logins)
-  now work with a prefix of the tables; without one they do exactly what they did before.
+- Raw SQL with table names (reports, journal print, deferrals, unclear payments, waiting lists, overlapping memberships) now
+works with a prefix of the tables; without one it does exactly what it did before.
 
 ### Fixed (review before 0.66)
 
@@ -584,14 +620,12 @@ membership type with *Duration*, *Membership fee* and a required income account 
   the filtered list of people), *Open the update* (a new version: the update page in Kasmin, no longer GitHub). The guide is at
   most a small second link *Guide*. Without a target in Kasmin (cron job missing or stopped too early, PHP too old, APP_DEBUG,
   database server too old, files that can be downloaded): *Open the guide* + *Open the system status*. The mails to the
-  administrators have the same labelled links. The update gives the open notifications stored before their buttons
-  (migration `2028_02_20_000100`, columns `action`, `second_url`, `second_action` of `system_notifications`)
-  ([system.md](docs/admin/system.md#buttons-of-the-notifications)).
+  administrators have the same labelled links ([system.md](docs/admin/system.md#buttons-of-the-notifications)).
 - **No notification twice on the dashboard:** the yellow band of the proxy warnings is left out on the dashboard while the same
   notification stands there as a card; on the other pages, and after the card is dismissed, it stays.
 - **Cloudflare check: "seen directly" instead of "no request".** No request through Cloudflare for a day is no fault any more
-  (an installation may see no visitor for days); the warning *No request through Cloudflare* is gone and resolved by the update.
-  Kasmin now also notes a request that comes **directly** – not through Cloudflare, from an address that is not local (loopback,
+  (an installation may see no visitor for days); the warning *No request through Cloudflare* is gone. Kasmin now
+also notes a request that comes **directly** – not through Cloudflare, from an address that is not local (loopback,
   private networks, link-local, the address of the server; behind a proxy of `KASMIN_TRUSTED_PROXIES` the address it saw) – in a
   file next to the proxy cache, touched at most once an hour, without the database. The cron job and the hooks never count,
   through Cloudflare or not. At night: through Cloudflare → ok; neither → nothing; only directly → warning *Requests come directly
@@ -606,8 +640,7 @@ membership type with *Duration*, *Membership fee* and a required income account 
   Kasmin reminds, the membership is ended by hand).
 - **The income account of a membership type is required:** new types have *Membership fees* preselected; an empty one is refused
   in the admin interface and by REST (`revenue_account: null` or `""` → 422; MCP leaves empty arguments out); a type created over
-  REST or MCP without `revenue_account` gets *Membership fees*. The update sets every type without one (or with a deleted
-  account) to *Membership fees* (migration `2028_02_20_000200`) – the account its fees were booked on anyway.
+  REST or MCP without `revenue_account` gets *Membership fees*.
 
 ### Fixed (review of package 16)
 
@@ -671,23 +704,15 @@ switch of its own and its invoice at once; payment terms per membership type (pa
   on). **Its invoice comes at once:** the new standard automation *Joining fee invoice* (trigger *New membership*, automatic,
   active) makes an invoice of its own for the joining fee (with instalments the first one) as soon as somebody joins – also after
   the confirmation of an application form. Until now it came with the yearly run. Further instalments come with the first fee
-  invoice of each following year; switched off, the first one comes with the fee invoice as before. The update sets the joining
-  fee of types without membership fee to 0 (they never charged one) ([memberships.md](docs/admin/memberships.md#the-joining-fee)).
+  invoice of each following year; switched off, the first one comes with the fee invoice as before ([memberships.md](docs/admin/memberships.md#the-joining-fee)).
 - **Never a day twice:** what a period owes are its months that no valid fee invoice of the person (any type and interval, also
   older yearly invoices) and no membership that began earlier covers – the rule "one yearly fee per person and year" extended to
   every interval and to changes of the type or the interval in the middle of a year
   ([memberships.md](docs/admin/memberships.md#never-twice)).
 - The kind *Membership fee* in the payment plan of an event offers only yearly types.
-- Migration `2028_03_01_000100` (columns of `membership_types`, `invoice_lines.period_starts_on`/`period_ends_on`,
-  `journal_lines.deferred_until`; the two automations for existing installations).
 
 ### Fixed (review of package 17)
 
-- **No joining fee after the update that was not charged before.** Memberships of a type without membership fee could still
-  hold a joining fee of their own (taken from the type when it had a fee, or typed in). Before package 17 nothing of it was
-  charged; afterwards the next run of a year, a type invoicing by itself or the button of *Joining fee invoice* would have
-  invoiced it – for memberships of years ago. The migration sets it to 0, or, where instalments were invoiced already, allows no
-  further one ([memberships.md](docs/admin/memberships.md#the-joining-fee)).
 - **Approved after the turn of the year: December is no longer lost.** An item of *Membership fees per period* planned in
   December and approved in January was skipped as *already invoiced* (the automation only looks at the current calendar year)
   and never proposed again. Approving an item now invoices its own period – of the interval of the type, once its day has
@@ -741,20 +766,15 @@ Memberships end when their fee is not paid – some days after the last reminder
   `first_period`) ([memberships.md](docs/admin/memberships.md#joining-in-the-middle-of-a-period)).
 - **Approval per membership type:** the switch *Approve the invoices before they are sent* (on for every type) replaces the mode of
   the automation *Membership fees per period*, which now runs *automatic*: the invoices of types with the switch off are made and
-  sent at once, the others wait in one approval request (REST/MCP `fee_approval`). The migration `2028_03_05_000100` moves the
-  automation from *approval required* to *automatic*; nothing is invoiced without approval that was not before.
+  sent at once, the others wait in one approval request (REST/MCP `fee_approval`).
 - **One invoice per membership type:** fees of several types of one paying person are no longer on one invoice; each invoice is
   due after the payment term of its type. Approval items carry the type (`group:2027-03|type:3|payer:12`, yearly
-  `group:type:3|payer:12`); a request of the yearly run from before still works.
-- **The automation *Joining fee invoice* comes switched off on an existing installation** (an installation with people when it
-  migrates); a new installation gets it switched on.
+`group:type:3|payer:12`).
 
 ### Changed (package 18)
 
 - A membership that ended on the day before its first day runs in no period: the runs of the fees, the joining fee, the overlap
   checks and *is member from* leave it out.
-- Migration `2028_03_10_000100` (`membership_types.nonpayment_end_days`, `invoices.fee_waived`, the automation and the mail
-  template for existing installations; nothing switched on).
 
 ### Fixed (review of package 18)
 
@@ -789,21 +809,9 @@ CI and documentation: faster installer tests, the security scan on MariaDB, one 
 - **The pages of the accounting show only the button *Guide*** (146B): the link *Help for this page* under the heading is gone
   there – the button leads to the matching section, the link only led to the top of the page. All other pages keep the link
   ([accounting.md](docs/admin/accounting.md)).
-- The standard content takes the language of the installation also when the setting `default_locale` is already known to the
-  process; before, the installers relied on the migrations having cached it while still empty (found by 136A, no change for
-  installations).
 
 ### CI and tests (CI and documentation)
 
-- **Installer tests replay the snapshot of the schema** (136A): `migrate` on a database without Kasmin's tables – what the
-  installer, set-up, template, token, mail, prefix and hook tests run – replays the snapshot of the process
-  (`tests/Support/SnapshotMigrateCommand.php`) instead of all migrations (about 24 s on MySQL each); tables of other
-  applications stay. Upgrades (`migrate` on Kasmin's tables), any option besides `--force` and `InstallerTest` (web and
-  command line, switched off with `installFromSchemaSnapshot()`) still run the real migrations, as does the first build of
-  every process. The key of a snapshot also holds the prefix and the language of the application; on SQLite it takes only
-  Kasmin's tables. `SchemaSnapshotTest` compares a replayed installation with the real one. Quick run of a push to `develop`:
-  12.3 → 10.4 minutes, test time of the job 43.5 → 36.8 minutes
-  ([ci.md](docs/development/ci.md#the-installations-replay-the-snapshot-too-136a-december-2026)).
 - **The dynamic security scan (OWASP ZAP) runs on MariaDB 11** (138B) instead of a SQLite file – the database type of a real
   installation; the replay stays on SQLite in memory ([setup.md](docs/development/setup.md#dynamic-security-scan-ci-job-dast)).
 
@@ -855,15 +863,10 @@ The chart of accounts as an overview with groups, a view to edit it and the open
   `sort` as the place within the group; the whole chart is numbered again in steps of 10 after every change.
 - **The type of an account stays (145B)** while a membership type, an instalment of an event, a flat rate, a budget or a document
   not booked yet names it (before only for system accounts and accounts with bookings); REST answers `422` with the reason.
-- The update puts every account into a group: the accounts of Kasmin into the standard groups, own accounts into a group *General*
-  of their type; *Use account numbers* is switched on where accounts have numbers already.
 
 ### Fixed (review of package 19a)
 
-- **Migrations in one process (CI red):** whether the table of the groups exists was remembered once true – a process that builds
-  the database anew (installer, restoring an older backup, the tests of the migrations) then queried it in the migrations of
-  earlier versions before it was there. The table of the groups also has DATETIME columns now, never TIMESTAMP (2038), and its
-  changes have the audit category *Finance*.
+- The table of the groups has DATETIME columns, never TIMESTAMP (2038), and its changes have the audit category *Finance*.
 - **Opening balance sheet: nothing booked twice.** An opening typed in by hand before on an account without a field in the form
   (e.g. an income account), or a fund switched off later, made every save – also of unchanged values – book a pointless entry
   (the general fund credited and debited at once), and the form showed a general fund the books did not hold. What such accounts
@@ -964,9 +967,8 @@ Templates of invoices and letters with a block editor and a live preview of the 
 
 ### Changed (package 20)
 
-- **Invoices and letters are printed with templates.** The update makes the fixed invoice and letter the standard templates
-  *Standard invoice* and *Standard letter* and assigns them: what is printed does not change (a test compares the HTML of the
-  invoices with that of the version before; the letters were compared as images). The views `pdf.invoice` and `pdf.letters` are
+- **Invoices and letters are printed with templates.** The fixed invoice and letter are now the standard templates *Standard
+invoice* and *Standard letter*: what is printed does not change. The views `pdf.invoice` and `pdf.letters` are
   gone.
 - A letters PDF whose letter and invoice templates have different page settings holds 15 letters (10 with a payment part at the
   bottom) instead of 40, so that it stays within 30 s ([hosting.md](docs/admin/hosting.md)).

@@ -24,7 +24,7 @@ class InstallMailTest extends TestCase
 {
     use OpensWizardSteps;
 
-    /** @var list<array{smtp: array<string, mixed>, to: string, subject: string}> */
+    /** @var list<array{smtp: array<string, mixed>, to: ?string, subject: ?string}> */
     public static array $checks = [];
 
     public static ?SmtpCheckFailed $failure = null;
@@ -43,10 +43,12 @@ class InstallMailTest extends TestCase
         {
             public function check(array $smtp, string $to, string $subject, string $text): void
             {
-                InstallMailTest::$checks[] = ['smtp' => $smtp, 'to' => $to, 'subject' => $subject];
-                if (InstallMailTest::$failure !== null) {
-                    throw InstallMailTest::$failure;
-                }
+                InstallMailTest::record(['smtp' => $smtp, 'to' => $to, 'subject' => $subject]);
+            }
+
+            public function login(array $smtp): void
+            {
+                InstallMailTest::record(['smtp' => $smtp, 'to' => null, 'subject' => null]);
             }
         });
     }
@@ -61,20 +63,19 @@ class InstallMailTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * @param  array<string, string>  $mail
-     * @return array<string, mixed>
-     */
-    private function form(array $mail = []): array
+    /** @param  array{smtp: array<string, mixed>, to: ?string, subject: ?string}  $check */
+    public static function record(array $check): void
     {
-        return ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp Association', 'locale' => 'en', 'defaults' => 'none',
-            'admin_name' => 'Alex Example', 'admin_email' => 'Admin@Example.org', 'disclaimer' => '1'] + $mail;
+        self::$checks[] = $check;
+        if (self::$failure !== null) {
+            throw self::$failure;
+        }
     }
 
     /** @return array<string, string> */
     private function smtp(): array
     {
-        return ['mail' => 'smtp', 'smtp_host' => 'smtp.example.org', 'smtp_port' => '', 'smtp_encryption' => 'tls', 'smtp_username' => 'camp@example.org',
+        return ['organisation' => 'Example Camp Association', 'mail' => 'smtp', 'smtp_host' => 'smtp.example.org', 'smtp_port' => '', 'smtp_encryption' => 'tls', 'smtp_username' => 'camp@example.org',
             'smtp_password' => 'secret-Pass#1', 'mail_from_address' => 'Camp@Example.org', 'mail_from_name' => ''];
     }
 
@@ -90,10 +91,11 @@ class InstallMailTest extends TestCase
 
     public function test_a_tested_mail_server_is_stored_as_the_mail_account_of_the_installation(): void
     {
-        $this->post('/install', $this->form($this->smtp()))->assertOk()->assertSee('Kasmin is installed')->assertSee('The mail server is checked. The mail with your login link to admin@example.org');
+        $this->assertInstalled($this->installInSteps($this->smtp() + ['mail_test_to' => 'Office@Example.org', 'admin_email' => 'Admin@Example.org']),
+            'The test mail to office@example.org was sent.', 'The mail server is checked. The mail with your login link to admin@example.org');
 
         $this->assertCount(1, self::$checks);
-        $this->assertSame('admin@example.org', self::$checks[0]['to']);
+        $this->assertSame('office@example.org', self::$checks[0]['to']);
         $this->assertSame('Kasmin: test mail of the installation', self::$checks[0]['subject']);
         // The port of STARTTLS when none is given (N10: 587), the sender name of the organisation, the address in lower case.
         $this->assertSame(['host' => 'smtp.example.org', 'port' => 587, 'encryption' => 'tls', 'username' => 'camp@example.org', 'password' => 'secret-Pass#1',
@@ -101,7 +103,7 @@ class InstallMailTest extends TestCase
 
         $account = MailAccount::main();
         $this->assertNotNull($account);
-        $this->assertSame(['smtp', 'smtp.example.org', 587, 'tls', 'camp@example.org', true], [$account->delivery, $account->smtp_host, $account->smtp_port, $account->smtp_encryption, $account->smtp_username, $account->is_default]);
+        $this->assertSame(['smtp', 'smtp.example.org', 587, 'tls', 'camp@example.org'], [$account->delivery, $account->smtp_host, $account->smtp_port, $account->smtp_encryption, $account->smtp_username]);
         $this->assertSame('secret-Pass#1', $account->smtp_password);
         // Encrypted in the database, like the password entered in Settings → Mail.
         $stored = (string) DB::table('mail_accounts')->where('id', $account->id)->value('smtp_password');
@@ -114,53 +116,49 @@ class InstallMailTest extends TestCase
         $this->assertSame('camp@example.org', config('mail.from.address'));
     }
 
-    public function test_a_failed_test_installs_nothing_and_brings_the_form_back_without_the_password(): void
+    public function test_a_failed_check_brings_the_step_back_without_the_password(): void
     {
         self::$failure = new SmtpCheckFailed('login', 'Failed to authenticate on SMTP server with username "camp@example.org": 535 5.7.8 Authentication failed');
 
-        $response = $this->from('/install')->post('/install', $this->form($this->smtp()));
-        $response->assertRedirect('/install')->assertSessionHasErrors('mail');
+        $this->installInSteps($this->smtp())->assertRedirect('/install?step=5')->assertSessionHasErrors('mail');
         $error = (string) session('errors')->first('mail');
         $this->assertStringContainsString('535 5.7.8 Authentication failed', $error);
         $this->assertStringContainsString('continue without a check', $error);
-        $this->assertFalse(Schema::hasTable('people'), 'nothing is installed');
         $this->assertSame('smtp.example.org', session()->getOldInput('smtp_host'));
         $this->assertNull(session()->getOldInput('smtp_password'), 'the password is never kept in the session');
 
         // The server refused the test mail: the message says so and names the address.
         self::$failure = new SmtpCheckFailed('send', '550 5.7.1 Sender address rejected');
-        $this->from('/install')->post('/install', $this->form($this->smtp()))->assertSessionHasErrors('mail');
-        $this->assertStringContainsString('refused the test mail to admin@example.org', (string) session('errors')->first('mail'));
+        $this->installInSteps($this->smtp() + ['mail_test_to' => 'office@example.org'])->assertSessionHasErrors('mail');
+        $this->assertStringContainsString('refused the test mail to office@example.org', (string) session('errors')->first('mail'));
 
         // Corrected: installed.
         self::$failure = null;
-        $this->post('/install', $this->form($this->smtp()))->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps($this->smtp()));
         $this->assertCount(3, self::$checks);
     }
 
-    public function test_the_test_can_be_skipped_knowingly_with_a_warning(): void
+    public function test_the_check_can_be_skipped_knowingly_with_a_warning(): void
     {
         self::$failure = new SmtpCheckFailed('login', 'Connection could not be established');
-        $this->post('/install', $this->form($this->smtp() + ['mail_skip_test' => '1']))->assertOk()->assertSee('Kasmin is installed')->assertSeeHtml('stored without the test')->assertSeeHtml('#mail-server');
+        $this->assertInstalled($this->installInSteps(['action' => 'next_unchecked'] + $this->smtp()), 'stored without the test', '#mail-server');
         $this->assertSame([], self::$checks);
         $this->assertSame('smtp.example.org', MailAccount::main()?->smtp_host);
     }
 
     public function test_without_a_mail_server_the_done_page_says_that_the_login_mail_does_not_arrive(): void
     {
-        $this->post('/install', $this->form(['mail' => 'later', 'smtp_host' => 'ignored']))->assertOk()->assertSee('No mail server is set up');
+        $this->assertInstalled($this->installInSteps(['mail' => 'later', 'smtp_host' => 'ignored']), 'No mail server is set up');
         $this->assertNull(MailAccount::main());
         $this->assertSame([], self::$checks);
-        // As before 02b: a form without the question installs without a mail server.
-        Schema::dropAllTables();
-        $this->post('/install', $this->form())->assertOk()->assertSee('No mail server is set up');
     }
 
     public function test_the_fields_of_the_mail_server_are_validated(): void
     {
-        $this->post('/install', $this->form(['mail' => 'smtp', 'smtp_host' => 'https://smtp.example.org:465', 'smtp_encryption' => 'plain', 'smtp_port' => '99999', 'mail_from_address' => 'no']))
+        $this->wizardStep(5);
+        $this->post('/install', ['step' => 5, 'action' => 'check', 'mail' => 'smtp', 'smtp_host' => 'https://smtp.example.org:465', 'smtp_encryption' => 'plain', 'smtp_port' => '99999', 'mail_from_address' => 'no'])
             ->assertSessionHasErrors(['smtp_host', 'smtp_encryption', 'smtp_port', 'mail_from_address']);
-        $this->post('/install', $this->form(['mail' => 'smtp']))->assertSessionHasErrors(['smtp_host', 'smtp_encryption', 'mail_from_address']);
+        $this->post('/install', ['step' => 5, 'action' => 'next', 'mail' => 'smtp'])->assertSessionHasErrors(['smtp_host', 'smtp_encryption', 'mail_from_address']);
         $this->assertSame([], self::$checks);
     }
 
@@ -178,7 +176,7 @@ class InstallMailTest extends TestCase
         $this->get('/install?step=5&change_mail=1&lang=en')->assertOk()->assertSeeHtml('value="mail.example.org"')
             ->assertSee(__('install.mail.password_given', [], 'en'))->assertDontSee('from-setup');
         // An empty password field takes the one of the set-up script.
-        $this->post('/install', $this->form(['mail' => 'smtp', 'smtp_host' => 'mail.example.org', 'smtp_encryption' => 'ssl', 'mail_from_address' => 'camp@example.org']))->assertOk();
+        $this->assertInstalled($this->installInSteps(['mail' => 'smtp', 'smtp_host' => 'mail.example.org', 'smtp_encryption' => 'ssl', 'mail_from_address' => 'camp@example.org']));
         $this->assertSame('from-setup', self::$checks[0]['smtp']['password']);
         $this->assertSame(465, self::$checks[0]['smtp']['port']);
 
@@ -194,7 +192,7 @@ class InstallMailTest extends TestCase
         putenv('KASMIN_MAIL_RATE_PER_HOUR=200');
         putenv('KASMIN_MAIL_REPLY_TO=office@example.org');
 
-        $this->post('/install', $this->form($this->smtp()))->assertOk();
+        $this->assertInstalled($this->installInSteps($this->smtp()));
         $this->assertSame(1, MailAccount::query()->count());
         $this->assertSame(1, SenderProfile::query()->count());
         $this->assertSame([200, 'office@example.org', 'tls'], [MailAccount::main()?->rate_per_hour, SenderProfile::main()?->reply_to, MailAccount::main()?->smtp_encryption]);

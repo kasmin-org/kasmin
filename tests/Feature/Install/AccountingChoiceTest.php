@@ -10,14 +10,12 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
-use Illuminate\Testing\TestResponse;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * 0.39 (Q3b): the installers ask whether the accounting is used and, with it, for budgets (off unless chosen), cost
- * centres and funds. Without an answer Kasmin is installed as before: accounting on, the others off.
+ * 0.39 (Q3b): the installers ask whether the accounting is used and, with it, for budgets, cost centres and funds (off unless
+ * chosen). On the command line without an answer: the accounting on, the others off.
  */
 class AccountingChoiceTest extends TestCase
 {
@@ -61,17 +59,7 @@ class AccountingChoiceTest extends TestCase
             ['accounting' => 'use_accounting', 'budgets' => 'use_budgets', 'cost_centers' => 'use_cost_centers', 'funds' => 'use_funds']);
     }
 
-    /**
-     * @param  array<string, string>  $answers
-     * @return TestResponse<Response>
-     */
-    private function web(array $answers): TestResponse
-    {
-        return $this->post('/install', ['token' => self::INSTALL_TOKEN] + ['organisation' => 'Example Camp', 'locale' => 'en', 'defaults' => 'none', 'template' => 'camp',
-            'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1', ...$answers]);
-    }
-
-    public function test_the_web_installer_asks_and_installs_as_before_without_an_answer(): void
+    public function test_the_web_installer_asks_and_the_parts_are_off_unless_chosen(): void
     {
         // N2: step 7 – "No, invoices only" first and chosen, the parts only under "Yes".
         $page = $this->wizardStep(7)->assertOk()->assertSee('Use accounting?')->assertSee('No, only invoices')->assertSee('Budgets')->assertSee('Cost centres')->assertSee('Funds');
@@ -79,26 +67,25 @@ class AccountingChoiceTest extends TestCase
         $this->assertMatchesRegularExpression('/data-accounting-parts\s+hidden/', (string) $page->getContent());
         $this->assertLessThan(strpos((string) $page->getContent(), 'name="accounting" value="yes"'), strpos((string) $page->getContent(), 'name="accounting" value="no"'));
         $this->wizardStep(7, 'de')->assertOk()->assertSee('Buchhaltung verwenden?')->assertSee('Kostenstellen');
-        $this->web([])->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(['accounting' => 'yes']));
         $this->assertSame(['accounting' => '1', 'budgets' => '0', 'cost_centers' => '0', 'funds' => '0'], $this->switches());
     }
 
     public function test_the_web_installer_with_budgets_cost_centres_and_funds(): void
     {
-        $this->web(['accounting' => 'yes', 'budgets' => '1', 'cost_centers' => '1', 'funds' => '1'])->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(['accounting' => 'yes', 'budgets' => '1', 'cost_centers' => '1', 'funds' => '1']));
         $this->assertSame(['accounting' => '1', 'budgets' => '1', 'cost_centers' => '1', 'funds' => '1'], $this->switches());
     }
 
     public function test_the_web_installer_refuses_funds_without_cost_centres(): void
     {
-        $this->web(['accounting' => 'yes', 'funds' => '1'])->assertSessionHasErrors('funds');
-        $this->web(['accounting' => 'maybe'])->assertSessionHasErrors('accounting');
+        $this->installInSteps(['accounting' => 'yes', 'funds' => '1'])->assertSessionHasErrors('funds');
         $this->assertFalse(Schema::hasTable('people'));
     }
 
     public function test_without_the_accounting_the_parts_are_off_whatever_was_ticked(): void
     {
-        $this->web(['accounting' => 'no', 'budgets' => '1', 'funds' => '1'])->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(['accounting' => 'no', 'budgets' => '1', 'funds' => '1']));
         $this->assertSame(['accounting' => '0', 'budgets' => '0', 'cost_centers' => '0', 'funds' => '0'], $this->switches());
     }
 

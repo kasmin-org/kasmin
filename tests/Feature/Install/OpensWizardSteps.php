@@ -3,6 +3,7 @@
 namespace Tests\Feature\Install;
 
 use App\Support\Install\NetworkLookup;
+use App\Support\Install\StagedInstallation;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +41,43 @@ trait OpensWizardSteps
         }
 
         return $this->get('/install?step='.$step.'&lang='.$lang);
+    }
+
+    /**
+     * The whole installation in the browser: every step is sent with these answers (those left out as usual), then the stages run.
+     * A mail server is checked first ("Check"), unless the action is "next_unchecked". Returns the last answer of the stages, see
+     * assertInstalled() – or the answer of the step that was refused.
+     *
+     * @param  array<string, mixed>  $answers
+     * @return TestResponse<Response>
+     */
+    protected function installInSteps(array $answers = [], ?string $token = null): TestResponse
+    {
+        if (($answers['mail'] ?? null) === 'smtp' && ! isset($answers['action'])) {
+            $this->wizardStep(5, 'en', $answers, $token);
+            $check = $this->post('/install', ['step' => 5, 'action' => 'check', ...$answers]);
+            if (session()->has('errors')) {
+                return $check;
+            }
+        }
+        $this->wizardStep(7, 'en', $answers, $token)->assertOk();
+        $response = $this->post('/install', ['step' => 7, 'action' => 'next', ...$answers] + ['children' => '1', 'defaults' => 'none', 'accounting' => 'no', 'disclaimer' => '1']);
+
+        return StagedInstallation::running() ? $this->runInstallation() : $response;
+    }
+
+    /**
+     * The installation is done, and its last page says all this.
+     *
+     * @param  TestResponse<Response>  $response
+     */
+    protected function assertInstalled(TestResponse $response, string ...$texts): void
+    {
+        $this->assertSame('done', $response->json('phase'), (string) $response->getContent());
+        $html = $response->json('html');
+        foreach (['Kasmin is installed', ...$texts] as $text) {
+            $this->assertStringContainsString($text, is_string($html) ? $html : '');
+        }
     }
 
     /**

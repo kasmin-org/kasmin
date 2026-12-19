@@ -52,7 +52,6 @@ final readonly class InstallMail
             'smtp_password' => ['exclude_unless:mail,smtp', 'nullable', 'string', 'max:255'],
             'mail_from_address' => ['exclude_unless:mail,smtp', 'required', 'email', 'max:254'],
             'mail_from_name' => ['exclude_unless:mail,smtp', 'nullable', 'string', 'max:120'],
-            'mail_skip_test' => ['sometimes', 'boolean'],
             // N2: the test mail of the mail step goes to this address (empty: only the login at the server).
             'mail_test_to' => ['exclude_unless:mail,smtp', 'nullable', 'email', 'max:254'],
         ];
@@ -144,7 +143,7 @@ final readonly class InstallMail
         $account = MailAccount::main() ?? new MailAccount(['name' => 'Standard']);
         $account->fill([
             'delivery' => 'smtp', 'smtp_host' => $smtp['host'], 'smtp_port' => $smtp['port'], 'smtp_encryption' => $smtp['encryption'],
-            'smtp_username' => $smtp['username'], 'smtp_password' => $smtp['password'], 'is_default' => true,
+            'smtp_username' => $smtp['username'], 'smtp_password' => $smtp['password'],
         ])->save();
         $sender = SenderProfile::main() ?? new SenderProfile(['name' => 'Standard']);
         $sender->fill([

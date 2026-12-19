@@ -15,6 +15,8 @@ use Tests\TestCase;
  */
 class InstallTokenTest extends TestCase
 {
+    use OpensWizardSteps;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,16 +35,12 @@ class InstallTokenTest extends TestCase
         parent::tearDown();
     }
 
-    /** @return array<string, string> */
-    private function form(): array
-    {
-        return ['organisation' => 'Example Camp', 'locale' => 'en', 'defaults' => 'none', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1'];
-    }
+    private const array FIRST_STEP = ['step' => 4, 'locale' => 'en', 'organisation' => 'Example Camp', 'public_url' => 'https://camp.example.org'];
 
     public function test_without_the_token_nothing_is_installed(): void
     {
-        $this->post('/install', $this->form())->assertForbidden()->assertSeeHtml('data-install-token');
-        $this->post('/install', ['token' => 'guessed'] + $this->form())->assertForbidden()->assertSee('This token is not right');
+        $this->post('/install', self::FIRST_STEP)->assertForbidden()->assertSeeHtml('data-install-token');
+        $this->post('/install', ['token' => 'guessed'] + self::FIRST_STEP)->assertForbidden()->assertSee('This token is not right');
         $this->assertFalse(Schema::hasTable('people'));
 
         $this->get('/install?lang=en')->assertForbidden()->assertSee('The installation needs its one-time token.')
@@ -51,7 +49,7 @@ class InstallTokenTest extends TestCase
         $this->get('/install')->assertForbidden()->assertSee('Die Installation braucht ihr Einmal-Token.');
 
         $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('name="organisation"');
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps());
         $this->assertTrue(Schema::hasTable('people'));
     }
 
@@ -64,7 +62,7 @@ class InstallTokenTest extends TestCase
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $token);
         $this->assertSame($token, app(InstallToken::class)->expected(), 'the same token until the installation');
 
-        $this->post('/install', ['token' => $token] + $this->form())->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(token: $token));
         $this->assertFileDoesNotExist(InstallToken::file());
     }
 
@@ -76,7 +74,7 @@ class InstallTokenTest extends TestCase
         $this->app->useEnvironmentPath($dir);
         file_put_contents($dir.'/.env', "APP_ENV=production\nKASMIN_INSTALL_TOKEN=".self::INSTALL_TOKEN."\nDB_DATABASE=kasmin\n");
         try {
-            $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertOk()->assertSee('Kasmin is installed');
+            $this->assertInstalled($this->installInSteps());
             // N2: the token of the web cron is added (CronCommands), the one of /install goes.
             $this->assertMatchesRegularExpression('/^APP_ENV=production\nDB_DATABASE=kasmin\n(KASMIN_CRON_TOKEN=[A-Za-z0-9]{48}\n)?$/', (string) file_get_contents($dir.'/.env'));
 
@@ -100,9 +98,10 @@ class InstallTokenTest extends TestCase
         $this->get('/install?lang=en')->assertForbidden();
 
         $this->post('/install/handover', ['token' => self::INSTALL_TOKEN, 'lang' => 'en'])->assertStatus(303)->assertRedirect('/install?lang=en');
-        // The form opens without the token in its address (no access log, no history, no Referer) and installs.
+        // The form opens and is taken without the token in its address (no access log, no history, no Referer).
         $this->get('/install?lang=en')->assertOk()->assertSeeHtml('name="organisation"')->assertDontSee('token='.self::INSTALL_TOKEN);
-        $this->post('/install', $this->form())->assertOk()->assertSee('Kasmin is installed');
+        $this->post('/install', self::FIRST_STEP)->assertRedirect('/install?step=5');
+        $this->assertInstalled($this->installInSteps());
         $this->post('/install/handover', ['token' => self::INSTALL_TOKEN])->assertRedirect('/');
     }
 

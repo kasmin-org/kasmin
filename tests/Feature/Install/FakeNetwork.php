@@ -47,9 +47,4 @@ final class FakeNetwork extends NetworkLookup
     {
         return 'web1';
     }
-
-    public function portOpen(string $host, int $port): bool
-    {
-        return false;
-    }
 }

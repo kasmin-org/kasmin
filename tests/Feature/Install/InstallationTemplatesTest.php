@@ -11,7 +11,6 @@ use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
-use App\Support\Forms\Forms;
 use App\Support\Install\ChildrenDefaults;
 use App\Support\Install\ClubDefaults;
 use App\Support\Install\Defaults;
@@ -63,12 +62,11 @@ class InstallationTemplatesTest extends TestCase
     {
         $this->install('camp');
         $this->assertTrue(Children::used());
-        $this->assertSame('camp', ClubDefaults::current());
+        $this->assertSame('camp', Settings::get('installed_template'));
         $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
         $this->assertSame(['all', 15], [$sheet->applies_to, $sheet->max_age]);
         $this->assertNotNull($sheet->reminder_template_id, 'the mails of the safety sheet are chosen in the form');
         $this->assertTrue(Form::query()->where('key', 'general_information')->exists());
-        $this->assertFalse(Form::query()->where('key', ClubDefaults::FORM)->exists());
         $this->assertTrue(Automation::query()->where('key', 'start_season')->exists());
         $this->assertTrue(Automation::query()->where('key', 'age_notice')->exists());
         $this->assertSame('guardians', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null, 'the texts of a camp');
@@ -88,10 +86,8 @@ class InstallationTemplatesTest extends TestCase
     {
         $this->install('club', 'de', 'de');
         $this->assertFalse(Children::used());
-        $this->assertSame('club', ClubDefaults::current());
-        $this->assertFalse(Form::query()->where('key', 'safety_sheet')->exists());
-        // N10 (16): no form "Emergency contact and health" for adults any more.
-        $this->assertSame(0, Form::query()->count());
+        $this->assertSame('club', Settings::get('installed_template'));
+        $this->assertSame(0, Form::query()->count(), 'N10 (16): no form for adults');
         $this->assertFalse(MailTemplate::query()->whereIn('key', MailTemplateDefaults::CHILDREN)->exists());
 
         $fields = PersonField::query()->orderBy('sort')->get();
@@ -128,7 +124,7 @@ class InstallationTemplatesTest extends TestCase
         $created = app(ChildrenDefaults::class)->install('de');
         $this->assertSame(['forms' => 2, 'mail_templates' => 4, 'membership_types' => 2, 'automations' => 2, 'event_templates' => 1], $created);
         $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        $this->assertStringContainsString('Sicherheitsblatt', self::str($sheet->getRawOriginal('name')));
+        $this->assertStringContainsString('Sicherheitsblatt', (string) $sheet->name);
         $this->assertNotNull($sheet->request_template_id);
         $this->assertSame('Kind (außerordentliches Mitglied)', self::str(MembershipType::query()->where('key', 'child')->value('name')));
         $this->assertTrue(ChildrenDefaults::hasCampTemplate());
@@ -157,20 +153,10 @@ class InstallationTemplatesTest extends TestCase
         $this->assertTrue(Form::query()->where('key', 'safety_sheet')->exists());
     }
 
-    public function test_an_adult_of_a_club_fills_in_its_form_and_gets_a_member_number(): void
+    public function test_a_member_of_a_club_gets_a_member_number(): void
     {
         $this->install('club');
-        app(ClubDefaults::class)->form(false); // installations from 0.34 until N10 have it
         $person = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '1980-01-01']);
-        $user = self::loginAddress($person->id, 'kim@example.org');
-        $form = Form::query()->where('key', ClubDefaults::FORM)->with('fields')->firstOrFail();
-        $this->assertSame('missing', app(Forms::class)->status($form, $person));
-
-        $this->actingAs($user)->post('/portal/children/'.$person->public_id.'/forms/'.$form->id, ['values' => [
-            'diet' => 'vegan', 'intolerances' => ':none', 'allergies' => ':none', 'medical_needs' => 'Asthma',
-        ]])->assertRedirect();
-        $this->assertSame('confirmed', app(Forms::class)->status($form, $person));
-
         $person->memberships()->create(['membership_type_id' => MembershipType::query()->where('key', 'regular')->value('id'), 'starts_on' => now()->toDateString()]);
         $number = PersonField::query()->where('type', 'auto_number')->firstOrFail();
         $this->assertSame('M-0001', app(PersonFields::class)->values($person)[$number->id] ?? null);
@@ -197,21 +183,15 @@ class InstallationTemplatesTest extends TestCase
             ->assertSee('a form for safety information about the child (e.g. insurance number, allergies, vaccinations)')
             ->assertSee('You only need the accounting if you want to keep the books in Kasmin.')
             ->assertDontSee('Emergency contact and health');
-        $data = ['organisation' => 'Example Club', 'locale' => 'en', 'defaults' => 'en', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1'];
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $data + ['template' => 'school'])->assertSessionHasErrors('template');
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'children' => '1', 'defaults' => 'yes', 'accounting' => 'no', 'disclaimer' => '1'])
-            ->assertRedirect('/install');
-        $this->assertStringContainsString('Kasmin is installed', self::str($this->runInstallation()->json('html')));
+        $this->assertInstalled($this->installInSteps(['children' => '1', 'defaults' => 'yes']));
         $this->assertSame('camp', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
         $this->assertSame('1', DB::table('system_meta')->where('key', 'use_children')->value('value'));
         $this->assertTrue(Form::query()->where('key', 'safety_sheet')->exists());
     }
 
-    public function test_the_form_of_all_fields_at_once_still_takes_the_template(): void
+    public function test_without_the_box_the_web_installer_installs_a_club(): void
     {
-        $this->withoutMiddleware(ThrottleRequests::class);
-        $data = ['organisation' => 'Example Club', 'locale' => 'en', 'defaults' => 'en', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1'];
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $data + ['template' => 'club'])->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(['children' => '0', 'defaults' => 'yes']));
         $this->assertSame('club', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
         $this->assertSame('0', DB::table('system_meta')->where('key', 'use_children')->value('value'));
     }

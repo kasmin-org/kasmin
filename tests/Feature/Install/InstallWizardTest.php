@@ -79,7 +79,7 @@ class InstallWizardTest extends TestCase
             ->assertSeeHtml('<li class="current" aria-current="step" data-step="4">')
             ->assertDontSeeHtml('href="'.url('/install').'?step=5"'); // a locked step is no link
         // A step that is not unlocked is not taken either.
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'template' => 'camp', 'defaults' => 'yes', 'accounting' => 'no'])->assertRedirect('/install?step=4');
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'children' => '1', 'defaults' => 'yes', 'accounting' => 'no'])->assertRedirect('/install?step=4');
         $this->assertFalse(Schema::hasTable('people'));
         // Forward only with valid fields.
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 4, 'action' => 'next', 'locale' => 'en', 'organisation' => '', 'public_url' => 'ftp://x'])
@@ -299,14 +299,13 @@ class InstallWizardTest extends TestCase
     {
         $requests = [];
         $installer = Mockery::mock(Installer::class, [app(SchemaGuard::class), app(Defaults::class)])->makePartial();
-        $installer->shouldReceive('complete')->andReturnUsing(function (InstallationRequest $request) use (&$requests) {
+        $installer->shouldReceive('prepare')->andReturnUsing(function (InstallationRequest $request) use (&$requests) {
             $requests[] = $request;
             throw new InstallationRefused('database', 'stopped by the test');
         });
         $this->app->instance(Installer::class, $installer);
 
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'organisation' => 'Web', 'locale' => 'en', 'defaults' => 'en', 'admin_name' => 'A B', 'admin_email' => 'a@example.org', 'disclaimer' => '1'])
-            ->assertSessionHasErrors(['database' => 'stopped by the test']);
+        $this->installInSteps(['organisation' => 'Web'])->assertSessionHasErrors(['database' => 'stopped by the test']);
         $this->artisan('kasmin:install', ['--organisation' => 'Cli', '--admin-name' => 'A B', '--admin-email' => 'a@example.org', '--accept-disclaimer' => true, '--no-mail' => true, '--template' => 'camp', '--no-interaction' => true])
             ->assertFailed(); // @phpstan-ignore method.nonObject
         putenv('KASMIN_ORGANISATION=Container');

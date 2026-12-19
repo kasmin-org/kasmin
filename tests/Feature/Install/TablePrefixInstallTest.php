@@ -47,16 +47,6 @@ class TablePrefixInstallTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * @param  array<string, string>  $more
-     * @return array<string, string>
-     */
-    private function form(array $more = []): array
-    {
-        return ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp Association', 'locale' => 'en', 'defaults' => 'en',
-            'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1'] + $more;
-    }
-
     private function install(): PendingCommand
     {
         $command = $this->artisan('kasmin:install', ['--organisation' => 'Example', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org',
@@ -89,7 +79,7 @@ class TablePrefixInstallTest extends TestCase
             $page->assertSee($this->prefix === '' && ! TablePrefix::choosable() ? 'recommended: the prefix kasmin_' : 'Kasmin creates its own tables with the prefix');
         }
 
-        $this->post('/install', $this->form())->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(['defaults' => 'yes']));
         $this->assertContains('wp_posts', Tables::foreign());
         $this->assertContains('wp_users', Tables::foreign());
         $this->assertContains('people', Tables::own());
@@ -99,7 +89,7 @@ class TablePrefixInstallTest extends TestCase
     {
         $this->foreignTable($this->prefix.'people'); // left over from an installation that stopped half way
         $this->wizardStep(7)->assertOk()->assertSeeHtml('data-tables-conflicting');
-        $this->post('/install', $this->form())->assertSessionHasErrors('database');
+        $this->installInSteps()->assertSessionHasErrors('database');
         $this->assertFalse(Schema::hasTable('migrations'), 'nothing was installed');
         $this->assertSame([$this->prefix.'people'], Tables::inDatabase());
 
@@ -136,7 +126,7 @@ class TablePrefixInstallTest extends TestCase
             unset($_ENV['KASMIN_SETUP']);
         }
         // A prefix sent anyway (a changed form) does not count.
-        $this->post('/install', $this->form(['db_prefix' => 'other_']))->assertOk();
+        $this->assertInstalled($this->installInSteps(['db_prefix' => 'other_']));
         $this->assertContains('people', Tables::own());
         $this->assertNotContains('other_people', Tables::inDatabase());
     }
@@ -156,10 +146,10 @@ class TablePrefixInstallTest extends TestCase
         $this->wizardStep(7)->assertOk() // N2: the prefix is in the last step
             ->assertSeeHtml('name="db_prefix"')->assertSeeHtml('value="kasmin_"');
 
-        $this->post('/install', $this->form(['db_prefix' => 'Bad-Prefix']))->assertSessionHasErrors('db_prefix');
+        $this->installInSteps(['db_prefix' => 'Bad-Prefix'])->assertSessionHasErrors('db_prefix');
         $this->assertSame([], Tables::inDatabase());
 
-        $this->post('/install', $this->form(['db_prefix' => 'camp_']))->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(['db_prefix' => 'camp_']));
         $this->assertStringContainsString("\nDB_PREFIX=camp_\n", (string) file_get_contents($this->dir.'/.env'));
         $this->assertContains('camp_people', Tables::inDatabase());
         $this->assertContains('camp_migrations', Tables::inDatabase());

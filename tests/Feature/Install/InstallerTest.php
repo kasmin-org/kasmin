@@ -10,8 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * The installation itself, through the web and the command line, with the real migrations on every database of the CI –
- * the other installer tests replay the snapshot of the schema (136A).
+ * The installation itself, through the web and the command line, on every database of the CI.
  */
 class InstallerTest extends TestCase
 {
@@ -44,14 +43,7 @@ class InstallerTest extends TestCase
     {
         // Like a real installation: no cache table yet, database cache store configured.
         config(['cache.default' => 'database']);
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + [
-            'organisation' => 'Example Camp Association',
-            'locale' => 'en',
-            'defaults' => 'en',
-            'admin_name' => 'Alex Example',
-            'admin_email' => 'Admin@Example.org',
-            'disclaimer' => '1',
-        ])->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(['organisation' => 'Example Camp Association', 'defaults' => 'yes', 'admin_email' => 'Admin@Example.org']));
 
         $this->assertSame('admin@example.org', Person::query()->mayLogIn()->first()?->loginEmail());
         $this->assertSame('en', DB::table('system_meta')->where('key', 'installed_defaults')->value('value'));
@@ -61,8 +53,20 @@ class InstallerTest extends TestCase
 
     public function test_web_installer_validates_input(): void
     {
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + ['organisation' => '', 'locale' => 'xx', 'defaults' => 'all', 'admin_email' => 'no'])
-            ->assertSessionHasErrors(['organisation', 'locale', 'defaults', 'admin_name', 'admin_email']);
+        $this->get('/install?token='.self::INSTALL_TOKEN);
+        $this->post('/install', ['step' => 4, 'organisation' => '', 'locale' => 'xx'])->assertSessionHasErrors(['organisation', 'locale', 'public_url']);
+        $this->wizardStep(6);
+        $this->post('/install', ['step' => 6, 'admin_email' => 'no'])->assertSessionHasErrors(['admin_name', 'admin_email']);
+        $this->wizardStep(7);
+        $this->post('/install', ['step' => 7, 'defaults' => 'all', 'accounting' => 'maybe'])->assertSessionHasErrors(['defaults', 'accounting', 'disclaimer']);
+        $this->assertFalse(Schema::hasTable('migrations'));
+    }
+
+    public function test_one_request_with_every_field_installs_nothing(): void
+    {
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp', 'locale' => 'en', 'public_url' => 'https://camp.example.org', 'mail' => 'later',
+            'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'defaults' => 'yes', 'accounting' => 'no', 'disclaimer' => '1'])->assertRedirect('/install?step=4');
+        $this->assertFalse(Schema::hasTable('migrations'));
     }
 
     public function test_cli_installer_installs_kasmin(): void

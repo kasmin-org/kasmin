@@ -31,15 +31,6 @@ class DisclaimerAndInnoDbTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * @param  array<string, string>  $more
-     * @return array<string, string>
-     */
-    private function form(array $more = []): array
-    {
-        return ['organisation' => 'Example Camp Association', 'locale' => 'en', 'defaults' => 'none', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org'] + $more;
-    }
-
     private function withoutInnoDb(): void
     {
         $this->app->instance(DatabaseEngine::class, new class extends DatabaseEngine
@@ -62,10 +53,10 @@ class DisclaimerAndInnoDbTest extends TestCase
             ->assertSee('There is no claim to support, replacement, damages, warranty or guarantee');
         $this->wizardStep(7, 'de')->assertOk()->assertSee('Haftungsausschluss')->assertSee('Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust.');
 
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertSessionHasErrors(['disclaimer' => 'Please confirm the disclaimer.']);
+        $this->installInSteps(['disclaimer' => ''])->assertSessionHasErrors(['disclaimer' => 'Please confirm the disclaimer.']);
         $this->assertFalse(Schema::hasTable('people'), 'nothing is installed without the confirmation');
 
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form(['disclaimer' => '1']))->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps());
         $accepted = app(Disclaimer::class)->accepted();
         $this->assertNotNull($accepted);
         $this->assertSame('web', $accepted['via']);
@@ -78,7 +69,7 @@ class DisclaimerAndInnoDbTest extends TestCase
         $this->withoutInnoDb();
         $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('data-innodb-missing')->assertSee('Kasmin needs InnoDB')->assertSeeHtml('✗ Database: storage engine InnoDB (MariaDB/MySQL)');
 
-        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form(['disclaimer' => '1']))->assertSessionHasErrors(['database']);
+        $this->installInSteps()->assertSessionHasErrors(['database']);
         $this->assertFalse(Schema::hasTable('people'));
 
         $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-name' => 'x', '--admin-email' => 'a@b.c', '--accept-disclaimer' => true])->assertFailed(); // @phpstan-ignore method.nonObject

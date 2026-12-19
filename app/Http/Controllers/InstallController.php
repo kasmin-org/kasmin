@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Support\Input\EmailAddress;
-use App\Support\Install\Defaults;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\InstallationRefused;
 use App\Support\Install\InstallationRequest;
@@ -37,8 +36,7 @@ use Throwable;
  * 5 mail server, 6 first person with administration rights, 7 standard content and accounting. Each step is checked when it is
  * left; forward only after a valid step, back at any time, a step whose steps before are not done cannot be opened. The answers
  * are kept in the session (the password of the mail server encrypted) until step 7 installs with all of them – through the
- * one installation service of kasmin:install and the start of a container (Installer), N10 (22) in stages (StagedInstallation). A form with every field at once (no "step") installs
- * directly, as before (scripts, the CI).
+ * one installation service of kasmin:install and the start of a container (Installer), N10 (22) in stages (StagedInstallation).
  */
 class InstallController extends Controller
 {
@@ -226,9 +224,6 @@ class InstallController extends Controller
         if (! $this->tokenValid($request)) {
             return $this->tokenNeeded($request);
         }
-        if (! $request->has('step')) {
-            return $this->installAtOnce($request);
-        }
         $step = $request->integer('step');
         if (! self::allowed($step, $wizard['done'])) {
             return redirect('/install?step='.self::currentStep(null, $wizard['done']));
@@ -299,7 +294,7 @@ class InstallController extends Controller
         if (($wizard['data']['mail_checked'] ?? null) === self::fingerprint($smtp)) {
             return ['mail' => 'smtp', 'smtp' => self::sealed($smtp), 'mail_test' => 'passed', 'mail_test_to' => $wizard['data']['mail_test_to'] ?? $to];
         }
-        if ($request->input('action') !== 'next_unchecked' && ! $request->boolean('mail_skip_test')) {
+        if ($request->input('action') !== 'next_unchecked') {
             return redirect('/install?step=5')->withInput($request->except('smtp_password'))->with('mail_unchecked', true);
         }
 
@@ -368,9 +363,9 @@ class InstallController extends Controller
     }
 
     /**
-     * Step 7: with or without children (N10: one box "With children"; "template" of before is still taken), the standard content,
-     * the accounting (N2: "No, invoices only" is the answer to begin with; budgets, cost centres and funds only with "Yes"), the
-     * prefix of the tables and – where the set-up script did not ask – the disclaimer.
+     * Step 7: with or without children (N10: the box "With children"), the standard content, the accounting (N2: "No, invoices
+     * only" is the answer to begin with; budgets, cost centres and funds only with "Yes"), the prefix of the tables and – where
+     * the set-up script did not ask – the disclaimer.
      *
      * @return array<string, mixed>
      */
@@ -379,21 +374,20 @@ class InstallController extends Controller
         /** @var array<string, mixed> $data */
         $data = $request->validate([
             'children' => ['sometimes', 'boolean'],
-            'template' => ['sometimes', 'in:'.implode(',', Defaults::TEMPLATES)],
             'defaults' => ['required', 'in:yes,none'],
             'accounting' => ['required', 'in:yes,no'],
             ...self::accountingRules($request),
             'disclaimer' => [EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'nullable' : 'accepted'],
         ], ['disclaimer.accepted' => __('install.disclaimer_required')]);
-        $data['template'] = $request->has('template') && ! $request->has('children') ? self::text($data['template']) : ($request->boolean('children') ? 'camp' : 'club');
+        $data['template'] = $request->boolean('children') ? 'camp' : 'club';
         unset($data['children']);
 
         return $data + ['has_db_prefix' => $request->exists('db_prefix')];
     }
 
     /**
-     * N10 (22): the answers of all steps are complete – checked as complete() does before anything is created (a refusal comes
-     * back to step 7), then the installation in stages begins and the page shows its progress.
+     * N10 (22): the answers of all steps are complete – checked by the installation service before anything is created (a refusal
+     * comes back to step 7), then the installation in stages begins and the page shows its progress.
      *
      * @param  array<string, mixed>  $data
      */
@@ -436,62 +430,6 @@ class InstallController extends Controller
     {
         return ['version' => config('kasmin.version'), 'mailTest' => self::unsealed($data['smtp'] ?? null) === null ? 'none' : self::text($data['mail_test'] ?? 'passed'),
             'mailTestTo' => $data['mail_test_to'] ?? null, 'adminEmail' => EmailAddress::normalise(self::text($data['admin_email'] ?? null))];
-    }
-
-    /**
-     * Every field at once (no step): validated and installed in one request, as before N2 – for scripts and the CI. The mail
-     * server is tested with a test mail to the first administrator.
-     */
-    private function installAtOnce(Request $request): View|RedirectResponse
-    {
-        /** @var array<string, mixed> $data */
-        $data = $request->validate([
-            'locale' => ['required', 'in:de,en'],
-            'defaults' => ['required', 'in:yes,de,en,none'],
-            'template' => ['nullable', 'in:'.implode(',', Defaults::TEMPLATES)],
-            'organisation' => ['required', 'string', 'max:200'],
-            'admin_name' => ['required', 'string', 'max:200'],
-            'admin_email' => ['required', 'email', 'max:254'],
-            'public_url' => ['nullable', 'string', 'max:200', function (string $attribute, mixed $value, \Closure $fail) {
-                if (($problem = PublicUrl::problem(self::text($value))) !== null) {
-                    $fail($problem);
-                }
-            }],
-            // 0.39 (Q3b): left out, the accounting as before (the steps of the page start with "No, invoices only").
-            'accounting' => ['sometimes', 'in:yes,no'],
-            ...self::accountingRules($request),
-            'disclaimer' => [EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'nullable' : 'accepted'],
-            ...InstallMail::rules(),
-        ], ['disclaimer.accepted' => __('install.disclaimer_required'), 'smtp_host.regex' => __('install.mail.host_invalid')]);
-        app()->setLocale(self::text($data['locale']));
-        $mail = null;
-        $test = 'none';
-        if (($data['mail'] ?? 'later') === 'smtp') {
-            $mail = InstallMail::settings($data, self::text($data['organisation']));
-            $test = $request->boolean('mail_skip_test') ? 'skipped' : 'passed';
-            if ($test === 'passed') {
-                try {
-                    app(InstallMail::class)->test($mail, EmailAddress::normalise(self::text($data['admin_email'])), self::text($data['locale']));
-                } catch (SmtpCheckFailed $e) {
-                    return back()->withInput($request->except('smtp_password'))->withErrors(['mail' => InstallMail::failure($e, EmailAddress::normalise(self::text($data['admin_email'])))]);
-                }
-            }
-        }
-        $prefix = ! TablePrefix::choosable() ? null : ($request->exists('db_prefix') ? $request->string('db_prefix')->trim()->toString() : Tables::PROPOSED_PREFIX);
-        try {
-            $this->installer->complete(new InstallationRequest(
-                organisation: self::text($data['organisation']), locale: self::text($data['locale']), defaults: $data['defaults'] === 'none' ? 'none' : self::text($data['locale']),
-                adminName: self::text($data['admin_name']), adminEmail: self::text($data['admin_email']), template: self::text($data['template'] ?? 'camp'),
-                accounting: self::accounting(['accounting' => $data['accounting'] ?? 'yes', 'budgets' => $request->boolean('budgets'), 'cost_centers' => $request->boolean('cost_centers'), 'funds' => $request->boolean('funds')]),
-                mail: $mail, publicUrl: self::text($data['public_url'] ?? PublicUrl::fromRequest($request)), prefix: $prefix,
-                disclaimer: EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'setup' : 'web',
-            ));
-        } catch (InstallationRefused $e) {
-            return back()->withInput($request->except('smtp_password'))->withErrors([$e->topic => $e->getMessage()]);
-        }
-        $request->session()->forget([self::WIZARD, InstallToken::SESSION_KEY]);
-
-        return view('install.done', ['version' => config('kasmin.version'), 'mailTest' => $test, 'mailTestTo' => null, 'adminEmail' => EmailAddress::normalise(self::text($data['admin_email']))]);
     }
 
     /**

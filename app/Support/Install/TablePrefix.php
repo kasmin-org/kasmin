@@ -16,8 +16,6 @@ use RuntimeException;
  * proposes kasmin_ and writes the chosen prefix to .env before it creates the first table. It cannot be chosen where the
  * variable comes from the environment of the server (a container), where .env cannot be written, or where the configuration
  * is cached: there it is changed where it is set.
- *
- * Installations made before 0.66 have no DB_PREFIX and stay without a prefix: Laravel's default is ''.
  */
 final class TablePrefix
 {

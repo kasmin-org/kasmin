@@ -16,6 +16,8 @@ use Tests\TestCase;
  */
 class PublicUrlInstallTest extends TestCase
 {
+    use OpensWizardSteps;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -37,13 +39,6 @@ class PublicUrlInstallTest extends TestCase
         parent::tearDown();
     }
 
-    /** @return array<string, string> */
-    private function form(): array
-    {
-        return ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp', 'locale' => 'en', 'defaults' => 'none', 'admin_name' => 'Alex Example',
-            'admin_email' => 'admin@example.org', 'disclaimer' => '1'];
-    }
-
     public function test_the_form_shows_the_address_it_was_opened_with_for_confirmation(): void
     {
         $this->get('https://camp.example.org/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('name="public_url"')->assertSeeHtml('value="https://camp.example.org"')->assertSeeHtml('data-detect="1"')->assertSee(__('install.public_url_hint', [], 'en'));
@@ -54,7 +49,7 @@ class PublicUrlInstallTest extends TestCase
     public function test_the_confirmed_address_is_stored_and_wins_over_app_url(): void
     {
         config(['app.url' => 'http://localhost']);
-        $this->post('https://camp.example.org/install', $this->form() + ['public_url' => 'https://ferienlager.example.org/'])->assertOk()->assertSee('Kasmin is installed');
+        $this->assertInstalled($this->installInSteps(['public_url' => 'https://ferienlager.example.org/']));
         Settings::flush();
         $this->assertSame('https://ferienlager.example.org', Settings::get('public_url'));
         $this->assertSame('https://ferienlager.example.org', PublicUrl::get());
@@ -63,15 +58,10 @@ class PublicUrlInstallTest extends TestCase
 
     public function test_an_address_that_cannot_be_used_is_refused(): void
     {
-        $this->post('https://camp.example.org/install', $this->form() + ['public_url' => 'http://camp.example.org'])->assertSessionHasErrors('public_url');
-        $this->post('https://camp.example.org/install', $this->form() + ['public_url' => 'https://camp.example.org/admin'])->assertSessionHasErrors('public_url');
-        $this->assertFalse(Schema::hasTable('people'));
-    }
-
-    public function test_without_the_field_the_address_of_the_request_is_stored(): void
-    {
-        $this->post('https://camp.example.org/install', $this->form())->assertOk();
-        Settings::flush();
-        $this->assertSame('https://camp.example.org', Settings::get('public_url'));
+        $this->get('https://camp.example.org/install?lang=en&token='.self::INSTALL_TOKEN);
+        $step = ['step' => 4, 'locale' => 'en', 'organisation' => 'Example Camp'];
+        $this->post('https://camp.example.org/install', $step + ['public_url' => 'http://camp.example.org'])->assertSessionHasErrors('public_url');
+        $this->post('https://camp.example.org/install', $step + ['public_url' => 'https://camp.example.org/admin'])->assertSessionHasErrors('public_url');
+        $this->post('https://camp.example.org/install', $step + ['public_url' => 'https://camp.example.org'])->assertRedirectContains('/install?step=5');
     }
 }

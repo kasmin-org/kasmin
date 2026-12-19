@@ -20,13 +20,16 @@ use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use App\Support\System\Updater;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Mockery;
+use ReflectionProperty;
 use Tests\Support\Minisign;
 use Tests\TestCase;
 
@@ -49,6 +52,24 @@ class SystemStatusTest extends TestCase
         ]);
         Cache::flush();
         app(Releases::class)->check(); // what the cron job does once per hour (0.47.1)
+    }
+
+    /** The first page of a new installation has several notices: their mails must not hold it up, also when the mail server says nothing. */
+    public function test_the_mail_about_a_notice_goes_out_after_the_page(): void
+    {
+        $this->user('administrator', 'admin@example.org');
+        $sent = fn (string $subject): array => OutgoingMail::query()->where('subject', 'Kasmin: '.$subject)->pluck('status')->all();
+        $raise = fn (string $title): SystemNotification => app(SystemNotifications::class)->raise(Str::slug($title), 'warning', ['de' => $title, 'en' => $title], ['de' => 'x', 'en' => 'x']);
+        $raise('From the cron job');
+        $this->assertSame(['sent'], $sent('From the cron job'), 'a command sends it at once');
+
+        $console = new ReflectionProperty(Application::class, 'isRunningInConsole');
+        $console->setValue(app(), false); // as in a request of a browser
+        $raise('From a page');
+        $this->assertSame(['queued'], $sent('From a page'));
+        app(DeferredCallbackCollection::class)->invoke();
+        $console->setValue(app(), true);
+        $this->assertSame(['sent'], $sent('From a page'));
     }
 
     private function user(string $role, string $email): Person

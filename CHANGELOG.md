@@ -227,7 +227,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   tokens without that right, and so did the form and the audit log. Whoever may not see the field now sees that there is such a rule,
   cannot change it, and gets no number of people who fit. The same holds for a field in the trash.
 - **A mail server that says nothing no longer holds up a page for a minute.** Mails that a page sends itself, a login link for example, wait
-  15 seconds at most for each answer.
+  15 seconds at most for each answer, and the mails about notices of the system go out after the page.
 - **A bank statement does not come in twice**: the same file with other columns is refused, also when its bank account was named only once, and two
   imports at the same moment no longer end with an error. Read with the wrong columns, it can be read again once its payments are gone.
 - **The link *Help for this page* stays.** It was gone as soon as somebody sorted a table or opened a dialog.

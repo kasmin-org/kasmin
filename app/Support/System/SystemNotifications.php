@@ -12,7 +12,8 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\Sender;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Throwable;
+
+use function Illuminate\Support\defer;
 
 /**
  * System notifications (SN01): only for users with the administrator role; shown after login until dismissed and
@@ -135,11 +136,10 @@ class SystemNotifications
                 continue;
             }
             $mail = app(Composer::class)->queueRaw($email, $admin->fullName(), 'Kasmin: '.$notification->text('title', $locale), $html, $locale);
-            try {
-                app(Sender::class)->send($mail, null);
-            } catch (Throwable) {
-                // Stays queued; the queue retries it.
-            }
+            // Not sent, it stays queued, and the queue tries again. While somebody waits for a page it goes out after the answer: the first page of a new
+            // installation has several notices, and with a mail server that says nothing it took half a minute.
+            $send = fn () => rescue(fn () => app(Sender::class)->send($mail, null), report: false);
+            app()->runningInConsole() ? $send() : defer($send);
             DB::table('system_notification_person')->updateOrInsert(
                 ['system_notification_id' => $notification->id, 'person_id' => $admin->id],
                 ['mailed_at' => now()],

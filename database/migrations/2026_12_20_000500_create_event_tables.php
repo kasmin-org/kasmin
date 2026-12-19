@@ -223,7 +223,7 @@ return new class extends Migration
                 $table->unsignedInteger('reserve_places')->default(0);
                 $table->unsignedTinyInteger('min_age')->nullable();
                 $table->unsignedTinyInteger('max_age')->nullable();
-                $table->string('registered_by', 16)->default('guardian'); // guardian, self, admin
+                $table->string('registered_by', 16); // guardian, self, admin
                 $table->unsignedInteger('price_cents')->default(0);
                 $table->unsignedInteger('role_discount_cents')->default(0); // e.g. junior counsellors; 0 = none (SD09)
                 $table->boolean('counts_as_sibling')->default(true);

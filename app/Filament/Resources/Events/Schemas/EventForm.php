@@ -139,7 +139,7 @@ class EventForm
                                         }
                                         $set('name', EventRole::templateName((string) $state));
                                         $set('kind', $template['kind']);
-                                        $set('registered_by', Children::used() || $template['registered_by'] !== 'guardian' ? $template['registered_by'] : 'self');
+                                        $set('registered_by', $template['registered_by']);
                                         $set('counts_as_sibling', $template['counts_as_sibling']);
                                         $set('role_key', self::newRoleKey((string) EventRole::templateName((string) $state), $get));
                                     }),
@@ -152,8 +152,10 @@ class EventForm
                                             $set('role_key', self::newRoleKey((string) $state, $get)); // a new role only: the key of a saved one stays
                                         }
                                     }),
-                                Select::make('kind')->label(__('participant_roles.kind'))->options(__('participant_roles.kinds'))->default('participant')->required()
-                                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.kind_hint')),
+                                Select::make('kind')->label(__('participant_roles.kind'))->options(__('participant_roles.kinds'))->default('participant')->required()->live()
+                                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.kind_hint'))
+                                    // Who registers goes with the kind, unless something else was chosen.
+                                    ->afterStateUpdated(fn ($state, $old, $get, $set) => $get('registered_by') === EventRole::usuallyRegisteredBy((string) $old) ? $set('registered_by', EventRole::usuallyRegisteredBy((string) $state)) : null),
                                 TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(0),
                                 TextInput::make('reserve_places')->label(__('admin.event.reserve_places'))->numeric()->minValue(0)->default(0)->dehydrateStateUsing(fn ($state) => (int) $state)
                                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.reserve_hint')),
@@ -162,7 +164,7 @@ class EventForm
                                 // Without children and legal guardians (V6) nobody registers for somebody else.
                                 Select::make('registered_by')->label(__('admin.event.registered_by'))->required()
                                     ->options(fn () => Children::used() ? __('admin.event.registered_by_options') : collect(__('admin.event.registered_by_options'))->except('guardian')->all())
-                                    ->default(fn () => Children::used() ? 'guardian' : 'self'),
+                                    ->default(fn () => EventRole::usuallyRegisteredBy('participant')),
                                 Money::input('price_cents', __('admin.finance.price')),
                                 Money::input('role_discount_cents', __('admin.finance.role_discount'))
                                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.role_discount_hint')),

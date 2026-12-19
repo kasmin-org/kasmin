@@ -44,7 +44,7 @@
                             {{-- N2: the ready commands of this installation with a copy button. --}}
                             <details class="mt-1" id="cron" @if ($check['status'] !== 'ok') open @endif data-cron-check>
                                 <summary class="cursor-pointer text-sm underline">{{ __('system.cron_commands.title') }}</summary>
-                                <div class="mt-2"><x-cron-commands /></div>
+                                <div class="mt-2"><x-cron-commands :create="true" /></div>
                             </details>
                         @endif
                         @if (! empty($check['convert']))

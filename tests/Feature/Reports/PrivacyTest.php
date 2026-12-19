@@ -221,34 +221,18 @@ class PrivacyTest extends TestCase
         $this->assertNull($alex->refresh()->anonymised_at);
     }
 
-    /**
-     * Review 0.44, 8B: an emergency contact made from a person (the other legal guardian) stays linked to it – also when the
-     * contacts are saved again; the copy of the data of the person shows it, and anonymising the person removes it at the child
-     * and tells the administration without naming the person.
-     */
-    public function test_an_emergency_contact_made_from_a_person_goes_with_its_anonymisation(): void
+    /** The contacts a person entered go with its anonymisation; those of other people stay, whoever they name. */
+    public function test_anonymising_deletes_the_emergency_contacts_the_person_entered(): void
     {
-        $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Birch']);
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)]);
-        app(Guardianships::class)->add($kim, $sam, 'test');
-        app(Guardianships::class)->change($kim, $alex, 'test'); // Sam was the legal guardian until yesterday
-        $kim->emergencyContacts()->create(['name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 200', 'email' => 'sam@example.org', 'sort' => 0, 'from_person_id' => $sam->id]);
-        $kim->emergencyContacts()->create(['name' => 'Gran Ash', 'relation' => 'grandparent', 'phone' => '+43 1 300', 'sort' => 1]);
-
-        // Saved again (portal, person page, REST, MCP): the link stays with the same contact, also with a new phone number.
-        app(EmergencyContacts::class)->replace($kim, [['name' => 'Gran Ash', 'phone' => '+43 1 300'], ['name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org']], 'portal');
-        $this->assertSame([null, $sam->id], $kim->emergencyContacts()->orderBy('sort')->pluck('from_person_id')->all());
-
-        $this->assertSame([['child' => 'Kim Ash', 'name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org']],
-            app(DataExport::class)->for($sam)['emergency_contact_of']);
-        $this->assertSame(1, app(Privacy::class)->plan($sam)['delete']['emergency_contacts']);
+        app(EmergencyContacts::class)->replace($sam, [['name' => 'Gran Birch', 'relation' => 'grandparent', 'phone' => '+43 1 300'], ['name' => 'Uncle Birch', 'phone' => '+43 1 400']], 'admin');
+        app(EmergencyContacts::class)->replace($kim, [['name' => 'Sam Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 200', 'email' => 'sam@example.org']], 'admin');
+        $this->assertSame(2, app(Privacy::class)->plan($sam)['delete']['emergency_contacts']);
 
         app(Privacy::class)->anonymise($sam, 'request');
-        $this->assertSame(['Gran Ash'], $kim->emergencyContacts()->pluck('name')->all());
-        $notice = \DB::table('notification_events')->where('topic', 'safety_updates')->sole();
-        $this->assertSame('An emergency contact of Kim Ash was removed: the person was anonymised. Please ask Alex Ash (legal guardian) for another one.', $notice->summary);
-        $this->assertStringNotContainsString('Sam', $notice->summary);
+        $this->assertSame(0, $sam->emergencyContacts()->count());
+        $this->assertSame(['Sam Birch'], $kim->emergencyContacts()->pluck('name')->all());
     }
 
     public function test_retention_deletes_old_safety_sheets_only(): void

@@ -44,9 +44,8 @@ final class CronCommands
     }
 
     /**
-     * The address for a web cron service (with the token), or null while no token is set. The token of the web cron
-     * (KASMIN_CRON_TOKEN) – review of N2: it opens only the web cron; an installation from before that only has KASMIN_HOOK_TOKEN
-     * keeps the address it has.
+     * The address for a web cron service with the token of the web cron (KASMIN_CRON_TOKEN), or null while none is set. Never
+     * with KASMIN_HOOK_TOKEN: the cron service would get a token that can also start updates.
      */
     public static function webUrl(): ?string
     {
@@ -58,21 +57,25 @@ final class CronCommands
     /**
      * On web hosting: a token for the web cron where none is set, written to .env (KASMIN_CRON_TOKEN). In a container the
      * scheduler runs by itself – nothing to do. Review of N2: never KASMIN_HOOK_TOKEN – the address goes to a cron service, and
-     * that token would also let it start updates; it switched the hooks on in every installation.
+     * that token would also let it start updates; it switched the hooks on in every installation. Returns whether there is one now.
      */
-    public static function ensureToken(): void
+    public static function ensureToken(): bool
     {
-        if (config('kasmin.runtime') === 'docker' || strlen(self::configured('kasmin.cron_token')) >= 32) {
-            return;
+        if (! self::needed() || strlen(self::token()) >= 32) {
+            return strlen(self::token()) >= 32;
         }
         $token = Str::random(48);
         try {
             if (EnvFile::ofInstallation()->set('KASMIN_CRON_TOKEN', $token)) {
                 config(['kasmin.cron_token' => $token]);
+
+                return true;
             }
         } catch (Throwable) {
-            // .env not writable: the page shows the command line only
+            // .env not writable: the page says how to enter the token by hand
         }
+
+        return false;
     }
 
     /** Whether the cron job of this installation is a separate one at all (in a container the scheduler runs by itself). */
@@ -83,14 +86,7 @@ final class CronCommands
 
     private static function token(): string
     {
-        $cron = self::configured('kasmin.cron_token');
-
-        return strlen($cron) >= 32 ? $cron : self::configured('kasmin.hook_token');
-    }
-
-    private static function configured(string $key): string
-    {
-        $token = config($key);
+        $token = config('kasmin.cron_token');
 
         return is_string($token) ? $token : '';
     }

@@ -44,18 +44,9 @@ class EmergencyContacts
             $rows = $this->keepNotes($person, $rows);
         }
         DB::transaction(function () use ($person, $rows) {
-            $stored = $person->emergencyContacts()->get();
-            // The link to the person a contact was made from (review 0.44, 8B) stays with the row that is still this contact:
-            // the same name, or the same e-mail address.
-            $links = $stored->filter(fn (EmergencyContact $c) => $c->from_person_id !== null);
-            $stored->each(fn (EmergencyContact $c) => $c->delete());
+            $person->emergencyContacts()->get()->each(fn (EmergencyContact $c) => $c->delete());
             foreach ($rows as $sort => $row) {
-                $link = $links->first(fn (EmergencyContact $c) => mb_strtolower(trim($c->name)) === mb_strtolower(is_string($row['name']) ? $row['name'] : ''))
-                    ?? ($row['email'] !== null ? $links->first(fn (EmergencyContact $c) => EmailAddress::normalise((string) $c->email) === $row['email']) : null);
-                if ($link !== null) {
-                    $links = $links->reject(fn (EmergencyContact $c) => $c->is($link));
-                }
-                $person->emergencyContacts()->create($row + ['sort' => $sort, 'from_person_id' => $link?->from_person_id]);
+                $person->emergencyContacts()->create($row + ['sort' => $sort]);
             }
         });
         Audit::record('person.emergency_contacts_changed', $person, null, ['count' => count($rows), 'source' => $source]);

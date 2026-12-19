@@ -215,13 +215,6 @@ erziehungsberechtigte Person eines [Imports](import.md) nur mit E-Mail-Adresse �
 Notfallkontakt braucht eine.*, und die Startseite des Portals nennt die Aufgabe *Bitte Telefonnummer des Notfallkontakts Robin
 Birke ergänzen*. Beim nächsten Speichern ist die Nummer nötig; die E-Mail-Adresse bleibt.
 
-**Ein aus einer Person entstandener Kontakt bleibt mit ihr verknüpft.** Speichern der Kontakte behält die Verknüpfung beim Kontakt mit gleichem Namen oder gleicher
-E-Mail-Adresse. Die **Kopie der Daten** dieser Person nennt, wo sie Notfallkontakt ist (`emergency_contact_of`: Kind, Name,
-Beziehung, Telefon, E-Mail-Adresse). Wird die Person **anonymisiert**, wird der Kontakt beim Kind entfernt – er nennte jemanden,
-den es nicht mehr gibt –, und die Verwaltung bekommt einen Hinweis (Benachrichtigung *Sicherheitsblätter*, ohne den Namen der
-anonymisierten Person): *Ein Notfallkontakt von Kim Esche wurde entfernt: Die Person wurde anonymisiert. Bitte bei Alex Esche
-(erziehungsberechtigt) einen anderen erfragen.*
-
 Die erziehungsberechtigte Person pflegt die Kontakte auch **im Sicherheitsblatt selbst**, als nummerierte Liste: als
 Nummer 1 sie selbst (fest), dann die Kontakte des Kindes und ihre eigenen, mit *Gilt für alle meine Kinder*, um zu wählen, wem ein Kontakt
 gehört (sichtbar bei zwei oder mehr Kindern). Die **Beziehung** ist eine Auswahl mit Vorschlägen (*erziehungsberechtigt, Großeltern,

@@ -21,7 +21,7 @@ Veranstaltung „Visionssuche 2027“
 | **Art der Rolle** | *Teilnahme*, *Betreuung* oder *Team* – was Kasmin mit der Rolle macht, siehe unten. |
 | **Plätze**, **Reserveplätze** | wie bisher: leer = unbegrenzt; die Warteliste beginnt, wenn die buchbaren Plätze (Plätze − Reserveplätze) vergeben sind. |
 | **Mindest- und Höchstalter** | zum Beginn der Veranstaltung oder zu ihrem Stichtag. |
-| **Anmeldung durch** | *Erziehungsberechtigte* (Kinder), *Person selbst* (Erwachsene melden sich selbst an) oder *Nur Team*. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, nur *Person selbst* und *Nur Team*. |
+| **Anmeldung durch** | *Erziehungsberechtigte* (Kinder), *Person selbst* (Erwachsene melden sich selbst an) oder *Nur Team*. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, nur *Person selbst* und *Nur Team*. Vorgeschlagen nach der Art: Teilnehmende melden ihre Erziehungsberechtigten an (ohne Kinder: sie selbst), Personen des Teams nur das Team. REST und MCP nehmen dasselbe, wenn `registered_by` fehlt. |
 | **Preis**, **Rollen-Ermäßigung**, **Mitgliederrabatt** | der Preis der Rolle; die Rollen-Ermäßigung ersetzt den Geschwisterermäßigung ([Rechnungen](invoices.md)); der Mitgliederrabatt gilt für Mitglieder mit einer unbefristeten Mitgliedschaft ([Rechnungen → Mitgliederrabatt](invoices.md#mitgliederrabatt)). |
 | **Zählt als Geschwisterkind** | ob die Rolle für den Geschwisterermäßigung zählt (nur mit Kindern und Erziehungsberechtigten). |
 | **Reihung der Warteliste**, **Fragen** | je Rolle, wie bisher. |

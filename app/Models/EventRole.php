@@ -66,7 +66,7 @@ class EventRole extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'registered_by' => 'guardian', 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
+    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
 
     protected static function booted(): void
     {
@@ -91,8 +91,9 @@ class EventRole extends BaseModel
                 app(EventMemberships::class)->syncRole($role);
             }
         });
-        // The internal key comes from the name, unless a copy of a role brings its own.
         static::creating(function (EventRole $role) {
+            $role->registered_by = $role->getAttributes()['registered_by'] ?? self::usuallyRegisteredBy($role->kind);
+            // The internal key comes from the name, unless a copy of a role brings its own.
             if ((string) $role->getAttribute('role_key') === '') {
                 $role->role_key = self::keyFor($role->name, (int) $role->event_id);
             }
@@ -102,6 +103,16 @@ class EventRole extends BaseModel
     protected function casts(): array
     {
         return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
+    }
+
+    /**
+     * Who registers for a role of this kind when nothing else is chosen, the same in the form, REST, MCP and templates: people of
+     * the team are entered by the administration; for participants the legal guardians register, without children and legal
+     * guardians (V6) the person itself.
+     */
+    public static function usuallyRegisteredBy(string $kind): string
+    {
+        return $kind !== 'participant' ? 'admin' : (Children::used() ? 'guardian' : 'self');
     }
 
     /** The name of a template in the language of the installation, or null for a key that is no template. */

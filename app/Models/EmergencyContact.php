@@ -19,7 +19,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $email (P38, 0.44: e.g. the other legal guardian)
  * @property string|null $note
  * @property int $sort
- * @property int|null $from_person_id the person it was made from (review 0.44, 8B: e.g. the other legal guardian)
  */
 class EmergencyContact extends BaseModel
 {

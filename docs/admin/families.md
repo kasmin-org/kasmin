@@ -203,13 +203,6 @@ without one – e.g. the second legal guardian of an [import](import.md) with on
 start page of the portal lists the task *Please add the phone number of the emergency contact Robin Birch*. Saving the contacts
 again requires the number; the e-mail address stays.
 
-**A contact made from a person stays linked to it.** Saving the contacts again keeps the link with the contact of
-the same name or e-mail address. The **copy of the data** of that person lists where it is an emergency contact
-(`emergency_contact_of`: child, name, relation, phone, e-mail address). When the person is **anonymised**, the contact is
-removed from the child – it would name somebody who no longer exists – and the administration gets a notice (notice *Safety sheets*,
-without the name of the anonymised person): *An emergency contact of Kim Ash was removed: the person was anonymised. Please ask
-Alex Ash (legal guardian) for another one.*
-
 The legal guardian also keeps the contacts **in the safety sheet itself**, as a numbered list: 1. itself
 (fixed), then the contacts of the child and its own ones, with *Applies to all my children* to choose where a contact
 belongs (shown with two or more children). The **relation** is a choice with suggestions (*legal guardian, grandparent,

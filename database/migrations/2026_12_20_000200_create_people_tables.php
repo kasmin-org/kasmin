@@ -71,7 +71,6 @@ return new class extends Migration
             $table->string('note', 250)->nullable();
             $table->unsignedInteger('sort')->default(0);
             $table->string('email', 254)->nullable();
-            $table->foreignId('from_person_id')->nullable()->constrained('people')->nullOnDelete();
             $table->datetimes();
         });
 

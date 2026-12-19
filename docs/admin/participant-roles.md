@@ -20,7 +20,7 @@ Event "Vision quest 2027"
 | **Kind of role** | *Participant*, *Care* or *Team* – what Kasmin does with the role, see below. |
 | **Places**, **reserve places** | as before: empty = unlimited; the waitlist starts when the bookable places (places − reserve places) are taken. |
 | **Minimum and maximum age** | at the start of the event or at its reference date. |
-| **Registered by** | *legal guardians* (children), *the person* (adults register themselves) or *team only*. While *Use children and legal guardians* is off, only *the person* and *team only*. |
+| **Registered by** | *legal guardians* (children), *the person* (adults register themselves) or *team only*. While *Use children and legal guardians* is off, only *the person* and *team only*. The kind proposes it: participants are registered by their legal guardians (without children: by themselves), people of the team only by the team. REST and MCP use the same when `registered_by` is not given. |
 | **Price**, **role discount**, **member discount** | the price of the role; a role discount replaces the sibling discount ([Invoices](invoices.md)); the member discount is for members with an open-ended membership ([Invoices → Member discount](invoices.md#member-discount)). |
 | **Counts as sibling** | whether the role counts for the sibling discount (only with children and legal guardians). |
 | **Waitlist order**, **questions** | per role, as before. |

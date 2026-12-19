@@ -238,9 +238,10 @@ offers.
 
 **Docker:** not needed, the container runs the scheduler itself every minute.
 
-**Web address:** the installer sets `KASMIN_CRON_TOKEN` in `.env`; otherwise set it yourself (at least 32 random characters,
-for example from a password manager). Better not `KASMIN_HOOK_TOKEN`: it works as well, but whoever knows it can also start
-updates. Then create a cron job that calls this address every 5 minutes:
+**Web address:** the installer sets `KASMIN_CRON_TOKEN` in `.env`. If it is missing, *Administration → System status → Set up the
+cron job* offers *Create the address for the web cron*; if Kasmin cannot write `.env`, add the line yourself (at least 32 random
+characters, for example from a password manager). Better not `KASMIN_HOOK_TOKEN`: it works as well, but whoever knows it can also
+start updates, so Kasmin never shows an address with it. Then create a cron job that calls this address every 5 minutes:
 
 ```
 https://your-kasmin-domain.example/system/cron?token=YOUR_TOKEN

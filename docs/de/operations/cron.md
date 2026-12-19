@@ -250,9 +250,11 @@ allem, was Ihr Hoster anbietet.
 
 **Docker:** nicht nötig, der Container führt den Scheduler jede Minute selbst aus.
 
-**Webadresse:** Der Installer setzt `KASMIN_CRON_TOKEN` in `.env`; sonst setzen Sie es selbst (mindestens 32 zufällige Zeichen,
-etwa aus einem Passwortmanager). Besser nicht `KASMIN_HOOK_TOKEN`: Es geht auch, aber wer es kennt, kann auch Updates starten.
-Legen Sie dann einen Cronjob an, der alle 5 Minuten diese Adresse aufruft:
+**Webadresse:** Der Installer setzt `KASMIN_CRON_TOKEN` in `.env`. Fehlt es, bietet *Administration → Systemstatus → Cronjob
+einrichten* den Knopf *Adresse für den Web-Cron anlegen*; kann Kasmin `.env` nicht schreiben, ergänzen Sie die Zeile selbst
+(mindestens 32 zufällige Zeichen, etwa aus einem Passwortmanager). Besser nicht `KASMIN_HOOK_TOKEN`: Es geht auch, aber wer es
+kennt, kann auch Updates starten; Kasmin zeigt daher nie eine Adresse damit. Legen Sie dann einen Cronjob an, der alle 5 Minuten
+diese Adresse aufruft:
 
 ```
 https://your-kasmin-domain.example/system/cron?token=YOUR_TOKEN

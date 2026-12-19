@@ -5,7 +5,6 @@ namespace App\Support\Privacy;
 use App\Models\AutomationRun;
 use App\Models\Consent;
 use App\Models\ContactPoint;
-use App\Models\EmergencyContact;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\IncomingMail;
@@ -59,8 +58,7 @@ class Privacy
                 'form_responses' => FormResponse::query()->where('person_id', $person->id)->count(),
                 'mails' => OutgoingMail::query()->where('person_id', $person->id)->count(),
                 'family_links' => $person->guardians()->count() + $person->wards()->count(),
-                // Its own contacts and those made from it at children (8B).
-                'emergency_contacts' => $person->emergencyContacts()->count() + EmergencyContact::query()->where('from_person_id', $person->id)->count(),
+                'emergency_contacts' => $person->emergencyContacts()->count(),
                 'groups' => $person->groups()->count(),
                 'person_fields' => app(PersonFields::class)->countFor($person),
             ],
@@ -98,8 +96,7 @@ class Privacy
         }
         $letters = [];
         $children = [];
-        $orphans = [];
-        DB::transaction(function () use ($person, $reason, &$letters, &$children, &$orphans) {
+        DB::transaction(function () use ($person, $reason, &$letters, &$children) {
             $plan = $this->plan($person);
             $this->redact($person);
             $person->contactPoints()->delete();
@@ -117,7 +114,6 @@ class Privacy
             $children = DB::table('guardianships')->where('guardian_id', $person->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all();
             DB::table('guardianships')->where('child_id', $person->id)->orWhere('guardian_id', $person->id)->delete();
             $person->emergencyContacts()->delete();
-            $orphans = $this->removeAsEmergencyContact($person);
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
             Permissions::forget();
             DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
@@ -131,37 +127,11 @@ class Privacy
             Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_done', 'granted' => true, 'source' => 'admin']);
             Audit::record('privacy.anonymised', $person, null, ['reason' => $reason, 'deleted' => $plan['delete'], 'kept' => array_map(fn ($k) => $k['count'], $plan['keep'])]);
         });
-        // 8B: the administration hears which children lost an emergency contact – without the name of the anonymised person.
-        foreach ($orphans as $child) {
-            $guardian = Guardianships::guardianOf($child);
-            app(Notifier::class)->event('safety_updates', (string) __($guardian !== null ? 'privacy.contact_removed' : 'privacy.contact_removed_alone',
-                ['child' => $child->fullName(), 'guardian' => $guardian?->fullName()]), url('/admin/people/'.$child->id));
-        }
         // Letters PDFs in the background (0.46, review) with letters of the person: their files go now, not after a day.
         app(PrintJobs::class)->forgetLetters($letters);
         // The same for camp folders in the background with the page of the person (0.49): name and health data – and with the
         // pages of their children, which name the legal guardian with phone and e-mail (review before 0.49).
         app(CampFolderJobs::class)->forgetPeople([(int) $person->id, ...$children]);
-    }
-
-    /**
-     * Review 0.44, 8B: the emergency contacts made from the person (e.g. as the other legal guardian) go from the children –
-     * they would name a person that no longer exists. Returns the children that lost one.
-     *
-     * @return list<Person>
-     */
-    private function removeAsEmergencyContact(Person $person): array
-    {
-        $contacts = EmergencyContact::query()->where('from_person_id', $person->id)->with('person')->get();
-        $children = [];
-        foreach ($contacts as $contact) {
-            if ($contact->person !== null && $contact->person->anonymised_at === null) {
-                $children[$contact->person->id] = $contact->person;
-            }
-            $contact->delete();
-        }
-
-        return array_values($children);
     }
 
     /**

@@ -40,11 +40,17 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The installation is faster:** the database is built in under 2 seconds on MySQL (before about 25) and half a second on
   MariaDB (before 6).
 - **An update no longer changes values in `.env`.**
+- **Who registers for a role** is proposed by its kind when nothing is chosen: participants by their legal guardians (without
+  children: by themselves), the team only by the team – the same in the form, the REST API and MCP.
+- **The address of the web cron** never contains `KASMIN_HOOK_TOKEN`, which can also start updates. If the token of the web cron is
+  missing, *System status → Set up the cron job* creates the address.
 - **An update can name the oldest version it works from** (`minimum_from` in `requirements.json` of a release): Kasmin refuses it
   before anything is downloaded and says which version to install first ([Updating](docs/admin/upgrading.md#how-an-update-works)).
 
 ### Removed (N11)
 
+- **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
+  any more; anonymising a person deletes the contacts it entered, not those of other people.
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129
   texts that nothing used, and the code that read data, logins, settings, backups and files of versions before 0.66.
 

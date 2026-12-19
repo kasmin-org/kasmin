@@ -255,6 +255,29 @@ class ParticipantRolesTest extends TestCase
         $this->assertSame(['Kitchen team', 'kitchen_team', 'team', 'admin'], [$role->name, $role->role_key, $role->kind, $role->registered_by]);
     }
 
+    /** Who registers when nothing is given follows the kind of the role – the same in the form, REST and models (templates, copies). */
+    public function test_who_registers_follows_the_kind_of_the_role(): void
+    {
+        $event = $this->event();
+        $usual = fn () => [$event->roles()->create(['name' => 'Riders '.uniqid()])->registered_by, $event->roles()->create(['name' => 'Kitchen '.uniqid(), 'kind' => 'team'])->registered_by];
+        $this->assertSame(['guardian', 'admin'], $usual());
+
+        $this->actingAs($this->admin);
+        $page = Livewire::test(CreateEvent::class);
+        $item = (string) array_key_first((array) $page->get('data.roles'));
+        $page->assertSet("data.roles.{$item}.registered_by", 'guardian')
+            ->set("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'admin')
+            ->set("data.roles.{$item}.kind", 'participant')->assertSet("data.roles.{$item}.registered_by", 'guardian')
+            // What somebody chose stays.
+            ->set("data.roles.{$item}.registered_by", 'self')->set("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'self');
+
+        Children::set(false, 'test');
+        $this->assertSame(['self', 'admin'], $usual());
+        $this->withToken($this->token(['events:read', 'events:write']))->postJson('/api/v1/events', ['title' => 'Quest', 'starts_at' => '2027-09-01', 'ends_at' => '2027-09-04',
+            'roles' => [['name' => 'Seekers'], ['name' => 'Cooks', 'kind' => 'team'], ['name' => 'Helpers', 'kind' => 'team', 'registered_by' => 'self']]])->assertCreated()
+            ->assertJsonPath('data.roles.0.registered_by', 'self')->assertJsonPath('data.roles.1.registered_by', 'admin')->assertJsonPath('data.roles.2.registered_by', 'self');
+    }
+
     /** P42: without children and legal guardians the form offers no templates a legal guardian registers. */
     public function test_without_children_the_form_offers_no_templates_of_children(): void
     {

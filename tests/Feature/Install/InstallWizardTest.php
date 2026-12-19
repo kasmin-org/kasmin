@@ -290,9 +290,9 @@ class InstallWizardTest extends TestCase
         config(['kasmin.hook_token' => null, 'kasmin.cron_token' => null]);
         $this->assertNull(CronCommands::webUrl());
         config(['kasmin.hook_token' => str_repeat('t', 40)]);
-        $this->assertStringEndsWith('/system/cron?token='.str_repeat('t', 40), (string) CronCommands::webUrl(), 'an installation from before keeps its address');
+        $this->assertNull(CronCommands::webUrl(), 'never with a token that can also start updates');
         config(['kasmin.cron_token' => str_repeat('c', 40)]);
-        $this->assertStringEndsWith('/system/cron?token='.str_repeat('c', 40), (string) CronCommands::webUrl(), 'the token of the web cron first');
+        $this->assertStringEndsWith('/system/cron?token='.str_repeat('c', 40), (string) CronCommands::webUrl());
     }
 
     public function test_the_web_installer_kasmin_install_and_a_container_use_the_one_installation_service(): void

@@ -274,7 +274,7 @@ class EventForm
             Select::make('membership_fee')->label(__('event_memberships.fee_mode'))->options(__('event_memberships.fee_modes'))->default('included')->required()
                 ->visible(fn (Get $get) => collect(self::formRows($get('roles')))->contains(fn (array $role) => filled($role['event_membership_type_id'] ?? null)))
                 ->helperText(__('event_memberships.fee_mode_hint')),
-            Repeater::make('prices')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, 'xl' => 6])
+            Repeater::make('prices')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, '2xl' => 6])
                 ->orderColumn('sort')->addActionLabel(__('admin.finance.add_price'))->defaultItems(0)->helperText(__('admin.finance.prices_hint'))
                 ->schema([
                     Select::make('role_key')->label(__('admin.event.role'))->options(fn (Get $get) => self::formRoles($get))->required(),

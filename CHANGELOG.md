@@ -174,7 +174,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Fixed (N11)
 
-- **A second role and a price by age can be added again** in the form of an event; the buttons *Add role* and *Add price* did nothing.
+- **A second role and a price by age can be added again** in the form of an event; the buttons *Add role* and *Add price* did nothing. The dates of
+  such a price are no longer cut off on a small laptop.
 - **An event from a template no longer gets a hundred times the sibling discount and the cancellation fee**, when the template was chosen in the form
   *Create event*.
 - **Dates that a template fills into a new event keep their time.** Outside of UTC they were an hour or two later, and a day too early for an event

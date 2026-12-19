@@ -27,20 +27,20 @@
 
 final class ImageCleanup
 {
-    public const DAY = 86400;
+    public const int DAY = 86400;
 
-    public const DAYS_MAIN = 180;
+    public const int DAYS_MAIN = 180;
 
-    public const DAYS_OTHER = 30;
+    public const int DAYS_OTHER = 30;
 
     /** The REST API allows the token of a workflow 1,000 requests an hour; listing needs some of them. */
-    public const MAX_DELETE = 800;
+    public const int MAX_DELETE = 800;
 
-    private const API = 'https://api.github.com';
+    private const string API = 'https://api.github.com';
 
-    private const REGISTRY = 'https://ghcr.io';
+    private const string REGISTRY = 'https://ghcr.io';
 
-    private const MANIFESTS = 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, '
+    private const string MANIFESTS = 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, '
         .'application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json';
 
     private string $registryToken = '';
@@ -139,7 +139,8 @@ final class ImageCleanup
                     $queue[] = $other;
                 }
             }
-            if (isset($read[$digest]) || ! (isset($indexes[$digest]) || ($byDigest[$digest]['tags'] ?? []) !== [])) {
+            // Only an index has parts: every tagged version is read, an untagged one when its index said it is one.
+            if (isset($read[$digest]) || ! isset($indexes[$digest]) && ($byDigest[$digest]['tags'] ?? []) === []) {
                 continue;
             }
             $read[$digest] = true;
@@ -157,8 +158,7 @@ final class ImageCleanup
 
         // 3. The rest goes: images first, then what was attached to them, then untagged parts; the oldest first.
         $candidates = array_values(array_filter($versions, fn (array $v): bool => ! isset($kept[$v['digest']])));
-        $order = fn (array $v): int => $v['tags'] === [] ? 2 : (self::kinds($v['tags']) === ['attached'] ? 1 : 0);
-        usort($candidates, fn (array $a, array $b): int => [$order($a), $a['created'], $a['id']] <=> [$order($b), $b['created'], $b['id']]);
+        usort($candidates, fn (array $a, array $b): int => [self::order($a['tags']), $a['created'], $a['id']] <=> [self::order($b['tags']), $b['created'], $b['id']]);
 
         $delete = [];
         $waiting = 0;
@@ -237,6 +237,12 @@ final class ImageCleanup
         return [false, implode(', ', array_unique($why))];
     }
 
+    /** @param list<string> $tags */
+    private static function order(array $tags): int
+    {
+        return $tags === [] ? 2 : (self::kinds($tags) === ['attached'] ? 1 : 0);
+    }
+
     /**
      * @param  list<string>  $tags
      * @return list<string>
@@ -261,10 +267,11 @@ final class ImageCleanup
         }
         foreach ($list as $part) {
             $child = is_array($part) ? ($part['digest'] ?? null) : null;
-            if (! is_string($child) || preg_match('/^sha256:[0-9a-f]{64}$/', $child) !== 1) {
+            if (! is_array($part) || ! is_string($child) || preg_match('/^sha256:[0-9a-f]{64}$/', $child) !== 1) {
                 throw new RuntimeException('The manifest of '.$digest.' names a part without a digest.');
             }
-            $type = is_array($part) && is_string($part['mediaType'] ?? null) ? $part['mediaType'] : '';
+            $type = $part['mediaType'] ?? null;
+            $type = is_string($type) ? $type : '';
             $parts[$child] = str_contains($type, 'index') || str_contains($type, 'manifest.list');
         }
 
@@ -368,9 +375,9 @@ final class ImageCleanup
 
         $listed = array_merge(...array_column($versions, 'tags'));
         $difference = array_merge(array_diff($registry, $listed), array_diff($listed, $registry));
-        if ($registry === [] || $difference !== []) {
+        if ($difference !== []) {
             throw new RuntimeException(sprintf('The registry has %d tags, the list of versions %d; they differ in: %s. Nothing is deleted – run again.',
-                count(array_unique($registry)), count(array_unique($listed)), implode(', ', array_slice($difference, 0, 10)) ?: '–'));
+                count(array_unique($registry)), count(array_unique($listed)), implode(', ', array_slice($difference, 0, 10))));
         }
     }
 
@@ -474,8 +481,9 @@ final class ImageCleanup
     }
 }
 
-if (PHP_SAPI === 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
-    $options = getopt('', ['repository:', 'package:', 'main-commits:', 'keep-commits:', 'max-delete:', 'delete']) ?: [];
+if (PHP_SAPI === 'cli' && realpath(is_string($_SERVER['SCRIPT_FILENAME'] ?? null) ? $_SERVER['SCRIPT_FILENAME'] : '') === __FILE__) {
+    $options = getopt('', ['repository:', 'package:', 'main-commits:', 'keep-commits:', 'max-delete:', 'delete']);
+    $options = is_array($options) ? $options : [];
     $option = fn (string $name, string $default = ''): string => is_string($options[$name] ?? null) ? $options[$name] : $default;
     $repository = $option('repository', (string) getenv('GITHUB_REPOSITORY'));
     $token = (string) getenv('GITHUB_TOKEN');
@@ -486,21 +494,23 @@ if (PHP_SAPI === 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''))
         fwrite(STDERR, "Usage: GITHUB_TOKEN=… php tests/ci/clean-images.php --repository=owner/name --main-commits=<file> [--package=name] [--keep-commits=N] [--max-delete=N] [--delete]\n");
         exit(1);
     }
+    /** @param list<string> $headers */
     $http = function (string $method, string $url, array $headers): array {
         $curl = curl_init($url);
         if ($curl === false) {
             return [0, ''];
         }
-        curl_setopt_array($curl, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_HTTPHEADER => $headers, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60]);
+        curl_setopt_array($curl, [CURLOPT_CUSTOMREQUEST => $method === 'DELETE' ? 'DELETE' : 'GET', CURLOPT_HTTPHEADER => $headers, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60]);
         $body = curl_exec($curl);
 
         return [is_string($body) ? curl_getinfo($curl, CURLINFO_RESPONSE_CODE) : 0, is_string($body) ? $body : ''];
     };
+    $commits = file($option('main-commits'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     try {
         (new ImageCleanup($http, function (string $line): void {
             echo $line, "\n";
         }, $repository, $option('package', explode('/', $repository)[1]), $token))
-            ->run(file($option('main-commits'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [], time(), $keep === '' ? null : (int) $keep, (int) $max, isset($options['delete']));
+            ->run($commits === false ? [] : $commits, time(), $keep === '' ? null : (int) $keep, (int) $max, isset($options['delete']));
     } catch (RuntimeException $e) {
         fwrite(STDERR, (getenv('GITHUB_ACTIONS') === 'true' ? '::error::' : 'Stopped: ').$e->getMessage()."\n");
         exit(1);

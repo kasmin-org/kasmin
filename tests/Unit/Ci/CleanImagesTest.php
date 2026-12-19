@@ -15,9 +15,9 @@ require_once dirname(__DIR__, 2).'/ci/clean-images.php';
  */
 class CleanImagesTest extends TestCase
 {
-    private const NOW = 1_800_000_000;
+    private const int NOW = 1_800_000_000;
 
-    private const MAIN = 'aaaaaaa111111111111111111111111111111111';
+    private const string MAIN = 'aaaaaaa111111111111111111111111111111111';
 
     /** @var list<array{id: int, digest: string, tags: list<string>, created: int}> */
     private array $versions = [];
@@ -241,7 +241,12 @@ class CleanImagesTest extends TestCase
             array_values(array_filter($this->requests, fn (string $r): bool => str_starts_with($r, 'DELETE '))));
     }
 
-    /** An image as the CI pushes it: an index (id n0) with the image itself (n1) and its attestation (n2); signed: a tag (n3) with the bundle (n4). */
+    /**
+     * An image as the CI pushes it: an index (id n0) with the image itself (n1) and its attestation (n2); signed: a tag
+     * (n3) with the bundle (n4).
+     *
+     * @param  list<string>  $tags
+     */
     private function image(int $n, array $tags, int $daysOld, bool $signed = false): void
     {
         $id = $n * 10;
@@ -278,8 +283,7 @@ class CleanImagesTest extends TestCase
      */
     private function deleted(?int $keepCommits = null, int $limit = 300, bool $delete = true): array
     {
-        $this->requests = [];
-        $this->output = [];
+        $this->forget();
         $this->cleanup()->run([self::MAIN], self::NOW, $keepCommits, $limit, $delete);
 
         return array_values(array_map(fn (string $r): int => (int) substr($r, (int) strrpos($r, '/') + 1), array_filter($this->requests, fn (string $r): bool => str_starts_with($r, 'DELETE '))));
@@ -288,7 +292,7 @@ class CleanImagesTest extends TestCase
     /** @param list<string> $mainCommits */
     private function assertStops(string $message, array $mainCommits = [self::MAIN], bool $delete = true): void
     {
-        $this->requests = [];
+        $this->forget();
         try {
             $this->cleanup()->run($mainCommits, self::NOW, null, 300, $delete);
             $this->fail('The clean-up went on.');
@@ -298,6 +302,12 @@ class CleanImagesTest extends TestCase
         if (! str_contains($message, 'Deleting version')) {
             $this->assertSame([], array_filter($this->requests, fn (string $r): bool => str_starts_with($r, 'DELETE ')), 'nothing is deleted');
         }
+    }
+
+    private function forget(): void
+    {
+        $this->requests = [];
+        $this->output = [];
     }
 
     private function cleanup(): ImageCleanup

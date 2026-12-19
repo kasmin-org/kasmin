@@ -417,6 +417,19 @@
     text-align: start;
 }
 
+/* In the table Filament takes the labels away with display: none, and with them the name of every field for a screen reader. */
+@container (width >= 36rem) {
+    .kasmin-choices > table > tbody > tr > td .fi-fo-field-label-content {
+        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 @container (width < 36rem) {
     .kasmin-choices > table > tbody > tr {
         grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;

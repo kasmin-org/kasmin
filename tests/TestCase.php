@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\ParallelTesting;
 
 abstract class TestCase extends BaseTestCase
@@ -172,6 +173,16 @@ abstract class TestCase extends BaseTestCase
     public static function loginCount(string $email): int
     {
         return Person::query()->whereNull('anonymised_at')->whereHas('contactPoints', fn ($q) => $q->where('type', 'email')->where('value', mb_strtolower($email)))->count();
+    }
+
+    /**
+     * For tests that make and drop tables, without a transaction around them: every table of the database dropped, then those of
+     * Kasmin with what every installation has from the start. Called before and after such a test – the next test class of the
+     * process goes on with this database.
+     */
+    protected function freshDatabase(): void
+    {
+        Artisan::call('migrate:fresh', ['--force' => true, '--seed' => true]);
     }
 
     /** Switches on the sign-up form that every installation has (switched off, B16) and returns it. */

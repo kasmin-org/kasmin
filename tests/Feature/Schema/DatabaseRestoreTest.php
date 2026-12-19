@@ -13,7 +13,6 @@ use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\Tables;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Session\Middleware\AuthenticateSession;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -34,7 +33,7 @@ class DatabaseRestoreTest extends TestCase
             $this->markTestSkipped('Restoring in the browser is for MySQL and MariaDB.');
         }
         // Restoring drops all tables, so there is no transaction around these tests: a fresh database before and after.
-        Artisan::call('migrate:fresh', ['--force' => true]);
+        $this->freshDatabase();
         $this->touched = true;
         Storage::fake('local');
         app(Defaults::class)->install('en');
@@ -45,7 +44,7 @@ class DatabaseRestoreTest extends TestCase
     protected function tearDown(): void
     {
         if ($this->touched) {
-            Artisan::call('migrate:fresh', ['--force' => true]);
+            $this->freshDatabase();
         }
         parent::tearDown();
     }

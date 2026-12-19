@@ -11,7 +11,6 @@ use App\Support\Install\Defaults;
 use App\Support\Schema\Tables;
 use App\Support\System\SystemStatus;
 use Illuminate\Session\Middleware\AuthenticateSession;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -32,7 +31,7 @@ class SharedDatabaseBackupTest extends TestCase
         if (! DatabaseRestore::available()) {
             $this->markTestSkipped('Restoring in the browser is for MySQL and MariaDB.');
         }
-        Artisan::call('migrate:fresh', ['--force' => true]);
+        $this->freshDatabase();
         $this->touched = true;
         Storage::fake('local');
         app(Defaults::class)->install('en');
@@ -48,7 +47,7 @@ class SharedDatabaseBackupTest extends TestCase
     protected function tearDown(): void
     {
         if ($this->touched) {
-            Artisan::call('migrate:fresh', ['--force' => true]); // drops the tables of the other application too
+            $this->freshDatabase(); // drops the tables of the other application too
         }
         parent::tearDown();
     }

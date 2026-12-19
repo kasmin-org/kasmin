@@ -101,7 +101,7 @@ class TwoYearReplayTest extends TestCase
     {
         parent::setUp();
         $this->data = ReplayData::load();
-        Artisan::call('migrate:fresh', ['--force' => true]); // no transaction around the test: the result can be kept and looked at
+        $this->freshDatabase(); // no transaction around the test: the result can be kept and looked at
         $this->withoutMiddleware(AuthenticateSession::class);
         Events::listen(MessageSent::class, function (MessageSent $event): void {
             $this->lastMail = (string) ($event->message->getHtmlBody() ?? $event->message->getTextBody());

@@ -7,7 +7,6 @@ use App\Support\Schema\Tables;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\EnvFile;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -23,12 +22,12 @@ class TablePrefixTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Artisan::call('migrate:fresh', ['--force' => true]);
+        $this->freshDatabase();
     }
 
     protected function tearDown(): void
     {
-        Artisan::call('migrate:fresh', ['--force' => true]);
+        $this->freshDatabase();
         parent::tearDown();
     }
 

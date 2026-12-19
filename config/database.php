@@ -19,6 +19,16 @@ if (($kasminDatabaseCa === null || $kasminDatabaseCa === '') && env('DB_SSL') ==
     }
 }
 
+// What every connection to MariaDB or MySQL sets for itself, whatever the server says:
+// - 0.46.2: TIMESTAMP columns as the migrations define them. Before MariaDB 10.10 (and where a hoster sets it)
+//   explicit_defaults_for_timestamp is off: the first NOT NULL TIMESTAMP of a table then silently gets DEFAULT CURRENT_TIMESTAMP ON
+//   UPDATE CURRENT_TIMESTAMP and changes on every update.
+// - N11: a read under a lock (lockForUpdate) gives the row as it is now. Kasmin counts on that wherever it gives out numbers and
+//   places or books money, and so it is on MySQL and MariaDB before 11.6.2. Since then innodb_snapshot_isolation is on by default:
+//   who had to wait for somebody else's lock gets error 1020 ("Record has changed since last read") instead of the row. Only these
+//   servers read what is in the comment.
+$kasminSession = 'SET SESSION explicit_defaults_for_timestamp = 1 /*M!110602 , innodb_snapshot_isolation = OFF */';
+
 return [
 
     /*
@@ -86,10 +96,7 @@ return [
                 // N2: DB_SSL=tls – an encrypted connection with the certificate of the server checked (the CA file of
                 // MYSQL_ATTR_SSL_CA, else the certificates of the system); the set-up script writes both.
                 Mysql::ATTR_SSL_CA => $kasminDatabaseCa,
-                // 0.46.2: TIMESTAMP columns as the migrations define them on every server. Before MariaDB 10.10 (and where
-                // a hoster sets it) explicit_defaults_for_timestamp is off: the first NOT NULL TIMESTAMP of a table then
-                // silently gets DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP and changes on every update.
-                Mysql::ATTR_INIT_COMMAND => 'SET SESSION explicit_defaults_for_timestamp = 1',
+                Mysql::ATTR_INIT_COMMAND => $kasminSession,
             ]) + (env('DB_SSL') === 'tls' && is_int($verify = constant(Mysql::class.'::ATTR_SSL_VERIFY_SERVER_CERT')) ? [$verify => true] : []) : [],
         ],
 
@@ -117,10 +124,7 @@ return [
                 // N2: DB_SSL=tls – an encrypted connection with the certificate of the server checked (the CA file of
                 // MYSQL_ATTR_SSL_CA, else the certificates of the system); the set-up script writes both.
                 Mysql::ATTR_SSL_CA => $kasminDatabaseCa,
-                // 0.46.2: TIMESTAMP columns as the migrations define them on every server. Before MariaDB 10.10 (and where
-                // a hoster sets it) explicit_defaults_for_timestamp is off: the first NOT NULL TIMESTAMP of a table then
-                // silently gets DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP and changes on every update.
-                Mysql::ATTR_INIT_COMMAND => 'SET SESSION explicit_defaults_for_timestamp = 1',
+                Mysql::ATTR_INIT_COMMAND => $kasminSession,
             ]) + (env('DB_SSL') === 'tls' && is_int($verify = constant(Mysql::class.'::ATTR_SSL_VERIFY_SERVER_CERT')) ? [$verify => true] : []) : [],
         ],
 

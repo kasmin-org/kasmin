@@ -235,6 +235,10 @@ What Kasmin does about it:
 
 - **Every connection** to MariaDB or MySQL sets `explicit_defaults_for_timestamp = 1` for itself, so tables are created
   the same way on every server – also where a hoster has switched the option off.
+- **Whoever has to wait for a lock goes on with the current numbers.** Kasmin locks what two people must not change at the same moment:
+  the next invoice or member number, the places of an event, a booking. From **MariaDB 11.6.2** on, the server refuses to go on when the
+  other one has changed something meanwhile (*Record has changed since last read*), unless the connection sets
+  `innodb_snapshot_isolation = OFF`. Every connection of Kasmin does; it needs no special right of the database user.
 - **A new installation** on an older server is refused with a clear message: by the set-up script `kasmin-setup.php`,
   by `/install`, by `php artisan kasmin:install`, and `php artisan kasmin:requirements` fails.
 - **An existing installation** on an older server keeps working. The system status shows a red **error** *Version of the

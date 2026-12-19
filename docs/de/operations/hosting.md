@@ -239,6 +239,10 @@ Was Kasmin dagegen tut:
 
 - **Jede Verbindung** zu MariaDB oder MySQL setzt für sich `explicit_defaults_for_timestamp = 1`, damit Tabellen auf jedem
   Server gleich angelegt werden – auch wo ein Hosting die Option ausgeschaltet hat.
+- **Wer auf eine Sperre warten musste, macht mit den aktuellen Zahlen weiter.** Kasmin sperrt, was nicht zwei Personen im selben Moment
+  ändern dürfen: die nächste Rechnungs- oder Mitgliedsnummer, die Plätze einer Veranstaltung, eine Buchung. Ab **MariaDB 11.6.2** bricht
+  der Server dann ab, wenn die andere Anfrage inzwischen etwas geändert hat (*Record has changed since last read*), außer die Verbindung
+  setzt `innodb_snapshot_isolation = OFF`. Jede Verbindung von Kasmin tut das; ein besonderes Recht braucht der Datenbankbenutzer nicht.
 - **Eine neue Installation** auf einem älteren Server wird mit einer klaren Meldung abgelehnt: vom Setup-Skript
   `kasmin-setup.php`, von `/install` und von `php artisan kasmin:install`; `php artisan kasmin:requirements` scheitert.
 - **Eine bestehende Installation** auf einem älteren Server läuft weiter. Der Systemstatus zeigt einen roten **Fehler**

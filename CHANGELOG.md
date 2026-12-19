@@ -140,6 +140,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 - **Registrations at the same moment no longer take more places than there are.** On MariaDB and MySQL, several registrations in
   the portal or through public forms within the same moment could all take the last place.
+- **No error page when two people do something at the same moment** on MariaDB 11.6.2 or newer: who had to wait for the other one – for the next
+  member number, a place, a booking – was refused with *Record has changed since last read* instead of going on
+  ([Hosting](docs/operations/hosting.md#database-versions)).
 - **An offered place can be accepted once, and only in time.** An offer that had just run out could still be accepted, and then two
   people had the same place; a double click sent two confirmations.
 - **Rules of groups and automations tell nobody what a hidden field says.** REST and MCP showed the value of a rule on health data also to

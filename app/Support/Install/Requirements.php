@@ -12,13 +12,13 @@ use App\Support\System\DatabaseServer;
  */
 class Requirements
 {
-    /** @var array{php: string, extensions: list<string>, recommended_extensions: list<string>, memory_mb: int, recommended_memory_mb: int, database: array{mariadb: string, mysql: string}}|null */
+    /** @var array{php: string, extensions: list<string>, recommended_extensions: list<string>, memory_mb: int, recommended_memory_mb: int, database: array{mariadb: string, mysql: string}, minimum_from: string}|null */
     private static ?array $spec = null;
 
     /**
-     * requirements.json of this version.
+     * requirements.json of this version. "minimum_from" is the oldest version this one can be installed over.
      *
-     * @return array{php: string, extensions: list<string>, recommended_extensions: list<string>, memory_mb: int, recommended_memory_mb: int, database: array{mariadb: string, mysql: string}}
+     * @return array{php: string, extensions: list<string>, recommended_extensions: list<string>, memory_mb: int, recommended_memory_mb: int, database: array{mariadb: string, mysql: string}, minimum_from: string}
      */
     public static function spec(): array
     {
@@ -32,7 +32,7 @@ class Requirements
             $database = is_array($data['database'] ?? null) ? $data['database'] : [];
             self::$spec = ['php' => $text($data['php'] ?? ''), 'extensions' => $list('extensions'), 'recommended_extensions' => $list('recommended_extensions'),
                 'memory_mb' => is_numeric($data['memory_mb'] ?? null) ? (int) $data['memory_mb'] : 128, 'recommended_memory_mb' => is_numeric($data['recommended_memory_mb'] ?? null) ? (int) $data['recommended_memory_mb'] : 256,
-                'database' => ['mariadb' => $text($database['mariadb'] ?? ''), 'mysql' => $text($database['mysql'] ?? '')]];
+                'database' => ['mariadb' => $text($database['mariadb'] ?? ''), 'mysql' => $text($database['mysql'] ?? '')], 'minimum_from' => $text($data['minimum_from'] ?? '')];
         }
 
         return self::$spec;

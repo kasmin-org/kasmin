@@ -6,6 +6,7 @@ use App\Support\Audit\Audit;
 use App\Support\Backup\DatabaseBackup;
 use App\Support\Install\Requirements;
 use App\Support\LocalTime;
+use App\Support\Schema\SchemaGuard;
 use FilesystemIterator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -29,7 +30,7 @@ use ZipArchive;
  *    the set-up script (ks_job_step() in installer/kasmin-setup.php, one implementation): run() does them one after the other;
  *    the update page does one stage per request with a progress bar (begin(), advance(), install()) and goes on after a
  *    stopped request or a closed browser where it stopped (the state in storage/app/updates/job.json).
- * 3. finish(): runs in a new request with the new code – OPcache emptied once more, .env (EnvUpgrade), database migrations
+ * 3. finish(): runs in a new request with the new code – OPcache emptied once more, database migrations
  *    via kasmin:upgrade
  */
 class Updater
@@ -55,7 +56,10 @@ class Updater
     }
 
     /**
-     * @return array{release: ?array<string, mixed>, checks: list<array{label: string, ok: bool}>, passes: bool, problem: ?string}
+     * What the release needs and whether this server has it. "problem" explains what the list of checks cannot: the database server
+     * is too old ("reason" database), or another version has to be installed first (minimum_from).
+     *
+     * @return array{release: ?array<string, mixed>, checks: list<array{label: string, ok: bool}>, passes: bool, problem: ?string, reason: 'database'|'minimum_from'|null}
      */
     public function precheck(?string $version = null): array
     {
@@ -75,15 +79,27 @@ class Updater
         }
         $free = @disk_free_space(base_path());
         $checks[] = ['label' => 'free disk space >= 400 MB', 'ok' => $free === false || $free >= self::MIN_FREE_BYTES];
+        // N11 (F30): the oldest version the release can be installed over.
+        $problem = $reason = null;
+        $own = self::versionToUpdate();
+        if ($target['minimum_from'] !== null) {
+            $checks[] = ['label' => 'Kasmin '.$own.' >= '.$target['minimum_from'], 'ok' => $ok = version_compare($own, $target['minimum_from'], '>=')];
+            if (! $ok) {
+                $reason = 'minimum_from';
+                $problem = (string) __('system.update.minimum_from', ['release' => $release['version'] ?? '', 'minimum' => $target['minimum_from'], 'version' => $own]);
+            }
+        }
         // 0.46.2: the database server the target version needs (requirements.json of newer releases names it; without it at
         // least what this version needs – a newer one never needs less). 0.47.1: a message to forward to the hoster.
         $server = app(DatabaseServer::class)->detect();
-        $problem = null;
         if ($server !== null) {
             $minimum = $target['database'][strtolower($server['kind'])] ?? DatabaseServer::minimum($server['kind']);
             $ok = version_compare($server['version'], $minimum, '>=');
             $checks[] = ['label' => $server['kind'].' '.$server['version'].' >= '.$minimum, 'ok' => $ok];
-            $problem = $ok ? null : DatabaseServer::tooOldMessage($server, $target['database']);
+            if (! $ok) {
+                $reason = 'database';
+                $problem = DatabaseServer::tooOldMessage($server, $target['database']);
+            }
         }
         $checks[] = ['label' => 'not running in Docker', 'ok' => $this->available()];
         // A package and its checksum, both files of this release of the Kasmin repository (after 0.46.2).
@@ -95,7 +111,18 @@ class Updater
             $checks[] = ['label' => 'PHP extension sodium (release signature)', 'ok' => ReleaseSignature::sodiumAvailable()];
         }
 
-        return ['release' => $release, 'checks' => $checks, 'passes' => collect($checks)->every(fn ($c) => $c['ok']), 'problem' => $problem];
+        return ['release' => $release, 'checks' => $checks, 'passes' => collect($checks)->every(fn ($c) => $c['ok']), 'problem' => $problem, 'reason' => $reason];
+    }
+
+    /**
+     * The version of this installation as "minimum_from" of a release counts it: at least BASELINE – this code has its migrations, also
+     * in a development build that still carries the number of the release before.
+     */
+    private static function versionToUpdate(): string
+    {
+        $version = (string) preg_replace('/[-+].*$/', '', config()->string('kasmin.version'));
+
+        return version_compare($version, SchemaGuard::BASELINE, '<') ? SchemaGuard::BASELINE : $version;
     }
 
     /**
@@ -426,26 +453,23 @@ class Updater
         }
         @unlink($file);
         Opcache::reset(); // another PHP process may have compiled old files in the meantime (P06)
-        $this->report = app(EnvUpgrade::class)->apply(); // 0.47.1: kasmin:upgrade does it as well, then there is nothing left
-        AutoUpdate::keepReport($this->report); // the page of this request is seen by nobody when the automatic update calls it
-        UpdateHistory::selfUpdate($this->report, isset($state['started']) && is_string($state['started']) ? Carbon::parse($state['started']) : null); // N7 (238): kasmin:upgrade writes the entry
+        UpdateHistory::selfUpdate(isset($state['started']) && is_string($state['started']) ? Carbon::parse($state['started']) : null); // N7 (238): kasmin:upgrade writes the entry
 
         $ok = Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
         // Package 07: what the migrations changed in the data, on the page that ends the update and in the mail of the automatic one.
-        $changed = UpgradeReport::pulled();
-        $this->report = [...$this->report, ...$changed];
-        AutoUpdate::keepReport($changed);
+        $this->report = UpgradeReport::pulled();
+        AutoUpdate::keepReport($this->report); // the page of this request is seen by nobody when the automatic update calls it
 
         return $ok;
     }
 
     /**
      * @param  array<string, mixed>|null  $release
-     * @return array{php: string, extensions: list<string>, database: array<string, string>}
+     * @return array{php: string, extensions: list<string>, database: array<string, string>, minimum_from: string|null}
      */
     private function targetRequirements(?array $release): array
     {
-        $fallback = ['php' => Requirements::minPhp(), 'extensions' => Requirements::extensions(), 'database' => []];
+        $fallback = ['php' => Requirements::minPhp(), 'extensions' => Requirements::extensions(), 'database' => [], 'minimum_from' => null];
         if (empty($release['requirements']) || ! Releases::isDownload((string) $release['requirements'], (string) ($release['tag'] ?? ''))) {
             return $fallback;
         }
@@ -470,8 +494,23 @@ class Updater
                 return $fallback;
             }
 
-            return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map(strval(...), (array) ($data['extensions'] ?? $fallback['extensions']))),
-                'database' => array_map(strval(...), array_filter((array) ($data['database'] ?? []), is_scalar(...)))];
+            // What is no name of an extension is a line for the updaters before 0.66 (ks_published_requirements()).
+            $extensions = [];
+            foreach ((array) ($data['extensions'] ?? $fallback['extensions']) as $name) {
+                if (is_string($name) && preg_match('/^[a-z0-9_]+$/', $name) === 1) {
+                    $extensions[] = $name;
+                }
+            }
+            $database = [];
+            foreach ((array) ($data['database'] ?? []) as $kind => $version) {
+                if (is_scalar($version)) {
+                    $database[(string) $kind] = (string) $version;
+                }
+            }
+            $from = self::text($data['minimum_from'] ?? null);
+
+            return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => $extensions, 'database' => $database,
+                'minimum_from' => preg_match('/^\d+\.\d+\.\d+$/', $from) === 1 ? $from : null];
         } catch (Throwable) {
             return $fallback;
         }

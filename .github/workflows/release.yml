@@ -165,7 +165,12 @@ jobs:
           # N2 (D): the set-up script with the requirements and the texts of this version built in, and requirements.json –
           # both made here from the checkout of the tag (plain PHP of the repository, no dependency), never taken from the artifact.
           php installer/build-setup.php /tmp/pkg/kasmin-setup.php
-          php -r '$r = json_decode(file_get_contents("requirements.json"), true, 8, JSON_THROW_ON_ERROR); echo json_encode(["version" => $argv[1]] + $r, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";' "$PKG_VERSION" > /tmp/pkg/requirements.json
+          php -r '
+            define("KASMIN_SETUP_FUNCTIONS_ONLY", true);
+            require "installer/kasmin-setup.php";
+            $r = json_decode(file_get_contents("requirements.json"), true, 8, JSON_THROW_ON_ERROR);
+            echo json_encode(ks_published_requirements($r, $argv[1]), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+          ' "$PKG_VERSION" > /tmp/pkg/requirements.json
           if [ -n "$KASMIN_SIGNING_KEY" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq minisign > /dev/null
             key=$(umask 077 && mktemp)

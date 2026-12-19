@@ -125,7 +125,7 @@ class ChooseUpdateTest extends TestCase
     {
         $this->actingAs($this->admin());
         $updater = Mockery::mock(Updater::class)->makePartial();
-        $updater->shouldReceive('precheck')->andReturnUsing(fn (?string $version = null) => ['release' => app(Releases::class)->find((string) $version), 'checks' => [['label' => 'PHP', 'ok' => true]], 'passes' => true]);
+        $updater->shouldReceive('precheck')->andReturnUsing(fn (?string $version = null) => ['release' => app(Releases::class)->find((string) $version), 'checks' => [['label' => 'PHP', 'ok' => true]], 'passes' => true, 'problem' => null, 'reason' => null]);
         // N2 (3): the page runs the stages one per request (begin, advance …, install) with a progress bar.
         $updater->shouldReceive('checked')->once()->with('1.1.1')->andReturn(['version' => '1.1.1', 'tag' => 'v1.1.1']);
         $updater->shouldReceive('begin')->once();
@@ -160,7 +160,7 @@ class ChooseUpdateTest extends TestCase
             }
         });
         $this->actingAs($this->admin());
-        Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-database')
+        Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-problem="database"')
             ->assertSee('The update is not possible: the database server is too old')
             ->assertSee(DatabaseServer::tooOldMessage(['kind' => 'MariaDB', 'version' => '10.6.28']))
             ->assertSee('✗ MariaDB 10.6.28 >= 10.11')->assertDontSee('Update to 1.2.0 now');

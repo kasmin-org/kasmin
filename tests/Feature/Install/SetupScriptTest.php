@@ -39,11 +39,9 @@ class SetupScriptTest extends TestCase
 
     public function test_the_access_code_is_kept_in_a_php_file_that_shows_nothing_over_http(): void
     {
-        file_put_contents($this->dir.'/kasmin-setup-code.txt', "ABCD1234\n"); // left by an older version
         $code = \ks_access_code($this->dir)['code'];
 
         $this->assertMatchesRegularExpression('/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/', $code);
-        $this->assertFileDoesNotExist($this->dir.'/kasmin-setup-code.txt', 'the readable file of older versions is removed');
         $file = $this->dir.'/kasmin-setup-code.php';
         $this->assertStringStartsWith('<?php http_response_code(403);', (string) file_get_contents($file));
         $this->assertStringContainsString($code, (string) file_get_contents($file), 'readable via FTP');

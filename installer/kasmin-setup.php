@@ -863,7 +863,6 @@ function ks_remove_old_work(string $target, int $age = 86400): void
  */
 function ks_access_code(string $dir): array
 {
-    @unlink($dir.'/kasmin-setup-code.txt'); // older versions kept the code in a text file the web server delivered
     $file = $dir.'/'.KASMIN_CODE_FILE;
     if (! is_file($file)) {
         $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1757,6 +1756,25 @@ function ks_normal_requirements(array $data): array
         'extensions' => $extensions !== [] ? $extensions : KASMIN_EXTENSIONS,
         'database' => ['mariadb' => $database['mariadb'] ?? KASMIN_MIN_MARIADB, 'mysql' => $database['mysql'] ?? KASMIN_MIN_MYSQL],
     ];
+}
+
+/**
+ * requirements.json as a release publishes it: with its version – and, for the versions before "minimum_from", a line among the
+ * extensions. Up to 0.65.4 the update in Kasmin knows no "minimum_from", but asks for every entry of "extensions" whether PHP
+ * has it; this one is never there, so it refuses the update and shows the line. Later versions and this script leave out what is
+ * no name of an extension (ks_normal_requirements()).
+ *
+ * @param  array<string, mixed>  $requirements  requirements.json of the code
+ * @return array<string, mixed>
+ */
+function ks_published_requirements(array $requirements, string $version): array
+{
+    $from = $requirements['minimum_from'] ?? null;
+    if (is_string($from) && preg_match('/^(\d+\.\d+)\.\d+$/', $from, $m) === 1) {
+        $requirements['extensions'] = [...(array) ($requirements['extensions'] ?? []), 'Kasmin '.$m[1].' needs a new installation, see docs/admin/upgrading.md'];
+    }
+
+    return ['version' => $version] + $requirements;
 }
 
 /**

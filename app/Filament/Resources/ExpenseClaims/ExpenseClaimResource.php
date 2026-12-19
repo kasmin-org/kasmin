@@ -161,7 +161,7 @@ class ExpenseClaimResource extends Resource
                     }),
                 // BH4: an approval taken back while the claim is not paid out: the expense booked back today, submitted again.
                 Action::make('cancel_approval')->label(__('accounting.expenses.admin.cancel_approval'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
-                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && ! $record->advance_rest && app(ExpenseClaims::class)->mayApprove($record, self::user()))
+                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved' && app(ExpenseClaims::class)->mayApprove($record, self::user()))
                     ->modalDescription(fn (ExpenseClaim $record) => __(app(ExpenseClaims::class)->fromBeforeStart($record) ? 'accounting.expenses.admin.cancel_approval_opening' : 'accounting.expenses.admin.cancel_approval_hint',
                         ['amount' => $record->amount(), 'name' => $record->person->fullName()]))
                     ->modalSubmitActionLabel(__('accounting.expenses.admin.cancel_approval'))

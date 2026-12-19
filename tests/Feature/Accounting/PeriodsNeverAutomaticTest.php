@@ -3,7 +3,6 @@
 namespace Tests\Feature\Accounting;
 
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\ApiToken;
 use App\Models\ExpenseClaim;
 use App\Models\Invoice;
@@ -14,7 +13,6 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
 use App\Support\Accounting\AccountingException;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\DocumentBookings;
@@ -149,7 +147,7 @@ class PeriodsNeverAutomaticTest extends TestCase
         ]])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.after_last', ['date' => $this->d('2029-02-01'), 'period' => '2028', 'from' => $this->d('2028-01-01'), 'to' => $this->d('2028-12-31')]));
     }
 
-    public function test_expense_claims_and_advances_are_refused_on_a_day_without_an_open_period(): void
+    public function test_expense_claims_are_refused_on_a_day_without_an_open_period(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
@@ -169,12 +167,12 @@ class PeriodsNeverAutomaticTest extends TestCase
         }
         $this->assertSame('approved', ExpenseClaim::query()->findOrFail($claim->id)->status, 'nothing changed');
         try {
-            app(Advances::class)->handOut($kim, 30000, Account::system('cash'), '2026-12-30', 'Shopping', $this->treasurer);
+            $claims->pay([$claim->refresh()], Account::system('cash'), '2026-12-30');
             $this->fail('before the first period');
         } catch (AccountingException $e) {
             $this->assertStringContainsString($this->d('2026-12-30').' is before the first period “2027” ('.$this->d('2027-01-01').' – '.$this->d('2027-12-31').')', $e->getMessage());
         }
-        $this->assertSame(0, Advance::query()->count());
+        $this->assertSame('approved', ExpenseClaim::query()->findOrFail($claim->id)->status);
         $this->assertNull(Period::of('2028-01-04'));
     }
 

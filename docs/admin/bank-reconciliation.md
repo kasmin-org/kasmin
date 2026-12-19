@@ -1,7 +1,7 @@
 # Bank reconciliation: outgoing payments
 
 Kasmin books every payout the moment it is triggered – an expense claim paid with a SEPA file, a supplier invoice, a
-refund, an advance. Days later the bank statement shows the money leaving the account. The **bank reconciliation**
+refund. Days later the bank statement shows the money leaving the account. The **bank reconciliation**
 brings both together: the bank import reads the outgoing lines of the statement and **matches** each one with the
 booking that already paid it. A matched line only **confirms** that booking – nothing is booked a second time. Lines
 without a booking (bank fees, a direct debit, a transfer typed into online banking only) are listed and booked from
@@ -189,7 +189,7 @@ order:
   booking with the same amount (a typed booking of 300.00) makes it a suggestion as well.
 - IBANs are known for payouts of expense claims (copied at the payout; once the retention has deleted that copy – by default
   the night after the payout – the IBAN the person saved for refunds), supplier payments (of the payment, else of the
-  supplier), refunds (the IBAN the money came from) and advances (the IBAN for refunds of the person).
+  supplier) and refunds (the IBAN the money came from).
 - A booking is confirmed by **one** line; one line can confirm **several** bookings (a SEPA file, one transfer per
   person).
 - **Transfers between own accounts:** 200.00 that came into the bank from the savings account and was booked on *Savings*
@@ -261,7 +261,7 @@ A transfer the bank sent back (e.g. a wrong IBAN) shows on the statement twice: 
   anew to the right IBAN. The outgoing line keeps confirming the first payout: the money did leave. One transfer for several
   claims (e.g. one transfer per person) comes back as a whole: all its claims are booked back together, the incoming payment is
   their sum.
-- **Anything else** (a refund, an advance): reset the outgoing line if it was matched, then ignore it with the reason
+- **Anything else** (e.g. a refund): reset the outgoing line if it was matched, then ignore it with the reason
   *returned by the bank*, and ignore the incoming line under *Payments* (*Ignore* books it back from *Unclear payments*;
   that booking is no payout and never confirms a line). Transfer the money again to the right IBAN; the new line confirms
   the payout. The payout stays booked once, as it should.
@@ -311,8 +311,8 @@ two new bookings on the day of the line – and take the lines off *Unclear paym
 Afterwards no line is open, invoice T-0707 is paid, and the bank account in Kasmin has 57.40 less – the two lines that
 had no booking yet – and 150.00 more: the donation, which waits on *Unclear payments* until it is assigned. Importing the same statement again changes nothing.
 
-An advance of 250.00 for Sam is recorded as well, handed out by bank transfer on 6 July. The imported statement does
-not show it: *Not on the statement* lists the advance, *4 days before the last line* (10 July) – time
+An expense claim of Sam of 250.00 was paid out from the bank on 6 July as well. The imported statement does
+not show it: *Not on the statement* lists the payout, *4 days before the last line* (10 July) – time
 to look in online banking whether the transfer was really made. If it was made later, the next statement confirms it.
 
 ## 7. Good to know – and the limits
@@ -328,8 +328,6 @@ to look in online banking whether the transfer was really made. If it was made l
   bookings* offers them from a year before to a month after the line.
 - A **SEPA file paid only in part** by the bank (one transfer refused) does not match its total; match the line by hand
   with the transfers that were made.
-- **Advances** handed out in online banking are not booked from the line: hand the advance out under *Finance →
-  Expense claims & advances → Advances* with the day of the line, then *Match again*.
 - The rules never change a booking, and *Reset* never deletes one. Everything that matches, books or resets locks the
   line and checks it again, so two people working on the same line at once do it once.
 

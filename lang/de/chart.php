@@ -14,7 +14,7 @@ return [
     'uses' => [
         'budgets' => 'ein Budget', 'invoice_lines' => 'eine Rechnungszeile',
         'expense_claims' => 'eine Auslage', 'supplier_invoices' => 'eine Eingangsrechnung', 'fixed_assets' => 'eine Anlage',
-        'outgoing_payments' => 'ein Ausgang eines Kontoauszugs', 'transfer_batches' => 'eine SEPA-Datei', 'advances' => 'ein Vorschuss',
+        'outgoing_payments' => 'ein Ausgang eines Kontoauszugs', 'transfer_batches' => 'eine SEPA-Datei',
         'supplier_payments' => 'eine Zahlung einer Eingangsrechnung',
     ],
     'errors' => [
@@ -87,7 +87,7 @@ return [
         'no_period' => 'Die Eröffnungsbilanz gehört zum ersten Tag der Buchhaltung: Legen Sie zuerst die erste Periode an (Finanzen → Einstellungen → Perioden).',
         'closed' => 'Die erste Periode ist abgeschlossen: Die Eröffnungsbilanz lässt sich nicht mehr ändern. Öffnen Sie die erste Periode wieder, um sie zu korrigieren.',
         'automatic' => 'aus den Belegen',
-        'automatic_hint' => 'Zeilen mit „aus den Belegen“ sind die offenen Posten, die Kasmin am Starttag selbst findet – noch zu bezahlende Rechnungen, offene Guthaben, ungeklärte Zahlungen, offene Auslagen, Vorschüsse. Sie sind hier nur lesbar und werden über ihre Belege korrigiert.',
+        'automatic_hint' => 'Zeilen mit „aus den Belegen“ sind die offenen Posten, die Kasmin am Starttag selbst findet – noch zu bezahlende Rechnungen, offene Guthaben, ungeklärte Zahlungen, offene Auslagen. Sie sind hier nur lesbar und werden über ihre Belege korrigiert.',
         'assets' => 'Aktiva',
         'liabilities' => 'Passiva: Verbindlichkeiten, Fonds und Eigenkapital',
         'balanced' => 'Aktiva und Passiva sind gleich: Die Eröffnungsbilanz geht auf.',

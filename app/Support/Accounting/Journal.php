@@ -32,8 +32,8 @@ class Journal
     public const TYPED = ['manual', 'fund_transfer', 'opening', 'allocation', 'closing'];
 
     /**
-     * Kinds that are reversed in the journal. A booking of a document (invoice, payment, refund, expense claim, advance
-     * …) is corrected through the document – a credit note, a correction of the payment – so that the document and its
+     * Kinds that are reversed in the journal. A booking of a document (invoice, payment, refund, expense claim …)
+     * is corrected through the document – a credit note, a correction of the payment – so that the document and its
      * booking never disagree; allocations and closings go by reopening the period.
      */
     public const REVERSIBLE = ['manual', 'fund_transfer', 'opening'];
@@ -41,8 +41,8 @@ class Journal
     /** The row of system_meta that keeps the last number given (locked while the next one is taken). */
     private const string LAST_NUMBER = 'journal_last_number';
 
-    /** Accounts kept per person (open items): receivables, credits, expenses to pay back, advances. */
-    public const PERSONAL = ['receivables', 'credits', 'open_expenses', 'advances'];
+    /** Accounts kept per person (open items): receivables, credits, expenses to pay back. */
+    public const PERSONAL = ['receivables', 'credits', 'open_expenses'];
 
     /** Accounts kept per supplier (open items): the payables of supplier invoices. */
     public const PER_SUPPLIER = ['supplier_payables'];
@@ -109,8 +109,7 @@ class Journal
             if ($source !== null && ($entry['once'] ?? true)) {
                 // Locked, so that two requests booking the same document at once cannot both find it unbooked.
                 $source->newQuery()->whereKey($source->getKey())->lockForUpdate()->first();
-                // Not a counter-booking either (Q15: a cancelled write-off of an advance has one of the same kind): the
-                // document is booked anew then.
+                // Not a counter-booking either (a cancelled approval has one of the same kind): the document is booked anew then.
                 $existing = JournalEntry::query()->where('kind', $kind)->where('source_type', $source->getMorphClass())->where('source_id', $source->getKey())
                     ->whereNull('reverses_id')->whereDoesntHave('reversal')->first();
                 if ($existing !== null) {

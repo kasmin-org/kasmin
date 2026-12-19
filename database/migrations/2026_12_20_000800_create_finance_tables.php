@@ -181,22 +181,6 @@ return new class extends Migration
             $table->index(['disposed_on', 'acquired_on']);
         });
 
-        Schema::create('advances', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('person_id')->constrained()->restrictOnDelete();
-            $table->bigInteger('amount_cents');
-            $table->date('paid_on');
-            $table->foreignId('account_id')->constrained()->restrictOnDelete(); // bank or cash paid from
-            $table->string('purpose', 250)->nullable();
-            $table->bigInteger('returned_cents')->default(0);
-            $table->date('settled_on')->nullable();
-            $table->date('cancelled_on')->nullable();
-            $table->foreignId('created_by_id')->nullable()->constrained('people')->nullOnDelete();
-            $table->bigInteger('written_off_cents')->default(0);
-            $table->text('write_off_reason')->nullable();
-            $table->datetimes();
-        });
-
         Schema::create('expense_claims', function (Blueprint $table) {
             $table->id();
             $table->foreignId('person_id')->constrained()->restrictOnDelete();
@@ -208,17 +192,15 @@ return new class extends Migration
             $table->foreignId('cost_center_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('event_id')->nullable()->constrained()->nullOnDelete();
             $table->string('receipt_path')->nullable();
-            $table->string('status', 12)->default('submitted'); // submitted, approved, rejected, paid, donated, settled
+            $table->string('status', 12)->default('submitted'); // submitted, approved, rejected, paid, donated
             $table->text('iban')->nullable(); // encrypted copy at the time of the payout
             $table->string('account_holder', 120)->nullable();
-            $table->foreignId('advance_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('decided_by_id')->nullable()->constrained('people')->nullOnDelete();
             $table->dateTime('decided_at')->nullable();
             $table->text('reason')->nullable();
             $table->foreignId('paid_from_account_id')->nullable()->constrained('accounts')->nullOnDelete();
             $table->date('paid_on')->nullable();
             $table->boolean('waived')->default(false);
-            $table->boolean('advance_rest')->default(false);
             $table->dateTime('receipt_deleted_at')->nullable();
             $table->dateTime('paid_at')->nullable();
             $table->datetimes();

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('book_outgoing_payment')]
-#[Description('Books an outgoing line of the bank statement that has no booking in Kasmin, on its day and from its bank account, and matches it: kind account (a booking on an account, e.g. bank fees), supplier_invoice (the payment of an open supplier invoice, e.g. a direct debit), expense_claims (approved claims transferred in online banking, together the amount; the people get the payout mail) refund (a proposed refund paid back) or overpaid (more money went to a person than Kasmin booked, e.g. 80.00 transferred for a claim of 50.00: the bookings that are part of the line and the difference as an advance to the person, who gives it back or settles it with the next receipts). supplier_invoice, expense_claims, refund and overpaid mark money as paid out: they need approvals:decide in addition to finance:write. Bookings cannot be changed: show the human what will be booked first.')]
+#[Description('Books an outgoing line of the bank statement that has no booking in Kasmin, on its day and from its bank account, and matches it: kind account (a booking on an account, e.g. bank fees), supplier_invoice (the payment of an open supplier invoice, e.g. a direct debit), expense_claims (approved claims transferred in online banking, together the amount; the people get the payout mail), refund (a proposed refund paid back) or overpaid (more was transferred than is booked, e.g. 80.00 for a claim of 50.00: the bookings that are part of the line, and the difference goes on "Other receivables" until it comes back). supplier_invoice, expense_claims, refund and overpaid mark money as paid out: they need approvals:decide in addition to finance:write. Bookings cannot be changed: show the human what will be booked first.')]
 #[IsDestructive]
 class BookOutgoingPayment extends ApiTool
 {
@@ -36,9 +36,8 @@ class BookOutgoingPayment extends ApiTool
             'supplier_invoice' => $schema->integer()->description('kind supplier_invoice: id of the open supplier invoice'),
             'expense_claims' => $schema->array()->items($schema->integer())->description('kind expense_claims: ids of approved expense claims'),
             'refund' => $schema->integer()->description('kind refund: id of the proposed refund (list_refunds)'),
-            'person' => $schema->string()->description('kind overpaid: public id of the person who got the money (gets the difference as an advance)'),
             'bookings' => $schema->array()->items($schema->integer())->description('kind overpaid: ids of the bookings that are part of the line, e.g. the payout (list_outgoing_payment_candidates); may be empty'),
-            'text' => $schema->string()->description('kind account: text of the booking (default payee and reference of the line); kind overpaid: what it was, for the purpose of the advance'),
+            'text' => $schema->string()->description('kind account: text of the booking (default payee and reference of the line); kind overpaid: text of the booking of the difference (same default)'),
         ];
     }
 }

@@ -148,12 +148,12 @@ auditor reads the whole accounting and changes nothing:
 | every booking with its lines, who booked it and when, and its **receipt file** (photo or PDF) | *Finance → Bookings* (*Show*, *Receipt*) |
 | the periods: dates, status, closed on and by, the reason of the last reopening, active cost centres, allocation keys and – while a period is open – what a closing would book now | *Finance → Periods → Details* |
 | every report as Excel, CSV or PDF, the **report pack** and the **export for the tax adviser** | *Finance → Reports* |
-| expense claims with their receipts, advances, bank and cash accounts, chart of accounts, cost centres, funds | *Accounting* |
+| expense claims with their receipts, bank and cash accounts, chart of accounts, cost centres, funds | *Accounting* |
 | invoices (also as PDF), payments, refunds, the invoice archive | *Accounting* |
 | events with their prices, instalments and participants, to compare them with the invoices | *Events* |
 
 **Personal data** an auditor sees is what these pages show: names of payers and their address on the invoice PDF, payments as they
-came from the bank (name, IBAN, reference), names and IBANs on refunds, names, purposes and receipts of expense claims and advances,
+came from the bank (name, IBAN, reference), names and IBANs on refunds, names, purposes and receipts of expense claims,
 names on open items and in the journal, participants of events with their status and reduced places. An auditor does **not** see
 the people pages with their contact data, legal guardians, groups, forms and safety sheets, health data, mails and mailings, the audit log,
 the privacy pages (deletion requests, consents), the settings, and cannot search for people.

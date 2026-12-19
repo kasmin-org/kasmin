@@ -42,7 +42,7 @@ class Opening
     private const string MARKER = 'accounting_opening_on';
 
     /** Accounts whose start states are in the opening booking: the open items. */
-    public const OPEN_ITEMS = ['receivables', 'credits', 'suspense', 'open_expenses', 'advances'];
+    public const OPEN_ITEMS = ['receivables', 'credits', 'suspense', 'open_expenses'];
 
     public function __construct(private readonly Journal $journal) {}
 
@@ -257,7 +257,7 @@ class Opening
         // the opening.
         $booked = JournalEntry::query()->where('kind', 'expense')->where('source_type', (new ExpenseClaim)->getMorphClass())->whereDoesntHave('reversal')
             ->pluck('source_id')->flip();
-        ExpenseClaim::query()->whereDate('date', '<', $day)->whereNull('advance_id')->orderBy('id')->lazy(500)->each(function (ExpenseClaim $c) use ($start, $booked) {
+        ExpenseClaim::query()->whereDate('date', '<', $day)->orderBy('id')->lazy(500)->each(function (ExpenseClaim $c) use ($start, $booked) {
             // Still owed on the start day: submitted or approved, or paid out (or waived) only from the start on.
             $owed = in_array($c->status, ['submitted', 'approved'], true) || (in_array($c->status, ['paid', 'donated'], true) && $c->paid_on !== null && $c->paid_on->gte($start));
             if ($owed && ! $booked->has($c->id)) {

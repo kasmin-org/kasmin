@@ -3,7 +3,6 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -33,8 +32,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Expense claims (Auslagen, E1d.3): somebody pays for the organisation and gets the money back. Submitted in the
  * portal or entered centrally by the treasurer, approved (expense to "expenses to pay back" of the person), paid out
- * by bank transfer (SEPA file, payment code) or in cash, or waived as a donation. A claim against an advance is booked
- * against the advance instead (see Advances).
+ * by bank transfer (SEPA file, payment code) or in cash, or waived as a donation.
  *
  * A receipt from before the start of the accounting that is still owed on the start day is part of the opening (R36): it
  * is in the opening booking as "expenses to pay back" of the person, the expense stays in the time before the start.
@@ -76,7 +74,7 @@ class ExpenseClaims
     /**
      * A new claim, by the person in the portal or entered centrally for them ($by is then the treasurer).
      *
-     * @param  array{date: \DateTimeInterface|string, amount_cents?: int|null, purpose?: string|null, account_id?: int|null, cost_center_id?: int|null, event_id?: int|null, advance_id?: int|null, waived?: bool|null, receipt?: UploadedFile|string|null}  $data  receipt: an upload, or the path of a file already stored in the receipts folder
+     * @param  array{date: \DateTimeInterface|string, amount_cents?: int|null, purpose?: string|null, account_id?: int|null, cost_center_id?: int|null, event_id?: int|null, waived?: bool|null, receipt?: UploadedFile|string|null}  $data  receipt: an upload, or the path of a file already stored in the receipts folder
      */
     public function submit(Person $person, array $data, ?Person $by = null): ExpenseClaim
     {
@@ -90,22 +88,13 @@ class ExpenseClaims
         }
         $event = isset($data['event_id']) ? Event::query()->find((int) $data['event_id']) : null;
         $account = $this->account($data['account_id'] ?? null);
-        $advance = $this->openAdvance($person, $data['advance_id'] ?? null);
         $path = $this->storeReceipt($data['receipt'] ?? null);
 
-        $claim = DB::transaction(function () use ($person, $by, $date, $cents, $purpose, $account, $event, $data, $path, $advance) {
-            // A receipt against an advance: the advance is locked, so it cannot be settled at the same moment.
-            if ($advance !== null && Advance::query()->whereKey($advance->id)->lockForUpdate()->value('settled_on') !== null) {
-                throw AccountingException::because('advance_closed');
-            }
-
-            return ExpenseClaim::query()->create([
-                'person_id' => $person->id, 'submitted_by_id' => $by?->id, 'date' => $date->toDateString(), 'amount_cents' => $cents,
-                'purpose' => $purpose, 'account_id' => $account?->id, 'cost_center_id' => $this->costCenterFor($event, $data['cost_center_id'] ?? null, $account),
-                'event_id' => $event?->id, 'receipt_path' => $path,
-                'advance_id' => $advance?->id, 'waived' => $advance === null && (bool) ($data['waived'] ?? false), 'status' => 'submitted',
-            ]);
-        });
+        $claim = ExpenseClaim::query()->create([
+            'person_id' => $person->id, 'submitted_by_id' => $by?->id, 'date' => $date->toDateString(), 'amount_cents' => $cents,
+            'purpose' => $purpose, 'account_id' => $account?->id, 'cost_center_id' => $this->costCenterFor($event, $data['cost_center_id'] ?? null, $account),
+            'event_id' => $event?->id, 'receipt_path' => $path, 'waived' => (bool) ($data['waived'] ?? false), 'status' => 'submitted',
+        ]);
         app(Notifier::class)->event('expense_claims', self::text('notify_submitted', ['name' => $person->fullName(), 'amount' => $claim->amount(), 'purpose' => $claim->purpose]), url('/admin/expense-claims'));
 
         return $claim;
@@ -147,15 +136,6 @@ class ExpenseClaims
         return self::expenseAccounts()->firstWhere('id', (int) $id) ?? throw AccountingException::because('expense_account');
     }
 
-    private function openAdvance(Person $person, mixed $id): ?Advance
-    {
-        if ($id === null || $id === '') {
-            return null;
-        }
-
-        return Advance::query()->where('person_id', $person->id)->whereNull('settled_on')->find((int) $id) ?? throw AccountingException::because('advance_closed');
-    }
-
     /** The cost centre of the event (the one of its series), else the chosen one, else the account's, else the standard one. */
     public function costCenterFor(?Event $event, mixed $chosen, ?Account $account = null): int
     {
@@ -195,13 +175,13 @@ class ExpenseClaims
     }
 
     /**
-     * Whether a claim belongs to the opening (R36): a receipt from before the start, not against an advance, that is in
-     * the opening or will be once it is made. Approving it books nothing; the expense belongs to the time before.
+     * Whether a claim belongs to the opening (R36): a receipt from before the start that is in the opening or will be once it
+     * is made. Approving it books nothing; the expense belongs to the time before.
      */
     public function fromBeforeStart(ExpenseClaim $claim): bool
     {
         $opening = app(Opening::class);
-        if ($claim->advance_id !== null || ! $opening->before($claim->date)) {
+        if (! $opening->before($claim->date)) {
             return false;
         }
 
@@ -209,8 +189,8 @@ class ExpenseClaims
     }
 
     /**
-     * Approves: expense (account, cost centre) to "expenses to pay back" of the person – or to the advance of the person
-     * if the receipt settles one. Account and cost centre can be corrected on the way; the booking gets the day of
+     * Approves: expense (account, cost centre) to "expenses to pay back" of the person. Account and cost centre can be
+     * corrected on the way; the booking gets the day of
      * bookingDay() unless another one is given (it needs an open period). A claim of the opening books nothing.
      *
      * Without a cost centre chosen, the one of approvalCostCenter() – read inside the transaction, with the series of the event
@@ -228,27 +208,22 @@ class ExpenseClaims
             throw AccountingException::because('expense_account');
         }
         $chosen = $costCenterId !== null && $costCenterId !== '' ? $this->costCenterFor(null, $costCenterId) : null;
-        $against = $claim->advance_id !== null ? 'advances' : 'open_expenses';
         $day = $date !== null && $date !== '' ? Carbon::parse($date)->startOfDay() : $this->bookingDay($claim);
         app(Opening::class)->ensure();
         $opening = $this->fromBeforeStart($claim);
 
-        DB::transaction(function () use ($claim, $by, $account, $chosen, $against, $day, $opening) {
+        DB::transaction(function () use ($claim, $by, $account, $chosen, $day, $opening) {
             // 95A: the series first – the order of a change of its cost centre (73B/76B) –, then the claim.
             $event = $claim->event_id;
             $series = CostCenterMoves::lockSeries([$event])[$event ?? 0] ?? null;
             $this->lockAndExpect($claim, ['submitted']);
             $center = $chosen ?? $this->approvalCostCenter($claim, $account, $series);
-            if ($claim->advance_id !== null) {
-                // The advance is locked as well: a return or the settlement at the same moment sees this receipt.
-                Advance::query()->whereKey($claim->advance_id)->lockForUpdate()->first();
-            }
-            $claim->forceFill(['account_id' => $account->id, 'cost_center_id' => $center, 'status' => $against === 'advances' ? 'settled' : 'approved', 'decided_by_id' => $by->id, 'decided_at' => now()])->save();
+            $claim->forceFill(['account_id' => $account->id, 'cost_center_id' => $center, 'status' => 'approved', 'decided_by_id' => $by->id, 'decided_at' => now()])->save();
             if (! $opening) {
                 $this->postExpense($claim, $day, $by);
             }
         });
-        if ($claim->waived && $claim->status === 'approved') {
+        if ($claim->waived) {
             return $this->donate($claim, $by);
         }
         $this->mail($claim, 'approved');
@@ -261,14 +236,11 @@ class ExpenseClaims
      * the expense is booked the other way round today (it needs an open period) and the claim is submitted again – to be
      * approved anew (also on another account or cost centre) or rejected. The rule of the approval applies: with the
      * four-eyes principle on, not by the person who entered it or whose it is. A claim of the opening (R36) books nothing,
-     * as its approval did not. Not for the rest of an advance (it belongs to the settlement). Logged.
+     * as its approval did not. Logged.
      */
     public function cancelApproval(ExpenseClaim $claim, Person $by, ?string $reason = null): ExpenseClaim
     {
         $this->expect($claim, ['approved']);
-        if ($claim->advance_rest) {
-            throw AccountingException::because('expense_cancel_rest');
-        }
         if (! $this->mayApprove($claim, $by)) {
             throw AccountingException::because('four_eyes');
         }
@@ -327,7 +299,7 @@ class ExpenseClaims
         DB::transaction(function () use ($claim, $by, $reason) {
             $this->lockAndExpect($claim, ['submitted']);
             $opening = app(Opening::class);
-            $inOpening = $claim->advance_id === null && $opening->made() && $opening->has($claim);
+            $inOpening = $opening->made() && $opening->has($claim);
             $claim->forceFill(['status' => 'rejected', 'reason' => mb_substr($reason, 0, 1000), 'decided_by_id' => $by->id, 'decided_at' => now()])->save();
             if ($inOpening) {
                 $opening->rejected($claim); // no longer owed: out of the opening again
@@ -663,7 +635,7 @@ class ExpenseClaims
     /** In the portal: before the approval the claim is marked, after it the donation is booked at once. */
     public function waive(ExpenseClaim $claim, Person $by): ExpenseClaim
     {
-        if ($claim->status === 'submitted' && $claim->advance_id === null) {
+        if ($claim->status === 'submitted') {
             $marked = DB::transaction(function () use ($claim) {
                 $this->lockAndExpect($claim, ['submitted', 'approved']);
                 if ($claim->status !== 'submitted') {
@@ -679,27 +651,6 @@ class ExpenseClaims
         }
 
         return $this->donate($claim, $by);
-    }
-
-    /**
-     * What the receipts are more than an advance: an approved claim of the person (advance to "expenses to pay back"),
-     * paid out or waived like every other.
-     */
-    public function restOf(Advance $advance, int $cents, Carbon $date, ?Person $by): ExpenseClaim
-    {
-        $center = $advance->claims()->where('status', 'settled')->latest('id')->value('cost_center_id');
-        $claim = ExpenseClaim::query()->create([
-            'person_id' => $advance->person_id, 'submitted_by_id' => $by?->id, 'date' => $date->toDateString(), 'amount_cents' => $cents,
-            'purpose' => mb_substr(self::text('rest_purpose', ['date' => $advance->paid_on->isoFormat('L'), 'purpose' => (string) $advance->purpose]), 0, 250),
-            'cost_center_id' => $center ?? CostCenter::default()->id, 'advance_id' => $advance->id, 'advance_rest' => true,
-            'status' => 'approved', 'decided_by_id' => $by?->id, 'decided_at' => now(),
-        ]);
-        $this->journal->post($this->entry($claim, 'expense', $date, 'rest', $by), [
-            ['account' => 'advances', 'debit' => $cents, 'person_id' => $claim->person_id],
-            ['account' => 'open_expenses', 'credit' => $cents, 'person_id' => $claim->person_id],
-        ]);
-
-        return $claim;
     }
 
     /** The EPC payment code for one approved claim, to pay it with a banking app (null without IBAN). */
@@ -752,7 +703,7 @@ class ExpenseClaims
      */
     public function bookMissing(ExpenseClaim $claim): int
     {
-        if ($claim->advance_id !== null || ! in_array($claim->status, ['approved', 'paid', 'donated'], true)) {
+        if (! in_array($claim->status, ['approved', 'paid', 'donated'], true)) {
             return 0;
         }
         $opening = app(Opening::class);
@@ -793,13 +744,13 @@ class ExpenseClaims
         return JournalEntry::query()->where('kind', $kind)->where('source_type', $claim->getMorphClass())->where('source_id', $claim->id)->whereDoesntHave('reversal')->exists();
     }
 
-    /** The expense on its account and cost centre, owed to the person (or settled with the advance). */
+    /** The expense on its account and cost centre, owed to the person. */
     private function postExpense(ExpenseClaim $claim, Carbon $day, ?Person $by): void
     {
         $account = $claim->account_id !== null ? Account::query()->find($claim->account_id) : null;
         $this->journal->post($this->entry($claim, 'expense', $day, 'approved', $by), [
             ['account' => $account ?? self::defaultAccount() ?? throw AccountingException::because('expense_account'), 'debit' => $claim->amount_cents, 'cost_center' => $claim->cost_center_id, 'text' => $claim->purpose, 'event' => $claim->event_id],
-            ['account' => $claim->advance_id !== null ? 'advances' : 'open_expenses', 'credit' => $claim->amount_cents, 'person_id' => $claim->person_id, 'event' => $claim->event_id],
+            ['account' => 'open_expenses', 'credit' => $claim->amount_cents, 'person_id' => $claim->person_id, 'event' => $claim->event_id],
         ]);
     }
 

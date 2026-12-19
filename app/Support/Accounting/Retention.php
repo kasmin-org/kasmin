@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Retention of receipt files and IBAN copies (R38), in the accounting settings:
- * - receipt files – the photos and PDFs of expense claims that are done (paid, donated, settled with an advance or
- *   rejected) and of typed bookings – are kept for a number of years (default 7), counted from the end of the calendar
+ * - receipt files – the photos and PDFs of expense claims that are done (paid, donated or rejected)
+ *   and of typed bookings – are kept for a number of years (default 7), counted from the end of the calendar
  *   year in which the accounting period of their booking ends (as the legal retention of accounting documents);
  * - the IBAN copied into a claim at a bank payout is deleted once the bank statement confirms the payout (the bank
  *   reconciliation matched a line with it), at the latest a number of days after the payout (default 60; Q17, 0.39);
@@ -34,7 +34,7 @@ final class Retention
     public const string NEVER = 'never';
 
     /** Claims whose receipt is no longer needed for a decision or a payout. */
-    public const array DONE = ['paid', 'donated', 'settled', 'rejected'];
+    public const array DONE = ['paid', 'donated', 'rejected'];
 
     /** The folders of receipt files (expense claims, typed bookings): nothing outside them is ever deleted. */
     public const array FOLDERS = [ExpenseClaims::RECEIPTS, 'receipts'];

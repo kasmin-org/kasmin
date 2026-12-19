@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('check_booking_date')]
-#[Description('Says which period of the accounting a day belongs to and whether something can be booked on it (an open period): bookable, the period with its dates (else the first or last one in the way) and the message a booking on the day would get. Kasmin never creates a period by itself; use it before create_booking, approve_expense_claim, pay_expense_claims, create_advance, settle_advance or reverse_booking.')]
+#[Description('Says which period of the accounting a day belongs to and whether something can be booked on it (an open period): bookable, the period with its dates (else the first or last one in the way) and the message a booking on the day would get. Kasmin never creates a period by itself; use it before create_booking, approve_expense_claim, pay_expense_claims or reverse_booking.')]
 #[IsReadOnly]
 class CheckBookingDate extends ApiTool
 {

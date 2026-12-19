@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * What the money moved for (cash basis, for the income and expenditure account): every booking of a period that changes
  * a bank or cash account, with its money split into categories – an income or expense account with its cost centre, an
- * equity account, or a balance-sheet account where the money still is (e.g. an advance that is not settled).
+ * equity account, or a balance-sheet account where the money still is (e.g. a loan).
  *
  * Open items are followed back to the bookings that created them. Every balance-sheet account that is no money account
  * is a "pool" per person, kept per document (receipt number): a booking that makes an open item grow puts in what it
@@ -24,9 +24,8 @@ use Illuminate\Support\Facades\DB;
  * a credit note cancels), otherwise of all open items on the other side, in proportion. So the payment of an invoice is
  * income of the accounts and cost centres of the invoice, the payout of an expense claim an expense of its account.
  *
- * Money that goes to an open item first (an advance handed out, a credit paid in advance, money not assigned yet) stays
- * with that account until a later booking without money settles the open item: then it takes the categories of what
- * settled it (the receipts of the advance, the invoice the credit paid). For other balance-sheet accounts (equipment, a
+ * Money that goes to an open item first (a credit, money not assigned yet) stays with that account until a later booking
+ * without money settles the open item: then it takes the categories of what settled it (the invoice the credit paid). For other balance-sheet accounts (equipment, a
  * loan) only a move to or from an open item does that – a depreciation never turns money into an expense.
  *
  * Open items from before the start (the opening) stand for "before the start" – except the receivables of invoices from
@@ -617,8 +616,8 @@ final class CashFlows
     }
 
     /**
-     * Money that waited in an open item and is settled by this booking takes the categories of what settles it: the
-     * receipts of an advance, the invoice a credit pays. Only when the booking is clear – all of it settles open items
+     * Money that waited in an open item and is settled by this booking takes the categories of what settles it: the invoice
+     * a credit pays. Only when the booking is clear – all of it settles open items
      * of one kind, and for accounts not kept per person (equipment, a loan) only other open items, never an income or
      * expense line (a depreciation is no expenditure).
      *

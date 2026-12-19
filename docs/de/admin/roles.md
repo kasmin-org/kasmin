@@ -159,13 +159,13 @@ die ganze Buchhaltung und ändert nichts:
 | jede Buchung mit ihren Zeilen, wer sie wann gebucht hat, und ihre **Belegdatei** (Foto oder PDF) | *Finanzen → Buchungen* (*Anzeigen*, *Beleg*) |
 | die Perioden: Daten, Stand, abgeschlossen am und von, Grund der letzten Wiedereröffnung, aktive Kostenstellen, Umlageschlüssel und – solange eine Periode offen ist – was ein Abschluss jetzt buchen würde | *Finanzen → Perioden → Details* |
 | jeden Bericht als Excel, CSV oder PDF, das **Berichtspaket** und den **Export für die Steuerberatung** | *Finanzen → Berichte* |
-| Auslagen mit ihren Belegen, Vorschüsse, Kontenplan (mit den Ständen der Bank- und Kassakonten und der Eröffnungsbilanz), Kostenstellen, Fonds | *Buchhaltung* |
+| Auslagen mit ihren Belegen, Kontenplan (mit den Ständen der Bank- und Kassakonten und der Eröffnungsbilanz), Kostenstellen, Fonds | *Buchhaltung* |
 | Rechnungen (auch als PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv | *Buchhaltung* |
 | Veranstaltungen mit Preisen, Raten und Teilnehmenden, um sie mit den Rechnungen zu vergleichen | *Veranstaltungen* |
 
 **Personenbezogene Daten** sieht die Rechnungsprüfung so weit, wie diese Seiten sie zeigen: Namen der Zahlenden und ihre Adresse im PDF
 der Rechnung, Zahlungen, wie sie von der Bank kamen (Name, IBAN, Verwendungszweck), Namen und IBANs bei Rückzahlungen, Namen, Zwecke und
-Belege von Auslagen und Vorschüssen, Namen in den offenen Posten und im Journal, Teilnehmende von Veranstaltungen mit Stand und ermäßigten
+Belege von Auslagen, Namen in den offenen Posten und im Journal, Teilnehmende von Veranstaltungen mit Stand und ermäßigten
 Plätzen. Die Rechnungsprüfung sieht **nicht** die Personenseiten mit Kontaktdaten, Erziehungsberechtigten, Gruppen, Formulare und Sicherheitsblätter,
 Gesundheitsdaten, Mails und Aussendungen, das Protokoll, die Datenschutzseiten (Löschanträge, Einwilligungen) und die Einstellungen, und
 sie kann nicht nach Personen suchen.

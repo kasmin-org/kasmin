@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Accounting;
 
-use App\Filament\Resources\Advances\Pages\ManageAdvances;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
 use App\Filament\Resources\Funds\Pages\ManageFunds;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
@@ -10,7 +9,6 @@ use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
 use App\Filament\Support\BookingDate;
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\ApiToken;
 use App\Models\ExpenseClaim;
 use App\Models\Fund;
@@ -20,7 +18,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SupplierInvoice;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
@@ -120,14 +117,6 @@ class BookingDateFieldTest extends TestCase
         Livewire::test(ManageExpenseClaims::class)->callTableAction('pay', $claim->refresh(), ['account_id' => Account::system('cash')->id, 'paid_on' => '2028-01-02'])
             ->assertHasTableActionErrors(['paid_on' => $this->afterLast('2028-01-02')]);
         $this->assertSame('approved', $claim->refresh()->status);
-
-        Livewire::test(ManageAdvances::class)->callAction('hand_out', ['person_id' => $kim->id, 'amount_cents' => '50.00', 'account_id' => Account::system('cash')->id, 'paid_on' => '2026-12-31'])
-            ->assertHasActionErrors(['paid_on' => $this->closed()]);
-        $this->assertSame(0, Advance::query()->count());
-        $advance = app(Advances::class)->handOut($kim, 5000, Account::system('cash'), '2027-12-10', 'Shop', $this->admin);
-        Livewire::test(ManageAdvances::class)->callTableAction('settle', $advance, ['returned' => '50.00', 'account_id' => Account::system('cash')->id, 'date' => '2028-01-05'])
-            ->assertHasTableActionErrors(['date' => $this->afterLast('2028-01-05')]);
-        $this->assertFalse($advance->refresh()->isSettled());
 
         // A reversal: the day of the booking while its period is open, another day is checked too.
         $entry = app(Journal::class)->post(['date' => '2027-04-01', 'text' => 'Typo'], [['account' => 'bank', 'debit' => 700], ['account' => 'donations', 'credit' => 700]]);

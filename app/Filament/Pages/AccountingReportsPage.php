@@ -139,7 +139,6 @@ class AccountingReportsPage extends Page
             'funds' => $period !== null ? $reports->funds($period) : null,
             'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? LocalTime::today()), Carbon::parse($this->to ?? LocalTime::today())) : null,
             'open_items' => $reports->openItems(Carbon::parse($this->day ?? LocalTime::today())),
-            'advances' => $reports->advances(Carbon::parse($this->day ?? LocalTime::today())),
             'payables' => $reports->payables(Carbon::parse($this->day ?? LocalTime::today())),
             'fixed_assets' => $period !== null ? $reports->assets($period) : null,
             default => null,

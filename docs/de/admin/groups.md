@@ -194,7 +194,7 @@ Erziehungsberechtigte nehmen im Portal an oder lehnen ab. Eine Person kann auf m
 
 ## Personen in Formularen auswählen
 
-Wo ein Formular nach einer Person fragt (zahlende Person einer Rechnung, Vorschuss, Auslage, Teilnahme, Mitglied einer
+Wo ein Formular nach einer Person fragt (zahlende Person einer Rechnung, Auslage, Teilnahme, Mitglied einer
 Gruppe, erziehungsberechtigte Person, Organisation einer Veranstaltung, einzelne Empfänger:innen einer Aussendung …), öffnet
 sich dasselbe Feld **Personenauswahl**:
 

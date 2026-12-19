@@ -5,8 +5,8 @@ Diese Seite erklärt, was das Feld zeigt, wem es wen zeigt und warum es auch mit
 
 ## 1. Wo es vorkommt
 
-Jedes Feld der Verwaltung, das nach Personen fragt, verwendet es: zahlende Person einer Einzelrechnung, Person eines
-Vorschusses, einer Auslage und einer Überzahlung, die Person einer Buchung im Journal, Teilnehmende
+Jedes Feld der Verwaltung, das nach Personen fragt, verwendet es: zahlende Person einer Einzelrechnung, Person einer
+Auslage, die Person einer Buchung im Journal, Teilnehmende
 (hinzufügen, Platz anbieten), Mitglieder und Warteliste einer Gruppe, Erziehungsberechtigte und Kinder, die Organisation einer
 Veranstaltung und die einzelnen Empfänger:innen einer Aussendung. Nur das letzte wählt mehrere Personen; dort bietet das Feld
 auch die Veranstaltungen an.
@@ -59,7 +59,7 @@ zusätzlich hinzu:
 ## 4. Rechte: keine Namen und keine Zahlen darüber hinaus
 
 - Eine Rolle mit *Personen: ansehen* sieht alle. Felder anderer Bereiche zeigen alle auch einer Rolle mit vollem Zugriff auf
-  diesen Bereich: die Finanzfelder (Rechnungen, Vorschüsse, Auslagen, Überzahlungen, Journal) mit *Finanzen*, die
+  diesen Bereich: die Finanzfelder (Rechnungen, Auslagen, Journal) mit *Finanzen*, die
   Organisation einer Veranstaltung mit *Veranstaltungen*, die Empfänger:innen einer Aussendung mit *Aussendungen* – wie vor
   diesem Feld.
 - Jede andere Rolle sieht die Personen ihrer eigenen Veranstaltungen (dieselbe Regel wie die Personenliste) und sich selbst.

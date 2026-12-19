@@ -106,12 +106,6 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertSame([0, 6170, -6170], [$this->expense('Material'), $this->expense('Food'), $this->balance('open_expenses')]);
         $this->assertSame(3, JournalEntry::query()->where('kind', 'expense')->count());
 
-        // Not for the rest of an advance: it comes from the settlement.
-        $rest = $this->claim(500, 'Rest');
-        $this->claims->approve($rest, $this->bo);
-        $rest->forceFill(['advance_rest' => true])->save();
-        $this->assertThrows(fn () => $this->claims->cancelApproval($rest, $this->bo), AccountingException::class, 'comes from its settlement');
-
         // Not once it is paid out (then: Payout came back, or Cancel cash payout).
         $this->claims->payOut([$claim->refresh()], Account::system('bank'), '2027-07-15', 'transferred', false, $this->bo);
         $this->assertThrows(fn () => $this->claims->cancelApproval($claim->refresh(), $this->bo), AccountingException::class);

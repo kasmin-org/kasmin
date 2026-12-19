@@ -73,7 +73,7 @@ class UseAccountingTest extends TestCase
         $this->assertEquals(['use_accounting' => ['old' => true, 'new' => false]], AuditEvent::query()->where('action', 'accounting.use_changed')->sole()->changes);
 
         // The pages of the accounting are gone, invoicing stays.
-        foreach (['/admin/journal-entries', '/admin/periods', '/admin/accounts', '/admin/cost-centers', '/admin/funds', '/admin/expense-claims', '/admin/advances',
+        foreach (['/admin/journal-entries', '/admin/periods', '/admin/accounts', '/admin/cost-centers', '/admin/funds', '/admin/expense-claims',
             '/admin/supplier-invoices', '/admin/fixed-assets', '/admin/outgoing-payments', '/admin/accounting/reports', '/admin/accounts/edit',
             '/admin/accounting/opening-balance', '/admin/accounting/deposits'] as $page) {
             $this->get($page)->assertForbidden();
@@ -146,7 +146,7 @@ class UseAccountingTest extends TestCase
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($admin->id, 'ada@example.org');
         $token = ApiToken::issue($user, 'test', ['finance:read', 'finance:write', 'settings:write'])['plain'];
-        foreach (['/api/v1/accounting/accounts', '/api/v1/accounting/periods', '/api/v1/accounting/deferrals', '/api/v1/expense-claims', '/api/v1/advances'] as $url) {
+        foreach (['/api/v1/accounting/accounts', '/api/v1/accounting/periods', '/api/v1/accounting/deferrals', '/api/v1/expense-claims'] as $url) {
             $this->withToken($token)->getJson($url)->assertStatus(409)->assertJsonPath('message', __('accounting.switch.off_api'));
         }
         $this->withToken($token)->postJson('/api/v1/accounting/periods', ['name' => '2027', 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31'])->assertStatus(409);

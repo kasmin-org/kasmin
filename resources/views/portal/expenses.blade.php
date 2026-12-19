@@ -40,13 +40,6 @@
                             @foreach ($costCenters as $id => $name)<option value="{{ $id }}" @selected((int) old('cost_center_id') === $id)>{{ $name }}</option>@endforeach
                         </select></label>
                 @endif
-                @if ($openAdvances->isNotEmpty())
-                    <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.advance') }}</span>
-                        <select name="advance_id" class="{{ $input }}">
-                            <option value="">{{ __('accounting.expenses.portal.none') }}</option>
-                            @foreach ($openAdvances as $advance)<option value="{{ $advance->id }}" @selected((int) old('advance_id') === $advance->id)>{{ $advance->paid_on->isoFormat('L') }} · {{ \App\Support\Accounting\Money::format($advance->amount_cents) }}@if ($advance->purpose) · {{ $advance->purpose }}@endif</option>@endforeach
-                        </select></label>
-                @endif
             </div>
             <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.receipt') }}</span>
                 {{-- No "capture": phones then offer the camera and the files. --}}
@@ -74,8 +67,8 @@
                         </span>
                         <span class="text-right">
                             {{ $claim->amount() }}
-                            <span @class(['ml-1 rounded-full px-2 py-0.5 text-xs font-semibold', 'bg-green-100 text-green-900' => in_array($claim->status, ['paid', 'donated', 'settled'], true), 'bg-red-100 text-red-900' => $claim->status === 'rejected', 'bg-amber-100 text-amber-900' => in_array($claim->status, ['submitted', 'approved'], true)])>{{ __('accounting.expenses.status.'.$claim->status) }}</span>
-                            @if (in_array($claim->status, ['submitted', 'approved'], true) && ! $claim->waived && $claim->advance_id === null)
+                            <span @class(['ml-1 rounded-full px-2 py-0.5 text-xs font-semibold', 'bg-green-100 text-green-900' => in_array($claim->status, ['paid', 'donated'], true), 'bg-red-100 text-red-900' => $claim->status === 'rejected', 'bg-amber-100 text-amber-900' => in_array($claim->status, ['submitted', 'approved'], true)])>{{ __('accounting.expenses.status.'.$claim->status) }}</span>
+                            @if (in_array($claim->status, ['submitted', 'approved'], true) && ! $claim->waived)
                                 <form method="post" action="{{ route('portal.expenses.waive', $claim->id) }}" class="mt-1" onsubmit="return confirm(this.dataset.confirm)" data-confirm="{{ __('accounting.expenses.portal.waive_confirm') }}">@csrf
                                     <button class="text-xs underline">{{ __('accounting.expenses.portal.waive') }}</button></form>
                             @endif
@@ -85,26 +78,6 @@
             </ul>
         @endif
     </section>
-
-    @if ($advances->isNotEmpty())
-        <section class="mb-8" aria-labelledby="advances">
-            <h2 id="advances" class="mb-2 text-lg font-semibold">{{ __('accounting.expenses.portal.advances') }}</h2>
-            <ul class="divide-y divide-kasmin-line text-sm">
-                @foreach ($advances as $advance)
-                    @php($money = fn (int $cents) => \App\Support\Accounting\Money::format($cents))
-                    <li class="flex flex-wrap items-baseline justify-between gap-2 py-2" data-advance>
-                        <span class="min-w-0">{{ $advance->paid_on->isoFormat('L') }}@if ($advance->purpose) · {{ $advance->purpose }}@endif
-                            {{-- What happened to the advance (R37): receipts, returns in parts, a rest written off. --}}
-                            <span class="block text-xs text-kasmin-muted">{{ __('accounting.expenses.portal.advance_receipts', ['amount' => $money($advance->receiptsCents())]) }}@if ($advance->returned_cents > 0) · {{ __('accounting.expenses.portal.advance_returned', ['amount' => $money($advance->returned_cents)]) }}@endif</span>
-                            @if ($advance->written_off_cents > 0)<span class="block text-xs text-kasmin-muted" data-written-off>{{ __('accounting.expenses.portal.advance_written_off', ['amount' => $money($advance->written_off_cents), 'reason' => (string) $advance->write_off_reason]) }}</span>@endif
-                        </span>
-                        <span class="text-right">{{ $money($advance->amount_cents) }}
-                            <span class="block text-xs text-kasmin-muted">{{ $advance->isSettled() ? __('accounting.expenses.portal.settled', ['date' => $advance->settled_on?->isoFormat('L')]) : __('accounting.expenses.portal.open', ['amount' => $money($advance->openCents())]) }}</span></span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
 
     <section class="mb-6" aria-labelledby="iban">
         <h2 id="iban" class="mb-2 text-lg font-semibold">{{ __('accounting.expenses.portal.iban') }}</h2>

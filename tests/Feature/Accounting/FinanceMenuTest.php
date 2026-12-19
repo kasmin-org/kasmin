@@ -123,7 +123,7 @@ class FinanceMenuTest extends TestCase
         return [
             'invoices' => ['/admin/invoices', 'invoices'], 'payments' => ['/admin/payments', 'bank'], 'outgoing payments' => ['/admin/outgoing-payments', 'bank'],
             'refunds' => ['/admin/refunds', 'invoices'], 'invoice archive' => ['/admin/archived-invoices', 'invoices'], 'bookings' => ['/admin/journal-entries', 'journal'],
-            'expense claims' => ['/admin/expense-claims', 'expenses'], 'advances' => ['/admin/advances', 'expenses'], 'supplier invoices' => ['/admin/supplier-invoices', 'journal'],
+            'expense claims' => ['/admin/expense-claims', 'expenses'], 'supplier invoices' => ['/admin/supplier-invoices', 'journal'],
             'address book' => ['/admin/organisations', 'invoices'], 'fixed assets' => ['/admin/fixed-assets', 'journal'], 'deposits' => ['/admin/accounting/deposits', 'journal'],
             'reports' => ['/admin/accounting/reports', 'reports'], 'budget' => ['/admin/accounting/reports?report=budget', 'budget'], 'chart' => ['/admin/accounts', 'overview'],
             'edit chart' => ['/admin/accounts/edit', 'chart'], 'opening balance sheet' => ['/admin/accounting/opening-balance', 'overview'],

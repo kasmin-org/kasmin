@@ -200,7 +200,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/organisations/{organisation}', [OrganisationsController::class, 'show']);
     Route::patch('/organisations/{organisation}', [OrganisationsController::class, 'update']);
     Route::delete('/organisations/{organisation}', [OrganisationsController::class, 'destroy']);
-    // Expense claims and advances belong to the accounting (0.33): refused while it is switched off.
+    // Expense claims belong to the accounting (0.33): refused while it is switched off.
     Route::middleware(RequiresAccounting::class)->group(function () {
         Route::get('/expense-claims', [ExpensesController::class, 'index']);
         Route::post('/expense-claims', [ExpensesController::class, 'store']);
@@ -211,13 +211,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/expense-claims/{claim}/donate', [ExpensesController::class, 'donate'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/return', [ExpensesController::class, 'returnPayout'])->whereNumber('claim'); // Q33
         Route::post('/expense-claims/{claim}/cancel-cash-payout', [ExpensesController::class, 'cancelCashPayout'])->whereNumber('claim'); // BK8
-        Route::get('/advances', [ExpensesController::class, 'advances']);
-        Route::post('/advances', [ExpensesController::class, 'storeAdvance']);
-        Route::post('/advances/{advance}/returns', [ExpensesController::class, 'giveBack'])->whereNumber('advance');
-        Route::post('/advances/{advance}/settle', [ExpensesController::class, 'settleAdvance'])->whereNumber('advance');
-        Route::post('/advances/{advance}/returns/{entry}/cancel', [ExpensesController::class, 'cancelAdvanceReturn'])->whereNumber(['advance', 'entry']);
-        Route::post('/advances/{advance}/cancel', [ExpensesController::class, 'cancelAdvance'])->whereNumber('advance');
-        Route::post('/advances/{advance}/write-off/cancel', [ExpensesController::class, 'cancelAdvanceWriteOff'])->whereNumber('advance');
     });
 
     // Accounting (E1): references by id or exact name, amounts as decimals.

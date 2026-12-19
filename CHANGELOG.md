@@ -49,6 +49,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([Offering places](docs/admin/events.md#offering-places)). REST and MCP: the same filters of `GET /people` (`search_people`).
 - **BREAKING: `POST /events/{id}/offers` takes a list `people`** instead of `person` and answers for every person; with `dry_run` and
   `more_than_free`. The MCP tool is called `offer_places`.
+- **BREAKING: a line of the bank statement with more than is booked** (*Book → more transferred than booked*, `kind` `overpaid`) puts the
+  difference on *Other receivables* until it comes back, no longer on an advance; the field `person` is gone
+  ([Correcting mistakes](docs/admin/correcting-mistakes.md#more-transferred-than-booked-the-difference-comes-back)).
 - **An update no longer changes values in `.env`.**
 - **Who registers for a role** is proposed by its kind when nothing is chosen: participants by their legal guardians (without
   children: by themselves), the team only by the team – the same in the form, the REST API and MCP.
@@ -81,6 +84,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **BREAKING: flat rates of an event are gone** – the tab of the event, `GET|PUT /events/{id}/flat-rates`, `…/flat-rates/copy`,
   `POST /flat-rates/{id}/assign`, four MCP tools, and `flat_rate` and `quantity` of an expense claim. Mileage and other fixed
   amounts are ordinary expense claims ([Expense claims](docs/admin/expenses.md#3-entering-centrally)).
+- **BREAKING: advances are gone** – the page, the account *Advances*, the report *Open advances*, the choice in the portal, the REST
+  endpoints `/advances…`, seven MCP tools, `advance` and the status `settled` of an expense claim, and the booking kinds `advance`,
+  `advance_return` and `write_off`. Instead, give the kitchen or a team a cash box of its own
+  ([example](docs/admin/expenses.md#7-money-in-advance-a-cash-box-of-its-own)).
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129
@@ -539,7 +546,7 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
   another one (before, it kept the cost centre of the day it was entered, which nothing moved afterwards). A flat rate with a cost
   centre of its own keeps it; a cost centre chosen in the form, or `cost_center` over REST/MCP, is booked as chosen. The form
   proposes the cost centre; left as proposed, it is read again under the lock below
-  ([expenses.md](docs/admin/expenses.md#5-approving-and-rejecting)).
+  ([expenses.md](docs/admin/expenses.md#4-approving-and-rejecting)).
 
 ### Fixed (package 15)
 

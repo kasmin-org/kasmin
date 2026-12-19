@@ -53,7 +53,7 @@ class AmountsApiTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression('/\(float\) \$[a-z]+\[[^\]]+\]\) \* 100/', $source, basename($file).' converts money itself: use Amount::cents()');
             }
         }
-        $this->assertGreaterThanOrEqual(25, $fields);
+        $this->assertGreaterThanOrEqual(23, $fields);
     }
 
     public function test_rest_and_mcp_refuse_more_than_two_decimal_places(): void
@@ -67,7 +67,7 @@ class AmountsApiTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->travelTo('2027-06-15 10:00');
         Settings::set('ai_processing', 'non_confidential');
-        $rest = ApiToken::issue($admin, 'rest', ['finance:read', 'finance:write', 'people:read', 'approvals:decide'])['plain']; // an advance needs approvals:decide (PA2)
+        $rest = ApiToken::issue($admin, 'rest', ['finance:read', 'finance:write', 'people:read'])['plain'];
         $mcp = ApiToken::issue($admin, 'assistant', ['finance:read', 'finance:write', 'people:read'], true)['plain'];
 
         $invoice = ['payer' => $kim->public_id, 'lines' => [['description' => 'Camp', 'amount' => 120.005]]];
@@ -84,10 +84,8 @@ class AmountsApiTest extends TestCase
         $this->withToken($rest)->postJson('/api/v1/invoices', ['payer' => $kim->public_id, 'lines' => [['description' => 'Camp', 'amount' => '120.50']]])->assertCreated();
         $this->assertSame(12050, Invoice::query()->sole()->total_cents);
 
-        // More places elsewhere: an expense claim, an advance, a booking, a budget.
+        // More places elsewhere: an expense claim, a booking.
         $this->withToken($rest)->postJson('/api/v1/expense-claims', ['person' => $kim->public_id, 'date' => '2027-06-01', 'amount' => 9.999, 'purpose' => 'Paper'])
-            ->assertStatus(422)->assertJsonValidationErrors('amount');
-        $this->withToken($rest)->postJson('/api/v1/advances', ['person' => $kim->public_id, 'amount' => 50.001, 'account' => 'cash', 'date' => '2027-06-01'])
             ->assertStatus(422)->assertJsonValidationErrors('amount');
         $this->withToken($rest)->postJson('/api/v1/accounting/bookings', ['date' => '2027-06-01', 'text' => 'Opening', 'lines' => [
             ['account' => 'Bank', 'debit' => 10.555], ['account' => 'Donations', 'credit' => 10.555],

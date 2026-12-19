@@ -5,13 +5,13 @@ same amount. Invoices, payments, refunds and expenses are booked automatically; 
 *Finance → Bookings → Record a booking*. You find everything in the area **Accounting** – its menu is explained in
 [The menu of the accounting](#menu).
 
-Expense claims of the team and advances: see [Expense claims and advances](expenses.md). Invoices of suppliers (accommodation,
+Expense claims of the team: see [Expense claims](expenses.md). Invoices of suppliers (accommodation,
 bus companies, shops): see [Supplier invoices](supplier-invoices.md). Tents, a projector, a trailer: see [Fixed assets and
 depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md). A booking, an invoice or a
 return that was wrong: see [Correcting mistakes](correcting-mistakes.md).
 
 **The button *Guide*.** Every page of the area Accounting – invoices, payments, refunds, the invoice
-archive, bookings, expense claims, advances, supplier invoices, the address book, fixed assets,
+archive, bookings, expense claims, supplier invoices, the address book, fixed assets,
 deposits, reports, the chart of accounts, the opening balance sheet, cost centres, funds, periods (with the budget) and the invoice
 and accounting settings – has a button **Guide** at the top right. It opens the matching section of this documentation in a new
 tab, in the language of the installation (German or English), and for the version installed: *Finance → Periods* opens
@@ -37,7 +37,7 @@ work in stands at the top of the menu:
  ├─ Bookings ───────────────── [Bookings] [Supplier invoices] [Fixed assets] [Deposits]
  ├─ Invoices ───────────────── [Invoices] [Refunds] [Archive] [Suppliers & organisations]
  ├─ Payments ───────────────── [Incoming] [Outgoing]
- ├─ Expense claims & advances ─ [Expense claims] [Advances]
+ ├─ Expense claims
  ├─ Reports
  ├─ Periods
  └─ Settings ───────────────── [Invoices] [Accounting] [Cost centres] [Funds]
@@ -51,7 +51,7 @@ work in stands at the top of the menu:
 | **Bookings** | the list of all bookings and *Record a booking* ([Bookings](#bookings)); tabs *Supplier invoices*, *Fixed assets*, *Deposits* | – |
 | **Invoices** | invoices and credit notes; tabs *Refunds*, *Archive* (the invoice archive), *Suppliers & organisations* (the address book) | ✓ |
 | **Payments** | tabs *Incoming* with the bank import and the balances compared with the bank statement, *Outgoing* | ✓ (*Incoming* only) |
-| **Expense claims & advances** | tabs *Expense claims* and *Advances* | – |
+| **Expense claims** | what people paid and get back ([Expense claims](expenses.md)) | – |
 | **Reports** | all reports, the report pack and the export for the tax adviser ([Reports](#reports)) | – |
 | **Periods** | periods, closing, allocation keys, entering the budget ([Periods](#periods)) | – |
 | **Settings** | tabs *Invoices* (invoice settings), *Accounting* (accounting settings), *Cost centres* (with *Use cost centres*), *Funds* (with *Use funds*) | ✓ (*Invoices*, *Accounting*) |
@@ -64,7 +64,7 @@ work in stands at the top of the menu:
 | Outgoing payments | *Payments → Outgoing* |
 | Refunds, Invoice archive, Address book | *Invoices → Refunds*, *→ Archive*, *→ Suppliers & organisations* |
 | Supplier invoices, Fixed assets, Deposits | *Bookings → Supplier invoices*, *→ Fixed assets*, *→ Deposits* |
-| Expense claims, Advances | *Expense claims & advances* |
+| Expense claims | *Expense claims* |
 | Chart of accounts (overview) | *Overview* |
 | Edit chart of accounts | *Chart of accounts* |
 | Budget (report) | *Budget* (and still under *Reports*) |
@@ -125,7 +125,7 @@ program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
 
 | Stays | Is gone (pages, REST, MCP) |
 |---|---|
-| invoices, credit notes, reminders, payments, refunds, credits, the invoice archive, the invoice settings, the bank import of incoming payments | periods, bookings, chart of accounts, cost centres, funds, budgets, closing, reports, report pack and export, bank and cash accounts, expense claims (also in the portal), advances, suppliers and supplier invoices, fixed assets, deposits, outgoing payments, *book a payment on another account* |
+| invoices, credit notes, reminders, payments, refunds, credits, the invoice archive, the invoice settings, the bank import of incoming payments | periods, bookings, chart of accounts, cost centres, funds, budgets, closing, reports, report pack and export, bank and cash accounts, expense claims (also in the portal), suppliers and supplier invoices, fixed assets, deposits, outgoing payments, *book a payment on another account* |
 
 - **Nothing is booked, also not in the background**: no period, no opening, no nightly booking. The income account and cost centre
   fields of instalments, membership types, single invoices and series are hidden; the statistics show income and discounts, but no
@@ -246,7 +246,7 @@ groups (names in the language of the installation, all of them can be renamed, s
 
 | Type | Groups and the accounts of Kasmin in them |
 |---|---|
-| Assets | **Cash and bank** (Bank, Cash) · **Current assets** (Receivables, Advances, Other receivables, Prepaid expenses) · **Fixed assets** (Equipment) |
+| Assets | **Cash and bank** (Bank, Cash) · **Current assets** (Receivables, Other receivables, Prepaid expenses) · **Fixed assets** (Equipment) |
 | Liabilities | **Current liabilities** (Payables to suppliers, Liabilities, Expenses to pay back, Credits) · **Deferrals and unclear items** (Deferred income, Unclear payments) |
 | Equity | **Funds and equity** (Funds (equity)) |
 | Income | **Members and donations** (Membership fees, Donations) · **Events** (Income from events, Cancellation fees, Discounts given) · **Further income** (Reminder fees, Interest, Other income, Income from the sale of assets) |
@@ -294,8 +294,8 @@ groups with their accounts:
   while it is empty and not the last of its type.
 
 **The type of an account stays** while it is a system account, has bookings, or a membership type, an instalment of
-an event, a budget, a document not booked yet, an outgoing line of a bank statement not matched yet, a SEPA file, an
-advance or a payment of a supplier invoice names it – they would book on an account of the wrong type. The
+an event, a budget, a document not booked yet, an outgoing line of a bank statement not matched yet, a SEPA file
+or a payment of a supplier invoice names it – they would book on an account of the wrong type. The
 form then offers only the groups of the same type and says why; REST answers `422` with the reason, e.g. *The type cannot change
 while membership types book their fees on this account (Youth). Choose another income account for them first.*
 
@@ -335,7 +335,7 @@ create years of periods.
 ### Which period a date belongs to
 
 Wherever a date that is booked is typed in – *New booking*, *Move money to another fund*, *Reverse*, approving (*Booked on*) and
-paying out expense claims, handing out and settling advances, booking a payment on another account, entering, paying and cancelling a
+paying out expense claims, booking a payment on another account, entering, paying and cancelling a
 supplier invoice – Kasmin shows right below the
 field, while you type, the period the day belongs to, e.g. *Period “2027”: 01.01.2027 – 31.12.2027*. A day that cannot be booked is
 an error at once, before you save, and the message names the period in the way with its start and end:
@@ -361,7 +361,7 @@ Every booking needs an **open period on its day**. What happens when there is no
 
 | Who books | No open period on the day | Then |
 |---|---|---|
-| You type it in: a booking, a fund transfer, a reversal, approving or paying out an expense claim, handing out or settling an advance | refused at once, nothing changes; the message names the period in the way and its dates | choose another day, or create (reopen) the period first |
+| You type it in: a booking, a fund transfer, a reversal, approving or paying out an expense claim | refused at once, nothing changes; the message names the period in the way and its dates | choose another day, or create (reopen) the period first |
 | Kasmin, from a document: an invoice, a credit note, a payment, a refund | the document is **saved anyway** (an invoice is issued, a payment marks the invoice as paid) and its booking **waits**; administrators get the system notification *A booking failed* with the reason and a link to the periods | create the missing period (or reopen the closed one): Kasmin books the waiting documents |
 | You enter a supplier invoice, its payment or its cancellation | after the last period or in a closed one: refused at once; **before the first period**: saved, not booked (it belongs to the time before, see [Supplier invoices](supplier-invoices.md)) | choose another day, or create (reopen) the period first |
 
@@ -450,8 +450,7 @@ Payment 15.09.2026 Alex Ash*. Not in the opening: the balances of bank and cash 
 no documents for – type them into the [opening balance sheet](#opening-balance) (before, they were typed in as a
 booking on the start day). Not in it either, although Kasmin knows them: what is still open of [supplier invoices](supplier-invoices.md)
 from before the start and the book value at the start of [fixed assets](fixed-assets.md) – type them into the opening balance
-sheet as well (*Payables to suppliers*, *Equipment (fixed assets)*). Expense claims
-against an advance are not in the opening (the advance settles them).
+sheet as well (*Payables to suppliers*, *Equipment (fixed assets)*).
 
 **When:** right when the first period is created, if its start day has come; for a first period that starts in the future, on
 the start day (by the nightly run, *Book missing documents* or the next booking). The opening is corrected through the documents,
@@ -485,7 +484,7 @@ periods). Usually these are the closing figures of the bookkeeping used before, 
   says how much the general fund will hold then. In the example the general fund typed in is 60.00 too high: it is booked with
   4,940.00.
 - Lines marked **from the documents** are the open items Kasmin finds itself on the start day (receivables, credits, unclear
-  payments, expenses to pay back, advances, see above): only shown, corrected through their documents. Deposits for later events
+  payments, expenses to pay back, see above): only shown, corrected through their documents. Deposits for later events
   (*Prepaid expenses*, *Deferred income*) are not typed in here.
 - **Book opening balance sheet** books only what **changed** against what the opening holds already – as **one booking of the
   kind *Opening*** on the start day, text *Opening balance sheet 01/01/2027*, with the person who booked it and an entry in the
@@ -639,7 +638,6 @@ the newest booking first:
 | Payment | banknotes | the invoice of the payment, else the list of the incoming payments |
 | Refund | arrow back | the refunds |
 | Expense claim | receipt | the expense claims, searched for the purpose (also payouts and donations) |
-| Advance | hand | the advances, searched for the person (also returns and write-offs) |
 | Supplier invoice | inbox | the supplier invoices, searched for the number (also their payments and cancellations) |
 | Bank | bank building | the outgoing payments (an outgoing line booked on *Unclear payments*) |
 | Fixed asset | truck | the fixed assets, searched for the asset (purchase booked from its form, depreciation, disposal) |
@@ -668,8 +666,7 @@ A link is only shown to whom may open the page it leads to; an auditor sees all 
 |---|---|
 | Simple booking | the form below on this page |
 | Supplier invoice | *Bookings → Supplier invoices* opens with its form *Enter supplier invoice* ([Supplier invoices](supplier-invoices.md)) |
-| Expense claim | *Expense claims & advances → Expense claims* with *Enter expense claim* ([Expense claims](expenses.md)) |
-| Advance | *Expense claims & advances → Advances* with *Hand out advance* |
+| Expense claim | *Expense claims* with *Enter expense claim* ([Expense claims](expenses.md)) |
 | Fixed asset | *Bookings → Fixed assets* with *Register asset* ([Fixed assets](fixed-assets.md)) |
 
 The documents keep their own pages and checks (approvals, payouts, depreciation): the menu only leads there with the form open.
@@ -709,7 +706,7 @@ Every line of a booking can name the **event** it is for. Kasmin fills it in by 
 |---|---|
 | an invoice of an event, its credit note, a reminder fee for it | the event of the invoice – on every line, also the receivable |
 | a payment, the move of a payment (credit, another invoice), a refund | the event of the invoices it pays – when they are all of one event; a payment for two events gets none. Only the money, the receivables and the credits get it: a part of a split payment booked on another account (e.g. 200.00 of 500.00 as a donation) is not for the event and stays without it |
-| an expense claim, a receipt against an advance | the event of the claim – the expense, the payout, a donation |
+| an expense claim | the event of the claim – the expense, the payout, a donation |
 | a supplier invoice, its payment, its cancellation | the event chosen when it was entered (*Event*, optional) |
 | a typed booking | the one you choose on a line of income or expenses (optional) |
 | an opening, a closing, an allocation, a depreciation, a fixed asset | none – they are about the year or a cost centre, not one event |
@@ -959,7 +956,7 @@ line along – it is taken back where it is.
 | *Cancel approval* of an expense claim | [Expense claims](expenses.md#taking-back-an-approval) | the expense |
 | Waiving a claim as a donation after the approval | [Expense claims](expenses.md#6-waiving-as-a-donation) | the donation goes onto the cost centre of the expense |
 | *Cancel the rest* of a supplier invoice | [Supplier invoices](supplier-invoices.md#5-cancelling-the-rest) | the expense |
-| Payout came back, cash payout cancelled, payment of a supplier invoice reversed, advance cancelled, disposal undone | – | nothing to follow: money, open items, lines without an event |
+| Payout came back, cash payout cancelled, payment of a supplier invoice reversed, disposal undone | – | nothing to follow: money, open items, lines without an event |
 
 **Deposits** (lines for an event of a later period, on *Prepaid expenses* or *Deferred income*) are followed in the same way: a move of
 the deposit still deferred (in the open period of the move), then the step into the result when the event begins, then the moves in
@@ -1434,7 +1431,6 @@ unclear and how many payments wait. Nothing is typed in on *Unclear payments* by
 | Statement of funds | opening, result, transfers, end – provisional while the period is open | a period |
 | Ledger | all lines of an account with the running balance | from – to |
 | Open items | what people owe and what is owed to them, per person (confidential), with the unclear payments as *not assigned yet* | a day |
-| **Open advances** | every advance handed out by the day with what is still open of it on that day: person (confidential), handed out on, purpose, amount, open, and the total – from the books (receipts, returns and write-offs up to the day) | a day |
 | **Journal** | every booking of the period with its lines (confidential) | a period |
 
 **By the groups of the chart.** Balance sheet, income statement, income and expenditure account, statement of
@@ -1521,7 +1517,7 @@ double-entry bookings:
    │
    ├─ an income or expense account ............ that account (with its cost centre)
    ├─ an open item: an invoice, an expense
-   │  claim, a credit, an advance .............. what the open item stands for – Kasmin follows it
+   │  claim, a credit .......................... what the open item stands for – Kasmin follows it
    │                                             back to the booking that made it
    ├─ another bank or cash account ............ a transfer between own accounts: left out
    └─ equipment, a loan, the equity ........... "other receipts and payments" with that account
@@ -1546,20 +1542,19 @@ stands for:
 The same way, the payout of an expense claim is an expense of the account and cost centre the claim was approved on, and the refund
 of a cancelled invoice takes back the income of that invoice.
 
-**Money that waits in an open item** – an advance handed out, a person paying in advance (a credit), a payment not assigned yet (on
-*Unclear payments*) – first stays with its account. When the open item is settled later in the same period, the money takes the categories of what settled
+**Money that waits in an open item** – a person paying too much (a credit), a payment not assigned yet (on *Unclear payments*) –
+first stays with its account. When the open item is settled later in the same period, the money takes the categories of what settled
 it:
 
 ```text
- 1 June: advance of 300.00 by transfer       20 August: receipts for food 250.00      20 August: 50.00 back in cash
- Bank −300.00  ──▶  "Advances"  ───────────▶ settle 250.00 of the advance  ─────────▶ settles the rest of 50.00
-                                             → the 300.00 of June are now             → +50.00 and the last −50.00
-                                               Food −250.00 and Advances −50.00          of June cancel out
- result in the account of the year:  Food  250.00 expenditure, nothing under "Advances"
+ 1 March: payment of 130.00 for an invoice of 100.00       1 June: the credit of 30.00 pays the next invoice
+ Bank +130.00  ──▶  100.00 of the invoice                  Credits 30.00  ──▶  the invoice of 30.00
+                    30.00 waiting on "Credits"             → the 30.00 of March are now income of that invoice
+ result in the account of the year:  Income from events  130.00, nothing under "Credits"
 ```
 
 **Other receipts and payments** are money movements that are neither income nor expenditure: a credit of a payer that is not used
-yet, an advance that is not settled by the end of the period, a loan, the purchase of equipment kept as an asset, and in the first
+yet, a payment not assigned by the end of the period, a loan, the purchase of equipment kept as an asset, and in the first
 year the payments of other open items from before the start of the accounting (e.g. *Credits from before the start*). They have their
 own section, so that the account always adds up:
 
@@ -1595,7 +1590,7 @@ A small association, period 1 January – 31 December 2027:
 2. 1 February: insurance of 120.00 paid from the bank.
 3. 10 March: three membership fees of 50.00 invoiced; two are paid on 20 March, one is still open at the end of the year.
 4. 1 April: the holiday camp, 450.00 with a sibling discount of 50.00 – invoice of 400.00, paid on 15 April.
-5. 1 June: an advance of 300.00 by transfer for the food of the camp; 20 August: receipts for 250.00, 50.00 come back in cash.
+5. 1 June: 300.00 from the bank into the cash box for the food of the camp; 20 August: food of 250.00 is paid from it.
 6. 10 July: a donation of 200.00.
 7. 1 December: an expense claim for material of 80.00 is approved; it is paid back on 15 January 2028.
 
@@ -1673,7 +1668,7 @@ it is our reading of the cash principle for associations in Austria.
 The statement of assets lists on a day what the organisation **has** and what it **owes**:
 
 - **Money:** every bank and cash account;
-- **Receivables and other assets:** open invoices, advances not settled, equipment and every other asset account;
+- **Receivables and other assets:** open invoices, equipment and every other asset account;
 - **Debts:** expenses to pay back, credits, liabilities, loans and every other liability account;
 - **Net assets** = assets − debts;
 - **Funds and equity:** what the net assets are for – the funds, other equity accounts and the result not closed yet. Net assets and
@@ -1692,9 +1687,8 @@ your organisation needs (see the table above).
 - **Part of a document paid:** when a booking pays only part of an open item, the part is split in proportion – a payment of 200.00
   on the invoice of the example counts as 225.00 income from events and −25.00 discount. A payment that names no document (typed in
   without a receipt number) is split over all open items of the person in proportion.
-- **Money that waits beyond the period:** an advance or a credit that is settled only in a later period stays under *other receipts
-  and payments* (e.g. *Advances*) in the year the money moved – the report of a closed period never changes afterwards. Settle
-  advances before the end of the period if you want their receipts shown as expenditure.
+- **Money that waits beyond the period:** a credit that is used only in a later period stays under *other receipts and payments*
+  (*Credits*) in the year the money came in – the report of a closed period never changes afterwards.
 - **Equipment and loans** stay with their account under other receipts and payments; a depreciation is never expenditure. If you want
   small equipment as expenditure, book it on an expense account.
 - **Invoices from before the start (cash basis):** an invoice issued before the start of the accounting and paid afterwards is
@@ -1741,7 +1735,7 @@ your organisation needs (see the table above).
    expenditure account, statement of assets, journal: debit = credit) and the contents;
 2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet, the
    income statement, the cost centres (when switched on), the **budget** (when budgets are used and the period has one), the statement of funds (when
-   switched on), the **fixed assets** (when there are any), the open items, the **open advances** on the last day (when there are any), the **open supplier invoices** on the last day (when there
+   switched on), the **fixed assets** (when there are any), the open items, the **open supplier invoices** on the last day (when there
    are supplier invoices) and the journal.
 
 A report without anything in it is left out, so the pack of a small organisation stays short; the contents on the cover say what is
@@ -1778,7 +1772,7 @@ thousands separator, with a decimal comma in German and a decimal point in Engli
 | 8–9 | Debit, Credit | the amount on its side, the other one empty |
 | 10 | Cost centre | for income and expenses |
 | 11 | Fund | for the equity of the funds |
-| 12 | Person | for receivables, credits, expenses to pay back and advances: the **public id** of the person, the name only if chosen |
+| 12 | Person | for receivables, credits and expenses to pay back: the **public id** of the person, the name only if chosen |
 | 13 | Text | the text of the booking |
 | 14 | Note of the line | only with names (notes of invoice lines often name participants) |
 | 15 | Kind | typed in, invoice, payment, closing … |
@@ -1884,7 +1878,7 @@ amount, a date or a text:
 
 | | What | Kept | Deleted |
 |---|---|---|---|
-| Receipt files | the photo or PDF of an expense claim that is done (paid, donated, settled with an advance or rejected) and of a typed booking | the claim and the booking with everything else, the receipt number | the file; claim and booking say *Receipt deleted after the retention period on …* |
+| Receipt files | the photo or PDF of an expense claim that is done (paid, donated or rejected) and of a typed booking | the claim and the booking with everything else, the receipt number | the file; claim and booking say *Receipt deleted after the retention period on …* |
 | IBAN copies | the IBAN Kasmin copies into a claim when it is paid out by bank | the claim, the name of the account holder, the IBAN the person saved for refunds | the copy in the claim |
 
 A claim that waits for a decision or for the payout keeps its receipt, however old it is. Receipt files of typed bookings

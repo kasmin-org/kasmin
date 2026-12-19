@@ -36,7 +36,7 @@ class ListBookings extends ApiTool
             'cost_center' => $schema->string()->description('bookings with a line on this cost centre: id or exact name'),
             'event' => $schema->string()->description('bookings with a line for this event: its public id'),
             'kind' => $schema->string()->description('manual, invoice, credit_note, payment, refund, expense, expense_payout, allocation, closing, fund_transfer, opening …'),
-            'origin' => $schema->string()->description('where the bookings come from: manual (typed in), invoice, payment, refund, expense, advance, supplier_invoice, bank, asset, deferral, opening, closing'),
+            'origin' => $schema->string()->description('where the bookings come from: manual (typed in), invoice, payment, refund, expense, supplier_invoice, bank, asset, deferral, opening, closing'),
             'search' => $schema->string()->description('text or receipt number contains'),
             'page' => $schema->integer()->description('page number'),
         ];

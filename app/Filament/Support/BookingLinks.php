@@ -5,7 +5,6 @@ namespace App\Filament\Support;
 use App\Filament\Pages\AccountingReportsPage;
 use App\Filament\Pages\DeferralsPage;
 use App\Filament\Pages\OpeningBalancePage;
-use App\Filament\Resources\Advances\AdvanceResource;
 use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
 use App\Filament\Resources\FixedAssets\FixedAssetResource;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -15,7 +14,6 @@ use App\Filament\Resources\Periods\PeriodResource;
 use App\Filament\Resources\Refunds\RefundResource;
 use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\Event;
 use App\Models\ExpenseClaim;
 use App\Models\FixedAsset;
@@ -108,7 +106,6 @@ final class BookingLinks
                 : (PaymentResource::canViewAny() ? [PaymentResource::getUrl('index', self::search($source->payer_name)), $source->payer_name] : null),
             $source instanceof Refund => RefundResource::canViewAny() ? [RefundResource::getUrl('index'), $source->payer_name] : null,
             $source instanceof ExpenseClaim => ExpenseClaimResource::canViewAny() ? [ExpenseClaimResource::getUrl('index', ['search' => $source->purpose]), $source->purpose] : null,
-            $source instanceof Advance => AdvanceResource::canViewAny() ? [AdvanceResource::getUrl('index', ['search' => $source->person->last_name]), $source->person->fullName()] : null,
             $source instanceof SupplierInvoice => SupplierInvoiceResource::canViewAny() ? [SupplierInvoiceResource::getUrl('index', ['search' => $source->number]), $source->number] : null,
             $source instanceof SupplierPayment => SupplierInvoiceResource::canViewAny() ? [SupplierInvoiceResource::getUrl('index', ['search' => $source->invoice->number]), $source->invoice->number] : null,
             $source instanceof FixedAsset => FixedAssetResource::canViewAny() ? [FixedAssetResource::getUrl('index', ['search' => $source->name]), $source->name] : null,

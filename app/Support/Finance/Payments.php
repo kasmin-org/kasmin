@@ -116,7 +116,7 @@ class Payments
      * supplier, for the closing and for deposits (they need their document or event), and the fixed assets (they need an
      * entry of the asset register).
      */
-    public const NOT_ELSEWHERE_ACCOUNTS = ['receivables', 'credits', 'open_expenses', 'advances', 'suspense', 'funds', 'discounts', 'allocations',
+    public const NOT_ELSEWHERE_ACCOUNTS = ['receivables', 'credits', 'open_expenses', 'suspense', 'funds', 'discounts', 'allocations',
         'supplier_payables', 'prepaid_expenses', 'deferred_income', 'fixed_assets'];
 
     /**

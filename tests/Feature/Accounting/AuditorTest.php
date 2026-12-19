@@ -4,7 +4,6 @@ namespace Tests\Feature\Accounting;
 
 use App\Filament\Pages\AccountingReportsPage;
 use App\Filament\Resources\Accounts\Pages\ChartOfAccounts;
-use App\Filament\Resources\Advances\Pages\ManageAdvances;
 use App\Filament\Resources\ArchivedInvoices\Pages\ListArchivedInvoices;
 use App\Filament\Resources\CostCenters\Pages\ManageCostCenters;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
@@ -20,7 +19,6 @@ use App\Filament\Resources\Periods\Pages\ManagePeriods;
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\CostCenter;
@@ -33,7 +31,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
@@ -52,7 +49,7 @@ use Tests\TestCase;
 
 /**
  * The standard role "Auditor" (Rechnungsprüfung): reads everything of the accounting – bookings with their receipts,
- * periods, reports, expense claims, advances, invoices, payments, refunds – and changes nothing. It has no access to
+ * periods, reports, expense claims, invoices, payments, refunds – and changes nothing. It has no access to
  * people, the audit log or the privacy pages (docs/admin/roles.md, "Auditors").
  */
 class AuditorTest extends TestCase
@@ -101,7 +98,6 @@ class AuditorTest extends TestCase
         $this->assertNotNull(Refund::query()->first());
         $claims = app(ExpenseClaims::class);
         $claims->submit($payer, ['date' => '2027-02-20', 'amount_cents' => 1990, 'purpose' => 'Glue']);
-        app(Advances::class)->handOut($payer, 5000, Account::system('cash'), '2027-02-25', 'Trip', $this->treasurer);
         CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
         Fund::query()->create(['name' => 'Tents']);
 
@@ -113,7 +109,7 @@ class AuditorTest extends TestCase
         $entry = $this->year();
         $invoice = Invoice::query()->firstOrFail();
         $this->actingAs($this->auditor)->withSession(['two_factor_passed' => true]);
-        foreach (['invoices', 'invoices/'.$invoice->id, 'payments', 'refunds', 'archived-invoices', 'journal-entries', 'expense-claims', 'advances', 'accounting/opening-balance', 'accounting/reports',
+        foreach (['invoices', 'invoices/'.$invoice->id, 'payments', 'refunds', 'archived-invoices', 'journal-entries', 'expense-claims', 'accounting/opening-balance', 'accounting/reports',
             'accounts', 'cost-centers', 'funds', 'periods', 'organisations', 'supplier-invoices', 'fixed-assets', 'outgoing-payments'] as $page) {
             $this->get('/admin/'.$page)->assertOk();
         }
@@ -143,7 +139,6 @@ class AuditorTest extends TestCase
         $entry = $this->year();
         $invoice = Invoice::query()->firstOrFail();
         $claim = ExpenseClaim::query()->firstOrFail();
-        $advance = Advance::query()->firstOrFail();
         $payment = Payment::query()->firstOrFail();
         $refund = Refund::query()->firstOrFail();
         $account = Account::query()->where('name', 'Food')->firstOrFail();
@@ -165,7 +160,6 @@ class AuditorTest extends TestCase
         Livewire::test(ManageFunds::class)->assertActionHidden('create')->assertTableActionHidden('edit', $fund)->assertTableActionHidden('transfer', $fund)->assertTableActionHidden('delete', $fund);
         Livewire::test(ManageExpenseClaims::class)->assertActionHidden('enter')->assertTableActionHidden('approve', $claim)->assertTableActionHidden('reject', $claim)
             ->assertTableActionHidden('pay', $claim)->assertTableActionHidden('donate', $claim);
-        Livewire::test(ManageAdvances::class)->assertActionHidden('hand_out')->assertTableActionHidden('give_back', $advance)->assertTableActionHidden('settle', $advance);
         Livewire::test(ListInvoices::class)->assertActionHidden('single')->assertActionHidden('run');
         Livewire::test(ViewInvoice::class, ['record' => $invoice->id])->assertActionVisible('pdf')->assertActionHidden('resend')->assertActionHidden('payment')
             ->assertActionHidden('extend')->assertActionHidden('cancel');

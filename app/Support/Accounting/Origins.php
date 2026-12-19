@@ -6,8 +6,8 @@ use App\Models\JournalEntry;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Package 19b: where a booking comes from – typed in, an invoice, a payment, an expense claim, an advance, a supplier invoice, the
- * bank statement, a fixed asset, a deposit for a later event (deferral), the opening or the closing. The list of the bookings shows
+ * Package 19b: where a booking comes from – typed in, an invoice, a payment, an expense claim, a supplier invoice, the bank
+ * statement, a fixed asset, a deposit for a later event (deferral), the opening or the closing. The list of the bookings shows
  * it as a symbol, filters by it, and opens the document behind it; REST and MCP give it as `origin`. Derived from the kind of the
  * booking (JournalEntry::KINDS) – only the purchase of a fixed asset is of the typed-in kind (JournalEntry::acquiredAsset). The page of
  * the document behind a booking: App\Filament\Support\BookingLinks.
@@ -21,7 +21,6 @@ final class Origins
         'payment' => ['payment', 'credit'],
         'refund' => ['refund'],
         'expense' => ['expense', 'expense_payout', 'donation'],
-        'advance' => ['advance', 'advance_return', 'write_off'],
         'supplier_invoice' => ['supplier_invoice', 'supplier_payment', 'supplier_cancel'],
         'bank' => ['bank_line'],
         'asset' => ['depreciation', 'asset_disposal'],
@@ -37,7 +36,6 @@ final class Origins
         'payment' => 'heroicon-o-banknotes',
         'refund' => 'heroicon-o-arrow-uturn-left',
         'expense' => 'heroicon-o-receipt-percent',
-        'advance' => 'heroicon-o-hand-raised',
         'supplier_invoice' => 'heroicon-o-inbox-arrow-down',
         'bank' => 'heroicon-o-building-library',
         'asset' => 'heroicon-o-truck',

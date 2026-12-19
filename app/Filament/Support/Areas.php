@@ -73,7 +73,6 @@ final class Areas
         Resources\Payments\PaymentResource::class => ['finance', null, 50],
         Resources\OutgoingPayments\OutgoingPaymentResource::class => ['finance', null, 51],
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['finance', null, 60],
-        Resources\Advances\AdvanceResource::class => ['finance', null, 61],
         Resources\Periods\PeriodResource::class => ['finance', null, 80],
         Pages\InvoiceSettingsPage::class => ['finance', null, 90],
         Resources\DocumentTemplates\DocumentTemplateResource::class => ['finance', null, 90],
@@ -102,7 +101,7 @@ final class Areas
      */
     public const array NEEDS_ACCOUNTING = [
         Resources\OutgoingPayments\OutgoingPaymentResource::class, Resources\JournalEntries\JournalEntryResource::class,
-        Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\Advances\AdvanceResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
+        Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
         Resources\FixedAssets\FixedAssetResource::class, Pages\OpeningBalancePage::class, Pages\DeferralsPage::class,
         Pages\AccountingReportsPage::class, Resources\Accounts\AccountResource::class, Resources\CostCenters\CostCenterResource::class,
         Resources\Funds\FundResource::class, Resources\Periods\PeriodResource::class,

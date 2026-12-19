@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\JournalEntries\Pages;
 
-use App\Filament\Resources\Advances\AdvanceResource;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
 use App\Filament\Resources\FixedAssets\FixedAssetResource;
@@ -31,7 +30,6 @@ class ManageJournalEntries extends ManageRecords
                 $this->bookAction(),
                 self::link('supplier_invoice', 'heroicon-o-inbox-arrow-down', SupplierInvoiceResource::class, 'enter'),
                 self::link('expense', 'heroicon-o-receipt-percent', ExpenseClaimResource::class, 'enter'),
-                self::link('advance', 'heroicon-o-hand-raised', AdvanceResource::class, 'hand_out'),
                 self::link('asset', 'heroicon-o-truck', FixedAssetResource::class, 'register'),
             ])->label(__('bookings.capture'))->icon('heroicon-o-plus')->button()->color('primary')->dropdownPlacement('bottom-end')
                 ->visible(fn () => JournalEntryResource::canCreate()),
@@ -56,7 +54,7 @@ class ManageJournalEntries extends ManageRecords
     /**
      * A document booked from its own page: the page opens with its form (Filament's `?action=`), only for whom may enter it there.
      *
-     * @param  class-string<SupplierInvoiceResource|ExpenseClaimResource|AdvanceResource|FixedAssetResource>  $resource
+     * @param  class-string<SupplierInvoiceResource|ExpenseClaimResource|FixedAssetResource>  $resource
      */
     private static function link(string $key, string $icon, string $resource, string $action): Action
     {

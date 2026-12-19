@@ -36,7 +36,7 @@ Verbindungen zu Gruppen) und was erhalten bleiben muss, mit dem Grund:
 
 Namen werden auch aus Importprotokollen, Plänen von Automatisierungen, Benachrichtigungen, Webhook-Zustellungen, Antworten und aus
 Rechnungen entfernt, deren Aufbewahrungsfrist abgelaufen ist – ebenso Name, IBAN und Verwendungszweck der Zeilen von Kontoauszügen,
-die an die Person gezahlt haben (Auslagen, Vorschüsse, Rückzahlungen), sobald ihre Aufbewahrungsfrist abgelaufen ist. Personen mit
+die an die Person gezahlt haben (Auslagen, Rückzahlungen), sobald ihre Aufbewahrungsfrist abgelaufen ist. Personen mit
 einer aktiven Rolle müssen sie zuerst verlieren.
 
 **Jetzt anonymisieren** ersetzt den Namen, kürzt das Geburtsdatum auf das Jahr und löscht den Rest – auch die Anmeldung: jedes
@@ -147,7 +147,7 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 | 3 | Veranstaltungen und Anmeldungen (`events`) | Veranstaltungen, Reihen, Preise und Raten, Anmeldungen und ihr Stand (`Participation.updated`, `participation.offered`), Wartelisten, Einteilungen, Listen ohne Gesundheitsdaten (`list.exported`), Statistiken |
 | 4 | Formulare (`forms`) | Formulare und ihre Felder, ausgefüllte Formulare ohne vertrauliche Felder (`form.saved`), öffentliche Formulare |
 | 5 | Sicherheitsdaten (`safety`) | Lesen und Ändern von Sicherheitsblättern und Gesundheitsdaten: Formulare mit vertraulichen Feldern gespeichert oder geöffnet (`form.saved`, `form.viewed`), Listen mit Gesundheitsdaten angesehen oder exportiert (`list.viewed`, `list.exported`), die Mappe der Veranstaltung, Notfallkontakte (`EmergencyContact.created`, `person.emergency_contacts_viewed`), Erinnerungen an fehlende Sicherheitsblätter |
-| 6 | Finanzen und Buchhaltung (`finance`) | Rechnungen, Zahlungen, Rückzahlungen, Buchungen (`journal.posted`), Perioden, Budgets (`Budget.created`, `period.budgets_copied`), Kontenplan, Kostenstellen, Fonds, Auslagen, Vorschüsse, Lieferant:innen, Anlagen, Bankabgleich, Berichte und Exporte (`accounting.report_exported`), geöffnete Belege, Vorlagen für Rechnungen und Briefe (`DocumentTemplate.updated`) |
+| 6 | Finanzen und Buchhaltung (`finance`) | Rechnungen, Zahlungen, Rückzahlungen, Buchungen (`journal.posted`), Perioden, Budgets (`Budget.created`, `period.budgets_copied`), Kontenplan, Kostenstellen, Fonds, Auslagen, Lieferant:innen, Anlagen, Bankabgleich, Berichte und Exporte (`accounting.report_exported`), geöffnete Belege, Vorlagen für Rechnungen und Briefe (`DocumentTemplate.updated`) |
 | 7 | Mail und Aussendungen (`mail`) | Mailvorlagen, Mailkonten und Absender, Aussendungen, fehlgeschlagene Mails und ungültige Adressen, der Newsletter und seine Anmeldungen |
 | 8 | Automatisierungen und Freigaben (`automations`) | Automatisierungen geändert, Läufe angefragt, freigegeben, abgelehnt und ausgeführt (`automation.executed`) |
 | 9 | Datenschutz (`privacy`) | Einwilligungen, Löschanträge, Datenexporte einer Person (`privacy.data_exported`), Anonymisierungen, Löschungen nach der Aufbewahrungsfrist |

@@ -175,7 +175,7 @@ class BookingsListTest extends TestCase
         $this->login($this->treasurer);
         $page = Livewire::test(ManageJournalEntries::class)->assertActionVisible('book')->assertActionVisible('print');
         foreach (['capture_supplier_invoice' => '/admin/supplier-invoices?action=enter', 'capture_expense' => '/admin/expense-claims?action=enter',
-            'capture_advance' => '/admin/advances?action=hand_out', 'capture_asset' => '/admin/fixed-assets?action=register'] as $action => $url) {
+            'capture_asset' => '/admin/fixed-assets?action=register'] as $action => $url) {
             $page->assertActionVisible($action)->assertActionHasUrl($action, url($url));
         }
         // The form of the document opens on its page.

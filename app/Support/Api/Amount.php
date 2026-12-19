@@ -8,7 +8,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 /**
  * Amounts of money in the REST API and MCP (Q40): in euros with at most two decimal places. An amount like 12.345 is
  * refused with 422 instead of being rounded to whole cents silently – the one central rule for every field that takes
- * money (prices, fees, discounts, invoice lines, payments, bookings, budgets, claims, advances, assets …). Kasmin keeps
+ * money (prices, fees, discounts, invoice lines, payments, bookings, budgets, claims, assets …). Kasmin keeps
  * money in cents; cents() turns a checked amount into them.
  */
 final class Amount implements ValidationRule

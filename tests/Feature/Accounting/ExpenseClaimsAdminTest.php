@@ -2,10 +2,8 @@
 
 namespace Tests\Feature\Accounting;
 
-use App\Filament\Resources\Advances\Pages\ManageAdvances;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\ApiToken;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
@@ -24,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** The admin pages of expense claims and advances and the REST API (E1d.3). */
+/** The admin pages of expense claims and the REST API (E1d.3). */
 class ExpenseClaimsAdminTest extends TestCase
 {
     use RefreshDatabase;
@@ -66,7 +64,6 @@ class ExpenseClaimsAdminTest extends TestCase
         $counsellor = $this->user('counsellor', 'Cara');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/expense-claims')->assertOk()->assertSee('Craft material')->assertSee('Enter expense claim');
-        $this->get('/admin/advances')->assertOk()->assertSee('Hand out advance');
 
         $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/expense-claims')->assertOk()->assertSee('Craft material')->assertDontSee('Enter expense claim');
@@ -107,22 +104,6 @@ class ExpenseClaimsAdminTest extends TestCase
         Livewire::test(ManageExpenseClaims::class)->callTableAction('approve', $claim, ['account_id' => ExpenseClaims::defaultAccount()?->id]);
         $this->assertSame('submitted', $claim->refresh()->status);
         $this->assertSame(0, JournalEntry::query()->count());
-    }
-
-    public function test_an_advance_is_handed_out_and_settled_in_the_admin_interface(): void
-    {
-        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ManageAdvances::class)->callAction('hand_out', [
-            'person_id' => $this->kim->id, 'amount_cents' => '300.00', 'account_id' => Account::system('cash')->id, 'paid_on' => now()->toDateString(), 'purpose' => 'Camp shopping',
-        ])->assertHasNoActionErrors();
-        $advance = Advance::query()->sole();
-        $receipt = app(ExpenseClaims::class)->submit($this->kim, ['date' => now()->toDateString(), 'amount_cents' => 22750, 'purpose' => 'Food', 'advance_id' => $advance->id]);
-        app(ExpenseClaims::class)->approve($receipt, $this->treasurer);
-        Livewire::test(ManageAdvances::class)->callTableAction('settle', $advance, ['returned' => '72.50', 'account_id' => Account::system('cash')->id, 'date' => now()->toDateString()])
-            ->assertHasNoTableActionErrors();
-        $this->assertTrue($advance->refresh()->isSettled());
-        $this->assertSame(7250, $advance->returned_cents);
-        $this->assertSame(-22750, app(Balances::class)->account(Account::system('cash'), now()));
     }
 
     public function test_the_receipt_is_only_for_finance_roles(): void
@@ -169,12 +150,6 @@ class ExpenseClaimsAdminTest extends TestCase
         $this->assertFalse((bool) $answer->json('result.isError'), (string) $answer->json('result.content.0.text'));
         $this->assertSame('paid', ExpenseClaim::query()->findOrFail((int) $second['id'])->status);
         $this->assertSame(1, TransferBatch::query()->count(), 'no transfer file for the payout without finance:sepa');
-
-        $advance = $this->withToken($write)->postJson('/api/v1/advances', ['person' => $this->kim->public_id, 'amount' => 50, 'account' => 'cash', 'date' => now()->toDateString()])->assertCreated()->json('data');
-        $this->assertSame([50, 50, 'cash'], [$advance['amount'], $advance['open'], $advance['kind']]);
-        $this->withToken($write)->postJson('/api/v1/advances/'.$advance['id'].'/settle', ['returned' => 20, 'account' => 'cash', 'date' => now()->toDateString()])->assertStatus(422);
-        $this->withToken($write)->postJson('/api/v1/advances/'.$advance['id'].'/settle', ['returned' => 50, 'account' => 'cash', 'date' => now()->toDateString()])->assertOk()->assertJsonPath('data.open', 0);
-        $this->withToken($read)->getJson('/api/v1/advances?settled=1')->assertOk()->assertJsonPath('meta.total', 1);
     }
 
     public function test_an_ai_token_gives_a_person_another_iban_only_with_approvals_decide(): void

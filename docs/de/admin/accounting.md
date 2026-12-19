@@ -5,13 +5,13 @@ Rechnungen, Zahlungen, Rückzahlungen und Auslagen werden automatisch gebucht; a
 Buchungen → Buchung erfassen* ein. Alles finden Sie im Bereich **Buchhaltung** – sein Menü erklärt
 [Das Menü der Buchhaltung](#menu).
 
-Auslagen des Teams und Vorschüsse: siehe [Auslagen und Vorschüsse](expenses.md). Rechnungen von Lieferant:innen (Unterkünfte,
+Auslagen des Teams: siehe [Auslagen](expenses.md). Rechnungen von Lieferant:innen (Unterkünfte,
 Busunternehmen, Geschäfte): siehe [Eingangsrechnungen](supplier-invoices.md). Zelte, ein Beamer, ein Anhänger: siehe [Anlagen und
 Abschreibungen](fixed-assets.md). Zahlungsausgänge des Kontoauszugs zuordnen: siehe [Bankabgleich](bank-reconciliation.md). Eine Buchung, eine Rechnung oder eine
 Rückzahlung war falsch: siehe [Fehler korrigieren](correcting-mistakes.md).
 
 **Der Knopf *Anleitung*.** Jede Seite des Bereichs Buchhaltung – Rechnungen, Zahlungen, Rückzahlungen, das
-Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, das Adressbuch, Anlagen,
+Rechnungsarchiv, Buchungen, Auslagen, Eingangsrechnungen, das Adressbuch, Anlagen,
 Anzahlungen, Berichte, der Kontenplan, die Eröffnungsbilanz, Kostenstellen, Fonds, Perioden (mit dem Budget) und die Rechnungs- und
 Buchhaltungseinstellungen – hat oben rechts einen Knopf **Anleitung**. Er öffnet den passenden Abschnitt dieser Dokumentation in
 einem neuen Tab, in der Sprache der Installation (Deutsch oder Englisch) und für die installierte Version: *Finanzen →
@@ -38,7 +38,7 @@ arbeiten, steht oben im Menü:
  ├─ Buchungen ──────────────── [Buchungen] [Eingangsrechnungen] [Anlagen] [Anzahlungen]
  ├─ Rechnungen ─────────────── [Rechnungen] [Rückzahlungen] [Archiv] [Lieferant:innen & Organisationen]
  ├─ Zahlungen ──────────────── [Eingänge] [Ausgänge]
- ├─ Auslagen & Vorschüsse ──── [Auslagen] [Vorschüsse]
+ ├─ Auslagen
  ├─ Berichte
  ├─ Perioden
  └─ Einstellungen ──────────── [Rechnungen] [Buchhaltung] [Kostenstellen] [Fonds]
@@ -52,7 +52,7 @@ arbeiten, steht oben im Menü:
 | **Buchungen** | die Liste aller Buchungen und *Buchung erfassen* ([Buchungen](#bookings)); Tabs *Eingangsrechnungen*, *Anlagen*, *Anzahlungen* | – |
 | **Rechnungen** | Rechnungen und Gutschriften; Tabs *Rückzahlungen*, *Archiv* (das Rechnungsarchiv), *Lieferant:innen & Organisationen* (das Adressbuch) | ✓ |
 | **Zahlungen** | Tabs *Eingänge* mit dem Bankimport und dem Vergleich der Stände mit dem Kontoauszug, *Ausgänge* | ✓ (nur *Eingänge*) |
-| **Auslagen & Vorschüsse** | Tabs *Auslagen* und *Vorschüsse* | – |
+| **Auslagen** | was Personen bezahlt haben und zurückbekommen ([Auslagen](expenses.md)) | – |
 | **Berichte** | alle Berichte, das Berichtspaket und der Export für die Steuerberatung ([Berichte](#reports)) | – |
 | **Perioden** | Perioden, Abschluss, Umlageschlüssel, Budget eintragen ([Perioden](#periods)) | – |
 | **Einstellungen** | Tabs *Rechnungen* (Rechnungseinstellungen), *Buchhaltung* (Buchhaltungseinstellungen), *Kostenstellen* (mit *Kostenstellen verwenden*), *Fonds* (mit *Fonds verwenden*) | ✓ (*Rechnungen*, *Buchhaltung*) |
@@ -65,7 +65,7 @@ arbeiten, steht oben im Menü:
 | Zahlungsausgänge | *Zahlungen → Ausgänge* |
 | Rückzahlungen, Rechnungsarchiv, Adressbuch | *Rechnungen → Rückzahlungen*, *→ Archiv*, *→ Lieferant:innen & Organisationen* |
 | Eingangsrechnungen, Anlagen, Anzahlungen | *Buchungen → Eingangsrechnungen*, *→ Anlagen*, *→ Anzahlungen* |
-| Auslagen, Vorschüsse | *Auslagen & Vorschüsse* |
+| Auslagen | *Auslagen* |
 | Kontenplan (Übersicht) | *Übersicht* |
 | Kontenplan bearbeiten | *Kontenplan* |
 | Budget (Bericht) | *Budget* (und weiterhin unter *Berichte*) |
@@ -130,7 +130,7 @@ Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Au
 
 | Bleibt | Fällt weg (Seiten, REST, MCP) |
 |---|---|
-| Rechnungen, Gutschriften, Mahnungen, Zahlungen, Rückzahlungen, Guthaben, das Rechnungsarchiv, die Rechnungseinstellungen, der Bankimport der Zahlungseingänge | Perioden, Buchungen, Kontenplan, Kostenstellen, Fonds, Budgets, Abschluss, Berichte, Berichtspaket und Export, Bank- und Kassakonten, Auslagen (auch im Portal), Vorschüsse, Lieferant:innen und Eingangsrechnungen, Anlagen, Anzahlungen, Zahlungsausgänge, *Zahlung auf ein anderes Konto buchen* |
+| Rechnungen, Gutschriften, Mahnungen, Zahlungen, Rückzahlungen, Guthaben, das Rechnungsarchiv, die Rechnungseinstellungen, der Bankimport der Zahlungseingänge | Perioden, Buchungen, Kontenplan, Kostenstellen, Fonds, Budgets, Abschluss, Berichte, Berichtspaket und Export, Bank- und Kassakonten, Auslagen (auch im Portal), Lieferant:innen und Eingangsrechnungen, Anlagen, Anzahlungen, Zahlungsausgänge, *Zahlung auf ein anderes Konto buchen* |
 
 - **Es wird nichts gebucht, auch nicht im Hintergrund**: keine Periode, keine Eröffnung, keine nächtliche Buchung. Die Felder Ertragskonto
   und Kostenstelle von Raten, Mitgliedschaftsarten, Einzelrechnungen und Reihen sind ausgeblendet; die Statistik zeigt Einnahmen und
@@ -251,7 +251,7 @@ Gruppen (Namen in der Sprache der Installation; alle lassen sich umbenennen, sor
 
 | Art | Gruppen und die Konten von Kasmin darin |
 |---|---|
-| Vermögen | **Flüssige Mittel** (Bank, Kasse) · **Umlaufvermögen** (Forderungen, Vorschüsse, Sonstige Forderungen, Geleistete Anzahlungen) · **Anlagevermögen** (Ausstattung) |
+| Vermögen | **Flüssige Mittel** (Bank, Kasse) · **Umlaufvermögen** (Forderungen, Sonstige Forderungen, Geleistete Anzahlungen) · **Anlagevermögen** (Ausstattung) |
 | Verbindlichkeiten | **Kurzfristige Verbindlichkeiten** (Verbindlichkeiten aus Lieferungen, Verbindlichkeiten, Offene Auslagen, Guthaben) · **Abgrenzungen und ungeklärte Posten** (Erhaltene Anzahlungen, Ungeklärte Zahlungen) |
 | Eigenkapital | **Fonds und Eigenkapital** (Fonds (Eigenkapital)) |
 | Erträge | **Mitglieder und Spenden** (Mitgliedsbeiträge, Spenden) · **Veranstaltungen** (Einnahmen aus Veranstaltungen, Stornogebühren, Gewährte Ermäßigungen) · **Weitere Erträge** (Mahngebühren, Zinsen, Sonstige Einnahmen, Erlöse aus Anlagenverkäufen) |
@@ -300,7 +300,7 @@ ihre Gruppen mit ihren Konten:
 
 **Die Art eines Kontos bleibt**, solange es ein Systemkonto ist, Buchungen hat, oder eine Mitgliedsart, eine Rate einer
 Veranstaltung, ein Budget, ein noch nicht gebuchter Beleg, ein noch nicht zugeordneter Ausgang eines Kontoauszugs,
-eine SEPA-Datei, ein Vorschuss oder die Zahlung einer Eingangsrechnung es nennt – sie würden auf ein Konto der falschen Art buchen. Das Formular bietet dann nur die Gruppen derselben Art an und sagt, warum; REST antwortet `422` mit dem Grund, z. B. *Die Art
+eine SEPA-Datei oder die Zahlung einer Eingangsrechnung es nennt – sie würden auf ein Konto der falschen Art buchen. Das Formular bietet dann nur die Gruppen derselben Art an und sagt, warum; REST antwortet `422` mit dem Grund, z. B. *Die Art
 lässt sich nicht ändern, solange Mitgliedsarten ihre Beiträge auf dieses Konto buchen (Jugend). Wählen Sie dort zuerst ein anderes
 Ertragskonto.*
 
@@ -340,7 +340,7 @@ darf nie Jahre an Perioden anlegen.
 ### Zu welcher Periode ein Datum gehört
 
 Überall, wo ein Datum eingegeben wird, das gebucht wird – *Neue Buchung*, *Geld in einen anderen Fonds umbuchen*, *Stornieren*,
-Freigeben (*Gebucht am*) und Auszahlen von Auslagen, Ausgeben und Abrechnen von Vorschüssen, eine Zahlung auf ein anderes Konto
+Freigeben (*Gebucht am*) und Auszahlen von Auslagen, eine Zahlung auf ein anderes Konto
 buchen, eine Eingangsrechnung eintragen, bezahlen und stornieren –, zeigt Kasmin direkt unter dem Feld schon beim Eintippen, zu welcher Periode der Tag gehört, z. B. *Periode „2027“:
 01.01.2027 – 31.12.2027*. Ein Tag, an dem nicht gebucht werden kann, ist sofort ein Fehler, noch vor dem Speichern, und die Meldung
 nennt die betroffene Periode mit Beginn und Ende:
@@ -366,7 +366,7 @@ Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es
 
 | Wer bucht | Keine offene Periode am Tag | Dann |
 |---|---|---|
-| Sie geben es ein: eine Buchung, eine Fonds-Umbuchung, ein Storno, Freigeben oder Auszahlen einer Auslage, Ausgeben oder Abrechnen eines Vorschusses | sofort abgelehnt, nichts ändert sich; die Meldung nennt die betroffene Periode mit ihren Daten | einen anderen Tag wählen oder zuerst die Periode anlegen (wiedereröffnen) |
+| Sie geben es ein: eine Buchung, eine Fonds-Umbuchung, ein Storno, Freigeben oder Auszahlen einer Auslage | sofort abgelehnt, nichts ändert sich; die Meldung nennt die betroffene Periode mit ihren Daten | einen anderen Tag wählen oder zuerst die Periode anlegen (wiedereröffnen) |
 | Kasmin, aus einem Beleg: Rechnung, Gutschrift, Zahlung, Rückzahlung | der Beleg wird **trotzdem gespeichert** (eine Rechnung wird ausgestellt, eine Zahlung macht die Rechnung bezahlt), seine Buchung **wartet**; die Administration bekommt die Systemmeldung *Eine Buchung ist fehlgeschlagen* mit dem Grund und einem Link zu den Buchungsperioden | die fehlende Periode anlegen (oder die abgeschlossene wiedereröffnen): Kasmin bucht die wartenden Belege |
 | Sie erfassen eine Eingangsrechnung, ihre Zahlung oder ihre Stornierung | nach der letzten Periode oder in einer abgeschlossenen: sofort abgelehnt; **vor der ersten Periode**: gespeichert, nicht gebucht (gehört in die Zeit davor, siehe [Eingangsrechnungen](supplier-invoices.md)) | einen anderen Tag wählen oder zuerst die Periode anlegen (wiedereröffnen) |
 
@@ -458,7 +458,6 @@ Kasmin keine Belege hat – tragen Sie sie in die [Eröffnungsbilanz](#opening-b
 Starttag). Ebenfalls nicht darin, obwohl Kasmin sie kennt: was von [Eingangsrechnungen](supplier-invoices.md) von vor dem Start noch
 offen ist, und der Buchwert zu Beginn der [Anlagen](fixed-assets.md) – tragen Sie auch sie in die Eröffnungsbilanz ein
 (*Verbindlichkeiten aus Lieferungen*, *Ausstattung (Anlagen)*).
-Auslagen gegen einen Vorschuss sind nicht in der Eröffnung (der Vorschuss rechnet sie ab).
 
 **Wann:** gleich beim Anlegen der ersten Periode, wenn ihr Starttag gekommen ist; bei einer ersten Periode, die in der Zukunft
 beginnt, am Starttag (durch den Nachtlauf, *Fehlende Belege buchen* oder die nächste Buchung). Die Eröffnung wird über die Belege
@@ -491,7 +490,7 @@ sind das die Schlusszahlen der bisherigen Buchhaltung, z. B. ihre Vermögensübe
 - Die Seite rechnet **beim Tippen** mit und sagt, ob es aufgeht. Wenn nicht, geht die **Differenz auf den Allgemeinen Fonds** – der
   Hinweis sagt, wie viel er dann hat. Im Beispiel ist der eingetragene Allgemeine Fonds um 60,00 zu hoch: Er wird mit 4.940,00 gebucht.
 - Zeilen mit **aus den Belegen** sind die offenen Posten, die Kasmin am Starttag selbst findet (Forderungen, Guthaben, Ungeklärte
-  Zahlungen, Offene Auslagen, Vorschüsse, siehe oben): nur angezeigt, korrigiert über ihre Belege. Anzahlungen für spätere
+  Zahlungen, Offene Auslagen, siehe oben): nur angezeigt, korrigiert über ihre Belege. Anzahlungen für spätere
   Veranstaltungen (*Geleistete Anzahlungen*, *Erhaltene Anzahlungen*) werden hier nicht eingetragen.
 - **Eröffnungsbilanz buchen** bucht nur, was sich gegenüber dem, was die Eröffnung schon enthält, **geändert** hat – als **eine
   Buchung der Art *Eröffnung*** am Starttag, Text *Eröffnungsbilanz 01.01.2027*, mit der Person, die gebucht hat, und einem Eintrag im
@@ -647,7 +646,6 @@ Menüs, die neueste Buchung zuerst:
 | Zahlung | Geldscheine | die Rechnung der Zahlung, sonst die Liste der Zahlungseingänge |
 | Rückzahlung | Pfeil zurück | die Rückzahlungen |
 | Auslage | Kassenbon | die Auslagen, gesucht nach dem Zweck (auch Auszahlungen und Spenden) |
-| Vorschuss | Hand | die Vorschüsse, gesucht nach der Person (auch Rückgaben und Ausbuchungen) |
 | Eingangsrechnung | Posteingang | die Eingangsrechnungen, gesucht nach der Nummer (auch ihre Zahlungen und Stornos) |
 | Bank | Bankgebäude | die Zahlungsausgänge (ein Ausgang, der auf *Ungeklärte Zahlungen* gebucht ist) |
 | Anlage | Lastwagen | die Anlagen, gesucht nach der Anlage (Kauf aus ihrem Formular gebucht, Abschreibung, Abgang) |
@@ -676,8 +674,7 @@ Ein Link erscheint nur, wenn man die Seite öffnen darf, zu der er führt; die R
 |---|---|
 | Einfache Buchung | das Formular unten auf dieser Seite |
 | Eingangsrechnung | *Buchungen → Eingangsrechnungen* öffnet mit dem Formular *Eingangsrechnung eintragen* ([Eingangsrechnungen](supplier-invoices.md)) |
-| Auslage | *Auslagen & Vorschüsse → Auslagen* mit *Auslage eintragen* ([Auslagen](expenses.md)) |
-| Vorschuss | *Auslagen & Vorschüsse → Vorschüsse* mit *Vorschuss ausgeben* |
+| Auslage | *Auslagen* mit *Auslage eintragen* ([Auslagen](expenses.md)) |
 | Anlage | *Buchungen → Anlagen* mit *Anlage erfassen* ([Anlagen](fixed-assets.md)) |
 
 Die Belege behalten ihre eigenen Seiten und Prüfungen (Freigaben, Auszahlungen, Abschreibung): Das Menü führt nur mit offenem
@@ -719,7 +716,7 @@ Buchung wählen Sie sie:
 |---|---|
 | eine Rechnung einer Veranstaltung, ihre Gutschrift, eine Mahngebühr dazu | die Veranstaltung der Rechnung – in jeder Zeile, auch in der Forderung |
 | eine Zahlung, das Umbuchen einer Zahlung (Guthaben, andere Rechnung), eine Rückzahlung | die Veranstaltung der Rechnungen, die sie bezahlt – wenn alle von einer Veranstaltung sind; eine Zahlung für zwei Veranstaltungen bekommt keine. Nur das Geld, die Forderungen und die Guthaben bekommen sie: Ein Teil einer aufgeteilten Zahlung, der auf ein anderes Konto gebucht ist (z. B. 200,00 von 500,00 als Spende), ist nicht für die Veranstaltung und bleibt ohne sie |
-| eine Auslage, ein Beleg gegen einen Vorschuss | die Veranstaltung der Auslage – Aufwand, Auszahlung, Spende |
+| eine Auslage | die Veranstaltung der Auslage – Aufwand, Auszahlung, Spende |
 | eine Eingangsrechnung, ihre Zahlung, ihre Stornierung | die beim Eintragen gewählte (*Veranstaltung*, optional) |
 | eine eingegebene Buchung | die, die Sie in einer Zeile mit Ertrag oder Aufwand wählen (optional) |
 | eine Eröffnung, ein Abschluss, eine Umlage, eine Abschreibung, eine Anlage | keine – sie betreffen das Jahr oder eine Kostenstelle, nicht eine Veranstaltung |
@@ -988,7 +985,7 @@ Reihe gebucht hat) hat die Zeile nicht mitgenommen – sie wird dort storniert, 
 | *Freigabe stornieren* bei einer Auslage | [Auslagen](expenses.md#eine-freigabe-stornieren) | der Aufwand |
 | Verzicht als Spende nach der Freigabe | [Auslagen](expenses.md#6-verzicht-als-spende) | die Spende geht auf die Kostenstelle des Aufwands |
 | *Rest stornieren* bei einer Lieferantenrechnung | [Lieferantenrechnungen](supplier-invoices.md#5-rest-stornieren) | der Aufwand |
-| Rückläufer, Barauszahlung storniert, Zahlung einer Lieferantenrechnung storniert, Vorschuss storniert, Abgang rückgängig | – | nichts zu verfolgen: Geld, offene Posten, Zeilen ohne Veranstaltung |
+| Rückläufer, Barauszahlung storniert, Zahlung einer Lieferantenrechnung storniert, Abgang rückgängig | – | nichts zu verfolgen: Geld, offene Posten, Zeilen ohne Veranstaltung |
 
 **Anzahlungen** (Zeilen für eine Veranstaltung einer späteren Periode, auf *Geleistete Anzahlungen* oder *Erhaltene Anzahlungen*) werden genauso
 verfolgt: eine Umbuchung der noch abgegrenzten Anzahlung (in der offenen Periode der Umbuchung), dann der Schritt ins Ergebnis, wenn die
@@ -1475,7 +1472,6 @@ noch ungeklärt ist und wie viele Zahlungen warten. Auf *Ungeklärte Zahlungen* 
 | Fondsspiegel | Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode offen ist | eine Periode |
 | Kontoblatt | alle Zeilen eines Kontos mit laufendem Stand | von – bis |
 | Offene Posten | was Personen schulden und was ihnen geschuldet wird, je Person (vertraulich), mit den ungeklärten Zahlungen als *noch nicht zugeordnet* | einen Tag |
-| **Offene Vorschüsse** | jeder bis zum Tag ausgegebene Vorschuss mit dem, was an dem Tag davon noch offen ist: Person (vertraulich), ausgegeben am, Zweck, Betrag, offen, und die Summe – aus den Büchern (Belege, Rückzahlungen und Ausbuchungen bis zum Tag) | ein Tag |
 | **Journal** | jede Buchung der Periode mit ihren Zeilen (vertraulich) | eine Periode |
 
 **Nach den Gruppen des Kontenplans.** Bilanz, Erfolgsrechnung, Einnahmen-Ausgaben-Rechnung, Vermögensübersicht und Budget
@@ -1561,7 +1557,7 @@ von ihnen wegging, und wofür. Kasmin braucht dafür keine zweite Buchhaltung �
    │
    ├─ ein Ertrags- oder Aufwandskonto ......... dieses Konto (mit seiner Kostenstelle)
    ├─ ein offener Posten: eine Rechnung, eine
-   │  Auslage, ein Guthaben, ein Vorschuss .... wofür der offene Posten steht – Kasmin verfolgt ihn
+   │  Auslage, ein Guthaben ................... wofür der offene Posten steht – Kasmin verfolgt ihn
    │                                            zurück zur Buchung, die ihn angelegt hat
    ├─ ein anderes Bank- oder Kassakonto ....... eine Umbuchung zwischen eigenen Konten: bleibt weg
    └─ Ausrüstung, ein Darlehen, Eigenkapital .. „sonstige Ein- und Auszahlungen“ mit diesem Konto
@@ -1586,20 +1582,19 @@ Rechnung steht:
 Ebenso ist die Auszahlung einer Auslage eine Ausgabe auf dem Konto und der Kostenstelle, mit denen die Auslage freigegeben wurde, und die
 Rückzahlung einer stornierten Rechnung nimmt die Einnahmen dieser Rechnung zurück.
 
-**Geld, das in einem offenen Posten wartet** – ein ausgegebener Vorschuss, eine Person, die im Voraus zahlt (ein Guthaben), eine noch
-nicht zugeordnete Zahlung (auf *Ungeklärte Zahlungen*) –, bleibt zuerst bei seinem Konto. Wird der offene Posten später in derselben Periode erledigt, bekommt das
+**Geld, das in einem offenen Posten wartet** – eine Person, die zu viel zahlt (ein Guthaben), eine noch nicht zugeordnete Zahlung (auf
+*Ungeklärte Zahlungen*) –, bleibt zuerst bei seinem Konto. Wird der offene Posten später in derselben Periode erledigt, bekommt das
 Geld die Kategorien dessen, was ihn erledigt hat:
 
 ```text
- 1. Juni: Vorschuss 300,00 per Überweisung   20. August: Belege Verpflegung 250,00    20. August: 50,00 bar zurück
- Bank −300,00  ──▶  „Vorschüsse“  ──────────▶ rechnen 250,00 des Vorschusses ab ───▶ erledigt den Rest von 50,00
-                                              → die 300,00 vom Juni sind jetzt          → +50,00 und die letzten −50,00
-                                                Verpflegung −250,00, Vorschüsse −50,00    vom Juni heben sich auf
- Ergebnis in der Rechnung des Jahres:  Verpflegung 250,00 Ausgaben, nichts unter „Vorschüsse“
+ 1. März: Zahlung von 130,00 für eine Rechnung über 100,00    1. Juni: das Guthaben von 30,00 bezahlt die nächste Rechnung
+ Bank +130,00  ──▶  100,00 der Rechnung                       Guthaben 30,00  ──▶  die Rechnung über 30,00
+                    30,00 warten auf „Guthaben“               → die 30,00 vom März sind jetzt Einnahmen dieser Rechnung
+ Ergebnis in der Rechnung des Jahres:  Einnahmen aus Veranstaltungen 130,00, nichts unter „Guthaben“
 ```
 
 **Sonstige Ein- und Auszahlungen** sind Geldbewegungen, die weder Einnahme noch Ausgabe sind: ein noch nicht verwendetes Guthaben einer
-zahlenden Person, ein Vorschuss, der am Ende der Periode noch nicht abgerechnet ist, ein Darlehen, der Kauf von Ausrüstung, die als Vermögen
+zahlenden Person, eine am Ende der Periode nicht zugeordnete Zahlung, ein Darlehen, der Kauf von Ausrüstung, die als Vermögen
 geführt wird, und im ersten Jahr die Zahlungen anderer offener Posten aus der Zeit vor dem Start der Buchhaltung (z. B. *Guthaben aus der
 Zeit vor dem Start*). Sie stehen in einem eigenen Abschnitt, damit die Rechnung immer aufgeht:
 
@@ -1636,8 +1631,8 @@ Ein kleiner Verein, Periode 1. Jänner bis 31. Dezember 2027:
 2. 1\. Februar: Versicherung 120,00 von der Bank bezahlt.
 3. 10\. März: drei Mitgliedsbeiträge zu 50,00 verrechnet; zwei werden am 20. März bezahlt, einer ist am Jahresende noch offen.
 4. 1\. April: das Ferienlager, 450,00 mit 50,00 Geschwisterermäßigung – Rechnung über 400,00, bezahlt am 15. April.
-5. 1\. Juni: ein Vorschuss von 300,00 per Überweisung für die Verpflegung im Ferienlager; 20. August: Belege über 250,00, 50,00 kommen bar
-   zurück.
+5. 1\. Juni: 300,00 von der Bank in die Kassa für die Verpflegung im Ferienlager; 20. August: Lebensmittel um 250,00 werden daraus
+   bezahlt.
 6. 10\. Juli: eine Spende von 200,00.
 7. 1\. Dezember: eine Auslage für Material über 80,00 wird freigegeben; erstattet wird sie am 15. Jänner 2028.
 
@@ -1717,7 +1712,7 @@ Unterkunft sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermin
 Die Vermögensübersicht zeigt an einem Tag, was die Organisation **hat** und was sie **schuldet**:
 
 - **Geld:** jedes Bank- und Kassakonto;
-- **Forderungen und sonstiges Vermögen:** offene Rechnungen, nicht abgerechnete Vorschüsse, Ausrüstung und jedes andere Vermögenskonto;
+- **Forderungen und sonstiges Vermögen:** offene Rechnungen, Ausrüstung und jedes andere Vermögenskonto;
 - **Schulden:** offene Auslagen, Guthaben, Verbindlichkeiten, Darlehen und jedes andere Verbindlichkeitskonto;
 - **Reinvermögen** = Vermögen − Schulden;
 - **Fonds und Eigenkapital:** wofür das Reinvermögen da ist – die Fonds, andere Eigenkapitalkonten und das noch nicht abgeschlossene
@@ -1736,9 +1731,9 @@ Organisation braucht (siehe Tabelle oben).
 - **Ein Beleg teilweise bezahlt:** Bezahlt eine Buchung nur einen Teil eines offenen Postens, wird der Teil anteilig aufgeteilt – eine
   Zahlung von 200,00 auf die Rechnung aus dem Beispiel zählt als 225,00 Einnahmen aus Veranstaltungen und −25,00 Ermäßigung. Eine Zahlung,
   die keinen Beleg nennt (eingegeben ohne Belegnummer), wird anteilig auf alle offenen Posten der Person aufgeteilt.
-- **Geld, das über die Periode hinaus wartet:** Ein Vorschuss oder ein Guthaben, das erst in einer späteren Periode erledigt wird, bleibt
-  unter *sonstige Ein- und Auszahlungen* (z. B. *Vorschüsse*) im Jahr, in dem das Geld floss – der Bericht einer abgeschlossenen Periode
-  ändert sich danach nie mehr. Rechnen Sie Vorschüsse vor dem Ende der Periode ab, wenn ihre Belege als Ausgaben erscheinen sollen.
+- **Geld, das über die Periode hinaus wartet:** Ein Guthaben, das erst in einer späteren Periode verwendet wird, bleibt unter *sonstige
+  Ein- und Auszahlungen* (*Guthaben*) im Jahr, in dem das Geld kam – der Bericht einer abgeschlossenen Periode ändert sich danach nie
+  mehr.
 - **Ausrüstung und Darlehen** bleiben mit ihrem Konto unter den sonstigen Ein- und Auszahlungen; eine Abschreibung ist nie eine Ausgabe.
   Soll kleine Ausrüstung als Ausgabe erscheinen, buchen Sie sie auf ein Aufwandskonto.
 - **Rechnungen aus der Zeit vor dem Start (Zufluss-Prinzip):** Eine Rechnung, die vor dem Start der Buchhaltung ausgestellt und danach
@@ -1787,7 +1782,7 @@ Organisation braucht (siehe Tabelle oben).
    (Einnahmen-Ausgaben-Rechnung, Vermögensübersicht, Journal: Soll = Haben), und dem Inhalt;
 2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz, der Erfolgsrechnung, den
    Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn Budgets verwendet werden und die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
-   **Anlagenspiegel** (wenn es Anlagen gibt), den offenen Posten, den **offenen Vorschüssen** am letzten Tag (wenn es welche gibt), den **offenen Eingangsrechnungen** am letzten Tag (wenn es
+   **Anlagenspiegel** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
    Eingangsrechnungen gibt) und dem Journal.
 
 Ein Bericht ohne Inhalt bleibt weg, damit das Paket eines kleinen Vereins kurz bleibt; der Inhalt auf dem Deckblatt sagt, was drin ist.
@@ -1823,7 +1818,7 @@ Tausendertrennzeichen, mit Dezimalkomma in deutschen und Dezimalpunkt in englisc
 | 8–9 | Soll, Haben | der Betrag auf seiner Seite, die andere leer |
 | 10 | Kostenstelle | bei Erträgen und Aufwänden |
 | 11 | Fonds | beim Eigenkapital der Fonds |
-| 12 | Person | bei Forderungen, Guthaben, offenen Auslagen und Vorschüssen: die **öffentliche ID** der Person, der Name nur, wenn gewählt |
+| 12 | Person | bei Forderungen, Guthaben und offenen Auslagen: die **öffentliche ID** der Person, der Name nur, wenn gewählt |
 | 13 | Text | der Text der Buchung |
 | 14 | Notiz der Zeile | nur mit Namen (Notizen von Rechnungszeilen nennen oft Teilnehmende) |
 | 15 | Art | Eingegeben, Rechnung, Zahlung, Abschluss … |
@@ -1935,7 +1930,7 @@ Buchung, ein Betrag, ein Datum oder ein Text:
 
 | | Was | Bleibt | Wird gelöscht |
 |---|---|---|---|
-| Belegdateien | das Foto oder PDF einer erledigten Auslage (ausbezahlt, gespendet, mit einem Vorschuss abgerechnet oder abgelehnt) und einer eingegebenen Buchung | Auslage und Buchung mit allem anderen, die Belegnummer | die Datei; Auslage und Buchung zeigen *Beleg nach der Aufbewahrungsfrist gelöscht am …* |
+| Belegdateien | das Foto oder PDF einer erledigten Auslage (ausbezahlt, gespendet oder abgelehnt) und einer eingegebenen Buchung | Auslage und Buchung mit allem anderen, die Belegnummer | die Datei; Auslage und Buchung zeigen *Beleg nach der Aufbewahrungsfrist gelöscht am …* |
 | IBAN-Kopien | die IBAN, die Kasmin bei der Auszahlung per Bank in die Auslage kopiert | die Auslage, der Name der Kontoinhaberin oder des Kontoinhabers, die IBAN, die die Person für Erstattungen gespeichert hat | die Kopie in der Auslage |
 
 Eine Auslage, die auf eine Entscheidung oder die Auszahlung wartet, behält ihren Beleg, egal wie alt er ist. Belegdateien

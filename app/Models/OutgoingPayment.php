@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * An outgoing line of an imported bank statement (0.33): money that left a bank account. Matched, it confirms the
- * bookings that paid it (a payout of an expense claim, a payment of a supplier invoice, a refund, an advance, a typed
+ * bookings that paid it (a payout of an expense claim, a payment of a supplier invoice, a refund, a typed
  * booking) – nothing is booked a second time. Not matched, it is booked by hand from the list or ignored.
  *
  * @property int $id

@@ -15,7 +15,7 @@ use Filament\Resources\Resource;
  * section are tabs at the top of each of its pages (e.g. Bank: incoming and outgoing payments). The addresses of the pages stay
  * as they were, so links and bookmarks keep working; the entry of the section is marked on every page of it.
  *
- *   Overview · Chart of accounts · Budget · Bookings · Invoices · Bank · Expense claims and advances · Reports · Periods · Settings
+ *   Overview · Chart of accounts · Budget · Bookings · Invoices · Bank · Expense claims · Reports · Periods · Settings
  *
  * Without "Use accounting" only the sections Invoices, Bank and Settings remain (their other tabs need the accounting). Every
  * page keeps its own permission check: a tab, and a section, is only shown to whom may open it.
@@ -53,7 +53,6 @@ final class FinanceMenu
         ]],
         'expenses' => ['heroicon-o-receipt-percent', [
             'expense_claims' => [Resources\ExpenseClaims\ExpenseClaimResource::class],
-            'advances' => [Resources\Advances\AdvanceResource::class],
         ]],
         'reports' => ['heroicon-o-chart-bar', ['reports' => [Pages\AccountingReportsPage::class]]],
         'periods' => ['heroicon-o-calendar', ['periods' => [Resources\Periods\PeriodResource::class]]],

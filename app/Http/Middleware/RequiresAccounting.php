@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Endpoints of the accounting (0.33, "Use accounting"): while it is switched off, Kasmin only invoices – periods,
- * bookings, reports, expense claims, advances, suppliers, fixed assets, deposits and the outgoing payments
+ * bookings, reports, expense claims, suppliers, fixed assets, deposits and the outgoing payments
  * answer 409 with the reason, also through MCP. Invoices, payments, refunds and the invoice archive stay.
  */
 class RequiresAccounting

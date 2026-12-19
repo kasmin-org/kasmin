@@ -14,7 +14,7 @@ return [
     'uses' => [
         'budgets' => 'a budget', 'invoice_lines' => 'a line of an invoice',
         'expense_claims' => 'an expense claim', 'supplier_invoices' => 'a supplier invoice', 'fixed_assets' => 'a fixed asset',
-        'outgoing_payments' => 'an outgoing line of a bank statement', 'transfer_batches' => 'a SEPA file', 'advances' => 'an advance',
+        'outgoing_payments' => 'an outgoing line of a bank statement', 'transfer_batches' => 'a SEPA file',
         'supplier_payments' => 'a payment of a supplier invoice',
     ],
     'errors' => [
@@ -87,7 +87,7 @@ return [
         'no_period' => 'The opening balance sheet belongs to the first day of the accounting: create the first period first (Finance → Settings → Periods).',
         'closed' => 'The first period is closed: the opening balance sheet can no longer be changed. Reopen the first period to correct it.',
         'automatic' => 'from the documents',
-        'automatic_hint' => 'Lines marked “from the documents” are the open items Kasmin finds itself on the start day – invoices still to be paid, unused credits, unclear payments, expenses to pay back, advances. They are read only here and corrected through their documents.',
+        'automatic_hint' => 'Lines marked “from the documents” are the open items Kasmin finds itself on the start day – invoices still to be paid, unused credits, unclear payments, expenses to pay back. They are read only here and corrected through their documents.',
         'assets' => 'Assets',
         'liabilities' => 'Liabilities, funds and equity',
         'balanced' => 'Assets and liabilities, funds and equity are equal: the opening balance sheet adds up.',

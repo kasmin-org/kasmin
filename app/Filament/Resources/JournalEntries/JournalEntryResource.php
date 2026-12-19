@@ -13,7 +13,6 @@ use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Filament\Support\PersonPicker;
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalEntry;
@@ -144,7 +143,7 @@ class JournalEntryResource extends Resource
         // ledgers and the documents; columns to choose, search, sort, export and print.
         return $table->defaultSort('number', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['lines.account', 'acquiredAsset', 'reversal'])
-                ->with(['source' => fn (Relation $source) => $source instanceof MorphTo ? $source->morphWith([Advance::class => ['person'], SupplierPayment::class => ['invoice']]) : $source])
+                ->with(['source' => fn (Relation $source) => $source instanceof MorphTo ? $source->morphWith([SupplierPayment::class => ['invoice']]) : $source])
                 ->withSum('lines as total_cents', 'debit_cents'))
             ->recordAction('lines')
             ->columns([

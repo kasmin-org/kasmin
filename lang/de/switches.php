@@ -18,7 +18,7 @@ return [
     'save' => 'Speichern',
     'change' => 'ändern',
     'accounting' => [
-        'on' => 'Kasmin führt dann die Buchhaltung: Perioden, Buchungen, Auslagen, Vorschüsse, Lieferant:innen, Anlagen, Berichte und die Einstellungen dazu erscheinen im Menü Finanzen. Gibt es schon Perioden, werden die Belege ab ihrem Beginn gebucht.',
+        'on' => 'Kasmin führt dann die Buchhaltung: Perioden, Buchungen, Auslagen, Lieferant:innen, Anlagen, Berichte und die Einstellungen dazu erscheinen im Menü Finanzen. Gibt es schon Perioden, werden die Belege ab ihrem Beginn gebucht.',
         'off' => 'Kasmin stellt dann nur noch Rechnungen: Die Seiten der Buchhaltung verschwinden aus dem Menü und sind auch über die REST-API und MCP nicht mehr erreichbar. Ausschalten geht nur, solange nichts gebucht ist.',
     ],
     'cost_centers' => [

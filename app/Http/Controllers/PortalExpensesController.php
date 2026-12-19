@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\ExpenseClaim;
@@ -24,19 +23,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Expense claims in the portal (E1d.3): team members submit their receipts (photo or PDF from the phone), see the
- * status of their own claims and advances and keep the IBAN for refunds. Nobody sees the claims of others, and not
+ * status of their own claims and keep the IBAN for refunds. Nobody sees the claims of others, and not
  * in the preview of somebody else's portal either.
  */
 class PortalExpensesController extends Controller
 {
     public function __construct(private readonly ExpenseClaims $claims) {}
 
-    /** Team members (an active role) and everybody who already has claims or advances. */
+    /** Team members (an active role) and everybody who already has claims. */
     public static function mayUse(Person $person): bool
     {
         // Expense claims belong to the accounting: without it the portal has no page for them (0.33).
-        return Accounting::used() && ($person->activeRoleKeys() !== [] || ExpenseClaim::query()->where('person_id', $person->id)->exists()
-            || Advance::query()->where('person_id', $person->id)->exists());
+        return Accounting::used() && ($person->activeRoleKeys() !== [] || ExpenseClaim::query()->where('person_id', $person->id)->exists());
     }
 
     public function index(Request $request): View
@@ -47,8 +45,6 @@ class PortalExpensesController extends Controller
             'person' => $person,
             'iban' => Iban::mask($person->payout_iban),
             'claims' => ExpenseClaim::query()->where('person_id', $person->id)->with('event')->latest('date')->latest('id')->limit(100)->get(),
-            'advances' => Advance::query()->where('person_id', $person->id)->latest('paid_on')->limit(20)->get(),
-            'openAdvances' => Advance::query()->where('person_id', $person->id)->whereNull('settled_on')->oldest('paid_on')->get(),
             'accounts' => ExpenseClaims::expenseAccounts(),
             'defaultAccount' => ExpenseClaims::defaultAccount()?->id,
             'events' => self::events(),
@@ -66,7 +62,6 @@ class PortalExpensesController extends Controller
             'account_id' => ['nullable', 'integer'],
             'event_id' => ['nullable', 'integer', Rule::in(self::events()->keys()->all())],
             'cost_center_id' => ['nullable', 'integer'],
-            'advance_id' => ['nullable', 'integer'],
             'waived' => ['nullable', 'boolean'],
             'receipt' => ['required', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
         ], ['receipt.required' => __('accounting.expenses.portal.receipt_needed')]);
@@ -76,7 +71,7 @@ class PortalExpensesController extends Controller
             $this->claims->submit($person, [
                 'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => $data['purpose'],
                 'account_id' => $data['account_id'] ?? null,
-                'event_id' => $data['event_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null, 'advance_id' => $data['advance_id'] ?? null,
+                'event_id' => $data['event_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null,
                 'waived' => (bool) ($data['waived'] ?? false), 'receipt' => $request->file('receipt'),
             ], $user);
         } catch (AccountingException $e) {

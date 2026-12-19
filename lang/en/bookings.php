@@ -5,7 +5,7 @@ return [
     'origin' => 'Origin',
     'origins' => [
         'manual' => 'Typed in', 'invoice' => 'Invoice', 'payment' => 'Payment', 'refund' => 'Refund', 'expense' => 'Expense claim',
-        'advance' => 'Advance', 'supplier_invoice' => 'Supplier invoice', 'bank' => 'Bank', 'asset' => 'Fixed asset',
+        'supplier_invoice' => 'Supplier invoice', 'bank' => 'Bank', 'asset' => 'Fixed asset',
         'deferral' => 'Deferral', 'opening' => 'Opening', 'closing' => 'Closing',
     ],
     'open_document' => 'Open :what',
@@ -17,7 +17,7 @@ return [
     'ledger_of' => 'Ledger of :account',
     'capture' => 'Record a booking',
     'capture_items' => [
-        'simple' => 'Simple booking', 'supplier_invoice' => 'Supplier invoice', 'expense' => 'Expense claim', 'advance' => 'Advance', 'asset' => 'Fixed asset',
+        'simple' => 'Simple booking', 'supplier_invoice' => 'Supplier invoice', 'expense' => 'Expense claim', 'asset' => 'Fixed asset',
     ],
     'print' => 'Print',
 ];

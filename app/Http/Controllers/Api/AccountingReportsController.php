@@ -35,7 +35,7 @@ class AccountingReportsController extends AccountingController
      * format csv, xlsx or pdf as the file of Export on the page (logged). report: balance (date), income (period,
      * cost_center), cash – the income and expenditure account (period, cost_center), assets – the statement of assets
      * (date, compare), cost_centers (period), budget (period, cost_center), funds (period), ledger (account, from, to),
-     * open_items (date), advances (date: the advances open on that day, 0.39), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
+     * open_items (date), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
      * their book values), journal (period; as PDF a long journal comes in parts by date: part, from 1, and the header
      * X-Journal-Parts, 0.45). The date is today and the period the current one unless given. While "Use
      * budgets" is off (0.39) the report budget answers 409 and cost_centers has no columns Budget and Difference.
@@ -170,7 +170,6 @@ class AccountingReportsController extends AccountingController
             'ledger' => $reports->ledger($this->find(Account::class, $data['account'], 'account'),
                 Carbon::parse($data['from'] ?? $this->currentPeriod()->starts_on ?? LocalTime::today()->startOfYear()), Carbon::parse($data['to'] ?? LocalTime::today())),
             'payables' => $reports->payables($day),
-            'advances' => $reports->advances($day),
             'fixed_assets' => $reports->assets($period()),
             default => $reports->openItems($day),
         };

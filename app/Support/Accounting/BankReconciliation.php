@@ -3,7 +3,6 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\BankImport;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
@@ -32,7 +31,7 @@ use RuntimeException;
 /**
  * Bank reconciliation of outgoing payments (0.33). The bank import keeps the outgoing lines of a statement and matches
  * them with the bookings that already paid that money out – a payout of expense claims, a payment of a supplier invoice,
- * a refund, an advance, a typed booking. A payout counts as paid when it is triggered in Kasmin (R35): the booking is
+ * a refund, a typed booking. A payout counts as paid when it is triggered in Kasmin (R35): the booking is
  * made then, and a matched line only confirms it – nothing is booked a second time. A line without a booking (bank fees,
  * a direct debit, a transfer made in online banking only) is booked from the list; the bookings that no imported
  * statement shows are listed as well.
@@ -56,7 +55,7 @@ use RuntimeException;
 class BankReconciliation
 {
     /** Bookings that take money out of a bank account and that a statement should show: payouts and typed bookings. */
-    public const PAYOUTS = ['expense_payout', 'supplier_payment', 'refund', 'advance', 'manual'];
+    public const PAYOUTS = ['expense_payout', 'supplier_payment', 'refund', 'manual'];
 
     /** What a line without a booking can be booked as. */
     public const BOOK_KINDS = ['account', 'supplier_invoice', 'expense_claims', 'refund', 'overpaid'];
@@ -343,11 +342,11 @@ class BankReconciliation
      * - expense_claims: the payout of approved expense claims that were transferred in online banking (expense_claim_ids;
      *   together exactly the amount; no SEPA file);
      * - refund: a proposed refund paid back in online banking (refund_id; the same amount);
-     * - overpaid (Q15): more money went to a person than Kasmin booked (e.g. 80.00 transferred for a claim of 50.00): the
-     *   bookings that are part of the line (entry_ids, e.g. the payout; may be none) and the difference as an advance to the
-     *   person (person_id, text as its purpose). The person gives it back or it is settled with the next receipts.
+     * - overpaid (Q15): more was transferred than is booked (e.g. 80.00 for a claim of 50.00): the bookings that are part of
+     *   the line (entry_ids, e.g. the payout; may be none), and the difference on "Other receivables" (with text) until it
+     *   comes back.
      *
-     * @param  array{kind?: string|null, account_id?: int|string|null, cost_center_id?: int|string|null, text?: string|null, supplier_invoice_id?: int|string|null, expense_claim_ids?: list<int|string>|null, refund_id?: int|string|null, person_id?: int|string|null, entry_ids?: list<int|string>|null}  $data
+     * @param  array{kind?: string|null, account_id?: int|string|null, cost_center_id?: int|string|null, text?: string|null, supplier_invoice_id?: int|string|null, expense_claim_ids?: list<int|string>|null, refund_id?: int|string|null, entry_ids?: list<int|string>|null}  $data
      */
     public function book(OutgoingPayment $line, array $data, ?Person $by = null): OutgoingPayment
     {
@@ -796,16 +795,14 @@ class BankReconciliation
     }
 
     /**
-     * Money that went to a person beyond what Kasmin booked (Q15): the difference between the line and the bookings that
-     * are part of it becomes an advance to the person, handed out on the day of the line from its bank account. The line
-     * then confirms the bookings and the advance together.
+     * More money was transferred than is booked (Q15, e.g. a claim paid twice by a typo): the bookings that are part of the line
+     * stay, and the difference goes on "Other receivables" – owed back until it comes back. The line then confirms both.
      *
      * @param  array<string, mixed>  $data
      * @return list<JournalEntry>
      */
     private function bookOverpaid(OutgoingPayment $line, Account $bank, array $data, ?Person $by): array
     {
-        $person = Person::query()->whereNull('anonymised_at')->find((int) ($data['person_id'] ?? 0)) ?? throw AccountingException::because('expense_person');
         $ids = array_values(array_unique(array_map(intval(...), (array) ($data['entry_ids'] ?? []))));
         $entries = JournalEntry::query()->with('lines')->whereIn('id', $ids)->get();
         if ($entries->count() !== count($ids)) {
@@ -815,19 +812,22 @@ class BankReconciliation
         if ($rest <= 0) {
             throw AccountingException::because('overpaid_none');
         }
-        $what = trim((string) ($data['text'] ?? '')) !== '' ? trim((string) $data['text']) : self::defaultText($line);
-        $advance = app(Advances::class)->handOut($person, $rest, $bank, self::bookingDay($line), ExpenseClaims::text('entry.overpaid', ['what' => $what]), $by);
-        $entry = JournalEntry::query()->where('kind', 'advance')->where('source_type', $advance->getMorphClass())->where('source_id', $advance->id)->firstOrFail();
 
-        return [...$entries->all(), $entry];
+        return [...$entries->all(), $this->typed($line, $bank, Account::system('other_receivables'), $rest, trim((string) ($data['text'] ?? '')), null, $by)];
     }
 
     /** @param  array<string, mixed>  $data */
     private function bookOnAccount(OutgoingPayment $line, Account $bank, array $data, ?Person $by): JournalEntry
     {
         $account = self::bookableAccounts($bank->id)->firstWhere('id', (int) ($data['account_id'] ?? 0)) ?? throw AccountingException::because('bank_account');
-        $text = trim((string) ($data['text'] ?? ''));
         $center = $account->isResult() && filled($data['cost_center_id'] ?? null) ? (int) $data['cost_center_id'] : null;
+
+        return $this->typed($line, $bank, $account, $line->amount_cents, trim((string) ($data['text'] ?? '')), $center, $by);
+    }
+
+    /** A typed booking made from a line: an amount of it on an account, from its bank account, on its day (bookingDay()). */
+    private function typed(OutgoingPayment $line, Account $bank, Account $account, int $cents, string $text, ?int $center, ?Person $by): JournalEntry
+    {
         $day = self::bookingDay($line);
         $text = $text !== '' ? $text : self::defaultText($line);
         if (! $day->isSameDay($line->booked_on)) {
@@ -837,8 +837,8 @@ class BankReconciliation
         }
 
         return $this->journal->post(['date' => $day, 'text' => $text, 'kind' => 'manual', 'created_by_id' => $by?->id], [
-            ['account' => $account, 'debit' => $line->amount_cents, 'cost_center' => $center],
-            ['account' => $bank, 'credit' => $line->amount_cents],
+            ['account' => $account, 'debit' => $cents, 'cost_center' => $center],
+            ['account' => $bank, 'credit' => $cents],
         ]);
     }
 
@@ -923,26 +923,23 @@ class BankReconciliation
      */
     private function payees(Collection $entries): array
     {
-        $types = ['claim' => (new ExpenseClaim)->getMorphClass(), 'payment' => (new SupplierPayment)->getMorphClass(), 'refund' => (new Refund)->getMorphClass(), 'advance' => (new Advance)->getMorphClass()];
+        $types = ['claim' => (new ExpenseClaim)->getMorphClass(), 'payment' => (new SupplierPayment)->getMorphClass(), 'refund' => (new Refund)->getMorphClass()];
         $ids = fn (string $type) => $entries->where('source_type', $type)->pluck('source_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
         $claims = ExpenseClaim::query()->with('person')->whereIn('id', $ids($types['claim']))->get()->keyBy('id');
         $payments = SupplierPayment::query()->with('invoice.supplier')->whereIn('id', $ids($types['payment']))->get()->keyBy('id');
         $refunds = Refund::query()->whereIn('id', $ids($types['refund']))->get()->keyBy('id');
-        $advances = Advance::query()->with('person')->whereIn('id', $ids($types['advance']))->get()->keyBy('id');
         $payees = [];
         foreach ($entries as $entry) {
             $id = (int) $entry->source_id;
             $claim = $entry->source_type === $types['claim'] ? $claims->get($id) : null;
             $payment = $entry->source_type === $types['payment'] ? $payments->get($id) : null;
             $refund = $entry->source_type === $types['refund'] ? $refunds->get($id) : null;
-            $advance = $entry->source_type === $types['advance'] ? $advances->get($id) : null;
             $payees[$entry->id] = match (true) {
                 $claim !== null => ['iban' => $claim->iban ?? $claim->person->payout_iban, 'tokens' => ['A'.$id], 'numbers' => [],
                     'names' => array_values(array_filter([$claim->person->fullName(), (string) $claim->account_holder]))],
                 $payment !== null => ['iban' => $payment->iban ?? $payment->invoice->supplier->iban, 'tokens' => ['S'.$id], 'numbers' => [$payment->invoice->number],
                     'names' => [$payment->invoice->supplier->name]],
                 $refund !== null => ['iban' => $refund->iban, 'tokens' => [], 'numbers' => [], 'names' => array_filter([(string) $refund->payer_name])],
-                $advance !== null => ['iban' => $advance->person->payout_iban, 'tokens' => [], 'numbers' => [], 'names' => [$advance->person->fullName()]],
                 default => ['iban' => null, 'tokens' => [], 'numbers' => [], 'names' => []],
             };
         }

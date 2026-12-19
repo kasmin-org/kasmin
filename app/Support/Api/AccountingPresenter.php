@@ -134,7 +134,7 @@ final class AccountingPresenter
     }
 
     /**
-     * The document a booking comes from: its type (invoice, payment, refund, expense_claim, advance, supplier_invoice, supplier_payment,
+     * The document a booking comes from: its type (invoice, payment, refund, expense_claim, supplier_invoice, supplier_payment,
      * fixed_asset – also the purchase of an asset booked from its form –, event, outgoing_payment, period – the opening of the open
      * items –) and its id – for an event its public id. Only type and id, never a name. Null for a typed-in booking or a closing.
      *

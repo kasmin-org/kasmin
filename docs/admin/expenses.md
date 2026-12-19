@@ -1,15 +1,15 @@
-# Expense claims and advances
+# Expense claims
 
 Somebody of the team pays for the organisation – craft material, train tickets, the shopping for the camp – and gets
 the money back. Kasmin takes the receipt (a photo from the phone or a PDF), lets the treasurer approve it, pays it out
 by bank transfer or in cash and books every step in the [accounting](accounting.md). Somebody who waives the refund
-makes a donation. An **advance** is money handed out before; it is settled with the receipts.
+makes a donation. Money in advance, e.g. for the shopping of a camp, is a [cash box of its
+own](#7-money-in-advance-a-cash-box-of-its-own).
 
 Who can use it: in the portal every person with a role in the team (e.g. *Team*) and everybody who already has a
-claim or an advance – each person sees only their own. In the admin interface *Finance → Expense claims & advances → Expense claims* and
-*Advances* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
+claim – each person sees only their own. In the admin interface *Finance → Expense claims* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
 accounting needs a first period (*Finance → Periods*). With *Use accounting* switched off there are no expense claims
-and advances at all – also not in the portal (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
+at all – also not in the portal (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
 
 ## 1. Settings
 
@@ -25,9 +25,7 @@ Expense claims* (immediately or as a digest).
 ### Approval by a second person (four-eyes principle)
 
 **How it works.** With the switch on, Kasmin refuses an approval when the approving person entered the claim (centrally,
-or in the portal for themselves) or when the claim is their own. The same holds for **writing off the rest of an advance**
-(section 7): not by the person who has the advance, not by the one who handed it out – a write-off is an expense like an
-approved claim. This holds for the buttons, for REST and for the MCP tools alike; a token acts for its owner. Every change
+or in the portal for themselves) or when the claim is their own. This holds for the buttons, for REST and for the MCP tools alike; a token acts for its owner. Every change
 of the switch is in the audit log with the old and the new value.
 
 **Who can approve.** Every person who may log in (a login address, not locked, not anonymised – see
@@ -80,13 +78,13 @@ claims that were approved before.
 
 ## 2. Submitting in the portal
 
-> For the team, in simple words: [Portal → Expenses and advances](../portal/expenses.md).
+> For the team, in simple words: [Portal → Expenses](../portal/expenses.md).
 
-In the portal the link **Expenses and advances** opens the page of the person:
+In the portal the link **Expenses** opens the page of the person:
 
 1. **Date of the receipt**, **amount** and **what for**.
 2. Optional: the **event** (its cost centre is used), the **category** (expense account, default *Other expenses*),
-   the cost centre (when cost centres are switched on) and the open **advance** the receipt settles.
+   the cost centre (when cost centres are switched on).
 3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB. Once the claim is done,
    the file is kept for the retention period of the accounting (default 7 years) and then deleted – the claim stays (see
    [Retention](accounting.md#retention-of-receipts-and-iban-copies)). Nothing to photograph, e.g. for mileage? Write the route, the
@@ -94,14 +92,14 @@ In the portal the link **Expenses and advances** opens the page of the person:
 4. *I waive the refund* makes the amount a donation once it is approved.
 
 Below the form the person sees all own claims with their status (submitted, approved, rejected with the reason, paid,
-donated) and the own advances with what is still open. The **IBAN for refunds** is entered once; it is stored encrypted,
+donated). The **IBAN for refunds** is entered once; it is stored encrypted,
 shown only masked (`AT** **** **** **** 5864`) and never written into mails or the audit log. A claim that is
 submitted or approved can still be turned into a donation (*Waive the refund*).
 
 ## 3. Entering centrally
 
-For somebody who does not use the portal: *Finance → Expense claims & advances → Expense claims → Enter expense claim* with person, date, amount
-and purpose, account, event, cost centre, advance and optionally the receipt and the IBAN of the person.
+For somebody who does not use the portal: *Finance → Expense claims → Enter expense claim* with person, date, amount
+and purpose, account, event, cost centre and optionally the receipt and the IBAN of the person.
 From there it is the same as a claim from the portal; the list marks it *entered centrally*.
 
 **Mileage and other fixed amounts** are ordinary claims: enter the amount and say in the purpose how it came about, e.g. 96.60 for
@@ -110,10 +108,8 @@ From there it is the same as a claim from the portal; the list marks it *entered
 ## 4. Approving and rejecting
 
 The list shows the open claims (submitted and approved) first; the filter shows the others. *Receipt* opens the photo or
-PDF. **Approve** can still correct the expense account and the cost centre and books:
-
-- the expense on its account and cost centre, against **Expenses to pay back** of the person;
-- for a receipt against an advance: against **Advances** of the person instead (status *settled with the advance*).
+PDF. **Approve** can still correct the expense account and the cost centre and books the expense on them, against **Expenses to
+pay back** of the person.
 
 **Which cost centre**: the form proposes the cost centre the approval books on –
 
@@ -176,7 +172,7 @@ The rule of the approval applies: with the [four-eyes principle](#approval-by-a-
 the person who entered the claim and not the person it is for – the button is not shown to them. A claim of the opening (a receipt
 from before the start) booked nothing at its approval, so nothing is booked back; it is only submitted again. Not offered for a
 paid claim (see [A payout that came back](#a-payout-that-came-back) and [A cash payout recorded by mistake](#a-cash-payout-recorded-by-mistake)),
-for a donated one, or for the rest of an advance (it comes from the settlement). A double click or two people at once cancel it
+or for a donated one. A double click or two people at once cancel it
 once: the claim is locked and checked again.
 
 ```text
@@ -329,65 +325,37 @@ after the approval and moved the expense, the donation goes onto the new one as 
  Camp A: 0.00            Camp B: Material 61.70, Donations −61.70 = 0.00
 ```
 
-## 7. Advances
+## 7. Money in advance: a cash box of its own
 
-<a id="advances"></a>
+The kitchen needs money for the shopping before the camp begins? Give it a **cash box of its own**, in Kasmin as in real life. The
+money stays money of the organisation until it is spent, and every receipt is booked from the box.
 
-A return or a write-off recorded by mistake, or money paid too much to a person: see [Correcting mistakes](correcting-mistakes.md).
+1. **Create the box** once: *Finance → Chart of accounts → Create account* in the group *Cash and bank*, e.g. *Cash box kitchen*; then
+   ✎ and *Money account: Cash*.
+2. **Money into the box:** *Finance → Bookings → Record a booking → Simple booking*.
+3. **Book the receipts from the box:** one booking per receipt, or one for several, with the photos and the cost centre of the camp.
+4. **The rest back** into the cash or the bank. Keep the box for the next camp, or switch the account off.
 
-*Finance → Expense claims & advances → Advances → Hand out advance*: person, amount, bank or cash account, day (in an open period, shown next to it,
-as for *Settle*) and purpose. The person submits the receipts against the advance (portal or centrally); every approved
-receipt lowers what is **open**:
+An example with 300.00 for the kitchen:
 
-```text
-open = advance − approved receipts − returns − written off
-```
+| Day | Step | Debit | Credit | Amount | In the box |
+|---|---|---|---|---|---|
+| 1 July | Money into the box | Cash box kitchen | Cash | 300.00 | 300.00 |
+| 8 July | Receipt for food | Food (Holiday camp) | Cash box kitchen | 184.50 | 115.50 |
+| 8 July | Bus tickets | Travel (Holiday camp) | Cash box kitchen | 43.00 | 72.50 |
+| 20 July | The rest comes back | Cash | Cash box kitchen | 72.50 | 0.00 |
 
-What is left comes back in one of three ways, all in the row of the advance:
-
-- **Record return** books what the person gives back now – a part or all of it – into a bank or cash account. The advance
-  **stays open** with the rest. Several returns are possible, at any time, but never more than is open. The optional
-  *receipt no.* (e.g. the number in the cash book) is unique per advance: saved twice by mistake, the return is booked once;
-  the same number with another amount is refused.
-- **Settle** closes the advance once all receipts are decided. Enter what the person gives back now – the whole rest,
-  less, or 0. After the settlement nothing may be open:
-  - a rest that does not come back is **written off** as an expense: with a reason (e.g. *receipt lost*), on an expense
-    account (default *Other expenses*) and a cost centre (default the cost centre of the last receipt of the advance, else
-    the standard cost centre). The reason is kept with the advance and shown to the person in the portal. With the
-    [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, a second person writes off: not the person
-    who has the advance and not the one who handed it out;
-  - if the receipts are more than the advance, the difference becomes an approved claim of the person and is paid out like
-    every other.
-- To keep a rest open because the person brings it later, use *Record return* now and *Settle* later – not *Settle*.
-
-```text
-Hand out advance ── Advances (person) ← Bank or Cash
-        │
-        ▼
-Receipts approved against it ── expense ← Advances (person)      open goes down
-        │
-        ├──► Record return (any time, in parts) ── Cash/Bank ← Advances (person); the advance stays open
-        │
-        ▼
-Settle (all receipts decided), with what comes back now:
-        ├── nothing open after it ─────────────────────────────────────► settled
-        ├── a rest is open ── write it off: expense ← Advances (person) ─► settled
-        └── receipts above the advance ── a claim of the person ───────► settled, paid out like every claim
-```
-
-**Why.** Money from a camp rarely comes back in one go: the cash box is counted after the camp, a team member pays the
-rest a week later, and sometimes a receipt is lost. Returns in parts keep the advance open and correct at every moment; the
-write-off makes a loss visible in the books, with its reason and in the right cost centre, instead of a rest that stays on
-the person forever. Afterwards *Advances* is 0 for the person, so the open items are right.
-
-**Limits.** A return or a write-off cannot be changed or undone in Kasmin – check the amount before saving. If written-off
-money turns up later, book it as a typed booking (*Cash* to *Other income*, or to the expense account of the write-off, in
-the same cost centre). The person gets no mail about returns or the settlement; the portal shows the state.
+- **Something is missing:** only 70.00 come back? Book *Cash* 70.00 and *Other expenses* 2.50 (debit) against *Cash box kitchen* 72.50
+  (credit), with the reason in the text.
+- **More was spent** than was in the box: whoever paid the difference enters it as an ordinary expense claim.
+- **Who has the money** is best said in the name of the box, e.g. *Cash box kitchen (Sam)*.
+- **The year ends** while money is in the box: it counts as money of the organisation in the balance sheet and the statement of
+  assets. Only what was spent is expenditure; money between own accounts is none.
 
 ## 8. Bookings, step by step
 
-An example with invented numbers: Kim buys craft material for the holiday camp, Robin waives the postage, Sam gets
-300.00 in cash for the shopping of the camp.
+An example with invented numbers: Kim buys craft material for the holiday camp, Robin waives the postage, and the kitchen gets
+300.00 in a [cash box of its own](#7-money-in-advance-a-cash-box-of-its-own).
 
 | Step | Debit | Credit | Amount |
 |---|---|---|---|
@@ -395,66 +363,26 @@ An example with invented numbers: Kim buys craft material for the holiday camp, 
 | Paid out with the SEPA file | Expenses to pay back (Kim) | Bank | 61.70 |
 | Robin's claim approved | Postage (Holiday camp) | Expenses to pay back (Robin) | 18.30 |
 | Robin waives the refund | Expenses to pay back (Robin) | Donations (Holiday camp) | 18.30 |
-| Advance to Sam | Advances (Sam) | Cash | 300.00 |
-| Sam's receipt for food approved | Food (Holiday camp) | Advances (Sam) | 184.50 |
-| Sam's bus tickets approved | Travel (Holiday camp) | Advances (Sam) | 43.00 |
-| Sam gives back the rest | Cash | Advances (Sam) | 72.50 |
+| Money for the kitchen | Cash box kitchen | Cash | 300.00 |
+| Receipt for food | Food (Holiday camp) | Cash box kitchen | 184.50 |
+| Bus tickets | Travel (Holiday camp) | Cash box kitchen | 43.00 |
+| The rest comes back | Cash | Cash box kitchen | 72.50 |
 
-Afterwards *Expenses to pay back* and *Advances* are 0 again; the holiday camp has costs of 307.50 and a donation of
-18.30, a result of −289.20. Had Sam's receipts been 325.00, the 25.00 above the advance would become a claim of Sam (*Advances* to *Expenses
-to pay back*, 25.00) and be paid out like any other (*Expenses to pay back* to *Cash*, 25.00).
+Afterwards *Expenses to pay back* is 0 again and the cash box of the kitchen is empty; the holiday camp has costs of 307.50 and a
+donation of 18.30, a result of −289.20.
 
 In the **income and expenditure account** (see [Accounting](accounting.md#income-and-expenditure-account-money-in-money-out)) only
 money counts. When all of this happens in one period, material 61.70, food 184.50 and travel 43.00 are expenditure (289.20 – the same
-as the result above); the waived postage is neither expenditure nor income, because no money moved; and the advance does not show at
-all: its 300.00 became food and travel, and the 72.50 that came back cancel the rest. An advance that is settled only in the next
-period stays under *Advances* in the year it was handed out.
+as the result above); the waived postage is neither expenditure nor income, because no money moved; and the money into the cash box of
+the kitchen and back does not show at all: it only moved between accounts of the organisation.
 
-### Advances: returns in parts and a write-off
-
-The same advance of 300.00 in cash to Sam on 1 July, with the receipts of 8 July – 72.50 are open. These examples are tests
-of Kasmin.
-
-**A – the rest comes back in two parts.**
-
-| Day | Step | Debit | Credit | Amount | Open |
-|---|---|---|---|---|---|
-| 1 July | Advance to Sam | Advances (Sam) | Cash | 300.00 | 300.00 |
-| 8 July | Receipt for food approved | Food (Holiday camp) | Advances (Sam) | 184.50 | 115.50 |
-| 8 July | Bus tickets approved | Travel (Holiday camp) | Advances (Sam) | 43.00 | 72.50 |
-| 20 July | *Record return* 50.00 | Cash | Advances (Sam) | 50.00 | 22.50, still open |
-| 27 July | *Settle*, given back now 22.50 | Cash | Advances (Sam) | 22.50 | 0, settled |
-
-A second return of 30.00 on 21 July is refused: only 22.50 are open. The advance lists both returns.
-
-**B – the rest does not come back.** As in A until 20 July. On 27 July the receipt for drinks of 22.50 is lost:
-*Settle* with *given back now* 0 shows *22.50 do not come back* and asks for the reason, the expense account (*Other
-expenses*) and the cost centre (*Holiday camp*, the one of the receipts).
-
-| Day | Step | Debit | Credit | Amount |
-|---|---|---|---|---|
-| 27 July | Write-off: *Receipt for drinks lost* | Other expenses (Holiday camp) | Advances (Sam) | 22.50 |
-
-*Advances* is 0, the cash box is 250.00 lower (300.00 out, 50.00 back), and the holiday camp has costs of 184.50 + 43.00 +
-22.50 = 250.00 – exactly the money that is gone. The income and expenditure account shows the same: food 184.50, travel
-43.00 and *Other expenses* 22.50 are expenditure, nothing stays under *Advances* – the write-off takes the money that left
-with the advance, the returns cancel the rest.
-
-**C – a part at the settlement, the rest written off elsewhere.** Sam brings 70.00 at the settlement and 2.50 in coins are
-lost: *Settle* with 70.00 given back books *Cash* to *Advances (Sam)* 70.00 and the write-off of 2.50 on the account and cost
-centre chosen in the form, e.g. *Food* in the standard cost centre.
-
-REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). IBANs are only shown
+REST and MCP: see [REST API](api.md) (`/expense-claims`). IBANs are only shown
 masked. The same token decides alike on both ways:
 
 - **Approving and paying out releases money** and needs `approvals:decide` in addition to `finance:write`, for every token
   (Q43).
-- **Handing out an advance and writing off its rest** need `approvals:decide` as well: money leaves or is
-  written off as an expense. So does booking a line of the statement as money paid too much (an advance) or as a refund, and
-  marking a refund as done. Recording a return and settling without a write-off need `finance:write` only. Example: a token with
-  `finance:write` alone gets `403` for `POST /advances` (*Releasing money needs the scope approvals:decide in addition to
-  finance:write: handing out an advance.*); `settle_advance` with `returned` 20.00 and nothing left works, with a rest and
-  `write_off_reason` it is refused.
+- **Booking a line of the statement** as money paid too much or as a refund, and marking a refund as done, need
+  `approvals:decide` as well.
 - **The SEPA file** of a payout from a bank account comes back in `sepa_xml` only when the token has `finance:sepa`, which a
   human gives it when creating it (`way` `sepa`, 0.41: `403` without it). Without it and without `way`, a payout from a bank
   account is recorded as *already transferred* (a human has paid it in online banking; a day up to today, 0.41) – a file

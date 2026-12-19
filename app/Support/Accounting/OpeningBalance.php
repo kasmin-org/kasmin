@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
  * balances of bank and cash, fixed assets, debts, the funds – typed in as one form while the first period is open. Every
  * save books only the difference to what the opening holds already, as a booking of the kind "Opening" on the start day (in
  * the journal and the audit log, never a silent change); a difference between assets and liabilities, funds and equity goes to
- * the general fund. The open items that Kasmin finds itself (receivables, credits, unclear payments, expenses to pay back,
- * advances – Opening) are shown, but only read. Once the first period is closed, nothing changes any more.
+ * the general fund. The open items that Kasmin finds itself (receivables, credits, unclear payments, expenses to pay back –
+ * Opening) are shown, but only read. Once the first period is closed, nothing changes any more.
  *
  * The opening holds every line of a booking of the kind "Opening" on the start day: the automatic opening, the bookings made
  * here and opening bookings typed in by hand before.

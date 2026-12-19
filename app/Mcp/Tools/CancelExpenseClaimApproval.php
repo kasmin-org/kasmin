@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('cancel_expense_claim_approval')]
-#[Description('Takes back the approval of an expense claim that is not paid out yet (e.g. approved by mistake or on the wrong account): the expense is booked the other way round today and the claim is submitted again, to be approved anew or rejected. With the four-eyes principle on, not by the one who entered it or whose it is. Not for the rest of an advance. Needs approvals:decide in addition to finance:write, as approving. Act only on the decision of a human.')]
+#[Description('Takes back the approval of an expense claim that is not paid out yet (e.g. approved by mistake or on the wrong account): the expense is booked the other way round today and the claim is submitted again, to be approved anew or rejected. With the four-eyes principle on, not by the one who entered it or whose it is. Needs approvals:decide in addition to finance:write, as approving. Act only on the decision of a human.')]
 #[IsDestructive]
 class CancelExpenseClaimApproval extends ApiTool
 {

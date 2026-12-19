@@ -5,7 +5,7 @@ return [
     'origin' => 'Herkunft',
     'origins' => [
         'manual' => 'Eingegeben', 'invoice' => 'Rechnung', 'payment' => 'Zahlung', 'refund' => 'Rückzahlung', 'expense' => 'Auslage',
-        'advance' => 'Vorschuss', 'supplier_invoice' => 'Eingangsrechnung', 'bank' => 'Bank', 'asset' => 'Anlage',
+        'supplier_invoice' => 'Eingangsrechnung', 'bank' => 'Bank', 'asset' => 'Anlage',
         'deferral' => 'Abgrenzung', 'opening' => 'Eröffnung', 'closing' => 'Abschluss',
     ],
     'open_document' => ':what öffnen',
@@ -17,7 +17,7 @@ return [
     'ledger_of' => 'Kontoblatt von :account',
     'capture' => 'Buchung erfassen',
     'capture_items' => [
-        'simple' => 'Einfache Buchung', 'supplier_invoice' => 'Eingangsrechnung', 'expense' => 'Auslage', 'advance' => 'Vorschuss', 'asset' => 'Anlage',
+        'simple' => 'Einfache Buchung', 'supplier_invoice' => 'Eingangsrechnung', 'expense' => 'Auslage', 'asset' => 'Anlage',
     ],
     'print' => 'Drucken',
 ];

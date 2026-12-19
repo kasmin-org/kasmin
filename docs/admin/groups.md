@@ -190,7 +190,7 @@ a place until a deadline; legal guardians accept or decline in the portal. A per
 
 ## Choosing people in forms
 
-Wherever a form asks for a person (payer of an invoice, advance, expense claim, participant, member of a group, legal
+Wherever a form asks for a person (payer of an invoice, expense claim, participant, member of a group, legal
 guardian, organiser, single recipients of a mailing …), the same field **Choose people** opens:
 
 - **Without typing**, the list appears at once: the **groups by hand** as headings, their people below in alphabetical

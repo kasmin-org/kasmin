@@ -31,7 +31,7 @@ class BookingsController extends AccountingController
     /**
      * Bookings, newest first, with their lines, their origin, the document behind them and the accounts on each side (package
      * 19b). Filter by date (from, to), period, account (bookings with a line on it), cost_center, event (public id: bookings with
-     * a line for it), kind, origin (manual, invoice, payment, refund, expense, advance, supplier_invoice, bank, asset, deferral,
+     * a line for it), kind, origin (manual, invoice, payment, refund, expense, supplier_invoice, bank, asset, deferral,
      * opening, closing) and search (in the text and the receipt number). In pages.
      */
     public function index(Request $request): JsonResponse
@@ -128,7 +128,7 @@ class BookingsController extends AccountingController
         if ($person === null) {
             throw ValidationException::withMessages(["lines.{$i}.person" => [$personal
                 ? 'No person with this id.'
-                : 'A person goes only on receivables, credits, expenses to pay back and advances.']]);
+                : 'A person goes only on receivables, credits and expenses to pay back.']]);
         }
 
         return $person->id;

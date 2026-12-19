@@ -24,7 +24,6 @@ final class AccountingGuide
         Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ['admin/import', 'invoice-archive'],
         Resources\JournalEntries\JournalEntryResource::class => ['admin/accounting', 'bookings'],
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['admin/expenses', null],
-        Resources\Advances\AdvanceResource::class => ['admin/expenses', 'advances'],
         Resources\SupplierInvoices\SupplierInvoiceResource::class => ['admin/supplier-invoices', null],
         Resources\Organisations\OrganisationResource::class => ['admin/organisations', null],
         Resources\FixedAssets\FixedAssetResource::class => ['admin/fixed-assets', null],

@@ -34,7 +34,6 @@ class CreateExpenseClaim extends ApiTool
             'account' => $schema->integer()->description('id of an expense account (default: other expenses)'),
             'cost_center' => $schema->integer()->description('id of a cost centre (the event decides if given)'),
             'event' => $schema->string()->description('public id of the event the expense was for'),
-            'advance' => $schema->integer()->description('id of an open advance of the person this receipt settles'),
             'waived' => $schema->boolean()->description('the person waives the refund (a donation)'),
         ];
     }

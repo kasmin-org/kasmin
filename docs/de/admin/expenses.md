@@ -1,15 +1,15 @@
-# Auslagen und Vorschüsse
+# Auslagen
 
 Jemand aus dem Team zahlt für den Verein – Bastelmaterial, Zugtickets, den Einkauf fürs Ferienlager – und bekommt das Geld
 zurück. Kasmin nimmt den Beleg (ein Foto vom Handy oder ein PDF) entgegen, lässt ihn von der Kassa freigeben, zahlt
 per Überweisung oder bar aus und bucht jeden Schritt in der [Buchhaltung](accounting.md). Wer auf die Erstattung
-verzichtet, spendet. Ein **Vorschuss** ist Geld, das vorher ausgegeben wird; er wird mit den Belegen abgerechnet.
+verzichtet, spendet. Geld im Voraus, z. B. für den Einkauf eines Ferienlagers, ist eine [eigene
+Kassa](#7-geld-im-voraus-eine-eigene-kassa).
 
 Wer es nutzen kann: im Portal jede Person mit einer Rolle im Team (z. B. *Team*) und alle, die schon eine Auslage
-oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Finanzen → Auslagen & Vorschüsse → Auslagen* und
-*Vorschüsse* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*, *Finanzen*; die
+haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Finanzen → Auslagen* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*, *Finanzen*; die
 *Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Finanzen → Perioden*). Ist
-*Buchhaltung verwenden* ausgeschaltet, gibt es keine Auslagen und Vorschüsse – auch nicht im Portal (siehe
+*Buchhaltung verwenden* ausgeschaltet, gibt es keine Auslagen – auch nicht im Portal (siehe
 [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
 
 ## 1. Einstellungen
@@ -26,9 +26,7 @@ Benachrichtigungen → Auslagen* eine Mail zu neuen Auslagen (sofort oder als Zu
 ### Freigabe durch eine zweite Person (Vier-Augen-Prinzip)
 
 **So funktioniert es.** Mit eingeschaltetem Schalter lehnt Kasmin eine Freigabe ab, wenn die freigebende Person die
-Auslage eingetragen hat (zentral oder im Portal für sich selbst) oder wenn es ihre eigene Auslage ist. Dasselbe gilt für das
-**Ausbuchen des Rests eines Vorschusses** (Abschnitt 7): nicht durch die Person, die den Vorschuss hat, und nicht durch die,
-die ihn ausgegeben hat – eine Ausbuchung ist ein Aufwand wie eine freigegebene Auslage. Das gilt für die Knöpfe, für REST und
+Auslage eingetragen hat (zentral oder im Portal für sich selbst) oder wenn es ihre eigene Auslage ist. Das gilt für die Knöpfe, für REST und
 für die MCP-Werkzeuge gleichermaßen; ein Token handelt für die Person, der es gehört. Jede Änderung des Schalters steht mit
 altem und neuem Wert im Audit-Protokoll.
 
@@ -85,14 +83,13 @@ bearbeiten darf – sie zahlt aber nur Auslagen aus, die vorher freigegeben wurd
 
 ## 2. Einreichen im Portal
 
-> Für das Team in einfachen Worten: [Portal → Auslagen und Vorschüsse](../portal/expenses.md).
+> Für das Team in einfachen Worten: [Portal → Auslagen](../portal/expenses.md).
 
-Im Portal öffnet der Link **Auslagen und Vorschüsse** die Seite der Person:
+Im Portal öffnet der Link **Auslagen** die Seite der Person:
 
 1. **Datum des Belegs**, **Betrag** und **wofür**.
 2. Optional: die **Veranstaltung** (ihre Kostenstelle wird verwendet), die **Kategorie** (Aufwandskonto, Standard
-   *Sonstige Ausgaben*), die Kostenstelle (wenn Kostenstellen eingeschaltet sind) und der offene **Vorschuss**, den der
-   Beleg abrechnet.
+   *Sonstige Ausgaben*) und die Kostenstelle (wenn Kostenstellen eingeschaltet sind).
 3. **Beleg**: Am Handy bietet das Feld die Kamera und die Dateien an; Fotos und PDFs bis 10 MB. Ist die Auslage
    erledigt, bleibt die Datei für die Aufbewahrungsfrist der Buchhaltung (Voreinstellung 7 Jahre) und wird dann gelöscht –
    die Auslage bleibt (siehe [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)). Nichts zum Fotografieren, z. B.
@@ -101,15 +98,15 @@ Im Portal öffnet der Link **Auslagen und Vorschüsse** die Seite der Person:
 4. *Ich verzichte auf die Erstattung* macht den Betrag nach der Freigabe zur Spende.
 
 Unter dem Formular sieht die Person alle eigenen Auslagen mit ihrem Status (eingereicht, freigegeben, abgelehnt mit dem
-Grund, ausbezahlt, gespendet) und die eigenen Vorschüsse mit dem, was noch offen ist. Die **IBAN für Erstattungen** wird
+Grund, ausbezahlt, gespendet). Die **IBAN für Erstattungen** wird
 einmal eingetragen; sie wird verschlüsselt gespeichert, nur maskiert angezeigt (`AT** **** **** **** 5864`) und nie in
 Mails oder das Protokoll geschrieben. Eine eingereichte oder freigegebene Auslage lässt sich noch in eine Spende
 umwandeln (*Auf Erstattung verzichten*).
 
 ## 3. Zentral eintragen
 
-Für jemanden, der das Portal nicht nutzt: *Finanzen → Auslagen & Vorschüsse → Auslagen → Auslage eintragen* mit Person, Datum, Betrag und
-Zweck, Konto, Veranstaltung, Kostenstelle, Vorschuss und optional dem Beleg und der IBAN der Person.
+Für jemanden, der das Portal nicht nutzt: *Finanzen → Auslagen → Auslage eintragen* mit Person, Datum, Betrag und
+Zweck, Konto, Veranstaltung, Kostenstelle und optional dem Beleg und der IBAN der Person.
 Danach läuft alles wie bei einer Auslage aus dem Portal; die Liste kennzeichnet sie mit *zentral eingetragen*.
 
 **Kilometergeld und andere feste Beträge** sind gewöhnliche Auslagen: Tragen Sie den Betrag ein und schreiben Sie in den Zweck, wie
@@ -118,11 +115,8 @@ er zustande kommt, z. B. 96,60 für *Kilometergeld: 230 km × 0,42, zum Ferienla
 ## 4. Freigeben und ablehnen
 
 Die Liste zeigt zuerst die offenen Auslagen (eingereicht und freigegeben); der Filter zeigt die anderen. *Beleg* öffnet
-das Foto oder PDF. **Freigeben** kann das Aufwandskonto und die Kostenstelle noch korrigieren und bucht:
-
-- den Aufwand auf sein Konto und seine Kostenstelle, gegen **Offene Auslagen** der Person;
-- bei einem Beleg zu einem Vorschuss: stattdessen gegen **Vorschüsse** der Person (Status *mit dem Vorschuss
-  abgerechnet*).
+das Foto oder PDF. **Freigeben** kann das Aufwandskonto und die Kostenstelle noch korrigieren und bucht den Aufwand darauf,
+gegen **Offene Auslagen** der Person.
 
 **Welche Kostenstelle**: Das Formular schlägt die Kostenstelle vor, auf die die Freigabe bucht –
 
@@ -187,8 +181,8 @@ Es gilt die Regel der Freigabe: Mit eingeschaltetem [Vier-Augen-Prinzip](#freiga
 die Person, die die Auslage eingetragen hat, und nicht die, für die sie ist – ihnen zeigt Kasmin den Knopf nicht. Eine Auslage der
 Eröffnung (ein Beleg von vor dem Start) hat bei der Freigabe nichts gebucht, darum wird nichts zurückgebucht; sie ist nur wieder
 eingereicht. Nicht angeboten bei einer ausbezahlten Auslage (siehe [Eine Auszahlung kam zurück](#eine-auszahlung-kam-zurück-rückläufer)
-und [Eine Barauszahlung irrtümlich erfasst](#eine-barauszahlung-irrtümlich-erfasst)), bei einer gespendeten und beim Rest eines
-Vorschusses (er kommt aus der Abrechnung). Ein Doppelklick oder zwei Personen gleichzeitig stornieren einmal: Die Auslage wird gesperrt
+und [Eine Barauszahlung irrtümlich erfasst](#eine-barauszahlung-irrtümlich-erfasst)), und bei einer gespendeten. Ein
+Doppelklick oder zwei Personen gleichzeitig stornieren einmal: Die Auslage wird gesperrt
 und neu geprüft.
 
 ```text
@@ -349,68 +343,37 @@ die Kostenstelle gewechselt und den Aufwand umgebucht, geht auch die Spende auf 
  Ferienlager A: 0,00            Ferienlager B: Material 61,70, Spenden −61,70 = 0,00
 ```
 
-## 7. Vorschüsse
+## 7. Geld im Voraus: eine eigene Kassa
 
-<a id="advances"></a>
+Die Küche braucht schon vor dem Ferienlager Geld für den Einkauf? Geben Sie ihr eine **eigene Kassa**, in Kasmin wie in echt. Das Geld
+gehört weiter dem Verein, bis es ausgegeben ist, und jeder Beleg wird aus dieser Kassa gebucht.
 
-Eine irrtümlich erfasste Rückzahlung oder Ausbuchung, oder zu viel an eine Person überwiesen: siehe [Fehler korrigieren](correcting-mistakes.md).
+1. **Die Kassa anlegen**, einmal: *Finanzen → Kontenplan → Konto anlegen* in der Gruppe *Flüssige Mittel*, z. B. *Kassa Küche*; dann ✎
+   und *Geldkonto: Kasse*.
+2. **Geld in die Kassa:** *Finanzen → Buchungen → Buchung erfassen → Einfache Buchung*.
+3. **Die Belege aus der Kassa buchen:** eine Buchung je Beleg oder eine für mehrere, mit den Fotos und der Kostenstelle des Ferienlagers.
+4. **Den Rest zurück** in die Kasse oder auf die Bank. Die Kassa bleibt für das nächste Ferienlager, oder Sie schalten das Konto aus.
 
-*Finanzen → Auslagen & Vorschüsse → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag (in einer offenen Periode,
-die daneben steht, wie bei *Abrechnen*) und Zweck. Die Person reicht die Belege gegen den Vorschuss ein (im Portal oder
-zentral); jeder freigegebene Beleg senkt, was **offen** ist:
+Ein Beispiel mit 300,00 für die Küche:
 
-```text
-offen = Vorschuss − freigegebene Belege − Rückzahlungen − ausgebucht
-```
+| Tag | Schritt | Soll | Haben | Betrag | In der Kassa |
+|---|---|---|---|---|---|
+| 1. Juli | Geld in die Kassa | Kassa Küche | Kasse | 300,00 | 300,00 |
+| 8. Juli | Beleg für Lebensmittel | Verpflegung (Ferienlager) | Kassa Küche | 184,50 | 115,50 |
+| 8. Juli | Bustickets | Fahrtkosten (Ferienlager) | Kassa Küche | 43,00 | 72,50 |
+| 20. Juli | Der Rest kommt zurück | Kasse | Kassa Küche | 72,50 | 0,00 |
 
-Was übrig bleibt, wird auf eine von drei Arten erledigt, alle in der Zeile des Vorschusses:
-
-- **Rückzahlung erfassen** bucht, was die Person jetzt zurückgibt – einen Teil oder alles –, auf ein Bank- oder
-  Kassakonto. Der Vorschuss **bleibt offen** mit dem Rest. Es gehen mehrere Rückzahlungen, jederzeit, aber nie mehr, als
-  offen ist. Die optionale *Beleg-Nr.* (z. B. die Nummer im Kassabuch) ist je Vorschuss eindeutig: Versehentlich zweimal
-  gespeichert, wird die Rückzahlung einmal gebucht; dieselbe Nummer mit einem anderen Betrag wird abgelehnt.
-- **Abrechnen** schließt den Vorschuss, sobald alle Belege entschieden sind. Tragen Sie ein, was die Person jetzt
-  zurückgibt – den ganzen Rest, weniger oder 0. Nach dem Abrechnen darf nichts offen sein:
-  - ein Rest, der nicht zurückkommt, wird als Aufwand **ausgebucht**: mit einem Grund (z. B. *Beleg verloren*), auf ein
-    Aufwandskonto (Vorschlag *Sonstige Ausgaben*) und eine Kostenstelle (Vorschlag die Kostenstelle des letzten Belegs
-    des Vorschusses, sonst die Standard-Kostenstelle). Der Grund bleibt beim Vorschuss und steht für die Person im Portal.
-    Mit eingeschaltetem [Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) bucht eine zweite Person
-    aus: nicht die Person, die den Vorschuss hat, und nicht, wer ihn ausgegeben hat;
-  - sind die Belege mehr als der Vorschuss, wird der Unterschied eine freigegebene Auslage der Person und wie jede andere
-    ausbezahlt.
-- Soll ein Rest offen bleiben, weil die Person ihn später bringt: jetzt *Rückzahlung erfassen* und später *Abrechnen* –
-  nicht *Abrechnen*.
-
-```text
-Vorschuss ausgeben ── Vorschüsse (Person) ← Bank oder Kasse
-        │
-        ▼
-Belege dagegen freigegeben ── Aufwand ← Vorschüsse (Person)        offen sinkt
-        │
-        ├──► Rückzahlung erfassen (jederzeit, in Teilen) ── Kasse/Bank ← Vorschüsse (Person); der Vorschuss bleibt offen
-        │
-        ▼
-Abrechnen (alle Belege entschieden), mit dem, was jetzt zurückkommt:
-        ├── danach nichts offen ───────────────────────────────────────► abgerechnet
-        ├── ein Rest ist offen ── ausbuchen: Aufwand ← Vorschüsse (Person) ─► abgerechnet
-        └── Belege über dem Vorschuss ── eine Auslage der Person ──────► abgerechnet, wie jede Auslage ausbezahlt
-```
-
-**Warum.** Geld von einem Ferienlager kommt selten auf einmal zurück: Die Kassa wird nach dem Ferienlager gezählt, jemand aus dem
-Team zahlt den Rest eine Woche später, und manchmal geht ein Beleg verloren. Rückzahlungen in Teilen halten den Vorschuss
-offen und in jedem Moment richtig; das Ausbuchen macht einen Verlust in den Büchern sichtbar, mit seinem Grund und in der
-richtigen Kostenstelle, statt eines Rests, der für immer bei der Person stehen bleibt. Danach stehen die *Vorschüsse* der
-Person auf 0, die offenen Posten stimmen.
-
-**Grenzen.** Eine Rückzahlung oder eine Ausbuchung lässt sich in Kasmin nicht ändern oder rückgängig machen – prüfen Sie
-den Betrag vor dem Speichern. Taucht ausgebuchtes Geld später auf, buchen Sie es mit einer eingegebenen Buchung (*Kasse* an
-*Sonstige Einnahmen* oder an das Aufwandskonto der Ausbuchung, in derselben Kostenstelle). Die Person bekommt zu
-Rückzahlungen und zum Abrechnen keine Mail; das Portal zeigt den Stand.
+- **Es fehlt etwas:** Nur 70,00 kommen zurück? Buchen Sie *Kasse* 70,00 und *Sonstige Ausgaben* 2,50 (Soll) gegen *Kassa Küche* 72,50
+  (Haben), mit dem Grund im Text.
+- **Es wurde mehr ausgegeben**, als in der Kassa war: Wer den Unterschied bezahlt hat, reicht ihn als gewöhnliche Auslage ein.
+- **Wer das Geld hat**, steht am besten im Namen der Kassa, z. B. *Kassa Küche (Sam)*.
+- **Das Jahr endet**, solange Geld in der Kassa ist: Es zählt in der Bilanz und in der Vermögensübersicht als Geld des Vereins. Ausgaben
+  sind nur die Belege; Geld zwischen eigenen Konten ist keine Ausgabe.
 
 ## 8. Buchungen, Schritt für Schritt
 
-Ein Beispiel mit erfundenen Zahlen: Kim kauft Bastelmaterial fürs Ferienlager, Robin verzichtet auf das Porto, Sam
-bekommt 300,00 bar für den Einkauf des Ferienlagers.
+Ein Beispiel mit erfundenen Zahlen: Kim kauft Bastelmaterial fürs Ferienlager, Robin verzichtet auf das Porto, und die Küche
+bekommt 300,00 in eine [eigene Kassa](#7-geld-im-voraus-eine-eigene-kassa).
 
 | Schritt | Soll | Haben | Betrag |
 |---|---|---|---|
@@ -418,67 +381,26 @@ bekommt 300,00 bar für den Einkauf des Ferienlagers.
 | Mit der SEPA-Datei ausbezahlt | Offene Auslagen (Kim) | Bank | 61,70 |
 | Robins Auslage freigegeben | Porto (Ferienlager) | Offene Auslagen (Robin) | 18,30 |
 | Robin verzichtet auf die Erstattung | Offene Auslagen (Robin) | Spenden (Ferienlager) | 18,30 |
-| Vorschuss an Sam | Vorschüsse (Sam) | Kasse | 300,00 |
-| Sams Beleg für Lebensmittel freigegeben | Verpflegung (Ferienlager) | Vorschüsse (Sam) | 184,50 |
-| Sams Bustickets freigegeben | Fahrtkosten (Ferienlager) | Vorschüsse (Sam) | 43,00 |
-| Sam gibt den Rest zurück | Kasse | Vorschüsse (Sam) | 72,50 |
+| Geld für die Küche | Kassa Küche | Kasse | 300,00 |
+| Beleg für Lebensmittel | Verpflegung (Ferienlager) | Kassa Küche | 184,50 |
+| Bustickets | Fahrtkosten (Ferienlager) | Kassa Küche | 43,00 |
+| Der Rest kommt zurück | Kasse | Kassa Küche | 72,50 |
 
-Danach stehen *Offene Auslagen* und *Vorschüsse* wieder auf 0; das Ferienlager hat Kosten von 307,50 und eine Spende
-von 18,30, ein Ergebnis von −289,20. Wären Sams Belege 325,00 gewesen, würden die 25,00 über dem Vorschuss eine Auslage
-von Sam (*Vorschüsse* an *Offene Auslagen*, 25,00) und wie jede andere ausbezahlt (*Offene Auslagen* an *Kasse*, 25,00).
+Danach stehen *Offene Auslagen* wieder auf 0, und die Kassa der Küche ist leer; das Ferienlager hat Kosten von 307,50 und eine
+Spende von 18,30, ein Ergebnis von −289,20.
 
 In der **Einnahmen-Ausgaben-Rechnung** (siehe [Buchhaltung](accounting.md#einnahmen-ausgaben-rechnung-geld-herein-geld-hinaus)) zählt
 nur Geld. Geschieht all das in einer Periode, sind Material 61,70, Verpflegung 184,50 und Fahrtkosten 43,00 Ausgaben (289,20 – dasselbe wie
-das Ergebnis oben); das gespendete Porto ist weder Ausgabe noch Einnahme, weil kein Geld floss; und der Vorschuss erscheint gar nicht: Seine
-300,00 wurden zu Verpflegung und Fahrtkosten, und die 72,50, die zurückkamen, heben den Rest auf. Ein Vorschuss, der erst in der nächsten
-Periode abgerechnet wird, bleibt im Jahr seiner Ausgabe unter *Vorschüsse*.
+das Ergebnis oben); das gespendete Porto ist weder Ausgabe noch Einnahme, weil kein Geld floss; und das Geld in die Kassa der Küche und zurück
+erscheint gar nicht: Es ging nur zwischen Konten des Vereins hin und her.
 
-### Vorschüsse: Rückzahlung in Teilen und Ausbuchen
-
-Derselbe Vorschuss von 300,00 bar an Sam am 1. Juli, mit den Belegen vom 8. Juli – 72,50 sind offen. Diese Beispiele sind
-Tests von Kasmin.
-
-**A – der Rest kommt in zwei Teilen zurück.**
-
-| Tag | Schritt | Soll | Haben | Betrag | Offen |
-|---|---|---|---|---|---|
-| 1. Juli | Vorschuss an Sam | Vorschüsse (Sam) | Kasse | 300,00 | 300,00 |
-| 8. Juli | Beleg für Lebensmittel freigegeben | Verpflegung (Ferienlager) | Vorschüsse (Sam) | 184,50 | 115,50 |
-| 8. Juli | Bustickets freigegeben | Fahrtkosten (Ferienlager) | Vorschüsse (Sam) | 43,00 | 72,50 |
-| 20. Juli | *Rückzahlung erfassen* 50,00 | Kasse | Vorschüsse (Sam) | 50,00 | 22,50, weiter offen |
-| 27. Juli | *Abrechnen*, jetzt zurückgegeben 22,50 | Kasse | Vorschüsse (Sam) | 22,50 | 0, abgerechnet |
-
-Eine zweite Rückzahlung von 30,00 am 21. Juli wird abgelehnt: Offen sind nur 22,50. Der Vorschuss zeigt beide
-Rückzahlungen.
-
-**B – der Rest kommt nicht zurück.** Wie A bis zum 20. Juli. Am 27. Juli ist der Beleg für Getränke über 22,50 verloren:
-*Abrechnen* mit *jetzt zurückgegeben* 0 zeigt *22,50 kommen nicht zurück* und fragt nach dem Grund, dem Aufwandskonto
-(*Sonstige Ausgaben*) und der Kostenstelle (*Ferienlager*, die der Belege).
-
-| Tag | Schritt | Soll | Haben | Betrag |
-|---|---|---|---|---|
-| 27. Juli | Ausbuchung: *Beleg für Getränke verloren* | Sonstige Ausgaben (Ferienlager) | Vorschüsse (Sam) | 22,50 |
-
-Die *Vorschüsse* stehen auf 0, die Kassa hat 250,00 weniger (300,00 hinaus, 50,00 zurück), und das Ferienlager hat Kosten
-von 184,50 + 43,00 + 22,50 = 250,00 – genau das Geld, das weg ist. Die Einnahmen-Ausgaben-Rechnung zeigt dasselbe: Verpflegung
-184,50, Fahrtkosten 43,00 und *Sonstige Ausgaben* 22,50 sind Ausgaben, unter *Vorschüsse* bleibt nichts – die Ausbuchung übernimmt
-das Geld, das mit dem Vorschuss hinausging, die Rückzahlungen heben den Rest auf.
-
-**C – ein Teil beim Abrechnen, der Rest woanders ausgebucht.** Sam bringt beim Abrechnen 70,00, und 2,50 in Münzen sind
-verloren: *Abrechnen* mit 70,00 zurückgegeben bucht *Kasse* an *Vorschüsse (Sam)* 70,00 und die Ausbuchung von 2,50 auf
-Konto und Kostenstelle aus dem Formular, z. B. *Verpflegung* in der Standard-Kostenstelle.
-
-REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). IBANs gibt es nur maskiert.
+REST und MCP: siehe [REST-API](api.md) (`/expense-claims`). IBANs gibt es nur maskiert.
 Dasselbe Token entscheidet auf beiden Wegen gleich:
 
 - **Freigeben und Auszahlen gibt Geld frei** und braucht bei jedem Token zusätzlich zu `finance:write` den Scope
   `approvals:decide` (Q43).
-- **Einen Vorschuss ausgeben und seinen Rest ausbuchen** braucht ebenso `approvals:decide`: Geld geht hinaus oder wird
-  als Aufwand ausgebucht. Ebenso eine Zeile des Kontoauszugs als zu viel überwiesen (ein Vorschuss) oder als Rückzahlung buchen und eine
-  Rückzahlung als erledigt markieren. Eine Rückzahlung erfassen und ohne Ausbuchung abrechnen braucht nur `finance:write`. Beispiel: Ein
-  Token nur mit `finance:write` bekommt für `POST /advances` `403` (*Releasing money needs the scope approvals:decide in addition to
-  finance:write: handing out an advance.*); `settle_advance` mit `returned` 20,00 und ohne Rest geht, mit Rest und `write_off_reason`
-  wird es abgelehnt.
+- **Eine Zeile des Kontoauszugs** als zu viel überwiesen oder als Rückzahlung buchen und eine Rückzahlung als erledigt markieren
+  braucht ebenso `approvals:decide`.
 - **Die SEPA-Datei** einer Auszahlung von einem Bankkonto kommt nur in `sepa_xml` zurück, wenn das Token `finance:sepa` hat,
   den ein Mensch beim Erstellen vergibt (`way` `sepa`, 0.41: ohne ihn `403`). Ohne ihn und ohne `way` wird eine Auszahlung von
   einem Bankkonto als *bereits überwiesen* erfasst (ein Mensch hat sie im Online-Banking bezahlt; ein Tag bis heute, 0.41) – eine

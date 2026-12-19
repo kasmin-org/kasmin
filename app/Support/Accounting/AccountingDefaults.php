@@ -17,8 +17,8 @@ class AccountingDefaults
 {
     /** key => [type, money, system] in the order of the chart */
     public const ACCOUNTS = [
-        'bank' => ['asset', 'bank', true], 'cash' => ['asset', 'cash', true], 'receivables' => ['asset', null, true], 'advances' => ['asset', null, true],
-        'other_receivables' => ['asset', null, true], // BH5: money others owe back that is no invoice (e.g. paid twice to a supplier)
+        'bank' => ['asset', 'bank', true], 'cash' => ['asset', 'cash', true], 'receivables' => ['asset', null, true],
+        'other_receivables' => ['asset', null, true], // BH5: money others owe back that is no invoice (e.g. paid twice to a supplier, too much to a person)
         'fixed_assets' => ['asset', null, true], 'prepaid_expenses' => ['asset', null, true],
         'open_expenses' => ['liability', null, true], 'credits' => ['liability', null, true], 'suspense' => ['liability', null, true], 'supplier_payables' => ['liability', null, true],
         'deferred_income' => ['liability', null, true],
@@ -37,7 +37,7 @@ class AccountingDefaults
     /** The standard groups of the chart (package 19): key => [type, accounts of Kasmin in it], in the order of the chart. */
     public const GROUPS = [
         'money' => ['asset', ['bank', 'cash']],
-        'current_assets' => ['asset', ['receivables', 'advances', 'other_receivables', 'prepaid_expenses']],
+        'current_assets' => ['asset', ['receivables', 'other_receivables', 'prepaid_expenses']],
         'fixed_assets' => ['asset', ['fixed_assets']],
         'current_liabilities' => ['liability', ['supplier_payables', 'payables', 'open_expenses', 'credits']],
         'clearing' => ['liability', ['deferred_income', 'suspense']],

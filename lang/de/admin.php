@@ -266,7 +266,6 @@ return [
         'archived_invoice' => 'Alte Rechnungen aus einem früheren Programm, nur zum Nachschlagen – z. B. die Rechnungen der Ferienlager der letzten Jahre oder die Mitgliedsbeiträge vor dem Umstieg auf Kasmin.',
         'journal_entry' => 'Alle Buchungen der Buchhaltung, auch die, die Kasmin selbst anlegt – z. B. die Buchung einer Rechnung oder eine händische Umbuchung zum Jahresende.',
         'expense_claim' => 'Ausgaben, die Personen aus eigener Tasche bezahlt haben und zurückbekommen – z. B. der Einkauf für die Küche oder Noten für den Chor.',
-        'advance' => 'Geld, das eine Person im Voraus bekommt und später mit Belegen abrechnet – z. B. die Kasse der Veranstaltung für das Team oder Bargeld für den Getränkeeinkauf beim Sommerfest.',
         'supplier_invoice' => 'Rechnungen, die der Verein bekommt und bezahlt – z. B. die Rechnung der Unterkunft oder die Miete für den Probenraum.',
         'organisation' => 'Firmen, Behörden und andere Vereine, die Rechnungen bekommen oder schicken – z. B. die Gemeinde, die ein Kinderprogramm bezahlt, oder das Busunternehmen.',
         'fixed_asset' => 'Dinge, die der Verein einmal kauft und viele Jahre nutzt, mit ihrer Abschreibung – z. B. die Zelte für das Ferienlager oder ein Beamer für Vorträge.',

@@ -18,7 +18,7 @@ Anmeldung für alle: Ihre E-Mail-Adresse.
 | **erziehungsberechtigt** | Ihre Kinder, deren Anmeldungen, Formulare, Sicherheitsblätter und Rechnungen; Ihre eigenen Daten |
 | **teilnehmend** (eine erwachsene Person, die sich selbst anmeldet) | *Meine Anmeldungen*: Ihre eigenen Anmeldungen und Formulare |
 | **Mitglied** | Ihre Mitgliedschaft (Art, seit, bis) und die Rechnungen für Ihren Mitgliedsbeitrag |
-| **im Team** | zusätzlich die Listen Ihrer Veranstaltungen (*Meine Veranstaltungen (Team)*) und, wenn Ihre Organisation ihre Bücher in Kasmin führt, *Auslagen und Vorschüsse* |
+| **im Team** | zusätzlich die Listen Ihrer Veranstaltungen (*Meine Veranstaltungen (Team)*) und, wenn Ihre Organisation ihre Bücher in Kasmin führt, *Auslagen* |
 | **ein Kind mit eigenem Zugang** | seine eigene Seite: Anmeldungen und Formulare, meist nur zum Lesen |
 
 Eine Person kann mehreres zugleich sein: Wer erziehungsberechtigt ist und im Team hilft, sieht beides.
@@ -71,7 +71,7 @@ Oben auf jeder Seite steht der Name Ihrer Organisation. Technische Details →
 | Formulare und Sicherheitsblatt | Formulare ausfüllen, ändern und bestätigen | [Formulare und Sicherheitsblatt](forms.md) |
 | Notfallkontakte | wer im Notfall angerufen wird | [Notfallkontakte](emergency-contacts.md) |
 | Rechnungen | Rechnungen als PDF, Zahlungsdaten, Stand | [Rechnungen und Zahlungen](invoices.md) |
-| Auslagen und Vorschüsse | Belege einreichen (Team) | [Auslagen](expenses.md) |
+| Auslagen | Belege einreichen (Team) | [Auslagen](expenses.md) |
 | Meine Veranstaltungen (Team) | Listen Ihrer Veranstaltungen | [Team-Seite](team.md) |
 | Ihre E-Mails | die Mails, die Kasmin Ihnen geschickt hat | [Nachrichten](messages.md) |
 | Kopie meiner Daten, Meine Daten löschen | Ihre Rechte nach dem Datenschutzrecht | [Ihre Daten](privacy.md) |

@@ -35,7 +35,7 @@ be kept, with the reason:
 
 Names are also removed from import records, automation plans, notifications, webhook deliveries, replies and from
 invoices whose retention period is over – as are name, IBAN and reference of the lines of bank statements that paid the
-person (expense claims, advances, refunds) once their retention period is over. People with an active role must lose
+person (expense claims, refunds) once their retention period is over. People with an active role must lose
 it first.
 
 **Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest – also the login: every field of
@@ -138,7 +138,7 @@ categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-cate
 | 3 | Events and registrations (`events`) | events, series, prices and instalments, registrations and their status (`Participation.updated`, `participation.offered`), waitlists, divisions, lists without health data (`list.exported`), statistics |
 | 4 | Forms (`forms`) | forms and their fields, forms without confidential fields filled in (`form.saved`), public forms |
 | 5 | Safety data (`safety`) | reading and changing safety sheets and health data: forms with confidential fields saved or opened (`form.saved`, `form.viewed`), lists with health data seen or exported (`list.viewed`, `list.exported`), the event folder, emergency contacts (`EmergencyContact.created`, `person.emergency_contacts_viewed`), reminders for missing safety sheets |
-| 6 | Finance and accounting (`finance`) | invoices, payments, refunds, bookings (`journal.posted`), periods, budgets (`Budget.created`, `period.budgets_copied`), chart of accounts, cost centres, funds, expense claims, advances, suppliers, fixed assets, bank reconciliation, reports and exports (`accounting.report_exported`), receipts opened, templates of invoices and letters (`DocumentTemplate.updated`) |
+| 6 | Finance and accounting (`finance`) | invoices, payments, refunds, bookings (`journal.posted`), periods, budgets (`Budget.created`, `period.budgets_copied`), chart of accounts, cost centres, funds, expense claims, suppliers, fixed assets, bank reconciliation, reports and exports (`accounting.report_exported`), receipts opened, templates of invoices and letters (`DocumentTemplate.updated`) |
 | 7 | Mail and mailings (`mail`) | mail templates, mail accounts and senders, mailings, failed mails and undeliverable addresses, the newsletter and its subscriptions |
 | 8 | Automations and approvals (`automations`) | automations changed, runs requested, approved, denied and executed (`automation.executed`) |
 | 9 | Data protection (`privacy`) | consents, deletion requests, data exports of a person (`privacy.data_exported`), anonymisations, deletions after the retention |

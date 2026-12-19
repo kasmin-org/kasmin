@@ -10,7 +10,7 @@ The admin interface has five **areas**, shown at the top next to the logo: **Peo
 | People | People, Groups, Membership types, Custom fields; *Maintenance:* Duplicate entries, Import people, Imports |
 | Events | Events, Event series, New season, Lists, Calendar and website, Statistics; *Forms:* Forms, Public forms, Submissions; *Automations:* Automations, Runs and approvals; *Templates:* Event templates |
 | Communication | Mailings, Mail templates, Mail log, To print, Undeliverable addresses, Consents and opt-outs, Newsletter |
-| Finance | Overview, Chart of accounts, Budget, Bookings, Invoices, Payments (tabs *Incoming*, *Outgoing*), Expense claims & advances, Reports, Periods, Settings ([the menu of the area Finance](accounting.md#menu)). With *Use accounting* off only Invoices, Payments and Settings (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
+| Finance | Overview, Chart of accounts, Budget, Bookings, Invoices, Payments (tabs *Incoming*, *Outgoing*), Expense claims, Reports, Periods, Settings ([the menu of the area Finance](accounting.md#menu)). With *Use accounting* off only Invoices, Payments and Settings (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
 | Administration | Global settings, Organisation, Roles, E-mail sending, Deletion and retention, Audit log, API tokens, Webhooks; *System:* System status, Backups, Update |
 
 The **logo** at the top left opens the start page (the dashboard); there is no entry for it among the areas, so that

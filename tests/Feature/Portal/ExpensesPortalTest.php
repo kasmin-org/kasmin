@@ -2,11 +2,9 @@
 
 namespace Tests\Feature\Portal;
 
-use App\Models\Account;
 use App\Models\ExpenseClaim;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
@@ -54,7 +52,7 @@ class ExpensesPortalTest extends TestCase
 
     public function test_a_team_member_submits_a_receipt_from_the_phone_and_sees_its_status(): void
     {
-        $this->actingAs($this->kim)->get('/portal')->assertOk()->assertSee('Expenses and advances');
+        $this->actingAs($this->kim)->get('/portal')->assertOk()->assertSeeHtml('data-expenses-link');
         $page = $this->actingAs($this->kim)->get('/portal/expenses')->assertOk();
         $page->assertSeeHtml('enctype="multipart/form-data"')->assertSeeHtml('accept="image/*,application/pdf"')->assertSee('No IBAN saved yet.');
 
@@ -90,7 +88,7 @@ class ExpensesPortalTest extends TestCase
 
         // Not for people without a role in the team, and not with a login link from a mail only.
         $guardian = $this->member('Alex', 'Ash', team: false);
-        $this->actingAs($guardian)->get('/portal')->assertOk()->assertDontSee('Expenses and advances');
+        $this->actingAs($guardian)->get('/portal')->assertOk()->assertDontSeeHtml('data-expenses-link');
         $this->actingAs($guardian)->get('/portal/expenses')->assertNotFound();
         $this->actingAs($this->kim)->withSession(['login_scope' => 'limited'])->get('/portal/expenses')->assertRedirect(route('step-up'));
     }
@@ -101,23 +99,5 @@ class ExpensesPortalTest extends TestCase
         $this->actingAs($this->kim)->post('/portal/expenses/iban', ['iban' => 'AT48 3200 0000 1234 5864'])->assertSessionHas('status', 'The IBAN has been saved.');
         $this->assertSame('AT483200000012345864', $this->person($this->kim)->refresh()->payout_iban);
         $this->actingAs($this->kim)->get('/portal/expenses')->assertSee('AT** **** **** **** 5864')->assertDontSee('AT483200000012345864')->assertDontSee('3200 0000');
-    }
-
-    public function test_receipts_against_an_open_advance_can_be_chosen(): void
-    {
-        $advance = app(Advances::class)->handOut($this->person($this->kim), 30000, Account::system('cash'), now()->subDays(3), 'Camp cash');
-        $page = $this->actingAs($this->kim)->get('/portal/expenses')->assertOk()->assertSee('Against my advance')->assertSee('still to account for: 300,00');
-        $page->assertSee('Camp cash');
-        $this->actingAs($this->kim)->post('/portal/expenses', [
-            'date' => now()->toDateString(), 'amount' => '120', 'purpose' => 'Food', 'advance_id' => $advance->id,
-            'receipt' => UploadedFile::fake()->image('food.png'),
-        ])->assertSessionHasNoErrors();
-        $this->assertSame($advance->id, ExpenseClaim::query()->sole()->advance_id);
-        // Somebody else's advance cannot be used.
-        $this->actingAs($this->robin)->post('/portal/expenses', [
-            'date' => now()->toDateString(), 'amount' => '10', 'purpose' => 'Food', 'advance_id' => $advance->id,
-            'receipt' => UploadedFile::fake()->image('food.png'),
-        ])->assertSessionHasErrors('claim');
-        $this->assertSame(1, ExpenseClaim::query()->count());
     }
 }

@@ -9,7 +9,7 @@
         @if (in_array($report, ['income', 'cash', 'budget'], true) && $centers !== [])
             <x-combobox wire:model.live="costCenter" :options="['' => __('accounting.reports.all')] + $centers" :current="$this->costCenter" :label="__('accounting.cost_center')" :input-style="$field" />
         @endif
-        @if (in_array($report, ['balance', 'assets', 'open_items', 'advances', 'payables'], true))
+        @if (in_array($report, ['balance', 'assets', 'open_items', 'payables'], true))
             <label class="grid gap-1">{{ __('accounting.reports.on_day') }}<input type="date" wire:model.live="day" style="{{ $field }}"></label>
         @endif
         @if ($report === 'assets')

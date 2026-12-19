@@ -50,7 +50,6 @@ class Docs
         'resources.people' => 'admin/registration',
         'resources.journal-entries' => 'admin/accounting',
         'resources.expense-claims' => 'admin/expenses',
-        'resources.advances' => 'admin/expenses',
         'resources.supplier' => 'admin/supplier-invoices',
         'resources.organisations' => 'admin/organisations',
         'resources.fixed-assets' => 'admin/fixed-assets',

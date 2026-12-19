@@ -3,7 +3,6 @@
 namespace Tests\Feature\Accounting;
 
 use App\Models\Account;
-use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
@@ -16,7 +15,6 @@ use App\Models\Role;
 use App\Models\SupplierInvoice;
 use App\Models\TransferBatch;
 use App\Support\Accounting\AccountingException;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\CostCenters;
@@ -169,12 +167,13 @@ class BankReconciliationTest extends TestCase
         $again = $this->import([['10.07.2027', '-45,00', 'Direct debit T-0707', 'Telco', 'AT071100000012345678']]);
         $this->assertSame([0, 1], [$again['outgoing'], $again['duplicates']]);
 
-        // A payout the statement does not show: the advance of 1 July in cash is not looked for, the one by bank is.
+        // A payout the statement does not show: the one in cash is not looked for, the one by bank is.
         $sam = $this->person('Sam', 'AT611904300234573201');
-        app(Advances::class)->handOut($sam, 30000, Account::system('cash'), '2027-07-06');
-        $advance = app(Advances::class)->handOut($sam, 25000, Account::system('bank'), '2027-07-06');
+        app(ExpenseClaims::class)->pay([$this->claim($sam, 30000, 'Tents')], Account::system('cash'), '2027-07-06', false, $this->treasurer);
+        $claim = $this->claim($sam, 25000, 'Boards');
+        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-06', false, $this->treasurer);
         $missing = $this->bank->unconfirmed();
-        $this->assertSame([[Advance::class, $advance->id, 25000, 4]], $missing->map(fn (array $r) => [$r['entry']->source_type, $r['entry']->source_id, $r['cents'], $r['days']])->all());
+        $this->assertSame([[ExpenseClaim::class, $claim->id, 25000, 4]], $missing->map(fn (array $r) => [$r['entry']->source_type, $r['entry']->source_id, $r['cents'], $r['days']])->all());
     }
 
     /**
@@ -495,6 +494,44 @@ class BankReconciliationTest extends TestCase
         $this->assertSame($bankBefore, app(Balances::class)->account(Account::system('bank'), '2027-12-31'));
         $this->assertSame(2000 - 3500, $bankBefore, 'the payment of 20.00 that came in twice, and both lines in the bank since the import (Q29)');
         $this->assertSame(0, app(Balances::class)->account(Account::system('suspense'), '2027-12-31'), 'nothing left on Unclear payments');
+    }
+
+    /**
+     * More was transferred than is booked (Q15, docs/admin/correcting-mistakes.md): 80.00 for a claim of 50.00. The line confirms
+     * the payout and the difference on "Other receivables"; the money that comes back closes it.
+     */
+    public function test_more_transferred_than_booked_waits_on_other_receivables_until_it_comes_back(): void
+    {
+        $claim = $this->claim($this->person('Kim', 'AT483200000012345864'), 5000, 'Craft material');
+        app(ExpenseClaims::class)->pay([$claim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $payout = JournalEntry::query()->where('kind', 'expense_payout')->sole();
+        $balance = fn (string $key) => app(Balances::class)->account(Account::system($key), '2027-12-31');
+        $this->import([['02.07.2027', '-80,00', 'Refund of expenses', 'Kim Example', 'AT483200000012345864']]);
+        $line = $this->line('80,00');
+        $this->assertSame(['unmatched', -13000, 8000], [$line->status, $balance('bank'), $balance('suspense')], 'the payout and the line that is not matched yet');
+        $this->refused(fn () => $this->bank->match($line, [$payout->id], $this->treasurer), '50,00');
+
+        $this->bank->book($line, ['kind' => 'overpaid', 'entry_ids' => [$payout->id]], $this->treasurer);
+        $rest = JournalEntry::query()->where('kind', 'manual')->sole();
+        $this->assertSame(['matched', 'booked'], [$line->refresh()->status, $line->match]);
+        $this->assertSame([$payout->number, $rest->number], $this->numbers($line));
+        $this->assertSame(['2027-07-02', 3000, 'Kim Example: Refund of expenses', $this->treasurer->id], [$rest->date->toDateString(), $rest->totalCents(), $rest->text, $rest->created_by_id]);
+        $this->assertSame([-8000, 3000, 0, 0], [$balance('bank'), $balance('other_receivables'), $balance('suspense'), $balance('open_expenses')]);
+
+        // Kim sends the 30.00 back: an incoming payment, booked on the same account.
+        $this->import([['12.07.2027', '30,00', 'Paid too much', 'Kim Example', 'AT483200000012345864']]);
+        app(Payments::class)->bookElsewhere(Payment::query()->where('amount_cents', 3000)->sole(), Account::system('other_receivables'), null, 'Kim: 30.00 back');
+        $this->assertSame([-5000, 0, 0], [$balance('bank'), $balance('other_receivables'), $balance('suspense')]);
+
+        // Nothing left over is refused; a difference booked by mistake is reversed like every typed booking: the line is open again.
+        $this->import([['13.07.2027', '-50,00', 'Twice', 'Kim Example', 'AT483200000012345864']]);
+        $second = $this->line('50,00');
+        $this->refused(fn () => $this->bank->book($second, ['kind' => 'overpaid', 'entry_ids' => [$payout->id]], $this->treasurer), 'Nothing is left over');
+        $this->bank->book($second, ['kind' => 'overpaid', 'text' => 'Kim: paid twice'], $this->treasurer);
+        $twice = $second->refresh()->entries()->sole();
+        $this->assertSame(['Kim: paid twice', 5000, 5000], [$twice->text, $twice->totalCents(), $balance('other_receivables')]);
+        app(Journal::class)->reverse($twice);
+        $this->assertSame([0, 'unmatched', 5000], [$balance('other_receivables'), $second->refresh()->status, $balance('suspense')]);
     }
 
     public function test_a_booking_deleted_with_its_cost_centre_no_longer_confirms_the_line(): void

@@ -18,7 +18,7 @@ return [
     'save' => 'Save',
     'change' => 'change',
     'accounting' => [
-        'on' => 'Kasmin then keeps the accounts: periods, bookings, expense claims, advances, suppliers, fixed assets, reports and their settings appear in the menu Finance. If periods exist already, the documents from their start are booked.',
+        'on' => 'Kasmin then keeps the accounts: periods, bookings, expense claims, suppliers, fixed assets, reports and their settings appear in the menu Finance. If periods exist already, the documents from their start are booked.',
         'off' => 'Kasmin then only invoices: the pages of the accounting disappear from the menu and can no longer be reached through the REST API and MCP either. Switching off is possible only while nothing is booked.',
     ],
     'cost_centers' => [

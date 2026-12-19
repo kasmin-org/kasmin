@@ -8,7 +8,6 @@ use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
-use App\Support\Accounting\ExpenseClaims;
 use App\Support\Api\ApiContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -79,27 +78,6 @@ abstract class ApiController extends Controller
         }
 
         return $id;
-    }
-
-    /**
-     * An expense account a claim or a write-off can be booked on (active, not internal), by id or exact
-     * name; null or "" for the default.
-     *
-     * @throws ValidationException for an unknown one
-     */
-    protected function expenseAccountRef(mixed $value, string $field): ?int
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-        $accounts = ExpenseClaims::expenseAccounts();
-        $account = (is_int($value) || (is_string($value) && ctype_digit($value)) ? $accounts->firstWhere('id', (int) $value) : null)
-            ?? (is_string($value) ? $accounts->first(fn (Account $a) => $a->name === trim($value)) : null);
-        if ($account === null) {
-            throw ValidationException::withMessages([$field => 'Unknown expense account: give the id or the exact name of an active expense account.']);
-        }
-
-        return $account->id;
     }
 
     /**

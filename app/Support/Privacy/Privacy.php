@@ -198,7 +198,7 @@ class Privacy
         Payment::query()->whereIn('invoice_id', $paid)->update(['payer_name' => null, 'iban' => null, 'reference' => null, 'note' => null]);
         Refund::query()->where('payer_id', $person->id)->where('created_at', '<', $limit)->update(['payer_name' => null, 'iban' => null, 'reason' => $anonymous]);
         Payment::query()->where('payer_id', $person->id)->whereNull('invoice_id')->where('paid_on', '<', $limit)->update(['payer_name' => null, 'iban' => null, 'reference' => null, 'note' => null]);
-        // Lines of bank statements that paid the person (expense claims, advances, refunds), after the retention period: no
+        // Lines of bank statements that paid the person (expense claims, refunds), after the retention period: no
         // name, IBAN or reference any more; date, amount and the bookings they confirm stay.
         $paidOut = DB::table('journal_lines')->where('person_id', $person->id)->distinct()->select('journal_entry_id');
         OutgoingPayment::query()->whereDate('booked_on', '<', $limit)

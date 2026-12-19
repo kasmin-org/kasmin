@@ -134,7 +134,7 @@ class DocumentBookings
         }
         // Expense claims are booked when they are approved and paid; this books what is missing after the start moved
         // earlier: of claims that were part of the opening, the expense, payout or donation that now lies inside a period.
-        ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])->whereNull('advance_id')
+        ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])
             ->where(fn ($query) => $query->whereDate('date', '>=', $start->toDateString())->orWhereDate('paid_on', '>=', $start->toDateString()))->orderBy('id')
             ->lazy(200)->each(function (ExpenseClaim $c) use (&$made) {
                 $this->safely($this->describe($c), function () use ($c, &$made) {

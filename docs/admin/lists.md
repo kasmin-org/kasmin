@@ -51,7 +51,7 @@ A role the newly chosen event does not have falls back to *All roles*. The same 
 (event, role), *New season* (the event to copy), the preview of a mail template (event) and *Finance → Reports*
 (period, cost centre, account), and every select of the administration whose entries grow over the years – events, groups,
 event series, event templates, mail templates, forms, public forms, membership types, accounts, cost centres, funds,
-periods, advances – can be searched by typing (a test checks this rule for new selects).
+periods – can be searched by typing (a test checks this rule for new selects).
 
 ### Questions of the event in the kitchen and medical lists
 

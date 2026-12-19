@@ -266,7 +266,6 @@ return [
         'archived_invoice' => 'Old invoices from a previous program, only to look up – e.g. the event invoices of past years or the membership fees before switching to Kasmin.',
         'journal_entry' => 'All bookings of the accounting, also those Kasmin makes itself – e.g. the booking of an invoice or a manual transfer at the end of the year.',
         'expense_claim' => 'Expenses people paid out of their own pocket and get back – e.g. the shopping for the kitchen or sheet music for the choir.',
-        'advance' => 'Money a person gets in advance and settles later with receipts – e.g. the cash box of the event for the team or cash for buying drinks for the summer party.',
         'supplier_invoice' => 'Invoices your organisation receives and pays – e.g. the invoice of the accommodation or the rent for the rehearsal room.',
         'organisation' => 'Companies, authorities and other associations that get or send invoices – e.g. the municipality paying for a children\'s programme or the bus company.',
         'fixed_asset' => 'Things your organisation buys once and uses for many years, with their depreciation – e.g. the tents for camp or a projector for talks.',

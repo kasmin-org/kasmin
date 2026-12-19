@@ -1,7 +1,7 @@
 # Bankabgleich: Zahlungsausgänge
 
 Kasmin bucht jede Auszahlung in dem Moment, in dem sie ausgelöst wird – eine Auslage, die mit einer SEPA-Datei
-ausbezahlt wird, eine Eingangsrechnung, eine Rückzahlung, einen Vorschuss. Tage später zeigt der Kontoauszug, dass das
+ausbezahlt wird, eine Eingangsrechnung, eine Rückzahlung. Tage später zeigt der Kontoauszug, dass das
 Geld vom Konto gegangen ist. Der **Bankabgleich** bringt beides zusammen: Der Bankimport liest die Ausgänge des
 Kontoauszugs und **ordnet** jede Zeile der Buchung **zu**, die sie schon bezahlt hat. Eine zugeordnete Zeile
 **bestätigt** diese Buchung nur – nichts wird ein zweites Mal gebucht. Zeilen ohne Buchung (Bankspesen, eine Lastschrift,
@@ -196,8 +196,7 @@ Reihenfolge:
   macht es ebenfalls zum Vorschlag.
 - IBANs kennt Kasmin bei Auszahlungen von Auslagen (bei der Auszahlung kopiert; hat die Aufbewahrung diese Kopie gelöscht –
   standardmäßig in der Nacht nach der Auszahlung –, die IBAN, die die Person für Erstattungen gespeichert hat), Zahlungen an Lieferant:innen (die der
-  Zahlung, sonst die der Lieferant:in), Rückzahlungen (die IBAN, von der das Geld kam) und Vorschüssen (die IBAN für
-  Erstattungen der Person).
+  Zahlung, sonst die der Lieferant:in) und Rückzahlungen (die IBAN, von der das Geld kam).
 - Eine Buchung wird von **einer** Zeile bestätigt; eine Zeile kann **mehrere** Buchungen bestätigen (eine SEPA-Datei, eine
   Überweisung je Person).
 - **Überträge zwischen eigenen Konten:** 200,00, die vom Sparkonto auf die Bank kamen und auf *Sparkonto* gebucht wurden
@@ -275,7 +274,7 @@ paar Tage später +61,70.
   Auslage ist wieder offen – zahlen Sie sie neu an die richtige IBAN aus. Der Ausgang bestätigt weiter die erste
   Auszahlung: Das Geld hat das Konto ja verlassen. Eine Überweisung für mehrere Auslagen (z. B. eine je Person) kommt als Ganzes
   zurück: Alle ihre Auslagen werden gemeinsam zurückgebucht, der Eingang ist ihre Summe.
-- **Alles andere** (eine Rückzahlung, ein Vorschuss): Setzen Sie den Ausgang zurück, wenn er zugeordnet war, ignorieren
+- **Alles andere** (z. B. eine Rückzahlung): Setzen Sie den Ausgang zurück, wenn er zugeordnet war, ignorieren
   Sie ihn mit dem Grund *von der Bank zurückgeschickt*, und ignorieren Sie den Eingang unter *Zahlungen* (*Ignorieren*
   bucht ihn von *Ungeklärte Zahlungen* zurück; diese Buchung ist keine Auszahlung und bestätigt nie eine Zeile).
   Überweisen Sie das Geld noch einmal an die richtige IBAN; die neue Zeile bestätigt die Auszahlung. Die Auszahlung bleibt
@@ -329,8 +328,8 @@ Danach ist keine Zeile mehr offen, die Rechnung T-0707 ist bezahlt, und das Bank
 zwei Zeilen, die noch keine Buchung hatten – und 150,00 mehr: die Spende, die auf *Ungeklärte Zahlungen* wartet, bis sie
 zugeordnet ist. Derselbe Auszug, noch einmal importiert, ändert nichts.
 
-Außerdem ist ein Vorschuss von 250,00 für Sam erfasst, am 6. Juli per Überweisung ausgegeben. Der importierte Auszug
-zeigt ihn nicht: *Nicht auf dem Auszug* nennt den Vorschuss, *4 Tage vor der letzten Zeile*
+Außerdem wurde am 6. Juli eine Auslage von Sam über 250,00 von der Bank ausbezahlt. Der importierte Auszug
+zeigt sie nicht: *Nicht auf dem Auszug* nennt die Auszahlung, *4 Tage vor der letzten Zeile*
 (10. Juli) – Zeit, im Online-Banking nachzusehen, ob die Überweisung wirklich gemacht wurde. Wurde sie später gemacht,
 bestätigt sie der nächste Auszug.
 
@@ -348,8 +347,6 @@ bestätigt sie der nächste Auszug.
   *Buchungen zuordnen* bietet sie von einem Jahr vor bis einem Monat nach der Zeile an.
 - Eine **SEPA-Datei, die die Bank nur zum Teil ausführt** (eine Überweisung abgelehnt), passt nicht zu ihrer Summe; ordnen
   Sie die Zeile von Hand den Überweisungen zu, die gemacht wurden.
-- **Vorschüsse**, die im Online-Banking ausbezahlt wurden, werden nicht aus der Zeile gebucht: Geben Sie den Vorschuss
-  unter *Finanzen → Auslagen & Vorschüsse → Vorschüsse* mit dem Tag der Zeile aus, dann *Neu zuordnen*.
 - Die Regeln ändern nie eine Buchung, und *Zurücksetzen* löscht nie eine. Alles, was zuordnet, bucht oder zurücksetzt,
   sperrt die Zeile und prüft sie noch einmal; arbeiten zwei Personen gleichzeitig an derselben Zeile, geschieht es einmal.
 

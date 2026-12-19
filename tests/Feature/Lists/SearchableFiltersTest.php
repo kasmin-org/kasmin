@@ -75,12 +75,12 @@ class SearchableFiltersTest extends TestCase
 
     /**
      * The rule: a select whose options are events, groups, series, templates, forms, membership types, accounts, cost
-     * centres, funds, periods or advances – lists that grow – is searchable. Checked in the code of the admin, so a new
+     * centres, funds or periods – lists that grow – is searchable. Checked in the code of the admin, so a new
      * select follows the rule as well. The few money accounts (bank, cash) stay a plain select.
      */
     public function test_the_selects_with_many_entries_are_searchable(): void
     {
-        $grows = '/(Event|EventTemplate|EventSeries|Group|CostCenter|Fund|MembershipType|MailTemplate|Form|PublicForm|Period|Advance|Account)::query\(|->relationship\(|FixedAssets::\w+Accounts\(/';
+        $grows = '/(Event|EventTemplate|EventSeries|Group|CostCenter|Fund|MembershipType|MailTemplate|Form|PublicForm|Period|Account)::query\(|->relationship\(|FixedAssets::\w+Accounts\(/';
         $plain = [];
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path('Filament')));
         foreach ($files as $file) {

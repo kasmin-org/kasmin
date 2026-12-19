@@ -7,7 +7,6 @@ use App\Filament\Resources\OutgoingPayments\Pages\ManageOutgoingPayments;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
-use App\Filament\Support\PersonPicker;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
@@ -194,19 +193,16 @@ class OutgoingPaymentResource extends Resource
                 Select::make('refund_id')->label(__('accounting.bank.refund'))->searchable()
                     ->required(fn (Get $get) => $get('kind') === 'refund')->visible(fn (Get $get) => $get('kind') === 'refund')
                     ->options(fn () => self::refunds($record)),
-                // Q15: paid too much – the bookings that are part of the line, the rest an advance to the person.
+                // Q15: more was transferred than is booked – the bookings that are part of the line, the rest on "Other receivables".
                 Select::make('entry_ids')->label(__('accounting.bank.overpaid_bookings'))->multiple()->searchable()->visible(fn (Get $get) => $get('kind') === 'overpaid')
                     ->options(fn () => app(BankReconciliation::class)->candidates($record, true)->mapWithKeys(fn (array $c) => [$c['entry']->id => $c['entry']->number.' · '.$c['entry']->date->isoFormat('L').' · '.$c['entry']->text.' · '.Money::format($c['cents'])])->all())
-                    ->helperText(__('accounting.bank.overpaid_bookings_hint')),
-                PersonPicker::make('person_id')->label(__('accounting.expenses.admin.person'))->fullAccessIn(['finance'])
-                    ->required(fn (Get $get) => $get('kind') === 'overpaid')->visible(fn (Get $get) => $get('kind') === 'overpaid')
-                    ->helperText(__('accounting.bank.overpaid_person_hint')),
+                    ->helperText(fn () => __('accounting.bank.overpaid_bookings_hint', ['account' => Account::system('other_receivables')->label()])),
             ])
             ->action(fn (OutgoingPayment $record, array $data) => self::done(CostCenterResource::attempt(fn () => app(BankReconciliation::class)->book($record, [
                 'kind' => (string) ($data['kind'] ?? 'account'), 'account_id' => $data['account_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null,
                 'text' => $data['text'] ?? null, 'supplier_invoice_id' => $data['supplier_invoice_id'] ?? null,
                 'expense_claim_ids' => array_values((array) ($data['expense_claim_ids'] ?? [])), 'refund_id' => $data['refund_id'] ?? null,
-                'person_id' => $data['person_id'] ?? null, 'entry_ids' => array_values((array) ($data['entry_ids'] ?? [])),
+                'entry_ids' => array_values((array) ($data['entry_ids'] ?? [])),
             ], self::user()))));
     }
 

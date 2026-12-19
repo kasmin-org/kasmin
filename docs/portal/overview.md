@@ -18,7 +18,7 @@ login for everybody: your e-mail address.
 | a **legal guardian** | your children, their registrations, forms, safety sheets and invoices; your own data |
 | a **participant** (an adult who registers itself) | *My registrations*: your own registrations and forms |
 | a **member** | your membership (kind, since, until) and the invoices for your membership fee |
-| a **team member** | in addition the lists of your events (*My events (team)*) and, if your organisation keeps its books in Kasmin, *Expenses and advances* |
+| a **team member** | in addition the lists of your events (*My events (team)*) and, if your organisation keeps its books in Kasmin, *Expenses* |
 | a **child with an own login** | its own page: registrations and forms, mostly to read |
 
 A person can be several of these at the same time: a legal guardian who also helps in the team sees both.
@@ -70,7 +70,7 @@ The name of your organisation stands at the top of every page. Technical details
 | Forms and safety sheet | fill in, change and confirm forms | [Forms and safety sheet](forms.md) |
 | Emergency contacts | who is called in an emergency | [Emergency contacts](emergency-contacts.md) |
 | Invoices | invoices as PDF, payment data, status | [Invoices and payments](invoices.md) |
-| Expenses and advances | hand in receipts (team) | [Expenses](expenses.md) |
+| Expenses | hand in receipts (team) | [Expenses](expenses.md) |
 | My events (team) | lists of your events | [Team page](team.md) |
 | Your e-mails | the mails Kasmin sent you | [Messages](messages.md) |
 | Copy of my data, delete my data | your rights under data protection law | [Your data](privacy.md) |

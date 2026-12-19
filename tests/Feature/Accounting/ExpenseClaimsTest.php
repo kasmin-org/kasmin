@@ -16,9 +16,9 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
-use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SepaCreditTransfer;
 use App\Support\Install\Defaults;
@@ -31,9 +31,9 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Expense claims and advances (E1d.3): submitted in the portal or entered centrally, approved (expense to "expenses to
- * pay back"), paid out by bank (SEPA file) or in cash, or waived as a donation; advances handed out, settled with
- * receipts and the rest returned. The numbers are those of the walkthrough in docs/admin/expenses.md.
+ * Expense claims (E1d.3): submitted in the portal or entered centrally, approved (expense to "expenses to pay back"),
+ * paid out by bank (SEPA file) or in cash, or waived as a donation. The numbers are those of the walkthrough in
+ * docs/admin/expenses.md.
  */
 class ExpenseClaimsTest extends TestCase
 {
@@ -293,66 +293,11 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame(1, OutgoingMail::query()->where('subject', 'Thank you for your donation')->where('html', 'like', '%Snacks%')->count());
     }
 
-    public function test_an_advance_is_handed_out_settled_with_receipts_and_the_rest_comes_back(): void
-    {
-        $advances = app(Advances::class);
-        $advance = $advances->handOut($this->kim, 30000, Account::system('cash'), now()->subDays(10), 'Camp cash', $this->treasurer);
-        $this->assertSame(30000, $this->balance('advances'));
-        $this->assertSame(-30000, $this->balance('cash'));
-
-        $food = $this->claim(['amount_cents' => 18450, 'purpose' => 'Food', 'advance_id' => $advance->id, 'account_id' => $this->account('Food')->id]);
-        $bus = $this->claim(['amount_cents' => 4300, 'purpose' => 'Bus tickets', 'advance_id' => $advance->id, 'account_id' => $this->account('Travel')->id]);
-        try {
-            $advances->settle($advance, 7250, Account::system('cash'), now());
-            $this->fail('settled with undecided receipts');
-        } catch (AccountingException) {
-        }
-        $this->claims->approve($food, $this->treasurer);
-        $this->claims->approve($bus, $this->treasurer);
-        $this->assertSame('settled', $food->refresh()->status);
-        $this->assertSame(0, $this->balance('open_expenses'), 'receipts against an advance are not owed to the person');
-        $this->assertSame(7250, $this->balance('advances'));
-        $this->assertSame(7250, $advance->refresh()->openCents());
-
-        try {
-            $advances->settle($advance, 5000, Account::system('cash'), now());
-            $this->fail('settled with a part of the rest and no write-off');
-        } catch (AccountingException $e) {
-            $this->assertStringContainsString('22,50', $e->getMessage());
-        }
-        $advances->settle($advance, 7250, Account::system('cash'), now(), $this->treasurer);
-        $this->assertTrue($advance->refresh()->isSettled());
-        $this->assertSame(0, $this->balance('advances'));
-        $this->assertSame(-22750, $this->balance('cash'), '300.00 out, 72.50 back');
-        $this->assertSame(0, $advance->openCents());
-        $this->assertSame(1, JournalEntry::query()->where('kind', 'advance_return')->count());
-    }
-
-    public function test_receipts_above_the_advance_become_an_open_expense_to_pay_out(): void
-    {
-        $advances = app(Advances::class);
-        $advance = $advances->handOut($this->kim, 10000, Account::system('bank'), now()->subDays(10));
-        $claim = $this->claim(['amount_cents' => 12500, 'purpose' => 'Food', 'advance_id' => $advance->id]);
-        $this->claims->approve($claim, $this->treasurer);
-        $this->assertSame(-2500, $advance->refresh()->openCents());
-        $advances->settle($advance, 0, null, now());
-
-        $rest = ExpenseClaim::query()->where('advance_rest', true)->sole();
-        $this->assertSame(['approved', 2500, $this->kim->id], [$rest->status, $rest->amount_cents, $rest->person_id]);
-        $this->assertSame(0, $this->balance('advances'));
-        $this->assertSame(-2500, $this->balance('open_expenses'));
-        $this->assertSame(0, $advance->refresh()->openCents());
-        $this->claims->pay([$rest], Account::system('cash'), now());
-        $this->assertSame(0, $this->balance('open_expenses'));
-        $this->assertSame(-10000 - 2500, $this->balance('bank') + $this->balance('cash'));
-    }
-
     /** The table "Bookings, step by step" of docs/admin/expenses.md. */
     public function test_the_walkthrough_of_the_documentation(): void
     {
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $robin = $this->person('Robin', 'Rowe', 'robin@example.org');
-        $sam = $this->person('Sam', 'Stone', 'sam@example.org');
         $this->claims->setIban($this->kim, 'AT483200000012345864');
         $kims = $this->claim(['cost_center_id' => $camp->id, 'account_id' => $this->account('Material')->id]);
         $this->claims->approve($kims, $this->treasurer);
@@ -360,14 +305,16 @@ class ExpenseClaimsTest extends TestCase
         $robins = $this->claim(['amount_cents' => 1830, 'purpose' => 'Postage', 'cost_center_id' => $camp->id, 'account_id' => $this->account('Postage')->id], $robin);
         $this->claims->approve($robins, $this->treasurer);
         $this->claims->donate($robins, $this->treasurer);
-        $advance = app(Advances::class)->handOut($sam, 30000, Account::system('cash'), now()->subDays(5), 'Camp shopping');
-        foreach ([[18450, 'Food', 'Food'], [4300, 'Bus tickets', 'Travel']] as [$cents, $purpose, $account]) {
-            $receipt = $this->claim(['amount_cents' => $cents, 'purpose' => $purpose, 'advance_id' => $advance->id, 'cost_center_id' => $camp->id, 'account_id' => $this->account($account)->id], $sam);
-            $this->claims->approve($receipt, $this->treasurer);
+        // A cash box of its own for the kitchen: 300.00 into it, the receipts booked from it, the rest back.
+        $kitchen = Account::query()->create(['name' => 'Cash box kitchen', 'type' => 'asset', 'money' => 'cash', 'sort' => 6, 'active' => true]);
+        $journal = app(Journal::class);
+        $journal->post(['date' => now()->subDays(5), 'text' => 'Into the cash box of the kitchen'], [['account' => $kitchen, 'debit' => 30000], ['account' => 'cash', 'credit' => 30000]]);
+        foreach ([[18450, 'Food'], [4300, 'Travel']] as [$cents, $account]) {
+            $journal->post(['date' => now()->subDay(), 'text' => 'Kitchen: '.$account], [['account' => $this->account($account), 'debit' => $cents, 'cost_center' => $camp], ['account' => $kitchen, 'credit' => $cents]]);
         }
-        app(Advances::class)->settle($advance, 7250, Account::system('cash'), now());
+        $journal->post(['date' => now(), 'text' => 'Rest of the kitchen'], [['account' => 'cash', 'debit' => 7250], ['account' => $kitchen, 'credit' => 7250]]);
 
-        $this->assertSame([0, 0, -6170, -22750], [$this->balance('open_expenses'), $this->balance('advances'), $this->balance('bank'), $this->balance('cash')]);
+        $this->assertSame([0, 0, -6170, -22750], [$this->balance('open_expenses'), app(Balances::class)->account($kitchen, now()), $this->balance('bank'), $this->balance('cash')]);
         $this->assertSame(-28920, app(Balances::class)->results(Period::query()->sole())[$camp->id]);
         $this->assertSame(8, JournalEntry::query()->count());
     }

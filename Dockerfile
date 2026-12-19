@@ -44,7 +44,7 @@ COPY --from=assets /app/public/build /var/www/html/public/build
 RUN php artisan package:discover --ansi && php artisan filament:assets \
  && test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js \
  && touch /tmp/spec.sqlite && export DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite \
- && php artisan migrate --force -q && php artisan scramble:export && test -s public/api/openapi.json && rm /tmp/spec.sqlite \
+ && php artisan migrate --force -q && php -d memory_limit=512M artisan scramble:export && test -s public/api/openapi.json && rm /tmp/spec.sqlite \
  && chown -R www-data:www-data storage bootstrap/cache
 ARG KASMIN_VERSION=dev
 ENV KASMIN_VERSION=${KASMIN_VERSION} \

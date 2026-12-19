@@ -26,7 +26,7 @@ test('people are moved, groups are renamed, added and removed', async ({ page },
     const dialog = page.locator('.fi-modal').filter({ hasText: 'How many' });
     await dialog.locator('input[type="text"]').first().fill(name); // the name
     await dialog.locator('input[type="number"]').first().fill('3'); // how many
-    await dialog.getByRole('button', { name: 'Submit' }).click();
+    await dialog.getByRole('button', { name: 'Create division' }).click();
     const division = page.locator(`[data-division-name="${name}"]`);
     await expect(division).toBeVisible();
 

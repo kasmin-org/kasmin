@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Kasmin never creates a period by itself (R12): every booking needs an open period on its day. A document (invoice,
  * payment, refund) whose day lies in no open period is saved anyway and waits, with a system notification; creating the
- * period, or moving one so that it covers the day, books what waits.
+ * period, moving one so that it covers the day, or reopening it books what waits (Backfill).
  *
  * The first day of the first period is the start of the accounting: what is open of the documents from before it is the
  * opening (Opening, R21). When the start moves – an earlier period is added, or the first one starts on another day –
@@ -128,8 +128,9 @@ class Periods
         // The documents that waited for these days are booked now: the first period starts the accounting with the opening
         // (an earlier one makes it start earlier), a next one takes the documents after the last. After the commit, never
         // inside a caller's transaction, so the many bookings do not hold locks for long or roll back with it.
-        // All that waits, from the first period on: also a move of an older payment dated on a day that had no period.
-        DB::afterCommit(fn () => app(DocumentBookings::class)->backfill());
+        // All that waits, from the first period on: also a move of an older payment dated on a day that had no period. In
+        // blocks (Backfill): the first one here, the rest by the pages of the accounting and the cron job.
+        DB::afterCommit(fn () => app(Backfill::class)->start(restart: true));
 
         return $period;
     }
@@ -194,7 +195,7 @@ class Periods
             Audit::record('period.moved', $period, null, ['from' => $old, 'to' => [$start->toDateString(), $end->toDateString()]]);
         });
         if ($newDays !== null) {
-            DB::afterCommit(fn () => app(DocumentBookings::class)->backfill()); // everything that waits, also before $newDays
+            DB::afterCommit(fn () => app(Backfill::class)->start(restart: true)); // everything that waits, also before $newDays
         }
 
         return ['moved' => $moved];
@@ -275,6 +276,8 @@ class Periods
                 Audit::record('period.reopened', $p, null, ['reason' => trim($reason)]);
             }
         });
+        // Documents that waited because their period was closed are booked now, as after a new period.
+        DB::afterCommit(fn () => app(Backfill::class)->start(restart: true));
 
         return $periods;
     }

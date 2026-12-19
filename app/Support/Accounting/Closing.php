@@ -44,6 +44,11 @@ class Closing
         if (Period::query()->where('ends_on', '<', $period->starts_on)->where('status', 'open')->exists()) {
             $errors[] = __('accounting.errors.close_in_order');
         }
+        // While documents are still being booked the results are not final: no period is closed until the run is done.
+        $backfill = app(Backfill::class)->status();
+        if ($backfill !== null && $backfill['pending']) {
+            $errors[] = __('accounting.backfill.no_closing', ['done' => $backfill['done'], 'total' => $backfill['total']]);
+        }
         $results = $this->balances->results($period, false);
         // The depreciation the closing books first counts in the results, so it is allocated and carried into the funds.
         $depreciation = $period->isClosed() ? [] : $this->assets->forPeriod($period);

@@ -7,6 +7,7 @@ use App\Filament\Pages\NotificationsPage;
 use App\Filament\Pages\PrivacyPage;
 use App\Filament\Resources\MailAccounts\MailAccountResource;
 use App\Filament\Resources\Payments\PaymentResource;
+use App\Filament\Resources\Periods\Pages\ManagePeriods;
 use App\Filament\Support\AccountingGuide;
 use App\Filament\Support\Areas;
 use App\Filament\Support\FinanceMenu;
@@ -19,6 +20,7 @@ use App\Http\Middleware\RememberPublicAddress;
 use App\Http\Middleware\RequireFullLogin;
 use App\Http\Middleware\RequireSecondFactor;
 use App\Http\Middleware\SetLocale;
+use App\Livewire\BackfillProgress;
 use App\Livewire\NotificationBell;
 use App\Livewire\SystemNotificationsPopup;
 use App\Models\Period;
@@ -117,6 +119,10 @@ class AdminPanelProvider extends PanelProvider
             // N11 (29): whoever is logged in without a mail that arrived may be locked out after the next logout.
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => ($person = auth()->user()) instanceof Person && ($address = Logins::unconfirmed($person)) !== null
                 ? view('filament.unconfirmed-address', ['address' => $address, 'mailAccounts' => MailAccountResource::canAccess() ? MailAccountResource::getUrl() : null]) : '')
+            // While documents are still being booked (Backfill) the pages of the finance area say so at the top, with the progress; on
+            // the page of the periods also what the last run could not book.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Areas::current() === 'finance' && Accounting::used() && Permissions::current('finance')
+                ? Livewire::mount(BackfillProgress::class, ['details' => request()->route()?->getControllerClass() === ManagePeriods::class]) : '')
             // 0.46: the bell with the notifications for the person itself (a letters PDF is ready), polling while one is made.
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Livewire::mount(NotificationBell::class))
             // 02e: the search field of the settings pages; when the open page has no match, it shows matches on the other ones.

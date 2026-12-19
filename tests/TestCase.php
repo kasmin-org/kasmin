@@ -5,6 +5,7 @@ namespace Tests;
 use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Models\PublicForm;
+use App\Support\Accounting\Backfill;
 use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Auth\Logins;
@@ -125,6 +126,9 @@ abstract class TestCase extends BaseTestCase
         StagedInstallation::$path = storage_path('framework/testing/install-running.json');
         StagedInstallation::$budget = null;
         StagedInstallation::forget();
+        // The request that asks for the bookings of existing documents books them all (in production: a first block of two
+        // seconds, the rest in blocks). The tests of the blocks set their own time.
+        Backfill::$firstSeconds = 3600.0;
         // 0.47.1: the installer changes the file .env itself (EnvFile, InstallToken) – never that of the checkout the tests
         // run in. A test that needs one writes it into a folder of its own.
         $this->app->useEnvironmentPath(sys_get_temp_dir().'/kasmin-tests-without-env');

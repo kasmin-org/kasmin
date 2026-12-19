@@ -252,7 +252,7 @@ final class Accounting
         if ($before !== $on) {
             Audit::record('accounting.use_changed', null, ['use_accounting' => ['old' => $before, 'new' => $on]], ['section' => $section]);
             if ($on && self::started()) {
-                DB::afterCommit(fn () => app(DocumentBookings::class)->backfill());
+                DB::afterCommit(fn () => app(Backfill::class)->start(restart: true));
             }
         }
     }

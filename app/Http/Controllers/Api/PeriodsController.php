@@ -10,13 +10,14 @@ use App\Models\Period;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Allocation;
+use App\Support\Accounting\Backfill;
 use App\Support\Accounting\Budgets;
 use App\Support\Accounting\Closing;
-use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
 use App\Support\LocalTime;
+use App\Support\System\TimeBudget;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -184,15 +185,19 @@ class PeriodsController extends AccountingController
 
     /**
      * Books every invoice, credit note, payment and refund from the start of the first period on that has no booking
-     * yet (e.g. after a booking failed); bookings that exist stay. Answers how many were made and what failed.
+     * yet (e.g. after a booking failed); bookings that exist stay. Many documents are booked in blocks: the answer is 202
+     * with pending true while documents are left (done of total so far) – send the request again, or leave the rest to the
+     * cron job. Answers how many bookings were made and what failed (the first 20 with their text, failed counts all).
      */
     public function bookDocuments(): JsonResponse
     {
         $this->scope('finance:write');
-        $bookings = app(DocumentBookings::class);
-        $made = $bookings->backfill();
+        $backfill = app(Backfill::class);
+        $backfill->request();
+        $status = $backfill->work(new TimeBudget);
 
-        return response()->json(['data' => ['booked' => $made, 'failures' => $bookings->failures]]);
+        return response()->json(['data' => ['booked' => $status['made'], 'failures' => $status['failures'], 'failed' => $status['failed'],
+            'pending' => $status['pending'], 'done' => $status['done'], 'total' => $status['total']]], $status['pending'] ? 202 : 200);
     }
 
     /**

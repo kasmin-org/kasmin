@@ -336,6 +336,18 @@ return [
         'opening' => 'Opening', 'transfers' => 'Transfers', 'end' => 'End', 'balance' => 'Balance', 'person' => 'Person',
         'person_or_supplier' => 'Person or supplier', 'payables' => 'Open supplier invoices on :date', 'open' => 'open', 'days_overdue' => 'Days overdue',
     ],
+    // Documents that are booked later, in blocks (the first period, a period reopened, "Book missing documents").
+    'backfill' => [
+        'running' => 'Existing documents are being booked: :done of :total documents booked.',
+        'running_hint' => 'Until all of them are booked, the journal, the reports and the balance sheet are incomplete, and no period can be closed. You can go on working; if you close the pages of the finances, the cron job goes on booking.',
+        'done' => 'All documents are booked.', 'reload' => 'Reload the page',
+        'started' => 'The documents are being booked. You see the progress at the top of the page.',
+        'failed' => '{1} One document could not be booked:|[2,*] :count documents could not be booked:',
+        'more' => '… and :count more.',
+        'failed_hint' => 'Fix the cause – if the period of the date is missing, create it; if it is closed, reopen it. Kasmin then books the waiting documents by itself.',
+        'no_closing' => 'Existing documents are still being booked (:done of :total). Close the period once all of them are booked.',
+        'gave_up' => 'Booking the existing documents was stopped after a technical error (details without personal data in the log of the server). Kasmin tries again at night; “Book missing documents” on the page Booking periods starts it at once.',
+    ],
     'bookings' => [
         'invoice' => 'Invoice :number – :payer',
         'credit_note' => 'Credit note :number for invoice :invoice – :payer',
@@ -348,7 +360,7 @@ return [
         'returned' => 'Payment of :date, :payer: a payout that came back (in the booking back of the payout)',
         'technical_error' => 'A technical error occurred (details without personal data in the log of the server).',
         'failed_title' => 'A booking failed',
-        'not_booked' => 'Kasmin could not book :document in the accounting: :error The document itself is saved and waits. If the period of its date is missing, create it (Finance → Settings → Periods → New period): Kasmin then books the waiting documents of its days at once. If the period is closed and the document belongs into it, reopen it and use “Book missing documents” on the same page. Kasmin also tries again every night.',
+        'not_booked' => 'Kasmin could not book :document in the accounting: :error The document itself is saved and waits. If the period of its date is missing, create it (Finance → Settings → Periods → New period): Kasmin then books the waiting documents of its days at once. If the period is closed and the document belongs into it, reopen it: Kasmin then books the waiting documents at once as well. Kasmin also tries again every night.',
         'not_booked_name' => 'For data protection this notification and its mail name no person; the page Periods shows the document with the name when you press “Book missing documents”.',
         'document' => [
             'opening' => 'the opening of the open items', 'expense_claim' => 'the expense claim “:purpose” of :name',

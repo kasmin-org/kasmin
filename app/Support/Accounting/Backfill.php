@@ -3,7 +3,9 @@
 namespace App\Support\Accounting;
 
 use App\Support\Settings;
+use App\Support\System\SystemNotifications;
 use App\Support\System\TimeBudget;
+use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -128,16 +130,20 @@ final class Backfill
      */
     public function work(?TimeBudget $budget = new TimeBudget): array
     {
-        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
-        if ($lock->get()) {
+        $open = false;
+        do {
+            // The lock for one block at a time: a run to the end (the command line) lets the lock go between its blocks, so it
+            // never ends by itself while the run is alive.
+            $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+            if (! $lock->get()) {
+                break; // another request or the cron job is on it
+            }
             try {
-                do {
-                    $open = $this->block($budget !== null ? new TimeBudget(min(self::BLOCK_SECONDS, $budget->remaining())) : new TimeBudget(self::BLOCK_SECONDS));
-                } while ($open && $budget === null);
+                $open = $this->block(new TimeBudget($budget !== null ? min(self::BLOCK_SECONDS, $budget->remaining()) : self::BLOCK_SECONDS));
             } finally {
                 $lock->release();
             }
-        }
+        } while ($open && $budget === null);
 
         return $this->status() ?? ['pending' => false, 'done' => 0, 'total' => 0, 'made' => 0, 'failed' => 0, 'failures' => []];
     }
@@ -180,6 +186,9 @@ final class Backfill
                 // Given up, so that the books are not marked as incomplete for good; the nightly run tries again.
                 $next['failed']++;
                 $next['failures'] = array_slice([...$next['failures'], (string) __('accounting.backfill.gave_up')], 0, self::FAILURES_KEPT);
+                app(SystemNotifications::class)->raise(DocumentBookings::NOTIFICATION, 'warning',
+                    ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
+                    ['de' => (string) trans('accounting.backfill.gave_up', [], 'de'), 'en' => (string) trans('accounting.backfill.gave_up', [], 'en')]);
             }
             if (($error === null && $walk->finished()) || $stalls >= self::STALLS) {
                 $open = false;
@@ -217,13 +226,13 @@ final class Backfill
      * Changes the note of the run under the lock of its row: $change gets what is noted now and returns the new note, or
      * null to leave it.
      *
-     * @param  \Closure(array<string, mixed>): (array<string, mixed>|null)  $change
+     * @param  Closure(array<string, mixed>): (array<string, mixed>|null)  $change
      */
-    private function locked(\Closure $change): void
+    private function locked(Closure $change): void
     {
         DB::transaction(function () use ($change): void {
             // A row to lock, added only while it is missing (as the numbering of the bookings, Journal::lockNumbering()).
-            if (DB::table('system_meta')->where('key', self::STATE)->lockForUpdate()->doesntExist()) {
+            if (DB::table('system_meta')->where('key', self::STATE)->lockForUpdate()->value('key') === null) {
                 DB::table('system_meta')->insertOrIgnore(['key' => self::STATE, 'value' => '[]', 'created_at' => now(), 'updated_at' => now()]);
             }
             $next = $change($this->state(true));

@@ -38,6 +38,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
+use Livewire\Component;
 
 /**
  * Periods of the accounting (E1d.1, E1f, E1g, E1h): dates (changeable while open – bookings move along), allocation
@@ -93,7 +94,10 @@ class PeriodResource extends Resource
                 Checkbox::make('copy_budgets')->label(__('accounting.periods.copy_budgets'))->default(false)->visible(fn () => $last() !== null && Accounting::budgets())
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.periods.copy_budgets_hint')),
             ])
-            ->action(fn (array $data) => CostCenterResource::attempt(fn () => app(Periods::class)->create($data['name'], $data['starts_on'], $data['ends_on'], (bool) ($data['copy_budgets'] ?? false))));
+            ->action(function (array $data, Component $livewire): void {
+                CostCenterResource::attempt(fn () => app(Periods::class)->create($data['name'], $data['starts_on'], $data['ends_on'], (bool) ($data['copy_budgets'] ?? false)));
+                $livewire->dispatch('backfill-changed'); // the documents of its days are booked now: the band at the top shows how far
+            });
     }
 
     private static function moveAction(): Action
@@ -108,8 +112,9 @@ class PeriodResource extends Resource
                 Text::make(fn (Period $record, $get) => filled($get('starts_on')) && filled($get('ends_on'))
                     ? trans_choice('accounting.periods.moving', $n = app(Periods::class)->movingEntries($record, Carbon::parse($get('starts_on')), Carbon::parse($get('ends_on')))->count(), ['count' => $n]) : ''),
             ])
-            ->action(function (Period $record, array $data) {
+            ->action(function (Period $record, array $data, Component $livewire) {
                 $result = CostCenterResource::attempt(fn () => app(Periods::class)->move($record, $data['starts_on'], $data['ends_on']));
+                $livewire->dispatch('backfill-changed');
                 if ($result !== null) {
                     $record->update(['name' => $data['name']]); // only when the dates could be changed
                     Notification::make()->title(trans_choice('accounting.periods.moved', $result['moved'], ['count' => $result['moved']]))->success()->send();
@@ -369,7 +374,10 @@ class PeriodResource extends Resource
                 Text::make(new HtmlString(e(__('accounting.periods.reopen_list')).'<ul class="list-disc ps-5">'.app(Periods::class)->reopening($record)->map(fn (Period $p) => '<li>'.e($p->name).'</li>')->implode('').'</ul>'.e(__('accounting.periods.reopen_hint')))),
                 Textarea::make('reason')->label(__('accounting.periods.reason'))->required()->maxLength(500),
             ])
-            ->action(fn (Period $record, array $data) => app(Periods::class)->reopen($record, $data['reason']));
+            ->action(function (Period $record, array $data, Component $livewire): void {
+                app(Periods::class)->reopen($record, $data['reason']);
+                $livewire->dispatch('backfill-changed'); // what waited for the period is booked now
+            });
     }
 
     public static function getPages(): array

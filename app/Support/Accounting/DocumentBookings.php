@@ -50,7 +50,7 @@ use Throwable;
  */
 class DocumentBookings
 {
-    private const string NOTIFICATION = 'accounting_booking';
+    public const string NOTIFICATION = 'accounting_booking';
 
     /** @var list<string> documents that could not be booked by the last backfill, with the reason */
     public array $failures = [];

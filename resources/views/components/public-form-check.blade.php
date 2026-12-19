@@ -64,7 +64,6 @@
                 wrong[0].focus();
             }
         }, true);
-        const first = form.querySelector('[aria-invalid="true"]');
-        if (first) first.focus();
     })();
 </script>
+<x-first-error />

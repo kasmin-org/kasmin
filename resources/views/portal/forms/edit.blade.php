@@ -8,6 +8,15 @@
     {{-- Package 02c: no confirmation with one click; the form is prefilled and confirmed at the bottom after a look at everything. --}}
     <p class="mb-6 rounded-xl bg-summer-500/15 p-4 font-medium" data-form-intro>{{ __($current ? 'forms.prefilled_intro' : 'forms.fill_in_intro') }}</p>
 
+    {{-- G2: the message stands at each question; from the top of a long form the way there. The first one gets the focus. --}}
+    @if ($errors->any())
+        <div class="mb-6 rounded-lg notice-error p-3 text-sm" role="alert" data-form-errors>
+            <p>{{ __('forms.not_saved') }}</p>
+            @foreach ($form->fields->filter(fn ($f) => $errors->has('values.'.$f->key) || $errors->has('values.'.$f->key.'.*')) as $wrong)
+                <p><a class="inline-block py-1 underline" href="#q_{{ $wrong->key }}">{{ $wrong->labelText() }}</a></p>
+            @endforeach
+        </div>
+    @endif
     <form method="post" action="{{ route('portal.form.update', [$child->public_id, $form->id]) }}" class="space-y-4">
         @csrf
         @if ($contacts !== null)
@@ -18,6 +27,7 @@
         @endforeach
         @include('portal.forms.summary', ['id' => 'save'])
         <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white" data-confirm-form>{{ __('forms.save_confirm') }}</button>
+        <x-first-error />
     </form>
 
     @if ($history->isNotEmpty())

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('search_people')]
-#[Description('Searches people by name, group or the value of a custom field (field with field_value, or field_from/field_to for numbers and dates); returns id, names, date of birth, age. Use get_person for details.')]
+#[Description('Searches people by name, group, age on a day (e.g. the start of an event), number of past events (of one series or all, as participant or in the team) or the value of a custom field (field with field_value, or field_from/field_to for numbers and dates); returns id, names, date of birth, age, and with a filter of events past_events. Use get_person for details.')]
 #[IsReadOnly]
 class SearchPeople extends ApiTool
 {
@@ -34,6 +34,13 @@ class SearchPeople extends ApiTool
         return [
             'search' => $schema->string()->description('part of the first or last name'),
             'group' => $schema->integer()->description('only members of this group id'),
+            'age_from' => $schema->integer()->description('at least this age on age_on'),
+            'age_to' => $schema->integer()->description('at most this age on age_on'),
+            'age_on' => $schema->string()->description('the day for the age, YYYY-MM-DD (default today), e.g. the first day of an event'),
+            'events_min' => $schema->integer()->description('took part in at least this number of past events'),
+            'events_max' => $schema->integer()->description('took part in at most this number of past events; 0: never'),
+            'events_series' => $schema->integer()->description('count only the events of this series, see list_event_series'),
+            'events_kind' => $schema->string()->enum(['participant', 'team'])->description('count only events as a participant or in the team'),
             'field' => $schema->string()->description('id or exact name of a custom field, see list_person_fields'),
             'field_value' => $schema->string()->description('with field: equal to this value (text without regard to case; with several choices: has this one)'),
             'field_from' => $schema->string()->description('with field: number or date (YYYY-MM-DD) at least this'),

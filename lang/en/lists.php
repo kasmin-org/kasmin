@@ -4,7 +4,13 @@ return [
     'title' => 'Lists', 'list' => 'List', 'no' => 'No.', 'name' => 'Name', 'phone' => 'Phone', 'email' => 'E-mail', 'date' => 'Date', 'turns' => 'Turns',
     'form' => 'Form', 'field' => 'Field', 'new_value' => 'New value', 'outward' => 'Outward', 'return' => 'Return', 'empty' => 'No entries.',
     'confidential' => 'Confidential', 'confidential_hint' => 'Confidential – views and exports are logged.', 'changed' => 'Changed since the last event', 'folder' => 'Event folder',
-    'views' => 'Views', 'view' => 'View', 'save_view' => 'Save this view', 'share_view' => 'Visible to everyone with access to this page', 'delete_view' => 'Delete a view', 'view_saved' => 'View saved.', 'export' => 'Export', 'too_many' => ':count entries are too many for this export (at most :limit). Please filter first.', 'age_at' => 'Age at', 'event_status' => 'Status at an event',
+    // Participations in the list of people (N11)
+    'past_events' => [
+        'label' => 'Participations', 'series' => 'Series', 'all_series' => 'all series', 'kind' => 'Took part as', 'all_kinds' => 'participant or team', 'kinds' => ['participant' => 'Participant', 'team' => 'Team'],
+        'as' => ['participant' => 'as a participant', 'team' => 'in the team'], 'min' => 'Participations at least', 'max' => 'Participations at most', 'at_least' => 'at least :count', 'at_most' => 'at most :count',
+        'counted' => 'Past events are counted:',
+    ],
+    'views' => 'Views', 'view' => 'View', 'save_view' => 'Save this view', 'share_view' => 'Visible to everyone with access to this page', 'delete_view' => 'Delete a view', 'view_saved' => 'View saved.', 'export' => 'Export', 'too_many' => ':count entries are too many for this export (at most :limit). Please filter first.', 'age_at' => 'Age on (empty: today)', 'age_from' => 'Age from', 'age_to' => 'Age to', 'age_on' => 'Age on :date', 'event_status' => 'Status at an event',
     // N9c (G18): the button of the bulk actions names the selection; :count is filled in by the browser.
     'bulk_actions_for' => 'Actions for 1 :one|Actions for :count :many', 'bulk_record' => 'entry', 'bulk_records' => 'entries', 'registration' => 'registration', 'registrations' => 'registrations',
     'titles' => [

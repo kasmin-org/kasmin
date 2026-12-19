@@ -4,6 +4,9 @@ namespace Tests\Feature\Events;
 
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
+use App\Filament\Resources\People\Pages\ListPeople;
+use App\Models\ApiToken;
+use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\OutgoingMail;
@@ -173,5 +176,106 @@ class OffersTest extends TestCase
         $page()->callTableAction('offer', data: ['reason' => 'sibling'] + $data)->assertHasNoTableActionErrors()->assertNotified('A place was offered to One Ash.');
         $this->assertSame(['offered', 'sibling'], array_values(Participation::query()->where('person_id', $one->id)->sole()->only(['status', 'offer_reason'])));
         $page()->callTableAction('offer', data: ['reason' => 'again'] + $data)->assertNotified('This person already has an open offer for this event.');
+    }
+
+    /** The administrator, or somebody with a role only for one event. */
+    private function actAs(string $role = 'administrator', ?Event $event = null): Person
+    {
+        auth()->forgetUser();
+        $person = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id'), 'event_id' => $event?->id]);
+        $this->actingAs(self::loginAddress($person, $role.'@example.org'));
+
+        return $person;
+    }
+
+    /** @return array<string, mixed> */
+    private function data(bool $moreThanFree = false): array
+    {
+        return ['event_id' => $this->event->id, 'role_key' => 'child', 'until' => '2027-02-01', 'reason' => 'Asked by the board'] + ($moreThanFree ? ['more_than_free' => true] : []);
+    }
+
+    public function test_the_list_of_people_offers_places_to_several_with_a_preview(): void
+    {
+        $this->actAs();
+        $this->event->roles()->sole()->update(['capacity' => 3]);
+        $registered = $this->child('Registered');
+        $this->join($registered, 'registered');
+        $people = [$this->child('Ann'), $this->child('Ben'), $this->child('Old', '2010-01-01'), $registered, $no = Person::factory()->create(['first_name' => 'Nomail', 'last_name' => 'Ash', 'birth_date' => '2016-01-01'])];
+        $this->join($this->child('Waits'), 'waitlist');
+
+        $page = Livewire::test(ListPeople::class)->mountTableBulkAction('offer_places', $people)
+            ->assertMountedActionModalSee(['2 places are free.', 'One person is on the waitlist.', '3 people get an offer:', 'Ann Ash, Ben Ash, Nomail Ash', '2 people are left out:', 'Old Ash: age does not fit the role', 'Registered Ash: registered already',
+                'Send 3 offers although only 2 places are free', 'Offer 3 places']);
+        $page->setTableBulkActionData($this->data())->callMountedTableBulkAction()->assertHasTableBulkActionErrors(['more_than_free']);
+        $this->assertSame(0, Participation::query()->where('status', 'offered')->count(), 'never more offers than places without the tick');
+
+        // Fewer people: exactly the free places.
+        Livewire::test(ListPeople::class)->callTableBulkAction('offer_places', [$people[0], $no, $people[2]], $this->data())->assertHasNoTableBulkActionErrors()->assertNotified('2 places offered.');
+        $this->assertSame(['offered', 'offered'], Participation::query()->whereIn('person_id', [$people[0]->id, $no->id])->pluck('status')->all());
+        $this->assertSame([1, 1], [$this->mails('ann@example.org'), OutgoingMail::query()->where('subject', 'like', 'Camp 2027: place for%')->count()], 'one mail, none without an address');
+
+        // The same people again (a double click): nobody gets a second offer or mail.
+        Livewire::test(ListPeople::class)->callTableBulkAction('offer_places', [$people[0], $no], $this->data());
+        $this->assertSame([2, 1], [Participation::query()->where('status', 'offered')->count(), $this->mails('ann@example.org')]);
+
+        // With the tick more offers than places.
+        Livewire::test(ListPeople::class)->callTableBulkAction('offer_places', [$people[1]], $this->data(true))->assertHasNoTableBulkActionErrors();
+        $this->assertSame([3, 0], [Participation::query()->where('status', 'offered')->count(), $this->event->roles()->sole()->bookableLeft()]);
+    }
+
+    public function test_places_are_offered_only_for_events_the_person_may_edit(): void
+    {
+        $other = Event::query()->create(['title' => 'Other camp', 'starts_at' => '2027-09-01', 'ends_at' => '2027-09-08', 'status' => 'open']);
+        $other->roles()->create(['role_key' => 'child', 'name' => 'Child']);
+        Event::query()->create(['title' => 'Draft camp', 'starts_at' => '2027-10-01', 'ends_at' => '2027-10-08', 'status' => 'draft']);
+        $ann = $this->child('Ann');
+        $this->join($ann, 'waitlist'); // the leader sees the people of this event only
+        $this->actAs('camp_leader', $this->event);
+        $page = Livewire::test(ListPeople::class)->mountTableBulkAction('offer_places', [$ann]);
+        $page->assertMountedActionModalSee('Camp 2027')->assertMountedActionModalDontSee(['Other camp', 'Draft camp']);
+        Livewire::test(ListPeople::class)->callTableBulkAction('offer_places', [$ann], ['event_id' => $other->id] + $this->data())->assertHasTableBulkActionErrors(['event_id']);
+        $this->assertSame(0, Participation::query()->where('event_id', $other->id)->count());
+        Livewire::test(ListPeople::class)->callTableBulkAction('offer_places', [$ann], $this->data())->assertHasNoTableBulkActionErrors();
+        $this->assertSame('offered', Participation::query()->where('person_id', $ann->id)->sole()->status, 'for the own event it works');
+
+        // Who sees the people but may edit no event has no such action.
+        Role::query()->where('key', 'auditor')->sole()->update(['permissions' => ['people' => 'view', 'events' => 'view']]);
+        $this->actAs('auditor');
+        Livewire::test(ListPeople::class)->assertOk()->assertTableBulkActionHidden('offer_places');
+    }
+
+    public function test_rest_and_mcp_answer_for_every_person_with_the_reason(): void
+    {
+        $admin = $this->actAs();
+        $token = ApiToken::issue($admin, 'test', ['events:read', 'events:write'])['plain'];
+        $url = '/api/v1/events/'.$this->event->public_id.'/offers';
+        [$ann, $ben, $cay, $old] = [$this->child('Ann'), $this->child('Ben'), $this->child('Cay'), $this->child('Old', '2010-01-01')];
+        $body = ['people' => [$cay->public_id, $old->public_id, $ann->public_id, $ben->public_id], 'role' => 'Child', 'until' => '2027-02-01', 'reason' => 'Asked by the board'];
+
+        $this->withToken($token)->postJson($url, ['people' => [$ann->public_id, 'nobody']] + $body)->assertUnprocessable()->assertJsonValidationErrors('people.1');
+        $this->withToken($token)->postJson($url, ['people' => [$ann->public_id, $ann->public_id]] + $body)->assertUnprocessable()->assertJsonValidationErrors('people.0');
+        $this->withToken($token)->postJson($url, ['people' => array_fill(0, 201, 'x')] + $body)->assertUnprocessable()->assertJsonValidationErrors('people');
+        $this->withToken($token)->postJson($url, ['person' => $ann->public_id, 'people' => null] + $body)->assertUnprocessable()->assertJsonValidationErrors('people');
+
+        $preview = $this->withToken($token)->postJson($url, $body + ['dry_run' => true])->assertOk()->assertJsonPath('data.offers', 3)->assertJsonPath('data.free', 2)->assertJsonPath('data.more_than_free', true)->json('data.people');
+        $this->assertSame(['would_offer', 'skipped', 'would_offer', 'would_offer'], array_column((array) $preview, 'result'));
+        $this->assertSame([0, 0], [Participation::query()->count(), OutgoingMail::query()->count()]);
+        $this->withToken($token)->postJson($url, $body)->assertUnprocessable()->assertJsonValidationErrors('more_than_free');
+        $this->assertSame(0, Participation::query()->count());
+
+        $this->withToken($token)->postJson($url, ['people' => [$cay->public_id, $old->public_id, $ann->public_id]] + $body)->assertCreated()->assertJsonPath('data.offers', 2)
+            ->assertJsonPath('data.people.0.result', 'offered')->assertJsonPath('data.people.0.mail', true)->assertJsonPath('data.people.0.participation.status', 'offered')
+            ->assertJsonPath('data.people.1.result', 'skipped')->assertJsonPath('data.people.1.reason', 'age')->assertJsonPath('data.people.2.name', 'Ann Ash');
+        $this->withToken($token)->postJson($url, ['people' => [$ann->public_id, $ben->public_id]] + $body)->assertUnprocessable()->assertJsonValidationErrors('more_than_free');
+        $this->withToken($token)->postJson($url, ['people' => [$ann->public_id]] + $body)->assertOk()->assertJsonPath('data.offers', 0)->assertJsonPath('data.people.0.reason', 'offered');
+        $this->withToken($token)->postJson($url, ['people' => [$ben->public_id], 'more_than_free' => true] + $body)->assertCreated()->assertJsonPath('data.offers', 1);
+        $this->assertSame([1, 1, 1], [$this->mails('ann@example.org'), $this->mails('ben@example.org'), $this->mails('cay@example.org')]);
+        $log = AuditEvent::query()->where('action', 'participation.offered')->get();
+        $this->assertCount(3, $log);
+        $this->assertStringNotContainsString('Ash', (string) $log->toJson());
+
+        $this->event->update(['status' => 'draft']);
+        $this->withToken($token)->postJson($url, $body)->assertUnprocessable()->assertJsonValidationErrors('event');
     }
 }

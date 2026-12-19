@@ -268,6 +268,8 @@ Haken Sie Zeilen in *Personen* oder bei den Anmeldungen einer Veranstaltung an; 
 - **Zu einer Gruppe hinzufügen / Aus einer Gruppe entfernen** – für Gruppen, die von Hand gefüllt werden.
 - **An die Auswahl schreiben** – legt eine Aussendung als Entwurf für genau diese Personen an; Vorschau, Freigabe und Versand folgen dort
   ([Mail](mail.md)).
+- **Platz anbieten** – bietet diesen Personen einen Platz einer Veranstaltung an, die Sie bearbeiten dürfen
+  ([Plätze anbieten](events.md#plätze-anbieten)).
 - **Status ändern** (nur Teilnehmende) – z. B. mehrere als *Teilgenommen* markieren. Stornierungen erfolgen einzeln, weil sie einen
   Grund brauchen und die Familie informieren.
 
@@ -282,7 +284,11 @@ Haken Sie Zeilen in *Personen* oder bei den Anmeldungen einer Veranstaltung an; 
 
 - *Ansichten → Diese Ansicht speichern* behält Suche, Filter, Sortierung und Spalten unter einem Namen; *Für alle mit Zugriff auf diese Seite sichtbar* teilt sie mit allen,
   die die Seite öffnen können.
-- Personen lassen sich nach dem Alter an einem Datum filtern und mit jeder Kombination von Bedingungen (UND, ODER, NICHT): Name, Geburtsdatum, Gruppen,
+- Personen lassen sich nach dem **Alter an einem Tag** filtern (*Alter am*, von, bis; leer: heute) und nach ihren **Teilnahmen**:
+  vergangene Veranstaltungen einer Reihe oder aller Reihen, als Teilnahme oder im Team, mindestens und höchstens. Die Spalte
+  *Teilnahmen* (im Spaltenmenü einblenden) zählt genau, was der Filter zählt. Es zählen angemeldete, bestätigte und teilgenommene
+  Anmeldungen vergangener Veranstaltungen, jede Veranstaltung einmal.
+- Dazu geht jede Kombination von Bedingungen (UND, ODER, NICHT): Name, Geburtsdatum, Gruppen,
   Ort, Mitgliedsart, Rolle, Veranstaltung und Status bei einer Veranstaltung; *Hat Erziehungsberechtigte* und *Ist erziehungsberechtigt*
   nur, solange *Kinder und Erziehungsberechtigte verwenden* an ist. Antworten aus Formularen sind verschlüsselt und lassen sich nicht filtern.
 

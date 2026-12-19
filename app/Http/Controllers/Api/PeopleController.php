@@ -9,11 +9,14 @@ use App\Support\Import\PeopleImporter;
 use App\Support\LocalTime;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
+use App\Support\People\PastEvents;
 use App\Support\People\PersonFields;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,12 +24,19 @@ use Illuminate\Validation\ValidationException;
  */
 class PeopleController extends ApiController
 {
-    /** List people; filter by search text, group id or changes since a date. */
+    /**
+     * List people; filter by search text, group id or changes since a date, by the age on a day (age_from, age_to, age_on: default
+     * today) and by the number of past events (events_min, events_max; events_series: id of one series, events_kind: participant or
+     * team) – as the filters of the list of people. With one of the filters of events the answer has past_events, counted the same way.
+     */
     public function index(Request $request): JsonResponse
     {
         $this->scope('people:read');
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:100'], 'group' => ['nullable', 'integer'], 'updated_since' => ['nullable', 'date'],
+            'age_from' => ['nullable', 'integer', 'between:0,120'], 'age_to' => ['nullable', 'integer', 'between:0,120'], 'age_on' => ['nullable', 'date'],
+            'events_min' => ['nullable', 'integer', 'between:0,999'], 'events_max' => ['nullable', 'integer', 'between:0,999'],
+            'events_series' => ['nullable', 'integer', 'exists:event_series,id'], 'events_kind' => ['nullable', Rule::in(PastEvents::KINDS)],
             'field' => ['nullable', 'string', 'max:150'], 'field_value' => ['nullable', 'string', 'max:255'], 'field_from' => ['nullable', 'string', 'max:40'], 'field_to' => ['nullable', 'string', 'max:40'],
         ]);
         $query = Person::query();
@@ -35,13 +45,20 @@ class PeopleController extends ApiController
             PersonFields::apiMayView($field) ?: throw new AuthorizationException('The token lacks the scope '.PersonFields::apiScope($field->view_area).' for this field.');
             app(PersonFields::class)->filter($query, $field, $data['field_value'] ?? null, $data['field_from'] ?? null, $data['field_to'] ?? null);
         }
+        $number = fn (string $key): ?int => isset($data[$key]) ? (int) $data[$key] : null;
+        Person::limitToAges($query, $number('age_from'), $number('age_to'), isset($data['age_on']) ? Carbon::parse((string) $data['age_on']) : null);
+        $counted = array_filter($data, fn ($value, string $key) => str_starts_with($key, 'events_') && $value !== null, ARRAY_FILTER_USE_BOTH) !== [];
+        if ($counted) {
+            $which = ['series' => $number('events_series'), 'kind' => $data['events_kind'] ?? null];
+            PastEvents::between($query->select('people.*')->selectSub(PastEvents::count(...$which), 'past_events'), $number('events_min'), $number('events_max'), ...$which);
+        }
         $page = $query->whereNull('anonymised_at')
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('first_name', 'like', "%{$s}%")->orWhere('last_name', 'like', "%{$s}%")))
             ->when($data['group'] ?? null, fn ($q, $g) => $q->whereHas('groups', fn ($q) => $q->where('groups.id', $g)))
             ->when(LocalTime::parse($data['updated_since'] ?? null), fn ($q, $d) => $q->where('updated_at', '>=', $d)) // package 11: local input, UTC stored
             ->orderBy('last_name')->orderBy('first_name')->paginate($this->perPage());
 
-        return response()->json(['data' => $page->getCollection()->map(fn (Person $p) => Presenter::person($p))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
+        return response()->json(['data' => $page->getCollection()->map(fn (Person $p) => Presenter::person($p) + ($counted ? ['past_events' => (int) $p->getAttribute('past_events')] : []))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
     /** One person with address, contacts, legal guardian (legal_guardian, null for none), children, groups and participations (no health data). */

@@ -105,7 +105,7 @@ wenn sie Anmeldungen haben). Zwei Rollen mit einem Namen, eine unbekannte `id`
 - Automationen (`trigger_config.roles`, `config.role`, `config.next_role`, `config.target.roles`) und Gruppen (`filter.roles` einer
   Gruppe einer Veranstaltung – dort die Rollen ihrer Veranstaltung –, die Regel `events`) nehmen Rollen mit ihrem genauen
 Namen und antworten mit Namen.
-- MCP: dieselben Felder in `create_event`, `update_event`, `register_participant`, `offer_place`, `release_reserve_places`,
+- MCP: dieselben Felder in `create_event`, `update_event`, `register_participant`, `offer_places`, `release_reserve_places`,
   `list_participants`, `get_event_list`, `create_division`, `get_statistics` und
   `get_age_group_members`.
 - Auch Webhooks (`participation.*`) nennen die Rolle mit ihrem Namen.

@@ -100,7 +100,7 @@ registrations). Two roles of one name, an unknown `id` or a new role without a n
 - Automations (`trigger_config.roles`, `config.role`, `config.next_role`, `config.target.roles`) and groups (`filter.roles` of a
   group of an event – there the roles of its event –, the rule `events`) take roles by their exact name and answer with
 names.
-- MCP: the same fields in `create_event`, `update_event`, `register_participant`, `offer_place`, `release_reserve_places`,
+- MCP: the same fields in `create_event`, `update_event`, `register_participant`, `offer_places`, `release_reserve_places`,
   `list_participants`, `get_event_list`, `create_division`, `get_statistics` and
   `get_age_group_members`.
 - Webhooks (`participation.*`) name the role by its name as well.

@@ -206,6 +206,21 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return Logins::scope($query);
     }
 
+    /**
+     * Limits people to those who are at least $from and at most $to years old on a day (default today); without a date of birth
+     * nobody fits.
+     *
+     * @param  Builder<Person>  $query
+     * @return Builder<Person>
+     */
+    public static function limitToAges(Builder $query, ?int $from, ?int $to, ?Carbon $on = null): Builder
+    {
+        $on ??= LocalTime::today();
+
+        return $query->when($from !== null, fn (Builder $q) => $q->whereDate('birth_date', '<=', $on->copy()->subYears((int) $from)->toDateString()))
+            ->when($to !== null, fn (Builder $q) => $q->whereDate('birth_date', '>', $on->copy()->subYears((int) $to + 1)->toDateString()));
+    }
+
     /** Whether the person may log in now (see Logins). */
     public function mayLogIn(): bool
     {

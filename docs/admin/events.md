@@ -140,6 +140,31 @@ reserve places). Only the team assigns a reserve place to someone on the waitlis
 Free reserve places can be **released** to the waitlist there, with a reason. With *Reserve places: remind on*, all administrators get
 a mail on that day if reserve places are still free; *Release automatically* is off by default.
 
+## Offering places
+
+A place can be **offered** to somebody until a day: to the next on the waitlist, or out of turn with a reason. The legal guardians
+(or the person itself) get a mail and accept or decline in the portal; until then the place is taken. After the day the offer ends
+and the place is free again.
+
+- **One person:** *Registrations → Offer a place*, or *Offer a place* in the menu of a row of the waitlist.
+- **Several people:** select them in *People* (or in the registrations of an event), then *Actions for … people → Offer a place*: choose
+  the event, the role, the last day and the reason. Before anything is sent, the dialog shows **who gets an offer, who is left out
+  and why, and how many places are free**. Nobody gets two offers: left out is who is registered already, has an open offer, declined
+  or cancelled before, or whose age does not fit the role.
+- **Never more offers than free places** – unless you tick that there may be more. If all of them accept, more people are registered
+  than there are places.
+- Afterwards Kasmin says how many places were offered, who was left out and who has no e-mail address: tell them yourself.
+- Places can be offered for events that are announced, open, closed or running, not for drafts.
+
+Example: choosing junior counsellors for the camp from 1 August 2027.
+
+```
+ People ─► Filter: Age on 01.08.2027 from 14 to 15 · Participations: series Holiday camp, as a participant, at least 2
+        ─► column "Participations" on, sort by it ─► the board chooses 5 of 9 people
+        ─► Actions for 5 people ─► Offer a place: Holiday camp 2027, Junior counsellor, until 15.01.2027, "Board 12.12."
+           4 places are free.  5 people get an offer: …      → deselect one, or tick "5 offers although only 4 places are free"
+```
+
 ## Portal for legal guardians
 
 > Step by step for legal guardians: [Portal → Registrations](../portal/registrations.md) and [Children](../portal/children.md).

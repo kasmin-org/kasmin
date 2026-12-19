@@ -4,13 +4,13 @@ namespace App\Filament\Resources\People\Tables;
 
 use App\Filament\Resources\People\PersonResource;
 use App\Filament\Support\MembershipColumns;
+use App\Filament\Support\PastEventColumns;
 use App\Filament\Support\PeopleBulkActions;
 use App\Filament\Support\PostalActions;
 use App\Models\Event;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\MembershipOverlaps;
@@ -26,6 +26,7 @@ use Filament\QueryBuilder\Constraints\RelationshipConstraint\Operators\IsRelated
 use Filament\QueryBuilder\Constraints\SelectConstraint;
 use Filament\QueryBuilder\Constraints\TextConstraint;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\QueryBuilder;
 use Filament\Tables\Table;
@@ -41,7 +42,7 @@ class PeopleTable
             ->emptyStateHeading(__('admin.person.empty_heading'))->emptyStateDescription(__('admin.person.empty_description'))
             ->emptyStateActions([CreateAction::make()->visible(fn () => PersonResource::canCreate())])
             ->defaultSort('last_name')
-            ->modifyQueryUsing(fn (Builder $query) => MembershipColumns::eagerLoad($query))
+            ->modifyQueryUsing(fn (Builder $query, HasTable $livewire) => PastEventColumns::select(MembershipColumns::eagerLoad($query), $livewire))
             ->columns([
                 // N8 (241B): the fixed fields by their own names; a field hidden in the administration has no column (and no
                 // column in the export, which takes the columns of the list), no filter.
@@ -61,6 +62,7 @@ class PeopleTable
                 TextColumn::make('city')->label(fn () => CoreFields::columnLabel('city'))->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true)
                     ->visible(fn () => CoreFields::shownInAdmin('address'))->visibleFrom('md'),
                 ...MembershipColumns::columns(), // V2
+                PastEventColumns::column(), // N11
             ])
             ->filters([
                 Filter::make('children')->label(__('admin.person.filter_children'))->visible(fn () => Children::used())
@@ -74,20 +76,16 @@ class PeopleTable
                     ->visible(fn ($livewire) => once(fn () => MembershipOverlaps::personIds()) !== [] || (bool) data_get($livewire, 'tableFilters.'.MembershipOverlaps::FILTER.'.isActive'))
                     ->query(fn (Builder $query) => $query->whereIn('id', MembershipOverlaps::personIds())),
                 PostalActions::filter(), // V10
+                PastEventColumns::filter(), // N11
                 // Age at a date (AD11), e.g. "14 to 15 at the start of the camp".
                 Filter::make('age')->visible(fn () => CoreFields::shownInAdmin('birth_date'))->schema([
-                    TextInput::make('min')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
-                    TextInput::make('max')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
                     DatePicker::make('at')->label(__('lists.age_at')),
-                ])->query(function (Builder $query, array $data) {
-                    $at = filled($data['at'] ?? null) ? Carbon::parse((string) $data['at']) : LocalTime::today();
-                    if (filled($data['min'] ?? null)) {
-                        $query->whereDate('birth_date', '<=', $at->copy()->subYears((int) $data['min'])->toDateString());
-                    }
-                    if (filled($data['max'] ?? null)) {
-                        $query->whereDate('birth_date', '>', $at->copy()->subYears((int) $data['max'] + 1)->toDateString());
-                    }
-                })->indicateUsing(fn (array $data) => filled($data['min'] ?? null) || filled($data['max'] ?? null) ? __('admin.person.age').': '.($data['min'] ?? '').'–'.($data['max'] ?? '') : null),
+                    TextInput::make('min')->label(__('lists.age_from'))->numeric()->minValue(0)->maxValue(120),
+                    TextInput::make('max')->label(__('lists.age_to'))->numeric()->minValue(0)->maxValue(120),
+                ])->query(fn (Builder $query, array $data) => Person::limitToAges($query, filled($data['min'] ?? null) ? (int) $data['min'] : null, filled($data['max'] ?? null) ? (int) $data['max'] : null,
+                    filled($data['at'] ?? null) ? Carbon::parse((string) $data['at']) : null))
+                    ->indicateUsing(fn (array $data) => filled($data['min'] ?? null) || filled($data['max'] ?? null)
+                        ? (filled($data['at'] ?? null) ? __('lists.age_on', ['date' => Carbon::parse((string) $data['at'])->isoFormat('L')]) : __('admin.person.age')).': '.($data['min'] ?? '').'–'.($data['max'] ?? '') : null),
                 // Any combination with AND, OR and NOT (AD11).
                 QueryBuilder::make()->constraints(array_values(array_filter([
                     TextConstraint::make('last_name')->label(CoreFields::label('last_name')),

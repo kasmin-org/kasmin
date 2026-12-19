@@ -291,7 +291,9 @@ Scopes `people:read` / `people:write`.
   braucht zusätzlich dessen Scope (*Sicherheit* → `health:read` / `health:write`, *Finanzen* → `finance:…`).
   `POST /person-fields/{field}/numbers` (`people:write`) vergibt die nächsten automatischen Nummern an `people` (IDs)
   oder an alle ohne Nummer. `GET /people` filtert mit `field` (ID oder Name) und `field_value`, oder `field_from` /
-  `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`. `portal` (`hidden` – die
+  `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`;
+  mit `age_from`, `age_to` und `age_on` (Voreinstellung heute); und mit `events_min`, `events_max`, `events_series` (ID) und
+  `events_kind` (`participant`, `team`) nach der Zahl vergangener Veranstaltungen – die Antwort hat dann `past_events`. `portal` (`hidden` – die
   Voreinstellung –, `visible`, `editable`) sagt, ob die Person das Feld im Portal sieht und ändert; eine automatische
   Nummer ist nie `editable` (sie wird `visible`). `auto_assign` einer automatischen Nummer ist `new`, `year_membership`
   (Voreinstellung; *erster unbefristeter Mitgliedschaft*), `any_membership` oder `manual`.
@@ -416,14 +418,20 @@ ihre Buchungszeilen mit Veranstaltung in offenen Perioden von der Kostenstelle, 
   neu berechnet. Eine Teilnahme mit dem Status Storniert, Abgesagt, Teilgenommen oder Nicht erschienen kann nicht storniert werden.
 - `POST /events/{id}/registrations` nimmt auch `membership_consent` (eine anderswo gegebene Zustimmung zur Mitgliedschaft für die
   Dauer, siehe [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)).
-- Einen Platz außer der Reihe anbieten: `POST /events/{id}/offers` mit `person`, `role`, `until` (Datum) und `reason`
-  (Pflicht). Die Familie bekommt das Angebot per Mail und antwortet im Portal.
+- Plätze anbieten ([Einzelheiten](events.md#plätze-anbieten)): `POST /events/{id}/offers` mit `people` (IDs, höchstens 200), `role`,
+  `until` (Datum) und `reason` (Pflicht, nur für das Team). Jede Person bekommt ein eigenes Angebot und eine eigene Mail. Die Antwort
+  hat `offers` (wie viele es wurden), `free` und `waiting` (davor) und für jede Person in `people` das `result` `offered` (mit `mail`
+  und `participation`) oder `skipped` mit dem `reason`: `already`, `offered`, `declined`, `age`, `anonymised`, `no_place`. `dry_run:
+  true` ändert nichts und zeigt dasselbe (`would_offer`). Mehr Angebote als freie Plätze: `422`, außer `more_than_free` ist `true`.
 - Reserveplätze: `POST /participations/{number}/reserve-place` (`reason` ist Pflicht) gibt einen freien Reserveplatz an
   jemanden auf der Warteliste; `POST /events/{id}/reserve-places/release` (`role`, `count`, `reason`) gibt Reserveplätze,
   die nicht gebraucht werden, für die Warteliste frei.
 - `GET /events/{id}/schedule` – die Termine der Veranstaltung, die davor und danach geplanten Automatisierungen und ihre Läufe.
 
-Beispiel: `POST /events/{id}/offers` mit `{"person": "01J…", "role": "Kind", "until": "2027-05-31", "reason": "Geschwisterkind einer Betreuungsperson"}`.
+Beispiel: `POST /events/{id}/offers` mit `{"people": ["01JA…", "01JB…"], "role": "Nachwuchs-Betreuung", "until": "2027-01-15",
+"reason": "Vorstand 12.12."}` → `201 {"data": {"offers": 1, "free": 4, "waiting": 0, "people": [{"person": "01JA…", "name": "Kim
+Esche", "result": "offered", "reason": null, "mail": true, …}, {"person": "01JB…", "name": "Lou Esche", "result": "skipped",
+"reason": "age"}]}}`.
 
 - Veranstaltende Person (V14): `GET /events?organiser={person}` und `?series={number}` filtern die Liste; die Antwort hat
   `organiser` (`id`, `name`) und `recurrence` (`id`, `day`). Ein Token handelt für eine Administratorin oder einen
@@ -1143,7 +1151,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Wiederkehrende Termine | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Kalender | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Dokumente der Veranstaltungen | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
-| Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
+| Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_places`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Listen und Auswertungen | `list_event_lists`, `get_event_list`, `export_event_list` (die Datei: PDF, XLSX oder CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
 | Mappe der Veranstaltung | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |

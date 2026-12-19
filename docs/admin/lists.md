@@ -258,6 +258,7 @@ people*). Choose there:
 - **Add to a group / Remove from a group** – for groups that are filled by hand.
 - **Write to the selected** – creates a mailing as a draft for exactly these people; preview, approval and sending follow there
   ([Mail](mail.md)).
+- **Offer a place** – offers these people a place of an event you may edit ([Offering places](events.md#offering-places)).
 - **Change the status** (participants only) – e.g. mark several as *attended*. Cancellations are done one by one, because they need a
   reason and inform the family.
 
@@ -272,7 +273,11 @@ people*). Choose there:
 
 - *Views → Save this view* keeps search, filters, sorting and columns under a name; *Visible to everyone* shares it with all
   who can open the page.
-- People can be filtered by age at a date and with any combination of conditions (AND, OR, NOT): name, date of birth, groups,
+- People can be filtered by their **age on a day** (*Age on*, from, to; empty: today) and by their **participations**: past events
+  of one series or all, as a participant or in the team, at least and at most. The column *Participations* (switch it on in the
+  column menu) counts exactly what the filter counts. Registered, confirmed and attended registrations of events that are over
+  count, each event once.
+- They can also be filtered with any combination of conditions (AND, OR, NOT): name, date of birth, groups,
   city, membership type, role, event and status at an event; *Has legal guardians* and *Is a legal guardian* only while
   *Use children and legal guardians* is on. Form answers are encrypted and cannot be filtered.
 

@@ -43,6 +43,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   are free; before, it took the free place. Only the team gives a place directly. New tick of a role: **New registrations go to the
   waitlist** – the team gives all places. The public page, portal, public forms, list of dates and API show the same; REST and MCP:
   `waitlist_first` and `direct_left` of a role ([Waitlist](docs/admin/events.md#waitlist)).
+- **Choose people by what they did and offer them a place.** The list of people has the filter and column *Participations* (past
+  events of one series or all, as a participant or in the team) and *Age on* a day with from and to. The new bulk action **Offer a
+  place** offers a place to all selected people at once; before sending it shows who is left out and why, and how many places are free
+  ([Offering places](docs/admin/events.md#offering-places)). REST and MCP: the same filters of `GET /people` (`search_people`).
+- **BREAKING: `POST /events/{id}/offers` takes a list `people`** instead of `person` and answers for every person; with `dry_run` and
+  `more_than_free`. The MCP tool is called `offer_places`.
 - **An update no longer changes values in `.env`.**
 - **Who registers for a role** is proposed by its kind when nothing is chosen: participants by their legal guardians (without
   children: by themselves), the team only by the team – the same in the form, the REST API and MCP.

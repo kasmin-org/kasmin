@@ -165,15 +165,15 @@ class ApiParityTest extends TestCase
         $event->roles()->update(['capacity' => 3, 'reserve_places' => 1]);
         $cleo = $this->person('Cleo', 'Cedar');
         $cleo->contactPoints()->create(['type' => 'email', 'value' => 'cleo@example.org']);
-        $offer = ['person' => $cleo->public_id, 'role' => 'child', 'until' => now()->addWeek()->toDateString()];
+        $offer = ['people' => [$cleo->public_id], 'role' => 'child', 'until' => now()->addWeek()->toDateString()];
         $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Too early'])->assertUnprocessable(); // the event is still a draft
         $event->update(['status' => 'announced']);
         $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer)->assertUnprocessable()->assertJsonValidationErrors('reason');
-        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Sibling of a counsellor'])->assertCreated()->assertJsonPath('data.status', 'offered')->assertJsonPath('data.person', $cleo->public_id);
+        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Sibling of a counsellor'])->assertCreated()->assertJsonPath('data.people.0.participation.status', 'offered')->assertJsonPath('data.people.0.person', $cleo->public_id);
         $this->assertSame('Sibling of a counsellor', Participation::query()->where('person_id', $cleo->id)->value('offer_reason'));
         $this->assertSame(1, AuditEvent::query()->where('action', 'participation.offered')->where('actor_type', 'api')->count());
         $this->assertSame(1, OutgoingMail::query()->where('to_address', 'cleo@example.org')->count());
-        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Again'])->assertUnprocessable(); // already has the offer
+        $this->withToken($token)->postJson("/api/v1/events/$id/offers", $offer + ['reason' => 'Again'])->assertOk()->assertJsonPath('data.people.0.reason', 'offered'); // has the offer already
 
         // Reserve place for somebody on the waitlist, with a reason.
         $dana = $this->participation($event, $this->person('Dana', 'Dogwood'), 'waitlist');

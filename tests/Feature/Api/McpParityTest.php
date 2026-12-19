@@ -80,7 +80,7 @@ class McpParityTest extends TestCase
             'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission'],
         'roles:write,approvals:decide' => ['assign_role', 'remove_role'],
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
-        'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_place', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
+        'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_places', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
             'delete_event_template', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
             'cancel_event', 'preview_event_series_deletion', 'delete_event_series', 'reinstate_event'], // 0.42; 88B: reinstate_event
         'finance:read' => ['list_payments', 'list_refunds', 'list_archived_invoices'],
@@ -622,8 +622,8 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_participation_status', ['id' => $ann->id, 'status' => 'cancelled'], 'not twice'));
         $event->roles()->where('role_key', 'child')->update(['capacity' => 5]);
         $cleo = $this->person('Cleo', 'Cedar');
-        $offer = $this->tool($token, 'offer_place', ['id' => $id, 'person' => $cleo->public_id, 'role' => 'child', 'until' => now()->addWeek()->toDateString(), 'reason' => 'Helps in the kitchen']);
-        $this->assertSame('offered', $offer['data']['status'] ?? null);
+        $offer = $this->tool($token, 'offer_places', ['id' => $id, 'people' => [$cleo->public_id], 'role' => 'child', 'until' => now()->addWeek()->toDateString(), 'reason' => 'Helps in the kitchen']);
+        $this->assertSame('offered', $offer['data']['people'][0]['result'] ?? null);
         $this->assertNotEmpty($this->tool($token, 'get_event_schedule', ['id' => $id])['data'] ?? []);
 
         $this->assertNotContains('list_event_costs', $this->listed($this->token(['events:read', 'events:write', 'finance:read', 'finance:write'])));

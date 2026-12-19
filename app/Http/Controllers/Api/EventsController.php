@@ -367,24 +367,49 @@ class EventsController extends ApiController
     }
 
     /**
-     * Offers a place out of turn, with a reason, until a date (end of that day). The family gets the offer by mail
-     * and accepts or declines in the portal. 422 when there is no free place or the person already has one.
+     * Offers places to one or several people, with a reason, until a date (end of that day). Each person gets an offer and a mail of
+     * its own (the legal guardians of a child) and accepts or declines in the portal. The answer says for every person whether it got
+     * an offer (offered) or was left out (skipped) and why (reason: already, offered, declined, age, anonymised, no_place, not_open);
+     * mail false means that nobody could be told by mail. With dry_run nothing happens: the same answer as a preview. More offers than
+     * free places are refused (422) unless more_than_free is true.
      */
+    #[BodyParameter('people', 'Ids of the people, at most 200.', required: true, type: 'array')]
     public function offer(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');
         $model = $this->event($event);
         $data = $request->validate([
-            'person' => ['required', 'string'], 'role' => ['required', 'max:100'],
+            'people' => ['required', 'array', 'list', 'min:1', 'max:'.Offers::MAX], 'people.*' => ['required', 'string', 'distinct'], 'role' => ['required', 'max:100'],
             'until' => ['required', 'date', 'after_or_equal:'.LocalTime::today()->toDateString()], 'reason' => ['required', 'string', 'max:250'],
+            'more_than_free' => ['sometimes', 'boolean'], 'dry_run' => ['sometimes', 'boolean'],
         ]);
-        try {
-            $offered = app(Offers::class)->offer($model, $this->person($data['person']), EventRole::requireIn($model, $data['role'])->role_key, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), $data['reason']);
-        } catch (RegistrationException $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+        $role = EventRole::requireIn($model, $data['role']);
+        if (! in_array($model->status, Offers::STATUSES, true)) {
+            throw ValidationException::withMessages(['event' => ['Places are offered only for events that are announced, open, closed or running, not for this one (status '.$model->status.').']]);
         }
+        $ids = array_values($data['people']);
+        $known = Person::query()->whereIn('public_id', $ids)->get()->keyBy('public_id');
+        $unknown = array_keys(array_diff($ids, $known->keys()->all()));
+        if ($unknown !== []) {
+            throw ValidationException::withMessages(array_fill_keys(array_map(fn (int $i) => 'people.'.$i, $unknown), ['Unknown person: give the id of a person.']));
+        }
+        $people = collect($ids)->map(fn (string $id) => $known->get($id))->filter()->values(); // in the order sent
+        $offers = app(Offers::class);
+        $plan = $offers->plan($model, $role, $people);
+        $result = fn (Person $person, ?string $reason, string $done): array => ['person' => $person->public_id, 'name' => $person->fullName(), 'result' => $reason === null ? $done : 'skipped', 'reason' => $reason];
+        $summary = ['free' => $plan['free'], 'waiting' => $plan['waiting']];
+        if ($request->boolean('dry_run')) {
+            return response()->json(['data' => ['dry_run' => true, 'offers' => $plan['offers']] + $summary + ['more_than_free' => Offers::tooMany($plan),
+                'people' => array_map(fn (array $p) => $result($p['person'], $p['reason'], 'would_offer'), $plan['people'])]]);
+        }
+        if (Offers::tooMany($plan) && ! $request->boolean('more_than_free')) {
+            throw ValidationException::withMessages(['more_than_free' => [sprintf('%d people would get an offer, but %d place(s) are free. Send fewer people, or more_than_free: true after the human has agreed.', $plan['offers'], $plan['free'])]]);
+        }
+        $done = $offers->offerAll($model, $role->role_key, $people, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), $data['reason'], $request->boolean('more_than_free'));
+        $made = count(array_filter($done, fn (array $r) => $r['reason'] === null));
 
-        return response()->json(['data' => Presenter::participation($offered->load('event', 'person'))], 201);
+        return response()->json(['data' => ['offers' => $made] + $summary + ['people' => array_map(fn (array $r) => $result($r['person'], $r['reason'], 'offered')
+            + ($r['offer'] !== null ? ['mail' => $r['mails'] > 0, 'participation' => Presenter::participation($r['offer']->load('event', 'person'))] : []), $done)]], $made > 0 ? 201 : 200);
     }
 
     /** Gives a free reserve place to somebody on the waitlist; the reason is required and recorded. */

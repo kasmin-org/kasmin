@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Actions on selected rows of tables with people (AD12): groups and mailings. A mailing made here is a draft –
+ * Actions on selected rows of tables with people (AD12): groups, mailings and offering places of an event. A mailing made here is a draft –
  * preview, approval and sending follow the normal way.
  */
 class PeopleBulkActions
@@ -68,6 +68,7 @@ class PeopleBulkActions
 
                     return redirect(MailingResource::getUrl('edit', ['record' => $mailing]));
                 }),
+            OfferPlacesAction::make($ids), // N11
         ];
     }
 

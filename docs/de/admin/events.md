@@ -145,6 +145,32 @@ Reserveplätze). Nur das Team vergibt einen Reserveplatz an jemanden auf der War
 Freie Reserveplätze können dort für die Warteliste **freigegeben** werden, mit Begründung. Mit *Reserveplätze: erinnern am* bekommen alle Administratorinnen
 und Administratoren an diesem Tag eine Mail, wenn noch Reserveplätze frei sind; *An diesem Tag automatisch freigeben* ist standardmäßig aus.
 
+## Plätze anbieten
+
+Ein Platz lässt sich jemandem bis zu einem Tag **anbieten**: der nächsten Person auf der Warteliste oder außer der Reihe mit einem
+Grund. Die Erziehungsberechtigten (oder die Person selbst) bekommen eine Mail und nehmen im Portal an oder sagen ab; bis dahin ist
+der Platz vergeben. Nach dem Tag endet das Angebot, und der Platz ist wieder frei.
+
+- **Eine Person:** *Anmeldungen → Platz anbieten* oder *Platz anbieten* im Menü einer Zeile der Warteliste.
+- **Mehrere Personen:** in *Personen* (oder bei den Anmeldungen einer Veranstaltung) auswählen, dann *Aktionen für … Personen → Platz
+  anbieten*: Veranstaltung, Rolle, letzten Tag und Grund wählen. Bevor etwas gesendet wird, zeigt der Dialog, **wer ein Angebot
+  bekommt, wer übersprungen wird und warum, und wie viele Plätze frei sind**. Niemand bekommt zwei Angebote: Übersprungen wird, wer
+  schon angemeldet ist, ein offenes Angebot hat, abgesagt oder storniert hat oder wessen Alter nicht zur Rolle passt.
+- **Nie mehr Angebote als freie Plätze** – außer Sie setzen das Häkchen, dass es mehr sein dürfen. Nehmen alle an, sind mehr
+  Personen angemeldet, als es Plätze gibt.
+- Danach sagt Kasmin, wie viele Plätze angeboten wurden, wer übersprungen wurde und wer keine E-Mail-Adresse hat: Diese Personen
+  informieren Sie bitte selbst.
+- Plätze lassen sich für angekündigte, offene, geschlossene und laufende Veranstaltungen anbieten, nicht für Entwürfe.
+
+Beispiel: die Nachwuchs-Betreuung für das Ferienlager ab 1. August 2027 auswählen.
+
+```
+ Personen ─► Filter: Alter am 01.08.2027 von 14 bis 15 · Teilnahmen: Reihe Ferienlager, als Teilnahme, mindestens 2
+          ─► Spalte „Teilnahmen“ einblenden, danach sortieren ─► der Vorstand wählt 5 von 9 Personen
+          ─► Aktionen für 5 Personen ─► Platz anbieten: Ferienlager 2027, Nachwuchs-Betreuung, bis 15.01.2027, „Vorstand 12.12.“
+             4 Plätze sind frei.  5 Personen bekommen ein Angebot: …   → eine abwählen, oder Häkchen „5 Angebote, obwohl nur 4 …“
+```
+
 ## Portal für Erziehungsberechtigte
 
 > Schritt für Schritt für Erziehungsberechtigte: [Portal → Anmeldungen](../portal/registrations.md) und [Kinder](../portal/children.md).

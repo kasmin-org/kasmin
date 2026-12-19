@@ -4,7 +4,13 @@ return [
     'title' => 'Listen', 'list' => 'Liste', 'no' => 'Nr.', 'name' => 'Name', 'phone' => 'Telefon', 'email' => 'E-Mail', 'date' => 'Datum', 'turns' => 'Wird',
     'form' => 'Formular', 'field' => 'Feld', 'new_value' => 'Neuer Wert', 'outward' => 'Hinfahrt', 'return' => 'Rückfahrt', 'empty' => 'Keine Einträge.',
     'confidential' => 'Vertraulich', 'confidential_hint' => 'Vertraulich – Ansicht und Export werden protokolliert.', 'changed' => 'Seit der letzten Veranstaltung geändert', 'folder' => 'Mappe der Veranstaltung',
-    'views' => 'Ansichten', 'view' => 'Ansicht', 'save_view' => 'Diese Ansicht speichern', 'share_view' => 'Für alle mit Zugriff auf diese Seite sichtbar', 'delete_view' => 'Ansicht löschen', 'view_saved' => 'Ansicht gespeichert.', 'export' => 'Export', 'too_many' => ':count Einträge sind für diesen Export zu viele (höchstens :limit). Bitte zuerst filtern.', 'age_at' => 'Alter am', 'event_status' => 'Status bei einer Veranstaltung',
+    // Teilnahmen in der Personenliste (N11)
+    'past_events' => [
+        'label' => 'Teilnahmen', 'series' => 'Reihe', 'all_series' => 'alle Reihen', 'kind' => 'Teilgenommen als', 'all_kinds' => 'Teilnahme oder Team', 'kinds' => ['participant' => 'Teilnahme', 'team' => 'Team'],
+        'as' => ['participant' => 'als Teilnahme', 'team' => 'im Team'], 'min' => 'Teilnahmen mindestens', 'max' => 'Teilnahmen höchstens', 'at_least' => 'mindestens :count', 'at_most' => 'höchstens :count',
+        'counted' => 'Gezählt werden vergangene Veranstaltungen:',
+    ],
+    'views' => 'Ansichten', 'view' => 'Ansicht', 'save_view' => 'Diese Ansicht speichern', 'share_view' => 'Für alle mit Zugriff auf diese Seite sichtbar', 'delete_view' => 'Ansicht löschen', 'view_saved' => 'Ansicht gespeichert.', 'export' => 'Export', 'too_many' => ':count Einträge sind für diesen Export zu viele (höchstens :limit). Bitte zuerst filtern.', 'age_at' => 'Alter am (leer: heute)', 'age_from' => 'Alter von', 'age_to' => 'Alter bis', 'age_on' => 'Alter am :date', 'event_status' => 'Status bei einer Veranstaltung',
     // N9c (G18): the button of the bulk actions names the selection; :count is filled in by the browser.
     'bulk_actions_for' => 'Aktionen für 1 :one|Aktionen für :count :many', 'bulk_record' => 'Eintrag', 'bulk_records' => 'Einträge', 'registration' => 'Anmeldung', 'registrations' => 'Anmeldungen',
     'titles' => [

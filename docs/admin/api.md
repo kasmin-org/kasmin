@@ -280,7 +280,9 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   required. A field whose area is not *People* needs its scope as well (*Safety* → `health:read` / `health:write`,
   *Finance* → `finance:…`). `POST /person-fields/{field}/numbers` (`people:write`) gives out the next automatic
   numbers to `people` (ids) or to everybody without one. `GET /people` filters with `field` (id or name) and
-  `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`.
+  `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`;
+  with `age_from`, `age_to` and `age_on` (default today); and with `events_min`, `events_max`, `events_series` (id) and
+  `events_kind` (`participant`, `team`) by the number of past events – the answer then has `past_events`.
   `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
   portal; an automatic number is never `editable` (it becomes `visible`). `auto_assign` of an automatic number is `new`,
   `year_membership` (the default; *with the first open-ended membership*), `any_membership` or `manual`. `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
@@ -396,8 +398,11 @@ Scopes `events:read` / `events:write`.
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
   recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled.
-- Offer a place out of turn: `POST /events/{id}/offers` with `person`, `role`, `until` (date) and `reason`
-  (required). The family gets the offer by mail and answers in the portal.
+- Offer places ([details](events.md#offering-places)): `POST /events/{id}/offers` with `people` (ids, at most 200), `role`, `until`
+  (date) and `reason` (required, only for the team). Each person gets an offer and a mail of its own. The answer has `offers` (how many
+  were made), `free` and `waiting` (before), and for every person in `people` the `result` `offered` (with `mail` and
+  `participation`) or `skipped` with the `reason`: `already`, `offered`, `declined`, `age`, `anonymised`, `no_place`. `dry_run: true`
+  changes nothing and shows the same (`would_offer`). More offers than free places: `422` unless `more_than_free` is `true`.
 - Reserve places: `POST /participations/{number}/reserve-place` (`reason` required) gives a free reserve place to
   somebody on the waitlist; `POST /events/{id}/reserve-places/release` (`role`, `count`, `reason`) gives reserve
   places that are not needed to the waitlist.
@@ -418,7 +423,9 @@ Scopes `events:read` / `events:write`.
 - `POST /events/{id}/registrations` also takes `membership_consent` (a consent to the membership for the duration given
   elsewhere, see [Membership for the duration of an event](event-memberships.md)).
 
-Example: `POST /events/{id}/offers` with `{"person": "01J…", "role": "Child", "until": "2027-05-31", "reason": "Sibling of a counsellor"}`.
+Example: `POST /events/{id}/offers` with `{"people": ["01JA…", "01JB…"], "role": "Junior counsellor", "until": "2027-01-15", "reason":
+"Board 12.12."}` → `201 {"data": {"offers": 1, "free": 4, "waiting": 0, "people": [{"person": "01JA…", "name": "Kim Ash", "result":
+"offered", "reason": null, "mail": true, …}, {"person": "01JB…", "name": "Lou Ash", "result": "skipped", "reason": "age"}]}}`.
 
 ### Groups, rooms and duties of an event
 
@@ -1101,7 +1108,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Documents of events | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
-| Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
+| Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_places`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
 | Event folder | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |

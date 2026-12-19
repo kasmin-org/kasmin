@@ -19,6 +19,13 @@
 Abgesagte Veranstaltungen bleiben unberührt; ein Termin, der während der Absage vergangen ist, wirkt nach *Findet doch statt*
 nicht mehr ([Kalender](calendar.md#eine-veranstaltung-absagen)).
 
+**Ohne eigenes Ende schließt die Anmeldung mit dem Beginn der Veranstaltung.** *Anmeldung schließt* übernimmt den Beginn, sobald Sie ihn
+eintragen, und wandert mit, bis Sie eine andere Zeit eintragen; ein geleertes Feld heißt wieder: Beginn. Das gilt ebenso für Kopien,
+wiederkehrende Termine, REST und MCP; eine Vorlage bleibt einfach ohne Ende.
+
+Anmeldungen nach dem Beginn sind möglich (Nachmeldungen). Das Formular zeigt dann eine gelbe Warnung, die das Speichern nicht
+verhindert, REST und MCP antworten mit `warnings`, und die Anmeldung bleibt bis dahin offen; danach gilt die Veranstaltung als *Läuft*.
+
 **Auch beendete und archivierte Veranstaltungen bleiben unberührt.** Setzen Sie eine von Hand auf einen aktiven Status zurück – im
 Formular, mit `PATCH /api/v1/events/{id}` oder MCP `update_event` –, gilt sie in diesem Moment als geprüft: Die
 Termine, die vergangen sind, während sie beendet oder archiviert war, wirken danach nicht mehr und überschreiben den gewählten Status

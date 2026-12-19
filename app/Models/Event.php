@@ -64,6 +64,9 @@ class Event extends BaseModel
 
     protected $guarded = ['id', 'public_id'];
 
+    /** Whether the end of the registration was entered in this change: then it stays as entered (closeWithStart()). */
+    private bool $closingEntered = false;
+
     /** Defaults like in the database, also before the model is reloaded. */
     protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'registration_binding' => true, 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'deferrals_held' => false, 'membership_fee' => 'included'];
 
@@ -73,6 +76,7 @@ class Event extends BaseModel
         static::addGlobalScope('template', fn (Builder $query) => $query->where('events.is_template', static::class === EventTemplate::class));
         // Who is entered as organiser (V14): only itself, unless the person may edit all events.
         static::saving(fn (Event $event) => Organisers::guard($event));
+        static::saving(fn (Event $event) => $event->closeWithStart());
         static::updating(function (Event $event) {
             // 105A (package 15): an event set back by hand from a status the status by date skips (finished, archived,
             // cancelled) to an active one counts as checked now – otherwise every date that passed meanwhile would act at the
@@ -122,6 +126,40 @@ class Event extends BaseModel
                 app(EventMemberships::class)->moved($event);
             }
         });
+    }
+
+    public function setAttribute($key, $value)
+    {
+        $this->closingEntered = $this->closingEntered || $key === 'registration_closes_at';
+
+        return parent::setAttribute($key, $value);
+    }
+
+    /**
+     * The registration closes at the start unless another time is entered (41) – the same for the form, REST, MCP, copies, recurring
+     * dates and events from templates:
+     *
+     *   no end                                                   ─► the start
+     *   the end was the start, and only the start is moved       ─► the new start
+     *   a template (it has no date yet, only distances of dates)  ─► an end that is the start is left empty
+     */
+    public function closeWithStart(): void
+    {
+        $closedWithStart = $this->getRawOriginal('starts_at') !== null && $this->getRawOriginal('starts_at') === $this->getRawOriginal('registration_closes_at');
+        if ($this->is_template) {
+            if ($this->registration_closes_at?->equalTo($this->starts_at) === true) {
+                $this->registration_closes_at = null;
+            }
+        } elseif ($this->registration_closes_at === null || ($closedWithStart && ! $this->closingEntered)) {
+            $this->registration_closes_at = $this->starts_at;
+        }
+        $this->closingEntered = false;
+    }
+
+    /** Whether people can still register after the event has begun: allowed (late registrations), but worth a warning. */
+    public function closesAfterStart(): bool
+    {
+        return $this->registration_closes_at?->gt($this->starts_at) === true;
     }
 
     /** Whether bookings, supplier invoices or expense claims name the event: then it is archived, never deleted. */

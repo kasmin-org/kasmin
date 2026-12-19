@@ -78,11 +78,21 @@ class EventForm
                             ->helperText(fn (?Event $record) => $record === null ? null : ($record->status === 'cancelled' ? __('admin.event.status_hint_cancelled') : __('admin.event.status_hint'))),
                         OrganiserField::make(),
                         DateTimePicker::make('starts_at')->label(__('admin.event.starts_at'))->required()->seconds(false)
-                            ->live(onBlur: true)->afterStateUpdated(fn (Get $get, Set $set, ?Event $record) => $record === null ? EventTemplates::fill($get, $set, [], withValues: false) : null),
+                            ->live(onBlur: true)->afterStateUpdated(function (DateTimePicker $component, ?string $state, mixed $oldRaw, Get $get, Set $set, ?Event $record): void {
+                                if ($record === null) {
+                                    EventTemplates::fill($get, $set, [], withValues: false);
+                                }
+                                // 41: at once what saving does (Event::closeWithStart()) – the registration closes at the start until another time is entered.
+                                if (! self::isTemplate($component) && in_array(self::typed($component, 'registration_closes_at'), [null, '', $oldRaw], true)) {
+                                    $set('registration_closes_at', $state);
+                                }
+                            }),
                         DateTimePicker::make('ends_at')->label(__('admin.event.ends_at'))->required()->seconds(false)->afterOrEqual('starts_at'),
                         TextInput::make('location')->label(__('admin.event.location'))->maxLength(200),
-                        DateTimePicker::make('registration_opens_at')->label(__('admin.event.opens_at'))->seconds(false),
-                        DateTimePicker::make('registration_closes_at')->label(__('admin.event.closes_at'))->seconds(false)->after('registration_opens_at'),
+                        DateTimePicker::make('registration_opens_at')->label(__('admin.event.opens_at'))->seconds(false)->helperText(__('admin.event.opens_hint')),
+                        DateTimePicker::make('registration_closes_at')->label(__('admin.event.closes_at'))->seconds(false)->after('registration_opens_at')
+                            ->live(onBlur: true)->afterStateUpdated(fn (DateTimePicker $component, mixed $rawState, Get $get, Set $set) => blank($rawState) && ! self::isTemplate($component) ? $set('registration_closes_at', $get('starts_at')) : null)
+                            ->helperText(fn (?string $state, Get $get) => view('filament.events.closes-hint', ['late' => $state !== null && filled($get('starts_at')) && $state > $get('starts_at')])),
                         Checkbox::make('public_page')->label(__('admin.event.public_page'))->inline(false)
                             ->helperText(fn (?Event $record) => $record !== null && ! $record->is_template && $record->public_page ? new HtmlString('<span style="overflow-wrap:anywhere">'.e(route('public.event', $record->public_id)).'</span>') : null),
                         FileUpload::make('image_path')->label(__('admin.event.image'))->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->disk('local')->directory(Event::IMAGE_DIRECTORY)->visibility('private'),
@@ -106,7 +116,7 @@ class EventForm
                             TextInput::make('contact_name')->label(__('admin.event.contact'))->maxLength(150),
                             TextInput::make('contact_email')->label(__('lists.email'))->email()->maxLength(254),
                             TextInput::make('contact_phone')->label(__('lists.phone'))->maxLength(40),
-                            DateTimePicker::make('announce_at')->label(__('admin.event.announce_at'))->seconds(false)->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.dates_hint')),
+                            DateTimePicker::make('announce_at')->label(__('admin.event.announce_at'))->seconds(false)->helperText(__('admin.event.announce_hint')),
                             DatePicker::make('answers_until')->label(__('admin.event.answers_until'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.answers_until_hint')),
                             TextInput::make('safety_confirm_days')->label(__('admin.event.safety_confirm_days'))->numeric()->minValue(1)->maxValue(365)->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.safety_confirm_hint')),
                         ]),
@@ -235,6 +245,17 @@ class EventForm
                 ]),
             ]),
         ]);
+    }
+
+    private static function isTemplate(Field $field): bool
+    {
+        return $field->getModel() === EventTemplate::class;
+    }
+
+    /** What is in another field next to this one as it was typed: a date may still be a text that is none. */
+    private static function typed(Field $field, string $name): mixed
+    {
+        return data_get($field->getLivewire(), $field->resolveRelativeStatePath($name));
     }
 
     /**

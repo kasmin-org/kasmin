@@ -42,7 +42,7 @@ Die Startseite der Verwaltung zeigt:
   Finanzrollen – Rechnungen bezahlt / offen / überfällig mit Summen. Titel und Zahl der Anmeldungen öffnen die
   [Anmeldungen der Veranstaltung](events.md#die-seiten-einer-veranstaltung).
 - **Heute zu tun**: zuerst die **Warnungen** der Veranstaltungen – *Bus überbucht: Ferienlager 2027 – 2 zu viel*,
-  *Anmeldeschluss in 3 Tagen: Ferienlager 2027* (innerhalb von 7 Tagen) –, dann nur die Aufgaben mit einer Zahl über 0: wartende
+  *Anmeldeschluss in 3 Tagen: Ferienlager 2027* (innerhalb von 7 Tagen; nicht, wenn sie einfach mit dem Beginn schließt) –, dann nur die Aufgaben mit einer Zahl über 0: wartende
   Freigaben, *Mails zur Freigabe*, Anmeldeanfragen zu bestätigen, *Einsendungen zu prüfen*, *Mögliche doppelte Einträge*, *Unzustellbare Adressen*,
   Löschanfragen, *Mailprotokoll: unzustellbar (30 Tage)* und *Zahlungen zuordnen*. Alles andere fasst *Sonst ist alles erledigt.*
   zusammen; gibt es nichts zu tun, sagt die Kachel *Alles erledigt – nichts wartet.* Jede Zeile führt zur Liste und heißt wie ihr

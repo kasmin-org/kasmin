@@ -68,7 +68,8 @@ class EventsController extends ApiController
      * prices by age or date (prices) and the payment plan (installments). With "template" (id of an event
      * template) or "copy_of" (id of an event), "title" and "starts_at" the event is a copy with everything that is
      * configured, all dates moved – as "From a template" and "Copy" in the admin interface; change it with PATCH.
-     * Documents have their own endpoints; the image is set in the admin interface.
+     * Without registration_closes_at the registration closes at the start of the event and moves with it; an end after the start is
+     * possible, and the answer says so in warnings. Documents have their own endpoints; the image is set in the admin interface.
      */
     public function store(Request $request): JsonResponse
     {
@@ -81,11 +82,10 @@ class EventsController extends ApiController
             $source = isset($copy['template']) ? EventTemplate::query()->where('public_id', $copy['template'])->firstOrFail() : $this->event((string) $copy['copy_of']);
             $event = app(EventCopier::class)->copy($source, $copy['title'], LocalTime::local(LocalTime::parse((string) $copy['starts_at'])) ?? LocalTime::now()); // its local day
 
-            return response()->json(['data' => Presenter::event($this->event($event->public_id)->load('series', 'roles', 'installments', 'prices'), true)], 201);
+            return $this->saved($this->event($event->public_id), 201);
         }
-        $event = $this->create($request, new Event);
 
-        return response()->json(['data' => Presenter::event($event->load('series', 'roles', 'installments', 'prices'), true)], 201);
+        return $this->saved($this->create($request, new Event), 201);
     }
 
     /**
@@ -100,9 +100,8 @@ class EventsController extends ApiController
     public function update(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');
-        $model = $this->change($request, $this->event($event));
 
-        return response()->json(['data' => Presenter::event($model->load('series', 'roles', 'installments', 'prices'), true)]);
+        return $this->saved($this->change($request, $this->event($event)));
     }
 
     /**
@@ -237,16 +236,15 @@ class EventsController extends ApiController
             $template = $this->create($request, new EventTemplate(['is_template' => true]));
         }
 
-        return response()->json(['data' => Presenter::event($template->load('series', 'roles', 'installments', 'prices'), true)], 201);
+        return $this->saved($template, 201);
     }
 
     /** Changes an event template, with the same fields as an event. A template is always a draft without a public page. */
     public function updateTemplate(Request $request, string $template): JsonResponse
     {
         $this->scope('events:write');
-        $model = $this->change($request, EventTemplate::query()->where('public_id', $template)->firstOrFail());
 
-        return response()->json(['data' => Presenter::event($model->load('series', 'roles', 'installments', 'prices'), true)]);
+        return $this->saved($this->change($request, EventTemplate::query()->where('public_id', $template)->firstOrFail()));
     }
 
     /** Deletes an event template. Events made from it stay. */
@@ -256,6 +254,13 @@ class EventsController extends ApiController
         EventTemplate::query()->where('public_id', $template)->firstOrFail()->delete();
 
         return response()->json(['data' => null]);
+    }
+
+    /** The event as it was saved. warnings: what the form warns of as well – the registration closes only after the start. */
+    private function saved(Event $event, int $status = 200): JsonResponse
+    {
+        return response()->json(['data' => Presenter::event($event->load('series', 'roles', 'installments', 'prices'), true),
+            'warnings' => $event->closesAfterStart() ? [(string) __('admin.event.closes_late')] : []], $status);
     }
 
     private function create(Request $request, Event $event): Event
@@ -598,14 +603,16 @@ class EventsController extends ApiController
         if ($installments !== null) {
             $installments = array_map($this->bookedOn(...), $installments, array_keys($installments));
         }
-        // The same rules between two dates as in the form, also when only one of them is sent.
-        $date = fn (string $key) => array_key_exists($key, $data) ? ($data[$key] !== null ? Carbon::parse((string) $data[$key]) : null) : $event?->getAttribute($key);
+        // The same rules between two dates as in the form, also when only one of them is sent; without an end of its own the
+        // registration closes at the start.
+        $dates = ($event !== null ? clone $event : new Event(['is_template' => $template]))->fill(array_intersect_key($data, array_flip(EventCopier::DATES)));
+        $dates->closeWithStart();
         $errors = [];
-        if ($date('ends_at')?->lt($date('starts_at')) === true) {
+        if ($dates->ends_at->lt($dates->starts_at)) {
             $errors['ends_at'][] = 'The end must not be before the start.';
         }
-        if ($date('registration_opens_at') !== null && $date('registration_closes_at')?->lte($date('registration_opens_at')) === true) {
-            $errors['registration_closes_at'][] = 'The registration must close after it opens.';
+        if ($dates->registration_opens_at !== null && ($dates->registration_closes_at ?? $dates->starts_at)->lte($dates->registration_opens_at)) {
+            $errors['registration_closes_at'][] = 'The registration must close after it opens. Without an end of its own it closes at the start of the event.';
         }
         foreach ($roles ?? [] as $i => $role) {
             if (isset($role['min_age'], $role['max_age']) && $role['max_age'] < $role['min_age']) {

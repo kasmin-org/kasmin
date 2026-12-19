@@ -122,7 +122,8 @@ class DashboardData
                 $warnings[] = ['text' => (string) __('dashboard.warnings.bus', ['event' => $event->title, 'over' => $over]), 'event' => $event->id];
             }
             $closes = $event->registration_closes_at;
-            if ($closes !== null && $closes->isFuture() && $closes->lte(now()->addDays(self::CLOSING_DAYS))) {
+            // Without an end of its own the registration closes at the start (41): that is no deadline to warn of.
+            if ($closes !== null && ! $closes->equalTo($event->starts_at) && $closes->isFuture() && $closes->lte(now()->addDays(self::CLOSING_DAYS))) {
                 $days = (int) LocalTime::today()->diffInDays(LocalTime::date($closes), false);
                 $warnings[] = ['text' => trans_choice('dashboard.warnings.closes', $days, ['event' => $event->title, 'days' => $days]), 'event' => $event->id];
             }

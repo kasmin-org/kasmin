@@ -4,7 +4,6 @@ namespace App\Support\Events;
 
 use App\Models\Event;
 use App\Models\EventTemplate;
-use App\Support\LocalTime;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Carbon;
@@ -46,7 +45,7 @@ final class EventTemplates
         if (! is_string($start) || $start === '') {
             return;
         }
-        $days = DayShift::daysTo($template->starts_at, Carbon::parse($start, LocalTime::timezone())->toDateString());
+        $days = DayShift::days($template->starts_at, Carbon::parse($start, 'UTC')); // a point in time in the state of a form is read in UTC
         foreach (EventCopier::DATES as $field) {
             $date = $template->getAttribute($field);
             if ($field === 'starts_at' || ! $date instanceof Carbon) {
@@ -56,7 +55,7 @@ final class EventTemplates
             if ($moved === null) {
                 continue;
             }
-            $set($field, in_array($field, self::DAYS, true) ? $moved->format('Y-m-d') : LocalTime::local($moved)?->format('Y-m-d H:i:s'));
+            $set($field, in_array($field, self::DAYS, true) ? $moved->format('Y-m-d') : $moved); // the field shows it in local time
         }
     }
 }

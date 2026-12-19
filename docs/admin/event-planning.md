@@ -17,6 +17,13 @@
 (*finished*). Each date acts once: a change by hand afterwards stays. Every change is in the audit log. Cancelled events are
 left alone; a date that passed while the event was cancelled does not act after *Take place after all* ([Calendar](calendar.md#cancelling-an-event)).
 
+**Without an end of its own the registration closes at the start of the event.** *Registration closes* takes over the start as soon as you
+enter it and moves with it until you enter another time; an emptied field means the start again. The same holds for copies, recurring
+dates, REST and MCP; a template simply stays without an end.
+
+You can also let people register after the start (late registrations). The form then shows a yellow warning, which does not stop
+you from saving, REST and MCP answer with `warnings`, and the registration stays open until then; afterwards the event is *Running*.
+
 **Finished and archived events are left alone as well.** If you set one back to an active status by hand – in the form, with
 `PATCH /api/v1/events/{id}` or MCP `update_event` – it counts as checked at that moment: the dates that passed
 while it was finished or archived do not act afterwards and do not override the status you chose; later dates act as always:

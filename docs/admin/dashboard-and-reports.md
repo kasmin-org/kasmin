@@ -43,7 +43,7 @@ The start page of the admin interface shows:
   none) and – for finance roles – invoices paid / open / overdue with sums. The title and the number of registrations open
   the [registrations of the event](events.md#the-pages-of-an-event).
 - **To do today**: first the **warnings** of the events – *Bus overbooked: Camp 2027 – 2 too many*, *Registration closes in
-  3 days: Camp 2027* (within 7 days) –, then only the tasks with a number above 0: approvals waiting, *Mails to approve*, registration
+  3 days: Camp 2027* (within 7 days; not when it simply closes at the start) –, then only the tasks with a number above 0: approvals waiting, *Mails to approve*, registration
   requests to confirm, *Submissions to review*, *Possible duplicate entries*, *Undeliverable addresses*, deletion requests, *Mail log:
   undeliverable (30 days)* and *Assign payments*. Everything else is summed up as *Everything else is done.*; with nothing to
   do the tile says *All done – nothing is waiting.* Every line links to the list and is named like its menu entry; *Mail log:

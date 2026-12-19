@@ -408,7 +408,8 @@ Scopes `events:read` / `events:write`.
   ein Prozentsatz: Der gesendete ersetzt den anderen (z. B. `member_discount: 5` an eine Rolle mit 10 % ergibt 5,00 und 0 %),
   `null` leert ihn.
   Ein Bus ist gebucht, sobald `bus_seats` gesetzt ist (`null`: keiner). Die Antwort hat dann `bus` mit `seats`, `riders`, `free`,
-  `over` und `not_on_bus`. Das Bild wird in der Verwaltung gesetzt.
+  `over` und `not_on_bus`. Ohne `registration_closes_at` schließt die Anmeldung mit dem Beginn und wandert mit; ein Ende nach dem
+  Beginn wird gespeichert, und die Antwort hat einen Text in `warnings` (sonst eine leere Liste). Das Bild wird in der Verwaltung gesetzt.
 - Preise und Ratenplan, in denselben Anfragen: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
   `cancellation_fee`, `cancellation_text.de` / `.en`, `reminder_days_before` (Liste von Tagen), `prices` (Preise nach
   Alter oder Datum: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – die Liste ersetzt die

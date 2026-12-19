@@ -392,7 +392,8 @@ Scopes `events:read` / `events:write`.
   is its id or exact name within the event. The member discount is an amount or a percentage: the one sent replaces the
   other (e.g. `member_discount: 5` to a role with 10 % gives 5.00 and 0 %), `null` empties it.
   A bus is booked once it has `bus_seats` (`null`: none). The answer then has `bus` with `seats`, `riders`, `free`, `over` and
-  `not_on_bus`. The image is set in the admin interface.
+  `not_on_bus`. Without `registration_closes_at` the registration closes at the start and moves with it; an end after the start is
+  saved, and the answer has a text in `warnings` (else an empty list). The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
   `cancellation_fee`, `cancellation_text.de` / `.en`, `reminder_days_before` (list of days), `prices` (prices by
   age or date: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – the list replaces the stored

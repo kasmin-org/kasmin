@@ -113,13 +113,10 @@ class PreviewMailTemplate extends Page
         if ($person === null && $event === null) {
             return $sample;
         }
-        $recipient = $person ?? new Person(['first_name' => 'Alex', 'last_name' => 'Example']);
         $children = $person !== null ? array_values($person->wards()->get()->all()) : [];
         $participations = $event === null ? [] : array_values(Participation::query()->where('event_id', $event->id)->whereIn('person_id', [$person?->id, ...array_map(fn (Person $c) => $c->id, $children)])->get()->all());
-        $real = $person === null ? ['event' => null] : app(Placeholders::class)->for($recipient, $locale, ['event' => $event, 'participations' => $participations, 'children' => $children, 'login' => false]);
-        if ($person === null) {
-            $real = ['event' => app(Placeholders::class)->eventValues($event, $locale)];
-        }
+        $real = $person === null ? ['event' => app(Placeholders::class)->eventValues($event, $locale)]
+            : app(Placeholders::class)->for($person, $locale, ['event' => $event, 'participations' => $participations, 'children' => $children, 'login' => false]);
 
         // The links of other people are never shown or sent.
         return ['links' => $sample['links']] + array_filter($real, fn ($value) => $value !== null && $value !== []) + $sample;

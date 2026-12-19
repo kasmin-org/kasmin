@@ -218,7 +218,15 @@ class TemplateEditorTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/^[a-z_]+\.[a-z_]+( |$)/', $label, 'no name for '.$placeholder);
         }
         app()->setLocale('de');
-        $this->assertContains('Titel – z. B. Summer camp', array_merge(...array_values(TemplateCatalogue::placeholders())));
+        $this->assertContains('Titel – z. B. Sommerlager', array_merge(...array_values(TemplateCatalogue::placeholders())));
+    }
+
+    public function test_the_example_data_are_in_the_language_of_the_page(): void
+    {
+        $seen = fn (): array => array_map(fn (string $path): mixed => data_get(Placeholders::sample(), $path), ['salutation', 'children.0.full_name', 'event.title', 'event.starts_at', 'registration.status', 'registration.offer_until']);
+        $this->assertSame(['Hello Alex Example,', 'Kim Example', 'Summer camp', '15 August 2027', 'Waitlist', '20 March 2027, 23:59'], $seen());
+        app()->setLocale('de');
+        $this->assertSame(['Guten Tag Alex Muster,', 'Kim Muster', 'Sommerlager', '15.08.2027', 'Warteliste', '20.03.2027 23:59'], $seen());
     }
 
     public function test_conditions_are_built_from_lists_and_always_valid(): void

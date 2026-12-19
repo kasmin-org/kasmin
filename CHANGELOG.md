@@ -256,6 +256,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   that nothing matches, and *Reset search and filters* shows everything again.
 - **The steps of the installer fit on a phone**: all seven numbers are visible on a narrow screen, and no name is broken in pieces.
 - **The cross that empties a select with a search is easier to hit:** 24 px, on a phone 44 px, instead of 16 px.
+- **The preview of a mail template speaks one language.** Its example data and the examples next to the placeholders are in the language of the page:
+  *Guten Tag Alex Muster … Sommerlager* on German pages, no longer *Guten Tag Alex Example … Summer camp*; dates look as in a real mail.
 - **Confidential questions of an event stay confidential once there are answers.** With the right for forms alone they could be made less
   confidential, because only answers to person forms counted; answers to registrations and to public forms that still wait count now, too.
 - **A form that was changed in another window is no longer overwritten.** The second window saves nothing and says so; what was entered there

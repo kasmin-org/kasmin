@@ -158,20 +158,28 @@ class Placeholders
         return $fields;
     }
 
-    /** @return array<string, mixed> */
+    /** @return array<string, mixed> in the language of the page: texts, salutation and dates as a mail in this language has them */
     private static function fullSample(): array
     {
+        $mail = app(self::class);
+        $locale = app()->getLocale();
+        $say = fn (string $what): string => (string) __('mail.sample.'.$what);
+        $day = fn (string $date): string => $mail->date($date, $locale, $locale === 'de' ? 'd.m.Y' : 'j F Y');
+        $person = fn (string $name, int $age): array => ['first_name' => $name, 'last_name' => $say('last_name'), 'full_name' => $name.' '.$say('last_name'), 'age' => $age, 'fields' => app(PersonFields::class)->sample()];
+        $child = $person('Kim', 10);
+
         return [
-            'recipient' => ['first_name' => 'Alex', 'last_name' => 'Example', 'full_name' => 'Alex Example', 'age' => 40, 'fields' => app(PersonFields::class)->sample(), 'about_self' => false],
-            'salutation' => 'Guten Tag Alex Example,',
-            'children' => [['first_name' => 'Kim', 'last_name' => 'Example', 'full_name' => 'Kim Example', 'age' => 10, 'fields' => app(PersonFields::class)->sample()]],
-            'organisation' => ['name' => 'Example Camp'],
-            'group' => ['name' => 'Junior team', 'offer_until' => '01.06.2027'],
-            'event' => ['title' => 'Summer camp', 'starts_at' => '15.08.2027', 'ends_at' => '22.08.2027', 'location' => 'Example place'],
-            'registration' => ['status' => 'Waitlist', 'waitlist_position' => 3, 'waitlist_total' => 9, 'child' => 'Kim Example', 'role' => 'Participant', 'answers' => array_map(fn (string $label) => '['.$label.']', self::answerFields()), 'offer_until' => '20.03.2027 23:59'],
-            'invoice' => ['number' => 'R17', 'total' => Invoice::money(25000), 'open' => Invoice::money(25000), 'paid' => Invoice::money(0), 'due_on' => '01.06.2027', 'reference' => 'RF72R17', 'iban' => 'AT61 1904 3002 3457 3201', 'overdue' => false, 'children' => 'Kim Example'],
-            'form' => ['title' => 'Safety sheet', 'link' => 'https://example.org/portal/children/x/forms/1', 'due' => '15.08.2027'],
-            'membership' => ['member' => 'Kim Example', 'type' => 'Member', 'starts_on' => '01.01.2025', 'ends_on' => '31.12.2026', 'invoice' => 'R17', 'cancelled' => 'R17, R23', 'never_paid' => false],
+            'recipient' => $person('Alex', 40) + ['about_self' => false],
+            'salutation' => $mail->salutation(new Person(['first_name' => 'Alex', 'last_name' => $say('last_name')]), $locale),
+            'children' => [$child],
+            'organisation' => ['name' => self::organisationName()],
+            'group' => ['name' => $say('group'), 'offer_until' => $day('2027-06-01')],
+            'event' => ['title' => $say('event'), 'starts_at' => $day('2027-08-15'), 'ends_at' => $day('2027-08-22'), 'location' => $say('location')],
+            'registration' => ['status' => (string) __('events.status.waitlist'), 'waitlist_position' => 3, 'waitlist_total' => 9, 'child' => $child['full_name'], 'role' => $say('role'),
+                'answers' => array_map(fn (string $label) => '['.$label.']', self::answerFields()), 'offer_until' => $mail->date('2027-03-20 23:59', $locale, $locale === 'de' ? 'd.m.Y H:i' : 'j F Y, H:i')],
+            'invoice' => ['number' => 'R17', 'total' => Invoice::money(25000), 'open' => Invoice::money(25000), 'paid' => Invoice::money(0), 'due_on' => $day('2027-06-01'), 'reference' => 'RF72R17', 'iban' => 'AT61 1904 3002 3457 3201', 'overdue' => false, 'children' => $child['full_name']],
+            'form' => ['title' => $say('form'), 'link' => 'https://example.org/portal/children/x/forms/1', 'due' => $day('2027-08-15')],
+            'membership' => ['member' => $child['full_name'], 'type' => $say('membership'), 'starts_on' => $day('2025-01-01'), 'ends_on' => $day('2026-12-31'), 'invoice' => 'R17', 'cancelled' => 'R17, R23', 'never_paid' => false],
             'links' => ['portal' => 'https://example.org/portal', 'login' => 'https://example.org/login/link/x', 'preferences' => 'https://example.org/mail/preferences'],
         ];
     }

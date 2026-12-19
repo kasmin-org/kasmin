@@ -70,6 +70,8 @@ return [
     ],
     'notifications' => 'Meine Benachrichtigungen', 'notifications_by_mail' => 'Per E-Mail', 'notifications_hint' => 'Nur Themen, für die Sie die Rechte haben. Zusammenfassungen kommen um 07:00 (oder zur Zeit in den Einstellungen), wöchentliche am Montag. Sie enthalten nie vertrauliche Werte.', 'notifications_latest' => 'Letzte Benachrichtigungen',
     'frequencies' => ['immediate' => 'sofort', 'daily' => 'tägliche Zusammenfassung', 'weekly' => 'wöchentliche Zusammenfassung', 'off' => 'aus'],
+    // Example data: the preview of a template and the examples next to the placeholders.
+    'sample' => ['last_name' => 'Muster', 'group' => 'Jugendgruppe', 'event' => 'Sommerlager', 'location' => 'Musterort', 'role' => 'Teilnehmer:in', 'form' => 'Einverständniserklärung', 'membership' => 'Mitglied'],
     'placeholders' => [
         'person_field' => 'Feld: :field', 'answer' => 'Antwort: :field', 'and' => 'und', 'example' => 'z. B. :value', 'first_child' => 'Erstes Kind', 'children_names' => 'Vornamen aller Kinder („Kim, Robin und Sam“)', 'children_count' => 'Anzahl der Kinder', 'present' => ':what ist vorhanden',
         'of_group' => 'Angeboten werden nur die Platzhalter der Gruppe „:group“.', 'insert' => 'Platzhalter einfügen', 'placeholder' => 'Platzhalter', 'insert_condition' => 'Bedingung einfügen', 'field' => 'Wenn', 'operator' => 'ist', 'value' => 'Wert', 'then' => 'dann dieser Text', 'otherwise' => 'sonst dieser Text (optional)',

@@ -121,7 +121,7 @@ class SystemPageTest extends TestCase
         $board = $this->user('board', 'board@example.org');
 
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()
-            ->assertSee('About Kasmin')->assertSee('association management for organisations with events, especially children\'s and youth camps')
+            ->assertSee('About Kasmin')->assertSee('members, events, invoices and accounting – from a course to a holiday camp')
             ->assertSee('sections 15 and 16 of the AGPL')->assertSee('Not confirmed yet for this installation.')->assertSeeHtml('data-disclaimer-form');
 
         $this->actingAs($board)->withSession(['two_factor_passed' => true])->post('/admin/system/disclaimer', ['disclaimer' => '1'])->assertForbidden();

@@ -189,12 +189,20 @@ final class RuleEditor
             if (! is_array($row)) {
                 continue;
             }
-            $rules[] = self::marksBlock($row['block'] ?? null, $row['rules'] ?? null)
-                ? ['match' => $row['match'] ?? 'all', 'not' => $row['not'] ?? false, 'rules' => self::marked($row['rules'] ?? [])]
-                : array_diff_key($row, ['rules' => true, 'match' => true]);
+            if (self::marksBlock($row['block'] ?? null, $row['rules'] ?? null)) {
+                $rules[] = ['match' => $row['match'] ?? 'all', 'not' => $row['not'] ?? false, 'rules' => self::marked($row['rules'] ?? [])];
+
+                continue;
+            }
+            $rule = [];
+            foreach ($row as $key => $value) {
+                if (is_string($key) && ! in_array($key, ['rules', 'match'], true)) {
+                    $rule[$key] = $value;
+                }
+            }
+            $rules[] = $rule;
         }
 
-        /** @var list<array<string, mixed>> */
         return $rules;
     }
 

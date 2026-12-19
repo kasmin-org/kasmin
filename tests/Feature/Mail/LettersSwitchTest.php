@@ -148,7 +148,7 @@ class LettersSwitchTest extends TestCase
         try {
             Letters::set(false, 'test');
             $this->fail('switched off although a letter waits');
-        } catch (RuntimeException $e) {
+        } catch (RuntimeException) {
             $this->assertTrue(Letters::used());
         }
         OutgoingMail::query()->where('channel', 'post')->update(['status' => 'printed']);

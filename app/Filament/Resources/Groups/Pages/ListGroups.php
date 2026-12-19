@@ -73,7 +73,8 @@ class ListGroups extends ListRecords
         }
         $hidden = $places = [];
         foreach (array_keys($this->tree) as $place => $id) {
-            array_push($places, $id, $place);
+            $places[] = $id;
+            $places[] = $place;
             if (array_intersect($this->tree[$id]['above'], $this->closed) !== []) {
                 $hidden[] = $id;
             }

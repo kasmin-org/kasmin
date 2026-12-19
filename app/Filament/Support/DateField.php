@@ -24,7 +24,7 @@ final class DateField
         DateTimePicker::configureUsing(function (DateTimePicker $picker): void {
             $picker->native() // the state without seconds, as the field writes it
                 ->seconds(false)
-                ->validationMessages(['date' => fn (): string => DateText::message()])
+                ->validationMessages(['date' => DateText::message(...)])
                 ->rule(static fn (DateTimePicker $component): Closure => function (string $attribute, mixed $value, Closure $fail) use ($component): void {
                     if (is_string($value) && ! self::written($value, $component->hasDate())) {
                         $fail($component->hasDate() ? DateText::message() : (string) __('dates.invalid_time'));

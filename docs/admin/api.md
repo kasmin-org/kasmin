@@ -404,7 +404,9 @@ Scopes `events:read` / `events:write`.
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
   recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. On the waitlist:
   `priority` `true` with `priority_reason` puts the person first, `skip_reason` leaves it out of the offers (`null`: no longer). The
-  answer has `priority` and `skipped`; the reasons are shown in the admin interface only.
+  answer has `priority` and `skipped`; the reasons are shown in the admin interface only. A reduced place: `price` with
+  `price_reason` sets the price of this place by hand (0 = free, `null` = the normal price again); it also needs `finance:write`. Draft
+  invoices are recalculated, issued ones stay. The answer has it in `reduced_price` (with `finance:read`). MCP: `set_reduced_place`.
 - Offer places ([details](events.md#offering-places)): `POST /events/{id}/offers` with `people` (ids, at most 200), `role`, `until`
   (date) and `reason` (required, only for the team). Each person gets an offer and a mail of its own. The answer has `offers` (how many
   were made), `free` and `waiting` (before), and for every person in `people` the `result` `offered` (with `mail` and
@@ -561,6 +563,13 @@ Scopes `finance:read` / `finance:write`.
   open invoice (`invoice` = its number; without it the suggested invoice is confirmed); the accounting books it from
   *Unclear payments* to the receivables on the day of the assignment. What is paid too much becomes a credit with a
   refund proposal. `credit_of` is the id of the person a credit belongs to – the payer of the invoice.
+- `POST /bank-statements` takes in the export of a bank account like *Import bank statement* in the admin interface:
+  `multipart/form-data` with `file` (CSV or XLSX, at most 10 MB), or the text of a CSV file in `content`. `columns` (`date`, `amount`,
+  `reference`, `name`, `iban`, each counted from 1), `skip_rows`, `delimiter` (`;`, `,` or `tab`) and `date_format` (`d.m.Y`, `Y-m-d`,
+  `d/m/Y`, `m/d/Y`) say how the file is made; without them it counts as the last file of the interface. With several bank accounts,
+  `account` (id, name or IBAN) is needed. The answer counts the lines: `imported`, of them `matched` and `suggested`, `duplicates`
+  (known already), `outgoing`, `outgoing_matched`, `ambiguous` (an amount like 0.125, not taken in) and `remaining` – not reached in time:
+  send the same file again. MCP: `import_bank_statement` (CSV). **Bank data then goes to the provider of the assistant.**
 - `POST /payments/{number}/book-elsewhere` books a payment that is no invoice payment – a donation, a grant, a transfer
   from an own account – on another account: `account` (id, exact name or account number; income, expense, liability,
   other asset or another own bank or cash account), `cost_center` (for income and expenses), `text` and `date` (default
@@ -583,7 +592,7 @@ Scopes `finance:read` / `finance:write`.
   (`variant` = `open`, `paid`, `credit_note`; `currency` = `EUR`, `CHF`) or with a real invoice (`invoice` = its id; logged as
   `invoice.pdf_downloaded`). Read only (`finance:read`); templates are changed in the editor. MCP: `list_document_templates`,
   `get_document_template`, `preview_document_template`.
-- Interface only: the bank import from a file, splitting one payment over several invoices, using a credit for
+- Interface only: splitting one payment over several invoices, using a credit for
   another invoice and the reduced price of a place.
 
 Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`. A single invoice: `POST /invoices` with
@@ -834,8 +843,8 @@ Events by their public id.
 
 ### Outgoing payments (bank reconciliation)
 
-Scopes `finance:read` / `finance:write`. See [Bank reconciliation](bank-reconciliation.md). The statement is imported in the
-admin interface (a file); its outgoing lines are matched with the bookings that paid them – a payout counts as paid when it is
+Scopes `finance:read` / `finance:write`. See [Bank reconciliation](bank-reconciliation.md). The statement comes in by the
+admin interface or `POST /bank-statements`; its outgoing lines are matched with the bookings that paid them – a payout counts as paid when it is
 triggered, a matched line only confirms its booking. Bookings are named by their id; IBANs are only shown masked.
 
 - `GET /accounting/outgoing-payments` (`status` = `unmatched`, `suggested`, `matched`, `ignored` or `open`; `account` = a bank
@@ -863,8 +872,10 @@ Example: `POST /accounting/outgoing-payments/41/book` with `{"kind": "account", 
 
 Scopes `mail:read` / `mail:write`.
 
-- `GET /mail-templates`, `GET|PATCH /mail-templates/{template}`, `POST /mail-templates/{template}/preview`
-  (`{template}` = id or name). A template has one text: `subject`, `html` and optionally `text`.
+- `GET|POST /mail-templates`, `GET|PATCH /mail-templates/{template}`, `POST /mail-templates/{template}/preview`
+  (`{template}` = id or name). A template has one text: `subject`, `html` and optionally `text`. A new one has a `name` and a `group`
+  (`general` – the default –, `newsletter`, `event`, `form`, `registration`, `invoice`, `membership`): what it is about and which
+  placeholders it has; another placeholder is refused (`422`).
 - **Texts are single values.** Names, labels and texts (forms and their fields and choices, membership types,
   automations, labels of instalments, cancellation conditions, mail templates) are plain strings.
 - Versions: `GET /mail-templates/{template}/versions` and `POST /mail-templates/{template}/versions/{version}/restore`.
@@ -875,7 +886,13 @@ Scopes `mail:read` / `mail:write`.
   `by_email` and `by_post` (default both `true`, at least one; a newsletter only by e-mail), `one_per_family`, `scheduled_at`),
   `GET /mailings/{number}` (recipients with their `channel` `mail` or `post`, `excluded` with the reason, `counts` of mails,
   letters, excluded and families), `POST /mailings/{number}/prepare`,
-  `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`).
+  `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`). `template` can be one of the
+  groups general and newsletter, with an event also event. `documents` (ids) attaches documents of events.
+- While a mailing is not sent: `PATCH /mailings/{number}` changes it (what is left out stays; `null` empties `event`, `groups`,
+  `people`, `statuses`, `documents`, `scheduled_at`) and makes a prepared one a draft again when its mails would be different;
+  `DELETE /mailings/{number}`; `POST /mailings/{number}/files` attaches a PDF, JPEG or PNG (at most 5 MB, five files) – as
+  `multipart/form-data` (`file`) or as JSON with `file_name` and the file in base64 in `content`;
+  `DELETE /mailings/{number}/files/{file}` (the name as in `files`) takes it off.
 - `GET /outgoing-mails` (`status`, `person`) – the mail log with the stored text. **Personal login and approval
   links are never part of the answer**: stored mails hold a placeholder, the link is only made when a mail is sent.
 - Mails that wait for an approval ([Mail](mail.md#mails-that-an-ai-assistant-sets-off)): `GET /held-mails` (the oldest first, with the
@@ -1104,12 +1121,12 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Documents of events | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
-| Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_places`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
+| Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **and** `finance:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
 | Event folder | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
 | Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
-| Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
+| Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `import_bank_statement`, `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts with its groups, opening balance sheet, cost centres, funds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (with `preview` first), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, budgets, closing | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `download_receipt` (the receipt file), `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
@@ -1123,8 +1140,8 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `continue_import`, `list_imports`, `rollback_import` | `import:write` |
 | Forms | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (confidential answers: `health:read`, `health:write`) |
 | Public forms | `list_public_forms`, `list_public_submissions` / `accept_public_submission`, `reject_public_submission` | `people:read` / `people:write` |
-| Mail templates | `list_mail_templates`, `get_mail_template`, `preview_mail_template`, `list_mail_template_versions` / `update_mail_template`, `restore_mail_template_version` | `mail:read` / `mail:write` |
-| Mailings | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
+| Mail templates | `list_mail_templates`, `get_mail_template`, `preview_mail_template`, `list_mail_template_versions` / `create_mail_template`, `update_mail_template`, `restore_mail_template_version` | `mail:read` / `mail:write` |
+| Mailings | `list_mailings`, `get_mailing` / `create_mailing`, `update_mailing`, `delete_mailing`, `add_mailing_file`, `remove_mailing_file`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Mails that wait for an approval | `list_held_mails` / `approve_held_mail`, `discard_held_mail` | `mail:read` / `mail:write` **and** `approvals:decide` |
@@ -1481,9 +1498,10 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Forms: answers of a person | yes | yes | yes (confidential answers as REST, a token for AI assistants only with "All data") | – |
 | Public forms and their submissions | yes | part (read, accept, reject) | part (as REST) | REST and MCP: creating and changing a public form |
 | Invoices: list, read, PDF, record payment | yes | yes | yes | – |
-| Invoices: issue, send, cancel/credit note, single invoice, reduced place | yes | part (single invoice, issue, send, cancel) | part (as REST) | REST and MCP: reduced place |
+| Invoices: issue, send, cancel/credit note, single invoice | yes | yes | yes | – |
+| Reduced place | yes | yes (also needs `finance:write`) | yes (as REST) | – |
 | Invoices to organisations of the address book (single invoice, its invoices and credits) | yes | yes | yes | – |
-| Payments: list, bank import, assign | yes | part (list, assign) | part (as REST) | REST and MCP: bank import, split, use a credit |
+| Payments: list, bank import, assign | yes | part (list, bank import, assign) | part (as REST; bank import as CSV) | REST and MCP: split, use a credit |
 | Refunds, credits | yes | yes | yes | – |
 | Invoice archive | yes | yes (read; import in the interface) | yes (read) | – |
 | Accounting: chart of accounts, cost centres, funds, fund transfers | yes | yes | yes | – |
@@ -1498,10 +1516,10 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Expense claims | yes | yes (no receipt files; SEPA file as text with `finance:sepa`) | yes (as REST, IBAN masked) | MCP: no files |
 | Address book (organisations), supplier invoices | yes | yes (no invoice files; SEPA file as text with `finance:sepa`) | yes (as REST, IBAN masked) | REST and MCP: invoice file, changing the due date |
 | Fixed assets, depreciation | yes | yes | yes | – |
-| Outgoing payments of the bank statement: match, book, ignore, not on the statement | yes | yes (the statement is imported in the interface) | yes | REST and MCP: bank import (a file) |
-| Mail templates: read, preview, change | yes | yes | yes | – |
+| Outgoing payments of the bank statement: match, book, ignore, not on the statement | yes | yes | yes | – |
+| Mail templates: read, preview, create, change | yes | yes | yes | – |
 | Mail template versions, restore | yes | yes | yes | – |
-| Mailings: create, prepare, release | yes | yes | yes | – |
+| Mailings: create, change, delete, attach files, prepare, release | yes | yes | yes | – |
 | Sent mails, undeliverable addresses | yes | yes | yes | – |
 | Mails that wait for an approval: list, approve, discard | yes | yes (deciding also needs approvals:decide) | yes (as REST) | – |
 | Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF; the PDF in the background with its own call to mark it) | part (list, mark as printed; the PDF in the background: start, status, continue, download up to 8 MB, mark as printed) | n/a for MCP: the files of `GET /letters/pdf` and `GET /labels` |

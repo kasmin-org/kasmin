@@ -329,6 +329,8 @@ class EventsController extends ApiController
      * Change the status or the travel of a participation, or record a consent given later (membership_consent true, RL8).
      * On the waitlist: priority true (with priority_reason) puts it first, false takes that back; skip_reason leaves it out of the
      * offers until it is sent as null. The reasons are shown in the admin interface only; skip_reason is also in the log: no health data.
+     * A price (with price_reason) sets the price of this place by hand, 0 is a free place; null brings the normal price back. It needs
+     * finance:write as well and calculates draft invoices anew; invoices already issued stay as they are.
      * Cancelling (status cancelled, with an optional reason
      * that is stored) frees the place for the waitlist, tells the family and recalculates draft invoices, as in the
      * admin interface; a participation that is cancelled, declined, attended or a no-show cannot be cancelled.
@@ -338,11 +340,20 @@ class EventsController extends ApiController
         $this->scope('events:write');
         $model = Participation::query()->with('event', 'person')->findOrFail($participation);
         $data = $request->validate([
-            'status' => ['required_without_all:travel,membership_consent,priority,skip_reason', Rule::in(Participation::STATUSES)], 'travel' => ['sometimes', Rule::in(['bus', 'car'])],
+            'status' => [Rule::requiredIf(! $request->hasAny(['travel', 'membership_consent', 'priority', 'skip_reason', 'price'])), Rule::in(Participation::STATUSES)], 'travel' => ['sometimes', Rule::in(['bus', 'car'])],
             'priority' => ['sometimes', 'boolean'], 'priority_reason' => ['required_if_accepted:priority', 'nullable', 'string', 'max:250'], 'skip_reason' => ['sometimes', 'nullable', 'string', 'max:250'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:250', 'prohibited_unless:status,cancelled'],
             'membership_consent' => ['sometimes', 'accepted'],
+            'price' => ['sometimes', 'nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'price_reason' => [Rule::requiredIf($request->filled('price')), 'nullable', 'string', 'max:250'],
         ]);
+        if ($request->has('price')) {
+            ApiContext::require('finance:write');
+            $price = $request->filled('price') ? Amount::cents($data['price']) : null;
+            $model->forceFill(['price_cents' => $price, 'price_reason' => $price === null ? null : trim($request->string('price_reason')->toString())])->save();
+            if ($model->event !== null) {
+                app(Corrections::class)->refreshDrafts($model->event);
+            }
+        }
         // RL8: the consent to a membership for the duration given later (e.g. on paper); only where a membership has none.
         if ($request->boolean('membership_consent')) {
             $type = $model->membership_consent_at === null ? EventMemberships::of($model)?->type : null;

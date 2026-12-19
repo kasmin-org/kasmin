@@ -13,6 +13,7 @@ use App\Support\Automations\Engine;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Mailings (MM01–MM08): recipients from groups, event participants and single persons; routing to legal guardians,
@@ -22,6 +23,19 @@ class Mailings
 {
     /** Folder of the attachments of mail templates and mailings; a mail carries only files of it or documents of events. */
     public const ATTACHMENTS = 'mail-attachments';
+
+    /** Files of a mailing or template: how many, and the largest in kilobytes. */
+    public const int MAX_FILES = 5;
+
+    public const int MAX_FILE_KB = 5120;
+
+    /** The name an attachment is stored under: readable for the recipients, never the name of another file. */
+    public static function fileName(string $original, ?string $extension): string
+    {
+        $name = Str::limit(Str::slug(pathinfo($original, PATHINFO_FILENAME)), 80, '');
+
+        return Str::lower(Str::random(6)).'-'.($name !== '' ? $name : 'file').'.'.$extension;
+    }
 
     public function __construct(private readonly Composer $composer, private readonly GroupMembers $groups) {}
 

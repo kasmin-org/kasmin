@@ -124,7 +124,7 @@ class Presenter
             'priority' => $p->priority, 'skipped' => $p->skipped_at !== null, // on the waitlist; the reasons stay in the admin interface
             'travel' => Bus::travel($p), 'registered_at' => $p->registered_at->toIso8601String(), 'offer_expires_at' => $p->offer_expires_at?->toIso8601String(),
             'membership_consent_at' => $p->membership_consent_at?->toIso8601String(), // V3
-        ];
+        ] + (ApiContext::allows('finance:read') ? ['reduced_price' => $p->price_cents !== null ? $p->price_cents / 100 : null] : []); // a price set by hand, instead of the one of the role
     }
 
     /** @return array<string, mixed> */

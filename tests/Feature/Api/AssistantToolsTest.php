@@ -1,0 +1,249 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Account;
+use App\Models\ApiToken;
+use App\Models\BankImport;
+use App\Models\Event;
+use App\Models\Group;
+use App\Models\Invoice;
+use App\Models\Mailing;
+use App\Models\MailTemplate;
+use App\Models\OutgoingMail;
+use App\Models\Participation;
+use App\Models\Payment;
+use App\Models\Person;
+use App\Models\Role;
+use App\Support\Finance\BankStatement;
+use App\Support\Finance\Invoices;
+use App\Support\Install\Defaults;
+use App\Support\LocalTime;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/** N11 (F44): what an assistant could not do before – a new mail template, a draft changed or deleted, a bank statement, a reduced place. */
+class AssistantToolsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Person $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2027-03-01 10:00'));
+        Storage::fake('local');
+        app(Defaults::class)->install('en');
+        Settings::set('ai_processing', 'all');
+        $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->admin = self::loginAddress($person->id, 'admin@example.org');
+    }
+
+    private function token(string ...$scopes): string
+    {
+        return ApiToken::issue($this->admin, 'Assistant', array_values($scopes), true)['plain'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return TestResponse<JsonResponse>
+     */
+    private function tool(string $token, string $name, array $arguments = []): TestResponse
+    {
+        return $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk();
+    }
+
+    /**
+     * @param  TestResponse<JsonResponse>  $answer
+     * @return array<array-key, mixed>
+     */
+    private function data(TestResponse $answer): array
+    {
+        $text = $answer->json('result.content.0.text');
+        $this->assertIsString($text);
+        $this->assertFalse($answer->json('result.isError'), $text);
+        $json = json_decode($text, true);
+
+        return is_array($json) && is_array($json['data'] ?? null) ? $json['data'] : [];
+    }
+
+    /** @param  TestResponse<JsonResponse>  $answer */
+    private function id(TestResponse $answer): int
+    {
+        $id = $answer->assertCreated()->json('data.id');
+        $this->assertIsInt($id);
+
+        return $id;
+    }
+
+    /**
+     * @param  TestResponse<JsonResponse>  $answer
+     * @return list<string>
+     */
+    private function files(TestResponse $answer): array
+    {
+        return array_values(array_filter((array) ($this->data($answer)['files'] ?? null), is_string(...)));
+    }
+
+    private function template(string $name = 'Packing list', string $group = 'general'): MailTemplate
+    {
+        return MailTemplate::query()->create(['name' => $name, 'group' => $group, 'subject' => 'Hello', 'html' => '<p>{{ salutation }}</p>']);
+    }
+
+    public function test_a_new_mail_template_is_checked_against_the_placeholders_of_its_group(): void
+    {
+        $token = $this->token('mail:read', 'mail:write');
+        $made = $this->data($this->tool($token, 'create_mail_template', ['name' => 'Spring letter', 'subject' => 'Spring at {{ organisation.name }}', 'html' => '<p>{{ salutation }}</p>']));
+        $this->assertSame(['Spring letter', 'general', 'guardians', 1], [$made['name'], $made['group'], $made['audience'], $made['version']]);
+        $this->assertTrue(MailTemplate::forMailings(false)->whereKey($made['id'])->exists(), 'can be chosen for a mailing');
+
+        $wrong = ['name' => 'Wrong', 'subject' => 'Invoice {{ invoice.number }}', 'html' => '<p>x</p>'];
+        $this->withToken($token)->postJson('/api/v1/mail-templates', $wrong)->assertUnprocessable()->assertJsonValidationErrors('html');
+        $this->withToken($token)->postJson('/api/v1/mail-templates', ['group' => 'invoice'] + $wrong)->assertCreated()->assertJsonPath('data.group', 'invoice');
+        $this->withToken($token)->postJson('/api/v1/mail-templates', ['name' => 'spring LETTER'] + $wrong)->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->withToken($this->token('mail:read'))->postJson('/api/v1/mail-templates', $wrong)->assertForbidden();
+    }
+
+    public function test_a_draft_is_changed_and_what_is_left_out_stays(): void
+    {
+        $token = $this->token('mail:read', 'mail:write');
+        $kim = Person::factory()->create(['birth_date' => '1990-01-01']);
+        $kim->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
+        $group = Group::query()->create(['name' => 'Choir', 'kind' => 'manual']);
+        $event = Event::query()->create(['title' => 'Concert', 'status' => 'open', 'starts_at' => '2027-05-01 18:00', 'ends_at' => '2027-05-01 22:00']);
+        $id = $this->id($this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'News', 'template' => $this->template()->id, 'people' => [$kim->public_id], 'scheduled_at' => '2027-03-05T08:00']));
+        $this->withToken($token)->postJson("/api/v1/mailings/{$id}/prepare")->assertOk()->assertJsonPath('data.status', 'prepared')->assertJsonPath('data.mails_count', 1);
+
+        $this->assertSame('prepared', $this->data($this->tool($token, 'update_mailing', ['id' => $id, 'name' => 'News in March']))['status'], 'another name changes no mail');
+        $changed = $this->data($this->tool($token, 'update_mailing', ['id' => $id, 'groups' => [$group->id], 'event' => $event->public_id, 'statuses' => ['confirmed']]));
+        $this->assertSame(['News in March', 'draft', 0], [$changed['name'], $changed['status'], $changed['mails_count']], 'prepared mails of the old version are gone');
+        $mailing = Mailing::query()->findOrFail($id);
+        $this->assertEquals(['combine' => 'or', 'group_ids' => [$group->id], 'event_id' => $event->id, 'statuses' => ['confirmed'], 'person_ids' => [$kim->id]], $mailing->recipients);
+        $this->assertSame('2027-03-05 08:00', $mailing->scheduled_at?->setTimezone(LocalTime::timezone())->format('Y-m-d H:i'));
+
+        $this->tool($token, 'update_mailing', ['id' => $id, 'clear' => ['event', 'people', 'scheduled_at', 'statuses']]);
+        $mailing->refresh();
+        $this->assertEquals(['combine' => 'or', 'group_ids' => [$group->id], 'event_id' => null, 'statuses' => [], 'person_ids' => []], $mailing->recipients);
+        $this->assertNull($mailing->scheduled_at);
+    }
+
+    public function test_only_templates_a_mailing_can_fill_are_taken(): void
+    {
+        $token = $this->token('mail:read', 'mail:write');
+        $event = Event::query()->create(['title' => 'Concert', 'status' => 'open', 'starts_at' => '2027-05-01 18:00', 'ends_at' => '2027-05-01 22:00']);
+        $invoice = $this->template('My invoice', 'invoice');
+        $about = $this->template('Before the concert', 'event');
+        $this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'X', 'template' => $invoice->id])->assertUnprocessable()->assertJsonValidationErrors('template');
+        $this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'X', 'template' => $about->id])->assertUnprocessable()->assertJsonValidationErrors('template');
+        $id = $this->id($this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'X', 'template' => $about->id, 'event' => $event->public_id]));
+        $this->withToken($token)->patchJson("/api/v1/mailings/{$id}", ['event' => null])->assertUnprocessable()->assertJsonValidationErrors('template');
+    }
+
+    public function test_files_are_attached_and_taken_off_again(): void
+    {
+        $token = $this->token('mail:read', 'mail:write');
+        $id = $this->id($this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'News', 'template' => $this->template()->id]));
+        $pdf = "%PDF-1.4\n1 0 obj\n<< >>\nendobj\ntrailer\n<< >>\n%%EOF";
+        [$file] = $this->files($this->tool($token, 'add_mailing_file', ['id' => $id, 'file_name' => '../Packing list.PDF', 'content' => base64_encode($pdf)]));
+        $this->assertMatchesRegularExpression('/^[a-z0-9]{6}-packing-list\.pdf$/', $file);
+        Storage::disk('local')->assertExists('mail-attachments/'.$file);
+        $this->withToken($token)->post("/api/v1/mailings/{$id}/files", ['file' => UploadedFile::fake()->image('poster.png')], ['Accept' => 'application/json'])->assertCreated()->assertJsonCount(2, 'data.files');
+        // What it is, is decided by the content, not by the name.
+        $this->withToken($token)->postJson("/api/v1/mailings/{$id}/files", ['file_name' => 'x.pdf', 'content' => base64_encode('<?php echo 1;')])->assertUnprocessable()->assertJsonValidationErrors('content');
+        $this->withToken($token)->postJson("/api/v1/mailings/{$id}/files", ['file_name' => 'x.pdf', 'content' => 'not base64 *'])->assertUnprocessable();
+
+        $this->assertCount(1, $this->files($this->tool($token, 'remove_mailing_file', ['id' => $id, 'file' => $file])));
+        $this->withToken($token)->deleteJson("/api/v1/mailings/{$id}/files/{$file}")->assertNotFound();
+        foreach (range(1, 4) as $n) {
+            $this->withToken($token)->postJson("/api/v1/mailings/{$id}/files", ['file_name' => "{$n}.pdf", 'content' => base64_encode($pdf)])->assertCreated();
+        }
+        $this->withToken($token)->postJson("/api/v1/mailings/{$id}/files", ['file_name' => '6.pdf', 'content' => base64_encode($pdf)])->assertUnprocessable();
+    }
+
+    public function test_only_a_mailing_that_was_not_sent_is_changed_or_deleted(): void
+    {
+        $token = $this->token('mail:read', 'mail:write');
+        $kim = Person::factory()->create(['birth_date' => '1990-01-01']);
+        $kim->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
+        $id = $this->id($this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'News', 'template' => $this->template()->id, 'people' => [$kim->public_id]]));
+        $this->withToken($token)->postJson("/api/v1/mailings/{$id}/prepare")->assertOk();
+        Mailing::query()->whereKey($id)->update(['status' => 'sending']);
+        $this->withToken($token)->patchJson("/api/v1/mailings/{$id}", ['name' => 'Other'])->assertUnprocessable();
+        $this->withToken($token)->deleteJson("/api/v1/mailings/{$id}")->assertUnprocessable();
+        Mailing::query()->whereKey($id)->update(['status' => 'prepared']);
+        $this->tool($token, 'delete_mailing', ['id' => $id])->assertJsonPath('result.isError', false);
+        $this->assertSame([0, 0], [Mailing::query()->count(), OutgoingMail::query()->count()], 'with its prepared mails');
+    }
+
+    public function test_a_bank_statement_is_taken_in_like_in_the_interface(): void
+    {
+        $token = $this->token('finance:read', 'finance:write');
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Krause', 'birth_date' => '1990-01-01']);
+        $kim->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
+        $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($kim, [['description' => 'Course', 'amount_cents' => 5000]]));
+        $csv = "Amount,Day,Text\n50.00,2027-03-01,{$invoice->reference}\n12.00,2027-03-01,Somebody\n";
+        $layout = ['content' => $csv, 'columns' => ['amount' => 1, 'date' => 2, 'reference' => 3], 'delimiter' => ',', 'date_format' => 'Y-m-d', 'skip_rows' => 1];
+        $done = $this->data($this->tool($token, 'import_bank_statement', $layout));
+        $this->assertSame([2, 1, 0], [$done['imported'], $done['matched'], $done['remaining']]);
+        $this->assertSame('paid', $invoice->refresh()->status);
+        $this->assertSame('held', OutgoingMail::query()->where('person_id', $kim->id)->sole()->status, 'the confirmation waits for an approval, as every mail of an assistant');
+        $this->assertSame(2, $this->data($this->tool($token, 'import_bank_statement', $layout))['duplicates'], 'the same file again');
+        $this->assertSame(2, Payment::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles(BankStatement::UPLOADS), 'bank data is not kept as a file');
+        $this->assertSame(1, BankStatement::layout()['date'] ?? null, 'what the interface proposes stays as it was');
+
+        $file = UploadedFile::fake()->createWithContent('march.csv', "Date;Amount;Reference\n02.03.2027;7,50;Later\n");
+        $this->withToken($token)->post('/api/v1/bank-statements', ['file' => $file], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.imported', 1);
+        $this->assertSame('march.csv', BankImport::query()->latest('id')->value('file_name'));
+        $this->withToken($token)->postJson('/api/v1/bank-statements', ['content' => $csv, 'date_format' => 'Y'])->assertUnprocessable()->assertJsonValidationErrors('date_format');
+        $this->withToken($this->token('finance:read'))->postJson('/api/v1/bank-statements', ['content' => $csv])->assertForbidden();
+    }
+
+    public function test_with_several_bank_accounts_the_statement_names_its_account(): void
+    {
+        $token = $this->token('finance:read', 'finance:write');
+        Settings::set('use_accounting', '1');
+        $main = Account::system('bank');
+        $other = Account::query()->create(['name' => 'Savings bank', 'type' => $main->type, 'money' => 'bank', 'active' => true, 'iban' => 'AT611904300234573201', 'sort' => 900]);
+        $body = ['content' => "Date;Amount;Reference\n02.03.2027;7,50;A\n"];
+        $this->withToken($token)->postJson('/api/v1/bank-statements', $body)->assertUnprocessable()->assertJsonValidationErrors('account');
+        $this->withToken($token)->postJson('/api/v1/bank-statements', $body + ['account' => 'Nothing'])->assertUnprocessable()->assertJsonValidationErrors('account');
+        foreach ([$other->id, 'savings bank', 'AT61 1904 3002 3457 3201'] as $ref) {
+            $this->withToken($token)->postJson('/api/v1/bank-statements', $body + ['account' => $ref])->assertOk();
+        }
+        $this->assertSame(['AT611904300234573201'], BankImport::query()->distinct()->pluck('account')->all());
+        $this->assertSame(1, Payment::query()->count());
+    }
+
+    public function test_a_reduced_place_needs_a_reason_and_the_right_to_finance(): void
+    {
+        $token = $this->token('events:read', 'events:write', 'finance:read', 'finance:write');
+        $event = Event::query()->create(['title' => 'Camp', 'status' => 'open', 'starts_at' => '2027-07-01', 'ends_at' => '2027-07-08']);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'kind' => 'participant', 'registered_by' => 'self', 'price_cents' => 40000]);
+        $kim = Person::factory()->create(['birth_date' => '1990-01-01']);
+        $place = Participation::query()->create(['event_id' => $event->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+
+        $this->tool($token, 'set_reduced_place', ['id' => $place->id, 'price' => 100])->assertJsonPath('result.isError', true);
+        $this->assertEquals(100, $this->data($this->tool($token, 'set_reduced_place', ['id' => $place->id, 'price' => 100, 'price_reason' => 'Social fund']))['reduced_price']);
+        $this->assertSame([10000, 'Social fund'], [$place->refresh()->price_cents, $place->price_reason]);
+        $this->withToken($token)->patchJson("/api/v1/participations/{$place->id}", ['price' => 0, 'price_reason' => 'Free'])->assertOk()->assertJsonPath('data.reduced_price', 0);
+        $this->withToken($token)->patchJson("/api/v1/participations/{$place->id}", ['price' => 1.005, 'price_reason' => 'Free'])->assertUnprocessable();
+        $this->tool($token, 'set_reduced_place', ['id' => $place->id, 'clear' => ['price']])->assertJsonPath('result.isError', false);
+        $this->assertSame([null, null], [$place->refresh()->price_cents, $place->price_reason]);
+
+        $events = $this->token('events:read', 'events:write');
+        $this->withToken($events)->patchJson("/api/v1/participations/{$place->id}", ['price' => 5, 'price_reason' => 'x'])->assertForbidden();
+        $this->assertNull($place->refresh()->price_cents);
+        $this->withToken($events)->getJson("/api/v1/events/{$event->public_id}/participations")->assertOk()->assertJsonMissingPath('data.0.reduced_price');
+        $this->assertSame(0, Invoice::query()->count());
+    }
+}

@@ -30,7 +30,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class MailingForm
@@ -67,7 +66,7 @@ class MailingForm
                             $set('send_time', null);
                         }),
                 ]),
-                FileUpload::make('attachments')->label(__('admin.mail.attachments'))->multiple()->disk('local')->directory(Mailings::ATTACHMENTS)->visibility('private')->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::lower(Str::random(6)).'-'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)).'.'.$file->guessExtension())->maxSize(5120)->maxFiles(5)
+                FileUpload::make('attachments')->label(__('admin.mail.attachments'))->multiple()->disk('local')->directory(Mailings::ATTACHMENTS)->visibility('private')->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file): string => Mailings::fileName($file->getClientOriginalName(), $file->guessExtension()))->maxSize(Mailings::MAX_FILE_KB)->maxFiles(Mailings::MAX_FILES)
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText(__('admin.mail.attachments_hint'))->columnSpanFull(),
                 // Documents of an event (package 21): uploaded with the event; those of the chosen event come first.
                 Select::make('document_ids')->label(__('admin.mail.event_documents'))->multiple()->searchable()->columnSpanFull()

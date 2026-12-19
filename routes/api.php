@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AccountingReportsController;
 use App\Http\Controllers\Api\AccountsController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AutomationsController;
+use App\Http\Controllers\Api\BankStatementsController;
 use App\Http\Controllers\Api\BookingsController;
 use App\Http\Controllers\Api\CalendarController;
 use App\Http\Controllers\Api\CostCentersController;
@@ -189,6 +190,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/invoices/{invoice}/send', [FinanceController::class, 'send'])->whereNumber('invoice');
     Route::post('/invoices/{invoice}/cancel', [FinanceController::class, 'cancel'])->whereNumber('invoice');
     Route::get('/payments', [FinanceController::class, 'payments']);
+    Route::post('/bank-statements', [BankStatementsController::class, 'store']); // N11, as "Import bank statement" in the admin interface
     Route::post('/payments/{payment}/assign', [FinanceController::class, 'assignPayment'])->whereNumber('payment');
     Route::post('/payments/{payment}/book-elsewhere', [UnclearPaymentsController::class, 'bookElsewhere'])->whereNumber('payment')->middleware(RequiresAccounting::class);
     Route::post('/payments/{payment}/ignore', [UnclearPaymentsController::class, 'ignore'])->whereNumber('payment'); // Q27, as "Ignore" in the admin interface
@@ -327,6 +329,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::patch('/people/{person}/forms/{form}', [FormsController::class, 'update']);
 
     Route::get('/mail-templates', [MailController::class, 'templates']);
+    Route::post('/mail-templates', [MailController::class, 'createTemplate']);
     Route::get('/mail-templates/{template}', [MailController::class, 'template']);
     Route::patch('/mail-templates/{template}', [MailController::class, 'updateTemplate']);
     Route::post('/mail-templates/{template}/preview', [MailController::class, 'preview']);
@@ -335,6 +338,10 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/mailings', [MailController::class, 'mailings']);
     Route::post('/mailings', [MailController::class, 'createMailing']);
     Route::get('/mailings/{mailing}', [MailController::class, 'mailing'])->whereNumber('mailing');
+    Route::patch('/mailings/{mailing}', [MailController::class, 'updateMailing'])->whereNumber('mailing');
+    Route::delete('/mailings/{mailing}', [MailController::class, 'destroyMailing'])->whereNumber('mailing');
+    Route::post('/mailings/{mailing}/files', [MailController::class, 'attachFile'])->whereNumber('mailing');
+    Route::delete('/mailings/{mailing}/files/{file}', [MailController::class, 'detachFile'])->whereNumber('mailing')->where('file', '[A-Za-z0-9._-]+');
     Route::post('/mailings/{mailing}/prepare', [MailController::class, 'prepareMailing'])->whereNumber('mailing');
     Route::post('/mailings/{mailing}/release', [MailController::class, 'releaseMailing'])->whereNumber('mailing');
     Route::get('/outgoing-mails', [MailLogController::class, 'outgoing']);

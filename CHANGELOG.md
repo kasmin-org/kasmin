@@ -31,6 +31,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   approves or discards it. The answer tells the assistant that the mail waits. On by default for tokens of AI assistants, can be
   switched per token; REST `/held-mails`, MCP `list_held_mails`, `approve_held_mail`, `discard_held_mail`
   ([Mail](docs/admin/mail.md#mails-that-an-ai-assistant-sets-off)).
+- **What an assistant could not do yet**, by REST and MCP alike: create a mail template, change and delete a mailing that was not sent
+  and attach files to it, take in a bank statement, and set a reduced place. A mailing only takes templates it can fill, as in the
+  interface ([API](docs/admin/api.md)).
 - **BREAKING: letters by post are optional and off by default.** *To print*, address labels, *by post* on people, organisations, mailings
   and in the import, and the templates of letters are there once *Use letters by post* is switched on in the global settings. Without
   letters Kasmin says whom it does not reach – on the person, in a mailing, at an invoice – and a payment reminder nobody got is no

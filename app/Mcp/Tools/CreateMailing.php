@@ -36,6 +36,7 @@ class CreateMailing extends ApiTool
             'groups' => $schema->array()->description('group ids'),
             'people' => $schema->array()->description('person ids'),
             'statuses' => $schema->array()->description('participation statuses'),
+            'documents' => $schema->array()->items($schema->integer())->description('documents of events to attach (ids from list_event_documents)'),
             'routing' => $schema->string()->description('guardians, person or both'),
             'combine' => $schema->string()->description('or (default): groups and event added up; and: only participants of the event (with the statuses) who are also in one of the groups'),
             'by_email' => $schema->boolean()->description('way e-mail (default true)'),

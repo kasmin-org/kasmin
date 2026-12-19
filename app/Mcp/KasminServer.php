@@ -56,7 +56,7 @@ class KasminServer extends Server
         Tools\GetCalendarAddresses::class, Tools\GetCalendarLink::class, Tools\RevokeCalendarLink::class, // calendar feeds (0.36)
         Tools\ListEventTemplates::class, Tools\CreateEventTemplate::class, Tools\UpdateEventTemplate::class, Tools\DeleteEventTemplate::class,
         Tools\ListEventDocuments::class, Tools\DownloadEventDocument::class, Tools\DeleteEventDocument::class,
-        Tools\ListParticipants::class, Tools\RegisterParticipant::class, Tools\UpdateParticipationStatus::class, Tools\SetParticipationTravel::class,
+        Tools\ListParticipants::class, Tools\RegisterParticipant::class, Tools\UpdateParticipationStatus::class, Tools\SetReducedPlace::class, Tools\SetParticipationTravel::class,
         Tools\OfferPlaces::class, Tools\AssignReservePlace::class, Tools\ReleaseReservePlaces::class,
         Tools\ListDivisions::class, Tools\CreateDivision::class, Tools\DeleteDivision::class, Tools\ProposeDivision::class, Tools\MoveDivisionMember::class,
         Tools\AddDivisionUnit::class, Tools\UpdateDivisionUnit::class, Tools\DeleteDivisionUnit::class,
@@ -82,7 +82,7 @@ class KasminServer extends Server
         Tools\ListFixedAssets::class, Tools\CreateFixedAsset::class, Tools\UpdateFixedAsset::class, Tools\DeleteFixedAsset::class, Tools\DisposeFixedAsset::class, Tools\UndoAssetDisposal::class,
         Tools\ListDeferrals::class, Tools\HoldDeferrals::class, Tools\WriteOffDeferrals::class,
         Tools\CostCentersSwitchOnPreview::class, Tools\SwitchOnCostCenters::class, // switching cost centres on later (0.42)
-        Tools\ListOutgoingPayments::class, Tools\ListOutgoingPaymentCandidates::class, Tools\ListPayoutsNotOnStatement::class, Tools\MatchOutgoingPayment::class,
+        Tools\ImportBankStatement::class, Tools\ListOutgoingPayments::class, Tools\ListOutgoingPaymentCandidates::class, Tools\ListPayoutsNotOnStatement::class, Tools\MatchOutgoingPayment::class,
         Tools\BookOutgoingPayment::class, Tools\IgnoreOutgoingPayment::class, Tools\ResetOutgoingPayment::class, Tools\RematchOutgoingPayments::class,
         // Automations and approvals
         Tools\ListAutomations::class, Tools\GetAutomation::class, Tools\CreateAutomation::class, Tools\UpdateAutomation::class, Tools\DeleteAutomation::class, Tools\ProposeLeftOutAgain::class,
@@ -93,9 +93,9 @@ class KasminServer extends Server
         Tools\ListForms::class, Tools\GetFormDefinition::class, Tools\SaveFormDefinition::class, Tools\GetPersonForms::class, Tools\GetPersonForm::class, Tools\UpdatePersonForm::class,
         Tools\ListPublicForms::class, Tools\ListPublicSubmissions::class, Tools\AcceptPublicSubmission::class, Tools\RejectPublicSubmission::class,
         // Mail
-        Tools\ListMailTemplates::class, Tools\GetMailTemplate::class, Tools\UpdateMailTemplate::class, Tools\PreviewMailTemplate::class,
+        Tools\ListMailTemplates::class, Tools\GetMailTemplate::class, Tools\CreateMailTemplate::class, Tools\UpdateMailTemplate::class, Tools\PreviewMailTemplate::class,
         Tools\ListMailTemplateVersions::class, Tools\RestoreMailTemplateVersion::class,
-        Tools\ListMailings::class, Tools\GetMailing::class, Tools\CreateMailing::class, Tools\PrepareMailing::class, Tools\RequestMailingRelease::class,
+        Tools\ListMailings::class, Tools\GetMailing::class, Tools\CreateMailing::class, Tools\UpdateMailing::class, Tools\DeleteMailing::class, Tools\AddMailingFile::class, Tools\RemoveMailingFile::class, Tools\PrepareMailing::class, Tools\RequestMailingRelease::class,
         Tools\ListOutgoingMails::class, Tools\ListHeldMails::class, Tools\ApproveHeldMail::class, Tools\DiscardHeldMail::class, Tools\ListBadAddresses::class, Tools\ClearBadAddress::class, Tools\ListLetters::class, Tools\DownloadLettersPart::class, Tools\DownloadLabels::class, Tools\MarkLettersPrinted::class,
         Tools\StartLettersPdf::class, Tools\GetLettersPdf::class, Tools\ContinueLettersPdf::class, Tools\DownloadLettersPdf::class, // 0.46: letters PDF in the background
         Tools\MarkLettersPdfPrinted::class, // 0.46.1: marking the letters of the file, not the download

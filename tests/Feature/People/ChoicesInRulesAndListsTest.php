@@ -150,7 +150,7 @@ class ChoicesInRulesAndListsTest extends TestCase
         $page->set($field, (string) $other)->assertFormFieldIsVisible($text)->call('save')->assertHasFormErrors([$text => 'required']);
         $page->set('data.'.$text, 'Cook')->call('save')->assertHasNoFormErrors();
         $this->assertSame(self::chosen($this->rank, 'Other, namely:', 'Cook'), app(PersonFields::class)->values($ann)[$this->rank->id]);
-        Livewire::test(EditPerson::class, ['record' => $ann->getRouteKey()])->assertSet($field, $other)->assertSet('data.'.$text, 'Cook')->set($field, null)->call('save')->assertHasNoFormErrors();
+        Livewire::test(EditPerson::class, ['record' => $ann->getRouteKey()])->assertSet($field, $other)->assertSet('data.'.$text, 'Cook')->set($field)->call('save')->assertHasNoFormErrors();
         $this->assertSame([], app(PersonFields::class)->values($ann));
         $this->assertSame('Rank: Other, namely: Cook', 'Rank: '.PersonFields::display($this->rank, self::chosen($this->rank, 'Other, namely:', 'Cook')));
     }

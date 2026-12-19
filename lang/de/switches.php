@@ -37,7 +37,6 @@ return [
         'after_days' => '{0} in der Nacht nach der Auszahlung|{1} spätestens nach :count Tag|[2,*] spätestens nach :count Tagen',
         'receipts_off' => 'Belegdateien werden dann unbegrenzt aufbewahrt. Gelöscht wird nichts.',
         'ibans_off' => 'IBAN-Kopien ausbezahlter Auslagen werden dann unbegrenzt aufbewahrt. Gelöscht wird nichts.',
-        'keep' => 'So lassen (Auswahl bestätigen)',
         'invalid' => 'Bitte eine ganze Zahl im erlaubten Bereich eingeben.',
     ],
     'proxy' => [

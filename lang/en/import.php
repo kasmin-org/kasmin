@@ -4,7 +4,7 @@ return [
     'title' => 'Import people', 'batch' => 'Import', 'batches' => 'Imports',
     'step_source' => '1. Source', 'step_mapping' => '2. Assign the fields',
     'mapping_hint' => 'For each Kasmin field choose the column (or Webling field) it comes from. Leave empty what you do not import. Health data are not imported here.',
-    'source_type' => 'Source', 'type_file' => 'CSV or Excel file', 'locale' => 'Language of new people',
+    'source_type' => 'Source', 'type_file' => 'CSV or Excel file',
     'source' => 'Name of the source', 'source_hint' => 'Lowercase, e.g. old-list. Importing the same source again updates instead of duplicating (needs a source_id column).',
     'file' => 'File (first row: column names)', 'webling_url' => 'Webling address', 'webling_key' => 'Webling API key',
     'webling_key_hint' => 'An API key with read permission. It is used only for this import and not stored.',

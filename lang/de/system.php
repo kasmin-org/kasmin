@@ -3,7 +3,7 @@
 return [
     'status' => [
         'backup' => 'Datensicherung', 'backup_none' => 'Es gibt noch keine Sicherung.', 'backup_last' => 'Letzte Sicherung :time (:size MB)',
-        'title' => 'Systemstatus', 'checks' => 'Prüfungen', 'docs' => 'Anleitung', 'dismiss' => 'Ausblenden',
+        'title' => 'Systemstatus', 'checks' => 'Prüfungen', 'docs' => 'Anleitung',
         'levels' => ['ok' => 'OK', 'warning' => 'Warnung', 'error' => 'Fehler', 'info' => 'Info'],
         'php_eol' => 'Sicherheitsupdates bis :date', 'php_unknown' => 'Supportende unbekannt',
         'requirements' => 'PHP-Erweiterungen, Funktionen und Schreibrechte', 'missing' => 'fehlt',
@@ -23,10 +23,11 @@ return [
         'dmarc_missing' => 'Kein DMARC-Eintrag.', 'dmarc_not_reject' => 'DMARC-Richtlinie ist :policy, empfohlen ist reject (streng).',
     ],
     'update' => [
-        'title' => 'Aktualisierung', 'installed' => 'Installiert: Kasmin :version', 'latest' => 'Neueste Version: :version', 'notes' => 'Änderungen',
+        'title' => 'Aktualisierung', 'installed' => 'Installiert: Kasmin :version', 'notes' => 'Änderungen',
         'check' => 'Auf Aktualisierung prüfen', 'start' => 'Jetzt auf :version aktualisieren', 'confirm' => 'Kasmin jetzt aktualisieren? Vorher werden Datenbank und Programmdateien gesichert.',
         'how' => 'Ablauf: Voraussetzungen prüfen, Paket laden und Prüfsumme prüfen, Datenbank und Dateien sichern, Dateien ersetzen (bei Fehler zurück), danach Datenbank aktualisieren.',
         'precheck_failed' => 'Der Server erfüllt die Voraussetzungen der neuen Version nicht – siehe Liste.', 'up_to_date' => 'Kasmin ist aktuell.',
+        'minimum_title' => 'Das Update ist nicht in einem Schritt möglich', 'minimum_from' => 'Kasmin :release lässt sich nur über Version :minimum oder neuer installieren; diese Installation hat :version. Aktualisieren Sie zuerst auf eine Version dazwischen, danach auf :release.',
         'running' => 'Gerade läuft schon ein Update – bitte in ein paar Minuten noch einmal versuchen.',
         // N2 (3): das Update in Etappen mit Fortschrittsbalken; nach einem Abbruch geht es weiter.
         'no_job' => 'Es ist kein Update begonnen (oder es wurde abgebrochen). Bitte starten Sie es neu.',
@@ -36,7 +37,7 @@ return [
         'signature' => 'Signatur ungültig – das Paket wurde nicht installiert: :reason.',
         'docker' => 'Diese Installation läuft in Docker. Bitte aktualisieren Sie das Container-Image (z. B. ghcr.io/kasmin-org/kasmin:latest) statt einer Aktualisierung im laufenden Container.',
         'done' => 'Kasmin :version ist installiert.', 'back' => 'Zurück zum Systemstatus',
-        'newest' => 'neueste', 'choose' => 'Eine neuere Version ist verfügbar|:count neuere Versionen sind verfügbar – aktualisieren auf', 'choose_hint' => 'Sie können direkt auf jede davon gehen; die Versionen dazwischen müssen nicht zuerst installiert werden. Kasmin geht nur vorwärts – eine ältere Version lässt sich nicht wieder installieren.',
+        'newest' => 'neueste', 'choose' => 'Eine neuere Version ist verfügbar|:count neuere Versionen sind verfügbar – aktualisieren auf', 'choose_hint' => 'Sie können direkt auf jede davon gehen; braucht eine zuerst eine Version dazwischen, sagt Kasmin das. Kasmin geht nur vorwärts – eine ältere Version lässt sich nicht wieder installieren.',
         'changes' => 'Was sich von :from bis :to ändert', 'changes_missing' => 'Die Liste der Änderungen konnte nicht geladen werden.', 'requirements' => 'Voraussetzungen von :version', 'requirements_ok' => 'alle erfüllt', 'requirements_failed' => 'nicht erfüllt',
     ],
     'schema' => [
@@ -91,14 +92,15 @@ return [
         'from_list' => 'Eine Sicherung dieses Servers', 'or_file' => 'oder eine Datei von Ihrem Computer (.sql.gz oder .enc)', 'type_word' => 'Zur Bestätigung tippen Sie das Wort :word', 'word' => 'wiederherstellen', 'word_needed' => 'Bitte tippen Sie zur Bestätigung das Wort :word.',
         'button' => 'Datenbank durch diese Sicherung ersetzen', 'refused' => 'Es wurde nichts wiederhergestellt', 'done' => 'Die Sicherung wurde wiederhergestellt. Der Stand davor ist als :backup gespeichert. Bitte melden Sie sich neu an.',
         'not_a_backup' => 'Diese Datei ist keine Datenbanksicherung von Kasmin.', 'incomplete' => 'Diese Sicherung ist nicht vollständig (die letzte Zeile fehlt). Es wurde nichts geändert.',
+        'too_old' => 'Diese Sicherung stammt von einer Version von Kasmin vor :version. Diese Version kann die Datenbank daraus nicht auf den neuen Stand bringen, deshalb wird die Sicherung hier nicht eingespielt. Sie lässt sich nur mit der Version einspielen, mit der sie erstellt wurde. Es wurde nichts geändert.',
         'other_database' => 'Diese Sicherung stammt aus einer anderen Art von Datenbank (:backup) als diese Installation nutzt (:here).', 'only_mysql' => 'Das Wiederherstellen im Browser geht mit MySQL und MariaDB.',
         'failed' => 'Das Wiederherstellen wurde mit einem Fehler abgebrochen: :error. Der Stand davor ist als :backup gespeichert – stellen Sie diese Sicherung wieder her.',
         // 96A: der Präfix der Tabellen und die Tabellen anderer Anwendungen in einer geteilten Datenbank.
         'foreign_reference' => 'Die Tabelle :table dieser Sicherung verweist auf die Tabelle :other, die keine Tabelle von Kasmin in dieser Installation ist (Fremdschlüssel). So eine Sicherung schreibt Kasmin nie – sie würde die Tabellen einer anderen Anwendung an die von Kasmin binden. Es wurde nichts geändert.',
         'other_prefix' => 'Diese Sicherung gehört zu einer Installation mit einem anderen Präfix der Tabellen (:backup) als diese (:here), oder sie ist keine Sicherung von Kasmin. Kasmin stellt eine Sicherung nur in einer Installation mit demselben Präfix wieder her. Es wurde nichts geändert.',
         'no_prefix' => 'kein Präfix',
-        'foreign_tables' => 'Diese Sicherung enthält auch :count Tabellen, die nicht zu Kasmin in dieser Installation gehören: :tables. Eine Sicherung einer Version vor 0.66 enthält alle Tabellen einer mit anderen Anwendungen geteilten Datenbank; Kasmin stellt sie nicht teilweise wieder her. Entfernen Sie diese Tabellen von Hand aus der Sicherung (entpacken, ihre Zeilen DROP TABLE, CREATE TABLE und INSERT INTO löschen, wieder packen) oder spielen Sie sie mit den Werkzeugen der Datenbank in eine eigene Datenbank ein. Es wurde nichts geändert.',
-        'warning_shared' => 'Ersetzt werden nur die Tabellen von Kasmin: Tabellen anderer Anwendungen in derselben Datenbank bleiben, wie sie sind. Eine Sicherung, die auch Tabellen anderer Anwendungen enthält (von einer Version vor 0.66), wird abgelehnt.',
+        'foreign_tables' => 'Diese Sicherung enthält auch :count Tabellen, die nicht zu Kasmin in dieser Installation gehören: :tables. Kasmin stellt eine Sicherung nicht teilweise wieder her. Entfernen Sie diese Tabellen von Hand aus der Sicherung (entpacken, ihre Zeilen DROP TABLE, CREATE TABLE und INSERT INTO löschen, wieder packen) oder spielen Sie sie mit den Werkzeugen der Datenbank in eine eigene Datenbank ein. Es wurde nichts geändert.',
+        'warning_shared' => 'Ersetzt werden nur die Tabellen von Kasmin: Tabellen anderer Anwendungen in derselben Datenbank bleiben, wie sie sind. Eine Sicherung, die auch Tabellen anderer Anwendungen enthält, wird abgelehnt.',
     ],
     'requirements' => [
         'show' => 'Jeden Punkt anzeigen', 'recommended' => 'empfohlen', 'all' => 'alle :count Punkte sind vorhanden', 'some' => 'fehlt: :names',
@@ -115,7 +117,6 @@ return [
     'web_protection' => [
         'label' => 'Dateien außerhalb von public/',
         'ok' => 'werden vom Webserver nicht ausgeliefert (geprüft über die Adresse der Installation)',
-        'exposed' => 'Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen: :files. Die Domain zeigt auf den Ordner von Kasmin statt auf seinen Ordner public/, und der Schutz per .htaccess wirkt nicht (zum Beispiel bei nginx). Stellen Sie die Domain jetzt in der Verwaltung Ihres Hostings auf den Ordner public/ – jede Person kann den Schlüssel der Installation und das Passwort der Datenbank lesen.',
         'notification_title' => 'Dateien von Kasmin sind herunterladbar',
         // 02f: Die Domain zeigt normalerweise auf den Ordner von Kasmin; dann liefert nur ein Webserver, der .htaccess nicht beachtet, diese Dateien aus.
         'ignored' => 'Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen: :files. Er beachtet die .htaccess-Dateien von Kasmin nicht (zum Beispiel nginx, oder Apache mit „AllowOverride None“), die jede Anfrage an den Ordner public/ weitergeben und alles andere abweisen. Jede Person kann den Schlüssel der Installation und das Passwort der Datenbank lesen. Tun Sie jetzt eines davon: Stellen Sie die Domain in der Verwaltung Ihres Hostings auf den Ordner public/ von Kasmin, oder übernehmen Sie – auf einem eigenen Server mit nginx – die Regeln aus der Dokumentation (Typische Probleme bei der Installation → Server, die .htaccess nicht beachten). Legen Sie danach bei Ihrem Hoster ein neues Passwort für die Datenbank an und tragen Sie es in die Datei .env ein.',
@@ -170,32 +171,12 @@ return [
         'last_failed' => 'Zuletzt gefragt :time, ohne Antwort (:error).',
         'requests' => '{0} Keine Abfrage in den letzten 24 Stunden.|{1} 1 Abfrage in den letzten 24 Stunden.|[2,*] :count Abfragen in den letzten 24 Stunden.',
         'remaining' => 'GitHub erlaubt von dieser Adresse in dieser Stunde noch :count.',
-        'next' => 'Nächste Prüfung um :time.',
         'next_daily' => 'Nächste Prüfung um :time (einmal täglich, kurz vor der Uhrzeit der automatischen Updates :update).',
         'limit_short' => 'GitHub-Limit erreicht',
-    ],
-    'env_upgrade' => [
-        'changed' => 'Datei .env: :name von :from auf :to geändert (der alte Vorgabewert; jeder andere Wert wäre geblieben).',
-        'token_removed' => 'Datei .env: KASMIN_INSTALL_TOKEN entfernt (das Einmal-Token der Installation wird nicht mehr gebraucht).',
-        'not_writable' => 'Die Datei .env konnte nicht geändert werden (keine Schreibrechte). Bitte ändern Sie LOG_STACK=single auf daily und LOG_LEVEL=debug auf warning per FTP oder im Dateimanager Ihres Hostings.',
-    ],
-    'upgrade_report' => [
-        'trimmed' => 'Leerzeichen am Anfang und Ende aus :total gespeicherten Werten entfernt: Namen und Adressen :people, E-Mail-Adressen und Telefonnummern :contacts, Notfallkontakte :emergency, eigene Felder :fields, Formularantworten :answers, Bankzeilen :bank.',
-        'trimmed_conflicts' => ':count Werte wurden nicht bereinigt, weil sie danach gleich wie eine andere E-Mail-Adresse oder ein anderer eindeutiger Feldwert wären (Personen: :people). Bitte prüfen Sie diese Personen (Duplikate) und korrigieren Sie die Werte von Hand.',
-        'trimmed_unreadable' => ':count verschlüsselte Werte konnten mit dem Schlüssel der Installation nicht gelesen werden und blieben unverändert.',
-        'utc_times' => 'Zeiten werden ab jetzt in UTC gespeichert: :values gespeicherte Zeiten (:rows Zeilen, :columns Datum-Zeit-Spalten) wurden aus der Zeitzone :zone nach UTC umgerechnet; :altered Spalten wurden von TIMESTAMP auf DATETIME umgestellt. Angezeigt und eingegeben werden Zeiten weiter in :zone; die Zeitzone kann jetzt jederzeit in den Einstellungen geändert werden.',
-        'event_memberships_ended_before_other' => 'Mitgliedschaften für die Dauer einer Veranstaltung, die sich mit einer während der Veranstaltung beginnenden Mitgliedschaft überschnitten: :count enden jetzt am Tag vor deren Beginn (Protokoll: membership.ended_before_other).',
-        'contacts_reduced' => 'Jede Person hat jetzt genau eine E-Mail-Adresse und eine Mobilnummer: Bei :people Personen wurden :entries weitere Adressen und Nummern entfernt. Sie stehen in den Notizen der jeweiligen Person und im Audit-Protokoll (person.contacts_reduced).',
-        'contacts_new_logins' => 'Jede E-Mail-Adresse ist jetzt die Anmeldung ihrer Person: :count Personen können sich ab jetzt mit einer Adresse anmelden, die bisher nicht für die Anmeldung bestimmt war (z. B. eine Adresse für Informationen). Bitte prüfen; eine Anmeldung, die nicht sein soll, auf der Personenseite sperren oder die Adresse ändern: :people',
-        'countries_normalised' => 'Länder: :count gespeicherte Werte wurden auf den Ländercode in Großbuchstaben gebracht (z. B. „at“ → „AT“).',
-        'emails_lowercased' => 'E-Mail-Adressen: :count gespeicherte Adressen wurden in Kleinbuchstaben geschrieben (z. B. „Max@Example.org“ → „max@example.org“).',
-        'emails_case_collisions' => ':count E-Mail-Adressen blieben unverändert: In Kleinbuchstaben hätten sie einer anderen Person gehört. Nichts wurde zusammengelegt; bitte auf der Seite „Doppelte Einträge“ prüfen (siehe Systemmeldung): :addresses',
-        'countries_invalid' => ':count Personen haben ein Land, das kein gültiger ISO-Ländercode ist. Der Wert bleibt, bis jemand bei der Person das richtige Land wählt: :people',
     ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
         'notification_title' => 'Der Datenbankserver ist zu alt',
-        'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet; das Selbst-Update installiert eine neuere Version erst, wenn der Server neu genug ist. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
         'update_title' => 'Das Update ist nicht möglich: Der Datenbankserver ist zu alt',
         'too_old' => 'Der Datenbankserver ist für neue Versionen von Kasmin zu alt. Datenbankserver: :server. Nötig: mindestens MariaDB :mariadb oder MySQL :mysql.',
         'why_security' => 'Warum: :product :branch erhält von seinen Herstellern keine Sicherheitsupdates mehr – gefundene Sicherheitslücken bleiben offen, und neuere Versionen von Kasmin werden damit nicht getestet.',
@@ -213,7 +194,6 @@ return [
     'disclaimer' => [
         'title' => 'Haftungsausschluss',
         'text' => 'Kasmin ist freie Software unter der GNU Affero General Public License v3.0 (AGPL-3.0): Alle dürfen Kasmin nach den Bedingungen dieser Lizenz verwenden, ändern und weitergeben. Kasmin wird so bereitgestellt, wie es ist, ohne jede Gewährleistung (Abschnitte 15 und 16 der AGPL). Es besteht kein Anspruch auf Support, Ersatz, Schadenersatz, Gewährleistung oder Garantie – weder gegenüber den Entwickler:innen noch gegenüber allen, die an Kasmin mitwirken. Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust. Regelmäßige Backups, die außerhalb des Servers aufbewahrt werden, und die sichere Aufbewahrung des Schlüssels der Installation sind Sache der Betreiber:innen. Was gesetzlich nicht ausgeschlossen werden kann (z. B. die Haftung für Vorsatz oder grobe Fahrlässigkeit), bleibt unberührt.',
-        'licence' => 'Lizenz (AGPL-3.0)',
         'accepted' => 'Bestätigt am :date von :name (:via).', 'not_accepted' => 'Für diese Installation noch nicht bestätigt.',
         'via' => ['web' => 'Web-Installer', 'cli' => 'Installation auf der Kommandozeile', 'admin' => 'Systemseite', 'setup' => 'Setup-Skript (Schritt 1 der Installation)'],
         'accept' => 'Ich habe den Haftungsausschluss gelesen und akzeptiere ihn', 'confirm' => 'Haftungsausschluss bestätigen', 'confirmed' => 'Der Haftungsausschluss ist bestätigt.',
@@ -248,7 +228,6 @@ return [
     'javascript' => [
         'title' => 'Bitte schalten Sie JavaScript ein',
         'admin' => 'Die Verwaltung von Kasmin braucht JavaScript: Ohne funktionieren Knöpfe, Formulare und Listen nicht. Bitte schalten Sie JavaScript in Ihrem Browser ein (oder erlauben Sie es für diese Seite) und laden Sie die Seite neu.',
-        'portal' => 'Das Portal für Erziehungsberechtigte und Teilnehmende und die öffentlichen Formulare funktionieren auch ohne JavaScript.',
         'hint' => 'JavaScript ist in Ihrem Browser ausgeschaltet. Die Anmeldung zum Portal funktioniert auch ohne; die Verwaltung braucht JavaScript.',
     ],
     // 0.48: one shared time budget per call of the cron job, measured at the hoster (review 0.45 / 1A, 13B)
@@ -312,9 +291,9 @@ return [
     'notification_actions' => [
         'proxy_settings' => 'Proxy-Einstellungen öffnen', 'public_url' => 'Öffentliche Adresse prüfen', 'key_backup' => 'Schlüssel sichern',
         'system_status' => 'Systemstatus öffnen', 'accounting_settings' => 'Buchhaltungs-Einstellungen öffnen', 'periods' => 'Perioden öffnen',
-        'forms' => 'Formulare öffnen', 'overlapping_people' => 'Betroffene Personen anzeigen', 'update' => 'Aktualisierung öffnen',
-        'guide' => 'Anleitung', 'guide_open' => 'Anleitung öffnen', 'public_forms' => 'Öffentliche Formulare öffnen', 'events' => 'Veranstaltungen öffnen',
-        'people' => 'Personen öffnen', 'duplicates' => 'Doppelte Einträge öffnen', 'open' => 'Öffnen',
+        'overlapping_people' => 'Betroffene Personen anzeigen', 'update' => 'Aktualisierung öffnen',
+        'guide' => 'Anleitung', 'guide_open' => 'Anleitung öffnen',
+        'open' => 'Öffnen',
     ],
     'notifications' => [
         'title' => 'Systemmeldungen',
@@ -345,7 +324,6 @@ return [
         'title' => 'Update-Verlauf',
         'intro' => 'Jedes Update dieser Installation – automatisch, in Kasmin gestartet oder mit von Hand ersetzten Dateien – mit Datum, Versionen und vollständigem Bericht. Der Bericht kann Namen von Personen enthalten; nur Administrator:innen sehen ihn.',
         'empty' => 'Noch kein Update aufgezeichnet (der Verlauf beginnt mit dieser Version).',
-        'when' => 'Datum', 'versions' => 'Version', 'kind' => 'Art', 'status' => 'Ergebnis', 'report' => 'Bericht',
         'from_to' => ':from → :to', 'unknown' => 'unbekannt',
         'kinds' => ['automatic' => 'Automatisches Update', 'self_update' => 'Update in Kasmin', 'manual' => 'Dateien von Hand ersetzt'],
         'statuses' => ['done' => 'erledigt', 'failed' => 'fehlgeschlagen'],

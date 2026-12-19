@@ -2,8 +2,6 @@
 
 return [
     'title' => 'Install Kasmin',
-    'intro' => 'The database is ready and empty. Enter the basic data; everything else can be changed later in the settings.',
-    'requirements' => 'Server requirements',
     'requirements_failed' => 'The server does not meet the requirements.',
     'organisation' => 'Name of the organisation',
     'locale' => 'Language',
@@ -11,12 +9,10 @@ return [
     'public_url' => 'Public URL of this installation',
     'public_url_hint' => 'Every link in a mail (login, portal, approvals) leads here. Filled in with the address of this page – check it and change it only if people reach Kasmin at another address (e.g. https://camp.example.org). Later: Global settings → System.',
     'defaults' => 'Default content',
-    'defaults_hint' => 'Membership types, custom fields, mail templates, automations and event templates to start with; Kasmin always creates the roles.',
     'defaults_yes' => 'Install the standard content in the chosen language',
     'defaults_none' => 'No defaults (not recommended)',
     'admin_name' => 'Name of the first administrator',
     'admin_email' => 'E-mail address of the first administrator',
-    'submit' => 'Install',
     'done_title' => 'Kasmin is installed',
     'done_text' => 'Kasmin :version has been installed.',
     'to_start' => 'Go to the start page',
@@ -40,17 +36,10 @@ return [
     ],
     'disclaimer_hint' => 'Please read the disclaimer and confirm it. The confirmation is stored with the installation.',
     'disclaimer_required' => 'Please confirm the disclaimer.',
-    'template' => 'Template', 'template_hint' => 'What the standard content is made for. Both can be changed later: everything is an ordinary setting or record.',
-    'templates' => ['camp' => 'Children\'s and youth camp', 'club' => 'Club without children'],
-    'templates_hint' => [
-        'camp' => 'Children and legal guardians, a form for safety information about the child (e.g. insurance number, allergies, vaccinations), roles by age (e.g. children, juniors), a discount for siblings and the automations for children.',
-        'club' => 'No children and legal guardians; membership types, member number and date of joining as custom fields, membership fees and reminders.',
-    ],
     // 0.39 (Q3b): the accounting and its parts; everything can be changed later in the settings.
     'accounting' => 'Use accounting?',
     'accounting_hint' => 'With the accounting Kasmin keeps the books: periods, bookings, expense claims, suppliers, fixed assets and reports. Without it Kasmin only invoices (invoices, payments, refunds) – useful when the bookkeeping is done in another program. It can be switched on later.',
     'accounting_yes' => 'Yes, use the accounting', 'accounting_no' => 'No, only invoices',
-    'accounting_parts' => 'With the accounting (can be switched on and off later under Finance → Settings → Accounting):',
     'parts' => ['budgets' => 'Budgets', 'cost_centers' => 'Cost centres', 'funds' => 'Funds'],
     'parts_hint' => [
         'budgets' => 'A plan per period and cost centre, compared with what was booked.',
@@ -60,8 +49,6 @@ return [
     'funds_need_cost_centers' => 'Funds need cost centres: tick cost centres too, or leave funds out.',
     // 02b (review 0.50 / 1A): the mail server for the mail with the login link, tested before anything is installed.
     'mail' => [
-        'title' => 'Mail server (SMTP)',
-        'hint' => 'Kasmin sends the link and the code for logging in by e-mail – also to you as the first administrator, right after the installation. Enter the outgoing mail server (SMTP) of the mailbox Kasmin sends from; your hoster or mail provider names the data (often in the help for mail programs).',
         'smtp' => 'Enter the mail server now (recommended) – Kasmin tests it before installing',
         'later' => 'No mail server now – I set it up later',
         'host' => 'Server (host)', 'port' => 'Port', 'encryption' => 'Encryption',
@@ -84,11 +71,7 @@ return [
         'password_hint' => 'Stored encrypted. After an error enter it again.',
         'password_given' => 'The set-up script has the password already: leave the field empty to use it, or enter another one.',
         'from_address' => 'Sender address', 'from_name' => 'Sender name',
-        'from_name_hint' => 'Empty: the name of the organisation.',
-        'test_hint' => 'On "Install" Kasmin logs in to the server and sends a test mail to the address of the first administrator. If that fails, nothing is installed and you can correct the data.',
-        'skip_test' => 'Install without the test (only if you are sure the data are right): the mail with your login link may then not arrive.',
         'later_hint' => 'Without a mail server the mail with your login link goes nowhere on web hosting: you can log in only after a mail server is entered in the file .env (via FTP).',
-        'direct_hint' => 'Kasmin can also deliver directly to the mail server of each recipient (without SMTP, Settings → Mail). That cannot be checked reliably here – whether such mails arrive or end up as spam depends on the receiving servers, and many hosters block it – and the mails with login links always need SMTP. So the installer asks only for SMTP.',
         // N10: proposals with their origin, "Check" and "Continue" apart, the port to fit the encryption.
         'origin' => [
             'mx' => 'mail server (MX) of :domain',
@@ -120,7 +103,6 @@ return [
     'prefix' => [
         'label' => 'Prefix of the tables',
         'hint' => 'Put in front of the name of every table of Kasmin (kasmin_people …), so that Kasmin can share the database with other applications – many hosters offer only one. Recommended: kasmin_. Empty: no prefix, for a database that belongs to Kasmin alone. It is written to the file .env and cannot be changed later.',
-        'given' => 'Set in the configuration (DB_PREFIX in .env or in the environment of the server); it cannot be changed here.',
         'given_env_file' => 'Set in the file .env (DB_PREFIX); cannot be changed here.',
         'given_environment' => 'Set in an environment variable of the server (DB_PREFIX, e.g. in a container); cannot be changed here.',
         'none' => 'no prefix',
@@ -167,7 +149,6 @@ You only need the accounting if you want to keep the books in Kasmin. Without it
         'details' => 'Details of the check',
         'database_line' => 'Database :server – needed: MariaDB :mariadb or MySQL :mysql or newer, with the storage engine InnoDB (transactions, row locks, foreign keys).',
         'install' => 'Install',
-        'check_next' => 'Check and continue',
         'disclaimer_done' => 'Disclaimer confirmed in the set-up script.',
         'disclaimer_done_at' => 'Disclaimer confirmed on :date (set-up script).',
         'with_children' => 'With children', 'children_title' => 'Children and legal guardians',
@@ -176,6 +157,5 @@ You only need the accounting if you want to keep the books in Kasmin. Without it
         'defaults_base' => 'Membership types (e.g. regular member, honorary member), member number and date of joining as custom fields, mail templates, automations (switched off) and event templates.',
         'defaults_none_hint' => 'Only what is always created. You create everything else yourself.',
         'accounting_parts' => 'Which parts of the accounting? (can be switched on and off later under Finance → Settings → Accounting)',
-        'summary_mail_none' => 'No mail server – on web hosting the mail with your login link does not arrive.',
     ],
 ];

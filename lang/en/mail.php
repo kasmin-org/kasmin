@@ -40,7 +40,7 @@ return [
     'frequencies' => ['immediate' => 'immediately', 'daily' => 'daily digest', 'weekly' => 'weekly digest', 'off' => 'off'],
     'placeholders' => [
         'person_field' => 'Field: :field', 'answer' => 'Answer: :field', 'and' => 'and', 'example' => 'e.g. :value', 'first_child' => 'First child', 'children_names' => 'First names of all children ("Kim, Robin and Sam")', 'children_count' => 'Number of children', 'present' => ':what is there',
-        'of_group' => 'Only the placeholders of the group ":group" are offered.', 'insert' => 'Insert placeholder', 'placeholder' => 'Placeholder', 'insert_condition' => 'Insert condition', 'condition' => 'Condition', 'field' => 'If', 'operator' => 'is', 'value' => 'Value', 'then' => 'then this text', 'otherwise' => 'otherwise this text (optional)',
+        'of_group' => 'Only the placeholders of the group ":group" are offered.', 'insert' => 'Insert placeholder', 'placeholder' => 'Placeholder', 'insert_condition' => 'Insert condition', 'field' => 'If', 'operator' => 'is', 'value' => 'Value', 'then' => 'then this text', 'otherwise' => 'otherwise this text (optional)',
         'condition_hint' => 'The text may contain placeholders. Kasmin writes the condition into the template in the right syntax.',
         'operators' => ['filled' => 'filled in / yes', 'empty' => 'empty / no', 'equals' => 'equal to', 'not_equals' => 'not equal to', 'greater' => 'greater than', 'less' => 'less than'],
         'fields' => [

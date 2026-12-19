@@ -10,7 +10,7 @@ return [
         'events' => 'Events', 'administration' => 'Administration', 'depreciation' => 'Depreciation and allocations',
         'general' => 'General',
     ],
-    'group' => 'Group', 'groups_label' => 'Groups',
+    'group' => 'Group',
     'uses' => [
         'event_flat_rates' => 'a flat rate of an event', 'budgets' => 'a budget', 'invoice_lines' => 'a line of an invoice',
         'expense_claims' => 'an expense claim', 'supplier_invoices' => 'a supplier invoice', 'fixed_assets' => 'a fixed asset',

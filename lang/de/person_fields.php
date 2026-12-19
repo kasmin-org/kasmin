@@ -11,7 +11,6 @@ return [
     'required' => 'Pflichtfeld', 'required_hint' => 'Kann auf der Personenseite und über die API nicht leer bleiben. Importe und Formulare des Portals verlangen es nicht.',
     'is_unique' => 'Eindeutig', 'is_unique_hint' => 'Keine zwei Personen haben denselben Wert (Groß- und Kleinschreibung zählen nicht).',
     'active' => 'Aktiv', 'active_hint' => 'Ausgeschaltet ist das Feld überall ausgeblendet; die Werte bleiben (auch in der Datenauskunft).',
-    'sort' => 'Reihenfolge',
     'view_area' => 'Wer sieht es', 'edit_area' => 'Wer bearbeitet es',
     'areas_hint' => 'Ein Bereich der Rechte der Rollen: „Personen“ für alle, die Personen sehen, oder z. B. „Sicherheit“ für ein Feld, das nur die Sicherheitsrolle braucht. Administrator:innen sehen und bearbeiten es immer. In der API ist der Bereich ein Scope: Personen → people:read/people:write, Sicherheit → health:read/health:write, Finanzen → finance:…',
     'reminder_days' => 'Erinnerung vor Ablauf (Tage)', 'reminder_days_hint' => 'Z. B. 30: eine Benachrichtigung „Ablaufende Daten“ 30 Tage vor dem Datum (Ausweis, Erste-Hilfe-Kurs). Leer: keine Erinnerung.',

@@ -5,7 +5,7 @@ return [
     'last_used' => 'Last used', 'expires' => 'Expires', 'never' => 'never', 'revoked' => 'Revoked', 'revoke' => 'Revoke',
     'create' => 'Create token', 'create_hint' => 'The token acts for you with the permissions selected here. Give each integration or AI assistant its own token and only the permissions it needs.',
     'mcp' => 'May be used by AI assistants (MCP)', 'mcp_hint' => 'Limited by the setting "AI processing allowed" – in the REST API as via MCP. A token for AI assistants also needs approvals:decide to give roles, lock logins, give IBANs or change approvals, and it never creates webhooks.',
-    'safety_data' => 'Health and safety data', 'safety_data_hint' => 'Only with this switch do the scopes health:read and health:write count (safety sheet, emergency contacts, confidential lists). For a token of AI assistants, also only while "AI processing allowed" is "All data".',
+    'safety_data' => 'Health and safety data',
     'interface_only' => 'These settings are changed only in the admin interface: :keys.',
     'account_group_missing' => 'The group is missing: every account is in a group of its type. Groups of the type :type: :groups.',
     'amount_decimals' => 'The field :attribute is an amount with at most two decimal places (whole cents); :value is not rounded.',
@@ -45,7 +45,7 @@ return [
             'audit:read' => 'read the audit log', 'settings:write' => 'change settings and webhooks', 'roles:write' => 'give and take roles',
         ],
         'summary' => [
-            'title' => 'Summary', 'nothing' => 'No permission ticked yet – the token could do nothing.', 'may' => 'This token may:',
+            'nothing' => 'No permission ticked yet – the token could do nothing.', 'may' => 'This token may:',
             'no_health' => 'It may not see any health data.', 'no_sepa' => 'It may not make SEPA files.',
             'mcp' => 'It may be used by AI assistants (MCP).', 'no_mcp' => 'It may not be used by AI assistants (MCP).',
         ],

@@ -3,7 +3,7 @@
 return [
     'status' => [
         'backup' => 'Backup', 'backup_none' => 'There is no backup yet.', 'backup_last' => 'Last backup :time (:size MB)',
-        'title' => 'System status', 'checks' => 'Checks', 'docs' => 'Guide', 'dismiss' => 'Dismiss',
+        'title' => 'System status', 'checks' => 'Checks', 'docs' => 'Guide',
         'levels' => ['ok' => 'OK', 'warning' => 'Warning', 'error' => 'Error', 'info' => 'Info'],
         'php_eol' => 'security updates until :date', 'php_unknown' => 'end of support unknown',
         'requirements' => 'PHP extensions, functions and write permissions', 'missing' => 'missing',
@@ -23,10 +23,11 @@ return [
         'dmarc_missing' => 'No DMARC record.', 'dmarc_not_reject' => 'DMARC policy is :policy, reject (strict) is recommended.',
     ],
     'update' => [
-        'title' => 'Update', 'installed' => 'Installed: Kasmin :version', 'latest' => 'Latest version: :version', 'notes' => 'Release notes',
+        'title' => 'Update', 'installed' => 'Installed: Kasmin :version', 'notes' => 'Release notes',
         'check' => 'Check for updates', 'start' => 'Update to :version now', 'confirm' => 'Update Kasmin now? Database and program files are backed up first.',
         'how' => 'Steps: check requirements, download and verify the package, back up database and files, replace the files (rolled back on error), then update the database.',
         'precheck_failed' => 'The server does not meet the requirements of the new version – see the list.', 'up_to_date' => 'Kasmin is up to date.',
+        'minimum_title' => 'The update is not possible in one step', 'minimum_from' => 'Kasmin :release can only be installed over version :minimum or newer; this installation has :version. Update to a version in between first, then to :release.',
         'running' => 'Another update is running right now – try again in a few minutes.',
         // N2 (3): the update in stages with a progress bar; after a stop it goes on.
         'no_job' => 'No update was started (or it was cancelled). Please start it again.',
@@ -36,7 +37,7 @@ return [
         'signature' => 'Signature invalid – the package was not installed: :reason.',
         'docker' => 'This installation runs in Docker. Please update the container image (e.g. ghcr.io/kasmin-org/kasmin:latest) instead of updating inside the running container.',
         'done' => 'Kasmin :version is installed.', 'back' => 'Back to the system status',
-        'newest' => 'newest', 'choose' => 'A newer version is available|:count newer versions are available – update to', 'choose_hint' => 'You can go straight to any of them; the versions in between need not be installed first. Kasmin only goes forward – an older version cannot be installed again.',
+        'newest' => 'newest', 'choose' => 'A newer version is available|:count newer versions are available – update to', 'choose_hint' => 'You can go straight to any of them; if one needs a version in between first, Kasmin says so. Kasmin only goes forward – an older version cannot be installed again.',
         'changes' => 'What changes from :from to :to', 'changes_missing' => 'The list of changes could not be loaded.', 'requirements' => 'Requirements of :version', 'requirements_ok' => 'all met', 'requirements_failed' => 'not met',
     ],
     'schema' => [
@@ -91,14 +92,15 @@ return [
         'from_list' => 'A backup of this server', 'or_file' => 'or a file from your computer (.sql.gz or .enc)', 'type_word' => 'To confirm, type the word :word', 'word' => 'restore', 'word_needed' => 'Please type the word :word to confirm.',
         'button' => 'Replace the database with this backup', 'refused' => 'Nothing was restored', 'done' => 'The backup was restored. The state before is saved as :backup. Please log in again.',
         'not_a_backup' => 'This file is not a database backup made by Kasmin.', 'incomplete' => 'This backup is not complete (its last line is missing). Nothing was changed.',
+        'too_old' => 'This backup was made by a version of Kasmin before :version. This version cannot bring its database up to date, so the backup is not restored here. It can only be restored with the version that made it. Nothing was changed.',
         'other_database' => 'This backup comes from another kind of database (:backup) than this installation uses (:here).', 'only_mysql' => 'Restoring in the browser works with MySQL and MariaDB.',
         'failed' => 'The restore stopped with an error: :error. The state before is saved as :backup – restore that one.',
         // 96A: the prefix of the tables and the tables of other applications in a shared database.
         'foreign_reference' => 'The table :table of this backup refers to the table :other, which is not one of Kasmin in this installation (a foreign key). Kasmin never writes such a backup – it would tie the tables of another application to those of Kasmin. Nothing was changed.',
         'other_prefix' => 'This backup belongs to an installation with another prefix of the tables (:backup) than this one (:here), or it is no backup of Kasmin. Kasmin restores a backup only into an installation with the same prefix. Nothing was changed.',
         'no_prefix' => 'no prefix',
-        'foreign_tables' => 'This backup also contains :count tables that do not belong to Kasmin of this installation: :tables. A backup of a version before 0.66 holds every table of a database shared with other applications; Kasmin does not restore it in part. Remove these tables from the backup by hand (unpack it, delete their DROP TABLE, CREATE TABLE and INSERT INTO lines, pack it again), or import it into a database of its own with the tools of the database. Nothing was changed.',
-        'warning_shared' => 'Only the tables of Kasmin are replaced: tables of other applications in the same database stay as they are. A backup that also contains tables of other applications (from a version before 0.66) is refused.',
+        'foreign_tables' => 'This backup also contains :count tables that do not belong to Kasmin of this installation: :tables. Kasmin does not restore a backup in part. Remove these tables from the backup by hand (unpack it, delete their DROP TABLE, CREATE TABLE and INSERT INTO lines, pack it again), or import it into a database of its own with the tools of the database. Nothing was changed.',
+        'warning_shared' => 'Only the tables of Kasmin are replaced: tables of other applications in the same database stay as they are. A backup that also contains tables of other applications is refused.',
     ],
     'requirements' => [
         'show' => 'Show every item', 'recommended' => 'recommended', 'all' => 'all :count items are there', 'some' => 'missing: :names',
@@ -115,7 +117,6 @@ return [
     'web_protection' => [
         'label' => 'Files outside public/',
         'ok' => 'not delivered by the web server (checked over the address of the installation)',
-        'exposed' => 'The web server delivers files that must never be public: :files. The domain points to the folder of Kasmin instead of its folder public/, and the protection by .htaccess does not work (for example with nginx). Point the domain to the folder public/ in the control panel of your hoster now – anybody can read the key of the installation and the password of the database.',
         'notification_title' => 'Files of Kasmin can be downloaded',
         // 02f: the domain normally points to the folder of Kasmin; then only a web server that ignores .htaccess delivers these files.
         'ignored' => 'The web server delivers files that must never be public: :files. It ignores the .htaccess files of Kasmin (for example nginx, or Apache with "AllowOverride None"), which pass every request to the folder public/ and refuse everything else. Anybody can read the key of the installation and the password of the database. Do one of these now: point the domain to the folder public/ of Kasmin in the control panel of your hoster, or – on a server of your own with nginx – add the rules from the documentation (Common installation problems → Servers that ignore .htaccess). Then create a new password for the database at your hoster and put it into the file .env.',
@@ -170,32 +171,12 @@ return [
         'last_failed' => 'Last asked :time, without an answer (:error).',
         'requests' => '{0} No request in the last 24 hours.|{1} 1 request in the last 24 hours.|[2,*] :count requests in the last 24 hours.',
         'remaining' => 'GitHub allows :count more this hour from this address.',
-        'next' => 'Next check at :time.',
         'next_daily' => 'Next check at :time (once a day, shortly before the time of the automatic update, :update).',
         'limit_short' => 'limit of GitHub reached',
-    ],
-    'env_upgrade' => [
-        'changed' => 'File .env: :name changed from :from to :to (the old default; any other value would have stayed).',
-        'token_removed' => 'File .env: KASMIN_INSTALL_TOKEN removed (the one-time token of the installation is no longer needed).',
-        'not_writable' => 'The file .env could not be changed (no permission to write). Please change LOG_STACK=single to daily and LOG_LEVEL=debug to warning via FTP or the file manager of your hoster.',
-    ],
-    'upgrade_report' => [
-        'trimmed' => 'Spaces at the beginning and end removed from :total stored values: names and addresses :people, e-mail addresses and phone numbers :contacts, emergency contacts :emergency, own fields :fields, form answers :answers, bank lines :bank.',
-        'trimmed_conflicts' => ':count values were not trimmed because they would then be the same as another e-mail address or unique field value (people: :people). Please check these people (duplicates) and correct the values by hand.',
-        'trimmed_unreadable' => ':count encrypted values could not be read with the key of the installation and were left as they are.',
-        'utc_times' => 'Times are stored in UTC from now on: :values stored times (:rows rows, :columns date-time columns) were converted from the time zone :zone to UTC; :altered columns changed from TIMESTAMP to DATETIME. Times are still shown and entered in :zone; the time zone can now be changed at any time in the settings.',
-        'event_memberships_ended_before_other' => 'Memberships for the duration of an event that overlapped a membership beginning during the event: :count now end on the day before it begins (audit log: membership.ended_before_other).',
-        'contacts_reduced' => 'Every person now has exactly one e-mail address and one mobile number: :entries further addresses and numbers of :people people were removed. They are in the notes of each person and in the audit log (person.contacts_reduced).',
-        'contacts_new_logins' => 'Every e-mail address is now the login of its person: :count people can log in from now on with an address that was not meant for the login before (e.g. an address for information). Please check them; lock a login that should not be on the person page, or change the address: :people',
-        'countries_normalised' => 'Countries: :count stored values were changed to the country code in capitals (e.g. "at" → "AT").',
-        'emails_lowercased' => 'E-mail addresses: :count stored addresses were written in small letters (e.g. "Max@Example.org" → "max@example.org").',
-        'emails_case_collisions' => ':count e-mail addresses were left as they were: in small letters they would have belonged to another person. Nothing was merged; please check them on the page "Duplicates" (see the system notification): :addresses',
-        'countries_invalid' => ':count people have a country that is not a valid ISO country code. The value stays until somebody chooses the right country for the person: :people',
     ],
     'database_version' => [
         'label' => 'Version of the database server',
         'notification_title' => 'The database server is too old',
-        'old' => ':server is no longer supported: Kasmin needs MariaDB :mariadb or MySQL :mysql or newer. Kasmin keeps working, but older servers no longer receive security updates and newer versions of Kasmin are not tested with them; the self-update installs a newer version only once the server is new enough. Ask your hoster to move the database to a newer server.',
         'update_title' => 'The update is not possible: the database server is too old',
         'too_old' => 'The database server is too old for new versions of Kasmin. Database server: :server. Needed: at least MariaDB :mariadb or MySQL :mysql.',
         'why_security' => 'Why: :product :branch no longer receives security updates from its makers – security holes found in it stay open, and newer versions of Kasmin are not tested with it.',
@@ -213,7 +194,6 @@ return [
     'disclaimer' => [
         'title' => 'Disclaimer',
         'text' => 'Kasmin is free software under the GNU Affero General Public License v3.0 (AGPL-3.0): everybody may use, change and pass it on under the terms of this licence. Kasmin comes as it is, without any warranty (sections 15 and 16 of the AGPL). There is no claim to support, replacement, damages, warranty or guarantee – neither against the developers nor against anybody who contributes to Kasmin. You use Kasmin at your own risk, also in case of data loss. Regular backups kept outside the server, and keeping the key of the installation safe, are the responsibility of whoever runs the installation. What cannot be excluded by law (for example liability for intent or gross negligence) remains unaffected.',
-        'licence' => 'Licence (AGPL-3.0)',
         'accepted' => 'Confirmed on :date by :name (:via).', 'not_accepted' => 'Not confirmed yet for this installation.',
         'via' => ['web' => 'web installer', 'cli' => 'installation on the command line', 'admin' => 'system page', 'setup' => 'set-up script (step 1 of the installation)'],
         'accept' => 'I have read the disclaimer and accept it', 'confirm' => 'Confirm the disclaimer', 'confirmed' => 'The disclaimer is confirmed.',
@@ -248,7 +228,6 @@ return [
     'javascript' => [
         'title' => 'Please switch on JavaScript',
         'admin' => 'The administration of Kasmin needs JavaScript: without it, buttons, forms and lists do not work. Please switch JavaScript on in your browser (or allow it for this site) and reload the page.',
-        'portal' => 'The portal for legal guardians and participants and the public forms also work without JavaScript.',
         'hint' => 'JavaScript is switched off in your browser. Logging in to the portal works without it; the administration needs JavaScript.',
     ],
     // 0.48: one shared time budget per call of the cron job, measured at the hoster (review 0.45 / 1A, 13B)
@@ -312,9 +291,9 @@ return [
     'notification_actions' => [
         'proxy_settings' => 'Open the proxy settings', 'public_url' => 'Check the public URL', 'key_backup' => 'Save the key',
         'system_status' => 'Open the system status', 'accounting_settings' => 'Open the accounting settings', 'periods' => 'Open the periods',
-        'forms' => 'Open the forms', 'overlapping_people' => 'Show the people concerned', 'update' => 'Open the update',
-        'guide' => 'Guide', 'guide_open' => 'Open the guide', 'public_forms' => 'Open the public forms', 'events' => 'Open the events',
-        'people' => 'Open the people', 'duplicates' => 'Open the duplicates', 'open' => 'Open',
+        'overlapping_people' => 'Show the people concerned', 'update' => 'Open the update',
+        'guide' => 'Guide', 'guide_open' => 'Open the guide',
+        'open' => 'Open',
     ],
     'notifications' => [
         'title' => 'System notifications',
@@ -345,7 +324,6 @@ return [
         'title' => 'Update history',
         'intro' => 'Every update of this installation – automatic, started in Kasmin or with files replaced by hand – with its date, versions and full report. The report can name people; only administrators see it.',
         'empty' => 'No update recorded yet (the history begins with this version).',
-        'when' => 'Date', 'versions' => 'Version', 'kind' => 'How', 'status' => 'Result', 'report' => 'Report',
         'from_to' => ':from → :to', 'unknown' => 'unknown',
         'kinds' => ['automatic' => 'Automatic update', 'self_update' => 'Update in Kasmin', 'manual' => 'Files replaced by hand'],
         'statuses' => ['done' => 'done', 'failed' => 'failed'],

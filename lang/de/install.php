@@ -2,8 +2,6 @@
 
 return [
     'title' => 'Kasmin installieren',
-    'intro' => 'Die Datenbank ist bereit und leer. Geben Sie die Grunddaten ein; alles Weitere lässt sich später in den Einstellungen ändern.',
-    'requirements' => 'Voraussetzungen des Servers',
     'requirements_failed' => 'Der Server erfüllt die Voraussetzungen nicht.',
     'organisation' => 'Name der Organisation',
     'locale' => 'Sprache',
@@ -11,12 +9,10 @@ return [
     'public_url' => 'Öffentliche Adresse dieser Installation',
     'public_url_hint' => 'Jeder Link in einer E-Mail (Anmeldung, Portal, Freigaben) führt hierher. Ausgefüllt mit der Adresse dieser Seite – prüfen Sie sie und ändern Sie sie nur, wenn Kasmin unter einer anderen Adresse erreichbar ist (z. B. https://ferienlager.example.org). Später: Globale Einstellungen → System.',
     'defaults' => 'Standardinhalte',
-    'defaults_hint' => 'Mitgliedsarten, Stammdatenfelder, Mailvorlagen, Automationen und Veranstaltungsvorlagen für den Start; Rollen legt Kasmin immer an.',
     'defaults_yes' => 'Standardinhalte in der gewählten Sprache einrichten',
     'defaults_none' => 'Keine Standardinhalte (nicht empfohlen)',
     'admin_name' => 'Name der ersten Person mit Administrationsrechten',
     'admin_email' => 'E-Mail-Adresse der ersten Person mit Administrationsrechten',
-    'submit' => 'Installieren',
     'done_title' => 'Kasmin ist installiert',
     'done_text' => 'Kasmin :version wurde installiert.',
     'to_start' => 'Zur Startseite',
@@ -40,17 +36,10 @@ return [
     ],
     'disclaimer_hint' => 'Bitte lesen Sie den Haftungsausschluss und bestätigen Sie ihn. Die Bestätigung wird mit der Installation gespeichert.',
     'disclaimer_required' => 'Bitte bestätigen Sie den Haftungsausschluss.',
-    'template' => 'Vorlage', 'template_hint' => 'Wofür die Standardinhalte gemacht sind. Beides lässt sich später ändern: alles sind normale Einstellungen und Datensätze.',
-    'templates' => ['camp' => 'Ferienlager für Kinder und Jugendliche', 'club' => 'Verein ohne Kinder'],
-    'templates_hint' => [
-        'camp' => 'Kinder und Erziehungsberechtigte, ein Formular für Sicherheitsangaben zum Kind (z. B. Versicherungsnummer, Allergien, Impfungen), Rollen nach Alter (z. B. Kinder, Nachwuchs), Rabatt für Geschwister und die Automationen für Kinder.',
-        'club' => 'Keine Kinder und Erziehungsberechtigten; Mitgliedsarten, Mitgliedsnummer und Eintrittsdatum als Stammdatenfelder, Mitgliedsbeiträge und Erinnerungen.',
-    ],
     // 0.39 (Q3b): die Buchhaltung und ihre Teile; alles lässt sich später in den Einstellungen ändern.
     'accounting' => 'Buchhaltung verwenden?',
     'accounting_hint' => 'Mit der Buchhaltung führt Kasmin die Bücher: Perioden, Buchungen, Auslagen, Lieferant:innen, Anlagen und Berichte. Ohne sie stellt Kasmin nur Rechnungen (Rechnungen, Zahlungen, Rückzahlungen) – gut, wenn die Buchhaltung in einem anderen Programm geführt wird. Sie lässt sich später einschalten.',
     'accounting_yes' => 'Ja, Buchhaltung verwenden', 'accounting_no' => 'Nein, nur Rechnungen',
-    'accounting_parts' => 'Mit der Buchhaltung (lässt sich später unter Finanzen → Einstellungen → Buchhaltung ein- und ausschalten):',
     'parts' => ['budgets' => 'Budgets', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fonds'],
     'parts_hint' => [
         'budgets' => 'Ein Plan je Periode und Kostenstelle, verglichen mit dem Gebuchten.',
@@ -60,8 +49,6 @@ return [
     'funds_need_cost_centers' => 'Fonds brauchen Kostenstellen: Kreuzen Sie auch Kostenstellen an oder lassen Sie Fonds weg.',
     // 02b (Review 0.50 / 1A): der Mailserver für die Mail mit dem Anmeldelink, geprüft, bevor etwas installiert wird.
     'mail' => [
-        'title' => 'Mailserver (SMTP)',
-        'hint' => 'Kasmin schickt den Link und den Code zur Anmeldung per E-Mail – auch an Sie als erste Person mit Administrationsrechten, gleich nach der Installation. Tragen Sie den Postausgangsserver (SMTP) des Postfachs ein, von dem Kasmin sendet; die Daten nennt Ihr Hosting oder Mail-Anbieter (oft in der Hilfe für Mailprogramme).',
         'smtp' => 'Mailserver jetzt eintragen (empfohlen) – Kasmin prüft ihn vor der Installation',
         'later' => 'Jetzt keinen Mailserver – ich richte ihn später ein',
         'host' => 'Server (Host)', 'port' => 'Port', 'encryption' => 'Verschlüsselung',
@@ -84,11 +71,7 @@ return [
         'password_hint' => 'Wird verschlüsselt gespeichert. Nach einem Fehler bitte erneut eingeben.',
         'password_given' => 'Das Setup-Skript hat das Passwort bereits: Lassen Sie das Feld leer, um es zu verwenden, oder geben Sie ein anderes ein.',
         'from_address' => 'Absenderadresse', 'from_name' => 'Absendername',
-        'from_name_hint' => 'Leer: der Name der Organisation.',
-        'test_hint' => 'Bei „Installieren“ meldet sich Kasmin am Server an und schickt eine Testmail an die Adresse der ersten Person mit Administrationsrechten. Klappt das nicht, wird nichts installiert und Sie können die Daten korrigieren.',
-        'skip_test' => 'Ohne Prüfung installieren (nur, wenn Sie sicher sind, dass die Daten stimmen): Die Mail mit Ihrem Anmeldelink kommt dann womöglich nicht an.',
         'later_hint' => 'Ohne Mailserver geht die Mail mit Ihrem Anmeldelink auf Webhosting nirgendwohin: Sie können sich erst anmelden, wenn ein Mailserver in der Datei .env eingetragen ist (per FTP).',
-        'direct_hint' => 'Kasmin kann auch direkt an den Mailserver jeder Empfängerin und jedes Empfängers zustellen (ohne SMTP, Einstellungen → Mail). Das lässt sich hier nicht verlässlich prüfen – ob solche Mails ankommen oder im Spam landen, entscheiden die empfangenden Server, und viele Hoster sperren es –, und die Mails mit Anmeldelinks brauchen immer SMTP. Daher fragt die Installation nur nach SMTP.',
         // N10: Vorschläge mit Herkunft, Prüfen und Weiter getrennt, Port passend zur Verschlüsselung.
         'origin' => [
             'mx' => 'Mailserver (MX) von :domain',
@@ -120,7 +103,6 @@ return [
     'prefix' => [
         'label' => 'Präfix der Tabellen',
         'hint' => 'Steht vor dem Namen jeder Tabelle von Kasmin (kasmin_people …), damit Kasmin die Datenbank mit anderen Anwendungen teilen kann – viele Hoster bieten nur eine. Empfohlen: kasmin_. Leer: kein Präfix, für eine Datenbank, die Kasmin allein gehört. Er wird in die Datei .env geschrieben und lässt sich später nicht mehr ändern.',
-        'given' => 'In der Konfiguration festgelegt (DB_PREFIX in .env oder in der Umgebung des Servers); hier nicht änderbar.',
         'given_env_file' => 'In der Datei .env festgelegt (DB_PREFIX); hier nicht änderbar.',
         'given_environment' => 'In einer Umgebungsvariable des Servers festgelegt (DB_PREFIX, z. B. im Container); hier nicht änderbar.',
         'none' => 'kein Präfix',
@@ -167,7 +149,6 @@ Die Buchhaltung brauchen Sie nur, wenn Sie die Buchhaltung in Kasmin führen wol
         'details' => 'Details der Prüfung',
         'database_line' => 'Datenbank :server – nötig: MariaDB :mariadb oder MySQL :mysql oder neuer, mit der Speicher-Engine InnoDB (Transaktionen, Zeilensperren, Fremdschlüssel).',
         'install' => 'Installieren',
-        'check_next' => 'Prüfen und weiter',
         'disclaimer_done' => 'Haftungsausschluss im Setup-Skript bestätigt.',
         'disclaimer_done_at' => 'Haftungsausschluss bestätigt am :date (Setup-Skript).',
         'with_children' => 'Mit Kindern', 'children_title' => 'Kinder und Erziehungsberechtigte',
@@ -176,6 +157,5 @@ Die Buchhaltung brauchen Sie nur, wenn Sie die Buchhaltung in Kasmin führen wol
         'defaults_base' => 'Mitgliedsarten (z. B. ordentliches Mitglied, Ehrenmitglied), Mitgliedsnummer und Eintrittsdatum als Stammdatenfelder, Mailvorlagen, Automationen (ausgeschaltet) und Veranstaltungsvorlagen.',
         'defaults_none_hint' => 'Nur das, was immer angelegt wird. Alles Weitere legen Sie selbst an.',
         'accounting_parts' => 'Welche Teile der Buchhaltung? (lassen sich später unter Finanzen → Einstellungen → Buchhaltung ein- und ausschalten)',
-        'summary_mail_none' => 'Kein Mailserver – die Mail mit Ihrem Anmeldelink kommt auf Webhosting nicht an.',
     ],
 ];

@@ -12,7 +12,6 @@ return [
     'off' => 'The newsletter is switched off in the settings.',
     'no_email' => 'This person has no e-mail address for the newsletter.',
     'subscribers' => '{0} Nobody is subscribed.|{1} One person is subscribed.|[2,*] :count people are subscribed.',
-    'status' => 'Newsletter', 'status_on' => 'subscribed', 'status_off' => 'not subscribed',
     'subscribe' => 'Subscribe to the newsletter', 'unsubscribe' => 'Unsubscribe from the newsletter', 'subscribe_again' => 'Subscribe to the newsletter again',
     'admin_subscribe_hint' => 'Only with the consent of the person, e.g. given on paper or by phone. It is saved with the source "admin interface".',
     'subscribed' => 'You are subscribed to the newsletter.', 'unsubscribed' => 'You are unsubscribed from the newsletter. You will not get it any more.',

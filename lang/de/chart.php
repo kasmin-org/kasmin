@@ -10,7 +10,7 @@ return [
         'events' => 'Veranstaltungen', 'administration' => 'Verwaltung', 'depreciation' => 'Abschreibungen und Umlagen',
         'general' => 'Allgemein',
     ],
-    'group' => 'Gruppe', 'groups_label' => 'Gruppen',
+    'group' => 'Gruppe',
     'uses' => [
         'event_flat_rates' => 'eine Pauschale einer Veranstaltung', 'budgets' => 'ein Budget', 'invoice_lines' => 'eine Rechnungszeile',
         'expense_claims' => 'eine Auslage', 'supplier_invoices' => 'eine Eingangsrechnung', 'fixed_assets' => 'eine Anlage',

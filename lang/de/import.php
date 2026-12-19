@@ -4,7 +4,7 @@ return [
     'title' => 'Personen importieren', 'batch' => 'Import', 'batches' => 'Importe',
     'step_source' => '1. Quelle', 'step_mapping' => '2. Felder zuordnen',
     'mapping_hint' => 'Für jedes Kasmin-Feld die Spalte (oder das Webling-Feld) wählen, aus der es kommt. Leer lassen, was nicht importiert wird. Gesundheitsdaten werden hier nicht importiert.',
-    'source_type' => 'Quelle', 'type_file' => 'CSV- oder Excel-Datei', 'locale' => 'Sprache neuer Personen',
+    'source_type' => 'Quelle', 'type_file' => 'CSV- oder Excel-Datei',
     'source' => 'Name der Quelle', 'source_hint' => 'Kleinbuchstaben, z. B. alte-liste. Ein erneuter Import derselben Quelle aktualisiert statt zu verdoppeln (braucht eine Spalte source_id).',
     'file' => 'Datei (erste Zeile: Spaltennamen)', 'webling_url' => 'Webling-Adresse', 'webling_key' => 'Webling-API-Schlüssel',
     'webling_key_hint' => 'Ein API-Schlüssel mit Leserecht. Er wird nur für diesen Import verwendet und nicht gespeichert.',

@@ -37,7 +37,6 @@ return [
         'after_days' => '{0} in the night after the payout|{1} at the latest after :count day|[2,*] at the latest after :count days',
         'receipts_off' => 'Receipt files are then kept for good. Nothing is deleted.',
         'ibans_off' => 'IBAN copies of paid expense claims are then kept for good. Nothing is deleted.',
-        'keep' => 'Keep as it is (confirm the choice)',
         'invalid' => 'Please enter a whole number in the allowed range.',
     ],
     'proxy' => [

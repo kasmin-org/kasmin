@@ -5,7 +5,7 @@ return [
     'last_used' => 'Zuletzt verwendet', 'expires' => 'Läuft ab', 'never' => 'nie', 'revoked' => 'Widerrufen', 'revoke' => 'Widerrufen',
     'create' => 'Token anlegen', 'create_hint' => 'Das Token handelt in Ihrem Namen mit den hier gewählten Berechtigungen. Geben Sie jeder Anbindung und jedem KI-Assistenten ein eigenes Token mit nur den nötigen Berechtigungen.',
     'mcp' => 'Darf von KI-Assistenten (MCP) verwendet werden', 'mcp_hint' => 'Begrenzt durch die Einstellung „KI-Verarbeitung erlaubt“ – in der REST-API wie über MCP. Ein Token für KI-Assistenten braucht außerdem approvals:decide, um Rollen zu vergeben, Anmeldungen zu sperren, IBANs einzutragen oder Freigaben zu ändern, und legt nie Webhooks an.',
-    'safety_data' => 'Gesundheits- und Sicherheitsdaten', 'safety_data_hint' => 'Nur mit diesem Schalter zählen die Scopes health:read und health:write (Sicherheitsblatt, Notfallkontakte, vertrauliche Listen). Bei einem Token für KI-Assistenten außerdem nur, solange „KI-Verarbeitung erlaubt“ auf „Alle Daten“ steht.',
+    'safety_data' => 'Gesundheits- und Sicherheitsdaten',
     'interface_only' => 'Diese Einstellungen werden nur in der Verwaltungsoberfläche geändert: :keys.',
     'account_group_missing' => 'Die Gruppe fehlt: Jedes Konto liegt in einer Gruppe seiner Art. Gruppen der Art :type: :groups.',
     'amount_decimals' => 'Das Feld :attribute ist ein Betrag mit höchstens zwei Nachkommastellen (ganze Cent); :value wird nicht gerundet.',
@@ -45,7 +45,7 @@ return [
             'audit:read' => 'Audit-Protokoll lesen', 'settings:write' => 'Einstellungen und Webhooks ändern', 'roles:write' => 'Rollen vergeben und entziehen',
         ],
         'summary' => [
-            'title' => 'Zusammenfassung', 'nothing' => 'Noch kein Recht angekreuzt – der Token könnte nichts.', 'may' => 'Dieser Token darf:',
+            'nothing' => 'Noch kein Recht angekreuzt – der Token könnte nichts.', 'may' => 'Dieser Token darf:',
             'no_health' => 'Er darf keine Gesundheitsdaten sehen.', 'no_sepa' => 'Er darf keine SEPA-Dateien erstellen.',
             'mcp' => 'Er darf von KI-Assistenten (MCP) verwendet werden.', 'no_mcp' => 'Er darf nicht von KI-Assistenten (MCP) verwendet werden.',
         ],

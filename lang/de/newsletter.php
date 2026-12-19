@@ -12,7 +12,6 @@ return [
     'off' => 'Der Newsletter ist in den Einstellungen ausgeschaltet.',
     'no_email' => 'Diese Person hat keine E-Mail-Adresse für den Newsletter.',
     'subscribers' => '{0} Niemand ist eingetragen.|{1} Eine Person ist eingetragen.|[2,*] :count Personen sind eingetragen.',
-    'status' => 'Newsletter', 'status_on' => 'eingetragen', 'status_off' => 'nicht eingetragen',
     'subscribe' => 'Für den Newsletter eintragen', 'unsubscribe' => 'Vom Newsletter abmelden', 'subscribe_again' => 'Wieder für den Newsletter eintragen',
     'admin_subscribe_hint' => 'Nur mit Einwilligung der Person, z. B. auf Papier oder am Telefon. Gespeichert wird sie mit der Quelle „Verwaltung“.',
     'subscribed' => 'Sie sind für den Newsletter eingetragen.', 'unsubscribed' => 'Sie sind vom Newsletter abgemeldet und bekommen ihn nicht mehr.',

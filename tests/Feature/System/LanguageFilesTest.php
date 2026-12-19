@@ -2,23 +2,126 @@
 
 namespace Tests\Feature\System;
 
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
  * The language files: a key given twice in the same array is silently the last one in PHP – the first text is dead and
- * a translator may correct the wrong one. Every key is given once.
+ * a translator may correct the wrong one. Every key is given once, and every text is used.
  */
 class LanguageFilesTest extends TestCase
 {
     public function test_no_key_is_given_twice_in_the_same_array(): void
     {
         $twice = [];
-        foreach (glob(base_path('lang/*/*.php')) ?: [] as $file) {
+        foreach ($this->languageFiles('*') as $file) {
             foreach ($this->duplicates((string) file_get_contents($file)) as $key) {
                 $twice[] = basename(dirname($file)).'/'.basename($file).': '.$key;
             }
         }
         $this->assertSame([], $twice);
+    }
+
+    /**
+     * Texts that stay used although their whole key stands nowhere in the code and the code does not show how it ends.
+     *
+     * @var array<string, string> beginning of the key => why
+     */
+    private const array USED_OTHERWISE = [
+        'setup.' => 'built into the set-up script (installer/build-setup.php)',
+        'admin.explanations.' => 'named after the class of the page (PageExplanation, checked by PageExplanationTest)',
+        'letters.jobs.notify_' => 'done or failed, then the kind of the print job (PrintJobs)',
+        'switches.column.required_' => 'the column, then on or off (SwitchColumn)',
+    ];
+
+    /**
+     * N11 (D4): every text is used. Unused ones cost translators work and mislead whoever looks for a text. A text counts as used
+     * when its key, or that of a group around it, stands in the code – or when the code begins its key ('forms.types.'.$type,
+     * "mail.{$key}_hint") and the rest is a word of the code.
+     */
+    public function test_every_text_is_used(): void
+    {
+        [$words, $beginnings, $endings] = $this->stringsOfTheCode();
+        $isWord = function (string $rest) use ($words, $endings): bool {
+            foreach ($endings as $ending => $_) {
+                if (str_ends_with($rest, $ending) && isset($words[substr($rest, 0, -strlen($ending))])) {
+                    return true;
+                }
+            }
+
+            return isset($words[$rest]) || ctype_digit($rest);
+        };
+        $used = function (string $key) use ($words, $beginnings, $isWord): bool {
+            for ($group = $key; str_contains($group, '.'); $group = substr($group, 0, (int) strrpos($group, '.'))) {
+                if (isset($words[$group])) {
+                    return true;
+                }
+            }
+            for ($length = strlen($key) - 1; $length > 2; $length--) {
+                $rest = substr($key, $length);
+                if (isset($beginnings[substr($key, 0, $length)]) && ($isWord($rest) || $isWord((string) strtok($rest, '.')))) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        $unused = [];
+        foreach ($this->languageFiles('en') as $file) {
+            foreach (array_keys(Arr::dot((array) require $file, basename($file, '.php').'.')) as $key) {
+                if (! Str::startsWith((string) $key, array_keys(self::USED_OTHERWISE)) && ! $used((string) $key)) {
+                    $unused[] = $key;
+                }
+            }
+        }
+        $this->assertSame([], $unused, 'Remove these texts from lang/en and lang/de, or name in USED_OTHERWISE how they are used.');
+    }
+
+    /** @return list<string> */
+    private function languageFiles(string $locale): array
+    {
+        $files = glob(base_path("lang/{$locale}/*.php"));
+
+        return $files === false ? [] : $files;
+    }
+
+    /**
+     * The strings of the code that can be keys of texts or parts of them.
+     *
+     * @return array{0: array<string, true>, 1: array<string, true>, 2: array<string, true>} whole strings, beginnings that something is appended to, endings
+     */
+    private function stringsOfTheCode(): array
+    {
+        $words = $beginnings = $endings = [];
+        $files = [base_path('requirements.json'), base_path('bootstrap/app.php')];
+        foreach (['app', 'config', 'database', 'installer', 'resources', 'routes'] as $folder) {
+            foreach (File::allFiles(base_path($folder)) as $file) {
+                if (in_array($file->getExtension(), ['php', 'js'], true)) {
+                    $files[] = $file->getPathname();
+                }
+            }
+        }
+        foreach ($files as $file) {
+            $code = (string) file_get_contents($file);
+            preg_match_all('/(\.\s?)?([\'"])([A-Za-z0-9_.:\/-]{1,120})\2(?=\s{0,3}(\.?))/', $code, $strings, PREG_SET_ORDER);
+            foreach ($strings as $string) {
+                $words[$string[3]] = true;
+                if ($string[4] === '.' && str_contains($string[3], '.')) {
+                    $beginnings[$string[3]] = true;
+                }
+                if ($string[1] !== '' && preg_match('/^[._][a-z]/', $string[3]) === 1) {
+                    $endings[$string[3]] = true;
+                }
+            }
+            preg_match_all('/"([A-Za-z0-9_.-]+\.[A-Za-z0-9_.-]*)\{?\$[^"\n]*"/', $code, $strings);
+            $beginnings += array_fill_keys($strings[1], true);
+            preg_match_all('/"[^"\n]*\}([._][a-z][A-Za-z0-9_.]*)"/', $code, $strings);
+            $endings += array_fill_keys($strings[1], true);
+        }
+
+        return [$words, $beginnings, $endings];
     }
 
     /**

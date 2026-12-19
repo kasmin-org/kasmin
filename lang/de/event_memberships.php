@@ -24,7 +24,7 @@ return [
     'event_types_only' => 'Hier passen nur Mitgliedsarten für die Dauer einer Veranstaltung.',
     'for_event' => 'für :event',
     'filter_validity' => 'Art der Mitgliedschaft', 'filter_durations' => ['year' => 'nur unbefristete', 'event' => 'nur für die Dauer einer Veranstaltung'],
-    'list' => 'Mitglieder für die Dauer', 'list_consent' => 'Zugestimmt am', 'list_consent_missing' => 'Zustimmung fehlt', 'list_consent_by' => 'Zugestimmt von', 'list_consent_text' => 'Text der Zustimmung',
+    'list_consent' => 'Zugestimmt am', 'list_consent_missing' => 'Zustimmung fehlt', 'list_consent_by' => 'Zugestimmt von', 'list_consent_text' => 'Text der Zustimmung',
     'list_membership' => 'Mitgliedschaft', 'list_member' => 'schon Mitglied', 'list_none' => '–',
     // Mitgliederrabatt (V5)
     'member_discount' => 'Mitgliederrabatt', 'member_discount_cents' => 'Mitgliederrabatt (Betrag)', 'member_discount_percent' => 'Mitgliederrabatt (%)',

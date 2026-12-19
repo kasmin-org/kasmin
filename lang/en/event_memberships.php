@@ -24,7 +24,7 @@ return [
     'event_types_only' => 'Only membership types for the duration of an event fit here.',
     'for_event' => 'for :event',
     'filter_validity' => 'Kind of membership', 'filter_durations' => ['year' => 'open-ended only', 'event' => 'for the duration of an event only'],
-    'list' => 'Members for the duration', 'list_consent' => 'Consented on', 'list_consent_missing' => 'Consent missing', 'list_consent_by' => 'Consented by', 'list_consent_text' => 'Text of the consent',
+    'list_consent' => 'Consented on', 'list_consent_missing' => 'Consent missing', 'list_consent_by' => 'Consented by', 'list_consent_text' => 'Text of the consent',
     'list_membership' => 'Membership', 'list_member' => 'member already', 'list_none' => '–',
     // Member discount (V5)
     'member_discount' => 'Member discount', 'member_discount_cents' => 'Member discount (amount)', 'member_discount_percent' => 'Member discount (%)',

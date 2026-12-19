@@ -2,7 +2,6 @@
 
 // Reverse proxies and Cloudflare (02g): global settings, system status, warnings.
 return [
-    'section' => 'Proxy',
     'section_hint' => 'Whether requests reach Kasmin through a reverse proxy or Cloudflare. Kasmin then takes the address of the visitor from the headers of the proxy – only for requests from the proxy itself – for the limits of logins, codes and forms and for the audit log.',
     'enabled' => 'Running behind a proxy?',
     'type' => 'Kind of proxy',

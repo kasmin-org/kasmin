@@ -157,10 +157,10 @@ class MailTemplateDefaults
             ...$this->forms($button),
             'event_information' => ['guardians', ['de' => 'Informationen zur Veranstaltung', 'en' => 'Event information'], [
                 'Informationen zu {{ event.title }}',
-                '<p>{{ salutation }}</p><p>hier die wichtigsten Informationen zu <strong>{{ event.title }}</strong>:</p><ul><li>Beginn: {{ event.starts_at }}</li><li>Ende: {{ event.ends_at }}</li>{% if event.location %}<li>Ort: {{ event.location }}</li>{% endif %}{% if event.meeting_point %}<li>Treffpunkt: {{ event.meeting_point }}</li>{% endif %}</ul><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
+                '<p>{{ salutation }}</p><p>hier die wichtigsten Informationen zu <strong>{{ event.title }}</strong>:</p><ul><li>Beginn: {{ event.starts_at }}</li><li>Ende: {{ event.ends_at }}</li>{% if event.location %}<li>Ort: {{ event.location }}</li>{% endif %}</ul><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
             ], [
                 'Information about {{ event.title }}',
-                '<p>{{ salutation }}</p><p>here is the most important information about <strong>{{ event.title }}</strong>:</p><ul><li>Start: {{ event.starts_at }}</li><li>End: {{ event.ends_at }}</li>{% if event.location %}<li>Place: {{ event.location }}</li>{% endif %}{% if event.meeting_point %}<li>Meeting point: {{ event.meeting_point }}</li>{% endif %}</ul><p>Kind regards<br>{{ organisation.name }}</p>',
+                '<p>{{ salutation }}</p><p>here is the most important information about <strong>{{ event.title }}</strong>:</p><ul><li>Start: {{ event.starts_at }}</li><li>End: {{ event.ends_at }}</li>{% if event.location %}<li>Place: {{ event.location }}</li>{% endif %}</ul><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
             'invoice' => ['guardians', ['de' => 'Rechnung', 'en' => 'Invoice'], [
                 'Rechnung {{ invoice.number }}{% if event %} – {{ event.title }}{% endif %}',

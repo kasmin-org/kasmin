@@ -99,7 +99,7 @@ available):
 | `{{ recipient.about_self }}` | yes when the mail is only about the recipient – e.g. an adult who fills in its own safety sheet (`{% if recipient.about_self %}your safety sheet{% else %}the safety sheet of …{% endif %}`) |
 | `{{ recipient.fields.member_number\|default('') }}`, `{{ children[0].fields.… }}` | a [custom field](person-fields.md#6-in-mails) of the recipient or of a child, listed by name under *Insert placeholder* |
 | `{{ children }}` | list of the children the mail is about (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
-| `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
+| `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location` | event |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | registration; in one mail about two children what differs is said per child (*Ann: Confirmed, Ben: Waitlist*) |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | invoice (invoice, reminder and payment mails), see [Invoices](invoices.md) |
 | `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | form (group *Forms*): its name, its address in the portal (login needed) and the start of the event it is needed for – see [Form settings](../operations/forms.md#mail-templates-and-placeholders) |

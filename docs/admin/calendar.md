@@ -137,9 +137,9 @@ Every date is an event of its own. Change it in its form as usual – **only thi
 Change the date in its form and choose **Save for other dates** instead of *Save*:
 
 - **For**: *this and the following dates* (from this date on) or *all dates of the recurrence*.
-- **What**: *what I changed now* (e.g. only the place) or *all details of this date* – title, place, address, meeting point,
-  contact, description, time of day and length, public page, settings of the registration, cancellation terms. The day of
-  each date stays; dates such as *registration closes* move with the day of each date.
+- **What**: *what I changed now* (e.g. only the place) or *all details of this date* – title, place, address, contact,
+  description, time of day and length, public page, settings of the registration, cancellation terms. The day of each date
+  stays; dates such as *registration closes* move with the day of each date.
 - **Also roles, prices, payment plan, questions and documents**: copied to the dates nobody is registered for yet and without
   invoices. Dates with registrations keep theirs – the people registered with them.
 

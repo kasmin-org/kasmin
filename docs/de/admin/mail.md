@@ -99,7 +99,7 @@ zur Verfügung):
 | `{{ recipient.about_self }}` | ja, wenn die Mail nur die Empfänger:in selbst betrifft – z. B. eine erwachsene Person, die ihr eigenes Sicherheitsblatt ausfüllt (`{% if recipient.about_self %}Ihr Sicherheitsblatt{% else %}das Sicherheitsblatt von …{% endif %}`) |
 | `{{ recipient.fields.mitgliedsnummer\|default('') }}`, `{{ children[0].fields.… }}` | ein [Stammdatenfeld](person-fields.md#6-in-mails) der Empfänger:in oder eines Kindes, unter *Platzhalter einfügen* nach Namen angeführt |
 | `{{ children }}` | Liste der Kinder, um die es in der Mail geht (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
-| `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | Veranstaltung |
+| `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location` | Veranstaltung |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | Anmeldung; in einer Mail zu zwei Kindern steht je Kind, was verschieden ist (*Ann: Bestätigt, Ben: Warteliste*) |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | Rechnung (Mails zu Rechnung, Erinnerung und Zahlung), siehe [Rechnungen](invoices.md) |
 | `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | Formular (Gruppe *Formulare*): sein Name, seine Adresse im Portal (Anmeldung nötig) und der Beginn der Veranstaltung, für die es gebraucht wird – siehe [Einstellungen von Formularen](../operations/forms.md#mailvorlagen-und-platzhalter) |

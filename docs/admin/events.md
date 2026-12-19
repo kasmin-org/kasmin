@@ -12,7 +12,7 @@ centres are used, a series books on a **cost centre** (field *Cost centre* of th
 centre with its name) – every event of the series books on it, an event has none of its own; see
 [Accounting → A cost centre per event series](accounting.md#a-cost-centre-per-event-series). An event that bookings, expense
 claims or supplier invoices name cannot be deleted – archive it instead. An event has dates,
-place, meeting point, a status (draft → announced → registration open → registration closed → running → finished
+place, a status (draft → announced → registration open → registration closed → running → finished
 → archived) and one or more **participant roles** with free names – e.g. child, junior counsellor, team, guest, or vision
 seekers and supporters; see [Participant roles](participant-roles.md) for their kinds, templates and what depends on them. Per role:
 
@@ -33,7 +33,7 @@ dashboard links them too.
 - **Registrations**: the list of registrations (register somebody, offer a place, change the status, bus, answers) and the
   waiting list in its order – no longer at the bottom of the form.
 - **Edit**: the form in tabs – *General*, *Roles & places*, *Prices & instalments*. Under *General*
-  the section **More details** (address, map, return, contact, deadlines, reminders, safety sheet) is collapsed; a saved role
+  the section **More details** (address, map, contact, deadlines, reminders, safety sheet) is collapsed; a saved role
   is collapsed with its summary (*Child · 20 places · 8–13 years · 420,00 €*) and opens with a click. A field with an error
   opens its tab.
 - *Cancel the event*, *Take place after all* and *Delete* are under **More actions** at the top right, not as red buttons.

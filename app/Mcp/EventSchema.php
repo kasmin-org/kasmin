@@ -12,7 +12,7 @@ class EventSchema
 {
     /** Optional fields that can be emptied by name ("clear"). */
     public const CLEARABLE = [
-        'series_id', 'organiser', 'location', 'address', 'map_url', 'meeting_point', 'return_point', 'contact_name', 'contact_email', 'contact_phone', 'description',
+        'series_id', 'organiser', 'location', 'address', 'map_url', 'contact_name', 'contact_email', 'contact_phone', 'description',
         'announce_at', 'registration_opens_at', 'registration_closes_at', 'age_reference_date', 'answers_until', 'safety_confirm_days',
         'bus_seats', 'sibling_cap_position', 'reminder_days_before', 'cancellation_text',
     ];
@@ -30,8 +30,6 @@ class EventSchema
             'location' => $schema->string()->description('place'),
             'address' => $schema->string()->description('address of the place'),
             'map_url' => $schema->string()->description('link to a map (https)'),
-            'meeting_point' => $schema->string()->description('meeting point for the departure'),
-            'return_point' => $schema->string()->description('place of the return'),
             'contact_name' => $schema->string()->description('contact person'),
             'contact_email' => $schema->string()->description('e-mail address of the contact'),
             'contact_phone' => $schema->string()->description('phone number of the contact'),
@@ -43,7 +41,7 @@ class EventSchema
             'age_reference_date' => $schema->string()->description('date the age limits refer to'),
             'answers_until' => $schema->string()->description('date until which forms have to be answered'),
             'safety_confirm_days' => $schema->integer()->description('days before the start in which the safety sheet has to be confirmed'),
-            'roles' => $schema->array()->items($schema->object())->description('all roles of the event with a free name (V4): objects with id (an existing role) or name, kind (participant or team), capacity, reserve_places, waitlist_first (true: new registrations go to the waitlist, the team gives the places), min_age, max_age, registered_by (guardian, self or admin; by default guardian – without children self – for a participant and admin for a team), price, registration_form (id or exact name of a form with questions), event_membership_type (id or exact name of a membership type for the duration of an event: who is no member at the start becomes one), member_discount (amount) or member_discount_percent (0–100) for members of an open-ended type'),
+            'roles' => $schema->array()->items($schema->object())->description('all roles of the event with a free name (V4): objects with id (an existing role) or name, kind (participant or team), capacity, reserve_places, waitlist_first (true: new registrations go to the waitlist, the team gives the places), min_age, max_age, registered_by (guardian, self or admin; by default guardian – without children self – for a participant and admin for a team), price, registration_form (id or exact name of a form with questions), event_membership_type (id or exact name of a membership type for the duration of an event: who is no member at the start becomes one), member_discount (amount) or member_discount_percent (0–100) for members of an open-ended type; inside a role, null empties a field'),
         ];
     }
 

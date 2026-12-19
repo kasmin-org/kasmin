@@ -167,7 +167,7 @@ class Placeholders
             'children' => [['first_name' => 'Kim', 'last_name' => 'Example', 'full_name' => 'Kim Example', 'age' => 10, 'fields' => app(PersonFields::class)->sample()]],
             'organisation' => ['name' => 'Example Camp'],
             'group' => ['name' => 'Junior team', 'offer_until' => '01.06.2027'],
-            'event' => ['title' => 'Summer camp', 'starts_at' => '15.08.2027', 'ends_at' => '22.08.2027', 'location' => 'Example place', 'meeting_point' => 'Station'],
+            'event' => ['title' => 'Summer camp', 'starts_at' => '15.08.2027', 'ends_at' => '22.08.2027', 'location' => 'Example place'],
             'registration' => ['status' => 'Waitlist', 'waitlist_position' => 3, 'waitlist_total' => 9, 'child' => 'Kim Example', 'role' => 'Participant', 'answers' => array_map(fn (string $label) => '['.$label.']', self::answerFields()), 'offer_until' => '20.03.2027 23:59'],
             'invoice' => ['number' => 'R17', 'total' => Invoice::money(25000), 'open' => Invoice::money(25000), 'paid' => Invoice::money(0), 'due_on' => '01.06.2027', 'reference' => 'RF72R17', 'iban' => 'AT61 1904 3002 3457 3201', 'overdue' => false, 'children' => 'Kim Example'],
             'form' => ['title' => 'Safety sheet', 'link' => 'https://example.org/portal/children/x/forms/1', 'due' => '15.08.2027'],
@@ -213,7 +213,6 @@ class Placeholders
             'starts_at' => $this->date($event->starts_at, $locale, $format),
             'ends_at' => $this->date($event->ends_at, $locale, $format),
             'location' => (string) $event->getAttribute('location'),
-            'meeting_point' => (string) $event->getAttribute('meeting_point'),
         ];
     }
 

@@ -81,7 +81,6 @@ class EventForm
                             ->live(onBlur: true)->afterStateUpdated(fn (Get $get, Set $set, ?Event $record) => $record === null ? EventTemplates::fill($get, $set, [], withValues: false) : null),
                         DateTimePicker::make('ends_at')->label(__('admin.event.ends_at'))->required()->seconds(false)->afterOrEqual('starts_at'),
                         TextInput::make('location')->label(__('admin.event.location'))->maxLength(200),
-                        TextInput::make('meeting_point')->label(__('admin.event.meeting_point'))->maxLength(200),
                         DateTimePicker::make('registration_opens_at')->label(__('admin.event.opens_at'))->seconds(false),
                         DateTimePicker::make('registration_closes_at')->label(__('admin.event.closes_at'))->seconds(false)->after('registration_opens_at'),
                         Checkbox::make('public_page')->label(__('admin.event.public_page'))->inline(false)
@@ -104,7 +103,6 @@ class EventForm
                                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.age_reference_hint')),
                             TextInput::make('address')->label(__('admin.event.address'))->maxLength(250),
                             TextInput::make('map_url')->label(__('admin.event.map'))->url()->startsWith(['https://'])->maxLength(500),
-                            TextInput::make('return_point')->label(__('admin.event.return_point'))->maxLength(200),
                             TextInput::make('contact_name')->label(__('admin.event.contact'))->maxLength(150),
                             TextInput::make('contact_email')->label(__('lists.email'))->email()->maxLength(254),
                             TextInput::make('contact_phone')->label(__('lists.phone'))->maxLength(40),

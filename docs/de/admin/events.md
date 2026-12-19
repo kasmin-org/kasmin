@@ -13,7 +13,7 @@ Buchhaltung und Kostenstellen verwendet werden, bucht eine Reihe auf eine **Kost
 Reihe schlägt eine neue Kostenstelle mit ihrem Namen vor) – jede Veranstaltung der Reihe bucht darauf, eine Veranstaltung hat keine
 eigene; siehe [Buchhaltung → Eine Kostenstelle je Veranstaltungsreihe](accounting.md#eine-kostenstelle-je-veranstaltungsreihe). Eine
 Veranstaltung, die Buchungen, Auslagen oder Eingangsrechnungen nennen, lässt sich nicht löschen – archivieren Sie sie. Eine Veranstaltung
-hat Termine, Ort, Treffpunkt, einen Status (Entwurf → Angekündigt → Anmeldung offen → Anmeldung geschlossen → Läuft → Beendet
+hat Termine, Ort, einen Status (Entwurf → Angekündigt → Anmeldung offen → Anmeldung geschlossen → Läuft → Beendet
 → Archiviert) und eine oder mehrere **Rollen für Teilnehmende** mit freien Namen – z. B. Kind, Nachwuchs-Betreuung, Team, Gast oder
 Visionssuchende und Unterstützende; ihre Arten, Vorlagen und was davon abhängt: [Teilnehmerrollen](participant-roles.md). Pro Rolle:
 
@@ -34,7 +34,7 @@ Jede Veranstaltung hat oben vier Reiter: **Anmeldungen** · **Bearbeiten** · **
 - **Anmeldungen**: die Liste der Anmeldungen (Person anmelden, Platz anbieten, Status ändern, Bus, Antworten) und die
   Warteliste in ihrer Reihenfolge – nicht mehr ganz unten im Formular.
 - **Bearbeiten**: das Formular in Reitern – *Allgemein*, *Rollen & Plätze*, *Preise & Raten*. Unter
-  *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Karte, Rückkehr, Kontakt, Fristen, Erinnerungen, Sicherheitsblatt)
+  *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Karte, Kontakt, Fristen, Erinnerungen, Sicherheitsblatt)
   eingeklappt; eine gespeicherte Rolle ist mit ihrer Zusammenfassung eingeklappt (*Kind · 20 Plätze · 8–13 J. · 420,00 €*) und
   öffnet sich per Klick. Ein Feld mit Fehler öffnet seinen Reiter.
 - *Veranstaltung absagen*, *Findet doch statt* und *Löschen* stehen rechts oben unter **Weitere Aktionen**, nicht als rote

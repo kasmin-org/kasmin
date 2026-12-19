@@ -148,8 +148,8 @@ Jeder Termin ist eine eigene Veranstaltung. Ändern Sie ihn wie gewohnt in seine
 
 - **Für**: *diesen und die folgenden Termine* (ab diesem Termin) oder *alle Termine der Wiederholung*.
 - **Was**: *was ich jetzt geändert habe* (z. B. nur den Ort) oder *alle Angaben dieses Termins* – Titel, Ort, Adresse,
-  Treffpunkt, Kontakt, Beschreibung, Uhrzeit und Dauer, öffentliche Seite, Einstellungen der Anmeldung, Stornobedingungen. Der
-  Tag jedes Termins bleibt; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins.
+  Kontakt, Beschreibung, Uhrzeit und Dauer, öffentliche Seite, Einstellungen der Anmeldung, Stornobedingungen. Der Tag jedes
+  Termins bleibt; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins.
 - **Auch Rollen, Preise, Zahlungsplan, Fragen und Dokumente**: in die Termine, für die noch niemand angemeldet ist und die keine
   Rechnungen haben. Termine mit Anmeldungen behalten ihre – mit ihnen haben sich die Leute angemeldet.
 

@@ -146,7 +146,6 @@ return new class extends Migration
                 $table->dateTime('starts_at');
                 $table->dateTime('ends_at');
                 $table->string('location')->nullable();
-                $table->string('meeting_point')->nullable();
                 $table->text('description')->nullable();
                 $table->string('status', 16)->default('draft'); // draft, announced, open, closed, running, finished, archived
                 $table->boolean('registration_binding')->default(true); // false: registrations are requests to be confirmed
@@ -166,7 +165,6 @@ return new class extends Migration
                 $table->dateTime('status_checked_at')->nullable(); // dates before this were already applied
                 $table->string('address')->nullable();
                 $table->string('map_url', 500)->nullable();
-                $table->string('return_point')->nullable();
                 $table->string('contact_name')->nullable();
                 $table->string('contact_email')->nullable();
                 $table->string('contact_phone', 40)->nullable();

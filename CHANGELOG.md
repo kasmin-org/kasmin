@@ -193,6 +193,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: an event has no meeting point and no place of return any more** (`meeting_point`, `return_point` in REST and MCP); only mails
+  could show the first, nothing the second. Write them into the description or the mail. A mail template of your own that still contains
+  `{{ event.meeting_point }}` is refused with a message that names it: take the line out.
 - **BREAKING: registration rounds are gone** – the tab of the event, the automation, `GET|PUT /events/{id}/rounds`, the MCP tools
   `list_registration_rounds` and `save_registration_rounds`, and accepting an offer by paying (`registration.by_payment` in mail
   templates). Instead: new registrations go to the waitlist, and the team offers places. An instalment with *Payment confirms the

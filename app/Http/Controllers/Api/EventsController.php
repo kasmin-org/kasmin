@@ -491,7 +491,7 @@ class EventsController extends ApiController
             'status' => $template ? ['sometimes', Rule::in(['draft'])] : ['sometimes', Rule::in(Event::STATUSES)],
             'starts_at' => [$need, 'date'],
             'ends_at' => [$need, 'date'],
-            'location' => $text(200), 'meeting_point' => $text(200), 'return_point' => $text(200), 'address' => $text(250),
+            'location' => $text(200), 'address' => $text(250),
             'map_url' => ['sometimes', 'nullable', 'url', 'starts_with:https://', 'max:500'],
             'contact_name' => $text(150), 'contact_email' => ['sometimes', 'nullable', 'email', 'max:254'], 'contact_phone' => $text(40),
             'description' => $text(20000),

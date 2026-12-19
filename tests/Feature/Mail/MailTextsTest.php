@@ -5,8 +5,10 @@ namespace Tests\Feature\Mail;
 use App\Mail\ConfirmSignUpMail;
 use App\Models\Event;
 use App\Models\Person;
+use App\Support\Install\ConfigTransfer;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
+use App\Support\Mail\TemplateRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -39,11 +41,23 @@ class MailTextsTest extends TestCase
         $this->assertNotNull($mail);
         $this->assertStringContainsString('Beginn:', $mail->html);
         $this->assertStringNotContainsString('Ort:', $mail->html);
-        $this->assertStringNotContainsString('Treffpunkt:', $mail->html);
 
         $event->update(['location' => 'Mistelbach']);
         $with = app(Composer::class)->queue('event_information', $this->guardian(), ['event' => $event->refresh()]);
         $this->assertStringContainsString('Ort: Mistelbach', strip_tags((string) $with?->html));
+    }
+
+    /** N11 (39): an event has no meeting point any more; a template of one's own that still names it is told so wherever it is checked. */
+    public function test_a_template_with_the_meeting_point_is_reported(): void
+    {
+        foreach (['<p>{{ event.meeting_point }}</p>', '<p>{% if event.meeting_point %}Meeting point{% endif %}</p>'] as $html) {
+            $problems = app(TemplateRenderer::class)->validate('Camp', $html, null, 'event');
+            $this->assertSame([__('mail.problems.unknown_field', ['name' => 'meeting_point', 'known' => 'title, starts_at, ends_at, location'])], $problems);
+        }
+        $this->expectExceptionMessage('meeting_point');
+        app(ConfigTransfer::class)->import(['format' => ConfigTransfer::FORMAT, 'mail_templates' => [
+            ['key' => 'own', 'group' => 'event', 'name' => 'Own', 'subject' => 'Camp', 'html' => '<p>{{ event.meeting_point }}</p>'],
+        ]]);
     }
 
     public function test_several_children_are_named_with_and(): void

@@ -10381,12 +10381,6 @@ parameters:
 			path: tests/Feature/Api/McpGapsTest.php
 
 		-
-			message: '#^Cannot access offset ''meeting_point'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpGapsTest.php
-
-		-
 			message: '#^Cannot access offset ''mode'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2

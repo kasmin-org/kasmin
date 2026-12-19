@@ -214,9 +214,9 @@ class McpGapsTest extends TestCase
         $event = Event::query()->where('public_id', $id)->firstOrFail();
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'Event.created')->latest('id')->firstOrFail()->actor_type);
 
-        $updated = $this->tool($token, 'update_event', ['id' => $id, 'status' => 'open', 'meeting_point' => 'Station', 'public_page' => false, 'clear' => ['location']]);
+        $updated = $this->tool($token, 'update_event', ['id' => $id, 'status' => 'open', 'address' => 'Lake Road 1', 'public_page' => false, 'clear' => ['location']]);
         $this->assertSame('open', $updated['data']['status'] ?? null);
-        $this->assertSame('Station', $updated['data']['meeting_point']);
+        $this->assertSame('Lake Road 1', data_get($updated, 'data.address'));
         $this->assertNull($updated['data']['location'], 'emptied by name');
         $this->assertCount(2, $updated['data']['roles'], 'roles stay without "roles"');
         $this->assertSame('Summer camp', $event->refresh()->title);

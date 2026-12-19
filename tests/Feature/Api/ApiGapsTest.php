@@ -245,8 +245,8 @@ class ApiGapsTest extends TestCase
         $this->assertSame(42050, $event->roles()->where('role_key', 'child')->firstOrFail()->price_cents);
         $this->assertSame('api', AuditEvent::query()->where('action', 'Event.created')->latest('id')->firstOrFail()->actor_type);
 
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['status' => 'open', 'meeting_point' => 'Station', 'roles' => [['name' => 'Child', 'capacity' => 32, 'min_age' => null, 'max_age' => 14]]])
-            ->assertOk()->assertJsonPath('data.status', 'open')->assertJsonPath('data.meeting_point', 'Station')->assertJsonCount(1, 'data.roles')
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['status' => 'open', 'address' => 'Lake Road 1', 'roles' => [['name' => 'Child', 'capacity' => 32, 'min_age' => null, 'max_age' => 14]]])
+            ->assertOk()->assertJsonPath('data.status', 'open')->assertJsonPath('data.address', 'Lake Road 1')->assertJsonCount(1, 'data.roles')
             ->assertJsonPath('data.roles.0.capacity', 32)->assertJsonPath('data.roles.0.min_age', null)->assertJsonPath('data.roles.0.max_age', 14)->assertJsonPath('data.roles.0.price', 420.5);
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['title' => 'Summer camp'])->assertOk()->assertJsonCount(1, 'data.roles'); // roles stay without "roles"
 

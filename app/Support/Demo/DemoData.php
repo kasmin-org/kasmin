@@ -179,7 +179,7 @@ class DemoData
         $next = Event::query()->create([
             'event_series_id' => $camp->id, 'title' => ($de ? 'Ferienlager ' : 'Holiday camp ').$year,
             'starts_at' => LocalTime::now()->addYear()->setDate($year, 8, 15)->setTime(9, 0), 'ends_at' => LocalTime::now()->addYear()->setDate($year, 8, 22)->setTime(16, 0),
-            'location' => $this->faker->city(), 'meeting_point' => $this->faker->streetAddress(), 'status' => 'open',
+            'location' => $this->faker->city(), 'status' => 'open',
             'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2500, 'sibling_cap_position' => 3,
             'cancellation_fee_cents' => 2000, 'cancellation_text' => $de ? 'Die Anzahlung wird nicht erstattet. Bis 30 Tage vor Beginn wird der Restbetrag abzüglich der Stornogebühr zurückgezahlt.'
                 : 'The deposit is not refunded. Until 30 days before the start, the balance is refunded minus the cancellation fee.',

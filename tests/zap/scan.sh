@@ -13,7 +13,7 @@ mkdir -p "$OUT" && chmod 777 "$OUT" && OUT=$(cd "$OUT" && pwd)
 cp "$HERE/rules.tsv" "$HERE/hook.py" "$OUT/"
 
 # shellcheck disable=SC2086
-SEEDS=$($ARTISAN tinker --execute='require base_path("tests/zap/prepare.php");' | grep '^/' | tr '\n' ' ')
+SEEDS=$(${ARTISAN% artisan} tests/zap/prepare.php | grep '^/' | tr '\n' ' ')
 [ -n "$SEEDS" ] || { echo "FAIL: no public pages prepared"; exit 1; }
 
 # The administrator logs in with a one-time link, like in tests/upgrade-web.sh.

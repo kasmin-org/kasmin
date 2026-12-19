@@ -146,7 +146,6 @@ jobs:
           SESSION_DRIVER=database
           SESSION_SECURE_COOKIE=true
           CACHE_STORE=database
-          QUEUE_CONNECTION=database
           MAIL_MAILER=smtp
           MAIL_SCHEME=smtps
           MAIL_HOST=${{ secrets.MAIL_HOST }}
@@ -372,7 +371,6 @@ jobs:
           SESSION_DRIVER=database
           SESSION_SECURE_COOKIE=true
           CACHE_STORE=database
-          QUEUE_CONNECTION=database
           MAIL_MAILER=smtp
           MAIL_SCHEME=smtps
           MAIL_HOST=${MAIL_HOST}

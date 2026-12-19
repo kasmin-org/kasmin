@@ -52,7 +52,7 @@ test('public pages: start page, login, code page, sign-up, public form and calen
     await expect(page).toHaveURL(/\/login\/code/);
     await expectAccessible(page, 'the code page');
 
-    await page.goto('/register');
+    await page.goto('/f/sign-up');
     await expectAccessible(page, 'the sign-up for legal guardians');
 
     // A public form: the second link of the start page (the demo data switches the sign-up form on). Without it the test

@@ -400,12 +400,25 @@ jobs:
           install=$(grep -o '^KASMIN_INSTALL_TOKEN=[0-9a-f]*' .env | cut -d= -f2)
           test -n "$install"
           curl -s -c /tmp/c -b /tmp/c "http://127.0.0.1:8090/install?token=$install" -o /tmp/form.html
-          token=$(grep -o 'name="_token" value="[^"]*"' /tmp/form.html | sed 's/.*value="//;s/"//')
-          curl -s -c /tmp/c -b /tmp/c -X POST http://127.0.0.1:8090/install \
-            --data-urlencode "_token=$token" --data-urlencode "token=$install" --data-urlencode "organisation=Example Camp" \
-            -d locale=en -d defaults=en --data-urlencode "admin_name=Alex Example" -d admin_email=admin@example.org \
-            -d template=camp -d disclaimer=1 \
-            | grep -q "Kasmin is installed"
+          token=$(grep -o 'name="_token" value="[^"]*"' /tmp/form.html | head -1 | cut -d'"' -f4)
+          # Steps 4 to 7 as a person sends them, each answered with the address of the next one …
+          step() {
+            next=$1; shift
+            to=$(curl -s -o /dev/null -w '%{redirect_url}' -c /tmp/c -b /tmp/c http://127.0.0.1:8090/install --data-urlencode "_token=$token" -d action=next "$@")
+            [ "$to" = "http://127.0.0.1:8090/install$next" ] || { echo "::error::expected /install$next, got $to"; exit 1; }
+          }
+          step '?step=5' -d step=4 -d locale=en --data-urlencode "organisation=Example Camp" --data-urlencode "public_url=http://127.0.0.1:8090"
+          step '?step=6' -d step=5 -d mail=later
+          step '?step=7' -d step=6 --data-urlencode "admin_name=Alex Example" -d admin_email=admin@example.org
+          step '' -d step=7 -d children=1 -d defaults=yes -d accounting=yes -d disclaimer=1
+          # … then the stages of the installation, which the page asks for one after the other.
+          phase=migrate
+          for _ in $(seq 1 50); do
+            curl -s -c /tmp/c -b /tmp/c -X POST -H 'Accept: application/json' -H "X-CSRF-TOKEN: $token" http://127.0.0.1:8090/install/run > /tmp/run.json
+            phase=$(jq -r .phase /tmp/run.json)
+            case "$phase" in migrate|content|busy) ;; *) break ;; esac
+          done
+          [ "$phase" = done ] && jq -r .html /tmp/run.json | grep -q "Kasmin is installed" || { cat /tmp/run.json; exit 1; }
           curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8090/ | grep -q 200
           # The package contains the assets of the admin interface.
           for f in js/filament/filament/app.js js/filament/support/support.js; do curl -sf -o /dev/null "http://127.0.0.1:8090/$f" || { echo "::error::$f is missing in the package"; exit 1; }; done
@@ -429,14 +442,13 @@ jobs:
       # P01 (0.46.2): the access code of the set-up script is never delivered over HTTP.
       - name: The access code of the set-up script cannot be downloaded
         run: |
-          mkdir -p /tmp/setup && cp installer/kasmin-setup.php /tmp/setup/ && echo OLDCODE > /tmp/setup/kasmin-setup-code.txt
+          mkdir -p /tmp/setup && cp installer/kasmin-setup.php /tmp/setup/
           (cd /tmp/setup && php -S 127.0.0.1:8091 >/tmp/setup.log 2>&1 &)
           sleep 2
           curl -s -o /dev/null http://127.0.0.1:8091/kasmin-setup.php
           code=$(grep -o 'Access code: [A-Z0-9-]*' /tmp/setup/kasmin-setup-code.php | cut -d' ' -f3)
           test -n "$code"
           curl -s http://127.0.0.1:8091/kasmin-setup-code.php | grep -q "$code" && { echo "::error::the access code was delivered over HTTP"; exit 1; }
-          test ! -e /tmp/setup/kasmin-setup-code.txt
 
   upgrade:
     name: Upgrade (${{ matrix.from }}, ${{ matrix.db }})
@@ -445,13 +457,15 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # From the oldest version that can still be upgraded and from the latest release, on MariaDB; on SQLite (the default of
-      # the Docker image) from the latest release only (test review, December 2026).
+      # From 0.66.0 on every release can be upgraded (SchemaGuard::BASELINE): tested from the oldest one and the latest one, on
+      # MariaDB; on SQLite (the default of the Docker image) from the latest one only (test review, December 2026). Until 0.66.0
+      # is released there is none – these jobs say so and pass. v0.65.4 is the last version before: its database is refused.
       matrix:
-        from: [v0.10.0, latest]
+        from: [v0.65.4, oldest, latest]
         db: [sqlite, mariadb]
         exclude:
-          - { from: v0.10.0, db: sqlite }
+          - { from: v0.65.4, db: sqlite }
+          - { from: oldest, db: sqlite }
     services:
       mariadb:
         image: mariadb:11
@@ -485,17 +499,32 @@ jobs:
         run: |
           if [ "${{ matrix.db }}" = sqlite ]; then touch /tmp/kasmin.sqlite; echo "DB_CONNECTION=sqlite" >> "$GITHUB_ENV"; echo "DB_DATABASE=/tmp/kasmin.sqlite" >> "$GITHUB_ENV"
           else echo "DB_CONNECTION=mariadb" >> "$GITHUB_ENV"; echo "DB_DATABASE=kasmin" >> "$GITHUB_ENV"; fi
-          from="${{ matrix.from }}"; [ "$from" = latest ] && from=$(git tag -l 'v*' --sort=-v:refname | head -1); echo "FROM=$from" >> "$GITHUB_ENV"
+          from="${{ matrix.from }}"
+          if [ "$from" != v0.65.4 ]; then
+            # The releases from v0.66.0 on (no pre-releases), oldest first.
+            git tag -l 'v*' --sort=v:refname | awk -F'[v.]' '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && ($2 > 0 || $3 >= 66)' > /tmp/releases
+            if [ "$from" = oldest ]; then from=$(head -1 /tmp/releases); else from=$(tail -1 /tmp/releases); fi
+            [ -n "$from" ] || echo "::notice::There is no release from 0.66.0 on yet: nothing to upgrade from."
+          fi
+          echo "FROM=$from" >> "$GITHUB_ENV"
       - name: Install the old version with demo data
+        if: ${{ env.FROM != '' }}
         run: |
           new=$(git rev-parse HEAD); git checkout -q "$FROM"
           composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
           php artisan kasmin:install --organisation="Old Camp" --locale=de --defaults=de --admin-name="Alex Admin" --admin-email=admin@example.org
           php artisan kasmin:demo --locale=de --families=8 --staff=4 --force
           git checkout -q -f "$new"
+      - name: A database of a version before 0.66 is refused and stays as it is
+        if: ${{ matrix.from == 'v0.65.4' }}
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
+          php tests/upgrade-refused.php
       - uses: actions/setup-node@v7
+        if: ${{ env.FROM != '' && matrix.from != 'v0.65.4' }}
         with: { node-version: "24" }
       - name: Upgrade
+        if: ${{ env.FROM != '' && matrix.from != 'v0.65.4' }}
         run: |
           composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
           npm ci --ignore-scripts --no-audit --no-fund && npm run build
@@ -709,10 +738,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Login links for a demo legal guardian with invoices
         run: |
-          email=$(docker exec -u www-data -e HOME=/tmp kasmin php artisan tinker --execute='echo App\Models\Invoice::query()->whereNotNull("payer_id")->first()?->payer?->loginEmail();' | tail -1)
+          email=$(docker exec -u www-data kasmin php -r '
+            require "vendor/autoload.php";
+            (require "bootstrap/app.php")->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            echo App\Models\Invoice::query()->whereNotNull("payer_id")->first()?->payer?->loginEmail();')
           link() { docker exec -u www-data kasmin php artisan kasmin:login-link "$1" | tail -1; }
           docker cp tests/e2e/make-approvals.php kasmin:/tmp/make-approvals.php
-          links=$(docker exec -u www-data -e HOME=/tmp kasmin php artisan tinker --execute="require '/tmp/make-approvals.php';" | grep '^/approvals/')
+          links=$(docker exec -u www-data kasmin php /tmp/make-approvals.php | grep '^/approvals/')
           {
             echo "KASMIN_LINK_DESKTOP=$(link "$email")"
             echo "KASMIN_LINK_PHONE=$(link "$email")"

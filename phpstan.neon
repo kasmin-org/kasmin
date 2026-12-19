@@ -50,6 +50,7 @@ parameters:
                 # Command-line scripts of the CI.
                 - tests/ci/*
                 - tests/upgrade-check.php
+                - tests/upgrade-refused.php
         -
             function: 'env()'
             message: 'env() is read in config/ only (it returns null once the configuration is cached); use config()'

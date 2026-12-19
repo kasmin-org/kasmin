@@ -3,9 +3,11 @@
 namespace Tests\Feature\People;
 
 use App\Filament\Resources\Automations\Pages\CreateAutomation;
+use App\Filament\Resources\Automations\Pages\EditAutomation;
 use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Models\ApiToken;
+use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\Group;
 use App\Models\MembershipType;
@@ -280,5 +282,85 @@ class RuleEditorTest extends TestCase
     private static function addBlock(string $list): TestAction
     {
         return TestAction::make('add_block')->schemaComponent($list, 'form');
+    }
+
+    /** A group and an automation that ask for an allergy, and somebody who may edit people but not see health data. */
+    private function secretRules(): PersonField
+    {
+        $secret = PersonField::query()->create(['name' => 'Allergie', 'type' => 'text', 'view_area' => 'safety', 'edit_area' => 'safety']);
+        app(PersonFields::class)->setMany($this->person('Anna', 30), [$secret->id => 'Nüsse']);
+        $rules = ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18], ['field' => 'person_field', 'person_field' => $secret->id, 'op' => 'equals', 'field_value' => 'Nüsse']]];
+        Group::query()->create(['name' => 'Eigene Küche', 'kind' => 'dynamic', 'filter' => $rules]);
+        Automation::query()->create(['key' => 'own_kitchen', 'name' => 'Küche', 'action' => 'custom', 'trigger' => 'manual', 'config' => ['target' => ['source' => 'people'], 'conditions' => $rules, 'steps' => [['type' => 'notify_team', 'text' => 'Bitte ansehen']]]]);
+
+        return $secret;
+    }
+
+    private function withoutHealth(): Person
+    {
+        $person = Person::factory()->create();
+        $person->roleAssignments()->create(['role_id' => Role::query()->create(['key' => 'members', 'name' => 'Mitglieder', 'is_admin' => true, 'permissions' => ['people' => 'edit', 'automations' => 'edit', 'audit' => 'view']])->id]);
+
+        return self::loginAddress($person->id, 'members@example.org');
+    }
+
+    public function test_rest_tells_nothing_about_a_rule_on_a_field_the_token_may_not_see(): void
+    {
+        $secret = $this->secretRules();
+        $group = Group::query()->where('name', 'Eigene Küche')->sole();
+        $automation = Automation::query()->where('key', 'own_kitchen')->sole();
+        $admin = $this->admin();
+        $with = fn (string ...$scopes) => $this->withToken(ApiToken::issue($admin, 'Test', array_values($scopes))['plain']);
+        $hidden = [['field' => 'age', 'min' => 18], ['field' => 'person_field', 'hidden' => true]];
+        $answer = $with('people:read', 'people:write')->getJson("/api/v1/groups/{$group->id}")->assertOk();
+        $this->assertEquals($hidden, $answer->json('data.filter.rules')); // MySQL has an order of its own for the keys
+        $this->assertStringNotContainsString('N\\u00fcsse', (string) $answer->getContent());
+        $this->assertEquals($hidden, $with('automations:read', 'automations:write')->getJson("/api/v1/automations/{$automation->id}")->assertOk()->json('data.config.conditions.rules'));
+        $with('people:read', 'health:read')->getJson("/api/v1/groups/{$group->id}")->assertOk()->assertJsonPath('data.filter.rules.1.field_value', 'Nüsse');
+
+        // Other changes keep the rules; sent back as they were shown they are refused, not lost.
+        $with('people:read', 'people:write')->patchJson("/api/v1/groups/{$group->id}", ['name' => 'Küche 2'])->assertOk();
+        $with('automations:read', 'automations:write')->patchJson("/api/v1/automations/{$automation->id}", ['name' => 'Küche 2'])->assertOk();
+        $with('people:read', 'people:write')->patchJson("/api/v1/groups/{$group->id}", ['filter' => ['rules' => $hidden]])->assertUnprocessable()->assertJsonValidationErrors('filter.rules.1');
+        foreach ([$group->refresh()->filter, $automation->refresh()->config['conditions'] ?? null] as $kept) {
+            $this->assertSame([$secret->id, 'Nüsse'], [data_get($kept, 'rules.1.person_field'), data_get($kept, 'rules.1.field_value')]);
+        }
+        // A field that is switched off keeps its secret, too.
+        $secret->update(['active' => false]);
+        $this->assertEquals($hidden, $with('people:read')->getJson("/api/v1/groups/{$group->id}")->json('data.filter.rules'));
+    }
+
+    public function test_the_form_the_preview_and_the_log_tell_nothing_about_it_either(): void
+    {
+        $secret = $this->secretRules();
+        $group = Group::query()->where('name', 'Eigene Küche')->sole();
+        $automation = Automation::query()->where('key', 'own_kitchen')->sole();
+        $this->actingAs($this->withoutHealth());
+        foreach ([[EditGroup::class, $group, 'filter'], [EditAutomation::class, $automation, 'config.conditions']] as [$page, $record, $path]) {
+            $form = Livewire::test($page, ['record' => $record->id])->assertSee('In Worten:')->assertSee('ein Stammdatenfeld, das Sie nicht sehen dürfen')->assertSeeHtml('data-rules-locked')
+                ->assertDontSeeHtml('data-rule-count')->assertDontSee('Nüsse');
+            $this->assertEmpty($form->get('data.'.$path.'.rules'), 'the rules do not come into the browser');
+            $form->fillForm(['name' => 'Neuer Name'])->call('save')->assertHasNoErrors();
+            $this->assertSame('Neuer Name', $record->refresh()->name);
+            $this->assertSame('Nüsse', data_get($record, $path.'.rules.1.field_value'), 'saving leaves them as they are');
+        }
+        // A changed request asks for the field all the same: no number, and no group.
+        $page = Livewire::test(CreateGroup::class)->fillForm(['name' => 'Neugierig', 'kind' => 'dynamic']);
+        $rule = self::row($page, 'data.filter.rules', 0);
+        $page->set($rule.'.field', 'person_field')->set($rule.'.person_field', $secret->id)->set($rule.'.op', 'equals')->set($rule.'.field_value', 'Nüsse')->assertDontSeeHtml('data-rule-count');
+        $page->call('create')->assertHasErrors([$rule.'.person_field']);
+        $this->assertSame(0, Group::query()->where('name', 'Neugierig')->count());
+
+        $log = AuditEvent::query()->whereIn('action', ['Group.created', 'Automation.created'])->get()->map(fn (AuditEvent $e): string => (string) json_encode($e->changes, JSON_UNESCAPED_UNICODE))->implode(' ');
+        $this->assertStringContainsString('"field_value":"…"', $log);
+        $this->assertStringNotContainsString('Nüsse', $log);
+    }
+
+    public function test_a_rule_without_its_value_is_refused(): void
+    {
+        $token = ApiToken::issue($this->admin(), 'Test', ['people:read', 'people:write'])['plain'];
+        foreach (['group', 'role', 'membership'] as $field) {
+            $this->withToken($token)->patchJson('/api/v1/groups/'.$this->kitchen->id, ['kind' => 'dynamic', 'filter' => ['rules' => [['field' => $field]]]])->assertUnprocessable()->assertJsonValidationErrors('filter.rules.0.value');
+        }
     }
 }

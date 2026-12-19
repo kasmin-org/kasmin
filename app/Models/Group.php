@@ -7,6 +7,7 @@ use App\Support\Auth\GroupRoles;
 use App\Support\LocalTime;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupTree;
+use App\Support\People\RuleInput;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +45,12 @@ class Group extends BaseModel
             $group->roleAssignments()->get()->each(fn (GroupRoleAssignment $assignment) => $assignment->delete());
             GroupDeletion::dropFromSettings($group);
         });
+    }
+
+    /** What the log keeps of the rules (Auditable). */
+    public function auditShown(string $key, mixed $value): mixed
+    {
+        return $key === 'filter' && is_array($value) ? RuleInput::logged($value) : $value;
     }
 
     /** @return HasMany<GroupRoleAssignment, $this> roles everybody in the group has (V17) */

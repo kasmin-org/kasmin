@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Groups\Pages;
 use App\Filament\Resources\Groups\GroupResource;
 use App\Filament\Support\PostalActions;
 use App\Filament\Support\ReturnsToView;
+use App\Filament\Support\RuleEditor;
 use App\Models\Group;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
@@ -18,6 +19,16 @@ class EditGroup extends EditRecord
     use ReturnsToView;
 
     protected static string $resource = GroupResource::class;
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return RuleEditor::withoutHidden($data, $this->getRecord(), 'filter');
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return ($data['kind'] ?? null) === 'dynamic' ? RuleEditor::withStored($data, $this->getRecord(), 'filter') : $data;
+    }
 
     protected function afterSave(): void
     {

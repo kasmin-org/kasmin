@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
+use App\Support\People\RuleInput;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -50,6 +51,12 @@ class Automation extends BaseModel
             'config' => 'array', 'trigger_config' => 'array', 'approver_roles' => 'array',
             'active' => 'boolean', 'is_standard' => 'boolean', 'last_run_at' => 'datetime',
         ];
+    }
+
+    /** What the log keeps of the conditions (Auditable). */
+    public function auditShown(string $key, mixed $value): mixed
+    {
+        return $key === 'config' && is_array($value) && is_array($value['conditions'] ?? null) ? array_replace($value, ['conditions' => RuleInput::logged($value['conditions'])]) : $value;
     }
 
     /** @return HasMany<AutomationRun, $this> */

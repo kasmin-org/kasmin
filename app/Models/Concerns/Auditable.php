@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Logs every create, update and delete of the model in the audit log.
  * Attributes listed in $auditRedacted are logged only as "changed", never with their values; changes of attributes listed
- * in $auditIgnored have entries of their own (e.g. the login fields of a person) and are left out here.
+ * in $auditIgnored have entries of their own (e.g. the login fields of a person) and are left out here. A model with a part
+ * inside an attribute that does not belong in the log leaves it out in auditShown().
  */
 trait Auditable
 {
@@ -49,7 +50,8 @@ trait Auditable
 
                 continue;
             }
-            $values[$key] = $withOld ? ['old' => $model->getOriginal($key), 'new' => $model->getAttribute($key)] : $model->getAttribute($key);
+            $shown = fn (mixed $value): mixed => method_exists($model, 'auditShown') ? $model->auditShown($key, $value) : $value;
+            $values[$key] = $withOld ? ['old' => $shown($model->getOriginal($key)), 'new' => $shown($model->getAttribute($key))] : $shown($model->getAttribute($key));
         }
 
         return $values;

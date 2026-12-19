@@ -67,6 +67,9 @@ A rule *Custom field* checks a [custom field](person-fields.md) of the person:
 | contains | the text contains the given part | *Plot* contains *B-* |
 | from … to | numbers and dates within the limits; one side may stay empty; dates also relative: `today`, `today+30`, `today-7` | *First aid course until* from `today` to `today+60` |
 
+Whoever may not see the field (e.g. health data) only sees that there is such a rule, and cannot change the rules of the group. The
+audit log does not have the value either.
+
 **Example:** the group "First aid course runs out" with the rule *First aid course until* from `today` to `today+60`
 always holds who has to renew within two months – recalculated every hour, so a mailing to the group goes to the right
 people. Combined with *Not* and *Member number has a value* it finds members without a number. Only fields the user may

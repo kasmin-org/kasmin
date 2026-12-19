@@ -28,7 +28,10 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Support\Enums\Size;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * The editor for rules in blocks (N11, 37 and 38): groups with rules and the conditions of automations.
@@ -54,16 +57,67 @@ final class RuleEditor
      */
     public static function fields(string $path, Closure $required, ?Closure $event = null, int $rules = 1): array
     {
+        $open = fn (?Model $record): bool => ! self::isLocked($record, $path);
+
         return [
-            self::match($path.'.match')->selectablePlaceholder(false)->required(),
-            self::rules($path.'.rules', 1)->defaultItems($rules)->minItems(fn (Get $get): int => $required($get) ? 1 : 0)
+            self::match($path.'.match')->selectablePlaceholder(false)->required()->visible($open),
+            self::rules($path.'.rules', 1)->defaultItems($rules)->minItems(fn (Get $get): int => $required($get) ? 1 : 0)->visible($open)
                 ->mutateDehydratedStateUsing(fn (mixed $state): array => RuleInput::clean(['rules' => self::marked($state)])['rules']),
-            View::make('filament.rule-preview')->columnSpanFull()->viewData(function (Get $get) use ($path, $event): array {
+            View::make('filament.rule-preview')->columnSpanFull()->viewData(function (Get $get, ?Model $record) use ($path, $event): array {
+                if (self::isLocked($record, $path)) {
+                    return ['sentence' => RuleText::sentence(self::stored($record, $path)), 'count' => null, 'locked' => true];
+                }
                 $block = RuleInput::clean(['match' => $get($path.'.match'), 'rules' => self::marked($get($path.'.rules'))]);
 
-                return ['sentence' => RuleText::sentence($block), 'count' => self::count($block, $event === null ? null : $event($get))];
+                return ['sentence' => RuleText::sentence($block), 'count' => self::count($block, $event === null ? null : $event($get)), 'locked' => false];
             }),
         ];
+    }
+
+    /**
+     * Rules on a custom field the user may not see are only shown in words and stay as they are: the form would bring their values into
+     * the browser. For mutateFormDataBeforeFill() of the page that edits the record.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutHidden(array $data, ?Model $record, string $path): array
+    {
+        if (self::isLocked($record, $path)) {
+            Arr::forget($data, $path);
+        }
+
+        /** @var array<string, mixed> $data */
+        return $data;
+    }
+
+    /**
+     * The rules the form did not have are put back; for mutateFormDataBeforeSave() of the page, where the path is a part of an attribute.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withStored(array $data, ?Model $record, string $path): array
+    {
+        if (self::isLocked($record, $path)) {
+            Arr::set($data, $path, self::stored($record, $path));
+        }
+
+        /** @var array<string, mixed> $data */
+        return $data;
+    }
+
+    private static function isLocked(?Model $record, string $path): bool
+    {
+        return RuleInput::hides(self::stored($record, $path));
+    }
+
+    /** @return array<array-key, mixed> the rules of the record as they are saved */
+    private static function stored(?Model $record, string $path): array
+    {
+        $block = data_get($record?->getOriginal(Str::before($path, '.')), str_contains($path, '.') ? Str::after($path, '.') : null);
+
+        return is_array($block) ? $block : [];
     }
 
     private static function match(string $name): Select
@@ -208,14 +262,14 @@ final class RuleEditor
 
     /**
      * How many people the rules fit right now, before they are saved; null while a rule is not filled in, and for users who may not
-     * see people.
+     * see people or a custom field the rules ask for.
      *
      * @param  array{match: 'all'|'any', rules: list<array<string, mixed>>}  $block
      */
     private static function count(array $block, mixed $event): ?int
     {
         $rules = RuleBlocks::rules($block);
-        if ($rules === [] || ! collect($rules)->every(RuleInput::complete(...)) || ! Permissions::current('people', 'view')) {
+        if ($rules === [] || ! collect($rules)->every(RuleInput::complete(...)) || ! Permissions::current('people', 'view') || RuleInput::hides($block)) {
             return null;
         }
         $group = new Group(['kind' => 'dynamic', 'event_id' => is_numeric($event) ? (int) $event : null, 'filter' => $block]);

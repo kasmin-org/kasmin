@@ -68,6 +68,9 @@ Eine Regel *Stammdatenfeld* prüft ein [Stammdatenfeld](person-fields.md) der Pe
 | enthält | der Text den angegebenen Teil enthält | *Parzelle* enthält *B-* |
 | von … bis | Zahlen und Datumswerte innerhalb der Grenzen; eine Seite darf leer bleiben; Datumswerte auch relativ: `today`, `today+30`, `today-7` | *Erste-Hilfe-Kurs bis* von `today` bis `today+60` |
 
+Wer das Feld nicht sehen darf (z. B. Gesundheitsdaten), sieht nur, dass es so eine Regel gibt, und kann die Regeln der Gruppe nicht
+ändern. Auch im Audit-Protokoll steht der Wert nicht.
+
 **Beispiel:** Die Gruppe „Erste-Hilfe-Kurs läuft ab“ mit der Regel *Erste-Hilfe-Kurs bis* von `today` bis `today+60`
 enthält immer, wer in den nächsten zwei Monaten erneuern muss – stündlich neu berechnet, eine Aussendung an die Gruppe geht
 also an die Richtigen. Mit *Nicht* und *Mitgliedsnummer hat einen Wert* findet sie Mitglieder ohne Nummer. Wählbar sind nur

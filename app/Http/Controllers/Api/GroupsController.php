@@ -158,7 +158,7 @@ class GroupsController extends ApiController
     }
 
     /**
-     * The filter with the names of participant roles instead of their internal keys (V4).
+     * The filter with the names of participant roles instead of their internal keys (V4), and without the values the token may not see.
      *
      * @return array<array-key, mixed>|null
      */
@@ -173,7 +173,7 @@ class GroupsController extends ApiController
             $filter['roles'] = array_map(fn ($k) => is_string($k) ? EventRole::nameIn($event, $k) : $k, $filter['roles']);
         }
 
-        return isset($filter['rules']) ? RuleInput::withNames($filter) : $filter;
+        return isset($filter['rules']) ? RuleInput::shown($filter) : $filter;
     }
 
     /** @return array<string, mixed> */

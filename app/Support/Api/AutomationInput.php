@@ -285,8 +285,8 @@ class AutomationInput
         if ($source === 'event' && ! in_array($trigger, self::EVENT_TRIGGERS, true)) {
             $errors['config.target.source'][] = 'This trigger has no event.';
         }
-        // The same rules in blocks as for groups (N11, 37); stored ones have the internal keys of participant roles.
-        $conditions = RuleInput::check($given ? ($config['conditions'] ?? []) : RuleInput::withNames((array) ($config['conditions'] ?? [])), 'config.conditions');
+        // The same rules in blocks as for groups (N11, 37). Stored ones stay as they are, also those the token may not see.
+        $conditions = $given ? RuleInput::check($config['conditions'] ?? [], 'config.conditions') : RuleInput::clean((array) ($config['conditions'] ?? []));
         if ($source === 'people' && $conditions['rules'] === []) {
             $errors['config.conditions.rules'][] = 'All people need at least one condition.';
         }

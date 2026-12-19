@@ -12,6 +12,7 @@ return [
     'date_hint' => 'A date, or counted from today: "today", "today+30", "today-7". One side may stay empty.',
     'limit_missing' => 'Please fill in "From" or "To".', 'limits_swapped' => '"To" must not be below "From".',
     'no_date' => 'Please give a date like 30/06/2027, or today, today+30, today-7.', 'no_number' => 'Please give a number.',
+    'locked' => 'These rules ask for a field you may not see. Only somebody who sees the field can change them; saving leaves them as they are.',
     'in_words' => 'In words:', 'fit' => '{0} Nobody fits at the moment.|{1} One person fits at the moment.|[2,*] :count people fit at the moment.',
     'and' => 'AND', 'or' => 'OR', 'turned' => 'NOT',
     'range' => ['from' => 'from :from', 'to' => 'up to :to', 'between' => 'from :from to :to', 'exactly' => 'exactly :value'],

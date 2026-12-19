@@ -12,6 +12,7 @@ return [
     'date_hint' => 'Ein Datum, oder bezogen auf heute: „today“, „today+30“, „today-7“. Eine Seite darf leer bleiben.',
     'limit_missing' => 'Bitte „Von“ oder „Bis“ angeben.', 'limits_swapped' => '„Bis“ darf nicht kleiner sein als „Von“.',
     'no_date' => 'Bitte ein Datum wie 30.06.2027 angeben, oder today, today+30, today-7.', 'no_number' => 'Bitte eine Zahl angeben.',
+    'locked' => 'Diese Regeln fragen nach einem Feld, das Sie nicht sehen dürfen. Ändern kann sie nur, wer das Feld sieht; beim Speichern bleiben sie, wie sie sind.',
     'in_words' => 'In Worten:', 'fit' => '{0} Zurzeit passt niemand.|{1} Zurzeit passt eine Person.|[2,*] Zurzeit passen :count Personen.',
     'and' => 'UND', 'or' => 'ODER', 'turned' => 'NICHT',
     'range' => ['from' => 'ab :from', 'to' => 'bis :to', 'between' => 'von :from bis :to', 'exactly' => 'genau :value'],

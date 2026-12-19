@@ -187,7 +187,7 @@ class Presenter
             $config['target'] = self::roleNames($config['target'], ['roles']);
         }
         if (is_array($config['conditions'] ?? null)) {
-            $config['conditions'] = RuleInput::withNames($config['conditions']);
+            $config['conditions'] = RuleInput::shown($config['conditions']);
         }
         $templates = MailTemplate::query()->pluck('id', 'key');
         if (is_string($config['template'] ?? null)) {

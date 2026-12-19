@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Automations\Pages;
 
 use App\Filament\Resources\Automations\AutomationResource;
 use App\Filament\Support\ReturnsToView;
+use App\Filament\Support\RuleEditor;
 use App\Models\Automation;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Engine;
@@ -17,6 +18,16 @@ class EditAutomation extends EditRecord
     use ReturnsToView;
 
     protected static string $resource = AutomationResource::class;
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return RuleEditor::withoutHidden($data, $this->getRecord(), 'config.conditions');
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return RuleEditor::withStored($data, $this->getRecord(), 'config.conditions');
+    }
 
     protected function getHeaderActions(): array
     {

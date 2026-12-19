@@ -92,16 +92,52 @@ final class RuleInput
     }
 
     /**
-     * The rules with the names of participant roles instead of their internal keys (V4), as REST and MCP show them.
+     * The rules as REST and MCP show them: the names of participant roles instead of their internal keys (V4), and of a rule on a
+     * custom field the token may not see only that there is one.
      *
      * @param  array<array-key, mixed>  $block
      * @return array<array-key, mixed>
      */
-    public static function withNames(array $block): array
+    public static function shown(array $block): array
     {
         $roles = EventRole::catalogue();
 
-        return RuleBlocks::map($block, fn (array $rule): array => ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null) ? array_replace($rule, ['value' => $roles[$rule['value']] ?? $rule['value']]) : $rule);
+        return RuleBlocks::map($block, fn (array $rule): array => match (true) {
+            self::isHidden($rule) => ['field' => 'person_field', 'hidden' => true] + array_intersect_key($rule, ['not' => true]),
+            ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null) => array_replace($rule, ['value' => $roles[$rule['value']] ?? $rule['value']]),
+            default => $rule,
+        });
+    }
+
+    /**
+     * The rules as the log keeps them: of a rule on a custom field only which field it is. Its value says something about everybody who
+     * fits (an allergy), and the log is also read by people who may not see the field.
+     *
+     * @param  array<array-key, mixed>  $block
+     * @return array<array-key, mixed>
+     */
+    public static function logged(array $block): array
+    {
+        return RuleBlocks::map($block, fn (array $rule): array => array_replace($rule, array_fill_keys(array_keys(array_intersect_key($rule, ['field_value' => true, 'from' => true, 'to' => true])), '…')));
+    }
+
+    /**
+     * Whether a rule is on a custom field that whoever asks may not see: its value, and who fits, would tell what the field says.
+     *
+     * @param  array<array-key, mixed>  $block
+     */
+    public static function hides(array $block): bool
+    {
+        return collect(RuleBlocks::rules($block))->contains(self::isHidden(...));
+    }
+
+    /** @param  array<string, mixed>  $rule */
+    private static function isHidden(array $rule): bool
+    {
+        // Also a field that is switched off: the rule still holds its value.
+        $field = ($rule['field'] ?? null) === 'person_field' ? app(PersonFields::class)->find($rule['person_field'] ?? null) : null;
+
+        return $field !== null && ! PersonFields::visibleNow($field);
     }
 
     /**
@@ -161,6 +197,7 @@ final class RuleInput
             $errors += match (true) {
                 ! is_array($part) => [$at => ['Give a rule {field, …} or a block {match, rules}.']],
                 RuleBlocks::isBlock($part) => self::shape($part, $at, $level + 1),
+                isset($part['hidden']) => [$at => ['This rule is on a custom field the token may not see. Leave the rules out to keep them as they are.']],
                 ! is_string($part['field'] ?? null) || ! isset(self::KEYS[$part['field']]) => [$at.'.field' => ['Give one of: '.implode(', ', array_keys(self::KEYS)).'.']],
                 default => self::unknown($part, ['field', 'not', ...self::KEYS[$part['field']]], $at) + self::boolean($part, $at),
             };
@@ -202,7 +239,7 @@ final class RuleInput
                 default => EventRole::catalogueKey($value) ?? $fail('value', 'Unknown role: give its exact name.'),
             };
         }
-        if ($rule['field'] === 'group' && $group !== null && $rule['value'] === $group->id) {
+        if ($rule['field'] === 'group' && $group !== null && ($rule['value'] ?? null) === $group->id) {
             $fail('value', 'A group cannot depend on itself.');
         }
         if ($rule['field'] === 'person_field') {

@@ -9,7 +9,6 @@ use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * The devices a person is logged in on, and "log out everywhere else" (AD84). Needs sessions in the database,
@@ -100,10 +99,6 @@ class Sessions
         $except = self::currentDevice($request);
         $ended += count(array_filter(RememberedDevices::of($person), fn ($device) => $device->id !== $except && ! in_array($device->session_id, $sessions, true)));
         RememberedDevices::forgetAll($person, except: $except);
-        $person->setRememberToken(Str::random(60));
-        $person->timestamps = false;
-        $person->saveQuietly();
-        $person->timestamps = true;
         Audit::record('login.others_ended', $person, meta: ['sessions' => $ended]);
 
         return $ended;

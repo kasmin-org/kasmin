@@ -9,7 +9,6 @@ use App\Support\Audit\Audit;
 use App\Support\Input\EmailAddress;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -56,8 +55,6 @@ class LoginLinks
     /** Why the last code was refused, if it was right but typed in another browser: "other_browser". */
     public ?string $refusal = null;
 
-    private static bool $bindable = false;
-
     /** The secret of the browser of this session that codes are bound to; made at the first request for a login mail. */
     public static function browser(Session $session): string
     {
@@ -82,12 +79,6 @@ class LoginLinks
         return hash('sha256', $browser);
     }
 
-    /** The column for the binding exists (it is added by an upgrade; until then codes work in every browser, as before). */
-    private static function bindable(): bool
-    {
-        return self::$bindable = self::$bindable || Schema::hasColumn('login_tokens', 'browser_hash');
-    }
-
     /**
      * A link for the person, and a code if a browser asked for it ($browser: its secret, see browser()). $sentTo is the
      * address of a login mail: a login with it confirms the address. $browserHash instead of $browser: the hash of the secret
@@ -100,41 +91,28 @@ class LoginLinks
         $token = Str::random(48);
         $browserHash ??= $browser !== null ? self::browserHash($browser) : null;
         $code = $purpose === 'login' && $browserHash !== null ? self::codeOf($token) : null;
-        $bound = $code !== null && ! LegacyLogins::active() && self::bindable();
         $minutes ??= $purpose === 'mail_link' ? self::MAIL_LINK_DAYS * 24 * 60 : self::LINK_MINUTES;
-        [$column, $owner] = $this->owner($person);
         if ($code !== null) {
             // Only the code of the newest mail counts; the links of older mails keep working until they expire.
-            LoginToken::query()->where($column, $owner)->where('purpose', 'login')->whereNull('used_at')->whereNotNull('code_hash')->update(['code_hash' => null]);
+            LoginToken::query()->where('person_id', $person->id)->where('purpose', 'login')->whereNull('used_at')->whereNotNull('code_hash')->update(['code_hash' => null]);
         }
 
-        // forceCreate: the column of the owner differs while the upgrade is pending (mass assignment caches the columns).
-        $model = LoginToken::query()->forceCreate(array_filter([
-            $column => $owner,
+        $model = LoginToken::query()->create([
+            'person_id' => $person->id,
             'token_hash' => hash('sha256', $token),
             'code_hash' => $code !== null ? hash('sha256', $person->id.'|'.$code) : null,
-            'browser_hash' => $bound ? $browserHash : null,
+            'browser_hash' => $code !== null ? $browserHash : null,
             'purpose' => $purpose,
             'scope' => $scope,
-            'sent_to' => $column === 'person_id' && $sentTo !== null ? EmailAddress::normalise($sentTo) : null,
+            'sent_to' => $sentTo !== null ? EmailAddress::normalise($sentTo) : null,
             'expires_at' => now()->addMinutes($minutes),
             'event_id' => $eventId,
             'created_ip' => app()->runningInConsole() ? null : request()->ip(),
-        ], fn ($value) => $value !== null));
+        ]);
 
         Audit::record('login.token_issued', $person, null, ['token_id' => $model->id, 'purpose' => $purpose, 'scope' => $scope], 'system');
 
         return ['token' => $token, 'code' => $code !== null ? Base32H::format($code) : null, 'model' => $model];
-    }
-
-    /**
-     * Column and value that link a token to the person; while the upgrade to 0.34 is pending, the old account.
-     *
-     * @return array{0: string, 1: int|null}
-     */
-    private function owner(Person $person): array
-    {
-        return LegacyLogins::active() ? ['user_id', LegacyLogins::accountOf($person)] : ['person_id', $person->id];
     }
 
     /**
@@ -161,7 +139,7 @@ class LoginLinks
         // Beyond the usual 30 days a link about an event counts only while the person is still signed up for it: a
         // cancellation, a cancelled event or the end of the guardianship shortens it at once (B14).
         if ($model->purpose === 'mail_link' && $model->event_id !== null && now()->gt($model->created_at->copy()->addDays(self::MAIL_LINK_DAYS))) {
-            $person = $model->owner();
+            $person = $model->person;
             $event = Event::query()->find($model->event_id);
             if ($person === null || $event === null || ! $this->signedUp($person, $event)) {
                 return null;
@@ -242,15 +220,12 @@ class LoginLinks
             return null;
         }
         $code = Base32H::normalize($code);
-        [$column, $owner] = $this->owner($person);
         $model = strlen($code) === self::CODE_LENGTH
-            ? LoginToken::query()->where($column, $owner)->whereNull('used_at')->where('expires_at', '>', now())->where('purpose', 'login')->whereNotNull('code_hash')->latest('id')->first()
+            ? LoginToken::query()->where('person_id', $person->id)->whereNull('used_at')->where('expires_at', '>', now())->where('purpose', 'login')->whereNotNull('code_hash')->latest('id')->first()
             : null;
         if ($model !== null && $model->isUsable() && hash_equals((string) $model->getAttribute('code_hash'), hash('sha256', $person->id.'|'.$code))) {
-            // The right code in another browser: refused, but not counted as a guess (it was not one). The code of a token
-            // from before the upgrade has no binding and works anywhere for its last minutes.
-            $bound = $model->getAttribute('browser_hash');
-            if (is_string($bound) && ! hash_equals($bound, self::browserHash((string) $browser))) {
+            // The right code in another browser: refused, but not counted as a guess (it was not one).
+            if (! hash_equals($model->browser_hash ?? '', self::browserHash((string) $browser))) {
                 $this->refusal = 'other_browser';
 
                 return null;

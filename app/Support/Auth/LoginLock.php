@@ -91,8 +91,8 @@ final class LoginLock
     public static function endEverything(Person $person): array
     {
         $sessions = Sessions::available() ? DB::table('sessions')->where('user_id', $person->id)->delete() : 0;
-        // Sessions in a store Kasmin cannot empty end too (PersonGuard), and remembered devices.
-        $person->forceFill(['remember_token' => filled($person->getRememberToken()) ? Str::random(60) : null, 'logins_valid_from' => now()]);
+        // Sessions in a store Kasmin cannot empty end too (PersonGuard).
+        $person->forceFill(['logins_valid_from' => now()]);
         $person->timestamps = false;
         $person->saveQuietly();
         $person->timestamps = true;

@@ -33,7 +33,7 @@ class MailLinkValidityTest extends TestCase
         $this->travelTo(Carbon::parse('2027-01-10 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'locale' => 'en']);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org']);
         $this->person = self::loginAddress($this->guardian->id, 'alex@example.org');
         $this->child = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2016-05-05']);

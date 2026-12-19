@@ -30,7 +30,7 @@ class LoginLinkElsewhereTest extends TestCase
 
     private function person(string $first, string $email): Person
     {
-        return self::loginAddress(Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'locale' => 'en']), $email);
+        return self::loginAddress(Person::factory()->create(['first_name' => $first, 'last_name' => 'Example']), $email);
     }
 
     /** This browser asks for a login mail; returns the mail. */

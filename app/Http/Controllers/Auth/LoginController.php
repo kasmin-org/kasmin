@@ -8,10 +8,10 @@ use App\Models\LoginToken;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\AdminLoginNotice;
-use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
+use App\Support\Language;
 use App\Support\Mail\MailLinks;
 use App\Support\People\SignUps;
 use App\Support\Proxy\ProxyMonitor;
@@ -67,7 +67,7 @@ class LoginController extends Controller
         if ($person !== null && $person->mayLogIn() && (! $this->upgradePending() || $person->isAdministrator()) && $this->links->mayMail($email)) {
             // The code only for this browser (02b): the mail may show it on a locked phone.
             ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email, browser: LoginLinks::browser(request()->session()));
-            Mail::to($email)->locale($person->locale)
+            Mail::to($email)->locale(Language::current())
                 ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
         }
 
@@ -84,7 +84,7 @@ class LoginController extends Controller
             return view('auth.link', ['valid' => false, 'token' => $token]);
         }
         $current = $request->user();
-        $owner = $model->owner();
+        $owner = $model->person;
         if ($current instanceof Person && $owner !== null) {
             if ($current->is($owner)) {
                 if ($this->enough($request, $model)) {
@@ -110,7 +110,7 @@ class LoginController extends Controller
         $current = $request->user();
         // Somebody is logged in: the same person goes on; another person decides on the page of the link (switchLink).
         if ($model !== null && $current instanceof Person) {
-            if (! $current->is($model->owner())) {
+            if (! $current->is($model->person)) {
                 return to_route('login.link', $token);
             }
             if ($this->enough($request, $model)) {
@@ -138,16 +138,16 @@ class LoginController extends Controller
             return $this->consumeLink($request, $token);
         }
         $model = $this->links->findByToken($token);
-        if ($model !== null && ! $current->is($model->owner()) && ! LoginLinks::requestedHere($model, $request->session())) {
-            Audit::record('login.switch_refused', $model->owner(), null, ['token_id' => $model->id, 'purpose' => $model->purpose, 'logged_in' => $current->id], 'system');
+        if ($model !== null && ! $current->is($model->person) && ! LoginLinks::requestedHere($model, $request->session())) {
+            Audit::record('login.switch_refused', $model->person, null, ['token_id' => $model->id, 'purpose' => $model->purpose, 'logged_in' => $current->id], 'system');
 
             return to_route('login.link', $token); // asked for in another browser, or a link of a mail: the page asks to log out first
         }
-        $used = $model !== null && ! $current->is($model->owner()) ? $this->links->consume($model) : null;
+        $used = $model !== null && ! $current->is($model->person) ? $this->links->consume($model) : null;
         if ($used === null) {
             return to_route('login.link', $token); // used meanwhile, expired, or the own link: the page says which
         }
-        $owner = $used->owner();
+        $owner = $used->person;
         Audit::record('login.switched', $owner, null, ['token_id' => $used->id, 'purpose' => $used->purpose, 'logged_out' => $current->id]);
         Audit::record('logout', $current, null, ['reason' => 'switched', 'to' => $owner?->id]);
         Auth::logout();
@@ -168,7 +168,7 @@ class LoginController extends Controller
     public function confirmed(Request $request, array $issued, string $method): View|RedirectResponse
     {
         $model = $issued['model'];
-        $owner = $model->owner();
+        $owner = $model->person;
         $current = $request->user();
         if ($current instanceof Person && $owner !== null) {
             if ($current->is($owner)) {
@@ -257,7 +257,7 @@ class LoginController extends Controller
 
     private function login(Request $request, LoginToken $token, string $method): RedirectResponse
     {
-        $person = $token->owner();
+        $person = $token->person;
         // Locked, anonymised, too young or without a login address since the mail was sent: no login (V17).
         if ($person === null || ! $person->mayLogIn()) {
             Audit::record('login.failed', $person, null, ['method' => $method, 'reason' => 'not_allowed'], 'system');
@@ -270,17 +270,14 @@ class LoginController extends Controller
         if ($pending && ($limited || ! $person->isAdministrator())) {
             return to_route('login')->withErrors(['email' => __('system.upgrade.only_administrators')]);
         }
-        $legacy = LegacyLogins::active();
-        Auth::login($person, remember: ! $limited && ! $legacy && ! $person->isAdministrative());
+        Auth::login($person, remember: ! $limited && ! $person->isAdministrative());
         $request->session()->regenerate();
         $request->session()->put('login_scope', $token->scope);
         $request->session()->forget(SignUps::SESSION_KEY); // the page of the code asks for a sign-up no longer
-        if (! $legacy) {
-            $this->remember($person, ['last_login_at' => now()]);
-            // A code or the link of a login mail proves the address it went to (Logins); links in other mails do not.
-            if ($token->purpose === 'login') {
-                Logins::confirmAddress($person, $token->getAttribute('sent_to'), $method);
-            }
+        $this->remember($person, ['last_login_at' => now()]);
+        // A code or the link of a login mail proves the address it went to (Logins); links in other mails do not.
+        if ($token->purpose === 'login') {
+            Logins::confirmAddress($person, $token->getAttribute('sent_to'), $method);
         }
 
         Audit::record('login.succeeded', $person, null, [
@@ -291,8 +288,8 @@ class LoginController extends Controller
         $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($person, $request, $method), report: false) : app(AdminLoginNotice::class)->send($person, $request, $method);
         // 02g: the login of an administrator checks whether its request came through Cloudflare (ProxyMonitor); never stops the login.
         rescue(fn () => app(ProxyMonitor::class)->atAdminLogin($person, $request), report: ! $pending);
-        // The second factor also before the upgrade – except for the upgrade to 0.34, whose secrets are still in the old table.
-        $secondFactor = $person->requiresSecondFactor() && ! $legacy;
+        // The second factor also before the upgrade.
+        $secondFactor = $person->requiresSecondFactor();
         if ($pending && ! $secondFactor) {
             return to_route('system.upgrade');
         }

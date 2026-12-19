@@ -32,7 +32,7 @@ class RememberedDevicesTest extends TestCase
 
     private function guardian(string $email = 'kim@example.org'): Person
     {
-        return self::loginAddress(Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'locale' => 'en']), $email);
+        return self::loginAddress(Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']), $email);
     }
 
     private function recallerName(): string
@@ -106,7 +106,6 @@ class RememberedDevicesTest extends TestCase
         $device = RememberedDevice::query()->sole();
         $this->assertSame($person->id, $device->person_id);
         $this->assertEqualsWithDelta(now()->addDays(30)->getTimestamp(), $device->expires_at?->getTimestamp(), 5);
-        $this->assertEmpty($person->refresh()->getRememberToken(), 'no token of the person any more: one per device');
         $this->assertStringNotContainsString(explode('.', explode('|', $this->cookieOf($response))[1])[1], (string) $device->token_hash, 'only the hash is stored');
     }
 
@@ -222,19 +221,17 @@ class RememberedDevicesTest extends TestCase
         $this->laterWith($phone)->assertRedirect('/login');
     }
 
-    public function test_a_cookie_of_an_older_version_is_taken_over_with_thirty_days(): void
+    /** The cookie names a device and its secret; a person has no token of its own. */
+    public function test_a_cookie_without_a_device_logs_nobody_in(): void
     {
         $person = $this->guardian();
-        $person->forceFill(['remember_token' => 'old-token-of-the-person-0123456789'])->saveQuietly();
         /** @var PersonGuard $guard */
         $guard = auth()->guard();
-        $old = $person->id.'|old-token-of-the-person-0123456789|'.$guard->hashPasswordForCookie('');
-
-        $new = $this->cookieOf($this->laterWith($old)->assertOk());
-        $this->assertAuthenticatedAs($person);
-        $this->assertStringContainsString('.', explode('|', $new)[1]);
-        $this->assertEqualsWithDelta(now()->addDays(30)->getTimestamp(), RememberedDevice::query()->sole()->expires_at?->getTimestamp(), 5);
-        $this->laterWith($new)->assertOk();
+        foreach (['a-token-of-the-person-0123456789', '', '1.', '.secret'] as $token) {
+            $this->laterWith($person->id.'|'.$token.'|'.$guard->hashPasswordForCookie(''))->assertRedirect('/login');
+        }
+        $this->assertGuest();
+        $this->assertSame(0, RememberedDevice::query()->count());
     }
 
     public function test_the_list_of_devices_shows_until_when_and_logs_out_the_others(): void

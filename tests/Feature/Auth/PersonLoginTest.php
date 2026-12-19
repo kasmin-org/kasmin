@@ -15,6 +15,7 @@ use App\Models\GroupRoleAssignment;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
+use App\Models\RememberedDevice;
 use App\Models\Role;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\LoginLock;
@@ -22,6 +23,7 @@ use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
+use App\Support\Auth\RememberedDevices;
 use App\Support\Automations\Approvals;
 use App\Support\Events\PublicForms;
 use App\Support\Install\Defaults;
@@ -36,7 +38,6 @@ use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use Filament\Actions\Action;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -200,34 +201,18 @@ class PersonLoginTest extends TestCase
         $sam->fill(['email' => 'robin@example.org'])->save();
     }
 
-    public function test_sessions_and_remembered_devices_of_the_versions_before_are_not_a_login(): void
-    {
-        $robin = $this->person('Robin', 'robin@example.org');
-        // Up to 0.33 the session held the number of an account (users.id) under the name of Laravel's guard.
-        $this->withSession(['login_web_'.sha1(SessionGuard::class) => $robin->id])->get('/portal')->assertRedirect('/login');
-        $this->assertGuest();
-        $guard = Auth::guard();
-        $this->assertInstanceOf(PersonGuard::class, $guard);
-        $this->assertNotSame('login_web_'.sha1(SessionGuard::class), $guard->getName());
-        $this->assertNotSame('remember_web_'.sha1(SessionGuard::class), $guard->getRecallerName());
-    }
-
     public function test_the_provider_finds_only_people_who_may_log_in(): void
     {
         $robin = $this->person('Robin', 'robin@example.org');
-        $robin->forceFill(['remember_token' => 'remember-me'])->saveQuietly();
         $provider = Auth::createUserProvider('people');
         $this->assertInstanceOf(PersonProvider::class, $provider);
         $this->assertTrue($provider->retrieveById($robin->id)?->is($robin));
-        $this->assertTrue($provider->retrieveByToken($robin->id, 'remember-me')?->is($robin));
-        $this->assertNull($provider->retrieveByToken($robin->id, 'wrong'));
-        $this->assertNull($provider->retrieveByToken($robin->id, ''));
+        $this->assertNull($provider->retrieveByToken($robin->id, ''), 'no token of the person: every remembered device has its own');
         $this->assertFalse($provider->validateCredentials($robin, ['password' => '']), 'no passwords, no credentials');
         $this->assertNull($provider->retrieveById('1 or 1=1'));
 
         $robin->forceFill(['login_locked_at' => now()])->save();
         $this->assertNull($provider->retrieveById($robin->id));
-        $this->assertNull($provider->retrieveByToken($robin->id, 'remember-me'));
     }
 
     public function test_only_administrators_see_and_use_the_emergency_lock(): void
@@ -276,7 +261,7 @@ class PersonLoginTest extends TestCase
         config(['session.driver' => 'database']);
         $ada = $this->admin();
         $robin = $this->admin('Robin'); // also an administrator: its API token goes too
-        $robin->forceFill(['remember_token' => 'remember-me'])->saveQuietly();
+        RememberedDevices::create($robin, null);
         $other = $this->person('Sam', 'sam@example.org');
         foreach ([[$robin, 'phone'], [$robin, 'laptop'], [$other, 'other']] as [$who, $id]) {
             DB::table('sessions')->insert(['id' => $id, 'user_id' => $who->id, 'payload' => '', 'last_activity' => now()->timestamp]);
@@ -292,7 +277,7 @@ class PersonLoginTest extends TestCase
         app(LoginLock::class)->lock($robin, $ada, 'Token leaked');
 
         $this->assertSame(['other'], DB::table('sessions')->pluck('id')->all());
-        $this->assertNotSame('remember-me', $robin->refresh()->getRememberToken());
+        $this->assertSame(0, RememberedDevice::query()->where('person_id', $robin->id)->count());
         $this->assertSame(0, LoginToken::query()->where('person_id', $robin->id)->count());
         $this->assertSame(1, LoginToken::query()->where('person_id', $other->id)->count());
         $this->assertNotNull($token['token']->refresh()->revoked_at);
@@ -455,12 +440,13 @@ class PersonLoginTest extends TestCase
     {
         config(['session.driver' => 'database']);
         $robin = $this->person('Robin', 'robin@example.org');
-        $robin->forceFill(['remember_token' => 'x', 'two_factor_secret' => 'SECRET', 'two_factor_confirmed_at' => now(), 'last_login_at' => now()])->saveQuietly();
+        $robin->forceFill(['two_factor_secret' => 'SECRET', 'two_factor_confirmed_at' => now(), 'last_login_at' => now()])->saveQuietly();
+        RememberedDevices::create($robin, null);
         DB::table('sessions')->insert(['id' => 'robin', 'user_id' => $robin->id, 'payload' => '', 'last_activity' => now()->timestamp]);
         app(LoginLinks::class)->issue($robin);
         app(Privacy::class)->anonymise($robin, 'asked by letter');
         $robin->refresh();
-        $this->assertNull(DB::table('people')->where('id', $robin->id)->value('remember_token'));
+        $this->assertSame(0, RememberedDevice::query()->count());
         $this->assertNull($robin->two_factor_secret);
         $this->assertNull($robin->last_login_at);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $robin->id)->count());
@@ -472,19 +458,17 @@ class PersonLoginTest extends TestCase
     public function test_the_secrets_of_the_login_never_leave_the_person(): void
     {
         $robin = $this->person('Robin', 'robin@example.org');
-        $robin->forceFill(['remember_token' => 'remember-secret', 'two_factor_secret' => 'TOTPSECRET', 'two_factor_confirmed_at' => now()])->saveQuietly();
+        $robin->forceFill(['two_factor_secret' => 'TOTPSECRET', 'two_factor_confirmed_at' => now()])->saveQuietly();
         $array = $robin->refresh()->toArray();
-        $this->assertArrayNotHasKey('remember_token', $array);
         $this->assertArrayNotHasKey('two_factor_secret', $array);
         $this->assertNotSame('TOTPSECRET', DB::table('people')->where('id', $robin->id)->value('two_factor_secret'), 'stored encrypted');
         // Never filled from input: the fields of the login are guarded.
-        $robin->update(['first_name' => 'Rob', 'login_locked_at' => null, 'remember_token' => 'mine', 'early_login_allowed_at' => now()]);
+        $robin->update(['first_name' => 'Rob', 'login_locked_at' => null, 'two_factor_secret' => 'mine', 'early_login_allowed_at' => now()]);
         $robin->refresh();
-        $this->assertSame('remember-secret', $robin->getRememberToken());
+        $this->assertSame('TOTPSECRET', $robin->two_factor_secret);
         $this->assertNull($robin->early_login_allowed_at);
-        $this->assertStringNotContainsString('remember-secret', (string) json_encode(AuditEvent::query()->get()->toArray()));
+        $this->assertStringNotContainsString('TOTPSECRET', (string) json_encode(AuditEvent::query()->get()->toArray()));
         $export = json_encode(app(DataExport::class)->for($robin));
-        $this->assertStringNotContainsString('remember-secret', (string) $export);
         $this->assertStringNotContainsString('TOTPSECRET', (string) $export);
         $this->assertStringContainsString('"second_factor":true', (string) $export);
     }
@@ -542,7 +526,7 @@ class PersonLoginTest extends TestCase
         $keep = $this->person('Robin', 'robin@example.org');
         $double = $this->person('Robin', 'robin.old@example.org');
         $double->forceFill(['two_factor_secret' => 'DUPLICATESECRET', 'two_factor_confirmed_at' => now(), 'last_login_at' => now()->addMinute(),
-            'login_locked_at' => now(), 'login_locked_reason' => 'Old mailbox taken over', 'login_locked_by_id' => $ada->id, 'remember_token' => 'old'])->saveQuietly();
+            'login_locked_at' => now(), 'login_locked_reason' => 'Old mailbox taken over', 'login_locked_by_id' => $ada->id])->saveQuietly();
         DB::table('sessions')->insert(['id' => 'double', 'user_id' => $double->id, 'payload' => '', 'last_activity' => now()->timestamp]);
         app(LoginLinks::class)->issue($double, 'mail_link', 'limited');
         $this->actingAs($ada);
@@ -596,7 +580,7 @@ class PersonLoginTest extends TestCase
         $before = session()->getId();
         $this->post('/login/code', ['email' => 'ada@example.org', 'code' => $mail->code])->assertRedirect(route('two-factor'));
         $this->assertNotSame($before, session()->getId(), 'no session fixation');
-        $this->assertEmpty($ada->refresh()->getRememberToken(), 'administrative roles are not remembered');
+        $this->assertSame(0, RememberedDevice::query()->where('person_id', $ada->id)->count(), 'administrative roles are not remembered');
         $this->freshRequest();
         $this->get('/admin')->assertRedirect(route('two-factor'));
         // The secret of the authenticator app is a field of the person, never shown again.
@@ -749,13 +733,13 @@ class PersonLoginTest extends TestCase
     public function test_a_remembered_device_does_not_log_in_somebody_who_got_a_role_for_the_admin_interface(): void
     {
         $robin = $this->person('Robin', 'robin@example.org');
-        $robin->forceFill(['remember_token' => 'remember-me'])->saveQuietly();
-        $remembered = function () use ($robin): ?Person {
+        [, $secret] = RememberedDevices::create($robin, null);
+        $remembered = function () use ($robin, $secret): ?Person {
             Auth::forgetGuards();
             /** @var PersonGuard $guard */
             $guard = Auth::guard();
             $request = Request::create('/portal');
-            $request->cookies->set($guard->getRecallerName(), $robin->id.'|remember-me|'.$guard->hashPasswordForCookie(''));
+            $request->cookies->set($guard->getRecallerName(), $robin->id.'|'.$secret.'|'.$guard->hashPasswordForCookie(''));
             $guard->setRequest($request);
             $person = $guard->user();
             Auth::forgetGuards();

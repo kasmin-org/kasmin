@@ -10,7 +10,8 @@ use Illuminate\Contracts\Auth\Authenticatable;
  * Finds the logged-in person for every request (session or remembered device). Only people who may log in now are
  * found (Logins): a person who is locked, anonymised, has no login address any more or is too young is no longer
  * logged in at the next request, whatever the session driver (database, files, Redis). Kasmin has no passwords:
- * logins only come from its one-time links and codes, never from credentials.
+ * logins only come from its one-time links and codes, never from credentials. And there is no remember token of a person:
+ * every remembered device has a secret of its own (RememberedDevices, PersonGuard).
  */
 class PersonProvider extends EloquentUserProvider
 {
@@ -25,25 +26,10 @@ class PersonProvider extends EloquentUserProvider
 
     public function retrieveByToken($identifier, #[\SensitiveParameter] $token): ?Person
     {
-        $person = $this->retrieveById($identifier);
-        $remember = $person?->getRememberToken();
-
-        return is_string($remember) && $remember !== '' && hash_equals($remember, (string) $token) ? $person : null;
+        return null;
     }
 
-    /** Written without an entry in the audit log and without changing "updated" of the person. */
-    public function updateRememberToken(Authenticatable $user, #[\SensitiveParameter] $token): void
-    {
-        if (LegacyLogins::active()) {
-            return; // the column is added by the upgrade; administrators are never remembered anyway
-        }
-        $user->setRememberToken($token);
-        if ($user instanceof Person) {
-            $user->timestamps = false;
-            $user->saveQuietly();
-            $user->timestamps = true;
-        }
-    }
+    public function updateRememberToken(Authenticatable $user, #[\SensitiveParameter] $token): void {}
 
     /** @param  array<string, mixed>  $credentials */
     public function retrieveByCredentials(#[\SensitiveParameter] array $credentials): null

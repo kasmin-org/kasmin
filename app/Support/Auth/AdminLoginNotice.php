@@ -3,6 +3,7 @@
 namespace App\Support\Auth;
 
 use App\Models\Person;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\System\SystemNotifications;
@@ -24,7 +25,7 @@ class AdminLoginNotice
         }
         $sent = 0;
         foreach ($this->notifications->administrators() as $admin) {
-            $locale = $admin->locale;
+            $locale = Language::current();
             $rows = [
                 'who' => $person->fullName().' ('.$person->loginEmail().')',
                 'when' => LocalTime::now()->settings(['locale' => $locale])->isoFormat('LLLL').' ('.LocalTime::timezone().')',

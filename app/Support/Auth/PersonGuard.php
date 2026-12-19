@@ -9,9 +9,7 @@ use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
- * The session guard of Kasmin. Since 0.34 the person is the login (there is no table of accounts any more), so the
- * session and the cookie of remembered devices have names of their own: sessions and cookies of the versions before,
- * which held the number of an account, are never read as the number of a person – they are simply not logged in.
+ * The session guard of Kasmin: the person is the login (there is no table of accounts).
  *
  * The session also notes when the login began. A lock (LoginLock) sets logins_valid_from on the person: every session
  * that began before is no longer logged in – also in a session store Kasmin cannot empty (files, Redis) and also after
@@ -83,14 +81,10 @@ class PersonGuard extends SessionGuard
         }
         $this->recallAttempted = true;
         $this->viaRemember = false;
-        if (! RememberedDevices::available() || ! ctype_digit($recaller->id())) {
+        if (! ctype_digit($recaller->id())) {
             return null;
         }
-        $token = $recaller->token();
-        if (! str_contains($token, '.')) {
-            return $this->fromOlderCookie($recaller);
-        }
-        $device = RememberedDevices::recall((int) $recaller->id(), $token, $this->request);
+        $device = RememberedDevices::recall((int) $recaller->id(), $recaller->token(), $this->request);
         $person = $device !== null ? $this->provider->retrieveById($device->person_id) : null;
         if ($device === null || ! $person instanceof Person) {
             return null;
@@ -110,24 +104,6 @@ class PersonGuard extends SessionGuard
         return $person;
     }
 
-    /**
-     * A cookie of a version before 02b (one remember token per person, 400 days): taken over as a device of its own with
-     * the 30 days from now on.
-     */
-    private function fromOlderCookie(Recaller $recaller): ?Person
-    {
-        $person = $this->provider->retrieveByToken($recaller->id(), $recaller->token());
-        if (! $person instanceof Person || $person->isAdministrative() || ! hash_equals($this->hashPasswordForCookie($person->getAuthPassword()), $recaller->hash())) {
-            return null;
-        }
-        $this->viaRemember = true;
-        [$device, $token] = RememberedDevices::create($person, $this->request);
-        $this->queueDevice($person, $token);
-        $this->noteDevice($device);
-
-        return $person;
-    }
-
     /** The remember cookie lives as long as the device is remembered; every renewal sends it again. */
     protected function getRememberDuration(): int
     {
@@ -140,7 +116,7 @@ class PersonGuard extends SessionGuard
     /** A login that is remembered: a new device of its own. */
     protected function queueRecallerCookie(Authenticatable $user): void
     {
-        if (! $user instanceof Person || ! RememberedDevices::available()) {
+        if (! $user instanceof Person) {
             return;
         }
         [$device, $token] = RememberedDevices::create($user, $this->request);
@@ -156,7 +132,7 @@ class PersonGuard extends SessionGuard
             RememberedDevices::forget($device['id']);
         }
         $recaller = $this->recaller();
-        if ($recaller !== null && $recaller->valid() && ctype_digit($recaller->id()) && RememberedDevices::available()) {
+        if ($recaller !== null && $recaller->valid() && ctype_digit($recaller->id())) {
             $found = RememberedDevices::recall((int) $recaller->id(), $recaller->token(), null);
             if ($found !== null) {
                 RememberedDevices::forget($found->id);
@@ -192,7 +168,7 @@ class PersonGuard extends SessionGuard
         if (! $due && ($noted['session'] ?? null) === $session) {
             return;
         }
-        $device = RememberedDevices::available() ? RememberedDevices::find($noted['id'], $person->id) : null;
+        $device = RememberedDevices::find($noted['id'], $person->id);
         if ($device === null) {
             $this->session->forget(self::DEVICE); // ended elsewhere or expired; the session itself goes on
 

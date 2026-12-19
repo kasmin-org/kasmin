@@ -8,6 +8,7 @@ use App\Models\Form;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
+use App\Models\RememberedDevice;
 use App\Models\Role;
 use App\Support\Auth\LoginLinks;
 use App\Support\Install\Defaults;
@@ -268,7 +269,7 @@ class LoginTest extends TestCase
     private function admin(string $role, string $email): Person
     {
         app(Defaults::class)->installRoles();
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $email);
@@ -287,7 +288,7 @@ class LoginTest extends TestCase
         $this->assertEqualsCanonicalizing(['a1@example.org', 'a2@example.org'], $mails->pluck('to_address')->all());
         $this->assertStringContainsString('t@example.org', $mails->first()->html ?? '');
         $this->assertStringContainsString('127.0.0.1', $mails->first()->html ?? '');
-        $this->assertEmpty($treasurer->refresh()->getRememberToken(), 'administrative roles are not remembered');
+        $this->assertSame(0, RememberedDevice::query()->count(), 'administrative roles are not remembered');
         auth()->logout();
 
         $guardian = self::loginAddress(Person::factory()->create()->id, 'g@example.org');
@@ -304,7 +305,7 @@ class LoginTest extends TestCase
         $child->guardians()->attach($admin->id);
         ['token' => $token] = app(LoginLinks::class)->issue($admin, 'mail_link', 'limited');
         $this->post('/login/link/'.$token)->assertRedirect(route('portal'));
-        $this->assertEmpty($admin->refresh()->getRememberToken());
+        $this->assertSame(0, RememberedDevice::query()->count());
 
         $this->get('/portal')->assertOk();
         foreach (['/admin', '/admin/people', '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), '/portal/children/new'] as $page) {

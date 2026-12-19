@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Support\Auth\LegacyLogins;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -15,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $purpose
  * @property string $scope
  * @property string|null $sent_to
+ * @property string|null $browser_hash the browser that asked for the code (null: no code)
  * @property Carbon $expires_at
  * @property Carbon|null $used_at
  * @property int $failed_attempts
@@ -34,16 +34,6 @@ class LoginToken extends BaseModel
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
-    }
-
-    /** The person of the link, also while the upgrade to 0.34 is pending (old accounts, LegacyLogins). */
-    public function owner(): ?Person
-    {
-        if (array_key_exists('user_id', $this->getAttributes())) {
-            return LegacyLogins::personOf(is_numeric($this->getAttribute('user_id')) ? (int) $this->getAttribute('user_id') : null);
-        }
-
-        return $this->person;
     }
 
     public function isUsable(): bool

@@ -9,15 +9,11 @@ use App\Support\Audit\Audit;
 use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
 use App\Support\People\Children;
-use App\Support\Schema\SchemaGuard;
-use App\Support\Schema\SchemaStatus;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -51,21 +47,11 @@ final class Logins
      */
     public static function scope(Builder $query): Builder
     {
-        $legacy = LegacyLogins::active();
-        $query->whereNull('people.anonymised_at')
-            ->where(function (Builder $q) use ($legacy): void {
-                $q->whereExists(fn (QueryBuilder $points) => $points->from('contact_points')->whereColumn('contact_points.person_id', 'people.id')
-                    ->where('contact_points.type', 'email')->when(self::purposesPending(), fn (QueryBuilder $p) => $p->whereJsonContains('contact_points.purposes', 'login')));
-                if ($legacy) {
-                    $q->orWhereExists(fn (QueryBuilder $users) => $users->from('users')->whereColumn('users.person_id', 'people.id'));
-                }
-            });
-        if (! $legacy) {
-            $query->whereNull('people.login_locked_at');
-        }
+        $query->whereNull('people.anonymised_at')->whereNull('people.login_locked_at')
+            ->whereExists(fn (QueryBuilder $points) => $points->from('contact_points')->whereColumn('contact_points.person_id', 'people.id')->where('contact_points.type', 'email'));
         if (Children::used()) {
             $query->where(fn (Builder $q) => $q->whereNull('people.birth_date')->orWhereDate('people.birth_date', '<=', self::cutoff())
-                ->unless($legacy, fn (Builder $q) => $q->orWhereNotNull('people.early_login_allowed_at')));
+                ->orWhereNotNull('people.early_login_allowed_at'));
         }
 
         return $query;
@@ -177,9 +163,6 @@ final class Logins
     public static function addressOf(Person $person): ?string
     {
         $value = self::ordered(self::loginPoints($person->contactPoints()->getQuery()))->value('value');
-        if (! is_string($value) && LegacyLogins::active()) {
-            $value = DB::table('users')->where('person_id', $person->id)->value('email');
-        }
 
         return is_string($value) ? $value : null;
     }
@@ -190,11 +173,7 @@ final class Logins
      */
     public static function find(string $email): ?Person
     {
-        $email = EmailAddress::normalise($email);
-        // While the upgrade is pending, the old account decides first, as before 0.34 (several people may still have the
-        // purpose "login" on the address; the upgrade leaves it at the person of the account).
-        $id = LegacyLogins::active() ? LegacyLogins::personWithAddress($email) : null;
-        $id ??= self::ordered(self::loginPoints(ContactPoint::query())->where('value', $email))
+        $id = self::ordered(self::loginPoints(ContactPoint::query())->where('value', EmailAddress::normalise($email)))
             ->whereHas('person', fn (Builder $q) => $q->whereNull('anonymised_at'))->value('person_id');
 
         return $id !== null ? Person::query()->find((int) $id) : null;
@@ -242,18 +221,7 @@ final class Logins
      */
     private static function loginPoints(Builder $query): Builder
     {
-        return $query->where('contact_points.type', 'email')
-            ->when(self::purposesPending(), fn (Builder $q) => $q->whereJsonContains('contact_points.purposes', 'login'));
-    }
-
-    /**
-     * While the update to N3 is pending (the files are new, the database still has several addresses per person with
-     * purposes), only an address with the purpose "login" logs in, as before: an administrator has to log in to press the
-     * upgrade button, and the same address may still be the information address of another person.
-     */
-    private static function purposesPending(): bool
-    {
-        return app(SchemaGuard::class)->status() === SchemaStatus::UpgradeRequired && Schema::hasColumn('contact_points', 'purposes');
+        return $query->where('contact_points.type', 'email');
     }
 
     /**

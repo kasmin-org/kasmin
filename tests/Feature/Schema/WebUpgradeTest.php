@@ -35,7 +35,7 @@ class WebUpgradeTest extends TestCase
 
     private function user(string $role): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $role.'@example.org');
@@ -53,7 +53,7 @@ class WebUpgradeTest extends TestCase
         $this->get('/')->assertRedirect('/system/upgrade');
         $this->get('/system/upgrade')->assertRedirect('/login');
         $this->get('/portal')->assertRedirect('/system/upgrade');
-        $this->get('/register')->assertRedirect('/system/upgrade');
+        $this->get('/f/sign-up')->assertRedirect('/system/upgrade');
         $this->getJson('/api/v1/public/events')->assertStatus(503);
         $this->post('/livewire/update', [], ['X-Livewire' => 'true', 'Accept' => 'application/json'])->assertStatus(503);
         $this->get('/up')->assertOk();

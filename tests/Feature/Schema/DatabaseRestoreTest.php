@@ -9,6 +9,7 @@ use App\Support\Backup\Backups;
 use App\Support\Backup\DatabaseBackup;
 use App\Support\Backup\DatabaseRestore;
 use App\Support\Install\Defaults;
+use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\Tables;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -162,99 +163,30 @@ class DatabaseRestoreTest extends TestCase
         $this->assertSame('Marker', Person::query()->findOrFail($marker->id)->first_name);
     }
 
-    /** A login link in a TIMESTAMP column, as before package 11, written by a session in $zone; returns its id. */
-    private function legacyToken(string $zone, string $expires): int
+    public function test_a_backup_of_a_version_before_0_66_is_refused_and_changes_nothing(): void
     {
-        DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('login_tokens').' modify `expires_at` timestamp not null');
-        DB::statement('set time_zone = '.DB::getPdo()->quote($zone));
-        try {
-            return DB::table('login_tokens')->insertGetId(['person_id' => Person::factory()->create()->id, 'token_hash' => hash('sha256', $expires), 'purpose' => 'login', 'expires_at' => $expires]);
-        } finally {
-            DB::statement("set time_zone = '+00:00'");
-        }
-    }
-
-    /**
-     * The value of the column as a session in $zone reads it (the update to UTC reads TIMESTAMP in the zone of the server).
-     *
-     * @phpstan-impure
-     */
-    private function readIn(string $zone, int $id): string
-    {
-        DB::statement('set time_zone = '.DB::getPdo()->quote($zone));
-        try {
-            $value = DB::table('login_tokens')->where('id', $id)->value('expires_at');
-
-            return is_scalar($value) ? substr((string) $value, 0, 19) : '';
-        } finally {
-            DB::statement("set time_zone = '+00:00'");
-        }
-    }
-
-    /** A restore on a server whose connections get the time zone +03:00 when they set none. */
-    private function restoreOnServerIn(string $zone): DatabaseRestore
-    {
-        return new class(app(DatabaseBackup::class), $zone) extends DatabaseRestore
-        {
-            public function __construct(DatabaseBackup $backup, private readonly string $zone)
-            {
-                parent::__construct($backup);
-            }
-
-            protected function serverTimeZone(): string
-            {
-                return $this->zone;
-            }
-        };
-    }
-
-    public function test_a_backup_of_a_version_before_0_64_keeps_its_times_on_a_server_in_another_time_zone(): void
-    {
-        // Kasmin 0.63 on a server in +03:00: its connections wrote and read the local time 12:00 of the settings in that zone,
-        // its backup has 12:00 in the TIMESTAMP column and the local time of the settings (+02:00) in its first line.
-        $id = $this->legacyToken('+03:00', '2027-08-01 12:00:00');
-        DB::statement("set time_zone = '+03:00'");
+        $admin = $this->admin();
         $file = app(DatabaseBackup::class)->create('old');
-        DB::statement("set time_zone = '+00:00'");
-        $text = str_replace("SET time_zone='+00:00';\n", '', (string) gzdecode((string) file_get_contents($file)));
-        $text = (string) preg_replace('/^(-- Kasmin database backup \(\w+\), \S+)\+00:00/', '$1+02:00', $text);
-        file_put_contents($file, gzencode($text));
-        $this->assertStringContainsString("'2027-08-01 12:00:00'", $text);
-        DB::table('login_tokens')->where('id', $id)->update(['expires_at' => '2030-01-01 00:00:00']);
-
-        $this->restoreOnServerIn('+03:00')->restore($file);
-
-        $this->assertSame('2027-08-01 12:00:00', $this->readIn('+03:00', $id), 'the update to UTC reads the local time of before, not 15:00');
-        $this->assertSame(['z' => '+00:00'], (array) DB::selectOne('select @@session.time_zone as z'), 'the connection works in UTC again');
-    }
-
-    public function test_a_backup_with_timestamp_columns_keeps_its_times_in_any_session(): void
-    {
-        // Made by 0.64 or later before the change to UTC ran (the backup of kasmin:upgrade): read in UTC.
-        $id = $this->legacyToken('+00:00', '2027-08-01 10:00:00');
-        $file = app(DatabaseBackup::class)->create('before-upgrade');
-        $restore = $this->restoreOnServerIn('+03:00');
-        $this->assertTrue(DatabaseRestore::writtenInUtc($restore->inspect($file)['made_at']));
-        $statements = iterator_to_array($restore->statements($file), false);
-        $this->assertContains("SET time_zone='+00:00';", $statements);
-
-        // Restored with mysql or phpMyAdmin on a server in +03:00 (the backup says in which zone it was read) …
-        DB::table('login_tokens')->where('id', $id)->update(['expires_at' => '2030-01-01 00:00:00']);
-        DB::statement("set time_zone = '+03:00'");
-        foreach ($statements as $statement) {
-            DB::getPdo()->exec($statement);
+        // What tells such a backup: the first migration of those versions among the rows of its table of the migrations.
+        $lines = explode("\n", (string) gzdecode((string) file_get_contents($file)));
+        $row = 'INSERT INTO `'.Tables::prefix()."migrations` (`id`,`migration`,`batch`) VALUES ('999','".SchemaGuard::FIRST_MIGRATION_BEFORE."','1');";
+        array_splice($lines, (int) array_search(DatabaseBackup::END, $lines, true), 0, [$row]);
+        Person::factory()->create(['first_name' => 'Stays']);
+        // Also without the line of the prefix, which versions before 0.66 did not write.
+        foreach ([$lines, array_values(array_filter($lines, fn (string $l) => ! str_starts_with($l, '-- Table prefix:')))] as $old) {
+            file_put_contents($file, gzencode(implode("\n", $old)));
+            try {
+                app(DatabaseRestore::class)->restore($file);
+                $this->fail('a backup of a version before 0.66 must be refused');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('made by a version of Kasmin before 0.66.0', $e->getMessage());
+                $this->assertStringContainsString('Nothing was changed.', $e->getMessage());
+            }
         }
-        DB::statement("set time_zone = '+00:00'");
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-        $this->assertSame('2027-08-01 10:00:00', $this->readIn('+00:00', $id));
-
-        // … and in the browser.
-        DB::table('login_tokens')->where('id', $id)->update(['expires_at' => '2030-01-01 00:00:00']);
-        $restore->restore($file);
-        $this->assertSame('2027-08-01 10:00:00', $this->readIn('+00:00', $id));
-
-        // After the change to UTC there is no TIMESTAMP column, and nothing to say.
-        DB::statement('alter table '.DB::getQueryGrammar()->wrapTable('login_tokens').' modify `expires_at` datetime not null');
-        $this->assertNotContains("SET time_zone='+00:00';", iterator_to_array($restore->statements(app(DatabaseBackup::class)->create('after')), false));
+        $name = basename($file);
+        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->post(route('admin.backups.restore'), ['name' => $name, 'confirm' => 'restore'])->assertRedirect();
+        $this->assertAuthenticatedAs($admin);
+        $this->assertTrue(Person::query()->where('first_name', 'Stays')->exists());
+        $this->assertFalse(collect(app(Backups::class)->all())->contains(fn (array $b) => str_contains($b['name'], 'before-restore')), 'refused before anything was done');
     }
 }

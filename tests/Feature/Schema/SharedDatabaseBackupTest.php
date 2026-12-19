@@ -102,70 +102,45 @@ class SharedDatabaseBackupTest extends TestCase
         $this->assertSame(1, (int) self::cell('SELECT @@FOREIGN_KEY_CHECKS AS c', 'c'));
     }
 
-    /**
-     * A backup of a version before 0.66 (SHOW TABLES, no line "-- Table prefix"): a backup of now with $extra statements.
-     *
-     * @param  list<string>  $extra
-     */
-    private function oldBackup(array $extra): string
-    {
-        $file = app(DatabaseBackup::class)->create('test');
-        $lines = array_values(array_filter(explode("\n", (string) gzdecode((string) file_get_contents($file))), fn (string $l) => ! str_starts_with($l, '-- Table prefix:')));
-        array_splice($lines, 5, 0, $extra);
-        $old = (string) tempnam(sys_get_temp_dir(), 'old');
-        file_put_contents($old, gzencode(implode("\n", $lines)));
-
-        return $old;
-    }
-
-    /** 107B: a backup of a version before 0.66 with tables of other applications is refused as a whole, nothing changes. */
-    public function test_107b_an_old_backup_with_tables_of_other_applications_is_refused_and_changes_nothing(): void
+    /** 107B: a backup with tables of other applications is refused as a whole, nothing changes. */
+    public function test_107b_a_backup_with_tables_of_other_applications_is_refused_and_changes_nothing(): void
     {
         $person = Person::factory()->create(['first_name' => 'Before']);
-        $old = $this->oldBackup([
+        $file = app(DatabaseBackup::class)->create('test');
+        $lines = explode("\n", (string) gzdecode((string) file_get_contents($file)));
+        array_splice($lines, 6, 0, [
             'DROP TABLE IF EXISTS `wp_posts`;',
             'CREATE TABLE `wp_posts` (`id` int(11) NOT NULL, `title` varchar(100) DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;',
             "INSERT INTO `wp_posts` (`id`,`title`) VALUES ('1','Old post of the backup');",
         ]);
+        $mixed = (string) tempnam(sys_get_temp_dir(), 'mixed');
+        file_put_contents($mixed, gzencode(implode("\n", $lines)));
         $person->update(['first_name' => 'After']);
         DB::statement("UPDATE `wp_posts` SET title = 'Current post' WHERE id = 1");
         $restore = app(DatabaseRestore::class);
         try {
-            $restore->restore($old);
-            $this->fail('an old backup with tables of other applications must be refused');
+            $restore->restore($mixed);
+            $this->fail('a backup with tables of other applications must be refused');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('also contains 1 tables that do not belong to Kasmin of this installation: wp_posts.', $e->getMessage());
             $this->assertStringContainsString('import it into a database of its own', $e->getMessage());
             $this->assertStringContainsString('Nothing was changed.', $e->getMessage());
         } finally {
-            unlink($old);
+            unlink($mixed);
         }
         $this->assertSame('Current post', $this->foreignTitle());
         $this->assertSame('After', Person::query()->findOrFail($person->id)->first_name, 'Kasmin is not restored in part either');
         $this->assertSame([], array_values(array_filter(app(Backups::class)->all(), fn (array $b) => str_contains($b['name'], 'before-restore'))), 'refused before the backup of the state before');
     }
 
-    /** 107B: an old backup with only the tables of Kasmin is restored as before. */
-    public function test_107b_an_old_backup_with_only_the_tables_of_kasmin_is_restored(): void
-    {
-        $person = Person::factory()->create(['first_name' => 'Before']);
-        $old = $this->oldBackup([]);
-        $this->assertStringNotContainsString('-- Table prefix:', (string) gzdecode((string) file_get_contents($old)));
-        $person->update(['first_name' => 'After']);
-        app(DatabaseRestore::class)->restore($old);
-        unlink($old);
-        $this->assertSame('Before', Person::query()->findOrFail($person->id)->first_name);
-        $this->assertSame('Summer is coming', $this->foreignTitle());
-    }
-
-    public function test_107b_the_administrator_is_told_why_an_old_backup_is_refused(): void
+    public function test_107b_the_administrator_is_told_why_such_a_backup_is_refused(): void
     {
         $admin = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $admin = self::loginAddress($admin->id, 'admin@example.org');
         $session = ['two_factor_passed' => true];
         $this->actingAs($admin)->withSession($session)->get('/admin/backups')->assertOk()
-            ->assertSee('A backup that also contains tables of other applications (from a version before 0.66) is refused.');
+            ->assertSee('A backup that also contains tables of other applications is refused.');
 
         $file = app(DatabaseBackup::class)->create('daily');
         $lines = explode("\n", (string) gzdecode((string) file_get_contents($file)));

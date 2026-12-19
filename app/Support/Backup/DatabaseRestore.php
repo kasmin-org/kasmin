@@ -2,6 +2,7 @@
 
 namespace App\Support\Backup;
 
+use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\Tables;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -19,8 +20,10 @@ use Throwable;
  *
  * 96A: only the tables of Kasmin are replaced (Tables::own()). The tables of other applications in a shared database stay
  * as they are. A backup without the table of the migrations with the prefix of this installation is refused: it was made with
- * another prefix, or is no backup of Kasmin. 107B: a backup with any other table – a backup of a version before 0.66 in a
- * shared database holds every table of the database – is refused as a whole, never restored in part.
+ * another prefix, or is no backup of Kasmin. 107B: a backup with any other table is refused as a whole, never restored in part.
+ *
+ * N11 (F30): a backup of a version before 0.66 is refused as well – this version cannot bring its database up to date
+ * (SchemaGuard::BASELINE). It is recognised by the first migration of those versions in its table of the migrations.
  */
 class DatabaseRestore
 {
@@ -44,7 +47,8 @@ class DatabaseRestore
         $first = '';
         $last = '';
         $count = 0;
-        $prefix = null;
+        $prefix = '?';
+        $old = false;
         foreach ($this->lines($gzFile) as $line) {
             if ($first === '') {
                 $first = $line;
@@ -52,9 +56,10 @@ class DatabaseRestore
             if (trim($line) !== '') {
                 $last = trim($line);
             }
-            if ($prefix === null && preg_match('/^-- Table prefix: (\S+)/', $line, $p) === 1) {
-                $prefix = $p[1] === '(none)' ? '' : $p[1]; // 96A: written since 0.66
+            if ($prefix === '?' && preg_match('/^-- Table prefix: (\S+)/', $line, $p) === 1) {
+                $prefix = $p[1] === '(none)' ? (string) __('system.restore.no_prefix') : $p[1];
             }
+            $old = $old || (str_contains($line, "'".SchemaGuard::FIRST_MIGRATION_BEFORE."'") && preg_match('/^INSERT INTO `[A-Za-z0-9_]*migrations` /', $line) === 1);
             $count += str_starts_with($line, 'INSERT INTO') || str_starts_with($line, 'CREATE TABLE') ? 1 : 0;
         }
         if (preg_match('/^-- Kasmin database backup \((\w+)\), (\S+)/', $first, $m) !== 1) {
@@ -62,6 +67,9 @@ class DatabaseRestore
         }
         if ($last !== DatabaseBackup::END) {
             throw new RuntimeException((string) __('system.restore.incomplete'));
+        }
+        if ($old) {
+            throw new RuntimeException((string) __('system.restore.too_old', ['version' => SchemaGuard::BASELINE]));
         }
         $driver = DB::connection()->getDriverName();
         if (in_array($m[1], ['mysql', 'mariadb'], true) !== in_array($driver, ['mysql', 'mariadb'], true)) {
@@ -73,7 +81,7 @@ class DatabaseRestore
         // it would leave an empty database (another prefix: Kasmin cannot change the prefix of a backup, docs/admin/database.md).
         if (! in_array(Tables::prefix().'migrations', $own, true)) {
             throw new RuntimeException((string) __('system.restore.other_prefix', [
-                'backup' => $prefix ?? self::guessPrefix($tables), 'here' => Tables::prefix() === '' ? __('system.restore.no_prefix') : Tables::prefix(),
+                'backup' => $prefix, 'here' => Tables::prefix() === '' ? __('system.restore.no_prefix') : Tables::prefix(),
             ]));
         }
         // Review before 0.66: a table of Kasmin refers only to tables of Kasmin. A foreign key to a table of another
@@ -88,8 +96,8 @@ class DatabaseRestore
             }
         }
 
-        // 107B: tables that are not Kasmin's (a backup of a version before 0.66 held every table of the database): the backup is
-        // refused as a whole – restoring only a part would leave the other application at another point in time without a word.
+        // 107B: tables that are not Kasmin's: the backup is refused as a whole – restoring only a part would leave the other
+        // application at another point in time without a word.
         $foreign = array_values(array_diff($tables, $own));
         if ($foreign !== []) {
             throw new RuntimeException((string) __('system.restore.foreign_tables', [
@@ -98,24 +106,6 @@ class DatabaseRestore
         }
 
         return ['driver' => $m[1], 'made_at' => $m[2], 'statements' => $count, 'tables' => $own];
-    }
-
-    /**
-     * The prefix of an older backup (without the line "-- Table prefix"): what is in front of its table of the migrations.
-     *
-     * @param  list<string>  $tables
-     */
-    private static function guessPrefix(array $tables): string
-    {
-        foreach ($tables as $table) {
-            if (str_ends_with($table, 'migrations')) {
-                $prefix = substr($table, 0, -strlen('migrations'));
-
-                return $prefix === '' ? (string) __('system.restore.no_prefix') : $prefix;
-            }
-        }
-
-        return '?';
     }
 
     /** The table a statement of a backup is about (DROP TABLE, CREATE TABLE, INSERT INTO); null for SET. */
@@ -140,8 +130,6 @@ class DatabaseRestore
         Tables::dropOwn();
         $pdo = DB::connection()->getPdo();
         try {
-            // 0.64.2: the times of TIMESTAMP columns go back in the time zone they were read in (writtenInUtc()).
-            $pdo->exec('SET time_zone = '.$pdo->quote(self::writtenInUtc($info['made_at']) ? '+00:00' : $this->serverTimeZone()));
             foreach ($this->statements($gzFile) as $statement) {
                 $table = self::tableOf($statement);
                 if ($table !== null && ! in_array($table, $info['tables'], true)) {
@@ -151,34 +139,10 @@ class DatabaseRestore
             }
         } catch (Throwable $e) {
             throw new RuntimeException((string) __('system.restore.failed', ['backup' => $before, 'error' => mb_substr($e->getMessage(), 0, 200)]), 0, $e);
-        } finally {
-            $pdo->exec("SET time_zone = '+00:00'"); // package 11: the connection works in UTC
         }
         DB::statement('SET FOREIGN_KEY_CHECKS=1');
 
         return $before;
-    }
-
-    /**
-     * Package 11 (0.64.2): whether the values of a backup were read in UTC – the time of the backup in its first line is in
-     * UTC (+00:00). Since 0.64 every connection works in UTC, and a backup that still has TIMESTAMP columns (made before the
-     * change to UTC ran) also says so with SET time_zone = '+00:00'. A backup of an older version was read in the time zone
-     * the server gave the connection (@@global.time_zone) and has the local time of the settings in its first line: its
-     * TIMESTAMP columns have to be written back in that time zone, as the update to UTC reads them in it again – written in
-     * UTC, every time would move by the offset of the server (2 hours on a server in Central European summer time).
-     */
-    public static function writtenInUtc(string $madeAt): bool
-    {
-        return preg_match('/(Z|[+-]00:?00)$/i', trim($madeAt)) === 1;
-    }
-
-    /** The time zone the database server gives a connection that sets none (as the versions before 0.64 had it). */
-    protected function serverTimeZone(): string
-    {
-        $row = DB::selectOne('SELECT @@global.time_zone AS z');
-        $zone = $row instanceof \stdClass && is_string($row->z) ? $row->z : '';
-
-        return $zone !== '' ? $zone : 'SYSTEM';
     }
 
     /**
@@ -225,7 +189,7 @@ class DatabaseRestore
 
     /**
      * Whether a statement is one of those a backup of Kasmin (DatabaseBackup) consists of: SET NAMES, SET
-     * FOREIGN_KEY_CHECKS, SET SQL_MODE, SET time_zone='+00:00' (0.64.2), DROP TABLE IF EXISTS, CREATE TABLE (InnoDB, MyISAM or Aria, without SELECT,
+     * FOREIGN_KEY_CHECKS, SET SQL_MODE, DROP TABLE IF EXISTS, CREATE TABLE (InnoDB, MyISAM or Aria, without SELECT,
      * folders or connections) and INSERT INTO with quoted values or NULL. Table names are plain names in the database of
      * the installation (no "other_database.table").
      *
@@ -239,7 +203,7 @@ class DatabaseRestore
     {
         $statement = trim($statement);
         $name = '`[A-Za-z0-9_]{1,64}`';
-        if (preg_match('/^SET (NAMES utf8mb4|FOREIGN_KEY_CHECKS=[01]|SQL_MODE=\'NO_AUTO_VALUE_ON_ZERO\'|time_zone=\'\+00:00\');$/', $statement) === 1
+        if (preg_match('/^SET (NAMES utf8mb4|FOREIGN_KEY_CHECKS=[01]|SQL_MODE=\'NO_AUTO_VALUE_ON_ZERO\');$/', $statement) === 1
             || preg_match('/^DROP TABLE IF EXISTS '.$name.';$/', $statement) === 1) {
             return true;
         }

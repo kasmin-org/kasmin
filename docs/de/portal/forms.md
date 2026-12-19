@@ -29,6 +29,9 @@ seines Sicherheitsblatts.
 3. Fragen mit `*` sind Pflicht. Manche Fragen haben unter der Bezeichnung einen Hilfetext.
 4. Tippen Sie auf **Speichern und bestätigen**.
 
+Passt etwas noch nicht, ist nichts verloren: Oben steht *Noch nicht gespeichert* mit den Fragen, die Sie sich noch einmal ansehen sollen. Ein Tipp
+darauf führt hin, und bei der Frage steht, was fehlt.
+
 Jedes Speichern ist eine neue Version mit Datum und Person. *Verlauf* am Ende des Formulars zeigt, wann gespeichert wurde
 und welche Felder sich geändert haben – nie die Werte.
 

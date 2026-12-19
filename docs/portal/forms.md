@@ -27,6 +27,9 @@ registered for an event and the sheet is missing or due. The card of the child s
 3. Questions marked `*` are required. Some questions have a help text below the label.
 4. Press **Save and confirm**.
 
+If something does not fit yet, nothing is lost: at the top you see *Not saved yet* with the questions to look at again. A tap leads to each of
+them, and the question says what is missing.
+
 Every save is a new version with date and person. *History* at the end of the form shows when it was saved and which
 fields changed – never the values.
 

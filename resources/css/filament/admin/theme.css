@@ -409,6 +409,55 @@
     background: transparent;
 }
 
+/*
+ * The choices of a field (ChoicesEditor, N11): a table where there is room for it. Below its width (Filament changes at the same 36rem) a choice
+ * is two lines instead of five: handle, label and bin, then the two check boxes side by side.
+ */
+.kasmin-choices > table > thead > tr > th:nth-of-type(2) {
+    text-align: start;
+}
+
+@container (width < 36rem) {
+    .kasmin-choices > table > tbody > tr {
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 0.5rem;
+        padding: 0.5rem;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(2) {
+        grid-column: 2 / 4;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(3) {
+        grid-area: 2 / 1 / auto / 3;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(4) {
+        grid-area: 2 / 3 / auto / 5;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(5) {
+        grid-area: 1 / 4;
+    }
+
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(n + 3) .fi-fo-field-label {
+        min-height: 2.75rem;
+        align-items: center;
+        font-weight: 400;
+    }
+
+    /* The heading says "Choices"; the label of the field stays for screen readers. */
+    .kasmin-choices > table > tbody > tr > td:nth-of-type(2) .fi-fo-field-label-col {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 /* The tree of the groups (N11): a name is indented by its level, less on a phone; the groups above it stand before it in a search. */
 .kasmin-group {
     display: flex;

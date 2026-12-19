@@ -19,7 +19,7 @@ class ManagePersonFields extends ManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [PersonFieldResource::sectionsAction(), CreateAction::make()->mutateDataUsing(fn (array $data) => PersonFieldResource::clean($data))];
+        return [PersonFieldResource::sectionsAction(), CreateAction::make()->databaseTransaction()->mutateDataUsing(fn (array $data) => PersonFieldResource::clean($data))];
     }
 
     /**

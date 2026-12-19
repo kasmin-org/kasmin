@@ -11,4 +11,6 @@ class CreateForm extends CreateRecord
     use NamedCreateButton;
 
     protected static string $resource = FormResource::class;
+
+    protected ?bool $hasDatabaseTransactions = true;
 }

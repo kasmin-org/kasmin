@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PersonFields;
 
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\ChoicesEditor;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Person;
@@ -11,6 +12,7 @@ use App\Models\PersonField;
 use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
+use App\Support\Fields\ChoiceList;
 use App\Support\People\CoreFields;
 use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
@@ -24,7 +26,6 @@ use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -106,8 +107,11 @@ class PersonFieldResource extends Resource
             Select::make('type')->label(__('person_fields.type'))->options(__('person_fields.types'))->required()->live()->default('text')
                 ->disabled(fn (?PersonField $record) => $record !== null && $record->values()->exists())
                 ->helperText(fn (?PersonField $record) => $record !== null && $record->values()->exists() ? __('person_fields.type_locked') : null),
-            TagsInput::make('choices')->label(__('person_fields.choices'))->helperText(__('person_fields.choices_hint'))->reorderable()->visible($is('choice', 'choices'))
-                ->required($is('choice', 'choices'))->rule(fn (?PersonField $record) => self::choicesRule($record)),
+            Checkbox::make('multiple')->label(__('fields.multiple'))->helperText(__('fields.multiple_hint'))->visible($is('choice'))
+                ->rule(fn (?PersonField $record) => self::multipleRule($record)),
+            ChoicesEditor::make($is('choice')),
+            // Changed meanwhile in another window: saving would take out again what was added there.
+            Hidden::make('choices_stamp')->dehydrated(false)->rule(fn (?PersonField $record) => self::stampRule($record)),
             TextInput::make('help')->label(__('person_fields.help'))->helperText(__('person_fields.help_hint'))->maxLength(255),
             // Sections (P8, 0.43): the heading the field is shown under on the person page and in the portal.
             Select::make('section_id')->searchable()->preload()->label(__('person_fields.section_field'))->helperText(__('person_fields.section_field_hint'))->placeholder(__('person_fields.section'))
@@ -195,20 +199,48 @@ class PersonFieldResource extends Resource
         return $record !== null && ($record->view_area !== 'people' || $record->edit_area !== 'people') && ! PersonFields::mayEdit($user instanceof Person ? $user : null, $record);
     }
 
-    /** A choice that people have chosen stays. */
-    private static function choicesRule(?PersonField $record): Closure
+    /**
+     * What the dialog of an own field shows besides its columns: the choices, and the sign that they are the ones of this moment.
+     *
+     * @param  array<array-key, mixed>  $data
+     * @return array<array-key, mixed>
+     */
+    public static function withChoices(array $data, PersonField $record): array
+    {
+        return ['choices' => ChoicesEditor::rows($record->choices), 'choices_stamp' => ChoiceList::stamp($record->choices)] + $data;
+    }
+
+    private static function stampRule(?PersonField $record): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-            if ($record === null || ! in_array($record->type, ['choice', 'choices'], true)) {
-                return;
-            }
-            $kept = array_map(fn ($c) => mb_strtolower(trim((string) $c)), is_array($value) ? $value : []);
-            foreach (PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->pluck('text_value') as $used) {
-                if (! in_array(mb_strtolower((string) $used), $kept, true)) {
-                    $fail((string) __('person_fields.choice_in_use', ['choice' => (string) $used]));
-                }
+            if ($record !== null && $value !== ChoiceList::stamp($record->choices()->get())) {
+                // The stamp is no field people see: the message comes as a notification, the dialog stays open with what was entered.
+                Notification::make()->title(__('fields.errors.changed_meanwhile'))->danger()->persistent()->send();
+                $fail((string) __('fields.errors.changed_meanwhile'));
             }
         };
+    }
+
+    /** From several choices back to one only while nobody has more than one: which one counts is not for Kasmin to say. */
+    private static function multipleRule(?PersonField $record): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+            $problem = $record === null ? null : self::severalProblem($record, (bool) $value);
+            if ($problem !== null) {
+                $fail($problem);
+            }
+        };
+    }
+
+    /** Why the field cannot take only one choice: people who have several; null when it can. */
+    public static function severalProblem(PersonField $record, bool $multiple): ?string
+    {
+        if ($multiple || ! $record->isMultiple()) {
+            return null;
+        }
+        $people = count(PersonFieldValue::query()->where('person_field_id', $record->id)->whereNotNull('choice_id')->groupBy('person_id')->havingRaw('count(*) > 1')->pluck('person_id')->all());
+
+        return $people === 0 ? null : trans_choice('person_fields.several_chosen', $people, ['count' => $people]);
     }
 
     /**
@@ -220,7 +252,10 @@ class PersonFieldResource extends Resource
     public static function clean(array $data, ?PersonField $record = null): array
     {
         $type = (string) ($data['type'] ?? ($record->type ?? 'text'));
-        $data['choices'] = in_array($type, ['choice', 'choices'], true) ? array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), (array) ($data['choices'] ?? []))))) : null;
+        if ($type !== 'choice') {
+            $data['multiple'] = false;
+            unset($data['choices']);
+        }
         if ($type !== 'date') {
             $data['reminder_days'] = null;
         }
@@ -275,7 +310,9 @@ class PersonFieldResource extends Resource
                 allowed: fn (Model $record) => $record instanceof PersonField && self::whyLocked($record, 'shown') === null)
                 ->tooltip(fn (PersonField $record): ?string => self::whyLocked($record, 'shown')),
         ])->recordActions([
-            EditAction::make()->mutateDataUsing(fn (array $data, PersonField $record) => $record->isCore() ? $data : self::clean($data, $record))
+            EditAction::make()->mutateRecordDataUsing(fn (array $data, PersonField $record): array => $record->isCore() ? $data : self::withChoices($data, $record))
+                ->databaseTransaction()
+                ->mutateDataUsing(fn (array $data, PersonField $record) => $record->isCore() ? $data : self::clean($data, $record))
                 // N7: a fixed field changes through CoreFields (the same rules as REST and MCP).
                 ->using(function (PersonField $record, array $data): PersonField {
                     /** @var array<string, mixed> $data */

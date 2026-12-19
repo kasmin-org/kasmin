@@ -28,6 +28,7 @@ use RectorLaravel\Rector\ClassMethod\MakeModelAttributesAndScopesProtectedRector
 use RectorLaravel\Rector\ClassMethod\MigrateToSimplifiedAttributeRector;
 use RectorLaravel\Rector\ClassMethod\ScopeNamedClassMethodToScopeAttributedClassMethodRector;
 use RectorLaravel\Rector\FuncCall\AppToResolveRector;
+use RectorLaravel\Rector\FuncCall\SleepFuncToSleepStaticCallRector;
 use RectorLaravel\Rector\FuncCall\UnlinkFuncCallToFileFacadeDeleteRector;
 use RectorLaravel\Rector\StaticCall\CarbonToDateFacadeRector;
 use RectorLaravel\Set\LaravelLevelSetList;
@@ -71,6 +72,8 @@ return RectorConfig::configure()
         ThrowWithPreviousExceptionRector::class,
         // usort() passes two arguments, version_compare(...) would take a third: PHPStan rejects the callable.
         ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [__DIR__.'/app/Support/System/PhpSupport.php'],
+        // A mail server of its own for a test, a program without Laravel: no facade there.
+        SleepFuncToSleepStaticCallRector::class => [__DIR__.'/tests/Fixtures/smtp-server.php'],
         // Static helpers stay static (also called from other classes and tests).
         LocallyCalledStaticMethodToNonStaticRector::class,
         // Scopes and accessors stay public, named and in the classic form (Filament and the API call some of them).

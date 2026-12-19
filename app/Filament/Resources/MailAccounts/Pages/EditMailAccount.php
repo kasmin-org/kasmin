@@ -9,6 +9,7 @@ use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\MailAccount;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\Sender;
+use App\Support\Mail\SmtpCheckFailed;
 use App\Support\Settings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -106,8 +107,10 @@ class EditMailAccount extends EditRecord
                     try {
                         app(Sender::class)->test($this->account(), (string) $data['to']);
                         Notification::make()->title(__('admin.mail.test_ok'))->success()->send();
+                    } catch (SmtpCheckFailed $e) {
+                        Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->sentence()).'<br><br>'.e(__('mail.technical_details').': '.$e->getMessage()))->danger()->send();
                     } catch (Throwable $e) {
-                        Notification::make()->title(__('admin.mail.test_failed'))->body($e->getMessage())->danger()->send();
+                        Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->getMessage()))->danger()->send();
                     }
                 }),
             // 02e: only where Kasmin signs (as saved: after choosing another way of sending, save first).

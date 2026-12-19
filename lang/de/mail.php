@@ -21,6 +21,24 @@ return [
     'notify_deletion' => 'Löschantrag von :name',
     'digest_subject' => 'Kasmin: :count neue Ereignisse',
     // N11 (F43): Mails, die ein Zugang (meist eines KI-Assistenten) auslöst, warten auf eine Freigabe.
+    // Warum die Prüfung eines Mailservers fehlschlug (SmtpProblem): was man tun kann.
+    'smtp_problem' => [
+        'host' => 'Den Server „:host“ gibt es nicht. Bitte prüfen Sie die Schreibweise.',
+        'refused' => 'Der Server „:host“ nimmt auf Port :port keine Verbindung an. Meist stimmt der Port nicht: 587 gehört zu STARTTLS, 465 zu SSL/TLS.',
+        'no_answer' => 'Der Server „:host“ antwortet auf Port :port nicht. Entweder stimmt der Port nicht, oder Ihr Hosting sperrt ihn.',
+        'encryption' => 'Port und Verschlüsselung passen nicht zusammen: Port 465 gehört zu SSL/TLS, Port 587 und 25 zu STARTTLS.',
+        'no_starttls' => 'Der Server bietet auf Port :port keine Verschlüsselung mit STARTTLS an. Versuchen Sie SSL/TLS mit Port 465.',
+        'certificate' => 'Das Zertifikat des Servers gilt nicht für „:host“ oder ist abgelaufen. Nehmen Sie den Namen, den Ihr Hosting für den Mailserver nennt.',
+        'login' => 'Benutzername oder Passwort stimmt nicht. Der Benutzername ist oft die ganze E-Mail-Adresse.',
+        'login_needed' => 'Der Server verlangt eine Anmeldung. Bitte tragen Sie Benutzername und Passwort ein.',
+        'login_kind' => 'Der Anbieter lässt diese Anmeldung nicht zu. Bei Microsoft 365 muss SMTP AUTH für das Postfach eingeschaltet sein, bei Google brauchen Sie ein App-Passwort.',
+        'sender' => 'Der Server verschickt keine Mails mit dem Absender „:from“. Nehmen Sie die Adresse des Postfachs.',
+        'recipient' => 'Der Server nimmt die Empfängeradresse „:to“ nicht an. Bitte prüfen Sie sie.',
+        'later' => 'Der Server nimmt gerade nichts an, z. B. nach zu vielen Versuchen. Bitte versuchen Sie es in ein paar Minuten noch einmal.',
+        'send' => 'Die Anmeldung hat geklappt, aber der Server hat die Testmail abgelehnt.',
+        'other' => 'Die Verbindung zum Mailserver hat nicht geklappt. Bitte prüfen Sie die Angaben.',
+    ],
+    'technical_details' => 'Technische Details',
     'held' => [
         'singular' => 'Mail zur Freigabe', 'plural' => 'Mails zur Freigabe', 'token' => 'Ausgelöst von', 'read' => 'Lesen',
         'approve' => 'Freigeben und senden', 'approve_hint' => 'Die Mails werden gesendet, Briefe kommen unter Zu drucken.', 'approve_count' => '{1} Eine Mail freigeben und senden|[2,*] :count Mails freigeben und senden',

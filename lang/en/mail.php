@@ -21,6 +21,24 @@ return [
     'notify_deletion' => 'Deletion request from :name',
     'digest_subject' => 'Kasmin: :count new events',
     // N11 (F43): mails that a token (mostly of an AI assistant) sets off wait for an approval.
+    // Why the check of a mail server failed (SmtpProblem): what can be done about it.
+    'smtp_problem' => [
+        'host' => 'There is no server “:host”. Please check the spelling.',
+        'refused' => 'The server “:host” takes no connection on port :port. Mostly the port is wrong: 587 belongs to STARTTLS, 465 to SSL/TLS.',
+        'no_answer' => 'The server “:host” does not answer on port :port. Either the port is wrong, or your hosting blocks it.',
+        'encryption' => 'Port and encryption do not fit together: port 465 belongs to SSL/TLS, ports 587 and 25 to STARTTLS.',
+        'no_starttls' => 'The server offers no encryption with STARTTLS on port :port. Try SSL/TLS with port 465.',
+        'certificate' => 'The certificate of the server is not for “:host”, or it has expired. Take the name that your hosting gives for the mail server.',
+        'login' => 'User name or password is wrong. The user name is often the whole e-mail address.',
+        'login_needed' => 'The server wants a login. Please enter user name and password.',
+        'login_kind' => 'The provider does not allow this login. With Microsoft 365, SMTP AUTH has to be switched on for the mailbox; with Google you need an app password.',
+        'sender' => 'The server sends no mails from “:from”. Take the address of the mailbox.',
+        'recipient' => 'The server does not accept the recipient “:to”. Please check the address.',
+        'later' => 'The server accepts nothing right now, e.g. after too many attempts. Please try again in a few minutes.',
+        'send' => 'The login worked, but the server refused the test mail.',
+        'other' => 'The connection to the mail server did not work. Please check what you have entered.',
+    ],
+    'technical_details' => 'Technical details',
     'held' => [
         'singular' => 'Mail to approve', 'plural' => 'Mails to approve', 'token' => 'Set off by', 'read' => 'Read',
         'approve' => 'Approve and send', 'approve_hint' => 'The mails are sent, letters go to To print.', 'approve_count' => '{1} Approve and send one mail|[2,*] Approve and send :count mails',

@@ -7539,7 +7539,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 6
+			count: 5
 			path: app/Support/Mail/Sender.php
 
 		-
@@ -7575,7 +7575,7 @@ parameters:
 		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
 			identifier: ternary.shortNotAllowed
-			count: 3
+			count: 2
 			path: app/Support/Mail/Sender.php
 
 		-

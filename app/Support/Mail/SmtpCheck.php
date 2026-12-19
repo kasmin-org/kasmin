@@ -2,16 +2,17 @@
 
 namespace App\Support\Mail;
 
+use Closure;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
-use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Throwable;
 
 /**
  * Checks the SMTP data of the mail account before it is used (02b, review 0.50 / 1A): logs in to the mail server, then sends
- * a test mail. The installers use it, so that the first administrator gets the mail with the login link on web hosting.
+ * a test mail. The installers use it, so that the first administrator gets the mail with the login link on web hosting, and
+ * Communication → Mail accounts for its test mail.
  *
  * Like Sender: "ssl" is TLS from the first byte (usually port 465), "tls" is STARTTLS (usually port 25 or 587) without a
  * fallback to an unencrypted connection, "none" (N2) no encryption – for a mail server of the hoster on this machine or in its
@@ -20,8 +21,10 @@ use Throwable;
  */
 class SmtpCheck
 {
-    /** Seconds to wait for the mail server: the request of the installer must end within 30 seconds. */
-    public const TIMEOUT = 10;
+    /**
+     * N11 (28): seconds to connect, for each answer, and for everything together (TimedSmtpStream).
+     */
+    public function __construct(private readonly float $connect = 5, private readonly float $answer = 10, private readonly float $total = 25) {}
 
     /**
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
@@ -30,27 +33,11 @@ class SmtpCheck
      */
     public function check(array $smtp, string $to, string $subject, string $text): void
     {
-        $transport = $this->transport($smtp);
-        try {
-            try {
-                $transport->start(); // connects, encrypts, logs in
-            } catch (Throwable $e) {
-                throw new SmtpCheckFailed('login', self::clean($e->getMessage(), $smtp));
-            }
-            try {
-                $from = new Address($smtp['from_address'], (string) ($smtp['from_name'] ?? ''));
-                $mail = (new Email)->from($from)->to($to)->subject($subject)->text($text);
-                $transport->send($mail, new Envelope($from, [new Address($to)]));
-            } catch (Throwable $e) {
-                throw new SmtpCheckFailed('send', self::clean($e->getMessage(), $smtp));
-            }
-        } finally {
-            try {
-                $transport->stop();
-            } catch (Throwable) {
-                // closing the connection is not part of the check
-            }
-        }
+        $this->connected($smtp, $to, function (EsmtpTransport $transport) use ($smtp, $to, $subject, $text): void {
+            $from = new Address($smtp['from_address'], (string) ($smtp['from_name'] ?? ''));
+            $mail = (new Email)->from($from)->to($to)->subject($subject)->text($text);
+            $transport->send($mail, new Envelope($from, [new Address($to)]));
+        });
     }
 
     /**
@@ -62,14 +49,31 @@ class SmtpCheck
      */
     public function login(array $smtp): void
     {
+        $this->connected($smtp, null, fn () => null);
+    }
+
+    /**
+     * Connects, encrypts and logs in, does $work and closes the connection.
+     *
+     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
+     * @param  Closure(EsmtpTransport): mixed  $work
+     *
+     * @throws SmtpCheckFailed
+     */
+    private function connected(array $smtp, ?string $to, Closure $work): void
+    {
         $transport = $this->transport($smtp);
+        $step = 'login';
         try {
             $transport->start();
+            $step = 'send';
+            $work($transport);
         } catch (Throwable $e) {
-            throw new SmtpCheckFailed('login', self::clean($e->getMessage(), $smtp));
+            throw new SmtpCheckFailed($step, self::clean($e->getMessage(), $smtp), $smtp, $to);
         } finally {
             try {
                 $transport->stop();
+                $transport->getStream()->terminate();
             } catch (Throwable) {
                 // closing the connection is not part of the check
             }
@@ -79,15 +83,11 @@ class SmtpCheck
     /** @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp */
     protected function transport(array $smtp): EsmtpTransport
     {
-        $transport = new EsmtpTransport($smtp['host'], $smtp['port'], $smtp['encryption'] === 'ssl');
+        $transport = new EsmtpTransport($smtp['host'], $smtp['port'], $smtp['encryption'] === 'ssl', stream: new TimedSmtpStream($this->connect, $this->answer, $this->total));
         MailEncryption::configure($transport, $smtp['encryption']); // N2: "none" only where it was chosen
         if (($smtp['username'] ?? '') !== '') {
             $transport->setUsername((string) $smtp['username']);
             $transport->setPassword((string) ($smtp['password'] ?? ''));
-        }
-        $stream = $transport->getStream();
-        if ($stream instanceof SocketStream) {
-            $stream->setTimeout(self::TIMEOUT);
         }
 
         return $transport;

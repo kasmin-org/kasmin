@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\Mailer\Envelope;
-use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
@@ -256,12 +255,24 @@ class Sender
         ));
     }
 
-    /** Sends a test mail directly (MS07). */
+    /**
+     * Sends a test mail at once (MS07), from the sender of the account. Through a mail server it is the check of the installer, with its
+     * time limits and with what is wrong in plain words.
+     *
+     * @throws SmtpCheckFailed
+     */
     public function test(MailAccount $account, string $to): void
     {
-        (new Mailer($this->transport($account)))->send((new Email)
-            ->from((string) ($account->smtp_username ?: config('mail.from.address')))->to($to)
-            ->subject('Kasmin test mail')->text('This is a test mail from Kasmin ('.$account->name.').'));
+        $from = $account->senderProfiles()->orderBy('id')->value('from_address');
+        $from = is_string($from) && $from !== '' ? $from : config()->string('mail.from.address');
+        [$subject, $text] = [(string) __('admin.mail.test_subject'), (string) __('admin.mail.test_text', ['name' => $account->name])];
+        if ($account->isDirect()) {
+            $this->sendDirect((new Email)->from($from)->to($to)->subject($subject)->text($text), $to);
+
+            return;
+        }
+        app(SmtpCheck::class)->check(['host' => $account->smtp_host, 'port' => $account->smtp_port ?? MailEncryption::PORTS[MailEncryption::normal($account->smtp_encryption)],
+            'encryption' => MailEncryption::normal($account->smtp_encryption), 'username' => $account->smtp_username, 'password' => $account->smtp_password, 'from_address' => $from, 'from_name' => null], $to, $subject, $text);
     }
 
     private function withinRateLimits(MailAccount $account): bool

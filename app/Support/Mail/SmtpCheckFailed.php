@@ -5,13 +5,27 @@ namespace App\Support\Mail;
 use RuntimeException;
 
 /**
- * The check of the SMTP data failed (SmtpCheck): $step is "login" (connecting, encrypting or logging in) or "send" (the
- * server refused the test mail); the message is the answer of the server, without the password.
+ * The check of the SMTP data failed (SmtpCheck): $step is "login" (connecting, encrypting or logging in) or "send" (the server
+ * refused the test mail). The message is what the server or PHP said, without the password – the technical details; sentence()
+ * says it for people.
  */
 class SmtpCheckFailed extends RuntimeException
 {
-    public function __construct(public readonly string $step, string $message)
+    /** What is wrong (SmtpProblem). */
+    public readonly string $kind;
+
+    /** @param  array{host?: string, port?: int, encryption?: string, username?: ?string, from_address?: string}  $smtp */
+    public function __construct(public readonly string $step, string $message, private readonly array $smtp = [], private readonly ?string $to = null)
     {
         parent::__construct($message);
+        $this->kind = SmtpProblem::kind($message, $step, $smtp);
+    }
+
+    /** One plain sentence with what can be done about it. */
+    public function sentence(?string $locale = null): string
+    {
+        return (string) __('mail.smtp_problem.'.$this->kind, [
+            'host' => $this->smtp['host'] ?? '', 'port' => (string) ($this->smtp['port'] ?? ''), 'from' => $this->smtp['from_address'] ?? '', 'to' => (string) $this->to,
+        ], $locale);
     }
 }

@@ -193,6 +193,7 @@ return [
         'imap_hint' => 'Optional. Mit IMAP kann Kasmin Kopien gesendeter Mails ablegen und erkennen, welche Mails unzustellbar waren. Antworten liest es nicht.',
         'rate_limits' => 'Versandgrenzen', 'per_minute' => 'pro Minute', 'per_hour' => 'pro Stunde', 'per_day' => 'pro Tag',
         'test' => 'Testmail', 'test_to' => 'Empfänger', 'test_ok' => 'Testmail gesendet.', 'test_failed' => 'Testmail fehlgeschlagen',
+        'test_subject' => 'Testmail von Kasmin', 'test_text' => 'Diese Testmail zeigt: Kasmin kann über das Mailkonto „:name“ senden. Sie müssen nichts tun.',
         'from_name' => 'Absendername', 'from_address' => 'Absenderadresse', 'reply_to' => 'Antwortadresse',
         'audience' => 'Empfänger', 'standard' => 'Standardvorlage',
         'contents' => 'Inhalt je Sprache', 'subject' => 'Betreff', 'body' => 'Text', 'text' => 'Nur-Text-Version (optional)',

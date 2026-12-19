@@ -3,6 +3,8 @@
 namespace App\Support\Privacy;
 
 use App\Models\Consent;
+use App\Models\Form;
+use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\GroupWaitlistEntry;
 use App\Models\Invoice;
@@ -12,6 +14,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Auth\Logins;
 use App\Support\Forms\Forms;
+use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\LocalTime;
 use App\Support\People\Guardianships;
@@ -68,12 +71,12 @@ class DataExport
             'registrations' => $person->participations()->with('event', 'person')->get()->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(function (Participation $p) use ($answers) {
                 $form = $p->event !== null ? $answers->form($p->event, $p->role_key) : null;
 
-                return ['event' => $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(), 'answers' => $form !== null ? $answers->values($p, $form) : []];
+                return ['event' => $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(), 'answers' => $form !== null ? self::texts($form, $answers->values($p, $form)) : []];
             })->values()->all(),
             // Only forms that still apply; from the age limit on, legal guardians no longer see the safety sheet (SF20a).
-            'forms' => FormResponse::query()->where('person_id', $person->id)->with('form')->orderBy('id')->get()
+            'forms' => FormResponse::query()->where('person_id', $person->id)->with('form.fields')->orderBy('id')->get()
                 ->filter(fn (FormResponse $r) => $r->form !== null && ($person->is($viewer) || $forms->status($r->form, $person) !== 'not_applicable'))
-                ->map(fn (FormResponse $r) => ['form' => $r->form?->label(), 'saved_at' => $r->created_at->toIso8601String(), 'confirmed_at' => $r->confirmed_at?->toIso8601String(), 'values' => $r->values])->values()->all(),
+                ->map(fn (FormResponse $r) => ['form' => $r->form?->label(), 'saved_at' => $r->created_at->toIso8601String(), 'confirmed_at' => $r->confirmed_at?->toIso8601String(), 'values' => $r->form !== null ? self::texts($r->form, $r->values) : []])->values()->all(),
             'consents' => [
                 ...Consent::query()->where('person_id', $person->id)->orderBy('id')->get()->map(fn (Consent $c) => ['kind' => $c->kind, 'granted' => $c->granted, 'at' => $c->created_at?->toIso8601String(), 'source' => $c->getAttribute('source'), 'text' => $c->getAttribute('text')])->values()->all(),
                 // The consents to a membership for the duration of an event (V3), kept with the registration: the text as it was
@@ -87,5 +90,25 @@ class DataExport
                     ])->values()->all(),
             ],
         ];
+    }
+
+    /**
+     * The answers as people read them – a choice by its label, not by its id –, also to questions that are no longer in the form.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, string>
+     */
+    private static function texts(Form $form, array $values): array
+    {
+        $fields = $form->fields->keyBy('key');
+        $texts = [];
+        foreach ($values as $key => $value) {
+            $text = FormValue::text($fields->get($key) ?? new FormField(['type' => 'text']), $value);
+            if ($text !== null) {
+                $texts[$key] = $text;
+            }
+        }
+
+        return $texts;
     }
 }

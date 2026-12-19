@@ -24,11 +24,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 use ZipArchive;
 
 class EventListsTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Event $event;
@@ -62,7 +64,7 @@ class EventListsTest extends TestCase
     /** @param array<string, mixed> $values */
     private function fill(Person $person, array $values): void
     {
-        app(Forms::class)->save($this->sheet, $person, $values + ['diet' => 'none', 'allergies' => ':none', 'intolerances' => ':none', 'medical_needs' => ':none', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save($this->sheet, $person, $values + ['diet' => 'No restrictions', 'allergies' => 'None', 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'Yes'], null);
     }
 
     private function actAs(string $role): Person
@@ -83,7 +85,7 @@ class EventListsTest extends TestCase
 
     public function test_every_list_can_be_built_and_exported_in_all_formats(): void
     {
-        $this->fill($this->ann, ['allergies' => 'Nuts', 'medication' => 'Inhaler, 2 puffs, morning']);
+        $this->fill($this->ann, ['allergies' => self::yes('Nuts'), 'medication' => 'Inhaler, 2 puffs, morning']);
         foreach (array_keys(EventLists::LISTS) as $key) {
             $list = $this->list($key);
             foreach ($list->rows as $row) {
@@ -103,11 +105,11 @@ class EventListsTest extends TestCase
 
     public function test_birthdays_kitchen_medication_and_missing(): void
     {
-        $this->fill($this->ann, ['allergies' => 'Nuts', 'medication' => 'Inhaler, 2 puffs, morning']);
+        $this->fill($this->ann, ['allergies' => self::yes('Nuts'), 'medication' => 'Inhaler, 2 puffs, morning']);
         $this->assertSame([['Ann Ash', '12']], array_map(fn (array $r) => [$r[1], $r[2]], $this->list('birthdays')->rows));
         $kitchen = $this->list('kitchen')->rows;
         $this->assertSame('Ann Ash', $kitchen[0][0]);
-        $this->assertContains('Nuts', $kitchen[0]);
+        $this->assertContains('Yes, namely: Nuts', $kitchen[0]);
         $this->assertSame('Ben Ash', $kitchen[1][0], 'a missing sheet must not look like "no restrictions"');
         // One free text per person since package 02c.
         $this->assertSame(['Ann Ash', 'Inhaler, 2 puffs, morning'], $this->list('medication')->rows[0]);
@@ -126,12 +128,12 @@ class EventListsTest extends TestCase
         Participation::query()->create(['event_id' => $last->id, 'person_id' => $this->ann->id, 'role_key' => 'child', 'status' => 'attended', 'registered_at' => now()]);
         $this->fill($this->ann, []);
         $this->travelTo(Carbon::parse('2027-06-01 12:00'));
-        $this->fill($this->ann, ['allergies' => 'Wasps']);
-        $this->fill($this->ben, ['allergies' => 'Dust']);
+        $this->fill($this->ann, ['allergies' => self::yes('Wasps')]);
+        $this->fill($this->ben, ['allergies' => self::yes('Dust')]);
 
         $changes = $this->list('changes');
         $this->assertCount(1, $changes->rows, 'Ben was not at an earlier event');
-        $this->assertSame(['Ann Ash', 'Known allergies', 'Wasps'], array_slice($changes->rows[0], 0, 3));
+        $this->assertSame(['Ann Ash', 'Known allergies', 'Yes, namely: Wasps'], array_slice($changes->rows[0], 0, 3));
         $medical = $this->list('medical');
         $column = array_search('Known allergies', $medical->headers, true);
         $this->assertIsInt($column);

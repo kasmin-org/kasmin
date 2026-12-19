@@ -15,6 +15,7 @@ use App\Support\System\TimeBudget;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\AnswersChoices;
 
 /**
  * The camp folder (0.49, review 0.48 / 1A): 300 children with safety sheets in the background, in blocks of
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class CampFolderTest extends WebhosterTestCase
 {
+    use AnswersChoices;
+
     public function test_camp_folder_of_three_hundred_children_in_blocks(): void
     {
         Storage::fake('local');
@@ -40,7 +43,7 @@ class CampFolderTest extends WebhosterTestCase
                 app(Guardianships::class)->add($child, Person::query()->findOrFail($guardians[$n]), 'admin');
                 DB::table('contact_points')->insert(['person_id' => $guardians[$n], 'type' => 'phone', 'value' => '+43 660 '.(1000000 + $n), 'created_at' => now(), 'updated_at' => now()]);
                 Participation::query()->create(['event_id' => $event->id, 'person_id' => $id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
-                app(Forms::class)->save($sheet, $child, ['diet' => 'none', 'allergies' => 'Nuts and pollen', 'intolerances' => ':none', 'medical_needs' => 'Inhaler before sports', 'swimmer' => 'yes'], null);
+                app(Forms::class)->save($sheet, $child, ['diet' => 'No restrictions', 'allergies' => self::yes('Nuts and pollen'), 'intolerances' => 'None', 'medical_needs' => self::yes('Inhaler before sports'), 'swimmer' => 'Yes'], null);
             }
         });
         $blocks = (int) ceil(300 / CampFolderJobs::$perBlock);

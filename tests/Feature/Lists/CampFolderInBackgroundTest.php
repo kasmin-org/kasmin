@@ -40,6 +40,7 @@ use Illuminate\View\ViewException;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -51,6 +52,7 @@ use Tests\TestCase;
  */
 class CampFolderInBackgroundTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Person $admin;
@@ -81,7 +83,7 @@ class CampFolderInBackgroundTest extends TestCase
             $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => '2015-0'.($n + 1).'-03']);
             app(Guardianships::class)->add($child, $guardian, 'test');
             Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
-            app(Forms::class)->save($sheet, $child, ['diet' => 'none', 'allergies' => 'Nuts of '.$name, 'intolerances' => ':none', 'medical_needs' => ':none', 'swimmer' => 'yes'], null);
+            app(Forms::class)->save($sheet, $child, ['diet' => 'No restrictions', 'allergies' => self::yes('Nuts of '.$name), 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'yes'], null);
             $this->children[] = $child;
         }
         CampFolderJobs::$perBlock = 2;
@@ -382,7 +384,7 @@ class CampFolderInBackgroundTest extends TestCase
         $other = Event::query()->create(['title' => 'Autumn camp', 'starts_at' => '2027-10-01 09:00', 'ends_at' => '2027-10-03 16:00', 'status' => 'open']);
         $stranger = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Zed', 'birth_date' => '2015-01-01']);
         Participation::query()->create(['event_id' => $other->id, 'person_id' => $stranger->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
-        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $stranger, ['diet' => 'none', 'allergies' => ':none', 'intolerances' => ':none', 'medical_needs' => ':none', 'swimmer' => 'yes'], null);
+        app(Forms::class)->save(Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail(), $stranger, ['diet' => 'No restrictions', 'allergies' => 'None', 'intolerances' => 'None', 'medical_needs' => 'None', 'swimmer' => 'yes'], null);
         $own = (int) $this->withToken($token)->postJson('/api/v1/events/'.$other->public_id.'/camp-folder/jobs')->assertCreated()->json('data.id');
 
         $this->actAs($this->admin);

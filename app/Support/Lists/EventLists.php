@@ -149,7 +149,7 @@ class EventLists
         }
         $changed = [];
         foreach ($form->fields as $field) {
-            if (($before->values[$field->key] ?? null) != ($now->values[$field->key] ?? null)) {
+            if (! FormValue::same($before->values[$field->key] ?? null, $now->values[$field->key] ?? null)) {
                 $changed[] = $field->key;
             }
         }
@@ -342,7 +342,7 @@ class EventLists
     }
 
     /**
-     * All non-confidential answers of the forms without health data, e.g. T-shirt sizes.
+     * All non-confidential answers of the forms without health data, e.g. how somebody arrives.
      *
      * @param  Collection<int, Participation>  $participants
      */
@@ -415,6 +415,14 @@ class EventLists
     }
 
     /**
+     * The questions of a list, one row per person. An answer that is missing says so and keeps the person on the list, also where only people with
+     * something to report are: nobody must take it for "nothing to report" (N11, 47).
+     *
+     *   Kitchen            Diet             Allergies
+     *   Ann                None             Yes, namely: nuts
+     *   Ben                Still missing    Still missing          ← has not answered
+     *   (Cem: None, None – nothing to report, not listed)
+     *
      * @param  Collection<int, Participation>  $participants
      * @param  \Closure(FormField): bool  $filter
      */
@@ -448,8 +456,8 @@ class EventLists
                 $applies = true;
                 $response = $this->forms->current($form, $person);
                 $value = $response->values[$field->key] ?? null;
-                $row[] = $response === null ? (string) __('forms.status.missing') : (FormValue::text($field, $value) ?? '–');
-                $filled = $filled || $response === null || ! in_array($value, [null, '', [], FormField::NONE, 'none'], true);
+                $row[] = $response === null ? (string) __('forms.status.missing') : FormValue::cell($field, $value);
+                $filled = $filled || $response === null || FormValue::reports($field, $value);
                 if (in_array($field->key, $this->changedSince($form, $person, $event) ?? [], true)) {
                     $changedColumns[] = $i + 1;
                     $filled = true;
@@ -463,8 +471,8 @@ class EventLists
                 }
                 $applies = true;
                 $value = $answers[$question->key] ?? null;
-                $row[] = FormValue::text($question, $value) ?? '–';
-                $filled = $filled || ! in_array($value, [null, '', [], FormField::NONE, 'none'], true);
+                $row[] = FormValue::cell($question, $value);
+                $filled = $filled || FormValue::reports($question, $value);
             }
             if (! $applies || ($onlyFilled && ! $filled)) {
                 continue;
@@ -540,22 +548,23 @@ class EventLists
                     continue;
                 }
                 $response = $this->forms->current($form, $person);
-                if ($response === null) {
+                $value = $response->values[$field->key] ?? null;
+                if ($response === null || FormValue::missing($field, $value)) {
                     $rows[] = [$person->fullName(), (string) __('forms.status.missing'), ...array_map(fn () => '', array_slice($subs, 1))];
 
                     continue;
                 }
                 $changed = in_array($field->key, $this->changedSince($form, $person, $event) ?? [], true);
-                $value = $response->values[$field->key] ?? null;
-                $items = $field->type === 'repeater' ? (is_array($value) ? $value : []) : (in_array($value, [null, '', FormField::NONE], true) ? [] : [$value]);
-                foreach ($items as $item) {
+                $group = $field->type === 'repeater';
+                foreach ($group ? (is_array($value) ? $value : []) : (FormValue::reports($field, $value) ? [$value] : []) as $item) {
                     if ($changed) {
                         $marks[count($rows).':1'] = true;
                     }
+                    $cells = $group && is_array($item) ? array_map(fn (mixed $cell): string => is_scalar($cell) ? (string) $cell : '', $item) : [];
                     $rows[] = match (true) {
-                        $groupsOnly => [$person->fullName(), ...array_map(fn (string $s) => (string) ((is_array($item) ? $item[$s] ?? '' : '') ?: '–'), $subs)],
-                        is_array($item) => [$person->fullName(), implode(' · ', array_filter(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $item))) ?: '–'],
-                        default => [$person->fullName(), FormValue::text($field, $item) ?? '–'],
+                        ! $group => [$person->fullName(), FormValue::cell($field, $item)],
+                        $groupsOnly => [$person->fullName(), ...array_map(fn (string $s): string => ($cells[$s] ?? '') ?: '–', $subs)],
+                        default => [$person->fullName(), implode(' · ', array_filter($cells, fn (string $cell): bool => $cell !== '')) ?: '–'],
                     };
                 }
             }
@@ -577,9 +586,10 @@ class EventLists
     private function changes(Event $event, Collection $participants): ListTable
     {
         $rows = [];
+        $forms = $this->safetyForms(); // read once, with their questions and choices
         foreach ($participants as $p) {
             $person = $this->person($p);
-            foreach ($this->safetyForms() as $form) {
+            foreach ($forms as $form) {
                 if ($this->forms->status($form, $person) === 'not_applicable') {
                     continue;
                 }

@@ -119,7 +119,8 @@ Terminliste und die API zeigen überall dasselbe: *Neue Anmeldungen kommen auf d
 
 **Neue Anmeldungen kommen auf die Warteliste** (Häkchen der Rolle, aus): Niemand bekommt direkt einen Platz, auch wenn Plätze frei
 sind. Das Team vergibt die Plätze – z. B. zuerst an die Personen vom letzten Jahr, dann an die Warteliste. Das geht auch bei einer
-Rolle ohne Platzgrenze.
+Rolle ohne Platzgrenze. Die Automatisierung *Freie Plätze der Warteliste anbieten* schlägt solche Plätze vor, solange sie eine
+Freigabe braucht; läuft sie automatisch, lässt sie diese Rollen aus.
 
 - **Reihung**: zuerst, wer Vorrang hat, dann das Anmeldedatum – gleich für jede Rolle und für die Wartelisten von Gruppen. Das Portal
   zeigt die Regel, aber nie die Gründe.

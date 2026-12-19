@@ -5,7 +5,6 @@ namespace App\Support\Automations\Actions;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Participation;
-use App\Support\Audit\Audit;
 use App\Support\Automations\Action;
 use App\Support\Automations\Engine;
 use App\Support\Events\Registrations;
@@ -29,11 +28,9 @@ class OfferExpiry implements Action
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
         $p = Participation::query()->with('event', 'person')->find((int) substr($item['key'], 14));
-        if ($p === null || $p->status !== 'offered' || $p->offer_expires_at === null || $p->offer_expires_at->isFuture()) {
+        if ($p === null || ! app(Registrations::class)->expireOffer($p)) {
             return 'skipped';
         }
-        $p->fill(['status' => 'declined', 'offer_expires_at' => null])->save();
-        Audit::record('participation.offer_expired', $p);
         app(Registrations::class)->tell('offer_expired', $p);
         app(Notifier::class)->event('waitlist', __('automations.notify.offer_expired', ['name' => $p->person?->fullName(), 'event' => $p->event?->title]), url('/admin/events/'.$p->event_id.'/edit'));
         if ($p->event !== null) {

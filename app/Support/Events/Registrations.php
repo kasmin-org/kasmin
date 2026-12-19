@@ -147,31 +147,52 @@ class Registrations
         }
     }
 
-    /** The legal guardians accept or decline an offered place (A05). */
+    /**
+     * The legal guardians accept or decline an offered place (A05): once, and before the offer runs out. The places of the event are
+     * locked meanwhile, so that a place whose offer runs out at this moment is not given to somebody else as well.
+     */
     public function answerOffer(Participation $participation, bool $accept): Participation
     {
-        if ($participation->status !== 'offered') {
-            throw RegistrationException::because('no_offer');
-        }
-        // An offer made before the event was cancelled waits until it takes place after all (0.36).
-        if ($accept && $participation->event?->status === 'cancelled') {
-            throw RegistrationException::because('not_open');
-        }
+        $event = $participation->event ?? throw RegistrationException::because('no_offer');
+        DB::transaction(function () use ($event, $participation, $accept): void {
+            self::lock($event);
+            $participation->refresh();
+            if ($participation->status !== 'offered' || $participation->offer_expires_at?->isPast() === true) {
+                throw RegistrationException::because('no_offer');
+            }
+            // An offer made before the event was cancelled waits until it takes place after all (0.36).
+            if ($accept && $event->refresh()->status === 'cancelled') {
+                throw RegistrationException::because('not_open');
+            }
+            $participation->fill(['status' => $accept ? ($event->registration_binding ? 'registered' : 'requested') : 'declined', 'offer_expires_at' => null])->save();
+            Audit::record($accept ? 'participation.offer_accepted' : 'participation.offer_declined', $participation);
+        });
         if ($accept) {
-            $participation->fill(['status' => $participation->event?->registration_binding === false ? 'requested' : 'registered', 'offer_expires_at' => null])->save();
-            Audit::record('participation.offer_accepted', $participation);
             $this->confirm($participation->load(['event', 'person']));
-
-            return $participation;
-        }
-        $participation->fill(['status' => 'declined', 'offer_expires_at' => null])->save();
-        Audit::record('participation.offer_declined', $participation);
-        $this->tell('cancellation_confirmation', $participation);
-        if ($participation->event !== null) {
-            app(Engine::class)->placeFreed($participation->event);
+        } else {
+            $this->tell('cancellation_confirmation', $participation);
+            app(Engine::class)->placeFreed($event);
         }
 
         return $participation;
+    }
+
+    /** An offer nobody answered in time is gone (OfferExpiry); false when it was answered at the last moment. */
+    public function expireOffer(Participation $participation): bool
+    {
+        $event = $participation->event;
+
+        return $event !== null && DB::transaction(function () use ($event, $participation): bool {
+            self::lock($event);
+            $participation->refresh();
+            if ($participation->status !== 'offered' || $participation->offer_expires_at?->isPast() !== true) {
+                return false;
+            }
+            $participation->fill(['status' => 'declined', 'offer_expires_at' => null])->save();
+            Audit::record('participation.offer_expired', $participation);
+
+            return true;
+        });
     }
 
     /**

@@ -115,7 +115,9 @@ how many people wait already. The public page, the portal, public forms, the lis
 ```
 
 **New registrations go to the waitlist** (tick of the role, off): nobody gets a place directly, also while places are free. The team
-gives the places – e.g. first to the people of last year, then to the waitlist. It also works for a role without a limit of places.
+gives the places – e.g. first to the people of last year, then to the waitlist. It also works for a role without a limit of places. The
+automation *Offer free places to the waitlist* proposes such places as long as it needs an approval; run automatically, it leaves these
+roles out.
 
 - **Order**: first who has priority, then the date of the registration – the same for every role and for the waitlists of groups. The
   portal shows the rule, but never the reasons.

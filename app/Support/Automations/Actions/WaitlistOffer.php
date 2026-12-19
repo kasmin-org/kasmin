@@ -30,7 +30,8 @@ class WaitlistOffer implements Action
             }
             foreach ($e->roles as $role) {
                 $free = $role->bookableLeft(); // null: without a limit everybody who waits gets a place
-                if ($free === 0) {
+                // Where every new registration waits, the team gives the places: the automation proposes, but offers none by itself.
+                if ($free === 0 || ($role->waitlist_first && $automation->mode === 'automatic')) {
                     continue;
                 }
                 $next = array_filter(app(Waitlist::class)->ofEvent($e, $role->role_key), fn (array $place) => $place['entry']->skipped_at === null);

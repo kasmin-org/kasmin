@@ -14,6 +14,7 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
+use App\Support\Automations\Actions\WaitlistOffer;
 use App\Support\Automations\Engine;
 use App\Support\Events\EventCopier;
 use App\Support\Events\Offers;
@@ -288,5 +289,15 @@ class WaitlistFirstTest extends TestCase
             }
         }
         $this->assertSame([3, 1], [$this->role()->occupied(), $this->role()->waitlistLength()], 'team, offer and reserve place; the public form waits');
+    }
+
+    public function test_the_automation_offers_places_the_team_gives_only_after_an_approval(): void
+    {
+        $this->event->roles()->update(['waitlist_first' => true]);
+        $event = $this->event->refresh();
+        $this->assertSame('waitlist', $this->registers('Kim')->status);
+        $automation = Automation::query()->where('key', 'waitlist_offers')->firstOrFail();
+        $proposed = fn (string $mode): int => count(app(WaitlistOffer::class)->plan($automation->forceFill(['mode' => $mode]), $event));
+        $this->assertSame([1, 0], [$proposed('confirm'), $proposed('automatic')]);
     }
 }

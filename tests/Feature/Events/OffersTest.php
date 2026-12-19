@@ -9,6 +9,7 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
@@ -279,5 +280,43 @@ class OffersTest extends TestCase
 
         $this->event->update(['status' => 'draft']);
         $this->withToken($token)->postJson($url, $body)->assertUnprocessable()->assertJsonValidationErrors('event');
+    }
+
+    public function test_an_offer_is_answered_once_and_only_in_time(): void
+    {
+        $this->event->roles()->update(['capacity' => 1]);
+        $offer = $this->offer($this->child('Kim'));
+        $answer = function (Participation $offer): string {
+            try {
+                return app(Registrations::class)->answerOffer($offer, true)->status;
+            } catch (RegistrationException $e) {
+                return $e->reason;
+            }
+        };
+        // Two requests have read the same offer: a double click.
+        [$one, $two] = [Participation::query()->findOrFail($offer->id), Participation::query()->findOrFail($offer->id)];
+        $before = OutgoingMail::query()->where('kind', '!=', 'notification')->count();
+        $this->assertSame(['registered', 'no_offer'], [$answer($one), $answer($two)]);
+        $this->assertSame(1, OutgoingMail::query()->where('kind', '!=', 'notification')->count() - $before, 'one confirmation');
+
+        $one->forceFill(['status' => 'cancelled'])->save();
+        $late = $this->offer($this->child('Lee'));
+        $read = Participation::query()->with('event', 'person')->findOrFail($late->id); // the page was opened in time
+        $this->travel(8)->days();
+        $this->assertSame('no_offer', $answer(Participation::query()->findOrFail($late->id)), 'the deadline counts, also before the cron job came by');
+        $this->assertTrue(app(Registrations::class)->expireOffer(Participation::query()->findOrFail($late->id)));
+        $this->offer($this->child('Max')); // the place is offered to the next one
+        $this->assertSame('no_offer', $answer($read));
+        $this->assertSame(1, Participation::query()->where('event_id', $this->event->id)->whereIn('status', EventRole::OCCUPYING)->count(), 'one place, one person');
+    }
+
+    public function test_the_cron_job_leaves_an_offer_that_was_accepted_at_the_last_moment(): void
+    {
+        $offer = $this->offer($this->child('Kim'));
+        $read = Participation::query()->with('event', 'person')->findOrFail($offer->id);
+        app(Registrations::class)->answerOffer($offer, true);
+        $this->travel(8)->days();
+        $this->assertFalse(app(Registrations::class)->expireOffer($read));
+        $this->assertSame('registered', $offer->refresh()->status);
     }
 }

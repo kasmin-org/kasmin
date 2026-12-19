@@ -72,14 +72,18 @@ class GroupWaitlist
 
     public function answer(GroupWaitlistEntry $entry, bool $accept): void
     {
-        if ($entry->status !== 'offered' || ($entry->offer_expires_at !== null && $entry->offer_expires_at->isPast())) {
-            throw RegistrationException::because('no_offer');
-        }
-        $entry->fill(['status' => $accept ? 'joined' : 'declined', 'offer_expires_at' => null])->save();
-        if ($accept && $entry->group !== null) {
-            GroupMembers::join($entry->group, $entry->person_id, 'waitlist');
-        }
-        Audit::record($accept ? 'group.place_accepted' : 'group.place_declined', $entry->group, null, ['person' => $entry->person_id]);
+        DB::transaction(function () use ($entry, $accept): void {
+            Group::query()->whereKey($entry->group_id)->lockForUpdate()->firstOrFail(); // once, also after a double click
+            $entry->refresh();
+            if ($entry->status !== 'offered' || $entry->offer_expires_at?->isPast() === true) {
+                throw RegistrationException::because('no_offer');
+            }
+            $entry->fill(['status' => $accept ? 'joined' : 'declined', 'offer_expires_at' => null])->save();
+            if ($accept && $entry->group !== null) {
+                GroupMembers::join($entry->group, $entry->person_id, 'waitlist');
+            }
+            Audit::record($accept ? 'group.place_accepted' : 'group.place_declined', $entry->group, null, ['person' => $entry->person_id]);
+        });
     }
 
     /** Offers without an answer; returns how many expired. */

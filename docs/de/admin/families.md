@@ -1,6 +1,6 @@
 # Kinder und ihre erziehungsberechtigte Person
 
-Seit 0.44 hat jedes Kind in Kasmin **genau eine erziehungsberechtigte Person**. Sie meldet das Kind an, zahlt für es, ändert
+Jedes Kind in Kasmin hat **genau eine erziehungsberechtigte Person**. Sie meldet das Kind an, zahlt für es, ändert
 seine Daten und sein Sicherheitsblatt und sieht es im Portal. Hat ein Kind im Leben zwei Erziehungsberechtigte, ist in Kasmin
 nur eine davon seine erziehungsberechtigte Person; die andere ist ein **Notfallkontakt** des Kindes (Name, Beziehung, Telefon,
 E-Mail-Adresse) – ohne Zugang zum Kind. Kasmin speichert keine Familien: Eine Familie ist eine erziehungsberechtigte Person mit
@@ -52,12 +52,10 @@ Regeln, die immer gelten (Portal, Verwaltung, Import, REST und MCP):
 - zwei Einträge eines Kindes mit unterschiedlicher erziehungsberechtigter Person werden nicht als doppelte Einträge zusammengeführt –
   zuerst eine Erziehungsberechtigung beenden oder wechseln.
 
-**Warum nur eine?** In der Praxis meldet eine Person an und zahlt, und alles andere folgte daraus: wer die Rechnung bekommt,
-wessen Kinder als Geschwister zählen, wer die Fragen „einmal pro Familie“ beantworten darf, in welcher Reihenfolge die
-Erziehungsberechtigten angerufen werden. Zwei gleichberechtigte Erziehungsberechtigte brauchten für all das Regeln – wer zahlt (und dass die andere
-Person das nicht unbemerkt ändert), Einladungen und eine Höchstzahl je Kind, Antworten nur zwischen Kindern mit denselben
-Erziehungsberechtigten, Patchwork-Familien über mehrere Haushalte. Kasmin war von Anfang an für eine verantwortliche Person
-gedacht; 0.44 setzt das um. Die andere erziehungsberechtigte Person steht weiter auf dem Sicherheitsblatt, wo es im Notfall zählt.
+**Warum nur eine?** In der Praxis meldet eine Person an und zahlt, und alles andere folgt daraus: wer die Rechnung bekommt,
+wessen Kinder als Geschwister zählen, wer die Fragen „einmal pro Familie“ beantworten darf, wer zuerst angerufen wird. Zwei
+gleichberechtigte Erziehungsberechtigte bräuchten für all das Regeln. Die andere erziehungsberechtigte Person steht auf dem
+Sicherheitsblatt, wo es im Notfall zählt.
 
 ## Die Familie: eine erziehungsberechtigte Person und ihre Kinder
 
@@ -205,35 +203,31 @@ Tokens; ein Token für KI-Assistenten nur, solange die KI-Verarbeitung aller Dat
 die E-Mail-Adresse ist freiwillig. Die Listen *Notfallkontakte*, die Mappe der Veranstaltung und die Sicherheitsblätter zeigen dieselbe
 Reihenfolge.
 
-**Die Notiz zu einem Kontakt ist nur für die Verwaltung** (P44, Paket 09): Sie wird auf der Personenseite oder über REST/MCP
+**Die Notiz zu einem Kontakt ist nur für die Verwaltung**: Sie wird auf der Personenseite oder über REST/MCP
 (`note`) eingetragen und im Portal nie gezeigt – weder auf der Seite *Notfallkontakte* noch im Sicherheitsblatt. Speichert die
 erziehungsberechtigte Person die Kontakte im Portal, behält jeder Kontakt seine Notiz: die des gespeicherten Kontakts mit gleichem
 Namen und gleicher Telefonnummer, sonst mit gleichem Namen, sonst mit gleicher Telefonnummer. Beispiel: Das Büro notiert bei der
 Oma „nur nachmittags erreichbar“; Alex ändert im Portal die Telefonnummer der Oma – die Notiz bleibt, und Alex sieht sie nie. Eine
 aus dem Portal geschickte Notiz wird nicht übernommen.
 
-**Ein Kontakt ohne Telefonnummer wird danach gefragt** (Review 0.44, 10A; Paket 09). Die Telefonnummer bleibt Pflicht. Früher
-ohne Nummer angelegte Kontakte – z. B. die andere erziehungsberechtigte Person nur mit E-Mail-Adresse aus der Umstellung auf
-eine erziehungsberechtigte Person in 0.44 – zeigen auf der Seite *Notfallkontakte* beim Feld *Bitte Telefonnummer ergänzen: Ein
+**Ein Kontakt ohne Telefonnummer wird danach gefragt.** Die Telefonnummer ist Pflicht. Kontakte ohne Nummer – z. B. die zweite
+erziehungsberechtigte Person eines [Imports](import.md) nur mit E-Mail-Adresse – zeigen auf der Seite *Notfallkontakte* beim Feld *Bitte Telefonnummer ergänzen: Ein
 Notfallkontakt braucht eine.*, und die Startseite des Portals nennt die Aufgabe *Bitte Telefonnummer des Notfallkontakts Robin
 Birke ergänzen*. Beim nächsten Speichern ist die Nummer nötig; die E-Mail-Adresse bleibt.
 
-**Ein aus einer Person entstandener Kontakt bleibt mit ihr verknüpft** (Review 0.44, 8B; Paket 09): die andere
-erziehungsberechtigte Person, als ein Kind genau eine erziehungsberechtigte Person bekam (das Update verknüpft solche Kontakte:
-eine frühere erziehungsberechtigte Person des Kindes mit genau dem Namen des Kontakts, sonst genau eine Person mit dessen
-E-Mail-Adresse und Namen). Speichern der Kontakte behält die Verknüpfung beim Kontakt mit gleichem Namen oder gleicher
+**Ein aus einer Person entstandener Kontakt bleibt mit ihr verknüpft.** Speichern der Kontakte behält die Verknüpfung beim Kontakt mit gleichem Namen oder gleicher
 E-Mail-Adresse. Die **Kopie der Daten** dieser Person nennt, wo sie Notfallkontakt ist (`emergency_contact_of`: Kind, Name,
 Beziehung, Telefon, E-Mail-Adresse). Wird die Person **anonymisiert**, wird der Kontakt beim Kind entfernt – er nennte jemanden,
 den es nicht mehr gibt –, und die Verwaltung bekommt einen Hinweis (Benachrichtigung *Sicherheitsblätter*, ohne den Namen der
 anonymisierten Person): *Ein Notfallkontakt von Kim Esche wurde entfernt: Die Person wurde anonymisiert. Bitte bei Alex Esche
 (erziehungsberechtigt) einen anderen erfragen.*
 
-Seit Paket 02c pflegt die erziehungsberechtigte Person die Kontakte auch **im Sicherheitsblatt selbst**, als nummerierte Liste: als
+Die erziehungsberechtigte Person pflegt die Kontakte auch **im Sicherheitsblatt selbst**, als nummerierte Liste: als
 Nummer 1 sie selbst (fest), dann die Kontakte des Kindes und ihre eigenen, mit *Gilt für alle meine Kinder*, um zu wählen, wem ein Kontakt
 gehört (sichtbar bei zwei oder mehr Kindern). Die **Beziehung** ist eine Auswahl mit Vorschlägen (*erziehungsberechtigt, Großeltern,
 Verwandte, Bekannte, Nachbar:in*) und freier Eingabe – im Portal, auf der Personenseite und im Blatt; REST und MCP schicken weiter
 einen Text. Die E-Mail-Adresse ist freiwillig; ihr Hilfetext sagt, wozu sie nützt: *Nur nötig, damit die Person eine Datenauskunft
-(DSGVO) ohne Ausweis anfordern kann.* Einzelheiten: [Formulare – im Sicherheitsblatt](forms.md#im-sicherheitsblatt-paket-02c).
+(DSGVO) ohne Ausweis anfordern kann.* Einzelheiten: [Formulare – im Sicherheitsblatt](forms.md#im-sicherheitsblatt).
 
 ## Eigener Zugang eines Kindes
 
@@ -286,52 +280,3 @@ vertrauliche Listen, Warteliste, Einteilungen, Bus.
 viele Verknüpfungen es noch gibt – diese zuerst auf den Personenseiten beenden. **Einschalten** geht immer. Es wird nichts
 gelöscht; beide Änderungen stehen im Audit-Protokoll. REST: `GET/PATCH /settings` mit `use_children` (Scope `settings:write`),
 MCP `get_settings` / `update_settings`.
-
-## Was 0.44 entfernt hat, und warum
-
-| Entfällt | Stattdessen | Warum |
-|---|---|---|
-| Mehrere Erziehungsberechtigte je Kind, Einstellung *Erziehungsberechtigte pro Kind (höchstens)* (`max_guardians`) | genau eine; die andere erziehungsberechtigte Person ist Notfallkontakt | eine Person ist verantwortlich; keine Höchstzahl, keine Ausnahmen |
-| Wahl der zahlenden erziehungsberechtigten Person (*Zahlt*, *Zahlt ab jetzt*, REST `PUT /people/{id}/payer`, MCP `set_payer`, `payer` und `legal_guardians` einer Person in der API) | die erziehungsberechtigte Person zahlt; die Person hat `legal_guardian` | niemand kann eine andere Person unbemerkt zahlen lassen (Review 0.34, Nr. 38) |
-| Einladungen weiterer Erziehungsberechtigter im Portal und ihre Links | die Verwaltung wechselt die erziehungsberechtigte Person | kein Zugang zu einem Kind über eine Einladung |
-| Vorschlag der anderen Erziehungsberechtigten beim Hinzufügen eines Kindes | – | es gibt keine |
-| Reihenfolge der Erziehungsberechtigten als Notfallkontakte | die erziehungsberechtigte Person zuerst, dann die Kontakte in ihrer Reihenfolge | eine Person hat keine Reihenfolge |
-| Antworten „einmal pro Familie“ nur zwischen Kindern mit genau denselben Erziehungsberechtigten | geteilt zwischen den Kindern derselben erziehungsberechtigten Person | das ist jetzt die Familie |
-| Patchwork-Familien über mehrere Erziehungsberechtigte (wer verbunden ist, ist eine Familie) | eine erziehungsberechtigte Person und ihre Kinder | die Familie folgt aus einer Verknüpfung, nicht aus einer Kette |
-| Minderjährige nennen in einem öffentlichen Formular eine erziehungsberechtigte Person, die per Mail bestätigt (0.37) | jedes öffentliche Formular hat ein Mindestalter ([Registrierung](registration.md#mindestalter-öffentlicher-formulare)) | eine fremde Person darf nie über ein Formular erziehungsberechtigt für ein Kind werden |
-
-## Update auf 0.44 (BREAKING)
-
-Das Update sorgt dafür, dass jedes Kind eine erziehungsberechtigte Person hat (bestmöglich, es bricht nie ab):
-
-1. Ein Kind mit **mehreren** laufenden Erziehungsberechtigten behält seine **zahlende** erziehungsberechtigte Person (die bis
-   0.43 gezahlt hat; war diese keine erziehungsberechtigte Person mehr, die zuerst verknüpfte).
-2. Jede **andere** erziehungsberechtigte Person wird **Notfallkontakt des Kindes**: ihr Name, ihre erste Telefonnummer, ihre
-   erste E-Mail-Adresse und die Beziehung „erziehungsberechtigt“. Hatte das Kind schon einen Kontakt mit diesem Namen und dieser
-   Telefonnummer, kommt nur die E-Mail-Adresse dazu.
-3. Die Erziehungsberechtigung der anderen **endet gestern**. Ihre eigene Person bleibt, mit ihrem Zugang, ihrer Adresse, ihren
-   Daten und den Kindern, für die sie die einzige erziehungsberechtigte Person ist.
-4. Eine **Systemmeldung** (für Administrator:innen in der Verwaltung und unter *System → Status*) nennt die umgestellten Kinder
-   – „Kim Ash → Alex Ash (Notfallkontakt: Robin Birch)“ – mit ihrer Anzahl; über 100 Kinder sagt sie, wie viele es noch sind.
-5. Es entfallen: die zahlende erziehungsberechtigte Person eines Kindes, die Reihenfolge der Erziehungsberechtigten als
-   Notfallkontakte, offene Einladungen weiterer Erziehungsberechtigter und offene Bestätigungen von Erziehungsberechtigten aus
-   öffentlichen Formularen (ihre Links führen ins Leere), die Einstellung *Erziehungsberechtigte pro Kind (höchstens)*.
-6. Jedes bestehende öffentliche Formular bekommt ein **Mindestalter**: den Wert von *Erziehungsberechtigung endet mit Alter*
-   (Standard 18).
-
-Beispiel: Kim hatte Alex (zahlend) und Robin als Erziehungsberechtigte; Sam nur Alex.
-
-```
-  vor 0.44                            nach dem Update
-  Alex ──┬── Kim (Alex zahlt)         Alex ──┬── Kim       Notfallkontakte von Kim:
-  Robin ─┘                                   └── Sam         Robin Birch, erziehungsberechtigt,
-  Alex ───── Sam                                              +43 …, robin@…
-                                      Robin: eigene Person, keine Kinder, meldet sich weiter an
-```
-
-Bereits ausgestellte Rechnungen bleiben, wie sie sind (Robin behält die Rechnungen und Guthaben, die Robin gezahlt hat).
-Danach: die Systemmeldung lesen; wo Robin die erziehungsberechtigte Person sein soll, auf Kims Seite wechseln.
-
-Das Update von 0.33 auf 0.34 hat die gespeicherten Familien in Verknüpfungen zwischen Kindern und Erziehungsberechtigten
-umgewandelt; damals entfielen Familien, das Menü *Familien*, die REST-Endpunkte `/households` und die MCP-Werkzeuge
-`*_household*`.

@@ -84,10 +84,8 @@ kann nichts geändert werden. Ein Balken zeigt die Vorschau an und beendet sie. 
 
 ### Kosten einer Veranstaltung
 
-Seit 0.33 kommen die Kosten **aus der Buchhaltung**: jede Zeile einer Buchung auf einem **Aufwandskonto**, die die Veranstaltung nennt
-(siehe [Buchhaltung → Die Veranstaltung einer Buchung](accounting.md#die-veranstaltung-einer-buchung)). Eine Kostenliste auf der Seite
-der Veranstaltung gibt es nicht mehr (**BREAKING:** sie, ihre REST-Endpunkte und MCP-Werkzeuge sind weg, mit dem, was dort eingetragen
-war). Was Kosten sind, buchen Sie einmal:
+Die Kosten kommen **aus der Buchhaltung**: jede Zeile einer Buchung auf einem **Aufwandskonto**, die die Veranstaltung nennt
+(siehe [Buchhaltung → Die Veranstaltung einer Buchung](accounting.md#die-veranstaltung-einer-buchung)). Was Kosten sind, buchen Sie einmal:
 
 | Gebucht als | Zählt für die Veranstaltung |
 |---|---|

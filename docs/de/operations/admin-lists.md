@@ -3,10 +3,10 @@
 > English version: [docs/operations/admin-lists.md](../../operations/admin-lists.md).
 
 Wie die Listen (Tabellen) der Verwaltung behalten, was gesucht wurde, ihre Filter und die Auswahl zeigen und am Handy
-funktionieren, und wie das Theme Tastatur und kleinen Bildschirmen hilft (GUI-Review vom Dezember 2026, Paket N9c, Befunde
-G16–G18, G28–G30 und G32–G34). Die Formulare haben eine eigene Seite: [Formulare der Verwaltung](admin-forms.md).
+funktionieren, und wie das Theme Tastatur und kleinen Bildschirmen hilft Die Formulare
+haben eine eigene Seite: [Formulare der Verwaltung](admin-forms.md).
 
-## Suche, Filter und Sortierung bleiben (G16)
+## Suche, Filter und Sortierung bleiben
 
 Jede Filament-Liste behält Suche, Filter und Sortierung **für die Sitzung** – nach dem Neuladen, nach dem Öffnen einer Person und
 der Rückkehr, nach einem Besuch einer anderen Seite. `App\Filament\Support\ListDefaults` setzt das für jede Tabelle
@@ -25,7 +25,7 @@ $table->persistSearchInSession()->persistFiltersInSession()->persistSortInSessio
 - Grenze: Die angezeigten Spalten gehören nicht dazu (sie bleiben, wie Filament sie behält); die mit Blade gebauten Listen
   (*Veranstaltungen → Listen*, Statistik) behalten ihre Auswahl wie bisher in der Adresse.
 
-## Filter verständlich (G17)
+## Filter verständlich
 
 - Der Mitgliedschaftsfilter bei *Personen* heißt **Mitgliedsstatus** und **Stichtag** (leer: heute) statt *Stand* und *Am*; eine
   Auswahl ohne Wert zeigt **Alle**.
@@ -36,7 +36,7 @@ $table->persistSearchInSession()->persistFiltersInSession()->persistSortInSessio
 - Jeder aktive Filter ist ein **Chip über der Liste** mit eigenem ×; *Alle Filter löschen* entfernt alle (Filaments
   Indikatoren). Filter mit eigenen Feldern nennen ihre Werte im Chip (Alter, Mitgliedschaft, Audit-Protokoll: Aktion und Daten).
 
-## Mehrfachaktionen nennen die Anzahl (G18)
+## Mehrfachaktionen nennen die Anzahl
 
 Der Knopf der Mehrfachaktionen heißt **Aktionen für 3 Personen** (bzw. *Anmeldungen*, sonst *Einträge*) statt
 *Mehrfachaktionen*; sein Menü ist 24 rem breit, ein Eintrag bricht um, statt abgeschnitten zu werden.
@@ -47,7 +47,7 @@ Der Knopf der Mehrfachaktionen heißt **Aktionen für 3 Personen** (bzw. *Anmeld
   zeichnet (Sortieren, Blättern). Ohne JavaScript ändert sich nichts: Die Verwaltung braucht ohnehin JavaScript.
 - Das Wort kommt aus der Bezeichnung der Tabelle (`modelLabel`); eine Tabelle ohne zählt *Einträge*.
 
-## Ja und Nein (G30)
+## Ja und Nein
 
 Eine Ja/Nein-Spalte, bei der *Nein* der Normalfall ist (Reserveplatz einer Anmeldung, bearbeitete Mail einer Aussendung,
 Verwaltungsrolle, MCP und Gesundheitsdaten eines API-Tokens), verwendet `App\Filament\Support\FlagColumn`: *Ja* ist ein graues
@@ -58,7 +58,7 @@ eines Fehlers für einen normalen Zustand.
 - Spalten, bei denen beide Antworten zählen (Einwilligung erteilt oder verweigert, Mitgliedsart mit Beitrag), behalten ihre
   Symbole.
 
-## Listen am Handy (G32)
+## Listen am Handy
 
 Unter 768 px (Tailwind `md`) zeigt eine Liste nur, was man zum Finden einer Zeile braucht: den Namen, ein Statusabzeichen und die
 wichtigste Zahl. Die übrigen Spalten erscheinen ab 768 px (`visibleFrom('md')`); am Computer fehlt nichts.
@@ -78,7 +78,7 @@ wichtigste Zahl. Die übrigen Spalten erscheinen ab 768 px (`visibleFrom('md')`)
   öffnet den Eintrag.
 - Ein langes Abzeichen (z. B. *Ordentliches Mitglied (Team, Vorstand)*) bricht am Handy um, statt die Liste zur Seite zu schieben.
 
-## Reiter unter einer Person am Handy (G34)
+## Reiter unter einer Person am Handy
 
 Die Reiter unter einer Person (*Mitgliedschaften*, *Rollen*, *Erziehungsberechtigte Person*, *Kinder*, *Notfallkontakte*) liefen
 aus dem Bild. Am Handy sind sie eine **Auswahlliste** *Abschnitt*; ab 768 px bleiben die Reiter.
@@ -86,15 +86,15 @@ aus dem Bild. Am Handy sind sie eine **Auswahlliste** *Abschnitt*; ab 768 px ble
 Filaments Reiter; beide setzen dasselbe `activeRelationManager`, die Seite zeigt also so oder so denselben Abschnitt. Eine Seite
 mit nur einem Relation Manager hat weder Reiter noch Liste.
 
-## Tastatur, Kontrast und Berührung (G28, G29, G33)
+## Tastatur, Kontrast und Berührung
 
 Alles in `resources/css/filament/admin/theme.css` (von Vite gebaut: `npm run build`, das erledigen das Docker-Image, das Release
 und die CI – `public/build` liegt nicht im Repository).
 
-- **Fokus (G28):** Links, Knöpfe, Menüs, Reiter, Optionen und Kontrollkästchen bekommen bei `:focus-visible` einen Ring von 2 px
+- **Fokus:** Links, Knöpfe, Menüs, Reiter, Optionen und Kontrollkästchen bekommen bei `:focus-visible` einen Ring von 2 px
   in der Primärfarbe mit 2 px Abstand – nach der Tab-Taste, nicht nach einem Klick. Felder behalten den Ring ihres Rahmens.
-- **Platzhalter (G29):** Grau 500 auf Weiß (etwa 4,8:1) statt Grau 400 (etwa 2,6:1); Grau 400 auf dunklem Hintergrund.
-- **Klickflächen (G33):** Unter 768 px sind Knöpfe, Symbolknöpfe (Menü, Glocke, Benutzermenü, Zeilenaktionen), Links, Einträge
+- **Platzhalter:** Grau 500 auf Weiß (etwa 4,8:1) statt Grau 400 (etwa 2,6:1); Grau 400 auf dunklem Hintergrund.
+- **Klickflächen:** Unter 768 px sind Knöpfe, Symbolknöpfe (Menü, Glocke, Benutzermenü, Zeilenaktionen), Links, Einträge
   von Menüs, das Menü links, Reiter und Seitenzahlen mindestens 44 × 44 px; Kontrollkästchen 22 px (die Zelle darum ist größer);
   ein Link einer Zeile ist mindestens 44 px hoch. Die Glocke der Benachrichtigungen hat überall 44 px.
 

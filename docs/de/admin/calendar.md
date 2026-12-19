@@ -48,8 +48,7 @@ Wie jedes Recht gilt es **bis 180 Tage nach dem Ende einer Veranstaltung** (*Adm
 Veranstaltungen: Tage Zugriff nach dem Ende*), danach ist die Veranstaltung keine eigene mehr.
 
 Die Installation hat die Standardrolle **Veranstalter:in**: *gilt nur für eigene Veranstaltungen*, *Personen: Ansehen*,
-*Veranstaltungen: Bearbeiten*, *Darf eigene Veranstaltungen anlegen*. Das Update auf 0.36 legt sie in bestehenden
-Installationen an (eine eigene Rolle mit demselben Namen behält ihn, die neue bekommt eine Nummer). Wie jede Rolle lässt sie
+*Veranstaltungen: Bearbeiten*, *Darf eigene Veranstaltungen anlegen*. Wie jede Rolle lässt sie
 sich ändern oder über eine [Gruppe](roles.md#rollen-über-gruppen) vergeben:
 
 ```
@@ -153,7 +152,7 @@ Jeder Termin ist eine eigene Veranstaltung. Ändern Sie ihn wie gewohnt in seine
   Tag jedes Termins bleibt; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins.
 - **Auch Rollen, Preise, Zahlungsplan, Fragen, Anmelderunden, Dokumente und Pauschalen**: in die Termine, für die noch niemand
   angemeldet ist und die keine Rechnungen haben. Termine mit Anmeldungen behalten ihre – mit ihnen haben sich die Leute
-  angemeldet. Ebenso Termine mit einer Pauschale, die jemand hat (seit 0.39.1; eine zugewiesene Pauschale wird nie entfernt,
+  angemeldet. Ebenso Termine mit einer Pauschale, die jemand hat (eine zugewiesene Pauschale wird nie entfernt,
   auch wenn die Person nicht angemeldet ist, z. B. ein:e Fahrer:in mit *Kilometergeld*): Die Meldung nennt *Pauschalen sind
   zugewiesen*.
 
@@ -227,12 +226,12 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   Terminliste (durchgestrichen) und in den Kalender-Feeds (`STATUS:CANCELLED`, damit Kalenderprogramme sie markieren oder
   entfernen);
 - anmelden ist nicht mehr möglich, und der Status nach Datum ändert sie nicht mehr;
-- **Anmeldungen bleiben, wie sie sind, und die Angemeldeten werden informiert** (Feedback-Runde 02e): Wer noch in der
+- **Anmeldungen bleiben, wie sie sind, und die Angemeldeten werden informiert**: Wer noch in der
   Veranstaltung ist – angemeldet, angefragt, bestätigt, auf der Warteliste oder mit offenem Angebot –, bekommt die Nachricht
   **Absage der Veranstaltung** (gleichnamige Mailvorlage, Gruppe *Anmeldung*; wie jede Anmeldungs-Mail an die
   Erziehungsberechtigten einer minderjährigen Person und an die Person selbst bei der eigenen Anmeldung, per Post an
   Personen, die Briefe wollen). Stornieren oder erstatten Sie danach nach Bedarf – oder wählen Sie die Option darunter;
-- **Option *Auch die Anmeldungen und ihre offenen Rechnungen stornieren*** (Review 0.35, K2; Paket 09; standardmäßig aus): Jede
+- **Option *Auch die Anmeldungen und ihre offenen Rechnungen stornieren*** (standardmäßig aus): Jede
   Anmeldung, die noch in der Veranstaltung ist, wird *storniert* (Grund *Veranstaltung abgesagt*; keine Mail *Bestätigung
   der Abmeldung* und kein Platzangebot – die Nachricht *Absage der Veranstaltung* sagt es), Mitgliedschaften für die Dauer folgen
   wie bei jeder Stornierung, und die offenen Rechnungen der Veranstaltung (ausgestellt oder teilweise bezahlt) werden **mit
@@ -248,12 +247,12 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   Erinnerung nach 21 Tagen geht beim nächsten Lauf hinaus.
   Auch der Vorschlag, den Platz einer unbezahlten Rechnung freizugeben (Automation *Plätze unbezahlter Rechnungen
   freigeben*), wartet;
-- **die Warteliste ruht** (seit 0.39.1): Eine jetzt stornierte Anmeldung macht einen Platz frei, aber keine Automation bietet
+- **die Warteliste ruht**: Eine jetzt stornierte Anmeldung macht einen Platz frei, aber keine Automation bietet
   ihn an, und ein vor der Absage angebotener Platz lässt sich nicht annehmen (das Portal sagt, dass eine Anmeldung derzeit
   nicht möglich ist) – das Angebot bleibt bis zu seiner Frist. Beispiel: 20 angemeldet, 3 auf der Warteliste; die
   Veranstaltung wird abgesagt, zwei Personen stornieren – niemand von der Warteliste bekommt eine Mail über einen Platz einer
   abgesagten Veranstaltung. Mit *Findet doch statt* bietet die tägliche Prüfung die freien Plätze wieder an;
-- *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*) – ab 0.65 **nur** diese Aktion (88B, unten).
+- *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*) – **nur** diese Aktion (unten).
 - Absagen und *Findet doch statt* brauchen *Veranstaltungen: bearbeiten* für die Veranstaltung (auch für die eigenen); Rollen
   der Finanzen, die jede Veranstaltung für ihre Preise öffnen, ändern ihren Status nicht.
 
@@ -294,20 +293,19 @@ keine Adresse:
   Telefon); der Knopf sagt dann *ohne E-Mails zu verschicken*. Gibt es niemanden zu informieren, fehlt der Schalter.
 - Das Wort prüft auch der Server; Groß- und Kleinschreibung und Leerzeichen davor und danach sind egal.
 - Den Text bestimmt die Vorlage *Absage der Veranstaltung* unter *Kommunikation → Mailvorlagen* (Platzhalter der Gruppe
-  *Anmeldung*, z. B. `{{ registration.child }}`). Ist sie dort ausgeschaltet, bekommt niemand eine Nachricht. Installationen
-  mit den Standardtexten bekommen sie mit dem Update; sie sagt, dass die Veranstaltung nicht stattfindet und dass die
+  *Anmeldung*, z. B. `{{ registration.child }}`). Ist sie dort ausgeschaltet, bekommt niemand eine Nachricht. Der
+  Standardtext sagt, dass die Veranstaltung nicht stattfindet und dass die
   Organisation gesondert mitteilt, was mit bezahlten Beträgen geschieht.
-- **Nur mit der Aktion** (Paket 12b, 45B): Das Formular der Veranstaltung bietet den Status *Abgesagt* nicht mehr an (es nennt
+- **Nur mit der Aktion**: Das Formular der Veranstaltung bietet den Status *Abgesagt* nicht mehr an (es nennt
   stattdessen die Aktion), und `PATCH /api/v1/events/{id}` oder `POST /api/v1/events` mit `status` `cancelled` antworten mit
   **422** und einem Hinweis auf `POST /api/v1/events/{id}/cancel`; MCP `update_event` ebenso (dafür gibt es `cancel_event`). So
   bleiben die Angemeldeten nie aus Versehen uninformiert, und die Anzahlungen werden immer abgefragt. Eine schon abgesagte
   Veranstaltung behält den Status beim Speichern.
-- **Zurück nur mit *Findet doch statt*** (88B, ab 0.65): Für eine abgesagte Veranstaltung bietet das Formular nur den Status
+- **Zurück nur mit *Findet doch statt***: Für eine abgesagte Veranstaltung bietet das Formular nur den Status
   *Abgesagt* an (mit einem Hinweis auf die Aktion), und `PATCH /api/v1/events/{id}` mit einem anderen Status antwortet mit
   **422** und einem Hinweis auf `POST /api/v1/events/{id}/reinstate` (MCP `update_event` ebenso; dafür gibt es
   `reinstate_event`). Die Aktion fragt nach dem Status, den die Veranstaltung bekommt, sagt, was passiert, und hält
-  **event.reinstated** im Protokoll fest (wer, wann, welcher Status) – vor 0.65 setzte auch ein geänderter Status im Formular
-  oder ein `PATCH` die Veranstaltung wieder ein, und das Protokoll zeigte nur die Änderung eines Feldes. Warum: Wieder
+  **event.reinstated** im Protokoll fest (wer, wann, welcher Status). Warum: Wieder
   stattfinden ist eine ebenso gewichtige Entscheidung wie das Absagen (Anzahlungen, Erinnerungen, Warteliste laufen wieder an)
   und soll im Protokoll als solche zu finden sein.
 
@@ -323,20 +321,19 @@ keine Adresse:
             → Protokoll: event.reinstated {status: open}
   ```
 
-  **Der gewählte Status bleibt** (Prüfung nach 0.65, ab 0.65.1). Der Status nach Termin ([Veranstaltungen planen → Status
+  **Der gewählte Status bleibt.** Der Status nach Termin ([Veranstaltungen planen → Status
   nach Termin](event-planning.md#status-nach-termin)) lässt abgesagte Veranstaltungen in Ruhe; die Termine, die während der
-  Absage vergangen sind, wirken danach nicht mehr. Bis 0.65.0 taten sie es beim nächsten Lauf des Cron-Jobs: Eine Veranstaltung,
-  am 10. März abgesagt und am 15. April mit *Angekündigt* wieder eingesetzt, stand wenige Minuten später auf *Anmeldung
-  offen*, weil *Anmeldung öffnet* der 1. April war. Termine nach der Aktion wirken wie immer (hier: der Beginn macht sie zu
-  *Läuft*). Ab 0.66 (105A) gilt dasselbe für eine Veranstaltung, die von Hand von *Beendet* oder *Archiviert* zurückgesetzt wird
+  Absage vergangen sind, wirken danach nicht mehr: Eine Veranstaltung, am 10. März abgesagt und am 15. April mit *Angekündigt*
+  wieder eingesetzt, bleibt so, obwohl *Anmeldung öffnet* der 1. April war. Termine nach der Aktion wirken wie immer (hier: der
+  Beginn macht sie zu *Läuft*). Dasselbe gilt für eine Veranstaltung, die von Hand von *Beendet* oder *Archiviert* zurückgesetzt wird
   ([Veranstaltungen planen → Status nach Termin](event-planning.md#status-nach-termin)).
 
   ```text
   10. März abgesagt │ 1. April „Anmeldung öffnet“ │ 15. April Findet doch statt: Angekündigt │ 17. Juli Beginn
-                    │ (abgesagt: keine Wirkung)    │ bleibt Angekündigt (bis 0.65.0: Offen)    │ → Läuft
+                    │ (abgesagt: keine Wirkung)    │ bleibt Angekündigt                        │ → Läuft
   ```
 
-Über die API: `POST /api/v1/events/{id}/cancel` mit `confirm: true` (seit der Feedback-Runde 02e Pflicht, **BREAKING**),
+Über die API: `POST /api/v1/events/{id}/cancel` mit `confirm: true` (Pflicht),
 `notify` (Standard `true`; `false` schickt nichts) und den Anzahlungen (unten); die Antwort nennt `mails_queued` und
 `letters_queued`. `dry_run: true` antwortet mit den Folgen und ändert nichts, z. B.
 `{"dry_run": true, "registrations": 38, "mails": 37, "letters": 1, "open_invoices": 12}`; ohne `confirm` kommt 422 mit
@@ -346,8 +343,8 @@ durch den Menschen mit `confirm`). `PATCH /api/v1/events/{id}` mit `status` `can
 ### Anzahlungen einer abgesagten Veranstaltung
 
 Mit der Buchhaltung wartet Geld, das für eine spätere Veranstaltung bezahlt oder verrechnet wurde, als **Anzahlung** (siehe
-[Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen)). Seit 0.42 listet
-der Dialog beim Absagen die Anzahlungen der Veranstaltung und fragt **Anzahlungen sofort ins Ergebnis buchen?** – ein Häkchen je
+[Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen)). Der Dialog
+beim Absagen listet die Anzahlungen der Veranstaltung und fragt **Anzahlungen sofort ins Ergebnis buchen?** – ein Häkchen je
 Anzahlung (keines gesetzt):
 
 ```text
@@ -444,7 +441,7 @@ und einem Link zum Abonnieren des Feeds. Filter wie beim Feed (`?series=3`, `?re
 50).
 
 Um sie auf der Website des Vereins zu zeigen, fügen Sie den Code aus *Veranstaltungen → Kalender und Website* ein – jede Website
-darf die Liste mit `?embed=1` einbetten, einzurichten ist nichts (seit der Feedback-Runde 02e; vorher musste die Website in den
+darf die Liste mit `?embed=1` einbetten, einzurichten ist nichts (vorher musste die Website in den
 globalen Einstellungen eingetragen sein). Eingebettet zeigt die Liste immer, was ein Gast sieht, ohne Anmeldung; welche Seiten
 eingebettet werden dürfen und warum: [öffentliche Formulare](event-planning.md#öffentliche-seite-und-einbettung).
 

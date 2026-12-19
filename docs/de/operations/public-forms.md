@@ -2,9 +2,9 @@
 
 Die kurzen Seiten für Anwenderinnen und Anwender sind [Öffentliche Formulare](../portal/public-forms.md) und
 [Das Portal](../portal/overview.md). Diese Seite erklärt, wie die öffentlichen Formulare und das Portal Fehler, Pflichtfelder
-und die Datenschutzerklärung zeigen, und warum (GUI-Review Dezember 2026, Befunde G2, G9, G12, G27, G33, G37, G38).
+und die Datenschutzerklärung zeigen, und warum.
 
-## Meldungen am Feld (G2)
+## Meldungen am Feld
 
 Bisher zeigte ein öffentliches Formular alle Fehler in einem roten Kasten über dem Formular, mit den technischen Namen der
 Felder („Das Feld **last name** ist ein Pflichtfeld.“, „Das Feld **privacy** muss akzeptiert werden.“) und ohne die Felder zu
@@ -29,13 +29,13 @@ markieren. „eva@x“ galt als E-Mail-Adresse. Jetzt:
 Eigene Fragen eines Formulars (`portal.forms.field`, auch im Portal) haben denselben Absatz unter der Frage und markieren ihr
 Feld.
 
-## Pflichtfelder (G9)
+## Pflichtfelder
 
 Ein Pflichtfeld hat den roten Stern der Verwaltung (`<x-required-mark />`, `aria-hidden`: Screenreader lesen das Attribut
 `required` des Feldes). Über dem Formular: *Felder mit \* müssen ausgefüllt werden.* Die Adresse hat Sterne nur, wenn das
 Formular sie verlangt; freiwillige Häkchen (Newsletter) haben keine.
 
-## Prüfung beim Verlassen des Feldes (G12)
+## Prüfung beim Verlassen des Feldes
 
 `<x-public-form-check />` (im Formular) prüft im Browser, wenn ein Feld verlassen wird und vor dem Absenden:
 
@@ -54,7 +54,7 @@ Formular sie verlangt; freiwillige Häkchen (Newsletter) haben keine.
   JavaScript ohnehin für die Prüfung gegen Spam.
 - Der Server prüft alles noch einmal: Das Skript spart nur einen Umweg.
 
-## Alter und Anrede (G37)
+## Alter und Anrede
 
 ```text
  Formular mit Geburtsdatum                          Formular ohne (Newsletter, Registrierung)
@@ -71,7 +71,7 @@ Bisher bekam auch ein leeres Häkchen den Text für Kinder – eine falsche Anna
 vergessen hat. Auf diesen Seiten sprechen wir alle mit „Sie“ an, auch im Text für Kinder (bisher: „Bitte lass dich …“); das
 „du“ der Richtlinien bleibt für die Seiten, die ein Kind nach dem Anmelden sieht.
 
-## Datenschutzerklärung und Organisation (G38)
+## Datenschutzerklärung und Organisation
 
 Bisher hatte das Häkchen *Ich habe die Datenschutzerklärung gelesen …* keinen Link: Man stimmte etwas zu, das man nicht lesen
 konnte. Und weder das Portal noch die Formulare zeigten, wessen Seite es ist – nur das Kasmin-Logo.
@@ -84,25 +84,25 @@ konnte. Und weder das Portal noch die Formulare zeigten, wessen Seite es ist –
 | Name der Organisation | der Kopf jeder Seite des Portals und der öffentlichen Formulare (`layouts.plain`), neben dem Kasmin-Logo | die Einstellung *Name* der Organisation; nicht während der Installation und des Upgrades (noch keine Datenbank), nicht solange der Name noch „Kasmin“ ist |
 | Rechnungen im Portal | Startseite und Seite eines Kindes | der Link sagt *Rechnung R1 (PDF)*: Er öffnet ein PDF in einem neuen Tab |
 
-### Das öffentliche Logo (247B)
+### Das öffentliche Logo
 
 Das Logo der Mails ist privat (in jede Mail eingebettet). Für den Kopf des Portals und der öffentlichen Formulare gibt es ein
-eigenes Logo, entschieden in 247B: *Administration → Organisation → Öffentliches Logo*.
+eigenes Logo: *Administration → Organisation → Öffentliches Logo*.
 
 | Was | Wie |
 |---|---|
 | Wo es steht | im Kopf jeder Seite des Portals und der öffentlichen Formulare (`layouts.plain`), zwischen dem Kasmin-Logo und dem Namen der Organisation; neben dem Namen ist sein `alt` leer (Schmuck), ohne Namen ist es der Name |
-| Nur echte Bilder | PNG, JPEG oder WebP, erkannt am **Inhalt** (finfo und ein Bild, das der Server lesen kann, `PublicLogo::imageType()`), höchstens 1 MB, mindestens 16 × 16 px. **Kein SVG**: Ein SVG kann Script enthalten. Das Upload-Feld geht durch die Prüfung der Uploads aus 0.65.2 (`Uploads::allowStored`, nur der eigene Ordner) |
+| Nur echte Bilder | PNG, JPEG oder WebP, erkannt am **Inhalt** (finfo und ein Bild, das der Server lesen kann, `PublicLogo::imageType()`), höchstens 1 MB, mindestens 16 × 16 px. **Kein SVG**: Ein SVG kann Script enthalten. Das Upload-Feld geht durch die Prüfung der Uploads (`Uploads::allowStored`, nur der eigene Ordner) |
 | Speicher | die private Festplatte, Ordner `public-logo/`, ein zufälliger Name aus 32 Buchstaben und Ziffern mit der Endung des Typs; ein ersetztes oder entferntes Logo wird gelöscht |
 | Öffentliche Adresse | `/logo/<Name>` (Route `public.logo`, ohne Anmeldung): nur Namen dieser Form in diesem Ordner, ausgeliefert mit seinem Bildtyp, `X-Content-Type-Options: nosniff` und einem Tag Cache |
 | REST / MCP | `GET /settings` gibt `public_logo` als Adresse (oder `null`); `PATCH /settings` / `update_settings` nehmen `public_logo` als Base64 (auch als Data-URI) mit denselben Prüfungen, `null` (MCP: `clear`) entfernt es. Die Änderung steht im Audit-Log (`settings.public_logo`) |
 
-## Die Startseite des Portals (G27)
+## Die Startseite des Portals
 
 ```text
  ┌ Bitte erledigen ────────────────────────────────────┐   alle offenen Aufgaben, Dringendes zuerst:
  │ Sicherheitsblatt von Kim fehlt …        (fett)       │   · Formulare für Veranstaltungen, solange angemeldet
- │ Allgemeine Angaben von Kim fehlt …                   │   · seit N9a auch die anderen Formulare jedes Kindes
+ │ Allgemeine Angaben von Kim fehlt …                   │   · auch die anderen Formulare jedes Kindes
  │ Rechnung R1 (50,00 €) bis 15.01.2027 bezahlen        │     und der erwachsenen Person, immer (z. B. „Allgemeine Angaben“)
  └──────────────────────────────────────────────────────┘   · Rechnungen, fehlende Telefonnummern, die Adresse
  ┌ Kim Ash                         Details → ┐
@@ -118,7 +118,7 @@ eigenes Logo, entschieden in 247B: *Administration → Organisation → Öffentl
   Anmeldungen* und steht immer da.
 - `App\Support\People\Tasks` baut die Liste; `PortalController::childForms()` die Zeilen der Karten.
 
-## Klickflächen am Handy (G33)
+## Klickflächen am Handy
 
 | Bedienelement | Bisher | Jetzt |
 |---|---|---|
@@ -130,7 +130,7 @@ eigenes Logo, entschieden in 247B: *Administration → Organisation → Öffentl
 | aufklappbare Abschnitte (`<details>`) | 16 px | 44 px |
 
 Die Regeln stehen in `resources/css/app.css` (Ebene `base`) und gelten so für jede Seite des Portals und der öffentlichen
-Formulare; die Verwaltung (Filament) folgt in N9c.
+Formulare; die Verwaltung hat eigene ([Listen am Handy](admin-lists.md#listen-am-handy)).
 
 ## Grenzen
 

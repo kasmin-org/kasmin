@@ -2,7 +2,7 @@
 
 > English version: [docs/operations/update-history.md](../../operations/update-history.md).
 
-Seit N7 hält Kasmin jedes Update einer Installation mit seinem Bericht fest. Die Kurzfassung steht unter
+Kasmin hält jedes Update einer Installation mit seinem Bericht fest. Die Kurzfassung steht unter
 [Updates](../admin/upgrading.md#update-verlauf).
 
 ## Eine Stelle, die ihn schreibt
@@ -18,9 +18,9 @@ wenn er abbricht:
 
 Ein Eintrag enthält `from_version` (die Version der Datenbank; leer, wenn unbekannt), `to_version`, `kind`, `status` (`done`
 oder `failed`), `started_at` (Beginn eines automatischen Updates oder eines Updates in Kasmin), `finished_at` und die Zeilen
-des Berichts in der Sprache der Installation: den Namen der Sicherungsdatei (nicht ihren Pfad), *Database is at version …*, was
-die Migrationen an den Daten geändert haben (z. B. wie viele Werte gekürzt wurden oder welche Personen jetzt dieselbe Adresse
-haben) und was sich in `.env` geändert hat. Ein weiterer Lauf von `kasmin:upgrade` ohne Änderung schreibt nichts. Ein
+des Berichts in der Sprache der Installation: den Namen der Sicherungsdatei (nicht ihren Pfad), *Database is at version …* und
+was die Migrationen an den Daten geändert haben (z. B. wie viele Werte gekürzt wurden oder welche Personen jetzt dieselbe
+Adresse haben). Ein weiterer Lauf von `kasmin:upgrade` ohne Änderung schreibt nichts. Ein
 fehlgeschlagenes Update wird nur mit der Art des Fehlers geschrieben – ein Fehler der Datenbank kann Werte zitieren; das Log
 hat die Einzelheiten. Die Änderungen der Versionen dazwischen werden nicht gespeichert: Die Seite liest sie aus `CHANGELOG.md`
 der installierten Version.
@@ -39,7 +39,7 @@ der Verlauf ebenso:
 
 ## Eine Person anonymisieren
 
-Seit N8 bereinigt das Anonymisieren einer Person (Seite, REST, MCP: `Privacy::anonymise()`) auch die gespeicherten Berichte:
+Das Anonymisieren einer Person (Seite, REST, MCP: `Privacy::anonymise()`) bereinigt auch die gespeicherten Berichte:
 Jede Nennung der Person wird zu *Anonymisiert #&lt;id&gt;*, in allen Einträgen, in einem Schritt mit dem Anonymisieren.
 
 | Was ersetzt wird | Beispiel im Bericht | Wird zu |
@@ -58,8 +58,3 @@ Was bleibt, damit keine Daten anderer berührt werden:
 - `#4` ohne Namen (z. B. *Personen: #4, #9*) – eine Nummer nennt niemanden mehr, sobald die Person anonymisiert ist.
 
 Postanschriften oder Telefonnummern stehen in den Berichten nicht, davon ist nichts zu ersetzen.
-
-## Grenzen
-
-- Updates vor N7 stehen nicht im Verlauf; er beginnt mit dem Update, das N7 bringt (es ist sein erster Eintrag).
-- Scheitert die Migration, die die Tabelle anlegt, lässt sich dieses Update nicht festhalten; das nächste schon.

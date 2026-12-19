@@ -4,28 +4,26 @@
 
 - *Events → Event templates*: everything a new event starts with (roles, ages, prices, payment plan, cancellation rules,
   questions, documents, rounds). Three types are installed with the defaults.
-- *Events → Create event* (since N4 one button with a choice): *Start empty*, *From a template …* or *Use an existing event as
+- *Events → Create event* (one button with a choice): *Start empty*, *From a template …* or *Use an existing event as
   the template …* (as *Copy*). The empty form also has *Template (optional)* on top: it fills the form, and roles, prices,
   payment plan, rounds and documents come with the new event. *Copy* at an event makes the next one; *Save as template* keeps
   it as a type.
 - All dates move by the same number of days – local calendar days, also for an event that starts after midnight; a time keeps
-  its local time of day across summer time (since N7). People, invoices and bookings are never copied. A new event is a draft.
+  its local time of day across summer time. People, invoices and bookings are never copied. A new event is a draft.
 
 ## Status by date
 
 *Announce on*, *Registration opens* and *Registration closes* change the status, and so do the start (*running*) and the end
 (*finished*). Each date acts once: a change by hand afterwards stays. Every change is in the audit log. Cancelled events are
-left alone; a date that passed while the event was cancelled does not act after *Take place after all* (since 0.65.1,
-[Calendar](calendar.md#cancelling-an-event)).
+left alone; a date that passed while the event was cancelled does not act after *Take place after all* ([Calendar](calendar.md#cancelling-an-event)).
 
 **Finished and archived events are left alone as well.** If you set one back to an active status by hand – in the form, with
-`PATCH /api/v1/events/{id}` or MCP `update_event` – it counts as checked at that moment (since 0.66, 105A): the dates that passed
-while it was finished or archived do not act afterwards and do not override the status you chose; later dates act as always.
-Before 0.66 they all acted at the next run of the cron job:
+`PATCH /api/v1/events/{id}` or MCP `update_event` – it counts as checked at that moment: the dates that passed
+while it was finished or archived do not act afterwards and do not override the status you chose; later dates act as always:
 
 ```text
  20 Mar "Finished" by mistake │ 1 Apr "registration opens" │ 15 Apr set back by hand: Announced │ 30 Jun closes │ 17 Jul start
-                              │ (finished: no effect)       │ stays Announced (before 0.66: Open) │ (only from Open) │ → Running
+                              │ (finished: no effect)       │ stays Announced                     │ (only from Open) │ → Running
 ```
 
 A change between two active statuses (e.g. *Open* → *Announced*) is not a check: the dates still due act as before.
@@ -46,7 +44,7 @@ To show the page or a public form on your website, add `?embed=1` to its address
 <iframe src="https://camp.example.org/f/alumni?embed=1" style="width:100%;height:900px;border:0"></iframe>
 ```
 
-**Which pages may be embedded** (since the feedback round 02e; before, only the websites of the setting *Websites that may
+**Which pages may be embedded** (before, only the websites of the setting *Websites that may
 embed public pages*, which is gone). With `?embed=1` the page leaves out the logo and the frame of Kasmin, and the browser
 allows **any website** to show it (`Content-Security-Policy: frame-ancestors *`, no `X-Frame-Options`):
 
@@ -90,7 +88,7 @@ Without rounds, registration depends on the status only. With rounds for a role:
 | Round | What happens |
 |---|---|
 | Returning participants | people who were in this role at the previous event of the series get an offer (age must fit) |
-| Selection | people with at least *n* events in the series in a role of the kind *participant* (before 0.38: as a child; see [Participant roles](participant-roles.md)) get offers: previous year first, then number of events, then earliest registration; optionally only members of a group |
+| Selection | people with at least *n* events in the series in a role of the kind *participant* (see [Participant roles](participant-roles.md)) get offers: previous year first, then number of events, then earliest registration; optionally only members of a group |
 | Waitlist | from its start on, free places are offered to the waitlist |
 | Open for all | places are taken directly; before that, new registrations go to the waitlist |
 

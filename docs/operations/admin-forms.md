@@ -2,10 +2,10 @@
 
 > German version: [docs/de/operations/admin-forms.md](../de/operations/admin-forms.md).
 
-How the forms of the administration check what is typed in, show dates and name records, and why (GUI review of December
-2026, package N9b). The public forms and the portal have their own page: [Public forms and portal](public-forms.md).
+How the forms of the administration check what is typed in, show dates and name records, and why. The public
+forms and the portal have their own page: [Public forms and portal](public-forms.md).
 
-## Messages at the field (G3)
+## Messages at the field
 
 The browser used to check a form before Kasmin saw it: an empty required field showed the browser's bubble – in the language
 of the browser, only for the first field and only for a few seconds. Now every form of the administration has `novalidate`
@@ -17,12 +17,12 @@ server and shows **every** message below its field at once; it stays until the v
 - Without JavaScript the administration does not work at all (a notice covers it), so there is no case without the checks of
   Kasmin.
 
-## Check when a field is left (G12)
+## Check when a field is left
 
 | Field | Rule |
 |---|---|
 | e-mail address | Laravel's `email` and `EmailWithDomain` – a domain with a dot (*eva@x* is refused), as in the public forms |
-| mobile number | the rule of the contact data (`ContactDetails::mobileRules()`, 215A) |
+| mobile number | the rule of the contact data (`ContactDetails::mobileRules()`) |
 | postcode | letters, digits, spaces and hyphens |
 | date of birth | a date not in the future |
 
@@ -30,7 +30,7 @@ server and shows **every** message below its field at once; it stays until the v
 (`validateOnly`) when it is left. A wrong value has its message at once; it disappears as soon as the value is right. Saving
 checks every field again. One request per field left – only for these fields, not for every field of a form.
 
-## Dates (G7)
+## Dates
 
 Date fields use Filament's own picker (`native(false)`, set for every `DateTimePicker` and `DatePicker` in
 `AppServiceProvider`). It shows the date as the language of the installation writes it (*31.12.2026*, *31 Dec 2026*) – the
@@ -39,7 +39,7 @@ The value stored is the same (`Y-m-d`, date and time in the time zone of the set
 
 Limit: a few simple date fields outside Filament's forms (statistics, reports, the season wizard) are still the browser's.
 
-## Names and layout (G11, G20, G22)
+## Names and layout
 
 - **Whole name.** A person is named with first and last name in the title (*Edit Julian Baumgartner*), the breadcrumbs, the
   dialogs and the global search (`PersonResource::getRecordTitle()`).
@@ -47,7 +47,9 @@ Limit: a few simple date fields outside Filament's forms (statistics, reports, t
 - **No abbreviations.** *Country* instead of *Country (ISO)* (the field still takes the ISO code and the name, see
   [Contact data and country](contact-details.md)); the event list says *Waiting list 26* instead of *WL 26*.
 
-## Buttons, dialogs and empty lists (G4, G14, G35, G36)
+<a id="buttons-dialogs-and-empty-lists-g4-g14-g35-g36"></a>
+
+## Buttons, dialogs and empty lists
 
 | Where | Before | Now |
 |---|---|---|
@@ -61,7 +63,9 @@ Limit: a few simple date fields outside Filament's forms (statistics, reports, t
 The texts of the recipients of a mailing are one sentence with *More* (the [technical page](mailings.md)); the preview says
 in words who gets the mailing.
 
-## Drafts in the browser (G13)
+<a id="drafts-in-the-browser-g13"></a>
+
+## Drafts in the browser
 
 The form of an event and the one of a mailing take time. The warning before leaving the page helped, but not when the session
 ran out, the browser crashed or the battery of the phone was empty. Now (`resources/views/filament/form-draft.blade.php`,
@@ -83,7 +87,7 @@ ran out, the browser crashed or the battery of the phone was empty. Now (`resour
   restored or discarded – on a shared computer, discard it.
 - While a draft is offered, the form does not overwrite it.
 
-## The pages of an event (G5, G8, G26)
+## The pages of an event
 
 - **Sub-navigation** (`EventResource::getRecordSubNavigation()`, at the top): *Registrations* (`EventRegistrations`, a view
   page with only the lists of registrations and of the waiting list, for everybody who may open the event), *Edit*,

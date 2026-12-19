@@ -26,11 +26,11 @@ nothing. In the portal, everybody sees the invoices they pay.
 | Reminders after … days | reminders after the due date, comma-separated (default `7,21`) |
 | Reminder fees | optional, off by default: one amount per reminder after the due date, separated by semicolons in the same order, e.g. `0;5` = no fee for the first, 5 € for the second reminder |
 | Attach the paid invoice | the payment confirmation contains the invoice marked "paid" |
-| Templates of invoices and letters (package 20) | which template prints invoices, membership fees, invoices of events, payment reminders, credit notes and letters – see [Templates](templates.md#8-which-template-prints-what) |
+| Templates of invoices and letters | which template prints invoices, membership fees, invoices of events, payment reminders, credit notes and letters – see [Templates](templates.md#8-which-template-prints-what) |
 
-**How the invoice looks** is a template since package 20 (*Finance → Settings → Templates*): letterhead, address, items,
+**How the invoice looks** is a template (*Finance → Settings → Templates*): letterhead, address, items,
 payment information, GiroCode, a Swiss QR-bill or the content of a pre-printed Austrian payment slip, with a live preview
-while editing. After the update the standard template prints the invoice exactly as before. Details: [Templates of
+while editing. Details: [Templates of
 invoices and letters](templates.md).
 
 ## 2. Prices, payment plan and discounts (per event)
@@ -56,7 +56,7 @@ invoices and letters](templates.md).
 
   Siblings are the children of the same legal guardian – the [family](families.md) – who take part (see the example in
   [Children and their legal guardian](families.md#example-one-legal-guardian-three-children)); children of different legal
-  guardians are no siblings (0.44). Who registered itself or is of the age at which guardianships end is no sibling. While *Use children and legal guardians* is off there is no sibling discount, and these fields and
+  guardians are no siblings. Who registered itself or is of the age at which guardianships end is no sibling. While *Use children and legal guardians* is off there is no sibling discount, and these fields and
   *Counts as sibling* are hidden.
 - **Reminder days** per event (optional, otherwise the global setting).
 
@@ -65,7 +65,7 @@ deposits of 3 × 100 € and balances of 320 €, 295 € and 270 €.
 
 On the invoice, every discount is **its own position** below the line it belongs to – e.g. *Balance Ben 320.00* and
 below it *Sibling discount (2nd child) −25.00* –, so nobody has to work out the amount, and the statistics count the
-discounts by kind. Invoices issued before version 0.31 keep their old look (discount in the same line).
+discounts by kind.
 
 - **Prices by age or registration date**: e.g. a lower price for younger children, early bird until a date or a late
   price from a date on. The first line that fits counts; without a fitting line the price of the role.
@@ -125,7 +125,7 @@ a refundable instalment is refunded.
 ### Membership fees per period
 
 *People → Membership types* holds the name (unique), the fee and its **interval** per type: monthly, quarterly, half-yearly or
-yearly (package 17; types from before are yearly). Every period has an invoice of its own per paying person (for a child its legal
+yearly (types from before are yearly). Every period has an invoice of its own per paying person (for a child its legal
 guardian, otherwise the member); fees already invoiced as an instalment of an event of the same year are skipped, and no day is
 invoiced twice. Two automations make them ([Memberships](memberships.md#membership-types-and-fees)):
 
@@ -162,14 +162,14 @@ a **structured creditor reference** (RF reference, ISO 11649, e.g. `RF32R2`) and
 *Invoice* and the PDF attached. Drafts can still be deleted; issued invoices cannot – they are cancelled.
 
 The PDF contains an **EPC QR code** ("GiroCode"/"Scan to pay") for euro invoices: banking apps fill in recipient,
-IBAN, amount and reference automatically. Since package 20 its place (or a Swiss QR-bill instead) is set in the
+IBAN, amount and reference automatically. Its place (or a Swiss QR-bill instead) is set in the
 [template](templates.md#7-payment-codes).
 
 ### Single invoices
 
 For anything that is not an instalment of an event – a camp T-shirt, a lost key, tents lent to another group –
 *Finance → Invoices → Single invoice* writes a **draft** for one person – or, with *Invoice to: an organisation*, for a
-firm, an organiser or a municipality of the [address book](organisations.md) (since 0.37) –: the recipient and any number
+firm, an organiser or a municipality of the [address book](organisations.md) –: the recipient and any number
 of lines, each with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same
 through REST (`POST /invoices` with `payer` or `organisation`) and MCP (`create_invoice`).
 
@@ -218,11 +218,8 @@ credit note then takes the accounts from the lines of the invoice.
 
 Good to know:
 
-- **Why:** up to 0.32 every single invoice was booked on *Other income* with the standard cost centre, so the income
-  statement and the report *Cost centres* could not show that the T-shirts belong to the holiday camp. Now the income goes
-  where it belongs, without a booking typed in by hand.
-- Lines of single invoices written before 0.33 have no account of their own and are booked as before: on *Other income*,
-  with its standard cost centre or the standard cost centre.
+- **Why:** the income goes where it belongs, without a booking typed in by hand, so the income statement and the report
+  *Cost centres* show that the T-shirts belong to the holiday camp.
 - Invoices of events and membership fees are booked by the rules of section 7 (instalment, membership type, event, event
   series); their lines have no account of their own.
 - When a cost centre is deleted, the lines of single invoices move with its bookings to the cost centre you choose there
@@ -230,7 +227,7 @@ Good to know:
   is then booked on *Other income*.
 - **Limitation:** a draft cannot be edited – delete it and write it again.
 - The step *Create invoice draft* of an own automation has its own income account and cost centre, with the same suggestions
-  (since 0.34; before it always used *Other income* and the standard cost centre) – see
+  (before it always used *Other income* and the standard cost centre) – see
   [Automations](automations.md#invoice-drafts-of-an-own-automation).
 
 ## 4. Payments and bank import
@@ -244,7 +241,7 @@ Good to know:
   payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
   than one bank account the import asks which one the statement belongs to. A row is skipped when the same file is imported again (rows that are alike within one file are all imported). The
   file is deleted afterwards.
-- **Amounts that are not clear are refused** (follow-up N1, 175B) – everywhere: in the bank import, the import of the invoice
+- **Amounts that are not clear are refused** – everywhere: in the bank import, the import of the invoice
   archive, the opening balance sheet, the balance of a bank statement and in every amount field of the forms (as over REST).
   How an amount is read:
 
@@ -308,9 +305,9 @@ A payment booked on another account can still be assigned to an invoice later: K
 (*Donations* to *Receivables*, on the day of the assignment). A payment is assigned once: when two people assign or split
 the same payment at the same moment, the second one gets *This payment has been assigned to an invoice in the meantime*
 and nothing changes. Nobody types bookings on *Unclear payments* by hand – Kasmin
-keeps it from the payments and – since 0.41 – from the outgoing lines of the bank statement that are not matched yet
+keeps it from the payments and from the outgoing lines of the bank statement that are not matched yet
 (money that left the account, booked *Unclear payments* to *Bank*; see
-[Bank reconciliation](bank-reconciliation.md#lines-not-matched-yet-on-unclear-payments-041)), so it is always exactly what is
+[Bank reconciliation](bank-reconciliation.md#lines-not-matched-yet-on-unclear-payments)), so it is always exactly what is
 not assigned or matched yet; the report *Open items* shows both on their own rows. The page *Finance → Bank and cash
 accounts* shows the open amount and how many payments wait; the report *Open items* lists it as *not assigned yet*, the
 balance sheet under the liabilities. Assign or book them before you close a period, so the year closes with the right
@@ -338,7 +335,7 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
 - A **reminder fee** (optional) is an own invoice attached to the reminder; there is no fee on a fee.
 - The automation *Release places of unpaid invoices* proposes to cancel places that are still unpaid some days after the last
   reminder.
-- The automation *End memberships on non-payment* (package 18) proposes to end a membership whose fee invoice is still unpaid some
+- The automation *End memberships on non-payment* proposes to end a membership whose fee invoice is still unpaid some
   days after the last reminder (days per membership type): it ends on the last day of the last period paid, and the unpaid fee
   invoices of that and later periods are cancelled with credit notes (with their reminder fees). Invoices with a payment – also a
   partial one – are never affected; a moved due date (*Extend deadline*) counts from the new date. Always after approval; details
@@ -359,7 +356,7 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
 
 <a id="credit-notes"></a>
 
-**Invoices of membership fees** (a year, a period, the joining fee; package 18, 152B): the dialogue *Cancel (credit note)* asks
+**Invoices of membership fees** (a year, a period, the joining fee): the dialogue *Cancel (credit note)* asks
 what happens to the fee. *Invoice again* (the default): the period is owed again – the next run of the fees invoices it anew,
 e.g. after a wrong amount. *Waive the fee*: the period counts as paid – no run invoices it again, no automation proposes it (the
 cancelled invoice is marked *fee waived*, REST `fee_waived`), e.g. for a hardship case. REST `POST /invoices/{id}/cancel` with
@@ -380,9 +377,6 @@ Balance – Ben Example              350.00      Balance – Ben Example (Camp c
 Total                              675.00      Total                                     -675.00
 ```
 
-Up to 0.32 the credit note had *Balance – Ben Example (Camp cancelled) -325.00* in one line: the same total, but nobody
-could see where the 325.00 came from.
-
 ```text
 Cancel invoice R516 with a reason
    ├── credit note R517: the lines of R516 with the opposite sign, each discount as its own position again
@@ -397,13 +391,10 @@ credit note.
 
 Good to know:
 
-- **Issued documents never change their look:** credit notes issued before the update to 0.33 keep theirs (amount after the
-  discount in one line, "paid" stamp). A credit note of an invoice from before 0.31 – the discount in a column of the line –
-  looks like that invoice: with the discount column, here *+25.00*.
 - **Booking:** the credit note books the accounts of its invoice the other way round – income with the amount before the
   discount, *Discounts given* with the discount. Its own lines carry the same amounts and the same accounts, so the
   document and its booking always agree, also for an invoice that was issued before the accounting started.
-- **Cost centre after a change of the series** (package 15, 94A): the credit note takes the income back on the cost centre it is
+- **Cost centre after a change of the series**: the credit note takes the income back on the cost centre it is
   on **now**. If the series of the event changed its cost centre after the invoice (the move took the income along), the credit
   note books on the new one – both cost centres end at zero:
 
@@ -412,14 +403,14 @@ Good to know:
    5 Jul  series → "Camp B"     move                              Camp A +300.00 / Camp B −300.00
    9 Jul  series → "Camp C"     move                              Camp B +300.00 / Camp C −300.00
   12 Jul  Cancel ("Registered twice") → credit note               Income from events  Camp C +300.00
-          Camp A 0.00, Camp B 0.00, Camp C 0.00   (before 0.66: credit note on Camp A: A +300.00, C −300.00)
+          Camp A 0.00, Camp B 0.00, Camp C 0.00
   ```
 
   An invoice for a later event (a deposit on *Deferred income*) is followed the same way, also after it went into the result when
   the event began; an invoice of a closed year that was not moved before the closing is taken back on its own cost centre
   ([Accounting → Counter-bookings after a series changed its cost centre](accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)).
 - **Statistics:** *Costs and income* of an event count the valid invoices only: a cancelled or corrected invoice no longer,
-  and its credit note not a second time (up to 0.32 the credit note took the amount off once more). Discounts are counted on
+  and its credit note not a second time. Discounts are counted on
   the valid invoices as well.
 - The confirmation of participation counts paid invoices, never credit notes.
 - REST and MCP give the lines of a credit note with the opposite sign: `amount` (after the discount), `gross` and `discount`
@@ -461,7 +452,7 @@ changed: what changes later is a booking of its own.
 single invoice goes to its own income account (section 3, *Single invoices*). Otherwise the income account of the
 instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set; membership fees – an instalment
 of the kind *Membership fee* or the yearly membership fee invoice – go to the income account of the membership type (*People →
-Membership types*; required since package 16, *Membership fees* is preselected); other lines of an event to *Income from
+Membership types*; required, *Membership fees* is preselected); other lines of an event to *Income from
 events*; other invoices without an event to *Other income*.
 
 **Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of a line of a single invoice, the

@@ -4,12 +4,12 @@
 
 - *Veranstaltungen → Veranstaltungsvorlagen*: alles, womit eine neue Veranstaltung beginnt (Rollen, Altersgrenzen, Preise, Ratenplan,
   Stornobedingungen, Fragen, Dokumente, Runden). Mit den Standardinhalten werden drei Arten angelegt.
-- *Veranstaltungen → Veranstaltung anlegen* (seit N4 ein Knopf mit Auswahl): *Leer beginnen*, *Aus Vorlage …* oder *Bestehende
+- *Veranstaltungen → Veranstaltung anlegen* (ein Knopf mit Auswahl): *Leer beginnen*, *Aus Vorlage …* oder *Bestehende
   Veranstaltung als Vorlage verwenden …* (wie *Kopieren*). Das leere Formular hat oben auch *Vorlage (optional)*: Sie füllt das
   Formular vor, und Rollen, Preise, Ratenplan, Runden und Dokumente kommen mit der neuen Veranstaltung. *Kopieren* bei einer
   Veranstaltung erstellt die nächste; *Als Vorlage speichern* behält sie als Art.
 - Alle Termine verschieben sich um gleich viele Tage – Kalendertage der eigenen Zeitzone, auch bei einer Veranstaltung, die nach
-  Mitternacht beginnt; eine Uhrzeit bleibt über die Sommerzeit gleich (seit N7). Personen, Rechnungen und Buchungen werden nie kopiert. Eine neue Veranstaltung ist
+  Mitternacht beginnt; eine Uhrzeit bleibt über die Sommerzeit gleich. Personen, Rechnungen und Buchungen werden nie kopiert. Eine neue Veranstaltung ist
   ein Entwurf.
 
 ## Status nach Termin
@@ -17,16 +17,16 @@
 *Ankündigen am*, *Anmeldung öffnet* und *Anmeldung schließt* ändern den Status, ebenso der Beginn (*Läuft*) und das Ende
 (*Beendet*). Jeder Termin wirkt einmal: Eine spätere Änderung von Hand bleibt. Jede Änderung steht im Audit-Protokoll.
 Abgesagte Veranstaltungen bleiben unberührt; ein Termin, der während der Absage vergangen ist, wirkt nach *Findet doch statt*
-nicht mehr (ab 0.65.1, [Kalender](calendar.md#eine-veranstaltung-absagen)).
+nicht mehr ([Kalender](calendar.md#eine-veranstaltung-absagen)).
 
 **Auch beendete und archivierte Veranstaltungen bleiben unberührt.** Setzen Sie eine von Hand auf einen aktiven Status zurück – im
-Formular, mit `PATCH /api/v1/events/{id}` oder MCP `update_event` –, gilt sie in diesem Moment als geprüft (ab 0.66, 105A): Die
+Formular, mit `PATCH /api/v1/events/{id}` oder MCP `update_event` –, gilt sie in diesem Moment als geprüft: Die
 Termine, die vergangen sind, während sie beendet oder archiviert war, wirken danach nicht mehr und überschreiben den gewählten Status
-nicht; spätere Termine wirken wie immer. Vor 0.66 wirkten sie alle beim nächsten Lauf des Cron-Jobs:
+nicht; spätere Termine wirken wie immer:
 
 ```text
  20. März irrtümlich „Beendet“ │ 1. April „Anmeldung öffnet“ │ 15. April von Hand zurück: Angekündigt │ 30. Juni schließt │ 17. Juli Beginn
-                               │ (beendet: keine Wirkung)    │ bleibt Angekündigt (vor 0.66: Offen)   │ (nur ab Offen)    │ → Läuft
+                               │ (beendet: keine Wirkung)    │ bleibt Angekündigt                     │ (nur ab Offen)    │ → Läuft
 ```
 
 Ein Wechsel zwischen zwei aktiven Status (z. B. *Offen* → *Angekündigt*) ist keine Prüfung: Die noch fälligen Termine wirken wie bisher.
@@ -48,7 +48,7 @@ nichts einzurichten:
 <iframe src="https://camp.example.org/f/alumni?embed=1" style="width:100%;height:900px;border:0"></iframe>
 ```
 
-**Welche Seiten eingebettet werden dürfen** (seit der Feedback-Runde 02e; vorher nur auf den Websites der Einstellung *Websites,
+**Welche Seiten eingebettet werden dürfen** (vorher nur auf den Websites der Einstellung *Websites,
 die öffentliche Seiten einbetten dürfen*, die es nicht mehr gibt). Mit `?embed=1` lässt die Seite das Logo und den Rahmen von
 Kasmin weg, und der Browser erlaubt **jeder Website**, sie zu zeigen (`Content-Security-Policy: frame-ancestors *`, kein
 `X-Frame-Options`):
@@ -95,7 +95,7 @@ Ohne Runden hängt die Anmeldung nur vom Status ab. Mit Runden für eine Rolle:
 | Runde | Was passiert |
 |---|---|
 | Wiederkehrende | Personen, die bei der vorigen Veranstaltung der Reihe in dieser Rolle dabei waren, bekommen ein Angebot (das Alter muss passen) |
-| Auswahl | Personen mit mindestens *n* Teilnahmen in der Reihe in einer Rolle der Art *Teilnahme* (vor 0.38: als Kind; siehe [Teilnehmerrollen](participant-roles.md)) bekommen Angebote: zuerst das Vorjahr, dann die Anzahl der Teilnahmen, dann die früheste Anmeldung; auf Wunsch nur Mitglieder einer Gruppe |
+| Auswahl | Personen mit mindestens *n* Teilnahmen in der Reihe in einer Rolle der Art *Teilnahme* (siehe [Teilnehmerrollen](participant-roles.md)) bekommen Angebote: zuerst das Vorjahr, dann die Anzahl der Teilnahmen, dann die früheste Anmeldung; auf Wunsch nur Mitglieder einer Gruppe |
 | Warteliste | ab ihrem Beginn werden freie Plätze der Warteliste angeboten |
 | Offen für alle | Plätze werden direkt vergeben; davor kommen neue Anmeldungen auf die Warteliste |
 

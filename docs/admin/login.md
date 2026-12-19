@@ -1,7 +1,7 @@
 # Login
 
-Kasmin has **no passwords**. Everybody logs in with an e-mail address and a link or a code that Kasmin sends to it. Since
-version 0.34 there are no separate accounts either: **the person is the login**. Whether somebody may log in follows from the
+Kasmin has **no passwords**. Everybody logs in with an e-mail address and a link or a code that Kasmin sends to it. There
+are no separate accounts either: **the person is the login**. Whether somebody may log in follows from the
 data of the person – its e-mail addresses, its age, a lock – and from nothing else.
 
 ## How a login works
@@ -9,14 +9,14 @@ data of the person – its e-mail addresses, its age, a lock – and from nothin
 - Everyone logs in with their e-mail address: Kasmin sends a **one-time login link** and a **code of six characters**
   such as `K7M-2QX` (valid for 30 minutes). The link opens a confirmation page; the login happens only after pressing *Continue*,
   so automatic link scanners of mail providers cannot log anybody in. The code is for the case that the link
-  opens in another browser. Since 02b the code stands in the **subject** of the mail and works **only in the browser that asked
+  opens in another browser. The code stands in the **subject** of the mail and works **only in the browser that asked
   for the mail**; the link works in every browser ([Login mail and code](#login-mail-and-code)).
 - The code uses [Base32H](https://base32h.github.io): digits and letters without I, O, S and U, so it can be read aloud
   without mix-ups. Typing is forgiving: lower case, with or without the hyphen, and O for 0, I for 1, S for 5 and U
   for V all work. Six characters give about a billion possibilities.
 - The answer is the same whether or not an address is known and whether or not the person may log in: nobody can find out
   this way who is in Kasmin.
-- The login mail goes **only to the address that was typed** on the login page – the one e-mail address of the person (N3).
+- The login mail goes **only to the address that was typed** on the login page – the one e-mail address of the person.
 - **Protection against guessing:** wrong codes are counted per person, over all codes that person has open. After
   five wrong codes within 30 minutes, entering a code is blocked for that person for 30 minutes – the link in the
   mail still works. Only the code of the newest login mail is valid (links of older mails keep working until they
@@ -47,9 +47,8 @@ each device stays logged in. *Log out everywhere else* ends all other logins, al
 
 ## How long a login lasts
 
-Since 02b a full login in the portal (with a login link or a code) is remembered on the device for **30 days from its last use**
-(BREAKING: before, Laravel's 400 days from the login). There is no checkbox "stay logged in": every full portal login is
-remembered, as before.
+A full login in the portal (with a login link or a code) is remembered on the device for **30 days from its last use**. There
+is no checkbox "stay logged in": every full portal login is remembered.
 
 - **Every use starts the 30 days again** (sliding). A device used every two weeks stays logged in for good; a device nobody uses for
   30 days is logged out and needs a new link or code.
@@ -57,11 +56,10 @@ remembered, as before.
   cookie is replaced (rotation) and the 30 days start again. All other requests write nothing. Because of this daily step a device
   stays logged in **between 29 and 30 days** after its last use.
 - **Every device on its own.** Each remembered device has its own secret (only its SHA-256 hash is stored). *Log out* ends the
-  device you are on – the other devices stay logged in (before 02b it ended all remembered devices). *Log out everywhere else*, the
+  device you are on – the other devices stay logged in. *Log out everywhere else*, the
   emergency lock, anonymising and merging duplicates end all of them.
 - **Never remembered, as before:** people with an administrative role (every login of theirs is reported) and limited logins with a
   link from another mail (invoice, newsletter). Their session ends after **120 minutes without a request** (`SESSION_LIFETIME`).
-- **Right after the update** a device remembered by an older version is taken over at its next use, with 30 days from then on.
 
 ```text
  day 0    login with a link            → remembered until day 30
@@ -119,9 +117,9 @@ The login mail carries a link and a code:
   *Login link for demo.example.org*.
 - **The confirmation mail of a sign-up** works the same way (code in the subject, only in the browser that signed up; the link
   anywhere), and confirming logs the person in ([Registration](registration.md#confirming-a-sign-up-legal-guardians)).
-- **REST API and MCP** log in with API tokens, never with codes: nothing changes for them. A public sign-up through the API for an
+- **REST API and MCP** log in with API tokens, never with codes. A public sign-up through the API for an
   address that already logs in sends the login mail with the link only.
-- **During the update** to 02b: codes of mails sent before it work for their last minutes as before (they have no binding).
+
 - The texts of the login mail come from the language files (`auth_link.mail_*`), not from a mail template of the organisation:
   there is nothing to adopt under *Mail templates*.
 
@@ -135,7 +133,7 @@ The login mail carries a link and a code:
 
 ## A link in a browser where somebody else is logged in
 
-Up to 02b a login link opened in a browser where another person was logged in was silently ignored. Since 02b the page says so:
+When a login link is opened in a browser where another person is logged in, the page says so:
 
 > This login link belongs to Robin Example; Kim Example is logged in in this browser.
 
@@ -144,8 +142,8 @@ It offers these ways:
 1. **Enter the code in the other browser** – the code of this very login mail, large, to type into the browser that asked for it
    (the code only works there anyway). Links in other mails (invoice, newsletter) have no code; the page suggests opening the link
    in another browser instead (e.g. a private window).
-2. **Log in here in this browser instead** (button, POST with the form token) – **only when the login was requested in this very
-   browser** (decision 19B): e.g. Robin signed up with a sign-up form on the shared computer where Kim is still logged in, or
+2. **Log in here in this browser instead** (button, POST with the form token) – **only when the login was requested in this
+very browser**: e.g. Robin signed up with a sign-up form on the shared computer where Kim is still logged in, or
    asked for the login mail there before Kim logged in (the login page itself only opens when nobody is logged in). Kim is logged out in this browser – the session and its remembered device end, the cookie is replaced – and Robin is
    logged in with the link. The status line says *Kim Example was logged out; Robin Example is now logged in.*
 3. Otherwise **Log out first**: a link opened in another browser than the one that asked for it, a link nobody asked for in a
@@ -177,38 +175,25 @@ asks for *Continue* and gives the full login. The audit log notes `login.link_ot
 
 ## The person is the login
 
-Up to version 0.33 Kasmin kept a table of accounts next to the people: an account had an e-mail address, belonged to a person,
-and every login went through it. Since 0.34 this table is gone (BREAKING). Every person in Kasmin can be the login, and what the
-account held is a field of the person:
+Kasmin keeps no accounts next to the people. Every person can be the login, and what belongs to it is a field of the person:
 
 | Field of the person | What it holds |
 |---|---|
-| Remembered device | the token of cookies of versions before 02b (renewed by a lock); since 02b every remembered device has a row of its own ([How long a login lasts](#how-long-a-login-lasts)) |
 | Second factor | the secret of the authenticator app (encrypted) and when it was confirmed |
 | Last login | when the person last logged in |
 | Emergency lock | since when, the reason, and who locked the login |
 | Early login of a child | since when and by whom a child may log in before the minimum age |
 
-Everything that pointed to an account points to the person now: sessions, login links and codes, API tokens, approval links of
-automations, the columns *created by*, *changed by* and *decided by* (invoices, bookings, expense claims, mailings, public
-submissions …), notifications and their subscriptions, saved views of lists, and the audit log, whose actor type is `person`
-(up to 0.33 `user`).
-
-**Why.** Two records for one human had to be kept in step, and they drifted apart: a person could have a role but no account, an
-account could point to nobody, merging duplicates and anonymising had to handle both, and every check of rights went from the
-account to the person and back. Now there is one rule ([Who may log in](#who-may-log-in)), in one place, and it is checked on
-every request.
-
-There is still **no password**, also no hidden one: the old accounts had a random password nobody knew, and it is gone with them.
-
-REST: `GET /api/v1/me` answers `person` (`id` and `name`) instead of `user` (BREAKING). In the audit log, filter the actor
-`person` (up to 0.33 `user`).
+Sessions, login links and codes, remembered devices ([How long a login lasts](#how-long-a-login-lasts)), API tokens, approval
+links of automations, the columns *created by*, *changed by* and *decided by*, notifications, saved views of lists and the audit
+log (actor type `person`) all refer to the person. So there is one rule about who may log in, in one place, and it is checked on
+every request. There is **no password**, also no hidden one.
 
 ## Who may log in
 
 There is no switch "can log in". A person may log in when all of this holds:
 
-1. it has a **login address**: its e-mail address (person form, section *Contact data*). Since N3 every person has exactly one
+1. it has a **login address**: its e-mail address (person form, section *Contact data*). Every person has exactly one
    e-mail address, used for the login, information and invoices;
 2. it is **not anonymised**;
 3. its login is **not locked** ([Emergency lock](#emergency-lock));
@@ -296,7 +281,6 @@ An address is **confirmed** when Kasmin knows that the person reads the mails of
 | Import (file, Webling, REST, MCP) | with the first login, as above |
 | Installer (the first administrator) | with the first login, as above |
 | A legal guardian gives its child an own login address in the portal | with the first login of the child, as above |
-| Update from 0.33 | at once if the old login had been used, otherwise with the first login |
 
 **Why the first login is enough.** A login mail goes only to the address that was typed on the login page. Whoever enters its code
 or opens its link has read this mailbox – exactly what a confirmation link proves. A separate confirmation mail before the first
@@ -328,10 +312,9 @@ Kim:   kim@example.org (not confirmed, imported, Kim never logged in)
   login with kim@example.org               → code mail; the first login confirms it
 ```
 
-**No notice for known addresses any more (N3).** Up to N3 an address Kasmin knew without the purpose *Login* got a short notice
-(P27; from 0.65 through the mail queue). Since every address is the login of its person, there is no such address; the notice is
-gone. Unknown addresses get nothing, and the page answers the same in every case. Its text does not tell a login address from an
-unknown one, but the **time** of the answer can: sending the login mail through the mail server takes some hundred milliseconds.
+**Unknown addresses.** Every address Kasmin knows is the login of its person. Unknown addresses get no mail, and the page answers
+the same in every case. Its text does not tell a login address from an unknown one, but the **time** of the answer can: sending
+the login mail through the mail server takes some hundred milliseconds.
 The limit of the login page (5 requests a minute per visitor address) slows such a search down; it does not prevent it.
 
 ```text
@@ -351,14 +334,12 @@ matter of chance.
 
 - Saving the address of another person is refused ("Another person already logs in with toni@example.org …") – in the person
   form, and with `422` and the same message via REST and MCP.
-- **Families no longer share an address (N3).** Every person has one address; invoices for a family go to the paying person (the
+- **Families do not share an address.** Every person has one address; invoices for a family go to the paying person (the
   legal guardian), information about a child to its legal guardian. Who also wants to log in needs an own address.
 - **Public forms and the import do not refuse.** If another person already logs in with the address, the new person is stored
   without it (the answers of a form keep it); the import says so in the row. A **sign-up** with an address somebody already logs
   in with creates nobody new: the link in the confirmation mail logs in the person who logs in with it.
-- **Old data:** the update to N3 kept one address per person – the login address, otherwise the primary or the first one that
-  no other person keeps – and wrote the others into the notes of the person ([Contact data and
-  country](../operations/contact-details.md)).
+
 
 ```text
  home@example.org
@@ -368,15 +349,11 @@ matter of chance.
 
 ## E-mail addresses in small letters
 
-Kasmin stores every e-mail address in small letters (N6) – of people, organisations, the sender and its reply-to address, the
+Kasmin stores every e-mail address in small letters – of people, organisations, the sender and its reply-to address, the
 address of the organisation, the mail test mode, events, emergency contacts and the answers of forms. Whatever is typed or
 imported (`Max.Muster@Example.org`) is saved as `max.muster@example.org`; spaces at the ends are removed. The login and the
 search find an address however it is written.
-
-**After the update:** addresses stored before are written in small letters. If an address would then belong to two people
-(`Max@example.org` of one, `max@example.org` of another), it stays as it is and nothing is merged. A system notification names
-these addresses and people; its button opens *People → Duplicate entries*, where the pair is listed: merge it if it is one person,
-otherwise give one of them another address. [Technical details →](../operations/contact-details.md#e-mail-addresses-in-small-letters)
+[Technical details →](../operations/contact-details.md#e-mail-addresses-in-small-letters)
 
 ## Protected login addresses
 
@@ -443,7 +420,7 @@ Without children and legal guardians there is no minimum age; the setting is hid
 
 **Who.** Only administrators see and use it: person page → action *Lock the login for now*, with a **reason** (required, at most
 500 characters). REST `POST /people/{id}/login/lock` with `{"reason": "…"}` needs the scope `logins:write` – tokens belong to
-administrators anyway. A token for AI assistants (REST and MCP alike, since 0.40) needs `logins:write` **and** `approvals:decide`:
+administrators anyway. A token for AI assistants (REST and MCP alike) needs `logins:write` **and** `approvals:decide`:
 an AI assistant does not lock anybody out on its own. Such a token does not see the reason of a lock either.
 
 **What it ends at once:**
@@ -586,31 +563,3 @@ invoices; **legal guardians** their children; members of a **group** get the off
 - **Legal guardians cannot allow an early login**; only the administration can, for one child at a time.
 - **The lock stops the login, not the mails.** Mails still go to the addresses of the person; replace a taken-over address.
 - **A locked person has no portal.** Copy and deletion go by mail or letter, as long as the lock lasts.
-
-## Upgrade from 0.33 (BREAKING)
-
-The update brings the migration `2027_05_10_100000_merge_logins_into_people`. It runs as usual with **Upgrade now** in the browser
-([Upgrading](upgrading.md)); no command line is needed.
-
-1. While the upgrade is pending, the login page shows its notice and **only administrators log in** – still with the old tables.
-   They **stay logged in** after the upgrade.
-2. The fields of every old login move to its person: second factor and last login. Every reference moves to the person of its old
-   login: sessions, login links, API tokens, approval links, *created/changed/decided by*, notifications, saved views and system
-   notifications. A login without a person had no rights and nothing of its own: its references become empty, its tokens and
-   settings go.
-3. The address of every old login stays a **login address of its person** – the purpose *Login* is added, or the address is added.
-   It counts as confirmed if the old login had been used (the time of the last login), otherwise it is confirmed with the first
-   login.
-4. Audit entries with the actor `user` become `person`.
-5. **All other sessions and remembered devices of the versions before end.** Everybody else logs in again with a new link or code.
-
-**Check afterwards:**
-
-- People who had an e-mail address with *Login* but no own login before (e.g. entered by hand) **may log in now**, if they are
-  old enough. Remove *Login* where this is not wanted.
-- An address that was at several people with *Login*: the update leaves *Login* at the person of the old login with this address,
-  otherwise at the one who confirmed it, otherwise at the oldest entry; the others keep the address without *Login*. While the
-  upgrade is pending, the old login decides who logs in with it, as before.
-- The update records its progress: if it is cut off (e.g. a time limit of the web host), **Upgrade now** continues where it stopped.
-- Integrations: `GET /me` answers `person` instead of `user`; filters of the audit log use the actor `person`; `decided_by` and
-  `changed_by` are the name of the person. `kasmin:login-link` finds the person by its login address.

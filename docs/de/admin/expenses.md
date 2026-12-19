@@ -208,11 +208,6 @@ Konto gewählt ist – Kasmin bucht sie nicht still anderswohin.
 Einmal je Pauschale heißt einmal je Person: Für zwei Fahrten zählen Sie beide Strecken in einer Menge zusammen oder legen eine
 zweite Pauschale an (z. B. *Kilometergeld, zweite Fahrt*).
 
-**Bestehende Installationen.** Bis 0.32 gab es eine Liste von Pauschalen in den Rechnungseinstellungen, die die Personen im
-Portal selbst wählten. Sie wird nicht mehr verwendet: Nach dem Update sehen die Administratorinnen und Administratoren eine
-Systemmeldung mit ihren Zeilen, damit sie sie bei den Veranstaltungen anlegen können. Auslagen, die damit entstanden sind,
-behalten ihre Beträge.
-
 ## 5. Freigeben und ablehnen
 
 Die Liste zeigt zuerst die offenen Auslagen (eingereicht und freigegeben); der Filter zeigt die anderen. *Beleg* öffnet
@@ -222,7 +217,7 @@ das Foto oder PDF. **Freigeben** kann das Aufwandskonto und die Kostenstelle noc
 - bei einem Beleg zu einem Vorschuss: stattdessen gegen **Vorschüsse** der Person (Status *mit dem Vorschuss
   abgerechnet*).
 
-**Welche Kostenstelle** (Paket 15, 95A): Das Formular schlägt die Kostenstelle vor, auf die die Freigabe bucht –
+**Welche Kostenstelle**: Das Formular schlägt die Kostenstelle vor, auf die die Freigabe bucht –
 
 1. eine Auslage **einer Veranstaltung**, deren Reihe eine Kostenstelle hat: diese Kostenstelle, **wie sie im Moment der Buchung
    ist** – auch wenn die Auslage eingereicht wurde, als die Reihe noch auf eine andere buchte (die Auslage merkt sich die Kostenstelle
@@ -240,7 +235,6 @@ ohne `cost_center` die Regel oben, mit `cost_center` diese.
  02.07.  Kim reicht 61,70 für „Ferienlager 2027“ ein – Reihe Ferienlager bucht auf „Ferienlager A“: die Auslage merkt sich Ferienlager A
  10.07.  Reihe Ferienlager → „Ferienlager B“ (die Zeilen des Ferienlagers werden auf B umgebucht; Kims Auslage hat noch keine Zeile)
  15.07.  Freigeben, Kostenstelle wie vorgeschlagen: Ferienlager B     Material / Ferienlager B 61,70     Ferienlager A 0,00, Ferienlager B 61,70
-         (vor 0.66: auf Ferienlager A gebucht, das 61,70 behielt, die zu Ferienlager B gehören)
 ```
 
 Die Buchung bekommt den Tag im Feld **Gebucht am**: Es beginnt mit dem Datum des
@@ -255,7 +249,7 @@ Eröffnung: *Offene Auslagen* der Person gegen den Allgemeinen Fonds (siehe
 [Buchhaltung → Start der Buchhaltung](accounting.md#start-der-buchhaltung-die-eröffnung)). Ihr Aufwand gehört zur Zeit davor, darum bucht
 die Freigabe nichts – das Formular sagt das, statt nach *Gebucht am* zu fragen –, die Auszahlung nur die Zahlung, der Verzicht nur die
 Spende, und eine Ablehnung nimmt sie wieder aus der Eröffnung (*Offene Auslagen* an *Allgemeiner Fonds*). In der Einnahmen-Ausgaben-Rechnung
-ist so eine Auslage, die nach dem Start ausbezahlt wird, eine Ausgabe ihres Aufwandskontos im Jahr der Auszahlung (Zufluss-Prinzip, Paket 08;
+ist so eine Auslage, die nach dem Start ausbezahlt wird, eine Ausgabe ihres Aufwandskontos im Jahr der Auszahlung (Zufluss-Prinzip;
 siehe [Buchhaltung](accounting.md#einnahmen-ausgaben-rechnung-geld-herein-geld-hinaus)). Das Auszahlen nimmt für sie
 auch einen Tag vor dem Start: So eine Auszahlung gehört zur Zeit davor und wird nicht gebucht (führt die Eröffnung die Auslage schon als
 offen, nimmt Kasmin sie wieder heraus). Ein Beleg von vor dem Start,
@@ -264,22 +258,22 @@ der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag 
 ### Eine Freigabe stornieren
 
 Eine freigegebene Auslage, die **noch nicht ausbezahlt** ist – irrtümlich freigegeben, auf das falsche Konto oder die falsche
-Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe stornieren** in ihrer Zeile (Paket 08, BH4):
+Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe stornieren** in ihrer Zeile:
 
 - der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle, auf
-  der die Zeile jetzt steht – der der Freigabe oder der, auf die ihre Reihe sie inzwischen umgebucht hat, PR2/73B; eine Zeile, die von
+  der die Zeile jetzt steht – der der Freigabe oder der, auf die ihre Reihe sie inzwischen umgebucht hat; eine Zeile, die von
   Hand auf die Kostenstelle freigegeben wurde, auf die die Reihe später umbucht, wurde nicht umgebucht und wird dort storniert; eine
   Anzahlung, die seit Beginn ihrer Veranstaltung im Ergebnis steht, wird dorthin verfolgt, z. B. 2027 auf A freigegeben, im Ergebnis
-  2028 auf A, von der Reihe auf B umgebucht: auf B storniert; heute braucht eine offene Periode). Seit 0.66 folgt jede Gegenbuchung
-  den Umbuchungen so, siehe [Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat);
+  2028 auf A, von der Reihe auf B umgebucht: auf B storniert; heute braucht eine offene Periode). So folgt jede Gegenbuchung
+  den Umbuchungen, siehe [Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat);
 - die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
-  oder ablehnen. Eine Auslage **mit Veranstaltung** vergisst die Kostenstelle der ersten Freigabe (Paket 12c, 78B): Die neue Freigabe
+  oder ablehnen. Eine Auslage **mit Veranstaltung** vergisst die Kostenstelle der ersten Freigabe: Die neue Freigabe
   folgt der Reihe der Veranstaltung, wie sie jetzt ist – z. B. hat die Reihe inzwischen eine eigene Kostenstelle bekommen
   ([Eine Reihe bekommt später eine Kostenstelle](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle)). Das Konto bleibt; eine
   Auslage ohne Veranstaltung, zu einer Veranstaltung, deren Reihe keine Kostenstelle hat, oder zu einer Pauschale mit eigener
-  Kostenstelle (diese, seit 0.66) behält ihre Kostenstelle;
+  Kostenstelle behält ihre Kostenstelle;
 - ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung);
-- die Person bekommt eine **kurze Mail** (Paket 12c, 74B), wie bei der Freigabe – *Ihre Auslage wird noch einmal geprüft*: „Die
+- die Person bekommt eine **kurze Mail**, wie bei der Freigabe – *Ihre Auslage wird noch einmal geprüft*: „Die
   Freigabe Ihrer Auslage vom 02.07.2027 über 61,70 (Bastelmaterial) wurde zurückgenommen. Die Auslage wird noch einmal geprüft; Sie
   bekommen Bescheid, sobald darüber entschieden ist.“ Der Grund steht nicht darin (er kann eine interne Notiz sein), auch keine IBAN.
   Ohne E-Mail-Adresse keine Mail.
@@ -307,7 +301,7 @@ Freigeben braucht es für jeden Token `approvals:decide` zusätzlich zu `finance
 
 ## 6. Auszahlen
 
-- **Auszahlen** für eine Auslage oder mehrere auswählen und **Ausgewählte auszahlen**: **wie** (0.41), Bank- oder
+- **Auszahlen** für eine Auslage oder mehrere auswählen und **Ausgewählte auszahlen**: **wie**, Bank- oder
   Kassakonto und Tag wählen (daneben steht die Periode des Tages; er muss in einer offenen Periode liegen). Die Auslagen
   werden gebucht (*Offene Auslagen* an das Bank- oder Kassakonto) und als ausbezahlt markiert.
 
@@ -340,7 +334,7 @@ Freigeben braucht es für jeden Token `approvals:decide` zusätzlich zu `finance
 
 Die Bank hat eine Auszahlung nicht ausgeführt (eine SEPA-Datei nie hochgeladen, eine Überweisung abgelehnt) oder das Geld
 zurückgeschickt (falsche IBAN, Konto aufgelöst). **Rückläufer: Auszahlung kam zurück** bei der ausbezahlten Auslage, mit
-dem Grund, bucht sie zurück – wie *Zahlung stornieren* bei Eingangsrechnungen (0.41):
+dem Grund, bucht sie zurück – wie *Zahlung stornieren* bei Eingangsrechnungen:
 
 - die Auszahlung wird zurückgebucht (*Bank an Offene Auslagen* der Person) – mit dem Tag, an dem das Geld zurückkam, sonst
   dem Tag der Auszahlung, solange diese Periode offen ist; sonst mit heute;
@@ -374,7 +368,7 @@ mit dem Auszug:
 12. Juli  neu ausbezahlt (neue IBAN)  −61,70       0,00        → der nächste Auszug bestätigt sie
 ```
 
-**Eine Überweisung für mehrere Auslagen** (Paket 08, BK6) – *Eine Überweisung je Person* in der SEPA-Datei, oder eine Zeile des
+**Eine Überweisung für mehrere Auslagen** – *Eine Überweisung je Person* in der SEPA-Datei, oder eine Zeile des
 Kontoauszugs, die für mehrere Auslagen gebucht oder zugeordnet ist: Die Bank schickt die ganze Überweisung zurück, darum bucht der
 *Rückläufer* bei einer dieser Auslagen **alle** gemeinsam zurück, und das zurückgekommene Geld ist **ihre Summe**. Der Dialog nennt die
 Auslagen der Überweisung und die Summe und bietet nur Eingänge über die Summe an; jede Auslage ist wieder freigegeben, jede Person bekommt
@@ -407,13 +401,13 @@ zweimal ausbezahlt wurde, ist kein Rückläufer: siehe [Fehler korrigieren](corr
 ### Eine Barauszahlung irrtümlich erfasst
 
 Eine Auslage wurde als **bar ausbezahlt** markiert, das Geld aber nie übergeben – die falsche Auslage angehakt, oder die Person war
-nicht da. **Barauszahlung stornieren** in der Zeile der ausbezahlten Auslage (Paket 08, BK8):
+nicht da. **Barauszahlung stornieren** in der Zeile der ausbezahlten Auslage:
 
 - die Auszahlung wird **heute** in die Gegenrichtung gebucht (*Kassa* an *Offene Auslagen* der Person; heute braucht eine offene
   Periode) – die Kassa in Kasmin hat das Geld wieder, wie die echte;
 - die Auslage ist wieder **freigegeben**: offen, zum neuen Auszahlen (bar oder per Bank) oder als Spende;
 - ein Grund ist optional und kommt ins Protokoll (`expense_claim.cash_payout_cancelled` mit der Nummer der Buchung);
-- die Person bekommt eine **kurze Mail** (Paket 12c, 74B) – *Ihre Barauszahlung wurde storniert*: „Die Barauszahlung von 40,00 für
+- die Person bekommt eine **kurze Mail** – *Ihre Barauszahlung wurde storniert*: „Die Barauszahlung von 40,00 für
   Ihre Auslage vom 02.07.2027 (Busfahrkarten) wurde storniert. Die Auslage ist wieder offen; Sie bekommen das Geld erneut
   ausbezahlt.“ Ohne Grund und ohne IBAN.
 
@@ -442,7 +436,7 @@ braucht es für jeden Token `approvals:decide` zusätzlich zu `finance:write`.
 bucht den Betrag von *Offene Auslagen* an **Spenden** in der Kostenstelle des Aufwands. Aufwand und Spende gleichen sich
 dort aus; die Spende bleibt bei der Person sichtbar (für eine spätere Spendenbestätigung).
 
-Die Kostenstelle des Aufwands ist die, auf der er **jetzt** steht (Paket 15, 94A): Hat die Reihe der Veranstaltung nach der Freigabe
+Die Kostenstelle des Aufwands ist die, auf der er **jetzt** steht: Hat die Reihe der Veranstaltung nach der Freigabe
 die Kostenstelle gewechselt und den Aufwand umgebucht, geht auch die Spende auf die neue:
 
 ```text
@@ -570,12 +564,12 @@ verloren: *Abrechnen* mit 70,00 zurückgegeben bucht *Kasse* an *Vorschüsse (Sa
 Konto und Kostenstelle aus dem Formular, z. B. *Verpflegung* in der Standard-Kostenstelle.
 
 REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). IBANs gibt es nur maskiert.
-Seit 0.40 entscheidet dasselbe Token auf beiden Wegen gleich:
+Dasselbe Token entscheidet auf beiden Wegen gleich:
 
 - **Freigeben und Auszahlen gibt Geld frei** und braucht bei jedem Token zusätzlich zu `finance:write` den Scope
   `approvals:decide` (Q43). Eine Pauschale, die ein Token ohne ihn zuweist, wird eine Auslage, die auf die Freigabe in der
   Verwaltung wartet.
-- **Einen Vorschuss ausgeben und seinen Rest ausbuchen** braucht ebenso `approvals:decide` (Paket 08, PA2): Geld geht hinaus oder wird
+- **Einen Vorschuss ausgeben und seinen Rest ausbuchen** braucht ebenso `approvals:decide`: Geld geht hinaus oder wird
   als Aufwand ausgebucht. Ebenso eine Zeile des Kontoauszugs als zu viel überwiesen (ein Vorschuss) oder als Rückzahlung buchen und eine
   Rückzahlung als erledigt markieren. Eine Rückzahlung erfassen und ohne Ausbuchung abrechnen braucht nur `finance:write`. Beispiel: Ein
   Token nur mit `finance:write` bekommt für `POST /advances` `403` (*Releasing money needs the scope approvals:decide in addition to

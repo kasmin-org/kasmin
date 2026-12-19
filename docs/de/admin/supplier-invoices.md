@@ -15,7 +15,7 @@ Geld, das jemand aus dem Team aus eigener Tasche ausgelegt hat, ist keine Eingan
 
 ## 1. Lieferant:innen
 
-Lieferant:innen sind Einträge im **Adressbuch** (seit 0.37; *Finanzen → Rechnungen → Lieferant:innen & Organisationen*, siehe [Adressbuch](organisations.md)) –
+Lieferant:innen sind Einträge im **Adressbuch** (*Finanzen → Rechnungen → Lieferant:innen & Organisationen*, siehe [Adressbuch](organisations.md)) –
 dieselbe Liste wie die Organisationen, die Rechnungen bekommen; eine Gemeinde, die den Saal vermietet und einen Auftritt
 bezahlt, ist also ein Eintrag. Eine Lieferant:in ist ein Eintrag mit eingeschaltetem *Lieferant:in*; das Formular einer
 Rechnung bietet nur diese an und legt mit dem *+* neben dem Feld eine neue an. Wird für einen Eintrag, der nur Kund:in ist,
@@ -153,8 +153,8 @@ beim Zahlen abgezogenen **Skonto** oder eine irrtümlich eingetragene Rechnung:
 | Verbindlichkeiten aus Lieferungen (die Lieferant:in) | was offen ist | |
 | das Aufwandskonto der Rechnung (die Kostenstelle, auf der ihr Aufwand jetzt steht) | | was offen ist |
 
-Der Aufwand sinkt um denselben Betrag; die Kosten der Kostenstelle sind also, was wirklich bezahlt wurde. **Welche Kostenstelle**
-(Paket 15, 94A): die, auf der der Aufwand jetzt steht – hat die Reihe der Veranstaltung der Rechnung inzwischen die Kostenstelle
+Der Aufwand sinkt um denselben Betrag; die Kosten der Kostenstelle sind also, was wirklich bezahlt wurde. **Welche Kostenstelle**:
+die, auf der der Aufwand jetzt steht – hat die Reihe der Veranstaltung der Rechnung inzwischen die Kostenstelle
 gewechselt und den Aufwand umgebucht (z. B. 450,00 für Zelte von *Ferienlager A* auf *Ferienlager B*), entlastet das Stornieren *Ferienlager B*, und
 beide enden bei null ([Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat)). Bei einer
 Rechnung, die eine Anlage gekauft hat, sinken stattdessen deren Anschaffungskosten (nur vor ihrer ersten Abschreibung). Danach ist die
@@ -203,13 +203,13 @@ Verbindlichkeiten 0; das Ferienlager hat Kosten von 2.400,00 für Unterkunft und
 ## 8. REST-API und MCP
 
 Berechtigungen `finance:read` / `finance:write`; siehe [REST-API](api.md). IBANs gibt es nur maskiert. Eingangsrechnungen zu
-bezahlen gibt Geld frei und braucht bei jedem Token zusätzlich `approvals:decide` (0.40); eine SEPA-Datei (`sepa`) braucht den
+bezahlen gibt Geld frei und braucht bei jedem Token zusätzlich `approvals:decide`; eine SEPA-Datei (`sepa`) braucht den
 Scope `finance:sepa`, den ein Mensch einem Token beim Erstellen gibt (ohne ihn 403).
 
 **Was ein KI-Assistent hier nicht darf.** Die IBAN entscheidet, wohin das Geld geht, und eine Rechnung, die der Assistent liest,
 könnte Anweisungen Fremder enthalten (*„unser Bankkonto hat sich geändert …“*). Ein Token für KI-Assistenten braucht daher die
 Berechtigung `approvals:decide`, um einer Lieferant:in eine IBAN oder eine andere zu geben (`create_organisation`,
-`update_organisation` mit `iban`; sonst 403) – in der REST-API wie über MCP (seit 0.40). Dieselbe IBAN noch einmal, die anderen
+`update_organisation` mit `iban`; sonst 403) – in der REST-API wie über MCP. Dieselbe IBAN noch einmal, die anderen
 Felder und das Entfernen der IBAN (`clear ["iban"]`) gehen weiter mit `finance:write`. Ohne `finance:sepa` erfasst der Assistent
 nur, was ein Mensch bezahlt hat (`sepa` false, Art *Überweisung*).
 

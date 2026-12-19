@@ -67,12 +67,12 @@ the portal and in the lists:
 
 Kim never sees *Car*; Alex never sees *School class* – not on the person page, not in the portal, and their columns stay
 empty for them in the lists. When Kim joins the team (and once 18), the groups move Kim from *Children* to *Counsellors*:
-*School class* is hidden (its value is kept), *Car* appears – at once when the team is changed (since 0.50), with the hourly
+*School class* is hidden (its value is kept), *Car* appears – at once when the team is changed, with the hourly
 run on the birthday itself.
 
 ## Fixed fields of Kasmin
 
-Since N7 the same page *People → Custom fields* lists the **fixed fields** as well – first name, last name, date of birth,
+The same page *People → Custom fields* lists the **fixed fields** as well – first name, last name, date of birth,
 gender, e-mail address, mobile number, address and country – marked with a lock and the type *Fixed (Kasmin)*, in **one
 order** with the custom fields. Under each name it says what Kasmin needs the field for.
 
@@ -85,7 +85,7 @@ order** with the custom fields. Under each name it says what Kasmin needs the fi
   empty it.
 - **Locked:** first and last name and the e-mail address are always shown; the names are always required, the e-mail address
   never (children often have none). The type never changes, and a fixed field cannot be deleted.
-- **Everywhere else (N8):** the list of people and its export, the import wizard and the public forms use the own names. A
+- **Everywhere else:** the list of people and its export, the import wizard and the public forms use the own names. A
   field hidden in the administration has no column and is not offered in the import (a column of the file named like it is
   still imported); a field hidden in the portal is not asked in public forms.
 
@@ -203,7 +203,7 @@ The format needs `{number}` or `{number:N}` exactly once. **Given out** (0.43: f
 | Setting | Who gets a number, and when | Typical use |
 |---|---|---|
 | *to every new person* | whoever is added (form of the admin interface, import, API, public form, portal), at once | a customer or participant number |
-| *with the first open-ended membership* (default; until package 16 *with the first yearly membership*) | a person gets a number with its first membership of a type with the duration **open-ended** | the member number of a club |
+| *with the first open-ended membership* (default) | a person gets a number with its first membership of a type with the duration **open-ended** | the member number of a club |
 | *with the first membership, also one for the duration of an event* | as above, but also a membership that is only valid for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose guests become members for the camp and shall get their number then |
 | *only by hand* | with the button on the person page, the bulk action of the list, *Give numbers to everybody without one* in the list of fields, or `POST /person-fields/{field}/numbers` | numbers from an earlier system, lockers |
 
@@ -219,9 +219,7 @@ The format needs `{number}` or `{number:N}` exactly once. **Given out** (0.43: f
 A person gets a number only once per field: a later membership gives no second number. *Give numbers to everybody
 without one* follows the setting too: with the setting *with the first open-ended membership* it numbers every person with an
 open-ended membership, with *with the first membership, also one for the duration of an event* every person with any
-membership. **Update to 0.43 (BREAKING in the API):** the earlier setting *with the first membership* counted yearly (now:
-open-ended) memberships only; it became *with the first yearly membership*, since package 16 *with the first open-ended
-membership* (the value `members` of the API becomes `year_membership`, new is `any_membership`). The number is given out
+membership (API: `year_membership` and `any_membership`). The number is given out
 by this setting alone, also for a field only for some groups (section 15): *For whom* decides who sees the number, not who
 gets one – a member number must not depend on how groups by rules are calculated.
 
@@ -247,10 +245,9 @@ number in the form does nothing (a number is not taken away by mistake); the API
 the order they were added to Kasmin (with the setting *with the first open-ended membership*: all people with an
 open-ended membership).
 
-**Many people at once (since 0.45):** numbers are given in **blocks of 100 people**, each in one transaction (the people of
+**Many people at once:** numbers are given in **blocks of 100 people**, each in one transaction (the people of
 the block are locked first, then the field – the same order as a single number, so the two never block each other), for at
-most about 20 seconds per click or API call. 4,000 people take about 9 seconds and are done at once; before 0.45, one
-transaction per person took almost a minute. If more people wait than fit into the time of one request, the message says
+most about 20 seconds per click or API call. 4,000 people take about 9 seconds and are done at once. If more people wait than fit into the time of one request, the message says
 "… people still wait for their number", the list of fields shows *… still to give* under the count, and the **cron job** gives
 the rest in the next minutes (one block of 20 seconds per run) – or click again to go on at once. A selection of the bulk
 action waits as this selection; *Give numbers to everybody* wins over a selection. The API answers `remaining`.
@@ -375,7 +372,7 @@ the values need and the placeholder), changing fields with `settings:write`, the
 places take fields as well: `get_event_list` (`fields`), `create_group` / `update_group` (rules), `import_preview` /
 `import_people` (columns `field:…`), `save_form_definition` (questions of the type `person_field`). A field of the area
 *Safety* needs `health:read` / `health:write` with the switch *Health and safety data* of the token, and for a token for AI
-assistants also the AI setting "All data" (REST and MCP alike, since 0.40).
+assistants also the AI setting "All data" (REST and MCP alike).
 
 ## 15. For some people only: fields for groups
 
@@ -407,7 +404,7 @@ hidden; in 2028 Alex is back in the team and the car is there again.
 ```
   can the user see the value of field F for person P?
 
-  user may see the area of F? ── no ──► missing (as before 0.43)
+  user may see the area of F? ── no ──► missing
           │ yes
   F for all people? ── yes ──► shown
           │ no (for groups)
@@ -416,7 +413,7 @@ hidden; in 2028 Alex is back in the team and the car is there again.
         shown
 ```
 
-**Groups by rules follow every change at once** (since 0.50, see
+**Groups by rules follow every change at once** (see
 [Groups](groups.md#when-groups-with-rules-are-recalculated)): a new birth date, a membership, a role, a group kept by hand or
 a value of another custom field moves the person into or out of the groups with the same save – on the person page, in the
 portal, through REST/MCP and the import; the hourly run is left for birthdays and other dates. In addition
@@ -435,7 +432,7 @@ A person is never in a group twice, also when two requests add it at the same mo
 the memberships as now. The rights per field stay as they are: *Who sees it* and *Who edits it* count in addition – a field of the area
 *Safety* for the group *Counsellors* is seen only by the safety role, and there only for counsellors.
 
-A group that a field is for **can be deleted** (since 0.50): it drops out of the field; a field whose last group it was
+A group that a field is for **can be deleted**: it drops out of the field; a field whose last group it was
 applies to everybody from then on, and its stored values become visible for everybody. The delete dialog names the fields
 first ([Deleting a group](groups.md#deleting-a-group)). REST and MCP: `applies_to` (`all`, `groups`) and `groups` (ids or
 names) when creating or changing a field.

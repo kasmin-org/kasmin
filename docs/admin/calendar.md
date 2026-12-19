@@ -46,8 +46,7 @@ Like every right it counts **for 180 days after the end of an event** (*Administ
 access after the end*), then the event is no longer one of its own.
 
 The installation has the standard role **Event organiser**: *counts for own events only*, *People: view*, *Events: edit*,
-*May create own events*. The update to 0.36 adds it to existing installations (an own role with the same name keeps its
-name, the new one gets a number). Like every role it can be changed or given through a [group](roles.md#roles-through-groups):
+*May create own events*. Like every role it can be changed or given through a [group](roles.md#roles-through-groups):
 
 ```
  group "Evening circles" (kept by hand)        role of the group: Event organiser
@@ -143,7 +142,7 @@ Change the date in its form and choose **Save for other dates** instead of *Save
   each date stays; dates such as *registration closes* move with the day of each date.
 - **Also roles, prices, payment plan, questions, registration rounds, documents and flat rates**: copied to the dates nobody
   is registered for yet and without invoices. Dates with registrations keep theirs – the people registered with them. So do
-  dates with a flat rate that somebody has (since 0.39.1; a rate somebody has is never removed, also when the person is
+  dates with a flat rate that somebody has (a rate somebody has is never removed, also when the person is
   not registered, e.g. a driver with *Mileage*): the message says *flat rates are assigned*.
 
 Cancelled and finished dates are never changed, and neither are dates the person may not edit (e.g. somebody else organises
@@ -212,12 +211,12 @@ are for events that repeat within a season; both work together – create the fi
 - the event stays in the lists, on its public page (with *This event is cancelled.*), in the list of dates (struck through)
   and in the calendar feeds (`STATUS:CANCELLED`, so calendar programs mark or remove it);
 - registration is no longer possible, and the status by date no longer changes it;
-- **registrations stay as they are, and the people registered are told** (feedback round 02e): everybody still in the event
+- **registrations stay as they are, and the people registered are told**: everybody still in the event
   – registered, requested, confirmed, on the waitlist or with an open offer – gets the message **Event cancelled** (mail
   template of the same name, group *Registration*; as every registration mail it goes to the legal guardians of a minor and
   to the person itself for its own registration, by post to somebody who wants letters). Cancel registrations or refund as
   needed afterwards – or tick the option below;
-- **option *Also cancel the registrations and their open invoices*** (review 0.35, K2; package 09; off by default): every
+- **option *Also cancel the registrations and their open invoices*** (off by default): every
   registration still in the event becomes *cancelled* (reason *Event cancelled*; no mail *Confirmation of the cancellation* and no place
   offered – the message *Event cancelled* says it), memberships for its duration follow as for every cancellation, and the open
   invoices of the event (issued or partly paid) are **cancelled with a credit note**; what was paid becomes a credit of the
@@ -230,12 +229,12 @@ are for events that repeat within a season; both work together – create the fi
   due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
   (7 days) nor on 19 February (21 days, with fee); reinstated on 20 February, the reminder of 21 days goes out the next run.
   The proposal to release the place of an unpaid invoice (automation *Release places of unpaid invoices*) waits too;
-- **the waitlist stands still** (since 0.39.1): a registration cancelled now frees a place, but no automation offers it,
+- **the waitlist stands still**: a registration cancelled now frees a place, but no automation offers it,
   and a place offered before the cancellation cannot be accepted (the portal says that registration is not possible at the
   moment) – the offer stays until its deadline. Example: 20 registered, 3 on the waitlist; the event is cancelled and two
   people cancel – nobody from the waitlist gets a mail about a place of a cancelled event. With *Take place after all* the
   daily check offers the free places again;
-- *Take place after all* gives it a status again (e.g. *Registration open*) – since 0.65 **only** this action (88B, below).
+- *Take place after all* gives it a status again (e.g. *Registration open*) – **only** this action (below).
 - Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
   open every event for its prices, cannot change its status.
 
@@ -273,19 +272,18 @@ wants letters, one adult registered itself, one legal guardian has no address:
   *without sending e-mails*. Without anybody to tell the switch is not shown.
 - The word is checked on the server as well; upper and lower case and spaces around it do not matter.
 - The text of the mail is the template *Event cancelled* under *Communication → Mail templates* (placeholders of the group
-  *Registration*, e.g. `{{ registration.child }}`). Switched off there, nobody gets a message. Installations with the standard
-  texts get it with the update; it says that the event does not take place and that the organisation will tell separately
+  *Registration*, e.g. `{{ registration.child }}`). Switched off there, nobody gets a message. The
+  standard text says that the event does not take place and that the organisation will tell separately
   what happens with amounts paid.
-- **Only with the action** (package 12b, 45B): the form of the event no longer offers the status *Cancelled* (it names the
+- **Only with the action**: the form of the event no longer offers the status *Cancelled* (it names the
   action instead), and `PATCH /api/v1/events/{id}` or `POST /api/v1/events` with `status` `cancelled` answer **422** with a
   hint to `POST /api/v1/events/{id}/cancel`; MCP `update_event` the same (use `cancel_event`). So the people registered are
   never left untold by mistake, and the deposits are always asked about. An event that is cancelled already keeps the
   status when it is saved.
-- **Back only with *Take place after all*** (88B, since 0.65): for a cancelled event the form offers only the status
+- **Back only with *Take place after all***: for a cancelled event the form offers only the status
   *Cancelled* (with a hint to the action), and `PATCH /api/v1/events/{id}` with another status answers **422** with a hint to
   `POST /api/v1/events/{id}/reinstate` (MCP `update_event` the same; use `reinstate_event`). The action asks for the status the
-  event gets, says what happens and records **event.reinstated** in the audit log (who, when, which status) – before 0.65 a
-  changed status in the form or a `PATCH` reinstated the event as well, and the audit log showed only a change of the field.
+  event gets, says what happens and records **event.reinstated** in the audit log (who, when, which status).
   Why: taking place again is a decision as weighty as cancelling (deposits, reminders, the waitlist start again) and should be
   found in the audit log as such.
 
@@ -301,19 +299,18 @@ wants letters, one adult registered itself, one legal guardian has no address:
             → audit log: event.reinstated {status: open}
   ```
 
-  **The status chosen stays** (review after 0.65, since 0.65.1). The status by date ([Event planning → Status by
+  **The status chosen stays.** The status by date ([Event planning → Status by
   date](event-planning.md#status-by-date)) leaves cancelled events alone; the dates that passed while the event was cancelled
-  do not act afterwards. Until 0.65.0 they did, at the next run of the cron job: an event cancelled on 10 March and taking place
-  after all on 15 April as *Announced* was *Registration open* a few minutes later, because *Registration opens* was 1 April.
-  Dates after the action act as always (here: the start makes it *Running*). Since 0.66 (105A) the same holds for an event set
+  do not act afterwards: an event cancelled on 10 March and taking place after all on 15 April as *Announced* stays so, although
+  *Registration opens* was 1 April. Dates after the action act as always (here: the start makes it *Running*). The same holds for an event set
   back by hand from *Finished* or *Archived* ([Event planning → Status by date](event-planning.md#status-by-date)).
 
   ```text
   10 Mar cancelled │ 1 Apr "registration opens" │ 15 Apr take place after all: Announced │ 17 Jul start
-                   │ (cancelled: no effect)      │ stays Announced (until 0.65.0: Open)    │ → Running
+                   │ (cancelled: no effect)      │ stays Announced                         │ → Running
   ```
 
-Via the API: `POST /api/v1/events/{id}/cancel` with `confirm: true` (required since the feedback round 02e, **BREAKING**),
+Via the API: `POST /api/v1/events/{id}/cancel` with `confirm: true` (required),
 `notify` (default `true`; `false` sends nothing) and the deposits (below); the answer names `mails_queued` and
 `letters_queued`. `dry_run: true` answers with the consequences and changes nothing, e.g.
 `{"dry_run": true, "registrations": 38, "mails": 37, "letters": 1, "open_invoices": 12}`; without `confirm` the answer is
@@ -323,7 +320,7 @@ after the approval of the human, with `confirm`). `PATCH /api/v1/events/{id}` wi
 ### Deposits of a cancelled event
 
 With the accounting, money paid or invoiced for a later event waits as a **deposit** (see
-[Accounting → Deposits for later events](accounting.md#deposits-for-later-events)). Since 0.42 the dialog of cancelling lists the
+[Accounting → Deposits for later events](accounting.md#deposits-for-later-events)). The dialog of cancelling lists the
 deposits of the event and asks **Book deposits into the result now?** – one tick per deposit (none ticked):
 
 ```text
@@ -414,7 +411,7 @@ public page), place, organiser, *Registration open*, cancelled ones struck throu
 Filters as for the feed (`?series=3`, `?recurrence=7`) and `?limit=20` (up to 200, default 50).
 
 To show it on the website of the organisation, insert the code from *Events → Calendar and website* – any website may embed
-the list with `?embed=1`, nothing has to be set up (since the feedback round 02e; before, the website had to be entered in the
+the list with `?embed=1`, nothing has to be set up (before, the website had to be entered in the
 global settings). Embedded, the list always shows what a guest sees, without a login; which pages may be embedded and why:
 [public forms](event-planning.md#public-page-and-embedding).
 

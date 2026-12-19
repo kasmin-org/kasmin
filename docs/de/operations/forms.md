@@ -1,17 +1,16 @@
 # Einstellungen von Formularen – technische Details
 
-Seit Paket N4 ist kein Formular von Kasmin wegen seines internen Schlüssels besonders. Was bis dahin nur das Sicherheitsblatt
-konnte – Listen des Sicherheitsteams, Erinnerungen, das Dashboard, die Dankesmail –, sind **Einstellungen jedes
-Personenformulars**. Diese Seite erklärt die Einstellungen, wo jede wirkt, was das Update gemacht hat und die Grenzen. Die
+Kein Formular von Kasmin ist wegen seines internen Schlüssels besonders. Was das Sicherheitsblatt kann – Listen
+des Sicherheitsteams, Erinnerungen, das Dashboard, die Dankesmail –, sind **Einstellungen jedes
+Personenformulars**. Diese Seite erklärt die Einstellungen, wo jede wirkt, und die Grenzen. Die
 Kurzfassung für die tägliche Arbeit steht auf der Seite [Formulare und Sicherheitsblatt](../admin/forms.md).
 
 ## Warum Einstellungen statt eines festen Sicherheitsblatts
 
-Bis N4 fragten etwa zwei Dutzend Stellen im Code „ist das das Formular mit dem Schlüssel `safety_sheet`?“ oder „zeigt dieses
-Formular Notfallkontakte?“: die Erinnerungs-Automation, die Liste *Fehlende Formulare*, das Dashboard, die Benachrichtigung
-*Sicherheitsblätter*, die Listen des Sicherheitsteams, die Aufgaben im Portal, die Dankesmail. Ein Verein, der ein
-zweites Formular mit Erinnerungen wollte – etwa einen Fahrrad-Check vor einer Radtour – oder sein Blatt anders nannte, konnte das
-nicht. Jetzt fragt jede dieser Stellen nach einer Einstellung des Formulars, und beim Sicherheitsblatt sind einfach alle an.
+Die Erinnerungs-Automation, die Liste *Fehlende Formulare*, das Dashboard, die Benachrichtigung *Sicherheitsblätter*, die
+Listen des Sicherheitsteams, die Aufgaben im Portal und die Dankesmail fragen alle nach einer Einstellung des Formulars, nie
+nach einem bestimmten Formular. So kann ein Verein ein zweites Formular mit Erinnerungen haben – etwa einen Fahrrad-Check vor
+einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einfach alle diese Einstellungen an.
 
 ## Die Einstellungen und wo sie wirken
 
@@ -62,46 +61,18 @@ Vertrauliche Antworten stehen nie in einer Mail; die Platzhalter tragen nur den 
 ## Alter
 
 *Mindestalter* und *Höchstalter* zählen beide mit: Ein Formular für 8 bis 12 gilt ab dem achten Geburtstag bis zum Tag vor dem
-dreizehnten. Ohne Geburtsdatum gilt das Formular (lieber einmal zu oft fragen). *Gilt bis zum Alter* früherer Versionen zählte
-nicht mit – das Update schreibt es als Höchstalter minus eins:
-
-```text
-  vor N4: gilt bis zum Alter 16  ──►  Höchstalter 15
-  Alter 15 ── gilt        Alter 16 ── nicht mehr nötig
-```
+dreizehnten. Ohne Geburtsdatum gilt das Formular (lieber einmal zu oft fragen).
 
 Wer jünger als das Mindestalter ist und nie geantwortet hat, sieht *Gilt nicht*; wer älter als das Höchstalter ist, *Nicht mehr
 nötig*. Auf der Personenseite der Verwaltung stehen nur Formulare, die gelten; Antworten zu einem Formular, das nicht mehr gilt,
 stehen unter **Frühere Formulare** (eingeklappt).
-
-## Das Update auf N4
-
-- Das Sicherheitsblatt (Schlüssel `safety_sheet`) und **jedes Formular mit Notfallkontakten** (z. B. *Notfallkontakt und
-  Gesundheit* der Vorlage *Verein ohne Kinder*) bekommen *Enthält Gesundheitsdaten*, *Für Veranstaltungen verlangen* und
-  *Erinnerungen schicken* sowie die vier Vorlagen `safety_sheet_request`, `…_confirm`, `…_reminder`, `…_thanks` – sie verhalten
-  sich genau wie vorher.
-- *Gilt bis zum Alter N* wird *Höchstalter N − 1*.
-- Mailvorlagen der Kategorie *Sicherheitsblatt* kommen in *Formulare*; die vier Standardvorlagen des Sicherheitsblatts in die
-  Gruppe *Formulare* (sie bekommen die Platzhalter `form.*`). Ihre Texte bleiben, *Mit Standard vergleichen* vergleicht also weiter
-  mit ihrem eigenen Standardtext (11B).
-- Die allgemeinen Vorlagen `form_*` werden installiert.
-- Die Zähler der Erinnerungs-Automation („schon zweimal erinnert“) bekommen das Formular in ihren Schlüssel, damit eine Familie
-  nicht wieder von vorn erinnert wird.
-- Nennt eine Erinnerungs-Automation ein **anderes Formular** (*Formular* in der Automation, z. B. *Allgemeine Angaben*), erinnert
-  sie weiter daran: Dieses Formular bekommt *Erinnerungen schicken* und die Vorlagen des Sicherheitsblatts für Aufforderung,
-  Bestätigung und Erinnerung – die Mails, die es bisher bekam (Review N4). *Enthält Gesundheitsdaten* und *Für Veranstaltungen
-  verlangen* bekommt es nicht.
-
-Ein zweites Update ändert nichts mehr.
 
 ## REST und MCP
 
 Die Formulardefinition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) enthält
 `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` und `mail_templates`
 (`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, interne Schlüssel; `null` = allgemeine Vorlage).
-Eine Datei einer älteren Version mit `applies_until_age` wird als Höchstalter minus eins gelesen; hat eine solche Datei
-Notfallkontakte (`family_emergency_contacts: true`, ein vor N4 exportiertes Sicherheitsblatt), bekommt sie auch `health_data`,
-`send_reminders` und `track_missing`, wie beim Update (Review N4). Die Liste der Formulare
+Die Liste der Formulare
 (`GET /api/v1/forms`) zeigt die Alter und die drei Einstellungen. Die Automation behält ihren Aktionsschlüssel
 `safety_sheet_reminder`; ohne `config.form` erinnert sie an jedes Formular mit *Erinnerungen schicken*, mit `config.form` nur an
 dieses – und nur, solange es *Erinnerungen schicken* hat: Ausschalten der Einstellung beendet seine Erinnerungen in beiden Fällen.

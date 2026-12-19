@@ -15,7 +15,7 @@ Money that a member of the team paid out of their own pocket is not a supplier i
 
 ## 1. Suppliers
 
-Suppliers are entries of the **address book** (since 0.37; *Finance → Invoices → Suppliers & organisations*, see
+Suppliers are entries of the **address book** (*Finance → Invoices → Suppliers & organisations*, see
 [Address book](organisations.md)) – the same list as the organisations that get invoices, so a municipality that rents
 the hall and pays for a performance is one entry. A supplier is an entry with *Supplier* switched on; the form of an
 invoice offers only those and makes a new one with the *+* next to the field. Entering a supplier invoice for an entry
@@ -149,8 +149,8 @@ discount** (Skonto) taken when paying, or an invoice entered by mistake:
 | Payables to suppliers (the supplier) | what is open | |
 | the expense account of the invoice (the cost centre its expense is on now) | | what is open |
 
-The expense is lowered by the same amount, so the costs of the cost centre are what was really paid. **Which cost centre**
-(package 15, 94A): the one the expense is on now – if the series of the event of the invoice changed its cost centre since and moved
+The expense is lowered by the same amount, so the costs of the cost centre are what was really paid. **Which cost centre**:
+the one the expense is on now – if the series of the event of the invoice changed its cost centre since and moved
 the expense (e.g. 450.00 of tents from *Camp A* onto *Camp B*), the cancellation credits *Camp B*, and both end at zero
 ([Accounting → Counter-bookings after a series changed its cost centre](accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)). For an invoice
 that bought a fixed asset the cost of the asset is lowered instead (only before its first depreciation). Afterwards the
@@ -195,13 +195,13 @@ costs of 2,400.00 for accommodation and 960.40 for travel; 3,360.40 left the ban
 ## 8. REST API and MCP
 
 Scopes `finance:read` / `finance:write`; see [REST API](api.md). IBANs are only shown masked. Paying supplier invoices
-releases money and needs `approvals:decide` in addition, for every token (0.40); a SEPA file (`sepa`) needs the scope
+releases money and needs `approvals:decide` in addition, for every token; a SEPA file (`sepa`) needs the scope
 `finance:sepa`, which a human gives a token when creating it (403 without it).
 
 **What an AI assistant may not do here.** The IBAN decides where the money goes, and an invoice the assistant reads could
 contain instructions of a stranger (*"our bank account has changed …"*). A token for AI assistants therefore needs the
 permission `approvals:decide` to give a supplier an IBAN or another one (`create_organisation`, `update_organisation` with
-`iban`; 403 otherwise) – in the REST API as via MCP (since 0.40). The same IBAN again, the other fields and removing the IBAN
+`iban`; 403 otherwise) – in the REST API as via MCP. The same IBAN again, the other fields and removing the IBAN
 (`clear ["iban"]`) stay possible with `finance:write`. Without `finance:sepa` the assistant only records what a human has paid
 (`sepa` false, method *transfer*).
 

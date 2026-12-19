@@ -56,7 +56,7 @@ zutrifft:
 - **Rechnungen**: *Rechnung R1 (PDF)* öffnet die Rechnung als PDF; *Zahlungsdaten* zeigt IBAN, Betrag und QR-Code.
 
 Oben auf jeder Seite steht der Name Ihrer Organisation. Technische Details →
-[Öffentliche Formulare und Portal](../operations/public-forms.md#die-startseite-des-portals-g27)
+[Öffentliche Formulare und Portal](../operations/public-forms.md#die-startseite-des-portals)
 
 - **Mitgliedschaft** listet Ihre Mitgliedschaften ([Rechnungen und Zahlungen](invoices.md) erklärt die Beiträge).
 

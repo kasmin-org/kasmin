@@ -27,10 +27,10 @@ seine Korrektur (genau das prüft die Rechnungsprüfung). Ein Fehler wird mit ei
 | Eine Rückzahlung eines Vorschusses irrtümlich erfasst (es kam kein Geld zurück) | **Rückzahlung stornieren** | *Finanzen → Auslagen & Vorschüsse → Vorschüsse → … → Rückzahlung stornieren* (unten) |
 | Ein Vorschuss irrtümlich ausgegeben (falsche Person oder falscher Betrag, z. B. *zu viel überwiesen* für die falsche Person gebucht) | **Vorschuss stornieren** – nur solange er keine Belege, Rückzahlungen oder Ausbuchung hat | *Finanzen → Auslagen & Vorschüsse → Vorschüsse → … → Vorschuss stornieren* (unten) |
 | Eine Ausbuchung eines Vorschusses, und der Beleg taucht doch auf | **Ausbuchung stornieren**, dann den Beleg eintragen und neu abrechnen | *Finanzen → Auslagen & Vorschüsse → Vorschüsse → … → Ausbuchung stornieren* (unten) |
-| Eine Auslage irrtümlich freigegeben (falsches Konto, falsche Kostenstelle oder doppelt), noch nicht ausbezahlt | **Freigabe stornieren** – der Aufwand wird heute zurückgebucht, die Auslage ist wieder eingereicht (Paket 08) | *Finanzen → Auslagen & Vorschüsse → Auslagen → … → Freigabe stornieren* ([Auslagen](expenses.md#eine-freigabe-stornieren)) |
+| Eine Auslage irrtümlich freigegeben (falsches Konto, falsche Kostenstelle oder doppelt), noch nicht ausbezahlt | **Freigabe stornieren** – der Aufwand wird heute zurückgebucht, die Auslage ist wieder eingereicht | *Finanzen → Auslagen & Vorschüsse → Auslagen → … → Freigabe stornieren* ([Auslagen](expenses.md#eine-freigabe-stornieren)) |
 | Eine Zahlung einer Eingangsrechnung, die nicht stattgefunden hat | *Zahlung stornieren* (nicht mehr, sobald der Kontoauszug sie bestätigt) | *Finanzen → Buchungen → Eingangsrechnungen* ([Eingangsrechnungen](supplier-invoices.md)) |
-| Eine Auszahlung einer Auslage, die die Bank nicht ausgeführt hat (SEPA-Datei nie hochgeladen, Überweisung abgelehnt) | **Rückläufer: Auszahlung kam zurück** – die Auszahlung wird zurückgebucht, die Auslage ist wieder offen und wird neu ausbezahlt (0.41) | *Finanzen → Auslagen & Vorschüsse → Auslagen → … → Rückläufer* ([Auslagen](expenses.md#eine-auszahlung-kam-zurück-rückläufer)) |
-| Eine **Barauszahlung** einer Auslage irrtümlich erfasst (kein Geld übergeben) | **Barauszahlung stornieren** – die Auszahlung wird heute zurückgebucht, die Auslage ist wieder offen (Paket 08; mit Vier-Augen-Prinzip eine zweite Person). Nicht der *Rückläufer*: Bargeld kommt nicht von der Bank zurück | *Finanzen → Auslagen & Vorschüsse → Auslagen → … → Barauszahlung stornieren* ([Auslagen](expenses.md#eine-barauszahlung-irrtümlich-erfasst)) |
+| Eine Auszahlung einer Auslage, die die Bank nicht ausgeführt hat (SEPA-Datei nie hochgeladen, Überweisung abgelehnt) | **Rückläufer: Auszahlung kam zurück** – die Auszahlung wird zurückgebucht, die Auslage ist wieder offen und wird neu ausbezahlt | *Finanzen → Auslagen & Vorschüsse → Auslagen → … → Rückläufer* ([Auslagen](expenses.md#eine-auszahlung-kam-zurück-rückläufer)) |
+| Eine **Barauszahlung** einer Auslage irrtümlich erfasst (kein Geld übergeben) | **Barauszahlung stornieren** – die Auszahlung wird heute zurückgebucht, die Auslage ist wieder offen (mit Vier-Augen-Prinzip eine zweite Person). Nicht der *Rückläufer*: Bargeld kommt nicht von der Bank zurück | *Finanzen → Auslagen & Vorschüsse → Auslagen → … → Barauszahlung stornieren* ([Auslagen](expenses.md#eine-barauszahlung-irrtümlich-erfasst)) |
 | Ein Ausgang des Kontoauszugs, der keine Zahlung dieses Kontos ist (der falsche Auszug importiert) | *Ignorieren* mit Grund – er wird wieder von *Ungeklärte Zahlungen* gebucht; *Zurücksetzen* macht es rückgängig | *Finanzen → Zahlungen → Ausgänge* ([Bankabgleich](bank-reconciliation.md)) |
 | Ein Eingang aus dem falschen Auszug | *Ignorieren* – von *Ungeklärte Zahlungen* zurückgebucht und entfernt (auch REST/MCP); ein neuer Import des Auszugs bringt ihn zurück | *Finanzen → Zahlungen* ([Rechnungen](invoices.md)) |
 | Eine Zeile des Kontoauszugs der falschen Buchung zugeordnet | *Zurücksetzen* – die Zeile ist wieder offen, ihre Buchungen bleiben | *Finanzen → Zahlungen → Ausgänge* ([Bankabgleich](bank-reconciliation.md)) |
@@ -128,10 +128,9 @@ buchen.
 
 ### Doppelt an Lieferant:innen gezahlt: Sonstige Forderungen
 
-Der Kontenplan hat das Systemkonto **Sonstige Forderungen** (ein Vermögenskonto, Paket 08) für Geld, das andere zurückzahlen müssen und
+Der Kontenplan hat das Systemkonto **Sonstige Forderungen** (ein Vermögenskonto) für Geld, das andere zurückzahlen müssen und
 das keine Rechnung von Kasmin ist – doppelt an eine Lieferantin gezahlt, eine Kaution für einen Saal, die zurückkommt, eine fällige
-Versicherungsleistung. Bestehende Installationen haben es mit dem Update bekommen; ein eigenes Konto namens *Sonstige Forderungen* (oder
-*Other receivables*) der Art Vermögen wurde zu diesem Systemkonto statt eines zweiten. Sein Name lässt sich ändern; löschen lässt es sich
+Versicherungsleistung. Sein Name lässt sich ändern; löschen lässt es sich
 nicht.
 
 Beispiel: Die Rechnung des Hüttenwirts über 480,00 wird am 3. März per SEPA-Datei bezahlt und – irrtümlich – am 4. März noch einmal im

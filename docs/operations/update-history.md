@@ -2,7 +2,7 @@
 
 > German version: [docs/de/operations/update-history.md](../de/operations/update-history.md).
 
-Since N7 Kasmin keeps every update of an installation with its report. The short version is in
+Kasmin keeps every update of an installation with its report. The short version is in
 [Updates](../admin/upgrading.md#update-history).
 
 ## One place that writes it
@@ -17,9 +17,9 @@ Every way of updating ends in `kasmin:upgrade`, so that command writes the entry
 
 An entry holds `from_version` (the version the database had; empty when unknown), `to_version`, `kind`, `status` (`done` or
 `failed`), `started_at` (the start of an automatic update or of an update in Kasmin), `finished_at` and the lines of the report
-in the language of the installation: the name of the backup file (not its path), *Database is at version …*, what the
-migrations changed in the data (for example how many values were trimmed, or which people now have the same address), and
-what changed in `.env`. Running `kasmin:upgrade` again without a change writes nothing. A failed update is written with the
+in the language of the installation: the name of the backup file (not its path), *Database is at version …*, and what
+the migrations changed in the data (for example how many values were trimmed, or which people now have the same address).
+Running `kasmin:upgrade` again without a change writes nothing. A failed update is written with the
 kind of the error only – an error of the database can quote values; the log has the details. The changes of the versions in
 between are not stored: the page reads them from `CHANGELOG.md` of the installed version.
 
@@ -34,7 +34,7 @@ The report can name people (see [Anonymising a person](#anonymising-a-person)). 
 
 ## Anonymising a person
 
-Since N8 the anonymisation of a person (page, REST, MCP: `Privacy::anonymise()`) also cleans the stored reports: every
+The anonymisation of a person (page, REST, MCP: `Privacy::anonymise()`) also cleans the stored reports: every
 mention of the person becomes *Anonymised #&lt;id&gt;*, in every entry, in one go within the anonymisation.
 
 | What is replaced | Example in a report | Becomes |
@@ -53,8 +53,3 @@ What stays, so that no data of others is touched:
 - `#4` without a name (e.g. *people: #4, #9*) – a number names nobody once the person is anonymised.
 
 The reports name no postal addresses or phone numbers, so there is nothing of those to replace.
-
-## Limits
-
-- Updates before N7 are not in the history; it begins with the update that brings N7 (that update is its first entry).
-- When the migration that creates the table fails, that update cannot be written; the next one is.

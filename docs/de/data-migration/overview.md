@@ -54,7 +54,7 @@ Personen, statt sie neu anzulegen) und importiert zuletzt die Rechnungen der let
 - **Zurückrollen.** Jeder Import ist ein Paket, das zurückgerollt werden kann (*Personen → Importe → Zurückrollen*, MCP
   `rollback_import`), solange danach nichts geändert wurde – es stellt die Werte wieder her, die die Personen vorher hatten.
 - **Lange Importe in Blöcken.** 25 Zeilen pro Block, etwa 20 Sekunden pro Anfrage; die Seite, `continue_import` oder der
-  Cron-Job machen weiter ([Lange Importe](../admin/import.md#lange-importe-arbeiten-in-blöcken-seit-045)). Immer nur ein
+  Cron-Job machen weiter ([Lange Importe](../admin/import.md#lange-importe-arbeiten-in-blöcken)). Immer nur ein
   Import von Personen zugleich.
 - **Es gelten die Regeln der Verwaltung:** eine erziehungsberechtigte Person pro Kind, die Rechte für Stammdatenfelder, die
   Regelgruppen (in einer Datei abgelehnt, aus Webling mit Hinweis übersprungen), das Trimmen jeder Zelle.

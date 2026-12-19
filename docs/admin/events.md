@@ -38,7 +38,7 @@ dashboard links them too.
   opens its tab.
 - *Cancel the event*, *Take place after all* and *Delete* are under **More actions** at the top right, not as red buttons.
 - A form that is not saved yet is kept as a **draft in this browser**: after a lost session or a closed tab, the page offers
-  *Restore* or *Discard* ([details](../operations/admin-forms.md#drafts-in-the-browser-g13)). The same for mailings.
+  *Restore* or *Discard* ([details](../operations/admin-forms.md#drafts-in-the-browser)). The same for mailings.
 
 ### Cancelling an event
 
@@ -129,7 +129,7 @@ a mail on that day if reserve places are still free; *Release automatically* is 
 
 > Step by step for legal guardians: [Portal → Registrations](../portal/registrations.md) and [Children](../portal/children.md).
 
-Legal guardians sign up with the public form *Sign-up (family account)* – while it is switched on; `/register` forwards to it
+Legal guardians sign up with the public form *Sign-up (family account)* – while it is switched on
 ([Registration](registration.md#public-forms)) – and are logged in after confirming their address. In the portal they
 add children, see the open events that match the child's age, register (or join the waitlist) and cancel. A child added
 in the portal gets the address of the legal guardian who adds it, and this legal guardian – its only one – pays for it; the

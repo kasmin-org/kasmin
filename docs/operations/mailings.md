@@ -38,7 +38,7 @@ mailing, by which way, who is left out and why – with examples.
 - Single people (`people` in REST/MCP) always come in addition, also with AND.
 - The statuses offered are the ones that occur at the chosen event, with their number ("Registered (48)"). Choosing another
   event drops the statuses it does not have from the choice; without an event there is no status.
-- The form names the two choices with what they do, not with the operators (N9b, G36): *All together* (OR) and *Only who is
+- The form names the two choices with what they do, not with the operators: *All together* (OR) and *Only who is
   both* (AND). Below the choice the preview says it in words (`MailingForm::audience()`): *Goes to: people registered for
   "Holiday camp" (Confirmed) who are also members of "Choir"; for children to their legal guardians.* – the groups, the event
   with its statuses, the number of single people, the newsletter and, with children, the way to the legal guardians.
@@ -68,7 +68,7 @@ Two check boxes, **By e-mail** and **By post**; at least one must be on (form, R
 
 ## 3. Siblings in one mail
 
-Kasmin sends **one mail per person** (one e-mail address per person, N3). Only when a legal guardian has **two or more
+Kasmin sends **one mail per person** (one e-mail address per person). Only when a legal guardian has **two or more
 children among the recipients** is there a choice:
 
 ```text

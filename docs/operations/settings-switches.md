@@ -2,7 +2,7 @@
 
 > German version: [docs/de/operations/settings-switches.md](../de/operations/settings-switches.md).
 
-Since package N5 every settings page of the administration follows one rule. This page explains it, why it is so, and its
+Every settings page of the administration follows one rule. This page explains it, why it is so, and its
 limits. The short version for users is on the pages of the settings themselves ([accounting](../admin/accounting.md#accounting-settings)).
 
 ## The rule
@@ -10,19 +10,19 @@ limits. The short version for users is on the pages of the settings themselves (
 | Element | Behaviour |
 |---|---|
 | **Switch** (toggle) | takes effect at once: flipped, it is saved; *Saved* with *Undo* at the top right for about 5 seconds |
-| Switch **with consequences** | a dialog names the consequences first; the switch keeps its position until the dialog is confirmed (N9b, G1); *Cancel* leaves it as it was |
-| **Dependent** switch | locked while the switch it depends on is off, with the hint what to switch on first (e.g. *Ask on other public forms* needs *Use the newsletter*; N9b, G10) |
-| **Locked** switch | pale and grey; where a switch cannot work it shows *off* and says what to do instead (automatic updates in Docker: *Not available in Docker – update the container image*; N9b, G31) |
+| Switch **with consequences** | a dialog names the consequences first; the switch keeps its position until the dialog is confirmed; *Cancel* leaves it as it was |
+| **Dependent** switch | locked while the switch it depends on is off, with the hint what to switch on first (e.g. *Ask on other public forms* needs *Use the newsletter*) |
+| **Locked** switch | pale and grey; where a switch cannot work it shows *off* and says what to do instead (automatic updates in Docker: *Not available in Docker – update the container image*) |
 | Switch **with a value** | switching on opens a dialog with the value, filled in with a proposal; switch and value are saved together; while on, the value and *change* stand next to it; switching off asks briefly |
 | **Form** (text, choice, check box) | *Save* per section (Enter in a field saves all sections); *Saved* at the top right, without *Undo*; leaving with unsaved changes asks *Discard changes?* |
-| **Floating Save** (N7) | as soon as a form or a settings page holds something unsaved, *Unsaved changes* with *Save* appears at the bottom right and moves along while scrolling; it sends the form as its own *Save* (settings pages: every section) and disappears once everything is saved |
+| **Floating Save** | as soon as a form or a settings page holds something unsaved, *Unsaved changes* with *Save* appears at the bottom right and moves along while scrolling; it sends the form as its own *Save* (settings pages: every section) and disappears once everything is saved |
 | Column **Active** in a list | a switch: one click, saved at once, *Saved* with *Undo*; only with the right to edit the record |
 | Error | stays at the top right until it is closed; the reason is the one the REST API gives as well |
 
 Notifications are in a region with `role="status"`: screen readers announce *Saved* and errors. All dialogs are opened and
 closed with the keyboard; the focus goes into the dialog and back to the switch.
 
-The floating *Save* (since N7) is on every page that creates or edits a record and on every settings page – not on lists,
+The floating *Save* is on every page that creates or edits a record and on every settings page – not on lists,
 whose dialogs have their own buttons, and not for switches, which are saved at once: the fields of the switches are left out
 of its check (`instantSwitchKeys` of the page), so it never appears for a switch, also not while a dialog asks first. It uses the same check as the warning
 before leaving the page (the data of the form against the hash of what was saved) and looks again about twice a second. It is
@@ -64,13 +64,13 @@ Inside forms (create and edit) there are no switches any more, only check boxes 
 *Undo* sends only a random token; what it undoes is kept on the server in the session for five minutes, once, for the page
 that made the change. It goes through the same checks as a switch by hand: an undo never allows more (example: switching
 the accounting back off after something was booked is refused with the reason). A retention period that would let the
-nightly run delete more needs the typed sentence again – undoing such a change is refused; use the dialog. Since N7 the message
+nightly run delete more needs the typed sentence again – undoing such a change is refused; use the dialog. The message
 says so: *Undo is not possible here: with the earlier period, the nightly run would delete 2 receipt files and no IBAN copies.
 That needs your confirmation – flip the switch by hand and type the sentence the dialog shows.*
 
 ## Rights
 
-Every switch is checked again on the server for each click (the page, the record, the rule of the service). Since N5 the
+Every switch is checked again on the server for each click (the page, the record, the rule of the service). The
 switches *Use cost centres*, *Use funds* and *Use budgets* belong to the accounting settings: whoever may edit them
 (*Finance – edit*) switches them – in the admin interface, over REST (`finance:write` or `settings:write`, also
 `POST /accounting/cost-centers/switch-on`) and over MCP. Before, they were in the global settings (administrators).

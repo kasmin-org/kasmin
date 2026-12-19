@@ -53,7 +53,7 @@ and finally imports the invoices of the last two years into the **invoice archiv
 - **Rollback.** Every import is a batch that can be rolled back (*People → Imports → Roll back*, MCP `rollback_import`) as
   long as nothing was changed afterwards – it restores the values the people had before.
 - **Long imports in blocks.** 25 rows per block, about 20 seconds per request; the page, `continue_import` or the cron job go
-  on ([Long imports](../admin/import.md#long-imports-work-in-blocks-since-045)). One import of people at a time.
+  on ([Long imports](../admin/import.md#long-imports-work-in-blocks)). One import of people at a time.
 - **The rules of the admin interface apply:** one legal guardian per child, the rights for custom fields, the groups with
   rules (refused in a file, skipped with a note from Webling), the trimming of every cell.
 

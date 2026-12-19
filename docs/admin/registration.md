@@ -31,12 +31,10 @@ published form, the old one keeps forwarding to it; still change the links on yo
 | Newsletter | the person is subscribed to the newsletter (only while the newsletter is on, see [Newsletter](newsletter.md)), optionally a group |
 | Sign-up (legal guardians) | a legal guardian signs up (name, e-mail, consent); after the confirmation (link or code) the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
 
-**Signing up** is only possible through a form of the kind *Sign-up (legal guardians)* (called *Sign-up (family account)* up to 0.49;
-the update renames an unchanged title *Create a family account* to *Sign up as a legal guardian*). Every installation has one, and it
-is **switched off** – also after the update from an older version, where everybody could sign up before. Switch it on (and
-set opening and closing times if you like): only while it is switched on and open, the start page shows *Sign up for the
-first time*, and the old address `/register` forwards to it; otherwise it says that signing up is not possible at the
-moment.
+**Signing up** is only possible through a form of the kind *Sign-up (legal guardians)*. Every installation has one, and it
+is **switched off**. Switch it on (and set opening and closing times if you like): only while it is switched on and open, the
+start page shows *Sign up for the first time* and the page of an event leads people without a login to it; otherwise the start
+page says that signing up is not possible at the moment.
 
 **Start page.** *Show on the start page* lists a form there (while it is switched on and open), below the public events.
 
@@ -46,7 +44,7 @@ Submitted data is encrypted and deleted once it is carried out, declined or expi
 
 ### Confirming a sign-up (legal guardians)
 
-Since 02b the confirmation mail of a sign-up carries a **link and a code**, like the login mail ([Login](login.md#login-mail-and-code)):
+The confirmation mail of a sign-up carries a **link and a code**, like the login mail ([Login](login.md#login-mail-and-code)):
 
 ```text
  Subject: Confirmation code RZN-FR6 and confirmation link for demo.example.org
@@ -69,11 +67,10 @@ was known (a known address gets a login mail with link and code instead; its cod
   remembered). The login is a full login, remembered for 30 days from the last use ([Login](login.md#how-long-a-login-lasts)).
 - **Somebody else logged in** in the browser where the link is confirmed: the address is confirmed anyway, then the page says
   "This confirmation belongs to Robin Example; Kim Example is logged in in this browser." with a code for the browser that signed up
-  and – only in the browser that signed up (19B) – the button *Log in here in this browser instead*, elsewhere the hint *Log out
+  and – only in the browser that signed up – the button *Log in here in this browser instead*, elsewhere the hint *Log out
   first* ([Login](login.md#a-link-in-a-browser-where-somebody-else-is-logged-in)).
 - A sign-up through the API (`POST /api/v1/public/forms/{slug}`) has no browser: its confirmation mail carries only the link, with
-  the subject *Confirmation link for demo.example.org* (the host of the public address, since 30B; before: *Please confirm your
-  registration – &lt;organisation&gt;*).
+  the subject *Confirmation link for demo.example.org* (the host of the public address).
 
 ```text
  form sent ──► page "Please confirm your e-mail address" (code field)
@@ -87,7 +84,7 @@ was known (a known address gets a login mail with link and code instead; its cod
 ### Address
 
 **Address** (*Ask for the address*: *No* – the default –, *Optional* or *Required*; for forms of the kinds *Register for an
-event* and *Application*, since 0.37). The form then asks for street, postal code and town (and a country from the list of
+event* and *Application*). The form then asks for street, postal code and town (and a country from the list of
 ISO countries, empty for the own country). Optional means: all three or none. The address becomes the **address of the person**: a new
 person gets it, a known person (e-mail address and name) without an address gets it, a known person with an address keeps
 its own – a public form never overwrites data. With the address, invoices of people who registered through a form have the
@@ -98,7 +95,7 @@ Submissions* and in `GET /public-submissions`.
 
 ### Minimum age of public forms
 
-Every public form has a **minimum age** (*Minimum age*, 0 to 99 years, since 0.44). A new form starts with the age of
+Every public form has a **minimum age** (*Minimum age*, 0 to 99 years). A new form starts with the age of
 majority of the installation – *Guardianship ends at age*, by default **18**; 0 means everybody. Whoever is younger is **not
 taken**: nothing is sent, no mail goes out, and the page says
 
@@ -134,12 +131,6 @@ Example of a youth event: a weekend for young people from 14, where they registe
 Kai (15) is taken and registers himself – he is a person of his own without a legal guardian and pays himself, like any
 adult; Mia (12) is refused. For children who are registered by their legal guardians, keep the default (18) or link the form
 not at all – the portal is the way for them.
-
-**What was before (0.37–0.43):** minors named a legal guardian on the form (name, e-mail address, consent); the legal guardian
-confirmed by mail and was then linked with the minor. That way is **gone** (0.44, BREAKING): with exactly one legal guardian
-per child (P38) a form must never make somebody the legal guardian of a child, and a child's registration belongs in the hands
-of its legal guardian. Open confirmations of such legal guardians lead nowhere after the update; fields `guardian_…` sent to a
-form are ignored.
 
 **In the admin interface** the forms list shows the minimum age (*from 18*, *everybody*). **REST and MCP:** `GET
 /public-forms` / `list_public_forms` have `min_age`. **Public API** for websites (`GET /api/v1/public/forms/{slug}`):
@@ -196,7 +187,7 @@ with the safety role. Below, people who may edit people set, change and end the 
 [Changing the legal guardian](families.md#changing-the-legal-guardian)), link **children**; the role for safety data keeps the
 further **emergency contacts** of the person (e.g. the other legal guardian of a child).
 
-**Age as of today** (package 12b): below the birth date – on the person page and in the form of the person – Kasmin shows the
+**Age as of today**: below the birth date – on the person page and in the form of the person – Kasmin shows the
 age the person has today, e.g. *Age today: 10 years* (*under 1 year*, *1 year*). In the form it changes at once while the date
 is chosen, without saving; a date in the future shows *This date is in the future – please check it.* instead (it cannot be
 saved). The portal (*Add a child*, the page of a child) and the public forms that ask for the date of birth show the same
@@ -210,8 +201,8 @@ line; there it appears at once with JavaScript, and without JavaScript after sen
 ## Duplicate entries
 
 *People → Duplicate entries* (administrator, board) lists probable duplicates: same name, similar name and same date of birth, or the same
-e-mail address (an address belongs to one person only, so two people with it are always listed – also when the update to N6
-left one of them in another spelling, see [Login](login.md#e-mail-addresses-in-small-letters)). **Merge** lets you choose each field; everything else moves to the kept record. This cannot
+e-mail address (an address belongs to one person only, so two people with it are always listed). **Merge**
+lets you choose each field; everything else moves to the kept record. This cannot
 be undone. A merge never gives more rights, and it is refused if both have an invoiced registration for the same event or
 different legal guardians (every child has exactly one).
 
@@ -222,7 +213,7 @@ different legal guardians (every child has exactly one).
 Legal guardians change phone numbers, e-mail addresses, their own address and those of their children, and the emergency
 contacts – their own and those of each child – themselves; subscribers of the topic
 *profile updates* are notified. A new e-mail address counts after it was confirmed with a link (24 hours) and then **replaces** the
-one address of the person (N3); the old address is told. Links sent to the old login address end. The mail with the link and the
+one address of the person; the old address is told. Links sent to the old login address end. The mail with the link and the
 page it opens both say which address is replaced by which. This is the way to change a confirmed login address: the administration
 cannot change it (only while the login is locked), and the address cannot be removed in the portal
 ([Login](login.md#protected-login-addresses)).

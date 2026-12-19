@@ -52,11 +52,11 @@ Kassakonten*) der Stand des Auszugs – ab dem Import, ob die Zeilen schon zugeo
 zugeordneten Eingänge und die noch nicht zugeordneten Ausgänge warten auf *Ungeklärte Zahlungen* (siehe unten und
 [Rechnungen und Zahlungen → Ungeklärte Zahlungen](invoices.md#ungeklärte-zahlungen)).
 
-### Noch nicht zugeordnete Zeilen: auf *Ungeklärte Zahlungen* (0.41)
+### Noch nicht zugeordnete Zeilen: auf *Ungeklärte Zahlungen*
 
 Ein Ausgang, der **beim Import nicht zugeordnet wird** (ein Vorschlag oder nichts gefunden), wird sofort mit dem Tag der
 Zeile gebucht: *Ungeklärte Zahlungen* an Bankkonto. Das Geld hat das Konto verlassen – wofür, ist noch offen. Es ist
-derselbe Gedanke wie bei Eingängen, die noch nicht zugeordnet sind (R18): Die Bank in Kasmin folgt immer dem Auszug, und
+derselbe Gedanke wie bei Eingängen, die noch nicht zugeordnet sind: Die Bank in Kasmin folgt immer dem Auszug, und
 *Ungeklärte Zahlungen* zeigt, was noch eine Entscheidung braucht.
 
 Sobald die Zeile **zugeordnet, gebucht oder ignoriert** ist, bucht Kasmin sie zurück: Bankkonto an *Ungeklärte Zahlungen* –
@@ -100,9 +100,6 @@ stehen auf ihren Konten.
   importiert wurde), wird auch nicht in das abgeschlossene Jahr gebucht; ordnen Sie sie zu oder ignorieren Sie sie.
 - In der **Einnahmen-Ausgaben-Rechnung** zählt eine Zeile, die noch wartet, als *sonstige* Ausgabe; sobald sie zugeordnet
   oder gebucht ist, dort, wohin ihre Buchung gehört (z. B. *Bankspesen*).
-- **Installationen von vor 0.41:** Die offenen Zeilen früherer Importe bucht der nächste Nachtlauf oder *Finanzen →
-  Perioden → Fehlende Belege buchen* – in offenen Perioden; Zeilen abgeschlossener Perioden bleiben,
-  wie sie sind.
 
 ## 2. Den Auszug importieren
 
@@ -122,7 +119,7 @@ Bank sie exportiert, Name und IBAN der Gegenseite angeben. Die Spalten werden ge
 
 Die Meldung nach dem Import sagt, wie viele Ausgänge importiert und wie viele sofort zugeordnet wurden.
 
-**Lange Auszüge und das Zeitlimit des Servers (0.43.1).** Ein Webhoster bricht eine Anfrage nach etwa 30 Sekunden ab; Zuordnen
+**Lange Auszüge und das Zeitlimit des Servers.** Ein Webhoster bricht eine Anfrage nach etwa 30 Sekunden ab; Zuordnen
 und Buchen brauchen je Zeile etwas Zeit (auf einem kleinen Hosting grob 10–20 Zeilen je Sekunde). Der Import hört deshalb nach
 zwei Dritteln des Zeitlimits von PHP auf (`max_execution_time`; 20 s bei 30 s, 40 s ohne Limit) und sagt, wie viele Zeilen noch
 fehlen. Importieren Sie **dieselbe Datei noch einmal**: Die erledigten Zeilen werden erkannt und übersprungen, und der Import
@@ -137,13 +134,13 @@ die Datei fertig ist.
  Upload 8: Zeilen 1–1.750 erkannt, 1.751–2.000 importiert → fertig, ältere offene Zeilen neu zugeordnet
 ```
 
-**Die Glocke merkt sich einen unvollständigen Import (Paket 05).** Eine Datei, die vor ihrem Ende aufgehört hat, hinterlässt
+**Die Glocke merkt sich einen unvollständigen Import.** Eine Datei, die vor ihrem Ende aufgehört hat, hinterlässt
 einen Eintrag in der Glocke (rechts oben) der Person, die sie hochgeladen hat, damit sie nicht vergessen wird, wenn die Meldung
 der Seite geschlossen ist: *Bankimport vom 03.12.2026 unvollständig, 1.750 Zeilen fehlen – dieselbe Datei noch einmal
 importieren*. Der Eintrag führt zu *Zahlungen* und **bleibt, bis dieselbe Datei vollständig importiert ist** – von derselben
 Person oder jemand anderem; dann verschwindet er für alle. Jeder Upload, der noch unvollständig ist, aktualisiert die Zahl; das
 Datum bleibt das des ersten Uploads, und wer mit der Datei weitergemacht hat, bekommt den Eintrag ebenfalls. **Eine neue Zahl
-gilt als Neuigkeit** (Paket 12c, 16B): Ein schon gesehener Eintrag wird wieder ungelesen, die Glocke zählt ihn also wieder mit –
+gilt als Neuigkeit**: Ein schon gesehener Eintrag wird wieder ungelesen, die Glocke zählt ihn also wieder mit –
 auch bei wem diesmal nicht hochgeladen hat.
 
 ```text
@@ -158,7 +155,7 @@ Gespeichert wird **nur die Anzahl** und ein Fingerabdruck der Datei mit ihrem Ba
 wiederzuerkennen; aus ihm lässt sich die Datei nicht zurückgewinnen) – keine Zeile, kein Betrag, kein Name, keine IBAN und kein
 Dateiname. „Dieselbe Datei“ heißt dieselben Bytes: ein neu erstellter Export der Bank (z. B. ein Tag mehr) ist eine andere
 Datei – importieren Sie ihn vollständig, und der alte Eintrag bleibt, bis die erste Datei fertig ist. Entfernen Sie ihn dann
-mit **Erledigt** neben dem Eintrag (Paket 12c, 65B), in der Glocke oder unter *Benachrichtigungen*: Das entfernt nur **Ihren**
+mit **Erledigt** neben dem Eintrag, in der Glocke oder unter *Benachrichtigungen*: Das entfernt nur **Ihren**
 Eintrag – wer ihn sonst noch hat, behält seinen –, und ein späterer Upload der ersten Datei, der noch unvollständig ist, bringt
 ihn zurück. Dieselbe Datei als Auszug eines anderen Bankkontos ist ein eigener Import mit eigenem Eintrag.
 
@@ -179,7 +176,7 @@ Reihenfolge:
 | 1. Der Verwendungszweck nennt eine Überweisung oder SEPA-Datei von Kasmin | `EREF: KASMIN-A12`, `KASMIN-S7-8`, `KASMIN-20270705101530-K3X9QZ` | automatisch zugeordnet, wenn die Beträge aufgehen |
 | 2. IBAN der Empfänger:in und Betrag | `AT48 3200 0000 1234 5864`, −61,70 | automatisch zugeordnet; auch mehrere Auszahlungen an diese IBAN an einem Tag (eine Überweisung je Person oder Lieferant:in) |
 | 3. Die Nummern von Eingangsrechnungen im Verwendungszweck | `Rechnung 2027-118`, −1.000,00 | automatisch zugeordnet, wenn ihre Zahlungen aufgehen |
-| 4. Die Summe einer SEPA-Datei, deren Auszahlungen alle noch offen sind | −1.500,00, die Summe der Datei vom 5. Juli | automatisch zugeordnet, wenn es die **einzige** solche Datei ist, keine einzelne Buchung denselben Betrag hat und die Zeile niemand anderen nennt (die IBAN eines Empfängers, der nicht in der Datei ist – z. B. eine Lastschrift über denselben Betrag –, eine Kasmin-Überweisung, die zu keiner ihrer Auszahlungen gehört, eine andere Datei); sonst ist die nächstgelegene Datei ein **Vorschlag** (0.41) |
+| 4. Die Summe einer SEPA-Datei, deren Auszahlungen alle noch offen sind | −1.500,00, die Summe der Datei vom 5. Juli | automatisch zugeordnet, wenn es die **einzige** solche Datei ist, keine einzelne Buchung denselben Betrag hat und die Zeile niemand anderen nennt (die IBAN eines Empfängers, der nicht in der Datei ist – z. B. eine Lastschrift über denselben Betrag –, eine Kasmin-Überweisung, die zu keiner ihrer Auszahlungen gehört, eine andere Datei); sonst ist die nächstgelegene Datei ein **Vorschlag** |
 | 5. Nur der Betrag | −99,00 | **Vorschlag**: die Buchung, deren Empfänger:in die Zeile nennt, sonst die zeitlich nächste |
 
 - Jede Überweisung in einer SEPA-Datei von Kasmin hat eine eigene Referenz (End-to-End-ID): `KASMIN-A` und die Nummer der
@@ -277,7 +274,7 @@ paar Tage später +61,70.
   bucht die Auszahlung an dem Tag zurück, an dem das Geld zurückkam, nimmt den Eingang von *Ungeklärte Zahlungen*, und die
   Auslage ist wieder offen – zahlen Sie sie neu an die richtige IBAN aus. Der Ausgang bestätigt weiter die erste
   Auszahlung: Das Geld hat das Konto ja verlassen. Eine Überweisung für mehrere Auslagen (z. B. eine je Person) kommt als Ganzes
-  zurück: Alle ihre Auslagen werden gemeinsam zurückgebucht, der Eingang ist ihre Summe (Paket 08).
+  zurück: Alle ihre Auslagen werden gemeinsam zurückgebucht, der Eingang ist ihre Summe.
 - **Alles andere** (eine Rückzahlung, ein Vorschuss): Setzen Sie den Ausgang zurück, wenn er zugeordnet war, ignorieren
   Sie ihn mit dem Grund *von der Bank zurückgeschickt*, und ignorieren Sie den Eingang unter *Zahlungen* (*Ignorieren*
   bucht ihn von *Ungeklärte Zahlungen* zurück; diese Buchung ist keine Auszahlung und bestätigt nie eine Zeile).
@@ -368,11 +365,11 @@ Datei); alles danach geht auch über REST und MCP. IBANs werden nur maskiert gez
 - `POST /accounting/outgoing-payments/{id}/match` (`bookings` = IDs; ohne sie wird der Vorschlag bestätigt),
   `POST /accounting/outgoing-payments/{id}/book` (`kind` = `account` mit `account`, `cost_center`, `text`;
   `supplier_invoice`; `expense_claims`; `refund`; `overpaid` – alle außer `account` markieren Geld als ausbezahlt und brauchen
-  zusätzlich `approvals:decide`, Paket 08), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und
+  zusätzlich `approvals:decide`), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und
   `POST /accounting/outgoing-payments/{id}/reset`.
 - `POST /accounting/outgoing-payments/match` ordnet jede offene Zeile neu zu; `GET /accounting/outgoing-payments/not-on-statement`
   zeigt die Auszahlungen, die keine Zeile bestätigt.
-- Eingänge: `POST /payments/{id}/ignore` (0.41) wie *Ignorieren* unter *Zahlungen* (MCP `ignore_payment`); eine Auszahlung
+- Eingänge: `POST /payments/{id}/ignore` wie *Ignorieren* unter *Zahlungen* (MCP `ignore_payment`); eine Auszahlung
   einer Auslage, die zurückkam: `POST /expense-claims/{id}/return` mit `reason` und `payment` (MCP `return_expense_payout`).
 - Die Buchungen auf *Ungeklärte Zahlungen* zeigt `GET /accounting/bookings?kind=bank_line`.
 

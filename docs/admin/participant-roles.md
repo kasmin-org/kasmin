@@ -2,8 +2,7 @@
 
 *Events → edit event → Roles, places and age limits.* Everybody who takes part in an event takes part **in a role**. A role
 has a **free name** – *Child*, *Vision seeker*, *Supporter*, *Rider*, *On foot*, *Kitchen* –, and an event has as many roles as
-it needs, each with its own price, places and age limits. Since version 0.38 the roles are no longer the four fixed ones of
-earlier versions; those four are **templates** now.
+it needs, each with its own price, places and age limits. Four usual roles are offered as **templates**.
 
 ```
 Event "Vision quest 2027"
@@ -85,23 +84,6 @@ and the roles of all events and event templates, each once with its newest name.
 - The public page of an event lists the roles that can register (not *team only*) with name, ages and price.
 - A public form of the kind *Event* registers in one role of its event (chosen in the form).
 
-## Installations of earlier versions
-
-The update to 0.38 names the roles of every event and template in the language of the installation and gives them their kind:
-
-| Role before | Name (German / English) | Kind |
-|---|---|---|
-| child | Kind / Child | Participant |
-| junior_counsellor | Nachwuchs-Betreuung / Junior counsellor | Care |
-| staff | Team / Team | Team |
-| guest | Gast / Guest | Participant |
-
-Everything else stays as it was: prices, places, rounds, the automation *Start season* and the registrations keep their role.
-
-With the removal of the guest invitations the switch *Guests register in this role* is gone (on existing installations together
-with its value). The role *Guest* stays an ordinary role of the kind *Participant*, e.g. for external guests who register
-through a public form ([Adults and guests](registration.md#adults-and-guests)).
-
 ## REST API and MCP
 
 - An event (`GET /events/{id}`, `GET /event-templates`) lists its roles with `id`, `name`, `kind` (`participant`, `care`,
@@ -110,19 +92,16 @@ through a public form ([Adults and guests](registration.md#adults-and-guests)).
   `registration_form` and `event_membership_type`.
 - `POST /events` and `PATCH /events/{id}` take `roles` as in the form: an item with `id` changes that role (also its name), an
   item with `name` changes the role of that name or adds it; roles that are not listed are removed (422 if they have
-  registrations). For older clients `role` may name a template key (`child`, `junior_counsellor`, `staff`, `guest`): a new role
-  then starts from that template. Two roles of one name, an unknown `id` or a new role without a name
+registrations). Two roles of one name, an unknown `id` or a new role without a name
   answer 422.
 - Everywhere else a role is given by its **id or exact name** within the event – `role` of registrations, offers, released
   reserve places, prices (`prices.*.role`, also a role of the same request), rounds, lists, divisions (`options.roles`) and the
   statistics (there also `participants` and `all`). Participations, prices, rounds, divisions, public forms and the dashboard
   answer with `role` (the name) and `role_id`.
 - Automations (`trigger_config.roles`, `config.role`, `config.next_role`, `config.target.roles`) and groups (`filter.roles` of a
-  group of an event – there the roles of its event –, the rule `events`) take roles by their exact name (or the old keys) and
-  answer with names.
+  group of an event – there the roles of its event –, the rule `events`) take roles by their exact name and answer with
+names.
 - MCP: the same fields in `create_event`, `update_event`, `register_participant`, `offer_place`, `release_reserve_places`,
   `list_participants`, `get_event_list`, `save_registration_rounds`, `create_division`, `get_statistics` and
   `get_age_group_members`.
-
-**Breaking (0.38):** roles no longer answer with `role` = `child` etc.: the event lists `id` and `name`, participations,
-webhooks (`participation.*`) and lists name the role by its name.
+- Webhooks (`participation.*`) name the role by its name as well.

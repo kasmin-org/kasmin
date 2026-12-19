@@ -3,10 +3,11 @@
 > German version: [docs/de/operations/admin-lists.md](../de/operations/admin-lists.md).
 
 How the lists (tables) of the administration keep what was searched, show their filters and selection, and work on a phone,
-and how the theme helps keyboard users and small screens (GUI review of December 2026, package N9c, findings G16–G18, G28–G30
-and G32–G34). The forms have their own page: [Forms of the administration](admin-forms.md).
+and how the theme helps keyboard users and small screens The forms have their own page: [Forms of the administration](admin-forms.md).
 
-## Search, filters and sorting stay (G16)
+<a id="search-filters-and-sorting-stay-g16"></a>
+
+## Search, filters and sorting stay
 
 Every Filament list keeps its search, its filters and its sorting **for the session** – after reloading the page, after
 opening a person and coming back, after a visit to another page. `App\Filament\Support\ListDefaults` sets this for every table
@@ -24,7 +25,7 @@ $table->persistSearchInSession()->persistFiltersInSession()->persistSortInSessio
 - Limit: the columns shown are not part of it (they stay as Filament keeps them); the lists of the pages built with Blade
   (*Events → Lists*, statistics) keep their choice in the address as before.
 
-## Filters plainly (G17)
+## Filters plainly
 
 - The membership filter of *People* says **Membership status** and **Reference date** (empty: today) instead of *State* and
   *On*; a choice without a value says **All**.
@@ -34,7 +35,7 @@ $table->persistSearchInSession()->persistFiltersInSession()->persistSortInSessio
 - Every active filter is a **chip above the list** with its own ×; *Remove all filters* removes them together (Filament's
   indicators). Filters with their own fields name their values in the chip (age, membership, audit log: action and dates).
 
-## Bulk actions name the count (G18)
+## Bulk actions name the count
 
 The button of the bulk actions says **Actions for 3 people** (or *registrations*, otherwise *entries*) instead of *Bulk actions*;
 its menu is 24 rem wide and an entry wraps instead of being cut off.
@@ -45,7 +46,7 @@ its menu is 24 rem wide and an entry wraps instead of being cut off.
   (sorting, paging). Without JavaScript nothing changes: the administration needs JavaScript anyway.
 - The word comes from the label of the table (`modelLabel`); a table without one counts *entries*.
 
-## Yes and no (G30)
+## Yes and no
 
 A yes/no column where *no* is the normal case (reserve place of a registration, an edited mail of a mailing, administrator role,
 MCP and health data of an API token) uses `App\Filament\Support\FlagColumn`: *yes* is a grey badge (*Reserve place*, *Edited*,
@@ -54,7 +55,7 @@ MCP and health data of an API token) uses `App\Filament\Support\FlagColumn`: *ye
 - The empty cell says *No* to screen readers (`sr-only`); the export writes *No*.
 - Columns where both answers matter (a consent given or refused, a membership type with fee) keep their icons.
 
-## Lists on a phone (G32)
+## Lists on a phone
 
 Below 768 px (Tailwind `md`) a list shows only what is needed to find a row: the name, a status badge and the key number. The
 other columns appear from 768 px on (`visibleFrom('md')`); on a computer nothing is missing.
@@ -73,22 +74,24 @@ other columns appear from 768 px on (`visibleFrom('md')`); on a computer nothing
 - *View* and *Edit* in a row of people and *View* in a row of invoices are left out on a phone: the row itself opens the record.
 - A long badge (e.g. *Ordinary member (team, board)*) wraps on a phone instead of pushing the list sideways.
 
-## Tabs below a person on a phone (G34)
+## Tabs below a person on a phone
 
 The tabs below a person (*Memberships*, *Roles*, *Legal guardian*, *Children*, *Emergency contacts*) ran out of the screen. On a
 phone they are a **select list** *Section*; from 768 px on the tabs stay. `App\Filament\Support\RelationTabsAsSelect` (used by
 *Edit person* and *View person*) puts the list before Filament's tabs; both set the same `activeRelationManager`, so the page
 shows the same section either way. A page with one relation manager has no tabs and no list.
 
-## Keyboard, contrast and touch (G28, G29, G33)
+<a id="keyboard-contrast-and-touch-g28-g29-g33"></a>
+
+## Keyboard, contrast and touch
 
 All in `resources/css/filament/admin/theme.css` (built by Vite: `npm run build`, done by the Docker image, the release and CI –
 `public/build` is not in the repository).
 
-- **Focus (G28):** links, buttons, menus, tabs, options and check boxes get a ring of 2 px in the primary colour with a gap of
+- **Focus:** links, buttons, menus, tabs, options and check boxes get a ring of 2 px in the primary colour with a gap of
   2 px on `:focus-visible` – after the Tab key, not after a click. Fields keep the ring of their frame.
-- **Placeholders (G29):** grey 500 on white (about 4.8:1) instead of grey 400 (about 2.6:1); grey 400 on the dark background.
-- **Touch targets (G33):** below 768 px buttons, icon buttons (menu, bell, user menu, row actions), links, entries of menus, the
+- **Placeholders:** grey 500 on white (about 4.8:1) instead of grey 400 (about 2.6:1); grey 400 on the dark background.
+- **Touch targets:** below 768 px buttons, icon buttons (menu, bell, user menu, row actions), links, entries of menus, the
   menu on the left, tabs and page numbers are at least 44 × 44 px; check boxes 22 px (the cell around them is larger); a link of a
   row is at least 44 px high. The bell of the notifications is 44 px everywhere.
 

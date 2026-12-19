@@ -20,15 +20,13 @@ that the mail with the first login link arrives – see [Installation → Mail s
 entered there is shown and changed on this page like anything entered here.
 
 Why two parts on one page: the account is the technical connection (server, user, password), the sender is what
-recipients see. Up to version 0.27 there were lists of several accounts and several "sender profiles" to choose from
-per template. One of each is enough for an organisation and far easier to keep right, so the lists are gone; an
-installation that had several keeps using its standard account and the first sender of it.
+recipients see. One of each is enough for an organisation and easy to keep right.
 
 ### Who signs with DKIM
 
 DKIM is a signature in the header of every mail; the receiving server checks it against a public key in the DNS of the
 sender domain (TXT record at `<selector>._domainkey.<domain>`). Exactly **one** party signs – and that decides what
-Kasmin has to do. The field *Send through* of the mail account (since the feedback round 02e) says it:
+Kasmin has to do. The field *Send through* of the mail account says it:
 
 | Send through | Who signs | DKIM fields at the account | DKIM line in the system status | SPF, DMARC |
 |---|---|---|---|---|
@@ -57,17 +55,6 @@ signature under the name of the hoster; the three ways above cover what Kasmin s
 4. *System → System status → Mail: DNS records* shows the DKIM line green once the record holds exactly this key. A new
    key replaces the old one at once: the line is red until the new record is published.
 
-**Accounts from before 02e.** Kasmin used to sign every account that had a DKIM key, and showed the DKIM fields always
-(also to enter the selector of the provider, so the check could find its record). The update maps them:
-
-- an SMTP account **with a key generated in Kasmin** → *SMTP relay without signature* (Kasmin keeps signing as before);
-- every other SMTP account → *mail server of the provider*; a selector entered for the provider stays stored, but is
-  no longer shown, used or checked;
-- direct delivery stays direct delivery.
-
-If your provider signs itself but you had generated a key in Kasmin, choose *Mail server of the provider*: the key stays
-stored but is not used any more (a mail with two signatures does no harm, but only one is needed).
-
 ## Templates
 
 *Communication → Mail templates*: one text per template, edited in a formatted editor; every save is a new
@@ -82,7 +69,7 @@ exist. A mail to everybody knows no invoice number:
 |---|---|---|
 | General | mail to everybody or to a group, newsletter, mails about the login | none |
 | Event | information about an event | event |
-| Forms | asking for a person form: request, yearly confirmation, reminder, thanks (since N4; the safety sheet and the general templates *Fill in a form* …) | event, form |
+| Forms | asking for a person form: request, yearly confirmation, reminder, thanks (the safety sheet and the general templates *Fill in a form* …) | event, form |
 | Registration and waitlist | confirmation, waitlist position, offer of a place, cancellation | event, registration |
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |
 | Membership and groups | offer of a place in a group, membership ended on non-payment | group, membership |
@@ -115,25 +102,14 @@ available):
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | registration |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | invoice (invoice, reminder and payment mails), see [Invoices](invoices.md) |
-| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | form (N4, group *Forms*): its name, its address in the portal (login needed) and the start of the event it is needed for – see [Form settings](../operations/forms.md#mail-templates-and-placeholders) |
-| `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | membership (package 18, template *Membership ended on non-payment*): the member, its type, first and last day, the unpaid invoice, the invoices cancelled with it (comma-separated) and whether it was never paid (ends on the day before its first day) – see [Memberships](memberships.md#ending-on-non-payment) |
+| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | form (group *Forms*): its name, its address in the portal (login needed) and the start of the event it is needed for – see [Form settings](../operations/forms.md#mail-templates-and-placeholders) |
+| `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | membership (template *Membership ended on non-payment*): the member, its type, first and last day, the unpaid invoice, the invoices cancelled with it (comma-separated) and whether it was never paid (ends on the day before its first day) – see [Memberships](memberships.md#ending-on-non-payment) |
 | `{{ organisation.name }}` | your organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | personal login link (limited, valid 30 days) and portal |
 
-`{{ family.name }}` is gone since 0.34, as families are not stored: the update replaced it in the templates by
-`{{ recipient.last_name }}`.
-
 **Mails of the safety sheet** (request, yearly confirmation, thanks, reminder): for an adult who fills in its own sheet the
 standard texts say "your safety sheet" instead of "the safety sheet of Kim"; for a legal guardian they name the children,
-e.g. "the safety sheet of Ann and Ben". With the installation template *Club without children* the same four templates
-speak of the details "in the form *Emergency contact and health*" instead of the safety sheet. Installations that already
-have these templates see the new text as *New standard* and take it over when they want (see *Compare with standard* below).
-
-Up to 0.52 the templates *Fill in the safety sheet* and *Yearly confirmation of the safety sheet* promised to confirm "with
-one click", which the portal no longer offers (the sheet is prefilled and confirmed at the bottom after a look at everything).
-The update gives these two templates the current standard text where their text is still exactly the old standard (German or
-English); the old text stays as a version and can be restored. A template your organisation changed stays as it is – check it
-for "one click" yourself.
+e.g. "the safety sheet of Ann and Ben".
 
 Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
@@ -169,9 +145,7 @@ exhausted*) or run for minutes – on a web host for every mail made with it.
 *Administration → Organisation → Look of the e-mails*: logo, colour and footer of all mails.
 
 The **colour** is the one of the buttons and of the line on top. Their text is white, so the colour must be dark enough:
-WCAG 2.2 AA asks for a contrast of at least **4.5:1**. The standard is **#187f22** (5.1:1); up to version 0.54 it was the
-Kasmin green of the logo, #1da029, with only 3.4:1 – the update replaces it where it was still the standard, a colour chosen
-by the organisation stays. Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light blue) 2.9:1 – too light.
+WCAG 2.2 AA asks for a contrast of at least **4.5:1**. The standard is **#187f22** (5.1:1). Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light blue) 2.9:1 – too light.
 
 ## Mailings
 
@@ -247,7 +221,7 @@ requests are not executed automatically – administrators are notified and deci
 
 *My notifications* in the user menu (top right): everyone with access to the admin interface chooses per topic. Only topics with the needed rights are
 offered, and the rights are checked again whenever something is sent. Administrators who have not chosen anything get deletion requests
-immediately, errors of automations once a day and the summary of *Memberships ended (non-payment)* immediately (package 18: one
+immediately, errors of automations once a day and the summary of *Memberships ended (non-payment)* immediately (one
 message per run of *End memberships on non-payment* with every membership, its last day and the cancelled invoices; the topic needs
 the right to see people). The page also shows the latest notifications.
 
@@ -256,16 +230,16 @@ received immediately or as a daily digest (07:00, last 24 hours) or weekly diges
 contain confidential values. *Expiring dates (custom fields)* announces dates of [custom fields](person-fields.md#5-reminders-before-a-date-expires)
 with a reminder; it only reaches people who may also see the field.
 
-**The bell (since 0.46):** at the top right of the administration, next to the user menu, the bell shows the notifications
+**The bell:** at the top right of the administration, next to the user menu, the bell shows the notifications
 for **you alone** – today when a letters PDF you started in the background is ready (with the link to the download) or could
-not be made ([Letters](letters.md#2a-more-than-40-letters-in-the-background-since-046)). A red number counts the new ones;
+not be made ([Letters](letters.md#2a-more-than-40-letters-in-the-background)). A red number counts the new ones;
 opening the bell or this page marks them as seen. They are not mailed and are no topic to choose. The bell asks the server
 every 15 seconds only while one of your PDFs is being made (polling, no permanent connection).
 
 ## Test mode
 
-*Administration → E-mail sending → Mail test mode* (administrators; `KASMIN_MAIL_TEST_ADDRESS` for Docker; until the feedback
-round 02e a field of the global settings): switch on **Send every mail to one test address**, then the field **Send everything
+*Administration → E-mail sending → Mail test mode* (administrators; `KASMIN_MAIL_TEST_ADDRESS` for Docker): switch on
+**Send every mail to one test address**, then the field **Send everything
 to** appears and is required – a valid e-mail address. While it is on, **every** mail goes to this address, also login links.
 The subject shows the real recipient (`[TEST → anna@example.org] Registration confirmed`), a yellow bar on every page of the
 administration says *Test mode: all mails go to …*, and the [system status](system.md#system-status) shows a warning. Make sure
@@ -277,8 +251,8 @@ you can read that mailbox, otherwise nobody can log in.
  Send everything to: [ test@example.org        ]   ← only while on; required, a valid address
 ```
 
-- Switching it off and saving ends the test mode at once; no mail goes to the address any more, but Kasmin **remembers** it
-  (since package 12b): switched on again, the field shows the address used last, e.g. *test@example.org* – change it or save.
+- Switching it off and saving ends the test mode at once; no mail goes to the address any more, but Kasmin **remembers** it:
+ switched on again, the field shows the address used last, e.g. *test@example.org* – change it or save.
   Only administrators see it.
 - An address set before the update (in the global settings or with `KASMIN_MAIL_TEST_ADDRESS`) is the toggle switched on with
   that address – nothing to do.

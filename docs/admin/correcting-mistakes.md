@@ -27,10 +27,10 @@ note or a booking of the difference. Which one depends on one question:
 | A return of an advance recorded by mistake (no money came back) | **Cancel a return** | *Finance → Expense claims & advances → Advances → … → Cancel a return* (below) |
 | An advance handed out by mistake (wrong person or amount, e.g. *paid too much* booked for the wrong person) | **Cancel the advance** – only while it has no receipts, returns or write-off | *Finance → Expense claims & advances → Advances → … → Cancel the advance* (below) |
 | A write-off of an advance, and the receipt is found after all | **Cancel the write-off**, then enter the receipt and settle anew | *Finance → Expense claims & advances → Advances → … → Cancel the write-off* (below) |
-| An expense claim approved by mistake (wrong account, cost centre, or twice), not paid out yet | **Cancel approval** – the expense is booked back today and the claim is submitted again (package 08) | *Finance → Expense claims & advances → Expense claims → … → Cancel approval* ([Expense claims](expenses.md#taking-back-an-approval)) |
+| An expense claim approved by mistake (wrong account, cost centre, or twice), not paid out yet | **Cancel approval** – the expense is booked back today and the claim is submitted again | *Finance → Expense claims & advances → Expense claims → … → Cancel approval* ([Expense claims](expenses.md#taking-back-an-approval)) |
 | A payment of a supplier invoice that did not happen | *Reverse payment* (not once the bank statement confirms it) | *Finance → Bookings → Supplier invoices* ([Supplier invoices](supplier-invoices.md)) |
-| A payout of an expense claim that the bank did not carry out (a SEPA file never uploaded, a transfer refused) | **Payout came back** – the payout is booked back, the claim is open again and is paid out anew (0.41) | *Finance → Expense claims & advances → Expense claims → … → Payout came back* ([Expense claims](expenses.md#a-payout-that-came-back)) |
-| A payout of an expense claim **in cash** recorded by mistake (no money handed over) | **Cancel cash payout** – the payout is booked back today, the claim is open again (package 08; with the four-eyes principle on, a second person). Not *Payout came back*: cash does not come back from the bank | *Finance → Expense claims & advances → Expense claims → … → Cancel cash payout* ([Expense claims](expenses.md#a-cash-payout-recorded-by-mistake)) |
+| A payout of an expense claim that the bank did not carry out (a SEPA file never uploaded, a transfer refused) | **Payout came back** – the payout is booked back, the claim is open again and is paid out anew | *Finance → Expense claims & advances → Expense claims → … → Payout came back* ([Expense claims](expenses.md#a-payout-that-came-back)) |
+| A payout of an expense claim **in cash** recorded by mistake (no money handed over) | **Cancel cash payout** – the payout is booked back today, the claim is open again (with the four-eyes principle on, a second person). Not *Payout came back*: cash does not come back from the bank | *Finance → Expense claims & advances → Expense claims → … → Cancel cash payout* ([Expense claims](expenses.md#a-cash-payout-recorded-by-mistake)) |
 | An outgoing line of the statement that is no payment of this account (the wrong statement imported) | *Ignore* with a reason – it is booked off *Unclear payments* again; *Reset* undoes it | *Finance → Payments → Outgoing* ([Bank reconciliation](bank-reconciliation.md)) |
 | An incoming payment of the wrong statement | *Ignore* – booked back from *Unclear payments* and removed (also REST/MCP); importing the statement again brings it back | *Finance → Payments* ([Invoices](invoices.md)) |
 | A line of the bank statement matched with the wrong booking | *Reset* – the line is open again, its bookings stay | *Finance → Payments → Outgoing* ([Bank reconciliation](bank-reconciliation.md)) |
@@ -123,10 +123,8 @@ Booked for the **wrong person** or with the wrong bookings: *Cancel the advance*
 
 ### Paid twice to a supplier: Other receivables
 
-The chart of accounts has the system account **Other receivables** (an asset, package 08) for money others owe back that is no
-invoice of Kasmin – a supplier paid twice, a deposit for a hall that comes back, an insurance payment that is due. Existing
-installations got it with the update; an own account named *Other receivables* (or *Sonstige Forderungen*) of the type asset
-became that system account instead of a second one. Its name can be changed; it cannot be deleted.
+The chart of accounts has the system account **Other receivables** (an asset) for money others owe back that is no
+invoice of Kasmin – a supplier paid twice, a deposit for a hall that comes back, an insurance payment that is due. Its name can be changed; it cannot be deleted.
 
 Example: the invoice of the Hillside Lodge of 480.00 is paid by SEPA file on 3 March and – by mistake – a second time in online
 banking on 4 March. The lodge pays the money back on 20 March.

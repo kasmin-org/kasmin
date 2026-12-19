@@ -3,7 +3,7 @@
 Ein **Reverse-Proxy** nimmt die Anfragen der Browser entgegen und reicht sie an Kasmin weiter – Cloudflare, ein eigener Webserver
 (nginx, Apache, Caddy, Traefik, HAProxy) oder beides hintereinander. Diese Seite zeigt für jede Art von Proxy, die Kasmin kennt,
 **was in Kasmin einzustellen ist** und **eine Konfiguration des Proxys** zum Ausgehen; der längste Abschnitt ist der häufige Fall
-**Cloudflare → eigenes nginx → Kasmin** (Paket 12c, 35A). Warum die Einstellungen wichtig sind, wie Kasmin die Kopfzeilen liest und
+**Cloudflare → eigenes nginx → Kasmin**. Warum die Einstellungen wichtig sind, wie Kasmin die Kopfzeilen liest und
 welche Prüfungen laufen, steht unter [Hosting → Reverse-Proxys und Cloudflare](../operations/hosting.md#reverse-proxy); der Container unter
 [Docker → Hinter einem Reverse Proxy](docker.md#hinter-einem-reverse-proxy).
 

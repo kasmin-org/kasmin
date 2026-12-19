@@ -35,7 +35,7 @@ same rules are the conditions of own automations. REST and MCP: see [API](api.md
 
 ## When groups with rules are recalculated
 
-Since 0.50 a group with rules (and a group of an event) is recalculated for a person **at once** when something changes that a
+A group with rules (and a group of an event) is recalculated for a person **at once** when something changes that a
 rule reads – on every way: the person page, a list or mass action, the portal, a public form, a form that writes into a
 custom field, REST and MCP, the import, payments and automations.
 
@@ -157,7 +157,7 @@ gives them, and moving a group under another one never hands out rights by itsel
 follow at once, and a group with roles takes these roles from its members (only administrators delete such a group).
 
 A group that [custom fields](person-fields.md#15-for-some-people-only-fields-for-groups) or
-[person forms](forms.md#only-for-members-of-some-groups) are "only for" **can be deleted as well** (since 0.50): it **drops out
+[person forms](forms.md#only-for-members-of-some-groups) are "only for" **can be deleted as well**: it **drops out
 of their setting**. The dialog says which fields and forms, with a link to this page. A field or form whose **last** group it
 was **applies to everybody** from then on – check it before, if it shall stay for some people only:
 

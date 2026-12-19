@@ -1,10 +1,9 @@
 # Public forms and portal – technical details
 
 The short pages for users are [Public forms](../portal/public-forms.md) and [The portal](../portal/overview.md). This page
-explains how the public forms and the portal show errors, required fields and the privacy policy, and why (GUI review of
-December 2026, findings G2, G9, G12, G27, G33, G37, G38).
+explains how the public forms and the portal show errors, required fields and the privacy policy, and why.
 
-## Messages at the field (G2)
+## Messages at the field
 
 Before, a public form showed every error in a red box above the form, with the technical names of the fields ("The **last
 name** field is required.", "The **privacy** field must be accepted.") and without marking the fields. "eva@x" was taken as
@@ -29,13 +28,13 @@ an e-mail address. Now:
 Custom questions of a form (`portal.forms.field`, also in the portal) have the same paragraph below the question and mark
 their field.
 
-## Required fields (G9)
+## Required fields
 
 A required field has the red star of the administration (`<x-required-mark />`, `aria-hidden`: screen readers read the
 attribute `required` of the field). Above the form: *Fields marked \* are required.* The address has stars only when the form
 requires it; optional ticks (newsletter) have none.
 
-## Check when a field is left (G12)
+## Check when a field is left
 
 `<x-public-form-check />` (inside the form) checks in the browser, when a field is left and before sending:
 
@@ -54,7 +53,7 @@ requires it; optional ticks (newsletter) have none.
   JavaScript anyway for the check against spam.
 - The server checks everything again: the script only saves a round trip.
 
-## Age and form of address (G37)
+## Age and form of address
 
 ```text
  form with a date of birth                       form without (newsletter, sign-up)
@@ -70,7 +69,7 @@ Before, an empty tick also got the text for children – a wrong assumption for 
 everybody on these pages with "Sie", also in the text for children (before: "Bitte lass dich …"); the guidelines keep "du"
 for the pages a child sees after logging in.
 
-## Privacy policy and organisation (G38)
+## Privacy policy and organisation
 
 Before, the tick *I have read the privacy policy …* had no link: people agreed to something they could not read. And
 neither the portal nor the forms showed whose page it was – only the Kasmin logo.
@@ -83,25 +82,27 @@ neither the portal nor the forms showed whose page it was – only the Kasmin lo
 | Name of the organisation | the head of every page of the portal and of the public forms (`layouts.plain`), next to the Kasmin logo | the setting *Name* of the organisation; not during the installation and the upgrade (no database yet), not when the name is still "Kasmin" |
 | Invoices in the portal | start page and page of a child | the link says *Invoice R1 (PDF)*: it opens a PDF in a new tab |
 
-### The public logo (247B)
+<a id="the-public-logo-247b"></a>
+
+### The public logo
 
 The logo of the mails is private (embedded in each mail). For the head of the portal and the public forms there is a logo of
-its own, decided in 247B: *Administration → Organisation → Public logo*.
+its own: *Administration → Organisation → Public logo*.
 
 | What | How |
 |---|---|
 | Where it is shown | the head of every page of the portal and of the public forms (`layouts.plain`), between the Kasmin logo and the name of the organisation; its `alt` is empty beside the name (decorative) and the name without one |
-| Only real images | PNG, JPEG or WebP, recognised by their **content** (finfo and an image the server can read, `PublicLogo::imageType()`), at most 1 MB, at least 16 × 16 px. **No SVG**: an SVG can carry script. The upload field goes through the check of the uploads of 0.65.2 (`Uploads::allowStored`, only its own folder) |
+| Only real images | PNG, JPEG or WebP, recognised by their **content** (finfo and an image the server can read, `PublicLogo::imageType()`), at most 1 MB, at least 16 × 16 px. **No SVG**: an SVG can carry script. The upload field goes through the check of the uploads (`Uploads::allowStored`, only its own folder) |
 | Storage | the private disk, folder `public-logo/`, a random name of 32 letters and digits with the extension of the type; a replaced or removed logo is deleted |
 | Public address | `/logo/<name>` (route `public.logo`, no login): only names of that form in that folder, served with its image type, `X-Content-Type-Options: nosniff` and a cache of one day |
 | REST / MCP | `GET /settings` gives `public_logo` as its address (or `null`); `PATCH /settings` / `update_settings` take `public_logo` as base64 (also a data URI) with the same checks, `null` (MCP: `clear`) removes it. The change is in the audit log (`settings.public_logo`) |
 
-## The start page of the portal (G27)
+## The start page of the portal
 
 ```text
  ┌ Please do ─────────────────────────────────────────┐   all open tasks, most urgent first:
  │ Safety sheet of Kim is missing …       (bold)       │   · forms asked for for events, while registered
- │ General information of Kim is missing …             │   · since N9a also the other forms of each child and of
+ │ General information of Kim is missing …             │   · also the other forms of each child and of
  │ Pay invoice R1 (50,00 €) by 15.01.2027              │     the adult itself, always (e.g. "General information")
  └─────────────────────────────────────────────────────┘   · invoices, missing phone numbers, the address
  ┌ Kim Ash                          Details → ┐
@@ -116,7 +117,7 @@ its own, decided in 247B: *Administration → Organisation → Public logo*.
   or own forms that apply to the person. Without children it stays *My registrations* and is always there.
 - `App\Support\People\Tasks` builds the list; `PortalController::childForms()` the lines of the cards.
 
-## Touch targets on phones (G33)
+## Touch targets on phones
 
 | Control | Before | Now |
 |---|---|---|
@@ -128,7 +129,7 @@ its own, decided in 247B: *Administration → Organisation → Public logo*.
 | `<details>` summaries | 16 px | 44 px |
 
 The rules are in `resources/css/app.css` (layer `base`), so they hold for every page of the portal and of the public forms;
-the administration (Filament) follows in N9c.
+the administration has its own ([Lists on a phone](admin-lists.md#lists-on-a-phone)).
 
 ## Limits
 

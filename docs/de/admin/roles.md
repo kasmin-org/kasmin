@@ -115,12 +115,12 @@ Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle
 öffentliche Adresse, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.
 
 **Rollen und API-Tokens.** Ein Token handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, aber
-nur mit den angekreuzten Scopes. Seit Paket 02e zeigt der Dialog *Token anlegen* sie nach Bereichen wie die Zeilen oben –
+nur mit den angekreuzten Scopes. Der Dialog *Token anlegen* zeigt sie nach Bereichen wie die Zeilen oben –
 *Personen*, *Veranstaltungen*, *Sicherheitsblatt / Gesundheitsdaten*, *Kommunikation*, *Buchhaltung*, *Automationen*,
 *Administration* – mit den Spalten *Lesen*, *Schreiben* und *Admin* und einer Zeile *Global / Alles*, die nie Gesundheitsdaten
 oder SEPA-Dateien enthält. Beispiel: Ein Token für die Website der Organisation braucht nur *Veranstaltungen: Lesen*, eines für
 die Buchhaltungssoftware *Buchhaltung: Lesen*. Einzelheiten und die Vorlagen:
-[API → Scopes wählen](api.md#scopes-wählen-das-raster-nach-bereichen-seit-paket-02e).
+[API → Scopes wählen](api.md#scopes-wählen-das-raster-nach-bereichen).
 
 *Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt – auch kein Löschen –, und der Server lehnt eine Änderung ohnehin ab.
 
@@ -129,7 +129,7 @@ die Buchhaltungssoftware *Buchhaltung: Lesen*. Einzelheiten und die Vorlagen:
 Jeder Eintrag des Protokolls hat eine von zehn Kategorien – von *Anmeldung und Sicherheit* bis *Einstellungen und System* (die Liste mit
 Beispielen: [Datenschutz](privacy.md#kategorien-des-protokolls)). Das Recht *Protokoll* einer Rolle gilt für
 
-- **Alle Kategorien** – die Voreinstellung und das, was jede Rolle behält, die das Recht schon vor 0.34 hatte; oder
+- **Alle Kategorien** – die Voreinstellung; oder
 - **Ausgewählte Kategorien** – unter *Protokoll: Kategorien* ankreuzen. Einträge der anderen Kategorien sieht die Rolle **nicht**: nicht in
   der Liste, nicht in den Details, nicht im Filter, nicht in einem Export (Excel, CSV, PDF) und nicht über REST und MCP.
 
@@ -173,10 +173,6 @@ sie kann nicht nach Personen suchen.
 Jede Ansicht eines Belegs und jeder Download – Bericht, Berichtspaket, Export – wird im Protokoll vermerkt. Wie die anderen Rollen der
 Verwaltung verlangt die Rolle beim Anmelden den zweiten Faktor, wo die Installation ihn verwendet.
 
-Bis Version 0.32 konnte die Rolle auch das Protokoll und die Datenschutzseiten lesen; das Update auf 0.33 gibt bestehenden Installationen die
-neue Voreinstellung. Hat eine Administratorin oder ein Administrator die Rechte der Rolle geändert, bleiben sie – prüfen Sie sie unter
-*Administration → Rollen*.
-
 ### Rechnungsprüfung mit Protokoll
 
 Die Standardrolle **Rechnungsprüfung mit Protokoll** ist die Rechnungsprüfung plus der Teil des Protokolls, der die Buchhaltung betrifft:
@@ -190,9 +186,7 @@ Export und geöffneten Beleg – aber keine Anmeldungen, Änderungen an Personen
 | Protokoll: `journal.posted`, `Invoice.updated`, `Budget.created`, `accounting.report_exported`, `journal.receipt_viewed` … | – | ✓ |
 | Protokoll: `login.succeeded`, `Person.updated`, `form.viewed`, `privacy.data_exported` … | – | – |
 
-Geben Sie der Rechnungsprüfung eine der beiden, wie die Generalversammlung es beschlossen hat. Neue Installationen haben beide; das Update
-auf 0.34 ergänzt die Rolle in bestehenden (wenn es noch keine Rolle mit diesem Schlüssel gibt; eine eigene Rolle mit demselben Namen
-behält ihn, die neue bekommt eine Nummer). Wie bei allen Rollen lassen sich Rechte und Kategorien ändern.
+Geben Sie der Rechnungsprüfung eine der beiden, wie die Generalversammlung es beschlossen hat. Wie bei allen Rollen lassen sich Rechte und Kategorien ändern.
 
 ## Geschützte Anmelde-Adressen
 
@@ -212,7 +206,7 @@ Administratorin oder der letzte Administrator, die oder der sich anmelden kann, 
 ## Nur eigene Veranstaltungen
 
 Eine Rolle kann für **Alles** gelten oder **Nur eigene Veranstaltungen** (*Administration → Rollen → Gilt für*). Die Rollen
-*Leitung* und *Team* sind auf eigene Veranstaltungen eingestellt, auch in bestehenden Installationen; eine Administratorin oder ein
+*Leitung* und *Team* sind auf eigene Veranstaltungen eingestellt; eine Administratorin oder ein
 Administrator kann das ändern.
 
 Eigene Veranstaltungen sind Veranstaltungen,

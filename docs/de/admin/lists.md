@@ -33,7 +33,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 
 ### Veranstaltung, Liste und Rolle wählen (durchsuchbar)
 
-Die drei Felder oben sind **durchsuchbare Auswahllisten** (seit der Feedback-Runde 02e): Ein Klick oder die Tab-Taste ins
+Die drei Felder oben sind **durchsuchbare Auswahllisten**: Ein Klick oder die Tab-Taste ins
 Feld öffnet die ganze Liste; Tippen filtert sie – *som* findet *Ferienlager 2028* und *Herbstfahrt (Somerset)*, Groß- und
 Kleinschreibung und Akzente sind egal. Gewählt werden kann nur ein Eintrag der Liste: mit den Pfeiltasten und Enter, per Klick
 oder am Handy durch Antippen. Escape, Tab oder das Verlassen des Felds ohne Auswahl stellen den gewählten Eintrag wieder her.
@@ -131,8 +131,8 @@ Downloads stehen im Protokoll (`list.exported`). REST: `GET /api/v1/events/{id}/
 `status`, `birth_date`, `age`, `gender`, `guardians`, `phone`, `email`, `address`, `field:<id>`, `question:<form>:<key>` – die
 Antwort nennt sie in `columns`), `groups` und `members` (mit `people:read`) und `blank`; die Teile stehen in `sections`. Die Datei:
 `GET /api/v1/events/{id}/lists/attendance/export?format=pdf` (auch `xlsx`, `csv`, und für jede andere Liste). MCP:
-`get_event_list` mit denselben Auswahlen, die Datei mit `export_event_list` (`format` = `pdf`, `xlsx` oder `csv`; seit
-Paket 05, siehe [Dateien über MCP](api.md#dateien-über-mcp-paket-05)).
+`get_event_list` mit denselben Auswahlen, die Datei mit `export_event_list` (`format` = `pdf`, `xlsx` oder `csv`, siehe
+[Dateien über MCP](api.md#dateien-über-mcp)).
 
 ## Mappe der Veranstaltung
 
@@ -140,13 +140,13 @@ Paket 05, siehe [Dateien über MCP](api.md#dateien-über-mcp-paket-05)).
 protokolliert. Die Adresse `/admin/events/<event>/camp-folder/<person>` liefert die Seite eines Kindes. Den Knopf sieht nur,
 wer die Sicherheitsdaten der Veranstaltung sehen darf (Bereich *Sicherheit*).
 
-### Bis 30 Kinder sofort, mehr im Hintergrund (seit 0.49)
+### Bis 30 Kinder sofort, mehr im Hintergrund
 
-Die PDF-Bibliothek baut ein PDF im Speicher und in der Zeit **einer Anfrage**. Eine Mappe der Veranstaltung in einem Stück wuchs mit dem
-Ferienlager: Ab etwa 200 Kindern dauerte sie länger als 30 Sekunden, und 0.48 verlangte dafür 256 MB von PHP. Seit 0.49 entsteht die
+Die PDF-Bibliothek baut ein PDF im Speicher und in der Zeit **einer Anfrage**; eine Mappe in einem Stück würde ab etwa 200 Kindern
+länger als 30 Sekunden dauern. Deshalb entsteht die
 Mappe der Veranstaltung mit **mehr als 30 Teilnehmenden** **im Hintergrund** in **Blöcken zu 30 Kindern**, jeder Block als eigenes PDF, und
 am Ende werden die Blöcke zu **einer Datei** **zusammengefügt** – genauso wie das
-[Briefe-PDF](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046). Jeder Block bleibt weit unter den Grenzen eines
+[Briefe-PDF](letters.md#2a-mehr-als-40-briefe-im-hintergrund). Jeder Block bleibt weit unter den Grenzen eines
 Webhosters (etwa 3 Sekunden und 50 MB von 128 auf dem Testserver); so funktioniert die Mappe der Veranstaltung für jede Zahl von Kindern
 mit **128 MB** und **30 Sekunden** je Anfrage. Bis 30 Teilnehmende lädt der Knopf die Mappe wie bisher sofort herunter; die
 **Seite eines Kindes** entsteht immer sofort.
@@ -180,7 +180,7 @@ Sicherheitsblättern).
 
 **Die Glocke:** Wer die Mappe der Veranstaltung gestartet hat – und wer *Mappe der Veranstaltung erstellen* geklickt hat, während sie entstand –, findet
 *Mappe der Veranstaltung fertig* (oder *gescheitert*) an der Glocke rechts oben, mit dem Link zum Herunterladen, auf jeder Seite der
-Verwaltung (siehe [Briefe → die Glocke](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046)). Der Text nennt die
+Verwaltung (siehe [Briefe → die Glocke](letters.md#2a-mehr-als-40-briefe-im-hintergrund)). Der Text nennt die
 Veranstaltung und die Zahl der Seiten, nie einen Namen oder Gesundheitsdaten.
 
 **Eine Mappe der Veranstaltung je Veranstaltung:** Während die Mappe der Veranstaltung einer Veranstaltung entsteht, bekommt ein zweiter Klick – ein
@@ -191,9 +191,8 @@ Veranstaltung sehen dürfen, sehen sie auf der Seite *Listen* und dürfen sie he
 Start**, nach Namen, und behält diese Liste (nur ihre Nummern) für ihre Blöcke – ein Kind, das **abgemeldet** wird, bevor sein
 Block entsteht, bekommt keine Seite; ein **inzwischen angemeldetes** Kind ist in der nächsten Mappe der Veranstaltung. **Endet** die
 Mappe der Veranstaltung – fertig, gescheitert oder gelöscht –, wird die Liste sofort gelöscht, und nur die **Zahl** der Personen bleibt
-(z. B. *300 Teilnehmende* auf der Seite und `people` in der API; seit der Feedback-Runde 02e, Review 0.49 / 7B; vorher blieb
-die Liste 30 Tage mit dem Auftrag). Das Update löscht die Listen bereits beendeter Mappen der Veranstaltung. Teilnehmende ohne ein
-Sicherheitsblatt, das für sie gilt, bekommen wie bisher keine Seite; die Zeile sagt dann z. B. *(2 Teilnehmende ohne
+(z. B. *300 Teilnehmende* auf der Seite und `people` in der API). Teilnehmende ohne ein
+Sicherheitsblatt, das für sie gilt, bekommen keine Seite; die Zeile sagt dann z. B. *(2 Teilnehmende ohne
 Sicherheitsblatt haben keine Seite)*.
 
 **Rechte:** Jeder Block entsteht mit den Rechten **der Person, die die Mappe der Veranstaltung gestartet hat** – auch wenn der Cronjob oder
@@ -209,7 +208,7 @@ Tagen vergisst Kasmin den Auftrag. Wird ein Kind der Datei **anonymisiert** – 
 Name, Telefon und E-Mail auf der Seite des Kindes stehen –, enden die Mappen der Veranstaltung mit dieser Seite sofort: Eine fertige Datei wird
 gelöscht, eine entstehende scheitert (eine fertige Mappe der Veranstaltung kennt ihre Personen nicht mehr; ihre Datei wird gelöscht, wenn die
 Person für ihre Veranstaltung in irgendeinem Status angemeldet ist – lieber einmal zu oft). Zwei weitere Fälle löschen eine Datei
-sofort (seit der Feedback-Runde 02e, Review 0.49 / 8B und 9B):
+sofort:
 
 - **Neu erstellen:** Während die neue Mappe der Veranstaltung entsteht, lässt sich die vorherige noch herunterladen; sobald die neue
   **fertig** ist, wird die Datei der vorherigen gelöscht – nie zwei Kopien mit Gesundheitsdaten für einen Tag. Beispiel: Mappe A
@@ -251,9 +250,9 @@ Längere Sicherheitsblätter (mehr Fragen, lange Antworten) machen einen Block l
 /api/v1/camp-folder/jobs/{number}` sagt, wie weit sie ist, `POST …/continue` macht die nächsten Blöcke, `GET …/download` gibt
 die Datei ([API](api.md#listen-einer-veranstaltung)). `GET /api/v1/events/{id}/camp-folder` gibt die Mappe nur bis 30
 Teilnehmende sofort (mehr: `422` mit `"error": "too_large"`); mit `?person=` die Seite eines Kindes. KI-Assistenten können die
-Mappe der Veranstaltung starten und verfolgen (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); seit Paket 05 bekommen sie
+Mappe der Veranstaltung starten und verfolgen (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); sie bekommen
 auch die Datei (`download_camp_folder`, sofort `download_event_camp_folder`), mit denselben Rechten wie REST – die
-Gesundheitsdaten gehen dann an den Anbieter des Assistenten ([Dateien über MCP](api.md#dateien-über-mcp-paket-05)).
+Gesundheitsdaten gehen dann an den Anbieter des Assistenten ([Dateien über MCP](api.md#dateien-über-mcp)).
 
 ## Exporte
 

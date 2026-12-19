@@ -108,7 +108,7 @@ Never call rollback_import or any other tool that changes data without asking me
 - "The preview looks good – import it with import_people and tell me the batch number."
 - "Roll back batch 12, we used the wrong file."
 - "In the sheet *Camps 2024* every row is a child with the camp it attended. Check with list_events that the events exist,
-  then build the column participations (`<title>:child:attended`) for the people we imported with source `old-list`."
+  then build the column participations (`<title>:Child:attended`) for the people we imported with source `old-list`."
 
 ## Without an AI: the REST API
 

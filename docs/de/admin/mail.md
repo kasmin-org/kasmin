@@ -20,15 +20,13 @@ installiert wird – damit die Mail mit dem ersten Anmeldelink ankommt; siehe [I
 Was dort eingetragen wurde, zeigt und ändert diese Seite wie alles, was hier eingetragen wird.
 
 Warum zwei Teile auf einer Seite: Das Konto ist die technische Verbindung (Server, Benutzername, Passwort), der Absender ist das, was
-die Empfängerinnen und Empfänger sehen. Bis Version 0.27 gab es Listen mit mehreren Konten und mehreren „Absenderprofilen“, aus denen
-pro Vorlage gewählt wurde. Eines von jedem genügt für eine Organisation und ist viel leichter richtig zu halten, deshalb gibt es die Listen nicht mehr; eine
-Installation, die mehrere hatte, verwendet weiter ihr Standardkonto und dessen ersten Absender.
+die Empfängerinnen und Empfänger sehen. Eines von jedem genügt für eine Organisation und ist leicht richtig zu halten.
 
 ### Wer mit DKIM signiert
 
 DKIM ist eine Signatur im Kopf jeder Mail; der empfangende Server prüft sie gegen einen öffentlichen Schlüssel im DNS der
 Absenderdomain (TXT-Eintrag unter `<Selektor>._domainkey.<Domain>`). Es signiert genau **eine** Stelle – und davon hängt
-ab, was Kasmin tun muss. Das Feld *Versand über* des Mailkontos (seit der Feedback-Runde 02e) legt es fest:
+ab, was Kasmin tun muss. Das Feld *Versand über* des Mailkontos legt es fest:
 
 | Versand über | Wer signiert | DKIM-Felder beim Konto | DKIM-Zeile im Systemstatus | SPF, DMARC |
 |---|---|---|---|---|
@@ -57,17 +55,6 @@ Signatur unter dem Namen des Hosters; die drei Wege oben sind das, was Kasmin un
 4. *System → Systemstatus → Mail: DNS-Einträge* zeigt die DKIM-Zeile grün, sobald der Eintrag genau diesen Schlüssel enthält.
    Ein neuer Schlüssel ersetzt den alten sofort: Die Zeile ist rot, bis der neue Eintrag gesetzt ist.
 
-**Konten von vor 02e.** Kasmin hat früher bei jedem Konto mit DKIM-Schlüssel signiert und die DKIM-Felder immer gezeigt
-(auch, um den Selektor des Anbieters einzutragen, damit die Prüfung dessen Eintrag findet). Das Update ordnet sie zu:
-
-- ein SMTP-Konto **mit einem in Kasmin erzeugten Schlüssel** → *SMTP-Relay ohne Signatur* (Kasmin signiert weiter wie bisher);
-- jedes andere SMTP-Konto → *Mailserver des Anbieters*; ein für den Anbieter eingetragener Selektor bleibt gespeichert, wird
-  aber nicht mehr angezeigt, verwendet oder geprüft;
-- direkte Zustellung bleibt direkte Zustellung.
-
-Signiert Ihr Anbieter selbst, Sie hatten aber in Kasmin einen Schlüssel erzeugt, wählen Sie *Mailserver des Anbieters*: Der
-Schlüssel bleibt gespeichert, wird aber nicht mehr verwendet (eine Mail mit zwei Signaturen schadet nicht, aber eine genügt).
-
 ## Vorlagen
 
 *Kommunikation → Mailvorlagen*: ein Text pro Vorlage, bearbeitet in einem Editor mit Formatierung; jedes Speichern ist eine neue
@@ -82,7 +69,7 @@ es gibt. Eine Mail an alle kennt keine Rechnungsnummer:
 |---|---|---|
 | Allgemein | Mail an alle oder an eine Gruppe, Newsletter, Mails zur Anmeldung | keine |
 | Veranstaltung | Infos zu einer Veranstaltung | Veranstaltung |
-| Formulare | Bitte um ein Personenformular: Aufforderung, jährliche Bestätigung, Erinnerung, Dank (seit N4; das Sicherheitsblatt und die allgemeinen Vorlagen *Formular ausfüllen* …) | Veranstaltung, Formular |
+| Formulare | Bitte um ein Personenformular: Aufforderung, jährliche Bestätigung, Erinnerung, Dank (das Sicherheitsblatt und die allgemeinen Vorlagen *Formular ausfüllen* …) | Veranstaltung, Formular |
 | Anmeldung und Warteliste | Bestätigung, Wartelistenplatz, Platzangebot, Abmeldung | Veranstaltung, Anmeldung |
 | Rechnung und Zahlung | Rechnung, Zahlungserinnerung, Mahnung, Zahlungsbestätigung | Rechnung, Veranstaltung |
 | Mitgliedschaft und Gruppen | Platzangebot einer Gruppe, Mitgliedschaft wegen Nichtzahlung beendet | Gruppe, Mitgliedschaft |
@@ -115,26 +102,14 @@ zur Verfügung):
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | Veranstaltung |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | Anmeldung |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | Rechnung (Mails zu Rechnung, Erinnerung und Zahlung), siehe [Rechnungen](invoices.md) |
-| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | Formular (N4, Gruppe *Formulare*): sein Name, seine Adresse im Portal (Anmeldung nötig) und der Beginn der Veranstaltung, für die es gebraucht wird – siehe [Einstellungen von Formularen](../operations/forms.md#mailvorlagen-und-platzhalter) |
-| `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | Mitgliedschaft (Paket 18, Vorlage *Mitgliedschaft wegen Nichtzahlung beendet*): das Mitglied, seine Art, erster und letzter Tag, die offene Rechnung, die mit ihr stornierten Rechnungen (mit Beistrich getrennt) und ob nie bezahlt wurde (endet mit dem Tag vor dem ersten Tag) – siehe [Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung) |
+| `{{ form.title }}`, `{{ form.link }}`, `{{ form.due }}` | Formular (Gruppe *Formulare*): sein Name, seine Adresse im Portal (Anmeldung nötig) und der Beginn der Veranstaltung, für die es gebraucht wird – siehe [Einstellungen von Formularen](../operations/forms.md#mailvorlagen-und-platzhalter) |
+| `{{ membership.member }}`, `.type`, `.starts_on`, `.ends_on`, `.invoice`, `.cancelled`, `.never_paid` | Mitgliedschaft (Vorlage *Mitgliedschaft wegen Nichtzahlung beendet*): das Mitglied, seine Art, erster und letzter Tag, die offene Rechnung, die mit ihr stornierten Rechnungen (mit Beistrich getrennt) und ob nie bezahlt wurde (endet mit dem Tag vor dem ersten Tag) – siehe [Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung) |
 | `{{ organisation.name }}` | Ihre Organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | persönlicher Anmeldelink (eingeschränkt, 30 Tage gültig) und Portal |
 
-`{{ family.name }}` gibt es seit 0.34 nicht mehr, weil Familien nicht gespeichert werden: Das Update hat es in den Vorlagen durch
-`{{ recipient.last_name }}` ersetzt.
-
 **Mails zum Sicherheitsblatt** (Anfrage, jährliche Bestätigung, Dank, Erinnerung): Für eine erwachsene Person, die ihr eigenes
 Blatt ausfüllt, sagen die Standardtexte „Ihr Sicherheitsblatt“ statt „das Sicherheitsblatt von Kim“; für eine
-erziehungsberechtigte Person nennen sie die Kinder, z. B. „das Sicherheitsblatt von Ann und Ben“. Mit der Installations-Vorlage
-*Verein ohne Kinder* sprechen dieselben vier Vorlagen von den Angaben „im Formular „Notfallkontakt und Gesundheit““ statt vom
-Sicherheitsblatt. Installationen, die diese Vorlagen schon haben, sehen den neuen Text als *Neuer Standard* und übernehmen
-ihn, wenn sie wollen (siehe *Mit Standard vergleichen* unten).
-
-Bis 0.52 versprachen die Vorlagen *Sicherheitsblatt ausfüllen* und *Sicherheitsblatt jährlich bestätigen* eine Bestätigung
-„mit einem Klick“, die das Portal nicht mehr anbietet (das Blatt ist vorausgefüllt und wird nach einem Blick auf alles unten
-bestätigt). Das Update gibt diesen beiden Vorlagen den aktuellen Standardtext, wenn ihr Text noch genau der alte Standard ist
-(Deutsch oder Englisch); der alte Text bleibt als Version und lässt sich wiederherstellen. Eine Vorlage, die Ihre Organisation
-geändert hat, bleibt, wie sie ist – prüfen Sie sie selbst auf „mit einem Klick“.
+erziehungsberechtigte Person nennen sie die Kinder, z. B. „das Sicherheitsblatt von Ann und Ben“.
 
 Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
@@ -170,9 +145,7 @@ exhausted*) oder minutenlang laufen – beim Webhoster für jede Mail, die mit i
 *Administration → Organisation → Aussehen der E-Mails*: Logo, Farbe und Fußzeile aller Mails.
 
 Die **Farbe** ist die der Schaltflächen und der Linie oben. Ihre Schrift ist weiß, die Farbe muss also dunkel genug sein:
-WCAG 2.2 AA verlangt einen Kontrast von mindestens **4,5:1**. Standard ist **#187f22** (5,1:1); bis Version 0.54 war es das
-Kasmin-Grün des Logos, #1da029, mit nur 3,4:1 – das Update ersetzt es, wo es noch der Standard war, eine von der Organisation
-gewählte Farbe bleibt. Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau) 2,9:1 – zu hell.
+WCAG 2.2 AA verlangt einen Kontrast von mindestens **4,5:1**. Standard ist **#187f22** (5,1:1). Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau) 2,9:1 – zu hell.
 
 ## Aussendungen
 
@@ -254,7 +227,7 @@ werden nicht automatisch ausgeführt – Administratorinnen und Administratoren 
 
 *Meine Benachrichtigungen* im Benutzermenü (oben rechts): Alle mit Zugang zur Verwaltung wählen pro Thema. Angeboten werden nur Themen, für die die nötigen Rechte da sind,
 und die Rechte werden bei jedem Senden noch einmal geprüft. Administratorinnen und Administratoren, die nichts gewählt haben, bekommen Löschanträge
-sofort, Fehler in Automatisierungen einmal am Tag und die Zusammenfassung *Beendete Mitgliedschaften (Nichtzahlung)* sofort (Paket 18:
+sofort, Fehler in Automatisierungen einmal am Tag und die Zusammenfassung *Beendete Mitgliedschaften (Nichtzahlung)* sofort (
 eine Nachricht je Lauf von *Mitgliedschaften bei Nichtzahlung beenden* mit jeder Mitgliedschaft, ihrem letzten Tag und den stornierten
 Rechnungen; das Thema braucht das Recht, Personen zu sehen). Die Seite zeigt auch die letzten Benachrichtigungen.
 
@@ -263,17 +236,17 @@ sofort erhalten oder als tägliche Zusammenfassung (07:00, die letzten 24 Stunde
 vertrauliche Werte. *Ablaufende Daten (Stammdatenfelder)* meldet Datumswerte von [Stammdatenfeldern](person-fields.md#5-erinnerung-vor-ablauf)
 mit Erinnerung; es erreicht nur, wer auch das Feld sehen darf.
 
-**Die Glocke (seit 0.46):** Rechts oben in der Verwaltung, neben dem Benutzermenü, zeigt die Glocke die Benachrichtigungen **nur
+**Die Glocke:** Rechts oben in der Verwaltung, neben dem Benutzermenü, zeigt die Glocke die Benachrichtigungen **nur
 für Sie** – derzeit, wenn ein Briefe-PDF, das Sie im Hintergrund gestartet haben, fertig ist (mit dem Link zum Herunterladen)
-oder nicht erstellt werden konnte ([Briefe](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046)). Eine rote Zahl zählt
+oder nicht erstellt werden konnte ([Briefe](letters.md#2a-mehr-als-40-briefe-im-hintergrund)). Eine rote Zahl zählt
 die neuen; das Öffnen der Glocke oder dieser Seite markiert sie als gesehen. Sie werden nicht gemailt und sind kein Thema zum
 Auswählen. Die Glocke fragt nur alle 15 Sekunden beim Server nach, solange eines Ihrer PDFs entsteht (Polling, keine dauernde
 Verbindung).
 
 ## Testmodus
 
-*Administration → E-Mail-Versand → Mail-Testmodus* (Administrator:innen; `KASMIN_MAIL_TEST_ADDRESS` für Docker; bis zur
-Feedback-Runde 02e ein Feld der globalen Einstellungen): Schalten Sie **Jede Mail an eine Testadresse senden** ein, dann erscheint
+*Administration → E-Mail-Versand → Mail-Testmodus* (Administrator:innen; `KASMIN_MAIL_TEST_ADDRESS` für Docker): Schalten
+Sie **Jede Mail an eine Testadresse senden** ein, dann erscheint
 das Feld **Alles senden an** und ist Pflicht – eine gültige E-Mail-Adresse. Solange er eingeschaltet ist, geht **jede** Mail an
 diese Adresse, auch Anmeldelinks. Der Betreff zeigt die echte Empfängeradresse (`[TEST → anna@example.org] Anmeldung bestätigt`),
 ein gelber Balken auf jeder Seite der Verwaltung sagt *Testmodus: alle Mails gehen an …*, und der
@@ -286,8 +259,8 @@ sich niemand anmelden.
  Alles senden an: [ test@example.org        ]   ← nur wenn an; Pflicht, eine gültige Adresse
 ```
 
-- Ausschalten und speichern beendet den Testmodus sofort; an die Adresse geht keine Mail mehr, aber Kasmin **merkt** sie sich
-  (seit Paket 12b): Wieder eingeschaltet, zeigt das Feld die zuletzt verwendete Adresse, z. B. *test@example.org* – ändern oder
+- Ausschalten und speichern beendet den Testmodus sofort; an die Adresse geht keine Mail mehr, aber Kasmin **merkt** sie sich:
+ Wieder eingeschaltet, zeigt das Feld die zuletzt verwendete Adresse, z. B. *test@example.org* – ändern oder
   speichern. Nur Administrator:innen sehen sie.
 - Eine vor dem Update eingetragene Adresse (in den globalen Einstellungen oder mit `KASMIN_MAIL_TEST_ADDRESS`) ist der
   eingeschaltete Schalter mit dieser Adresse – nichts zu tun.

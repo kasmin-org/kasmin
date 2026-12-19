@@ -1,7 +1,7 @@
 # Anmelden
 
 Kasmin hat **keine Passwörter**. Alle melden sich mit einer E-Mail-Adresse an und mit einem Link oder Code, den Kasmin an diese
-Adresse schickt. Seit Version 0.34 gibt es auch keine eigenen Konten mehr: **Person und Zugang sind eins.** Ob sich jemand
+Adresse schickt. Es gibt auch keine eigenen Konten: **Person und Zugang sind eins.** Ob sich jemand
 anmelden darf, ergibt sich aus den Daten der Person – ihren E-Mail-Adressen, ihrem Alter, einer Sperre – und aus sonst nichts.
 
 ## So funktioniert die Anmeldung
@@ -9,15 +9,14 @@ anmelden darf, ergibt sich aus den Daten der Person – ihren E-Mail-Adressen, i
 - Alle melden sich mit ihrer E-Mail-Adresse an: Kasmin sendet einen **einmaligen Anmeldelink** und einen **Code aus sechs
   Zeichen** wie `K7M-2QX` (30 Minuten gültig). Der Link öffnet eine Seite zur Bestätigung; angemeldet wird erst nach einem Klick auf *Weiter*.
   So können automatische Linkprüfer von Mailanbietern niemanden anmelden. Der Code ist für den Fall gedacht, dass sich der Link
-  in einem anderen Browser öffnet. Seit 02b steht der Code im **Betreff** der Mail und gilt **nur in dem Browser, der die Mail
+  in einem anderen Browser öffnet. Der Code steht im **Betreff** der Mail und gilt **nur in dem Browser, der die Mail
   angefordert hat**; der Link funktioniert in jedem Browser ([Anmeldemail und Code](#anmeldemail-und-code)).
 - Der Code verwendet [Base32H](https://base32h.github.io): Ziffern und Buchstaben ohne I, O, S und U, damit man ihn ohne
   Verwechslung vorlesen kann. Beim Eintippen ist Kasmin nachsichtig: Kleinbuchstaben, mit oder ohne Bindestrich, O statt 0, I statt
   1, S statt 5 und U statt V – alles wird verstanden. Sechs Zeichen ergeben rund eine Milliarde Möglichkeiten.
 - Die Antwort ist dieselbe, ob eine Adresse bekannt ist oder nicht und ob sich die Person anmelden darf oder nicht: So lässt sich
   nicht herausfinden, wer in Kasmin ist.
-- Die Anmeldemail geht **nur an die Adresse, die auf der Anmeldeseite eingegeben wurde** – die eine E-Mail-Adresse der Person
-  (N3).
+- Die Anmeldemail geht **nur an die Adresse, die auf der Anmeldeseite eingegeben wurde** – die eine E-Mail-Adresse der Person.
 - **Schutz gegen Erraten:** Falsche Codes werden je Person gezählt, über alle offenen Codes dieser Person. Nach fünf falschen Codes
   in 30 Minuten ist die Eingabe eines Codes für diese Person 30 Minuten gesperrt – der Link in der E-Mail funktioniert weiter. Gültig
   ist nur der Code der neuesten Anmeldemail (die Links älterer Mails funktionieren bis zu ihrem Ablauf), und an eine Adresse gehen
@@ -49,9 +48,8 @@ Anmeldung gilt: [Wie lange eine Anmeldung gilt](#wie-lange-eine-anmeldung-gilt).
 
 ## Wie lange eine Anmeldung gilt
 
-Seit 02b bleibt eine vollständige Anmeldung im Portal (mit Anmeldelink oder Code) auf dem Gerät **30 Tage ab der letzten
-Verwendung** gemerkt (BREAKING: vorher 400 Tage ab der Anmeldung, der Standard von Laravel). Ein Kästchen „Angemeldet bleiben“ gibt
-es nicht: Jede vollständige Anmeldung im Portal wird gemerkt, wie bisher.
+Eine vollständige Anmeldung im Portal (mit Anmeldelink oder Code) bleibt auf dem Gerät **30 Tage ab der letzten
+Verwendung** gemerkt. Ein Kästchen „Angemeldet bleiben“ gibt es nicht: Jede vollständige Anmeldung im Portal wird gemerkt.
 
 - **Jede Verwendung beginnt die 30 Tage neu** (gleitend). Ein Gerät, das alle zwei Wochen verwendet wird, bleibt dauerhaft
   angemeldet; ein Gerät, das 30 Tage niemand verwendet, ist abgemeldet und braucht einen neuen Link oder Code.
@@ -59,13 +57,11 @@ es nicht: Jede vollständige Anmeldung im Portal wird gemerkt, wie bisher.
   Geheimnis im Cookie wird ersetzt (Rotation), und die 30 Tage beginnen neu. Alle anderen Anfragen schreiben nichts. Wegen dieses
   Tagesschritts bleibt ein Gerät **zwischen 29 und 30 Tagen** nach seiner letzten Verwendung angemeldet.
 - **Jedes Gerät für sich.** Jedes gemerkte Gerät hat ein eigenes Geheimnis (gespeichert ist nur sein SHA-256-Hash). *Abmelden*
-  beendet das Gerät, an dem Sie gerade sind – die anderen Geräte bleiben angemeldet (vor 02b endeten alle gemerkten Geräte).
+  beendet das Gerät, an dem Sie gerade sind – die anderen Geräte bleiben angemeldet.
   *Überall sonst abmelden*, die Notfall-Sperre, das Anonymisieren und das Zusammenführen doppelter Einträge beenden alle.
 - **Nie gemerkt, wie bisher:** Personen mit einer Verwaltungsrolle (jede ihrer Anmeldungen wird gemeldet) und eingeschränkte
   Anmeldungen über einen Link aus einer anderen Mail (Rechnung, Newsletter). Ihre Sitzung endet nach **120 Minuten ohne Anfrage**
   (`SESSION_LIFETIME`).
-- **Direkt nach dem Update** wird ein Gerät, das eine ältere Version gemerkt hat, bei seiner nächsten Verwendung übernommen, mit 30
-  Tagen ab dann.
 
 ```text
  Tag 0    Anmeldung mit einem Link      → gemerkt bis Tag 30
@@ -125,10 +121,9 @@ Die Anmeldemail enthält einen Link und einen Code:
   Links, die am Server erzeugt werden. Ihr Betreff lautet *Anmelde-Link für demo.example.org*.
 - **Die Bestätigungsmail einer Registrierung** funktioniert genauso (Code im Betreff, nur im Browser der Registrierung; der Link
   überall), und die Bestätigung meldet die Person an ([Registrierung](registration.md#eine-registrierung-bestätigen-erziehungsberechtigte)).
-- **REST-API und MCP** melden sich mit API-Tokens an, nie mit Codes: Für sie ändert sich nichts. Eine öffentliche Registrierung über
+- **REST-API und MCP** melden sich mit API-Tokens an, nie mit Codes. Eine öffentliche Registrierung über
   die API für eine Adresse, mit der sich schon jemand anmeldet, schickt die Anmeldemail nur mit dem Link.
-- **Beim Update** auf 02b: Codes aus Mails, die vorher verschickt wurden, gelten für ihre letzten Minuten wie bisher (sie sind an
-  keinen Browser gebunden).
+
 - Die Texte der Anmeldemail kommen aus den Sprachdateien (`auth_link.mail_*`), nicht aus einer Mailvorlage der Organisation: Unter
   *Mailvorlagen* gibt es nichts zu übernehmen.
 
@@ -142,8 +137,7 @@ Die Anmeldemail enthält einen Link und einen Code:
 
 ## Ein Link in einem Browser, in dem jemand anderes angemeldet ist
 
-Bis 02b wurde ein Anmeldelink, der in einem Browser mit einer anderen angemeldeten Person geöffnet wurde, stillschweigend
-übergangen. Seit 02b sagt die Seite das:
+Öffnet jemand einen Anmeldelink in einem Browser, in dem eine andere Person angemeldet ist, sagt die Seite das:
 
 > Dieser Anmeldelink gehört zu Robin Beispiel; in diesem Browser ist Kim Beispiel angemeldet.
 
@@ -153,7 +147,7 @@ Sie bietet diese Wege:
    hat (nur dort gilt er ohnehin). Links in anderen Mails (Rechnung, Newsletter) haben keinen Code; die Seite schlägt stattdessen vor,
    den Link in einem anderen Browser zu öffnen (z. B. in einem privaten Fenster).
 2. **Stattdessen hier in diesem Browser anmelden** (Schaltfläche, POST mit Formular-Token) – **nur, wenn die Anmeldung genau in
-   diesem Browser angefordert wurde** (Entscheidung 19B): z. B. hat Robin sich mit einem Registrierungsformular am gemeinsamen
+   diesem Browser angefordert wurde**: z. B. hat Robin sich mit einem Registrierungsformular am gemeinsamen
    Computer registriert, an dem Kim noch angemeldet ist, oder dort die Anmeldemail angefordert, bevor Kim sich angemeldet hat (die
    Anmeldeseite selbst öffnet sich nur, solange niemand angemeldet ist). Kim wird in diesem Browser abgemeldet – die Sitzung und ihr gemerktes
    Gerät enden, das Cookie wird ersetzt – und Robin wird mit dem Link angemeldet. Die Statuszeile sagt *Kim Beispiel wurde
@@ -189,40 +183,27 @@ eingeschränkten Sitzung derselben Person fragt nach *Weiter* und gibt die volls
 
 ## Person und Zugang sind eins
 
-Bis Version 0.33 führte Kasmin neben den Personen eine Tabelle mit Konten: Ein Konto hatte eine E-Mail-Adresse, gehörte zu einer
-Person, und jede Anmeldung lief darüber. Seit 0.34 gibt es diese Tabelle nicht mehr (BREAKING). Jede Person in Kasmin kann der
-Zugang sein, und was im Konto stand, ist ein Feld der Person:
+Kasmin führt neben den Personen keine Konten. Jede Person kann der Zugang sein, und was dazu gehört, ist ein Feld der Person:
 
 | Feld der Person | Was darin steht |
 |---|---|
-| Gemerktes Gerät | das Token der Cookies von Versionen vor 02b (eine Sperre erneuert es); seit 02b hat jedes gemerkte Gerät eine eigene Zeile ([Wie lange eine Anmeldung gilt](#wie-lange-eine-anmeldung-gilt)) |
 | Zweiter Faktor | das Geheimnis der Authenticator-App (verschlüsselt) und wann er bestätigt wurde |
 | Letzte Anmeldung | wann sich die Person zuletzt angemeldet hat |
 | Notfall-Sperre | seit wann, die Begründung und wer die Anmeldung gesperrt hat |
 | Frühe Anmeldung eines Kindes | seit wann und von wem ein Kind sich vor dem Mindestalter anmelden darf |
 
-Alles, was auf ein Konto zeigte, zeigt jetzt auf die Person: Sitzungen, Anmeldelinks und Codes, API-Tokens, Freigabe-Links von
-Automatisierungen, die Spalten *angelegt von*, *geändert von* und *entschieden von* (Rechnungen, Buchungen, Auslagen, Aussendungen,
-Einsendungen öffentlicher Formulare …), Benachrichtigungen und ihre Abos, gespeicherte Ansichten von Listen und das
-Audit-Protokoll, dessen Akteursart jetzt `person` ist (bis 0.33 `user`).
-
-**Warum.** Zwei Einträge für einen Menschen mussten im Gleichschritt bleiben, und sie liefen auseinander: Eine Person konnte eine
-Rolle haben, aber kein Konto, ein Konto konnte auf niemanden zeigen, das Zusammenführen doppelter Einträge und das Anonymisieren
-mussten beides behandeln, und jede Rechteprüfung ging vom Konto zur Person und zurück. Jetzt gibt es eine Regel
-([Wer sich anmelden darf](#wer-sich-anmelden-darf)), an einem Ort, und sie wird bei jeder Anfrage geprüft.
-
-Es gibt weiterhin **kein Passwort**, auch kein verstecktes: Die alten Konten hatten ein zufälliges Passwort, das niemand kannte,
-und es ist mit ihnen verschwunden.
-
-REST: `GET /api/v1/me` antwortet mit `person` (`id` und `name`) statt `user` (BREAKING). Im Audit-Protokoll filtern Sie nach dem
-Akteur `person` (bis 0.33 `user`).
+Sitzungen, Anmeldelinks und Codes, gemerkte Geräte ([Wie lange eine Anmeldung gilt](#wie-lange-eine-anmeldung-gilt)), API-Tokens,
+Freigabe-Links von Automatisierungen, die Spalten *angelegt von*, *geändert von* und *entschieden von*, Benachrichtigungen,
+gespeicherte Ansichten von Listen und das Audit-Protokoll (Akteursart `person`) beziehen sich alle auf die Person. So gibt es
+eine Regel, wer sich anmelden darf, an einem Ort, und sie wird bei jeder Anfrage geprüft. Es gibt **kein Passwort**, auch kein
+verstecktes.
 
 ## Wer sich anmelden darf
 
 Einen Schalter „kann sich anmelden“ gibt es nicht. Eine Person darf sich anmelden, wenn all das zutrifft:
 
-1. Sie hat eine **Anmelde-Adresse**: ihre E-Mail-Adresse (Formular der Person, Abschnitt *Kontaktdaten*). Seit N3 hat jede
-   Person genau eine E-Mail-Adresse, für Anmeldung, Informationen und Rechnungen.
+1. Sie hat eine **Anmelde-Adresse**: ihre E-Mail-Adresse (Formular der Person, Abschnitt *Kontaktdaten*). Jede Person hat
+genau eine E-Mail-Adresse, für Anmeldung, Informationen und Rechnungen.
 2. Sie ist **nicht anonymisiert**.
 3. Ihre Anmeldung ist **nicht gesperrt** ([Notfall-Sperre](#notfall-sperre)).
 4. Solange *Kinder und Erziehungsberechtigte verwenden* an ist: Sie hat das **Mindestalter** erreicht (*Administration →
@@ -313,7 +294,6 @@ Wegen:
 | Import (Datei, Webling, REST, MCP) | mit der ersten Anmeldung, wie oben |
 | Installer (die erste Administratorin oder der erste Administrator) | mit der ersten Anmeldung, wie oben |
 | Eine erziehungsberechtigte Person gibt ihrem Kind im Portal eine eigene Anmelde-Adresse | mit der ersten Anmeldung des Kindes, wie oben |
-| Update von 0.33 | sofort, wenn der alte Zugang benutzt worden war, sonst mit der ersten Anmeldung |
 
 **Warum die erste Anmeldung genügt.** Eine Anmeldemail geht nur an die Adresse, die auf der Anmeldeseite eingegeben wurde. Wer ihren
 Code eingibt oder ihren Link öffnet, hat dieses Postfach gelesen – genau das, was ein Bestätigungslink beweist. Eine eigene
@@ -345,10 +325,9 @@ Kim:   kim@example.org (nicht bestätigt, importiert, Kim hat sich nie angemelde
   Anmeldung mit kim@example.org             → Code-Mail; die erste Anmeldung bestätigt sie
 ```
 
-**Kein Hinweis mehr für bekannte Adressen (N3).** Bis N3 bekam eine Adresse, die Kasmin ohne die Verwendung *Anmeldung* kannte,
-einen kurzen Hinweis (P27; ab 0.65 über die Mail-Warteschlange). Da jede Adresse die Anmeldung ihrer Person ist, gibt es so eine
-Adresse nicht mehr; der Hinweis entfällt. Unbekannte Adressen bekommen nichts, und die Seite antwortet in jedem Fall gleich. Ihr
-Text unterscheidet eine Anmelde-Adresse nicht von einer unbekannten, wohl aber die **Zeit** der Antwort: Die Anmeldemail über den
+**Unbekannte Adressen.** Jede Adresse, die Kasmin kennt, ist die Anmeldung ihrer Person. Unbekannte Adressen bekommen keine Mail,
+und die Seite antwortet in jedem Fall gleich. Ihr Text unterscheidet eine Anmelde-Adresse nicht von einer unbekannten, wohl aber
+die **Zeit** der Antwort: Die Anmeldemail über den
 Mailserver zu senden, dauert einige hundert Millisekunden. Die Grenze der Anmeldeseite (5 Anfragen pro Minute je Besuchsadresse)
 bremst eine solche Suche, verhindert sie aber nicht.
 
@@ -369,16 +348,14 @@ ist nie Zufall.
 
 - Die Adresse einer anderen Person zu speichern, wird abgelehnt („Mit toni@example.org meldet sich schon eine andere Person an …“)
   – im Formular der Person und über REST und MCP mit `422` und derselben Meldung.
-- **Familien teilen sich keine Adresse mehr (N3).** Jede Person hat eine Adresse; Rechnungen einer Familie gehen an die zahlende
+- **Familien teilen sich keine Adresse.** Jede Person hat eine Adresse; Rechnungen einer Familie gehen an die zahlende
   Person (die erziehungsberechtigte Person), Informationen zu einem Kind an seine erziehungsberechtigte Person. Wer sich auch
   anmelden möchte, braucht eine eigene Adresse.
 - **Öffentliche Formulare und der Import lehnen nicht ab.** Meldet sich schon eine andere Person mit der Adresse an, wird die neue
   Person ohne sie gespeichert (die Antworten des Formulars behalten sie); der Import sagt es in der Zeile. Eine **Registrierung**
   mit einer Adresse, mit der sich schon jemand anmeldet, legt niemanden neu an: Der Link in der Bestätigungsmail meldet die Person
   an, die sich damit anmeldet.
-- **Alte Daten:** Das Update auf N3 hat je Person eine Adresse behalten – die Anmelde-Adresse, sonst die primäre oder die erste,
-  die keine andere Person behält – und die anderen in die Notizen der Person geschrieben ([Kontaktdaten und
-  Land](../operations/contact-details.md)).
+
 
 ```text
  daheim@example.org
@@ -388,15 +365,10 @@ ist nie Zufall.
 
 ## E-Mail-Adressen in Kleinbuchstaben
 
-Kasmin speichert jede E-Mail-Adresse in Kleinbuchstaben (N6) – von Personen, Organisationen, Absender und Antwortadresse, die
+Kasmin speichert jede E-Mail-Adresse in Kleinbuchstaben – von Personen, Organisationen, Absender und Antwortadresse, die
 Adresse der Organisation, den Testmodus der Mails, Veranstaltungen, Notfallkontakte und die Antworten von Formularen. Was
 eingegeben oder importiert wird (`Max.Muster@Example.org`), wird als `max.muster@example.org` gespeichert; Leerzeichen am Rand
 fallen weg. Anmeldung und Suche finden eine Adresse, wie immer sie geschrieben ist.
-
-**Nach dem Update:** Bisher gespeicherte Adressen werden in Kleinbuchstaben geschrieben. Würde eine Adresse dadurch zwei Personen
-gehören (`Max@example.org` der einen, `max@example.org` der anderen), bleibt sie, wie sie ist, und nichts wird zusammengelegt.
-Eine Systemmeldung nennt diese Adressen und Personen; ihr Knopf öffnet *Personen → Doppelte Einträge*, wo das Paar steht: Ist
-es eine Person, zusammenführen; sonst einer der beiden eine andere Adresse geben.
 [Technische Details →](../operations/contact-details.md#e-mail-adressen-in-kleinbuchstaben)
 
 ## Geschützte Anmelde-Adressen
@@ -468,7 +440,7 @@ Ohne Kinder und Erziehungsberechtigte gibt es kein Mindestalter; die Einstellung
 
 **Wer.** Nur Administrator:innen sehen und verwenden sie: Seite der Person → Aktion *Anmeldung vorübergehend sperren*, mit einer
 **Begründung** (Pflicht, höchstens 500 Zeichen). REST `POST /people/{id}/login/lock` mit `{"reason": "…"}` braucht den Scope
-`logins:write` – Tokens gehören ohnehin Administrator:innen. Ein Token für KI-Assistenten (in REST und über MCP gleich, seit 0.40)
+`logins:write` – Tokens gehören ohnehin Administrator:innen. Ein Token für KI-Assistenten (in REST und über MCP gleich)
 braucht `logins:write` **und** `approvals:decide`: Ein KI-Assistent sperrt niemanden von sich aus aus. Ein solches Token sieht auch
 die Begründung einer Sperre nicht.
 
@@ -621,33 +593,3 @@ Rollen** ([Rollen](roles.md)).
 - **Die Sperre stoppt die Anmeldung, nicht die Mails.** Mails gehen weiter an die Adressen der Person; ersetzen Sie eine übernommene
   Adresse.
 - **Eine gesperrte Person hat kein Portal.** Kopie und Löschung gehen per Mail oder Brief, solange die Sperre besteht.
-
-## Update von 0.33 (BREAKING)
-
-Das Update bringt die Migration `2027_05_10_100000_merge_logins_into_people`. Sie läuft wie gewohnt mit **Jetzt aktualisieren** im
-Browser ([Kasmin aktualisieren](upgrading.md)); eine Kommandozeile ist nicht nötig.
-
-1. Solange das Upgrade aussteht, zeigt die Anmeldeseite ihren Hinweis, und **nur Administrator:innen melden sich an** – noch mit den
-   alten Tabellen. Sie **bleiben** nach dem Upgrade **angemeldet**.
-2. Die Felder jedes alten Zugangs gehen zu seiner Person: zweiter Faktor und letzte Anmeldung. Jeder Verweis geht zur Person seines
-   alten Zugangs: Sitzungen, Anmeldelinks, API-Tokens, Freigabe-Links, *angelegt/geändert/entschieden von*, Benachrichtigungen,
-   gespeicherte Ansichten und Systembenachrichtigungen. Ein Zugang ohne Person hatte keine Rechte und nichts Eigenes: Seine Verweise
-   werden leer, seine Tokens und Einstellungen verschwinden.
-3. Die Adresse jedes alten Zugangs bleibt eine **Anmelde-Adresse seiner Person** – die Verwendung *Anmeldung* kommt dazu, oder die
-   Adresse wird ergänzt. Sie gilt als bestätigt, wenn der alte Zugang benutzt worden war (der Zeitpunkt der letzten Anmeldung), sonst
-   wird sie mit der ersten Anmeldung bestätigt.
-4. Einträge im Audit-Protokoll mit dem Akteur `user` werden `person`.
-5. **Alle anderen Sitzungen und gemerkten Geräte der Versionen davor enden.** Alle anderen melden sich mit einem neuen Link oder Code
-   wieder an.
-
-**Danach prüfen:**
-
-- Personen, die eine E-Mail-Adresse mit *Anmeldung*, aber bisher keinen eigenen Zugang hatten (z. B. von Hand eingetragen), **dürfen
-  sich jetzt anmelden**, wenn sie alt genug sind. Entfernen Sie *Anmeldung*, wo das nicht gewollt ist.
-- Eine Adresse, die bei mehreren Personen mit *Anmeldung* stand: Das Update lässt *Anmeldung* bei der Person des alten Zugangs mit
-  dieser Adresse, sonst bei der, die sie bestätigt hat, sonst beim ältesten Eintrag; die anderen behalten die Adresse ohne
-  *Anmeldung*. Solange das Upgrade aussteht, entscheidet wie bisher der alte Zugang, wer sich damit anmeldet.
-- Das Update merkt sich, wie weit es ist: Bricht es ab (z. B. ein Zeitlimit des Webhosters), macht **Jetzt aktualisieren** dort
-  weiter, wo es stehen geblieben ist.
-- Anbindungen: `GET /me` antwortet mit `person` statt `user`; Filter im Audit-Protokoll verwenden den Akteur `person`; `decided_by`
-  und `changed_by` sind der Name der Person. `kasmin:login-link` findet die Person über ihre Anmelde-Adresse.

@@ -32,13 +32,10 @@ Formulars, leitet die alte weiterhin dorthin weiter; ändern Sie die Links auf I
 | Newsletter | die Person ist für den Newsletter eingetragen (nur, solange der Newsletter an ist, siehe [Newsletter](newsletter.md)), auf Wunsch eine Gruppe |
 | Registrierung (Erziehungsberechtigte) | eine erziehungsberechtigte Person registriert sich (Name, E-Mail, Einwilligung); nach der Bestätigung (Link oder Code) gibt es die Person mit dieser Adresse als bestätigter Anmelde-Adresse, und sie ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
 
-**Registrieren** geht nur über ein Formular der Art *Registrierung (Erziehungsberechtigte)* (bis 0.49 *Registrierung (Familienkonto)*;
-das Update benennt einen unveränderten Titel *Familienkonto anlegen* in *Als erziehungsberechtigte Person registrieren* um). Jede
-Installation hat eines, und es ist
-**ausgeschaltet** – auch nach dem Update von einer älteren Version, bei der sich bisher alle registrieren konnten. Schalten Sie
-es ein (auf Wunsch mit Beginn und Ende): Nur solange es eingeschaltet und offen ist, zeigt die Startseite *Zum ersten Mal
-registrieren*, und die alte Adresse `/register` leitet dorthin weiter; sonst steht dort, dass die Registrierung derzeit nicht
-möglich ist.
+**Registrieren** geht nur über ein Formular der Art *Registrierung (Erziehungsberechtigte)*. Jede Installation hat eines, und es ist
+**ausgeschaltet**. Schalten Sie es ein (auf Wunsch mit Beginn und Ende): Nur solange es eingeschaltet und offen ist, zeigt die
+Startseite *Zum ersten Mal registrieren*, und die Seite einer Veranstaltung führt Personen ohne Anmeldung dorthin; sonst steht auf
+der Startseite, dass die Registrierung derzeit nicht möglich ist.
 
 **Startseite.** *Auf der Startseite zeigen* führt ein Formular dort an (solange es eingeschaltet und offen ist), unter den
 öffentlichen Veranstaltungen.
@@ -49,7 +46,7 @@ Eingesendete Daten werden verschlüsselt und gelöscht, sobald sie ausgeführt, 
 
 ### Eine Registrierung bestätigen (Erziehungsberechtigte)
 
-Seit 02b enthält die Bestätigungsmail einer Registrierung **einen Link und einen Code**, wie die Anmeldemail
+Die Bestätigungsmail einer Registrierung enthält **einen Link und einen Code**, wie die Anmeldemail
 ([Anmelden](login.md#anmeldemail-und-code)):
 
 ```text
@@ -76,11 +73,10 @@ Code funktioniert auf derselben Seite).
   ([Anmelden](login.md#wie-lange-eine-anmeldung-gilt)).
 - **Jemand anderes angemeldet** in dem Browser, in dem der Link bestätigt wird: Die Adresse wird trotzdem bestätigt, dann sagt die
   Seite „Diese Bestätigung gehört zu Robin Beispiel; in diesem Browser ist Kim Beispiel angemeldet.“, mit einem Code für den Browser
-  der Registrierung und – nur im Browser der Registrierung (19B) – der Schaltfläche *Stattdessen hier in diesem Browser anmelden*,
+  der Registrierung und – nur im Browser der Registrierung – der Schaltfläche *Stattdessen hier in diesem Browser anmelden*,
   anderswo dem Hinweis *Zuerst abmelden* ([Anmelden](login.md#ein-link-in-einem-browser-in-dem-jemand-anderes-angemeldet-ist)).
 - Eine Registrierung über die API (`POST /api/v1/public/forms/{slug}`) hat keinen Browser: Ihre Bestätigungsmail enthält nur den Link,
-  mit dem Betreff *Bestätigungs-Link für demo.example.org* (der Host der öffentlichen Adresse, seit 30B; vorher: *Bitte bestätigen
-  Sie Ihre Registrierung – &lt;Organisation&gt;*).
+  mit dem Betreff *Bestätigungs-Link für demo.example.org* (der Host der öffentlichen Adresse).
 
 ```text
  Formular gesendet ──► Seite „Bitte bestätigen Sie Ihre E-Mail-Adresse“ (Feld für den Code)
@@ -94,7 +90,7 @@ Code funktioniert auf derselben Seite).
 ### Adresse
 
 **Adresse** (*Adresse abfragen*: *Nein* – die Vorgabe –, *Optional* oder *Pflicht*; für Formulare der Arten *Für eine
-Veranstaltung anmelden* und *Antrag*, seit 0.37). Das Formular fragt dann nach Straße, Postleitzahl und Ort (und einem Land aus der
+Veranstaltung anmelden* und *Antrag*). Das Formular fragt dann nach Straße, Postleitzahl und Ort (und einem Land aus der
 Liste der ISO-Länder, leer für das eigene Land). Optional heißt: alle drei oder keines. Die Adresse wird zur **Adresse der Person**:
 Eine neue Person bekommt sie, eine bekannte Person (E-Mail-Adresse und Name) ohne Adresse bekommt sie, eine bekannte Person mit
 Adresse behält ihre – ein öffentliches Formular überschreibt nie Daten. Mit der Adresse stehen Rechnungen von Personen, die sich
@@ -105,7 +101,7 @@ Formulare → Einsendungen* und in `GET /public-submissions`.
 
 ### Mindestalter öffentlicher Formulare
 
-Jedes öffentliche Formular hat ein **Mindestalter** (*Mindestalter*, 0 bis 99 Jahre, seit 0.44). Ein neues Formular beginnt mit der
+Jedes öffentliche Formular hat ein **Mindestalter** (*Mindestalter*, 0 bis 99 Jahre). Ein neues Formular beginnt mit der
 Volljährigkeit der Installation – *Erziehungsberechtigung endet mit Alter*, Standard **18**; 0 heißt: alle. Wer jünger ist, wird
 **nicht angenommen**: Es wird nichts gespeichert, keine Mail verschickt, und die Seite sagt
 
@@ -142,13 +138,6 @@ Beispiel einer Jugendveranstaltung: ein Wochenende für Jugendliche ab 14, die s
 stellen: Kai (15) wird angenommen und meldet sich selbst an – er ist eine eigene Person ohne erziehungsberechtigte Person und zahlt
 selbst, wie jede erwachsene Person; Mia (12) wird abgelehnt. Für Kinder, die ihre erziehungsberechtigte Person anmeldet, die
 Vorgabe (18) lassen oder das Formular gar nicht verlinken – für sie ist das Portal der Weg.
-
-**Was vorher war (0.37–0.43):** Minderjährige nannten im Formular eine erziehungsberechtigte Person (Name, E-Mail-Adresse,
-Einverständnis); diese bestätigte per Mail und wurde dann mit der minderjährigen Person verknüpft. Dieser Weg **entfällt** (0.44,
-BREAKING): Mit genau einer erziehungsberechtigten Person je Kind (P38) darf ein Formular nie jemanden zur erziehungsberechtigten
-Person eines Kindes machen, und die Anmeldung eines Kindes gehört in die Hand seiner erziehungsberechtigten Person. Offene
-Bestätigungen solcher Erziehungsberechtigter führen nach dem Update ins Leere; Felder `guardian_…`, die an ein Formular gesendet
-werden, werden nicht beachtet.
 
 **In der Verwaltung** zeigt die Liste der Formulare das Mindestalter (*ab 18*, *alle*). **REST und MCP:** `GET /public-forms` /
 `list_public_forms` haben `min_age`. **Öffentliche API** für Websites (`GET /api/v1/public/forms/{slug}`): `min_age`,
@@ -208,7 +197,7 @@ dürfen, die **erziehungsberechtigte Person** fest, wechseln oder beenden sie (s
 [Erziehungsberechtigte Person wechseln](families.md#erziehungsberechtigte-person-wechseln)), verknüpfen **Kinder**; die Rolle
 Sicherheitsdaten pflegt die weiteren **Notfallkontakte** der Person (z. B. die andere erziehungsberechtigte Person eines Kindes).
 
-**Alter am heutigen Tag** (Paket 12b): Unter dem Geburtsdatum – auf der Seite der Person und im Formular der Person – zeigt Kasmin
+**Alter am heutigen Tag**: Unter dem Geburtsdatum – auf der Seite der Person und im Formular der Person – zeigt Kasmin
 das Alter, das die Person heute hat, z. B. *Alter heute: 10 Jahre* (*unter 1 Jahr*, *1 Jahr*). Im Formular ändert es sich sofort
 beim Wählen des Datums, ohne Speichern; ein Datum in der Zukunft zeigt stattdessen *Dieses Datum liegt in der Zukunft – bitte
 prüfen.* (es lässt sich nicht speichern). Das Portal (*Kind hinzufügen*, die Seite eines Kindes) und die öffentlichen Formulare, die
@@ -222,9 +211,8 @@ nach dem Geburtsdatum fragen, zeigen dieselbe Zeile; dort erscheint sie mit Java
 ## Doppelte Einträge
 
 *Personen → Doppelte Einträge* (Administration, Vorstand) führt wahrscheinliche Doppelte an: gleicher Name, ähnlicher Name und gleiches
-Geburtsdatum, oder gleiche E-Mail-Adresse (eine Adresse gehört nur einer Person, zwei Personen damit stehen deshalb immer hier –
-auch wenn das Update auf N6 eine davon anders geschrieben gelassen hat, siehe
-[Anmeldung](login.md#e-mail-adressen-in-kleinbuchstaben)). Mit **Zusammenführen** wählen Sie jedes Feld aus; alles andere wechselt zum
+Geburtsdatum, oder gleiche E-Mail-Adresse (eine Adresse gehört nur einer Person, zwei Personen damit stehen deshalb immer
+hier). Mit **Zusammenführen** wählen Sie jedes Feld aus; alles andere wechselt zum
 behaltenen Eintrag. Das kann nicht rückgängig gemacht werden. Ein Zusammenführen gibt nie mehr Rechte. Es wird abgelehnt, wenn beide
 Einträge eine verrechnete Anmeldung zur selben Veranstaltung oder unterschiedliche erziehungsberechtigte Personen haben (jedes Kind
 hat genau eine).
@@ -236,7 +224,7 @@ hat genau eine).
 Erziehungsberechtigte ändern Telefonnummern, E-Mail-Adressen, ihre eigene Adresse und die ihrer Kinder und die Notfallkontakte –
 ihre eigenen und die jedes Kindes – selbst; wer das Thema
 *Geänderte Angaben* abonniert hat, wird benachrichtigt. Eine neue E-Mail-Adresse zählt, nachdem sie mit einem Link bestätigt wurde (24 Stunden), und
-**ersetzt** dann die eine Adresse der Person (N3); die alte Adresse wird informiert. Links, die an die alte Adresse für die Anmeldung gesendet wurden, enden. Die Mail mit dem Link und die
+**ersetzt** dann die eine Adresse der Person; die alte Adresse wird informiert. Links, die an die alte Adresse für die Anmeldung gesendet wurden, enden. Die Mail mit dem Link und die
 Seite, die er öffnet, sagen beide, welche Adresse durch welche ersetzt wird. So ändert sich eine bestätigte Anmelde-Adresse: Die
 Verwaltung kann sie nicht ändern (nur solange die Anmeldung gesperrt ist), und im Portal lässt sie sich nicht entfernen
 ([Anmelden](login.md#geschützte-anmelde-adressen)).

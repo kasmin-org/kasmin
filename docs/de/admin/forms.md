@@ -10,13 +10,6 @@ Mit den Standardinhalten werden zwei Formulare angelegt:
   bestätigt** werden.
 - **Allgemeine Angaben** – T-Shirt-Größe und „Ich brauche neue T-Shirts“.
 
-Mit der [Vorlage](../operations/installation.md#vorlagen) *Verein ohne Kinder* wird stattdessen das Formular **Notfallkontakt und
-Gesundheit** angelegt: Versicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein Freitext), besondere
-medizinische Bedürfnisse und sonstige wichtige Informationen, für Erwachsene, jedes Jahr zu bestätigen.
-
-Paket 02c hat beide Formulare geändert; Installationen, deren Formular noch genau so ist wie installiert, bekommen die Änderung mit dem
-Update (siehe [Update auf Paket 02c](#update-auf-paket-02c)).
-
 ## Für Kinder, für Erwachsene oder für alle
 
 Jedes Personenformular sagt, für wen es ist (*Für*), und das entscheidet, wer es ausfüllt:
@@ -26,9 +19,9 @@ Jedes Personenformular sagt, für wen es ist (*Für*), und das entscheidet, wer 
 | Kinder | Personen mit einer laufenden Erziehungsberechtigung | ihren Erziehungsberechtigten; das Kind selbst liest es nur |
 | Erwachsene | Personen ohne laufende Erziehungsberechtigung | der Person selbst, im Portal |
 | Alle (Voreinstellung) | beide | jeweils wie oben |
-| Nur Mitglieder ausgewählter Gruppen (0.43) | Personen, die heute Mitglied mindestens einer der gewählten Gruppen sind | wie oben: für ein Kind die Erziehungsberechtigten, sonst die Person selbst |
+| Nur Mitglieder ausgewählter Gruppen | Personen, die heute Mitglied mindestens einer der gewählten Gruppen sind | wie oben: für ein Kind die Erziehungsberechtigten, sonst die Person selbst |
 
-*Mindestalter* und *Höchstalter* (beide einschließlich, seit N4) zählen zusätzlich: Das Sicherheitsblatt der Vorlage für Ferienlager
+*Mindestalter* und *Höchstalter* (beide einschließlich) zählen zusätzlich: Das Sicherheitsblatt der Vorlage für Ferienlager
 ist für alle **bis 15** und gilt damit
 für Kinder und die wenigen Personen unter 16 ohne Erziehungsberechtigte. Für ihre Formulare ist eine Person erwachsen,
 sobald keine Erziehungsberechtigung mehr läuft – auch eine 17-Jährige, deren Erziehungsberechtigung mit *Erziehungsberechtigung
@@ -44,7 +37,7 @@ endet mit Alter* geendet hat. Solange *Kinder und Erziehungsberechtigte verwende
   Für: alle         gilt – Alex füllt aus   gilt – Sam füllt aus    gilt – Lou füllt aus
 ```
 
-**Gilt nicht – oder nicht mehr nötig** (Paket 12b, 61B). Wo ein Formular nicht gilt, sagen Personenseite und API (`status_text`)
+**Gilt nicht – oder nicht mehr nötig**. Wo ein Formular nicht gilt, sagen Personenseite und API (`status_text`)
 *Gilt nicht*, wenn es nie für die Person gedacht war, und *Nicht mehr nötig*, wenn es das einmal war:
 
 | Formular | Die Person … | Angezeigter Status |
@@ -93,7 +86,7 @@ erziehungsberechtigte Person) gefragt:
   Frühling, Herbst)      Person füllt aus
 ```
 
-**Gilt nicht – oder nicht mehr nötig** (seit 0.50). Personenseite und API (`status_text`) unterscheiden die beiden Fälle:
+**Gilt nicht – oder nicht mehr nötig**. Personenseite und API (`status_text`) unterscheiden die beiden Fälle:
 
 | Die Person … | Angezeigter Status |
 |---|---|
@@ -105,7 +98,7 @@ erziehungsberechtigte Person) gefragt:
 Im Beispiel oben sehen Ben und Sam *Gilt nicht*. Kim verlässt die Gruppe *Schwimmkurs Frühling* im Juni: Ab dann ist ihr Status
 *Nicht mehr nötig*, und ihre Antworten bleiben im Verlauf.
 
-Regelgruppen folgen jeder Änderung sofort (seit 0.50, siehe [Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)): Ein
+Regelgruppen folgen jeder Änderung sofort (siehe [Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)): Ein
 Kind, das neu zu den Regeln der Gruppe passt – z. B. weil sein Geburtsdatum korrigiert wird –, bekommt das Formular mit demselben
 Speichern; ein Geburtstag zählt mit dem stündlichen Lauf. Eine Gruppe, für die ein Formular gilt, **lässt sich löschen**: Sie fällt
 aus dem Formular weg, und ein Formular, dessen letzte Gruppe sie war, gilt dann für alle (siehe
@@ -131,16 +124,16 @@ eine neue **Version des Formulars**; bestehende Antworten behalten ihre – die 
   ergänzen weitere Formate und Listen in einem Service-Provider (`Formats::register()`, `ChoiceLists::register()`).
 - **Person**: die erziehungsberechtigte Person des Kindes oder eine andere Person, auf Wunsch mit ihrer Versicherungsnummer. Eine Nummer, die schon
   bei einem Geschwisterkind angegeben wurde, wird eingesetzt (Geschwister haben dieselbe erziehungsberechtigte Person). Ist die gewählte
-  Person nicht mehr erziehungsberechtigt (ein Wechsel, oder die andere erziehungsberechtigte Person nach dem Update auf 0.44), behält
+  Person nicht mehr erziehungsberechtigt, behält
   das Blatt sie als *andere Person* mit Name und Nummer.
 
 - **Stammdatenfeld** (nur Fragen einer Veranstaltung): siehe [Fragen, die in Stammdatenfelder schreiben](#fragen-die-in-stammdatenfelder-schreiben).
-- **Verwendung in Listen** *Medikation* (Paket 02c): Ein Textfeld mit dieser Verwendung ist eine Spalte der Liste *Medikation* – eine
+- **Verwendung in Listen** *Medikation*: Ein Textfeld mit dieser Verwendung ist eine Spalte der Liste *Medikation* – eine
   Zeile je Person mit ihrem Text. Wiederholbare Gruppen mit der Verwendung *Medizin* ergeben weiter eine Zeile je Medikament.
 
 ### Jahr seit Geburt
 
-Der Typ **Jahr seit Geburt** (Paket 02c) fragt nach einem Jahr im Leben der Person, z. B. der letzten Impfung gegen Tetanus. Statt
+Der Typ **Jahr seit Geburt** fragt nach einem Jahr im Leben der Person, z. B. der letzten Impfung gegen Tetanus. Statt
 einer freien Eingabe gibt es eine Auswahl:
 
 - zuerst *unbekannt* und *nein*,
@@ -169,14 +162,14 @@ einer freien Eingabe gibt es eine Auswahl:
 - **Das Alter** ist das Jahr minus Geburtsjahr – das Alter, das die Person in diesem Jahr erreicht hat (Vincent wurde 2010 drei).
 - **Geprüft:** ein Jahr vom Geburtsjahr bis heute, *unbekannt* oder *nein*. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
   trotzdem dieses Jahr an.
-- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 100 Jahre (bis 0.59: 30) ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an
+- **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 100 Jahre ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an
   – siehe den Kasten unten.
 - **Wo:** nur in Personenformularen (*Art: Person*), die die Person kennen; Fragen einer Veranstaltung können den Typ nicht verwenden
   (das Formular bietet ihn nicht an, `PUT /forms/{form}/definition` antwortet 422). In Definitionen und Antworten über REST und MCP
   heißt der Typ `year_since_birth`, der Wert ist ein Text wie `"2010"` (eine Zahl `2010` wird angenommen und als Text gespeichert),
   `"unknown"` oder `"no"` – immer diese englischen Wörter, auch in einer deutschen Installation (`"nein"` wird mit 422 abgelehnt).
 
-> **⚠️ Absichtlich verschiedene Bereiche: Portal 100 Jahre, API ab 1900 (89A).** Hat die Person **kein Geburtsdatum**, bieten
+> **⚠️ Absichtlich verschiedene Bereiche: Portal 100 Jahre, API ab 1900.** Hat die Person **kein Geburtsdatum**, bieten
 > Portal und Verwaltung nur die **letzten 100 Jahre** an – eine längere Liste hilft niemandem, der ein Jahr von Hand auswählt.
 > **REST-API und MCP** (und damit ein Import, der sie verwendet) nehmen **jedes Jahr von 1900 bis heute** an, weil aus einem
 > anderen System übernommene Altdaten frühere Jahre enthalten können (z. B. eine 1921 vermerkte Tetanus-Impfung einer Person,
@@ -223,32 +216,18 @@ keines gibt, das Formular mit demselben Namen –, bekommt eine neue Version; Fe
 der Datei stehen, werden entfernt, Antworten bleiben. Dasselbe Format gilt für die API (`GET`/`PUT /api/v1/forms/{form}/definition`,
 `{form}` = ID oder Name) und MCP (`get_form_definition`, `save_form_definition`). Die Mailvorlagen eines Formulars
 (`mail_templates`) kommen wie in der Verwaltung nur aus den Gruppen *Formulare* und *Veranstaltung*; eine andere Vorlage (z. B.
-eine Rechnungsvorlage) wird mit 422 abgelehnt (seit N7).
+eine Rechnungsvorlage) wird mit 422 abgelehnt.
 
 Formulare haben eindeutige Namen. Ein Feld behält seinen internen Schlüssel, wenn sich seine Bezeichnung ändert. Früher gegebene Antworten und
 Platzhalter in Mailvorlagen funktionieren also weiter.
 
 ### Eine Bezeichnung nur einmal je Formular
 
-In einem Formular kommt **jede Bezeichnung nur einmal** vor (0.34, R14): Zwei Felder *Allergien* ließen sich in Listen, im
+In einem Formular kommt **jede Bezeichnung nur einmal** vor: Zwei Felder *Allergien* ließen sich in Listen, im
 Excel-Export, in der Zusammenfassung, in Mail-Platzhaltern und im Verlauf nicht unterscheiden. Bezeichnungen gelten ohne Rücksicht
 auf Groß-/Kleinschreibung und Leerzeichen als gleich – *Allergien*, *allergien* und *Allergien* mit einem Leerzeichen am Ende sind dieselbe Bezeichnung. Der
 Formular-Editor zeigt den Fehler bei den Feldern und speichert nichts; die API (`PUT /forms/{form}/definition`) und MCP
 (`save_form_definition`) antworten mit 422 (Feld `fields`). Verschiedene Formulare dürfen natürlich dieselbe Bezeichnung verwenden.
-
-Formulare früherer Versionen können eine Bezeichnung noch doppelt haben. Das Update auf 0.34 **benennt nichts um** – eine geänderte
-Bezeichnung änderte, was Personen sehen und was Antworten bedeuten. Stattdessen erzeugt es die Systemmeldung *Formulare mit doppelten
-Bezeichnungen* mit den Namen der Formulare, und der Systemstatus zeigt die Formulare und Bezeichnungen (*Bezeichnungen der
-Formularfelder*, Warnung), bis je Paar eine Bezeichnung geändert ist; dann erledigt sich die Meldung von selbst.
-
-```
- Formular „Sicherheitsblatt“    Update auf 0.34                  nach Ändern einer Bezeichnung
- ┌───────────────────┐          ┌──────────────────────────┐    ┌───────────────────────┐
- │ Allergien         │   ──▶    │ Systemmeldung            │ ─▶ │ Meldung erledigt      │
- │ ...               │          │ Systemstatus: Warnung    │    │ Status: keine Warnung │
- │ allergien         │          │ nichts umbenannt         │    └───────────────────────┘
- └───────────────────┘          └──────────────────────────┘
-```
 
 ## Notfallkontakte
 
@@ -261,7 +240,7 @@ Sicherheitsblatt und auf dem jedes ihrer Kinder. Das Sicherheitsblatt eines Kind
 eigenen Kontakte und die seiner erziehungsberechtigten Person, jeden Kontakt einmal (siehe
 [Kinder und ihre erziehungsberechtigte Person](families.md#notfallkontakte)).
 
-### Im Sicherheitsblatt (Paket 02c)
+### Im Sicherheitsblatt
 
 Die Notfallkontakte sind der erste Teil eines Formulars mit *Notfallkontakte oben* (das Sicherheitsblatt), als **nummerierte Liste**:
 
@@ -298,10 +277,9 @@ Die Notfallkontakte sind der erste Teil eines Formulars mit *Notfallkontakte obe
 ## Bestätigung und Verlauf
 
 Erziehungsberechtigte füllen das Formular im Portal aus, Erwachsene ihr eigenes (siehe oben). Die Adresse eines
-Formulars im Portal nennt es mit seiner **Nummer** (seit 0.34, R15), z. B. `/portal/children/01J…/forms/12`; Adressen mit dem
-internen Namen früherer Versionen (`…/forms/safety_sheet`) werden nicht weitergeleitet – das Formular einfach im Portal neu öffnen.
+Formulars im Portal nennt es mit seiner **Nummer**, z. B. `/portal/children/01J…/forms/12`.
 
-Seit Paket 02c gibt es **keine Bestätigung mit einem Klick** mehr: Das Formular ist immer mit den bestehenden Angaben **vorausgefüllt**
+Es gibt **keine Bestätigung mit einem Klick**: Das Formular ist immer mit den bestehenden Angaben **vorausgefüllt**
 und wird nach dem Durchsehen mit dem Knopf ganz unten bestätigt.
 
 ```
@@ -310,7 +288,7 @@ und wird nach dem Durchsehen mit dem Knopf ganz unten bestätigt.
   ja                    „Wir haben alle bestehenden Angaben vorausgefüllt – bitte kontrollieren und bestätigen.“
   nein                  „Bitte füllen Sie das Formular aus, prüfen Sie Ihre Angaben und bestätigen Sie sie ganz unten.“
 
-  … Notfallkontakte … Fragen … Zusammenfassung per E-Mail (wie bisher) … [ Speichern und bestätigen ]
+  … Notfallkontakte … Fragen … Zusammenfassung per E-Mail … [ Speichern und bestätigen ]
 ```
 
 Jedes Speichern und jede Bestätigung ist eine neue Version mit Datum und Person; der Verlauf zeigt, welche Felder sich geändert haben.
@@ -319,8 +297,7 @@ inzwischen aus dem Formular entfernt wurde, zählt nicht als Änderung. Die **Zu
 weiterhin wählen (siehe *Vertraulichkeit*).
 
 Felder mit **Übernahme** sind in der nächsten Periode vorausgefüllt; ein Feld ohne *Übernahme* ist leer, sobald die Bestätigung fällig
-ist. *Sonstige wichtige Informationen, die Sie uns mitteilen möchten* wird übernommen (vor Paket 02c hieß es *Sonstiges für dieses
-Jahr* und wurde nicht übernommen).
+ist. *Sonstige wichtige Informationen, die Sie uns mitteilen möchten* wird übernommen.
 
 Ob die neue Periode begonnen hat, richtet sich nach der **letzten bestätigten Version**. Eine Änderung ohne Bestätigung – auf der
 Personenseite oder über REST/MCP – holt die Notiz des Vorjahres nicht zurück; ein Wert eines solchen Felds, der nach der letzten
@@ -333,46 +310,12 @@ Bestätigung geändert wurde, ist neu und bleibt vorausgefüllt:
   Notiz: „Gips am Arm“         Notiz: „Angst im Dunkeln“           Notiz: „Angst im Dunkeln“
 ```
 
-Dasselbe gilt für Hinweise *für dieses Jahr* von vor dem Update auf Paket 02c (siehe unten).
-
 Eine Veranstaltung kann eine **neuere Bestätigung** verlangen (*Veranstaltungen → Sicherheitsblatt nicht älter als … Tage*): Ab dieser Zahl von Tagen
 vor dem Beginn zählen früher bestätigte Blätter als nicht bestätigt.
 
-## Update auf Paket 02c
-
-Das Update ändert das Sicherheitsblatt – und das Formular *Notfallkontakt und Gesundheit* der Vorlage *Verein ohne Kinder* – **nur,
-wenn es noch genau so ist wie installiert**: jedes Feld mit demselben Schlüssel, Typ, derselben Bezeichnung, demselben Hilfetext,
-denselben Auswahlmöglichkeiten, derselben Vertraulichkeit, Verwendung in Listen, *Pflichtfeld* und *Übernahme*, in derselben
-Reihenfolge, auf Deutsch oder Englisch und für jede Ländervariante der Versicherungsfragen. Eine einzige Änderung von Ihnen – eine
-Bezeichnung, eine Auswahlmöglichkeit, ein Feld hinzugefügt, entfernt oder verschoben – und das Formular bleibt, wie es ist; ändern Sie
-es dann selbst im Formular, wenn Sie die neuen Fragen möchten.
-Einstellungen des Formulars selbst (Name, Beschreibung, Altersgrenze, Bestätigungszeitraum …) zählen nicht: Ein Formular, das im
-Formular-Baukasten mit unveränderten Fragen noch einmal gespeichert wurde, wird trotzdem aktualisiert.
-
-```
-  vorher (wie installiert)                     nach dem Update
-  ───────────────────────────────────────      ──────────────────────────────────────────────────────
-  Schwere der Allergie (Auswahl)               entfernt; ein angegebener Schweregrad kommt zu den
-                                               Allergien: „Wespen“ + „Notfallmedikament vorhanden“ →
-                                               „Wespen
-                                                Schwere der Allergie: Notfallmedikament vorhanden“
-  Dauerhafte Medikation (Zeilen)               ein Freitext, Verwendung „Medikation“; Zeilen werden
-    Asthmaspray | 2 Hübe | morgens | –         zu Textzeilen: „Asthmaspray, Dosis: 2 Hübe, Zeitpunkt: morgens“
-  Tetanus / FSME (Jahr oder nein/unbekannt)    Jahr seit Geburt; die Antworten bleiben („2019“, „no“ …)
-  Sonstiges für dieses Jahr (nicht             Sonstige wichtige Informationen, die Sie uns
-  übernommen)                                  mitteilen möchten (wird übernommen)
-```
-
-- **Antworten bleiben.** Die letzten Antworten jeder Person werden an Ort und Stelle angepasst – dieselbe Version, dasselbe
-  Bestätigungsdatum; ältere Versionen behalten die alte Form (Verlauf und Liste *Änderungen* können *Dauerhafte Medikation* im Vergleich
-  mit einer Version von vor dem Update einmal als geändert zeigen).
-- **Frühere Hinweise:** Ein Hinweis *für dieses Jahr*, der vor dem Update gegeben wurde, ist vorausgefüllt, solange seine Periode
-  läuft, und danach nicht mehr – wie beim Ausfüllen versprochen. Neue Antworten werden übernommen.
-- Das Formular bekommt eine neue **Version**. Läuft das Update noch einmal, ändert sich nichts mehr.
-
 ## Mails und Erinnerungen
 
-Jedes Personenformular hat **Einstellungen** (seit N4, Abschnitt *Verhalten*) – beim Sicherheitsblatt sind alle an:
+Jedes Personenformular hat **Einstellungen** (Abschnitt *Verhalten*) – beim Sicherheitsblatt sind alle an:
 
 | Einstellung | Was sie bewirkt |
 |---|---|

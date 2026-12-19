@@ -41,7 +41,7 @@ Jede Veranstaltung hat oben vier Reiter: **Anmeldungen** · **Bearbeiten** · **
   Knöpfe.
 - Ein Formular, das noch nicht gespeichert ist, bleibt als **Entwurf in diesem Browser**: Nach einer abgelaufenen Sitzung oder
   einem geschlossenen Tab bietet die Seite *Wiederherstellen* oder *Verwerfen* an
-  ([Details](../operations/admin-forms.md#entwürfe-im-browser-g13)). Ebenso bei Aussendungen.
+  ([Details](../operations/admin-forms.md#entwürfe-im-browser)). Ebenso bei Aussendungen.
 
 ### Eine Veranstaltung absagen
 
@@ -133,8 +133,8 @@ und Administratoren an diesem Tag eine Mail, wenn noch Reserveplätze frei sind;
 
 > Schritt für Schritt für Erziehungsberechtigte: [Portal → Anmeldungen](../portal/registrations.md) und [Kinder](../portal/children.md).
 
-Erziehungsberechtigte registrieren sich mit dem öffentlichen Formular *Registrierung (Familienkonto)* – solange es eingeschaltet ist;
-`/register` leitet dorthin weiter ([Anmeldung](registration.md#öffentliche-formulare)) – und sind nach der Bestätigung ihrer Adresse
+Erziehungsberechtigte registrieren sich mit dem öffentlichen Formular *Registrierung (Familienkonto)* – solange es
+eingeschaltet ist ([Anmeldung](registration.md#öffentliche-formulare)) – und sind nach der Bestätigung ihrer Adresse
 angemeldet. Im Portal
 legen sie Kinder an, sehen die offenen Veranstaltungen, die zum Alter des Kindes passen, melden an (oder setzen das Kind auf die Warteliste) und stornieren.
 Ein Kind, das im Portal angelegt wird, bekommt die Adresse der erziehungsberechtigten Person, die es anlegt, und diese Person – seine

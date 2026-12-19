@@ -18,7 +18,7 @@ member groups                                   source "webling", source_id = We
 1. **API key in Webling**: in Webling create an API key with **read permission only** (*Administration → API* in Webling).
    Kasmin needs nothing else, and a key that can only read cannot change your Webling data, even if it leaks. Kasmin does
    **not store** the key: it is used for this one reading and is gone afterwards (spaces and line breaks copied with it are
-   removed, since 0.62).
+   removed).
 2. *People → Import people*, source **Webling**: the address of your account (`https://<your-organisation>.webling.eu`) and the
    key. *Read* loads the members and their groups and keeps them for at most one hour while you work in the wizard.
 3. **Assign the fields**: Webling's standard fields (*Vorname*, *Name*, *Geburtstag*, *Geschlecht*, *E-Mail*, *Mobile*,
@@ -36,7 +36,7 @@ The member groups of Webling become **groups by hand** in Kasmin, with the same 
 created. A member in three Webling groups is in the three groups in Kasmin.
 
 **A Webling group with the name of a group with rules** (a group *by rules* or of the *participants of an event* in Kasmin) is
-**skipped** for that member, with a note in the row, and the member is imported or updated all the same (93B, since 0.65) –
+**skipped** for that member, with a note in the row, and the member is imported or updated all the same –
 the column of the groups cannot be left out of a Webling import. Example: Webling group *Juniors*, in Kasmin *Juniors* is a
 group by rules (*age under 14*):
 

@@ -2,7 +2,7 @@
 
 > English version: [docs/operations/settings-switches.md](../../operations/settings-switches.md).
 
-Seit Paket N5 folgt jede Einstellungsseite der Verwaltung einer Regel. Diese Seite erklärt sie, warum sie so ist, und ihre
+Jede Einstellungsseite der Verwaltung folgt einer Regel. Diese Seite erklärt sie, warum sie so ist, und ihre
 Grenzen. Die Kurzfassung für Anwender:innen steht bei den Einstellungen selbst ([Buchhaltung](../admin/accounting.md#accounting-settings)).
 
 ## Die Regel
@@ -10,19 +10,19 @@ Grenzen. Die Kurzfassung für Anwender:innen steht bei den Einstellungen selbst 
 | Element | Verhalten |
 |---|---|
 | **Schalter** | wirkt sofort: umgelegt ist er gespeichert; rechts oben etwa 5 Sekunden *Gespeichert* mit *Rückgängig* |
-| Schalter **mit Folgen** | ein Dialog nennt zuerst die Folgen; der Schalter bleibt stehen, bis der Dialog bestätigt ist (N9b, G1); *Abbrechen* lässt ihn, wie er war |
-| **Abhängiger** Schalter | gesperrt, solange der Schalter, von dem er abhängt, aus ist, mit dem Hinweis, was zuerst einzuschalten ist (z. B. *Auf anderen öffentlichen Formularen nach dem Newsletter fragen* braucht *Newsletter verwenden*; N9b, G10) |
-| **Gesperrter** Schalter | blass und grau; wo ein Schalter nicht wirken kann, zeigt er *aus* und sagt, was stattdessen zu tun ist (automatische Updates in Docker: *In Docker nicht verfügbar – aktualisieren Sie das Container-Image*; N9b, G31) |
+| Schalter **mit Folgen** | ein Dialog nennt zuerst die Folgen; der Schalter bleibt stehen, bis der Dialog bestätigt ist; *Abbrechen* lässt ihn, wie er war |
+| **Abhängiger** Schalter | gesperrt, solange der Schalter, von dem er abhängt, aus ist, mit dem Hinweis, was zuerst einzuschalten ist (z. B. *Auf anderen öffentlichen Formularen nach dem Newsletter fragen* braucht *Newsletter verwenden*) |
+| **Gesperrter** Schalter | blass und grau; wo ein Schalter nicht wirken kann, zeigt er *aus* und sagt, was stattdessen zu tun ist (automatische Updates in Docker: *In Docker nicht verfügbar – aktualisieren Sie das Container-Image*) |
 | Schalter **mit Wert** | Einschalten öffnet einen Dialog mit dem Wert, vorbelegt mit einem Vorschlag; Schalter und Wert werden zusammen gespeichert; eingeschaltet stehen Wert und *ändern* daneben; Ausschalten fragt kurz nach |
 | **Formular** (Text, Auswahl, Kontrollkästchen) | *Speichern* je Abschnitt (Enter in einem Feld speichert alle Abschnitte); rechts oben *Gespeichert*, ohne *Rückgängig*; Verlassen mit ungespeicherten Änderungen fragt *Änderungen verwerfen?* |
-| **Schwebendes Speichern** (N7) | sobald ein Formular oder eine Einstellungsseite Ungespeichertes enthält, erscheint rechts unten *Ungespeicherte Änderungen* mit *Speichern* und wandert beim Scrollen mit; es sendet das Formular wie sein eigenes *Speichern* (Einstellungsseiten: alle Abschnitte) und verschwindet, sobald alles gespeichert ist |
+| **Schwebendes Speichern** | sobald ein Formular oder eine Einstellungsseite Ungespeichertes enthält, erscheint rechts unten *Ungespeicherte Änderungen* mit *Speichern* und wandert beim Scrollen mit; es sendet das Formular wie sein eigenes *Speichern* (Einstellungsseiten: alle Abschnitte) und verschwindet, sobald alles gespeichert ist |
 | Spalte **Aktiv** in einer Liste | ein Schalter: ein Klick, sofort gespeichert, *Gespeichert* mit *Rückgängig*; nur mit dem Recht, den Eintrag zu bearbeiten |
 | Fehler | bleibt rechts oben stehen, bis er geschlossen wird; der Grund ist derselbe wie bei der REST-API |
 
 Hinweise stehen in einem Bereich mit `role="status"`: Screenreader sagen *Gespeichert* und Fehler an. Alle Dialoge lassen
 sich mit der Tastatur öffnen und schließen; der Fokus geht in den Dialog und zurück zum Schalter.
 
-Das schwebende *Speichern* (seit N7) steht auf jeder Seite, die einen Eintrag anlegt oder bearbeitet, und auf jeder
+Das schwebende *Speichern* steht auf jeder Seite, die einen Eintrag anlegt oder bearbeitet, und auf jeder
 Einstellungsseite – nicht in Listen, deren Dialoge eigene Knöpfe haben, und nicht für Schalter, die sofort gespeichert werden:
 die Felder der Schalter lässt seine Prüfung aus (`instantSwitchKeys` der Seite), es erscheint also nie für einen Schalter, auch
 nicht, während ein Dialog zuerst fragt. Es prüft wie die Warnung vor dem Verlassen der Seite (die Daten des Formulars gegen den Hash des Gespeicherten) und schaut etwa
@@ -69,15 +69,15 @@ gespeichert.
 in der Sitzung, einmal, für die Seite, die die Änderung gemacht hat. Es geht durch dieselben Prüfungen wie ein Schalter von
 Hand: Rückgängig erlaubt nie mehr (Beispiel: die Buchhaltung wieder ausschalten, nachdem gebucht wurde, wird mit dem Grund
 abgelehnt). Eine Aufbewahrungsfrist, durch die der Nachtlauf mehr löschen würde, braucht wieder den eingetippten Satz –
-das Rückgängigmachen einer solchen Änderung wird abgelehnt; dafür den Dialog verwenden. Seit N7 sagt die Meldung genau das:
+das Rückgängigmachen einer solchen Änderung wird abgelehnt; dafür den Dialog verwenden. Die Meldung sagt genau das:
 *Rückgängig ist hier nicht möglich: Mit dem früheren Zeitraum würde der Nachtlauf 2 Belegdateien und keine IBAN-Kopien
 löschen. Das braucht Ihre Bestätigung – schalten Sie den Schalter von Hand um und tippen Sie im Dialog den angezeigten Satz
 ein.*
 
 ## Rechte
 
-Jeder Schalter wird bei jedem Klick auf dem Server neu geprüft (die Seite, der Eintrag, die Regel des Dienstes). Seit N5
-gehören *Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* zu den Buchhaltungs-Einstellungen: Wer sie
+Jeder Schalter wird bei jedem Klick auf dem Server neu geprüft (die Seite, der Eintrag, die Regel des Dienstes).
+*Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* gehören zu den Buchhaltungs-Einstellungen: Wer sie
 bearbeiten darf (*Finanzen – bearbeiten*), schaltet sie – in der Verwaltung, über REST (`finance:write` oder
 `settings:write`, auch `POST /accounting/cost-centers/switch-on`) und über MCP. Vorher lagen sie in den globalen
 Einstellungen (Administration).

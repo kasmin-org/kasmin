@@ -33,7 +33,7 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 
 ### Choosing event, list and role (searchable)
 
-The three fields at the top are **searchable selects** (since the feedback round 02e): click or tab into the field, the
+The three fields at the top are **searchable selects**: click or tab into the field, the
 whole list opens; typing filters it – *som* finds *Holiday camp 2028* and *Autumn trip (Somerset)*, upper and lower case and
 accents do not matter. Only an entry of the list can be chosen: with the arrow keys and Enter, by clicking or by tapping on a
 phone. Escape, Tab or leaving the field without choosing puts the chosen entry back. Example:
@@ -129,7 +129,7 @@ Downloads are in the audit log (`list.exported`). REST: `GET /api/v1/events/{id}
 `question:<form>:<key>` – the answer lists them in `columns`), `groups` and `members` (with `people:read`) and `blank`; the parts
 are in `sections`. The file: `GET /api/v1/events/{id}/lists/attendance/export?format=pdf` (also `xlsx`, `csv`, and for every
 other list). MCP: `get_event_list` with the same choices, the file with `export_event_list` (`format` = `pdf`, `xlsx` or
-`csv`; since package 05, see [Files over MCP](api.md#files-over-mcp-package-05)).
+`csv`, see [Files over MCP](api.md#files-over-mcp)).
 
 ## Event folder
 
@@ -137,15 +137,15 @@ other list). MCP: `get_event_list` with the same choices, the file with `export_
 logged. The address `/admin/events/<event>/camp-folder/<person>` gives the page of one child. Only who may see the safety
 data of the event (area *Safety*) sees the button.
 
-### Up to 30 children at once, more in the background (since 0.49)
+### Up to 30 children at once, more in the background
 
-The PDF library builds a PDF in the memory and the time of **one request**. An event folder in one piece grew with the camp:
-from about 200 children it took longer than 30 seconds, and 0.48 asked PHP for 256 MB for it. Since 0.49 the event folder with
+The PDF library builds a PDF in the memory and the time of **one request**; an event folder in one piece would take longer than 30
+seconds from about 200 children on. So the event folder with
 **more than 30 participants** is made **in the background** in **blocks of 30 children**, each block a PDF of its own, and the
-blocks are **joined** into **one file** at the end – the same way as the [letters PDF](letters.md#2a-more-than-40-letters-in-the-background-since-046).
+blocks are **joined** into **one file** at the end – the same way as the [letters PDF](letters.md#2a-more-than-40-letters-in-the-background).
 Each block stays far below the limits of a web host (about 3 seconds and 50 MB of 128 on the test server), so the event folder
 works for any number of children with **128 MB** and **30 seconds** per request. Up to 30 participants the button downloads
-the folder at once, as before; the **page of one child** is always made at once.
+the folder at once; the **page of one child** is always made at once.
 
 ```text
 Make event folder (300 children)
@@ -175,7 +175,7 @@ safety sheets).
 
 **The bell:** who started the event folder – and who clicked *Make event folder* while it was being made – finds *Event folder
 ready* (or *could not be made*) at the bell at the top right, with the link to the download, on every page of the
-administration (see [Letters → the bell](letters.md#2a-more-than-40-letters-in-the-background-since-046)). The text names the
+administration (see [Letters → the bell](letters.md#2a-more-than-40-letters-in-the-background)). The text names the
 event and the number of pages, never a name or health data.
 
 **One event folder per event:** while the event folder of an event is being made, a second click – a double click, a second tab,
@@ -186,9 +186,7 @@ on the lists page and may download it, whoever started it.
 by name, and keeps this list (only their numbers) for its blocks – a child who **leaves** the event before its block is made
 gets no page; a child **registered meanwhile** is in the next event folder. When the event folder **ends** – ready, failed or
 deleted – the list goes at once and only the **number** of people stays (e.g. *300 participants* on the page and `people` in
-the API; since the feedback round 02e, review 0.49 / 7B; before, the list stayed for 30 days with the job). The update
-removes the lists of event folders that ended before. A participant without a safety sheet that applies
-gets no page, as before; the line then says e.g. *(2 participants without a safety sheet have no page)*.
+the API). A participant without a safety sheet that applies gets no page; the line then says e.g. *(2 participants without a safety sheet have no page)*.
 
 **Rights:** every block is made with the rights of **who started** the event folder – also when the cron job or a colleague's
 page makes it. The person needs the safety data of the event (area *Safety*, for all events or as the leader of this one); an
@@ -202,7 +200,7 @@ holds health data); the line then goes from the page and the API answers *delete
 days. When a child of the file is **anonymised** – or their **legal guardian**, whose name, phone and e-mail are on the
 child's page –, the event folders with that page end at once: a finished file is deleted, one being made fails (a finished event folder no
 longer knows its people, so its file goes when the person is registered for its event in any status – rather once too
-often). Two more cases delete a file at once (since the feedback round 02e, review 0.49 / 8B and 9B):
+often). Two more cases delete a file at once:
 
 - **Make it again:** while the new event folder is being made, the one before can still be downloaded; as soon as the new one
   is **ready**, the file of the one before is deleted – never two copies with health data for a day. Example: folder A ready
@@ -242,9 +240,9 @@ make a block slower; a block of 30 has room for that (three times as slow is sti
 /api/v1/camp-folder/jobs/{number}` tells how far it is, `POST …/continue` makes the next blocks, `GET …/download` gives the
 file ([API](api.md#lists-of-an-event)). `GET /api/v1/events/{id}/camp-folder` gives the folder at once only up to 30
 participants (more: `422` with `"error": "too_large"`); with `?person=` the page of one child. AI assistants can start the
-event folder and follow it (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); since package 05 they also get
-the file (`download_camp_folder`, at once `download_event_camp_folder`), with the same rights as REST – the health data then
-go to the provider of the assistant ([Files over MCP](api.md#files-over-mcp-package-05)).
+event folder and follow it (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`); they also get the file
+(`download_camp_folder`, at once `download_event_camp_folder`), with the same rights as REST – the health data then
+go to the provider of the assistant ([Files over MCP](api.md#files-over-mcp)).
 
 ## Exports
 

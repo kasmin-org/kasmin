@@ -117,7 +117,7 @@ Ruf nie rollback_import oder ein anderes Tool auf, das Daten ändert, ohne mich 
 - „Der Probelauf sieht gut aus – importiere mit import_people und nenne mir die Nummer des Imports.“
 - „Rolle Import 12 zurück, wir haben die falsche Datei verwendet.“
 - „Im Blatt *Ferienlager 2024* ist jede Zeile ein Kind mit dem Ferienlager, an dem es teilgenommen hat. Prüfe mit list_events, dass es die
-  Veranstaltungen gibt, und bilde dann die Spalte participations (`<Titel>:child:attended`) für die Personen, die wir mit der
+  Veranstaltungen gibt, und bilde dann die Spalte participations (`<Titel>:Kind:attended`) für die Personen, die wir mit der
   Quelle `old-list` importiert haben.“
 
 ## Ohne KI: die REST-API

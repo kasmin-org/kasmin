@@ -18,7 +18,7 @@ Mitgliedergruppen                               Quelle „webling“, source_id 
 1. **API-Schlüssel in Webling**: Legen Sie in Webling einen API-Schlüssel **nur mit Leserecht** an (in Webling unter
    *Administration → API*). Mehr braucht Kasmin nicht, und ein Schlüssel, der nur lesen kann, kann Ihre Webling-Daten nicht
    ändern, auch wenn er in falsche Hände gerät. Kasmin **speichert** den Schlüssel **nicht**: Er wird für dieses eine Einlesen
-   verwendet und ist danach weg (mitkopierte Leerzeichen und Zeilenumbrüche entfernt Kasmin seit 0.62).
+   verwendet und ist danach weg (mitkopierte Leerzeichen und Zeilenumbrüche entfernt Kasmin).
 2. *Personen → Personen importieren*, Quelle **Webling**: die Adresse Ihres Kontos (`https://<ihre-organisation>.webling.eu`)
    und der Schlüssel. *Einlesen* lädt die Mitglieder und ihre Gruppen und behält sie höchstens eine Stunde, während Sie im
    Assistenten arbeiten.
@@ -39,7 +39,7 @@ gibt, wird angelegt. Ein Mitglied in drei Webling-Gruppen ist in Kasmin in den d
 
 **Eine Webling-Gruppe mit dem Namen einer Regelgruppe** (einer Gruppe *nach Regeln* oder der *Teilnehmenden einer
 Veranstaltung* in Kasmin) wird für dieses Mitglied **übersprungen**, mit einem Hinweis in der Zeile, und das Mitglied wird
-trotzdem importiert oder aktualisiert (93B, ab 0.65) – die Spalte der Gruppen lässt sich aus einem Webling-Import nicht
+trotzdem importiert oder aktualisiert – die Spalte der Gruppen lässt sich aus einem Webling-Import nicht
 herausnehmen. Beispiel: Webling-Gruppe *Junioren*, in Kasmin ist *Junioren* eine Gruppe nach Regeln (*Alter unter 14*):
 
 ```text

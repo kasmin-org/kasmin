@@ -1,8 +1,7 @@
 # Newsletter
 
 *Communication → Newsletter*. The newsletter is a mailing to everybody who **subscribed** to it – people from outside, members,
-legal guardians, participants alike. Up to version 0.33 there was a public form "Stay informed", and a mailing with a template of
-the category *Newsletter* went to all chosen recipients except those who had unsubscribed. Since 0.34 a newsletter goes **only**
+legal guardians, participants alike. It goes **only**
 to people who subscribed, and everybody can subscribe and unsubscribe in several places.
 
 ## Switching it on
@@ -56,7 +55,7 @@ consent; Kasmin records who did it and when.
 
 ## A mailing becomes a newsletter
 
-*Communication → Mailings → New*: switch **Newsletter** on (shown while the newsletter is on; choosing a template of the category
+*Communication → Mailings → New*: switch **Newsletter** on (shown while the newsletter is on; choosing a template of the group
 *Newsletter* switches it on). Then:
 
 - **Recipients**: without groups, event or people, the mailing goes to **everybody subscribed**. With groups, an event or people,
@@ -72,8 +71,8 @@ Example: 240 people are in the group *Members*, 95 of them subscribed. A newslet
 145 people as *not subscribed*. A newsletter without recipients goes to all subscribers, e.g. 95 members and 60 people from
 outside who subscribed with the public form: 155 mails.
 
-Ordinary mailings (switch off) respect *Receive no more information about events* and the opt-outs per event series and group, as
-before – and with a template of the category *Newsletter* also a refusal of the newsletter: who unsubscribed does not get it.
+Ordinary mailings (switch off) respect *Receive no more information about events* and the opt-outs per event series and group
+– and with a template of the group *Newsletter* also a refusal of the newsletter: who unsubscribed does not get it.
 
 **Changes after preparing:** a newsletter checks the subscription again when each mail is sent. Who unsubscribes while the mails
 wait in the queue – or everybody, when the newsletter is switched off meanwhile – does not get it; the mail is cancelled (*not

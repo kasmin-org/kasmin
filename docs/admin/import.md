@@ -22,15 +22,15 @@ Health and safety data are not imported this way.
 *People → Import people*:
 
 1. **Source**: a CSV or Excel file whose first row contains column names, plus a source name (e.g. `old-list`); or
-   Webling with its address and an API key with read permission (not stored; spaces and line breaks copied with it at its beginning or end are removed since package 12c). Files are deleted right after reading; the rows are kept in the cache for at most one hour while you work in the wizard.
+   Webling with its address and an API key with read permission (not stored; spaces and line breaks copied with it at its beginning or end are removed). Files are deleted right after reading; the rows are kept in the cache for at most one hour while you work in the wizard.
 2. **Assign the fields**: for each Kasmin field choose the column. Columns named like the fields (or Webling's
    standard fields) are assigned automatically.
 3. **Dry run**, check errors and family suggestions, then **Import**.
 
-### Long imports work in blocks (since 0.45)
+### Long imports work in blocks
 
-A web hoster stops a request after 30 seconds, and an import needs about 50 ms per row – 2,000 people took up to two
-minutes in one request before 0.45. Now an import works in **blocks of 25 rows**, each in one transaction, for about 20
+A web hoster stops a request after 30 seconds, and an import needs about 50 ms per row – 2,000 people take up to two
+minutes. Therefore an import works in **blocks of 25 rows**, each in one transaction, for about 20
 seconds per request (two thirds of the time limit of your server), and then goes on:
 
 ```
@@ -41,28 +41,28 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 ```
 
 - **Keep the page open** and the import is done quickly (2,000 people: about 2 minutes). The page shows how far it is.
-- **Closed the page?** The cron job goes on with it – as long as the budget of a call lasts (since 0.48 shared with the other
-  tasks of the call and measured at the hoster; 25 s until then, see [Hosting](../operations/cron.md#one-call-one-time-budget-for-all-tasks-since-048)):
+- **Closed the page?** The cron job goes on with it – as long as the budget of a call lasts (shared with the other
+  tasks of the call, see [Hosting](../operations/cron.md#one-call-one-time-budget-for-all-tasks)):
   with a cron job every 5 minutes about 20 minutes for the rest of 2,000 people, every minute about 4. *Import → Imports* shows *Running* and
   "1,250 of 2,000 rows imported".
 - **The rows wait encrypted** in the import while it runs (the encryption of confidential data) and are deleted with the
-  last block. Before 0.45 they were only in the cache of the wizard.
+  last block.
 - **Roll back** works also while an import runs, and for an import that stopped with an error (*Failed*, the error is
   shown in the list): what it imported is removed, the rest is not imported any more.
-- **Roll back after a long import overwrites changes made between the blocks** (decided in 0.48, review 0.45 / 7A). The
+- **Roll back after a long import overwrites changes made between the blocks.** The
   rollback refuses when a person was changed *after the import* – it compares with the end of the import, not with each
   block. If somebody changes a person that the import created or updated while later blocks still run (the cron job imports
   for 20 minutes with the page closed), a rollback afterwards restores what the person had before the import, and that change
   is lost without a question. Example: the import updates Kim's phone number in block 3 at 10:02; at 10:05 a colleague corrects
   Kim's address; the import ends at 10:20; a rollback at 10:30 brings back the old phone number **and** the old address. So:
   roll back soon, or wait with changes until the import is done (*Import → Imports* shows *Running*).
-- **One import at a time** (since 0.48, review 0.45 / 14B): while an import of people runs, the import page shows
+- **One import at a time**: while an import of people runs, the import page shows
   **"An import is running (block 2 of 80)"** with its progress instead of the form, and asks again every 5 seconds; the form
   comes back when it is done. REST and MCP refuse a second `POST /imports/people` (`import_people`) with **409** and
   `"error": "import_running"`, the number of the running import and how far it is (`block`, `blocks`, `done`, `rows`); the
   command line refuses as well. Two imports would change the same people block by block in turns. `POST /people` (one person)
   is not an import of many and still works.
-- **A deadlock of the database is tried again** (since 0.48, review 0.45 / 11B): when MariaDB/MySQL stops a block because
+- **A deadlock of the database is tried again**: when MariaDB/MySQL stops a block because
   another request locked the same rows at that moment (*deadlock*, or *lock wait timeout*), the block is rolled back and started
   again – up to **three times**, after 0.2, 0.4 and 0.6 seconds. Only a fourth failure ends the import as *Failed*. Other errors
   of the database end it at once, as before.
@@ -84,17 +84,17 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 | `first_name`, `last_name` | required |
 | `birth_date` | `YYYY-MM-DD` or `DD.MM.YYYY` |
 | `gender` | |
-| `email`, `mobile` | the one e-mail address and mobile number of the person (N3; adults; the address is their login address, unless another person already logs in with it – see [Login](login.md#who-may-log-in)). A different value replaces the stored one, except a **confirmed** address (only the person changes it) – the row says so. **BREAKING N3:** `phone` is now `mobile` (the old name is still read) |
+| `email`, `mobile` | the one e-mail address and mobile number of the person (adults; the address is their login address, unless another person already logs in with it – see [Login](login.md#who-may-log-in)). A different value replaces the stored one, except a **confirmed** address (only the person changes it) – the row says so |
 | `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardian without an address. `country` is a valid ISO 3166-1 code (`AT`, `de` …); anything else is an error of the row |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_mobile` | the legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child) |
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
-| `guardian2_…` | a second legal guardian, same fields: since 0.44 it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address; first name and phone are needed, as for every emergency contact – otherwise the row says *guardian2 is no emergency contact … – left out*), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
+| `guardian2_…` | a second legal guardian, same fields: it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address; first name and phone are needed, as for every emergency contact – otherwise the row says *guardian2 is no emergency contact … – left out*), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
 | `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
 | `groups` | group names, comma-separated (created if missing); only groups kept by hand – a group with rules is refused ([below](#groups-with-rules-in-the-column-groups)) |
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`). A type the person already has or had is not imported again; a running membership of another type ends the day before `membership_start` (a [change of the type](memberships.md#a-change-of-the-type), undone by a rollback); an overlap that cannot be resolved so is a message of the row – a person has one membership on any day |
-| `participations` | past participations: `Event title:role:status;…`, e.g. `Holiday camp 2026:child:attended` (the event must exist) |
+| `participations` | past participations: `Event title:role:status;…` with the name of the role, e.g. `Holiday camp 2026:Child:attended` (the event and its role must exist) |
 | `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
-| `postal_mail` | letters instead of mails ([Letters](letters.md)): `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has (since 0.37) |
+| `postal_mail` | letters instead of mails ([Letters](letters.md)): `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has |
 
 The import follows the rules of the admin interface: a person that has another legal guardian already gets no second one
 (change it on the person page), nor does a person who has reached *Guardianship ends at age*; the row is imported and the
@@ -104,7 +104,7 @@ message. Imported e-mail addresses count as *not confirmed yet* until the person
 address can log in with a further imported one only after confirming it in the portal.
 
 <a id="groups-with-rules-in-the-column-groups"></a>
-**Groups with rules in the column `groups` (package 12c, 62B).** The members of a group *by rules* and of a group of the
+**Groups with rules in the column `groups`.** The members of a group *by rules* and of a group of the
 *participants of an event* are calculated by Kasmin ([Groups](groups.md#when-groups-with-rules-are-recalculated)); the import
 cannot put anybody into them. A row that names such a group is **refused** – in the preview and in the import – with a message
 for that row; the other rows are imported. Take the group out of the cell, or make it a group by hand first. Example (*Juniors* is
@@ -116,7 +116,7 @@ a group by rules, *Kitchen team* by hand):
  row 2  Kai;Lake;Kitchen team, Choir   → imported, in "Kitchen team" and the new group "Choir"
 ```
 
-**From Webling: only the group is skipped (93B, since 0.65).** With Webling as the source the column `groups` holds the groups
+**From Webling: only the group is skipped.** With Webling as the source the column `groups` holds the groups
 of the member in Webling – it cannot be taken out of a cell, and refusing the whole row would leave the person out of every
 import. So for Webling Kasmin **skips only this group**, writes a **note in the row** (in the preview and in the result of the
 import) and imports or updates the person all the same, with its other groups. A file, the REST API and MCP stay with the rule
@@ -157,7 +157,7 @@ already is reported for the row, and the other fields of that row stay as they w
 after the groups, the membership and the participations of the row, and only for a person who is then in one of the groups
 of the field. For groups by rules the import only checks the rules for that person: a person who fits keeps the value. At the end of
 the request (each block of rows) the imported people are put into the groups by rules at once and the automations *Person
-joins a group* of these groups run – the import itself runs without automations (since 0.50, before with the next hourly
+joins a group* of these groups run – the import itself runs without automations (before with the next hourly
 run; see [Groups](groups.md#when-groups-with-rules-are-recalculated)). For anybody else the value is **left out** and reported for the row (*Car is only for members of Team – not for this person.*); the other values
 of the row are imported. Example (*Car* only for the group *Team*, kept by hand): a row with `groups` = *Team* and *Car* = *VW* gets the car; a row of a child with a
 car does not.
@@ -177,7 +177,7 @@ A legal guardian **without an e-mail address** is the same person only within on
 key, or of a family found by e-mail or phone. Otherwise each row gets its own person; two people of the same name then
 appear under *People → Duplicate entries* and can be merged there if they are the same person.
 
-**Legal guardians in another order** (review 0.44, 12A; package 09): rows of one family often name the two legal guardians in
+**Legal guardians in another order**: rows of one family often name the two legal guardians in
 another order – row 1 *Alex, Sam*, row 2 *Sam, Alex*. An e-mail address or phone of a legal guardian joins the rows whichever
 column it is in, and the legal guardian chosen for the family first comes first in the later rows too: both children get Alex
 (one family, sibling discount), and Sam becomes the emergency contact of both. Without a family, or in another family, the order

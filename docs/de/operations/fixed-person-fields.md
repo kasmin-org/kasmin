@@ -2,8 +2,8 @@
 
 > English version: [docs/operations/fixed-person-fields.md](../../operations/fixed-person-fields.md).
 
-Seit N7 stehen die festen Felder einer Person – Vorname, Nachname, Geburtsdatum, Geschlecht, E-Mail-Adresse, Mobilnummer,
-Adresse und Land – auf der Seite der Stammdatenfelder, in einer Reihenfolge mit ihnen. Diese Seite erklärt, wie das
+Die festen Felder einer Person – Vorname, Nachname, Geburtsdatum, Geschlecht, E-Mail-Adresse, Mobilnummer, Adresse und Land –
+stehen auf der Seite der Stammdatenfelder, in einer Reihenfolge mit ihnen. Diese Seite erklärt, wie das
 funktioniert, welche Regeln sichern, was Kasmin braucht, und die Grenzen. Die Kurzfassung steht unter
 [Stammdatenfelder](../admin/person-fields.md#feste-felder-von-kasmin).
 
@@ -23,8 +23,8 @@ Nur die Seite der Felder (`PersonFieldResource`) und `App\Support\People\CoreFie
 | `portal` | `visible` oder `hidden`: ob das Portal danach fragt |
 | `required` | Pflicht, wo es angezeigt wird |
 
-Das Update schreibt die acht Zeilen einmal, in der Reihenfolge des bisherigen Formulars und mit allem wie bisher (überall
-angezeigt, nur die Namen Pflicht); eigene Felder behalten ihre Reihenfolge dahinter (ihr `sort` + 100). Ein neues eigenes Feld
+Jede Installation beginnt mit den acht Zeilen in der üblichen Reihenfolge eines Formulars (überall
+angezeigt, nur die Namen Pflicht); eigene Felder stehen dahinter. Ein neues eigenes Feld
 kommt ans Ende.
 
 ## Die Regeln
@@ -68,16 +68,16 @@ Ein Feld auszublenden, das Kasmin verwendet, geht – nach einer Frage, die nenn
   über REST lesbar und schreibbar, egal was ausgeblendet ist: Eine Anbindung verliert keine Daten, weil ein Feld auf einer
   Seite fehlt.
 
-## Listen, Export, Import und öffentliche Formulare (N8)
+## Listen, Export, Import und öffentliche Formulare
 
-Seit N8 folgen auch diese den Namen und dem Ausblenden. Technische Namen (REST, MCP, die Spalten einer Importdatei) bleiben
+Auch diese folgen den Namen und dem Ausblenden. Technische Namen (REST, MCP, die Spalten einer Importdatei) bleiben
 gleich – eine Anbindung hängt nie an einem Namen, der in der Oberfläche gewählt wurde.
 
 | Wo | Namen | Ausgeblendetes Feld |
 |---|---|---|
 | Personenliste (*Personen*) | Spaltenüberschriften und Filter (Abfrage-Baukasten) mit den eigenen Namen; der Ort mit seinem Teil, hinter dem eigenen Namen der Adresse, wenn sie einen hat (*Wohnadresse – Ort*) | in der Verwaltung ausgeblendet: keine Spalte, kein Filter (Geburtsdatum: auch *Alter* und der Altersfilter; Adresse: *Ort*) |
 | Export der Liste (CSV, XLSX, PDF) | die Überschriften der Liste | nicht exportiert – der Export nimmt die Spalten der Liste |
-| Veranstaltungslisten (Teilnehmende, Kennzahlen, Kontakte, Bus, Autos, Gruppen, Fehlt noch, Notfall) und die Anwesenheitsliste | Überschriften mit den eigenen Namen | in der Verwaltung ausgeblendet: **keine Spalte** (N9b, 243A) – Geschlecht (auch die vier Spalten der Kennzahlen), Geburtsdatum (auch *Alter*), Mobilnummer (*Telefon*); die Anwesenheitsliste bietet sie nicht als Spalten an. Die Geburtstagsliste bleibt |
+| Veranstaltungslisten (Teilnehmende, Kennzahlen, Kontakte, Bus, Autos, Gruppen, Fehlt noch, Notfall) und die Anwesenheitsliste | Überschriften mit den eigenen Namen | in der Verwaltung ausgeblendet: **keine Spalte** – Geschlecht (auch die vier Spalten der Kennzahlen), Geburtsdatum (auch *Alter*), Mobilnummer (*Telefon*); die Anwesenheitsliste bietet sie nicht als Spalten an. Die Geburtstagsliste bleibt |
 | Import-Assistent | *Eigener Name (technischer Name)*, z. B. *Rufname (first_name)*; eine Spalte der Datei wird auch am eigenen Namen erkannt | in der Verwaltung ausgeblendet: für die Zuordnung **nicht angeboten**; eine gleichnamige Spalte der Datei (`birth_date`) wird **weiter zugeordnet und importiert** |
 | Öffentliche Formulare (Seite und REST `GET /public/forms/{slug}`) | Beschriftungen mit den eigenen Namen (Adresse: ihr Name über Straße, PLZ, Ort) | im Portal ausgeblendet: nicht gefragt und aus einer Anfrage nicht übernommen – Geburtsdatum (ein Mindestalter wird dann mit dem Häkchen bestätigt), Mobilnummer (`asks_phone`), Adresse (`ask_address` = `no`), Land (`asks_country`) |
 | Registrierung im Portal | Vor- und Nachname mit den eigenen Namen | – (immer angezeigt) |
@@ -97,7 +97,7 @@ bisher.
 ## Grenzen
 
 - Statistik und die Geburtstagsliste einer Veranstaltung folgen dem Ausblenden nicht; siehe
-  [Listen, Export, Import und öffentliche Formulare](#listen-export-import-und-öffentliche-formulare-n8).
+  [Listen, Export, Import und öffentliche Formulare](#listen-export-import-und-öffentliche-formulare).
 - Die Adresse ist ein Feld (Straße, PLZ und Ort zusammen); das Land ist ein eigenes Feld und wird im Portal nur zusammen mit
   der Adresse gefragt.
 - Im Portal folgen die Stammdatenfelder nach den festen; die Reihenfolge gilt jeweils innerhalb.

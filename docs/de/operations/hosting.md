@@ -1,13 +1,13 @@
 # Voraussetzungen, Cronjob und Hosting ohne Kommandozeile
 
-> **Mindestanforderungen (seit 0.45)**
+> **Mindestanforderungen**
 >
 > | | Mindestens | Empfohlen |
 > |---|---|---|
 > | **PHP** | 8.3 – auch 8.4, 8.5 und 8.6 (8.6 wird getestet, ist aber noch als experimentell markiert) | die neueste davon, die der Hoster anbietet |
-> | **Speicher** (`memory_limit`) | **128 MB** – für jede Funktion (seit 0.49 auch die Mappe der Veranstaltung) | **256 MB** als Reserve, verlangt von der mitgelieferten `public/.user.ini` ([Einzelheiten](#256-mb-als-reserve-publicuserini)) |
+> | **Speicher** (`memory_limit`) | **128 MB** – für jede Funktion | **256 MB** als Reserve, verlangt von der mitgelieferten `public/.user.ini` ([Einzelheiten](#256-mb-als-reserve-publicuserini)) |
 > | **Zeit je Anfrage** (`max_execution_time`) | **30 Sekunden** | 60 Sekunden oder mehr |
-> | **Datenbank** | **MariaDB 10.11** oder **MySQL 8.4** oder neuer (seit 0.46.2), mit der Speicher-Engine **InnoDB** (automatisch getestet: MariaDB 11 und MySQL 8.4, jede Woche auch MariaDB 10.11) | die neueste Version, die das Hosting anbietet |
+> | **Datenbank** | **MariaDB 10.11** oder **MySQL 8.4** oder neuer, mit der Speicher-Engine **InnoDB** (automatisch getestet: MariaDB 11 und MySQL 8.4, jede Woche auch MariaDB 10.11) | die neueste Version, die das Hosting anbietet |
 > | **Cronjob** | **Pflicht**: alle 5 Minuten, als Befehl oder als Webadresse | jede Minute |
 > | **Browser** | **JavaScript** für die Verwaltung; im Portal und in öffentlichen Formularen für Selbstregistrierung, E-Mail-Felder und einige Feldarten ([Einzelheiten](#javascript)) | alles andere im Portal und in den öffentlichen Formularen geht ohne |
 >
@@ -18,9 +18,9 @@
 
 Die kleinsten Pakete üblicher Webhoster geben PHP **128 MB** Speicher und **30 Sekunden** je Anfrage, größere Pakete 256 MB
 oder mehr. Manche Hoster legen die Grenze des Pakets fest, andere lassen ein Skript bis zur Grenze des Pakets mehr verlangen;
-auf einem virtuellen oder eigenen Server stellen Sie sie selbst ein. Kasmin ist für den kleinsten Fall gebaut: Seit 0.45 führt
-der CI-Job *Webhoster limits* jeden schweren Vorgang mit 128 MB und 30 s aus und schlägt fehl, wenn einer mehr braucht (siehe
-[CI](../../development/ci.md#webhoster-limits-since-045)). Gemessen auf dem Testrechner (Spitzenspeicher des ganzen
+auf einem virtuellen oder eigenen Server stellen Sie sie selbst ein. Kasmin ist für den kleinsten Fall gebaut: Der CI-Job
+*Webhoster limits* führt jeden schweren Vorgang mit 128 MB und 30 s aus und schlägt fehl, wenn einer mehr braucht (siehe
+[CI](../../development/ci.md#webhoster-limits)). Gemessen auf dem Testrechner (Spitzenspeicher des ganzen
 Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anfrage braucht weniger):
 
 | Vorgang | Zeit | Spitzenspeicher |
@@ -28,10 +28,10 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | Briefe-PDF: 40 Briefe mit ihren Rechnungen (das meiste auf einmal) | 9 s | 61 MB |
 | Briefe-PDF im Hintergrund: ein Block zu 40 Briefen mit Rechnung (120 Briefe: 3 Blöcke, dann zusammengefügt) | 8 s je Block | 62 MB |
 | Briefe-PDF im Hintergrund: eine Anfrage mit dem Zeitbudget (zwei Blöcke zu 40) | 17 s | 63 MB |
-| Paket 20: Briefe-PDF, wenn Brief- und Rechnungsvorlagen verschiedene Seiteneinstellungen haben – jeder Brief und jede Rechnung ein eigenes Dokument, daher 15 je PDF (40 dauerten 31 s) | etwa 12 s | +26 MB |
-| Paket 20: dasselbe mit Schweizer Zahlteil oder österreichischem Zahlschein auf den Rechnungen (zweimal erstellt) – 10 je PDF (40 dauerten 50 s) | etwa 13 s | +22 MB |
-| Paket 20: ein Rechnungs-PDF oder eine Aktualisierung der Live-Vorschau im Editor | 0,7–1 s | +10 MB |
-| Paket 20: Briefe-PDF mit 40 Briefen und ihren Rechnungen, 1 MB großes Logo im Briefkopf (das Logo geht einmal an DomPDF, nicht 80-mal) | etwa 7 s | +38 MB |
+| Briefe-PDF, wenn Brief- und Rechnungsvorlagen verschiedene Seiteneinstellungen haben – jeder Brief und jede Rechnung ein eigenes Dokument, daher 15 je PDF (40 dauerten 31 s) | etwa 12 s | +26 MB |
+| dasselbe mit Schweizer Zahlteil oder österreichischem Zahlschein auf den Rechnungen (zweimal erstellt) – 10 je PDF (40 dauerten 50 s) | etwa 13 s | +22 MB |
+| ein Rechnungs-PDF oder eine Aktualisierung der Live-Vorschau im Editor | 0,7–1 s | +10 MB |
+| Briefe-PDF mit 40 Briefen und ihren Rechnungen, 1 MB großes Logo im Briefkopf (das Logo geht einmal an DomPDF, nicht 80-mal) | etwa 7 s | +38 MB |
 | Mappe der Veranstaltung: die Seite eines Kindes | 0,6 s | 32 MB |
 | Mappe der Veranstaltung im Hintergrund: ein Block zu 30 Kindern mit Sicherheitsblatt (300 Kinder: 10 Blöcke, dann zusammengefügt) | 3 s je Block | 49 MB |
 | Mappe der Veranstaltung im Hintergrund: eine Anfrage mit dem Zeitbudget (sechs Blöcke zu 30) | 17 s | 49 MB |
@@ -44,16 +44,16 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | 10.000 Buchungen: Journal als PDF (ein Teil, siehe unten) | 16 s | 74 MB |
 | 10.000 Buchungen: Berichtspaket als PDF | 3 s | 48 MB |
 | 10.000 Buchungen: Journal als XLSX / JSON | 14 s / 9 s | 33 MB |
-| Import von 2.000 Personen (mit drei Regelgruppen, seit 0.50) | 6 Anfragen zu etwa 23 s (20 s Import, 3 s Gruppen) | 46 MB |
-| Regelgruppen der in einer Anfrage geänderten Personen (seit 0.50) | höchstens 5 s, der Rest im Cronjob | 21 MB |
+| Import von 2.000 Personen (mit drei Regelgruppen) | 6 Anfragen zu etwa 23 s (20 s Import, 3 s Gruppen) | 46 MB |
+| Regelgruppen der in einer Anfrage geänderten Personen | höchstens 5 s, der Rest im Cronjob | 21 MB |
 | Nummern für 4.000 Personen | 10 s | 21 MB |
 | Gruppen mit Regeln, 4.000 Personen (stündlicher Lauf) | 4 s | 24 MB |
 | tägliche Datensicherung (10.000 Buchungen) | 1 s | 24 MB |
 
 **Warum trotzdem 256 MB empfohlen sind:** Platz für das, was mit Ihrem Verein wächst – große Exporte und Berichte der
 Buchhaltung verlangen für ihre Anfrage 256 MB von PHP, wo der Hoster es erlaubt – und für die nächsten Versionen. **Keine
-Funktion braucht sie** (seit 0.49; 0.48 brauchte sie für die Mappe der Veranstaltung, die jetzt in Blöcken zu 30 Kindern entsteht – siehe
-[Listen → Mappe der Veranstaltung](../admin/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)). Unter 128 MB warnt der Systemstatus; ab
+Funktion braucht sie** (die Mappe der Veranstaltung entsteht in Blöcken zu 30 Kindern – siehe
+[Listen → Mappe der Veranstaltung](../admin/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund)). Unter 128 MB warnt der Systemstatus; ab
 128 MB ist alles in Ordnung, und er empfiehlt 256 MB, bis sie erreicht sind.
 
 ### Wie viele Teilnehmende in 128 MB passen
@@ -77,7 +77,7 @@ XLSX oder CSV.
 
 ### 256 MB als Reserve: public/.user.ini
 
-**`public/.user.ini`** (seit 0.48 in jedem Paket, im Ordner des Einstiegsskripts `index.php`) enthält `memory_limit = 256M`.
+**`public/.user.ini`** (in jedem Paket, im Ordner des Einstiegsskripts `index.php`) enthält `memory_limit = 256M`.
 Hoster, die PHP als **FastCGI / PHP-FPM** betreiben – fast alle Webhoster, z. B. all-inkl.com –, lesen diese Datei und nehmen
 den Wert für jede Anfrage von Kasmin. PHP merkt sie sich bis zu **5 Minuten** (`user_ini.cache_ttl`): Nach einer Installation
 oder einem Update ändert sich die Grenze womöglich erst dann. Wo die Datei nicht wirkt – mit **`mod_php`** (PHP als Modul von
@@ -85,25 +85,19 @@ Apache), wenn der Hoster **den Wert festlegt** (`php_admin_value`, eine Grenze d
 das Paket selbst weniger hat –, **fehlt nichts**: Jede Funktion arbeitet mit 128 MB, der Systemstatus vermerkt nur *der Server
 lässt Kasmin für große PDFs nicht mehr belegen; das ist in Ordnung*.
 
-**Warum die Datei bleibt (entschieden in 0.49):** Seit die Mappe der Veranstaltung in Blöcken entsteht, braucht keine Funktion sie mehr. Sie
-bleibt, weil sie harmlos und weiter nützlich ist: Sie ist nur eine Obergrenze (PHP nimmt Speicher, wie es ihn braucht, nicht die
+**Warum es die Datei gibt, obwohl keine Funktion sie braucht:** Sie ist harmlos und nützlich. Sie ist nur eine Obergrenze (PHP nimmt Speicher, wie es ihn braucht, nicht die
 256 MB auf einmal), sie gibt den großen Exporten und Berichten Platz, die mehr verlangen, wo sie dürfen, und ein Update würde sie
 ohnehin nicht entfernen (ein Update ersetzt die Dateien des Pakets; eine Datei, die nicht mehr darin ist, bliebe auf dem Server
 liegen). Jedes **Update ersetzt** die Datei: Eine eigene Änderung geht verloren (sie enthält nur diesen einen Wert). Gibt Ihr
 Server PHP mehr als 256 MB, senkt die Datei das auf 256 MB – das ist für Kasmin reichlich; wer mehr behalten will, stellt es im
 Kundenmenü des Hosters ein und entfernt die Zeile.
 
-**Bis 0.48** entstand die Mappe der Veranstaltung in einem Stück und brauchte diese 256 MB (ab etwa 200 Kindern auch mehr als 30 Sekunden);
-ohne sie war ihr Knopf ausgegraut, und REST antwortete `503`. Seit 0.49 entsteht eine Mappe der Veranstaltung mit mehr als 30 Kindern im
-Hintergrund in Blöcken zu 30, jeder Block etwa 3 Sekunden und 50 MB von 128 auf dem Testserver: 300 Kinder sind 10 Blöcke,
-alle innerhalb von 128 MB und 30 Sekunden je Anfrage.
-
 ## Lange Aufgaben arbeiten in Blöcken
 
 Keine Anfrage von Kasmin soll an die Zeitgrenze des Hosters stoßen. Eine Aufgabe, die länger dauern kann, arbeitet in
 **Blöcken** etwa zwei Drittel von `max_execution_time` lang – **20 Sekunden** bei den üblichen 30, nie mehr als 20 – und macht
 mit der nächsten Anfrage oder dem nächsten Lauf des Cronjobs weiter. In einem Aufruf des Cronjobs teilen sich alle Aufgaben
-stattdessen das **Budget des Aufrufs** (seit 0.48, beim Hoster gemessen; [unten](cron.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)):
+stattdessen das **Budget des Aufrufs** (beim Hoster gemessen; [unten](cron.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben)):
 
 | Aufgabe | Block | Weiter mit |
 |---|---|---|
@@ -112,8 +106,8 @@ stattdessen das **Budget des Aufrufs** (seit 0.48, beim Hoster gemessen; [unten]
 | Mail-Warteschlange | bis zu 100 Mails je Lauf, hört auf, wenn das Budget des Aufrufs aufgebraucht ist | dem nächsten Lauf des Cronjobs |
 | Bankimport | hört nach einer Zeile auf, wenn die Zeit um ist | derselben Datei, noch einmal hochgeladen (siehe [Bankabgleich](../admin/bank-reconciliation.md)) |
 | Journal als PDF | ein Teil hat höchstens etwa 12.000 gedruckte Zeilen (etwa 3.000 Buchungen) | dem nächsten Teil, auf der Berichtsseite gewählt (*Teil*) oder mit `?part=` |
-| Briefe-PDF und Etiketten von Briefen (seit 0.46) | 40 Briefe (Etiketten: ganze Bögen mit höchstens 200); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Zu drucken* (sie fragt selbst alle 5 Sekunden nach), `POST /letters/jobs/{nummer}/continue`, dem Cronjob |
-| Mappe der Veranstaltung mit mehr als 30 Kindern (seit 0.49) | 30 Kinder (Seiten); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Listen* (sie fragt selbst alle 5 Sekunden nach), `POST /camp-folder/jobs/{nummer}/continue`, dem Cronjob |
+| Briefe-PDF und Etiketten von Briefen | 40 Briefe (Etiketten: ganze Bögen mit höchstens 200); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Zu drucken* (sie fragt selbst alle 5 Sekunden nach), `POST /letters/jobs/{nummer}/continue`, dem Cronjob |
+| Mappe der Veranstaltung mit mehr als 30 Kindern | 30 Kinder (Seiten); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Listen* (sie fragt selbst alle 5 Sekunden nach), `POST /camp-folder/jobs/{nummer}/continue`, dem Cronjob |
 
 **Beispiel – Import von 2.000 Personen:** etwa 47 ms je Zeile → 5 Anfragen zu 20 s. Mit offener Importseite: nach etwa zwei
 Minuten fertig. Seite geschlossen: Der Cronjob importiert, solange das Budget eines Aufrufs reicht (25 s, bis es gemessen ist) –
@@ -122,7 +116,7 @@ Aufruf länger laufen lässt (das gemessene Budget), braucht weniger Aufrufe. Di
 Import und werden mit dem letzten Block gelöscht; ein laufender Import lässt sich jederzeit zurückrollen (*Import → Importe*).
 
 **Beispiel – Briefe-PDF:** Ein Druck von mehr als 40 Briefen entsteht im Hintergrund in Blöcken zu 40 und wird zu einer Datei
-zusammengefügt (siehe [Briefe](../admin/letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046)). 120 Briefe mit ihren Rechnungen =
+zusammengefügt (siehe [Briefe](../admin/letters.md#2a-mehr-als-40-briefe-im-hintergrund)). 120 Briefe mit ihren Rechnungen =
 **3 Blöcke zu 40**, auf dem Testserver je etwa 8 Sekunden:
 
 ```text
@@ -137,12 +131,12 @@ Ein Lauf macht so viele Blöcke, wie in sein Budget passen (was die anderen Aufg
 Testserver zwei; auf einem langsameren Server (etwa
 12 s je Block) einen je Lauf, dann brauchen 120 Briefe zwei Läufe: etwa **10 Minuten** mit einem Cronjob alle 5 Minuten. Die
 Glocke oben in der Verwaltung meldet der Person, die das PDF gestartet hat, wenn es fertig ist. Jeder Block bleibt weit unter den
-Grenzen (8 s, 62 MB von 128). Bis 0.45 druckten Sie sie selbst in Teilen zu 40.
+Grenzen (8 s, 62 MB von 128).
 
 **Beispiel – Mappe der Veranstaltung:** 300 Kinder mit Sicherheitsblatt = **10 Blöcke zu 30**, je etwa 3 Sekunden auf dem Testserver. Der
 Klick auf *Mappe der Veranstaltung erstellen* macht sechs davon in seinen 20 Sekunden, die offene Seite *Listen* die anderen vier mit ihrer
 nächsten Nachfrage – fertig nach etwa 30 Sekunden; bei geschlossener Seite macht der nächste Lauf des Cronjobs sie fertig. Jeder
-Block bleibt weit unter den Grenzen (3 s, 49 MB von 128); siehe [Listen → Mappe der Veranstaltung](../admin/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049).
+Block bleibt weit unter den Grenzen (3 s, 49 MB von 128); siehe [Listen → Mappe der Veranstaltung](../admin/lists.md#bis-30-kinder-sofort-mehr-im-hintergrund).
 
 ## JavaScript
 
@@ -152,8 +146,7 @@ von einem Hinweis „Bitte schalten Sie JavaScript ein“ bedeckt statt von Knö
 Erziehungsberechtigte und Teilnehmende und die **öffentlichen Formulare** funktionieren größtenteils ohne JavaScript; auf der
 Anmeldeseite bekommen sie nur einen Hinweis.
 
-**Ausnahmen – diese Teile von Portal und öffentlichen Formularen brauchen JavaScript** (entschieden in 0.48, Review 0.45 / 2B:
-dokumentiert statt ein zweites Mal ohne JavaScript gebaut):
+**Ausnahmen – diese Teile von Portal und öffentlichen Formularen brauchen JavaScript**:
 
 | Was | Warum | Ohne JavaScript |
 |---|---|---|
@@ -170,14 +163,14 @@ Alles andere – Anmelden mit Code, die Übersicht, Rechnungen, die anderen Form
 | Was | Wofür |
 |---|---|
 | PHP 8.3 oder neuer (8.3–8.6) | die unterstützten Versionen stehen im README |
-| **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen-seit-0462)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt einen roten Fehler und eine Benachrichtigung im Systemstatus |
-| eine Datenbank – **am besten eine eigene**; eine mit anderen Anwendungen geteilte Datenbank geht auch (seit 0.66) | der Präfix der Tabellen (`kasmin_`, von den Installern vorgeschlagen) hält die Tabellen von Kasmin auseinander; Sichern und Wiederherstellen betreffen nur sie – [Datenbank](../admin/database.md) |
+| **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt einen roten Fehler und eine Benachrichtigung im Systemstatus |
+| eine Datenbank – **am besten eine eigene**; eine mit anderen Anwendungen geteilte Datenbank geht auch | der Präfix der Tabellen (`kasmin_`, von den Installern vorgeschlagen) hält die Tabellen von Kasmin auseinander; Sichern und Wiederherstellen betreffen nur sie – [Datenbank](../admin/database.md) |
 | MariaDB oder MySQL mit der Speicher-Engine **InnoDB** | die Daten. InnoDB ist der Standard beider; Kasmin braucht seine Transaktionen, Zeilensperren und Fremdschlüssel. Die Installer lehnen einen Server ohne InnoDB ab, und der Systemstatus meldet Tabellen, die nicht InnoDB sind (siehe [System → InnoDB](../admin/system.md#innodb-die-speicher-engine-der-tabellen)) |
-| **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Seit 0.49 ohne Ausnahme – die Mappe der Veranstaltung entsteht in Blöcken. Die mitgelieferte `public/.user.ini` verlangt 256 MB als Reserve ([Einzelheiten](#256-mb-als-reserve-publicuserini)). |
+| **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Die mitgelieferte `public/.user.ini` verlangt 256 MB als Reserve ([Einzelheiten](#256-mb-als-reserve-publicuserini)). |
 | **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden; der Cronjob misst, wie lange ein Aufruf laufen darf ([oben](cron.md#wie-kasmin-das-budget-misst)) |
 | ein Cronjob, jede Minute oder alle 5 Minuten (**Pflicht**) | Mail-Warteschlange, Erinnerungen, Automatisierungen, Datensicherungen, automatische Updates, lange Aufgaben in Blöcken ([oben](cron.md)) |
 | JavaScript im Browser der Administrator:innen | die Verwaltung ([oben](#javascript)) |
-| beliebige Zeitzone von Server, PHP oder Datenbank | nichts: Kasmin arbeitet auf jeder Verbindung in UTC und speichert Zeiten in UTC (Paket 11); angezeigt werden sie in der Zeitzone der Einstellungen ([System → Zeitzone](../admin/system.md#zeitzone)) |
+| beliebige Zeitzone von Server, PHP oder Datenbank | nichts: Kasmin arbeitet auf jeder Verbindung in UTC und speichert Zeiten in UTC; angezeigt werden sie in der Zeitzone der Einstellungen ([System → Zeitzone](../admin/system.md#zeitzone)) |
 
 Erforderliche PHP-Erweiterungen:
 
@@ -203,7 +196,7 @@ Empfohlen (Kasmin funktioniert ohne sie, mit den genannten Einschränkungen):
 |---|---|
 | Erweiterung `curl` | die Suche nach neuen Versionen, die Sicherung außerhalb des Servers und Webhooks funktionieren möglicherweise nicht |
 | Erweiterung `sodium` | der Schlüssel der Installation lässt sich nur anzeigen, nicht als verschlüsselte Datei herunterladen ([Schlüssel sichern](../admin/system.md#schlüssel-sichern)); seit PHP 7.2 Teil von PHP, fast jedes Hosting hat sie |
-| Funktion `proc_open()` | der Cronjob startet jede Aufgabe als eigenen PHP-Befehl, mit frischem Speicher für jede – mit der Kommandozeile wie mit der Webadresse; ohne sie (seit 0.48) laufen alle Aufgaben nacheinander im Aufruf selbst, im gemeinsamen Budget ([Einzelheiten](cron.md#mit-oder-ohne-proc_open)) |
+| Funktion `proc_open()` | der Cronjob startet jede Aufgabe als eigenen PHP-Befehl, mit frischem Speicher für jede – mit der Kommandozeile wie mit der Webadresse; ohne sie laufen alle Aufgaben nacheinander im Aufruf selbst, im gemeinsamen Budget ([Einzelheiten](cron.md#mit-oder-ohne-proc_open)) |
 | Funktion `set_time_limit()` | ein langes Upgrade oder ein großer Import kann an die Zeitgrenze des Servers stoßen |
 | Funktion `dns_get_record()` | die DNS-Einträge für Mail (SPF, DKIM, DMARC) können nicht geprüft werden |
 
@@ -218,20 +211,19 @@ Viele Webhosting-Pakete bieten keinen SSH-Zugang und führen Cronjobs nur als HT
 geschützte HTTP-Hooks. Sie sind **abgeschaltet**, solange `KASMIN_HOOK_TOKEN` nicht in `.env` gesetzt ist (mindestens 32 zufällige
 Zeichen). Das Token wird als `Authorization: Bearer <token>` gesendet; Dienste, die keine Header senden können, dürfen
 `?token=<token>` verwenden (nur Cron). Der Web-Cron `/system/cron` öffnet sich auch mit seinem eigenen Token `KASMIN_CRON_TOKEN`,
-das der Installer schreibt und das sonst nichts öffnet – geben Sie einem Cron-Dienst dieses, nicht `KASMIN_HOOK_TOKEN` (Prüfung
-von N2).
+das der Installer schreibt und das sonst nichts öffnet – geben Sie einem Cron-Dienst dieses, nicht `KASMIN_HOOK_TOKEN`.
 
 | Hook | Zweck |
 |---|---|
 | `POST /system/hooks/upgrade` | Führt das Upgrade aus (`kasmin:upgrade`, mit Datensicherung) – rufen Sie ihn auf, nachdem Sie eine neue Version hochgeladen haben |
 | `GET or POST /system/cron` | Führt den Scheduler einmal aus (Mail-Warteschlange, Automatisierungen, Erinnerungen, lange Aufgaben in Blöcken) – rufen Sie ihn alle 5 Minuten oder jede Minute über die Cronjob-Funktion des Hostings auf ([Der Cronjob](cron.md)) |
-| `POST /system/hooks/update` | Die Installation aktualisiert sich selbst, wie *Aktualisieren* auf der Systemseite: lädt die Version herunter und prüft sie, sichert, ersetzt die Dateien. `version=1.2.3` nennt die Version, ohne Angabe die neueste; dafür fragt er GitHub immer nach der Liste (gezählt; seit 0.47.2 bei jedem Aufruf, vorher höchstens einmal pro Minute – eine vor einer Minute veröffentlichte Version wird gefunden), nicht solange das Limit von GitHub erreicht ist: dann gilt die Liste der letzten Prüfung, und die Antwort sagt das in `github` – seit 0.48 auch jede andere gescheiterte Prüfung (HTTP-Fehler, keine Antwort, eine Antwort, die keine Liste ist; [Details](../admin/upgrading.md#nach-neuen-versionen-fragen-seit-0471)). Die Antwort (JSON) enthält `finish`: Rufen Sie diese Adresse als Nächstes auf, sie aktualisiert die Datenbank mit den neuen Dateien. `updated: false` heißt, es gab nichts Neueres. Nicht in Docker. |
+| `POST /system/hooks/update` | Die Installation aktualisiert sich selbst, wie *Aktualisieren* auf der Systemseite: lädt die Version herunter und prüft sie, sichert, ersetzt die Dateien. `version=1.2.3` nennt die Version, ohne Angabe die neueste; dafür fragt er GitHub immer nach der Liste (gezählt; eine vor einer Minute veröffentlichte Version wird gefunden), nicht solange das Limit von GitHub erreicht ist: dann gilt die Liste der letzten Prüfung, und die Antwort sagt das in `github` – wie bei jeder anderen gescheiterten Prüfung (HTTP-Fehler, keine Antwort, eine Antwort, die keine Liste ist; [Details](../admin/upgrading.md#nach-neuen-versionen-fragen)). Die Antwort (JSON) enthält `finish`: Rufen Sie diese Adresse als Nächstes auf, sie aktualisiert die Datenbank mit den neuen Dateien. `updated: false` heißt, es gab nichts Neueres. Nicht in Docker. |
 | `POST /system/hooks/demo` | Nur Demo-Instanzen (`APP_ENV=demo`): installiert Kasmin mit erfundenen Demodaten, wenn die Datenbank leer ist |
 
 Verwenden Sie nur HTTPS. Ein falsches oder fehlendes Token ergibt die Antwort „404 Not Found“. So lassen sich die Hooks nicht entdecken.
 
 
-### Datenbank-Versionen (seit 0.46.2)
+### Datenbank-Versionen
 
 Kasmin unterstützt **MariaDB ab 10.11** und **MySQL ab 8.4**. Das sind die ältesten Versionen, die von ihren Herstellern
 noch Sicherheitsupdates bekommen (MariaDB 10.6 und MySQL 8.0 nicht mehr), und die ältesten, die die CI testet: jede Änderung
@@ -240,20 +232,17 @@ läuft gegen MariaDB 11 und MySQL 8.4, der wöchentliche Lauf auch gegen MariaDB
 Ältere Server bekommen nicht nur keine Sicherheitsupdates mehr, sie speichern Daten auch anders. Der Fall, der zum Minimum
 geführt hat: Vor **MariaDB 10.10** ist die Server-Option `explicit_defaults_for_timestamp` standardmäßig aus. Dann bekommt
 die erste Zeitspalte einer neuen Tabelle (Typ `TIMESTAMP`) stillschweigend die Regel *„bei jeder Änderung der Zeile auf
-jetzt setzen“*. In Kasmin waren acht Spalten betroffen – etwa der Anmeldezeitpunkt einer Teilnahme, der die Reihenfolge der
-Warteliste bestimmt: Sobald sich an einer Teilnahme etwas änderte (ein Status, eine Notiz), rutschte das Kind ans Ende der
-Liste. Ein Login-Link bekam mit jedem falschen Code eine neue Ablaufzeit.
+jetzt setzen“*. Für Kasmin hieße das zum Beispiel einen neuen Anmeldezeitpunkt – und damit das Ende der
+Warteliste –, sobald sich an einer Teilnahme etwas ändert.
 
 Was Kasmin dagegen tut:
 
 - **Jede Verbindung** zu MariaDB oder MySQL setzt für sich `explicit_defaults_for_timestamp = 1`, damit Tabellen auf jedem
   Server gleich angelegt werden – auch wo ein Hosting die Option ausgeschaltet hat.
-- **Das Update auf 0.46.2 repariert** die acht Spalten, wo sie mit dem alten Verhalten angelegt wurden (es liest zuerst die
-  Definition jeder Spalte und ändert nur die, die es brauchen; auf einem gesunden Server ändert es nichts).
 - **Eine neue Installation** auf einem älteren Server wird mit einer klaren Meldung abgelehnt: vom Setup-Skript
   `kasmin-setup.php`, von `/install` und von `php artisan kasmin:install`; `php artisan kasmin:requirements` scheitert.
 - **Eine bestehende Installation** auf einem älteren Server läuft weiter. Der Systemstatus zeigt einen roten **Fehler**
-  *Version des Datenbankservers* mit der Meldung unten (seit 0.47.2; vorher eine gelbe Warnung – aber ein solcher Server
+  *Version des Datenbankservers* mit der Meldung unten (ein solcher Server
   bekommt keine Sicherheitsupdates, und Kasmin dort auch nicht mehr, siehe unten), und die Administrator:innen bekommen eine
   **Systembenachrichtigung** mit demselben Text: an der Glocke und einmal per Mail. Sie erledigt sich von selbst bei der
   nächsten stündlichen Prüfung, nachdem die Datenbank auf einen neueren Server umgezogen ist. Bitten Sie Ihr Hosting, die Datenbank auf
@@ -262,12 +251,11 @@ Was Kasmin dagegen tut:
   **Updates halten dort an:** Das Selbst-Update prüft den Datenbankserver, den eine neuere Version braucht (ihre
   `requirements.json`), und startet nicht – die Liste der Prüfungen zeigt z. B. *MariaDB 10.6.28 >= 10.11* als nicht
   erfüllt –, bis die Datenbank auf einem neueren Server liegt. Ohne `requirements.json` gilt, was die installierte Version
-  braucht (eine neuere braucht nie weniger). Das Update auf 0.46.2 selbst läuft noch (die Version davor kennt die Prüfung
-  nicht).
+  braucht (eine neuere braucht nie weniger).
 
-**Die Meldung für das Hosting (seit 0.47.1).** Lösen kann das nur das Hosting, deshalb sagt Kasmin es so, dass Sie es
+**Die Meldung für das Hosting.** Lösen kann das nur das Hosting, deshalb sagt Kasmin es so, dass Sie es
 unverändert weiterleiten können – die Update-Seite zeigt es in einem roten Kasten statt des Knopfs *Jetzt auf … aktualisieren*
-(gut für einen Screenshot), der Systemstatus und die Systembenachrichtigung (seit 0.47.2) zeigen denselben Text, und ein abgelehntes automatisches Update mailt ihn an die
+(gut für einen Screenshot), der Systemstatus und die Systembenachrichtigung zeigen denselben Text, und ein abgelehntes automatisches Update mailt ihn an die
 Administrator:innen:
 
 ```text
@@ -302,7 +290,7 @@ braucht MariaDB 10.11 oder MySQL 8.4 oder neuer …*; mit MariaDB 10.11.9 oder M
 
 Kasmin besteht aus dem Ordner `public/` – dem einzigen, aus dem der Webserver ausliefern darf – und allem daneben: der
 Konfiguration `.env` (der Schlüssel der Installation und das Passwort der Datenbank), `storage/` (Protokolle,
-Sicherungen, hochgeladene Belege, Importe), `vendor/` und dem Code. Seit Paket 02f **zeigt die Domain auf den Ordner von
+Sicherungen, hochgeladene Belege, Importe), `vendor/` und dem Code. Deshalb **zeigt die Domain auf den Ordner von
 Kasmin**, und seine `.htaccess` gibt jede Anfrage **intern** an `public/` weiter – nie mit einer Weiterleitung, in keiner
 Adresse steht also `/public`:
 
@@ -325,35 +313,27 @@ ist der Weg für Webserver, die `.htaccess`-Dateien nicht beachten (nginx): Dann
 Adressen sind dieselben, `APP_URL` bleibt ohne `/public`. Installieren Sie wie üblich (das Skript in den leeren Ordner
 `kasmin/`) und stellen Sie danach den Ordner der Domain auf `kasmin/public/`.
 
-Seit 0.46.2 schützt Kasmin den Ordner für Apache (den Webserver der meisten Webhostings):
+Kasmin schützt den Ordner für Apache (den Webserver der meisten Webhostings):
 
 - `kasmin/.htaccess` reicht jede Anfrage an `public/` weiter und verweigert versteckte Dateien wie `.env` – nichts außerhalb
   von `public/` wird ausgeliefert. Dateien, die in
   `kasmin/.well-known/` liegen (dort legt das Hosting die Prüfdatei für die Verlängerung des HTTPS-Zertifikats ab), werden
   so ausgeliefert, wie sie sind. Ohne das Apache-Modul `mod_rewrite` (das Kasmin ohnehin braucht) verweigert die Datei
-  alles (Apache 2.4 und seit 0.46.3 auch das alte Apache 2.2) – auch wenn die Domain auf `public/` zeigt und das Hosting
+  alles (Apache 2.4 und das alte Apache 2.2) – auch wenn die Domain auf `public/` zeigt und das Hosting
   die `.htaccess`-Dateien der Ordner darüber liest.
   Lag im Ordner vorher eine `.htaccess` des Hostings (z. B. `AddHandler php83-cgi .php` für die PHP-Version), behält das
-  Setup-Skript ihre Zeilen **unter** den Regeln von Kasmin und lässt die Zeile `kasmin-managed` weg (seit 02f), damit kein Update
-  die Datei ersetzt. Seit 0.52.1 werden ihre `Rewrite…`-Zeilen zu Kommentaren (`# switched off by kasmin-setup.php: …`): Eine
+  Setup-Skript ihre Zeilen **unter** den Regeln von Kasmin und lässt die Zeile `kasmin-managed` weg, damit kein Update
+  die Datei ersetzt. Ihre `Rewrite…`-Zeilen werden zu Kommentaren (`# switched off by kasmin-setup.php: …`): Eine
   von einem CMS übrig gebliebene Regel, die vorhandene Dateien unverändert ausliefert, würde sonst `.env` ausliefern, und
   `RewriteEngine Off` oder `RewriteBase` würden die Regeln von Kasmin abschalten. Andere Zeilen (PHP-Version, Header) wirken wie
   bisher. Eine Weiterleitung auf `https://` aus der alten Datei gilt nicht mehr – stellen Sie sie im Kundenmenü Ihres Hostings
   ein (meist *HTTPS erzwingen*).
 
-  ```text
-  vorher (0.52.0)                     seit 0.52.1
-  ---------------------------------   ------------------------------------------------
-  alte Zeilen (RewriteRule ^ - [L])   Regeln von Kasmin: .env → 403, alles → public/
-  Regeln von Kasmin                   alte Zeilen, Rewrite… als Kommentar
-  GET /.env → 200 (ausgeliefert)      GET /.env → 403
-  ```
-
 - `.htaccess`-Dateien mit *alles verweigern* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` und `vendor/` – mit `Require all denied` (Apache 2.4),
-  `Deny from all` (Apache 2.2) und seit 0.46.3 einer Rewrite-Regel, die alles verweigert (für OpenLiteSpeed, siehe unten).
+  `Deny from all` (Apache 2.2) und einer Rewrite-Regel, die alles verweigert (für OpenLiteSpeed, siehe unten).
   Sobald eine neue Version ankommt, schreibt Kasmin fehlende selbst (auch in `vendor/`, das Composer anlegt) und ersetzt
-  seine eigenen älteren – die mit der Zeile `kasmin-managed` und die von 0.46.2. Eine Datei ohne diese Zeile ändert es nie:
+  seine eigenen älteren – die mit der Zeile `kasmin-managed`. Eine Datei ohne diese Zeile ändert es nie:
   Braucht Ihr Hosting in `kasmin/.htaccess` eigene Zeilen (z. B. die PHP-Version), entfernen Sie die Zeile, und weder das
   Update noch Kasmin rühren die Datei an. Kann ein Ordner nicht beschrieben werden, überspringt Kasmin ihn ohne Fehler; die
   Prüfung im Systemstatus unten zeigt trotzdem, was ausgeliefert wird.
@@ -369,9 +349,9 @@ Seit 0.46.2 schützt Kasmin den Ordner für Apache (den Webserver der meisten We
 **Der Systemstatus prüft es** (*Dateien außerhalb von public/*): etwa einmal pro Stunde fragt Kasmin seine eigene Adresse
 nach `/.env`, `/composer.json`, `/vendor/composer/installed.json` und einer Testdatei, die es kurz in `storage/` legt. Kommt
 eine davon zurück – auch nach einer Weiterleitung des Servers selbst, z. B. von `http://` auf `https://` oder auf `www.`
-(seit 0.46.3; einer Weiterleitung auf einen anderen Host folgt Kasmin nicht) –, zeigt der Status einen **Fehler**, und die Administrator:innen bekommen eine Benachrichtigung: *Der
+(einer Weiterleitung auf einen anderen Host folgt Kasmin nicht) –, zeigt der Status einen **Fehler**, und die Administrator:innen bekommen eine Benachrichtigung: *Der
 Webserver liefert Dateien aus, die nie öffentlich sein dürfen: /.env, /storage/… Er beachtet die .htaccess-Dateien von Kasmin
-nicht (zum Beispiel nginx …)* – seit 02f mit dem, was zu tun ist, und einem Link auf
+nicht (zum Beispiel nginx …)* – mit dem, was zu tun ist, und einem Link auf
 [Typische Probleme bei der Installation](../admin/installation-problems.md#server-die-htaccess-nicht-beachten-nginx). Richten Sie die
 Domain dann sofort auf `public/` (oder übernehmen Sie die Regeln für nginx) und legen Sie, weil Schlüssel und Datenbankpasswort gelesen worden sein können, bei Ihrem Hosting ein neues
 Datenbankpasswort an (und tragen Sie es in `.env` ein). Im offiziellen Docker-Image (es liefert nur `public/` aus) und für
@@ -383,7 +363,7 @@ wird nichts angezeigt.
 <a id="reverse-proxy"></a>
 
 Ein **Reverse-Proxy** nimmt die Anfragen der Browser entgegen und reicht sie an Kasmin weiter: ein eigener Webserver davor (nginx,
-Apache, Caddy, Traefik, HAProxy), der Frontserver eines Hosters oder **Cloudflare** (seit 02g auch vor kasmin.org und den
+Apache, Caddy, Traefik, HAProxy), der Frontserver eines Hosters oder **Cloudflare** (auch vor kasmin.org und den
 Demos). Kasmin sieht dann jede Verbindung vom Proxy kommen, nicht von den Besucher:innen. Ohne Einstellung hat das Folgen
 (vollständige Konfigurationen jeder Art, Schritt für Schritt: [Proxy-Konfigurationen](../admin/proxies.md)):
 
@@ -516,7 +496,7 @@ Die Umgebungsvariable `KASMIN_TRUSTED_PROXIES` (durch Beistriche getrennt, für 
 | Einstellung | `KASMIN_TRUSTED_PROXIES` | Vertraute Adressen | Vertraute Kopfzeilen |
 |---|---|---|---|
 | aus | leer | keine | keine |
-| aus | `10.0.0.5` | 10.0.0.5 | jede `X-Forwarded-*` (For, Host, Port, Proto, Prefix, AWS ELB) – wie vor 02g |
+| aus | `10.0.0.5` | 10.0.0.5 | jede `X-Forwarded-*` (For, Host, Port, Proto, Prefix, AWS ELB) |
 | nginx, `127.0.0.1` | leer | 127.0.0.1 | die von nginx |
 | nginx, `127.0.0.1` | `10.0.0.5` | 127.0.0.1 **und** 10.0.0.5 | die von nginx (auch von 10.0.0.5) |
 | Cloudflare | leer | die Liste von Cloudflare | die von Cloudflare |
@@ -548,7 +528,7 @@ Die Bereiche von Cloudflare sind **nicht Teil von Kasmin**; sie ändern sich ab 
   Administrator Cloudflare wählt und die Liste fehlt oder älter als einen Tag ist (die Seite sagt, ob es geklappt hat);
 - die Antwort wird **geprüft**: nur IPv4- und IPv6-Bereiche mit Präfix, keiner weiter als `/8` oder `/16`, keiner, der einen
   internen Bereich überschneidet (`10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7` und die anderen privaten, Loopback- und
-  reservierten), mindestens ein IPv4-Bereich, höchstens 200, höchstens 64 KB und ohne Weiterleitung (seit 0.52.1) – alles
+  reservierten), mindestens ein IPv4-Bereich, höchstens 200, höchstens 64 KB und ohne Weiterleitung – alles
   andere verwirft die ganze Antwort;
 - sie wird mit ihrer Uhrzeit in der Datenbank gespeichert (Systemstatus: *Cloudflare: 22 Adressbereiche vom 03.12.2026*);
 - eine **fehlgeschlagene** Abfrage behält die letzte Liste; der nächste Versuch kommt eine Stunde später (Cloudflare gewählt)
@@ -560,7 +540,7 @@ Die Bereiche von Cloudflare sind **nicht Teil von Kasmin**; sie ändern sich ab 
 
 Die Liste wird auch abgerufen, wenn Cloudflare nicht gewählt ist – sie wird für die Prüfung unten gebraucht. Das ist eine
 Abfrage am Tag bei Cloudflare, das die Adresse des Servers sieht (wie GitHub bei der
-[Prüfung auf neue Versionen](../admin/upgrading.md#nach-neuen-versionen-fragen-seit-0471)). Der Server muss `api.cloudflare.com` über
+[Prüfung auf neue Versionen](../admin/upgrading.md#nach-neuen-versionen-fragen)). Der Server muss `api.cloudflare.com` über
 HTTPS erreichen.
 
 ### Passt die Einstellung? Die Prüfungen
@@ -572,7 +552,7 @@ festgehalten hat – das Audit-Log und, mit Sitzungen in der Datenbank, die Sitz
 | Lage | Warnung | Behoben, wenn |
 |---|---|---|
 | Anfragen kommen von Cloudflare, die Einstellung ist nicht „Cloudflare“ (auch nginx ohne die echte Adresse) | **Anfragen kommen über Cloudflare** – Grenzen gelten für viele gemeinsam, das Audit-Log zeigt Cloudflare | Cloudflare gewählt ist (sofort beim Speichern), oder einen Tag lang keine Adresse von Cloudflare festgehalten wurde |
-| Einstellung „Cloudflare“; am letzten Tag kamen Anfragen von außen **direkt**, aber **keine über Cloudflare** (seit Paket 16) | **Anfragen kommen direkt statt über Cloudflare – liegt die Website nicht mehr hinter Cloudflare?** – den Kopfzeilen von Cloudflare wird unnötig vertraut, oder der Server ist an Cloudflare vorbei erreichbar | eine Anfrage oder die Anmeldung einer Administratorin oder eines Administrators über Cloudflare, ein Tag ohne direkte Anfragen, oder eine andere Art gewählt |
+| Einstellung „Cloudflare“; am letzten Tag kamen Anfragen von außen **direkt**, aber **keine über Cloudflare** | **Anfragen kommen direkt statt über Cloudflare – liegt die Website nicht mehr hinter Cloudflare?** – den Kopfzeilen von Cloudflare wird unnötig vertraut, oder der Server ist an Cloudflare vorbei erreichbar | eine Anfrage oder die Anmeldung einer Administratorin oder eines Administrators über Cloudflare, ein Tag ohne direkte Anfragen, oder eine andere Art gewählt |
 | Einstellung „Cloudflare“, Liste fehlt oder ist älter als 3 Tage | **Keine Adressliste von Cloudflare** / **Adressliste von Cloudflare veraltet** | eine neue Liste abgerufen ist, oder eine andere Art gewählt |
 
 Eine Warnung ist eine **Systembenachrichtigung** (**einmal** an die Administrator:innen gemailt,
@@ -581,9 +561,8 @@ Administrator:innen (auf dem Dashboard nur, solange die Meldung dort nicht schon
 [Systemstatus](../admin/system.md#systemstatus) – vom Erkennen bis zur Behebung, mit dem Knopf *Proxy-Einstellungen öffnen*. Sie
 erledigt sich von selbst.
 
-**Über Cloudflare oder direkt (seit Paket 16).** Bis Paket 16 war ein Tag ohne Anfrage über Cloudflare eine Warnung (*Keine
-Anfrage über Cloudflare*). Kasmin wird aber oft selten genutzt – die Installation eines Vereins sieht manchmal tagelang
-niemanden –, daher ist „gar keine Anfrage“ kein Fehler mehr. Stattdessen hält Kasmin zwei Dinge fest, jeweils ohne Datenbank:
+**Über Cloudflare oder direkt.** Kasmin wird oft selten genutzt – die Installation eines Vereins sieht manchmal tagelang
+niemanden –, daher ist „gar keine Anfrage“ kein Fehler. Kasmin hält zwei Dinge fest, jeweils ohne Datenbank:
 als Uhrzeit einer kleinen Datei neben den kompilierten Einstellungen, höchstens einmal je Stunde berührt:
 
 - **über Cloudflare** (`kasmin-proxy.php.cloudflare`): eine Anfrage von einer Adresse von Cloudflare, deren `CF-Connecting-IP`
@@ -638,7 +617,7 @@ einmal die Datenbank.
 
 Cloudflare beendet eine Anfrage, die nach **100 Sekunden** keine Antwort hat (Fehler 524). Seiten von Kasmin antworten in
 30 Sekunden. Der **Cronjob über seine Webadresse** führt seine Aufgaben aus, bevor er antwortet, im Rahmen seines
-[Budgets](cron.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048) – bis zu 240 Sekunden, wo der Hoster nicht abbricht. Kasmin
+[Budgets](cron.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben) – bis zu 240 Sekunden, wo der Hoster nicht abbricht. Kasmin
 passt sich selbst an: Ein Aufruf, der **über Cloudflare** kommt (von einer Adresse seiner Liste, oder mit Cloudflare gewählt
 über Ihren eigenen Proxy), bekommt **höchstens 90 Sekunden** (100 minus 10 %, wie ein gemessener Abbruch eines Hosters); seine
 Antwort sagt `"source":"proxy"`. Die [Messung des Budgets](cron.md#wie-kasmin-das-budget-misst) wartet nach der Antwort und ist nicht

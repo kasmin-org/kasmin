@@ -7,7 +7,7 @@ by hand afterwards.
 
 ## How it works in short
 
-1. *People → Membership types*: a type with **Duration: for the duration of an event** (until package 16 *Valid for*), e.g.
+1. *People → Membership types*: a type with **Duration: for the duration of an event**, e.g.
    *Extraordinary member (event)*, with its fee (e.g. 5.00), the income account and cost centre of the fee, and the **text of the
    consent**.
 2. *Events → edit event → Roles*: per role, **Membership for the duration** = this type. Who is **no member on the first day** of
@@ -36,7 +36,7 @@ accepted              first instalment        of the event              of the e
 | **Cancelled before** the first day | is **deleted** (it never applied) |
 | **Cancelled on or after** the first day | **ends on the day of the cancellation** |
 | The event is **moved** | moves with it (first and last day); if the person is a member on the new first day and the event has not begun, it is deleted; if another membership begins during the new days, it ends the day before |
-| Another membership of the person **begins during the event** (also one that already existed when the registration was accepted) | ends the day before; when the other one goes again, it runs on to the last day – also while the event is running (84B), see below |
+| Another membership of the person **begins during the event** (also one that already existed when the registration was accepted) | ends the day before; when the other one goes again, it runs on to the last day – also while the event is running, see below |
 | The person becomes a member of an open-ended type **before** the event (on or before its first day) | is deleted: a member needs none |
 | The person becomes a member of an open-ended type **during** the event (it has begun) | ends the day before the open-ended membership begins – a [change of the type](memberships.md#a-change-of-the-type) |
 | The role gets another type, or none | follows for every registration of the role |
@@ -56,7 +56,7 @@ another membership covers the first day** – of an open-ended type or for anoth
 on the same days gets one membership (and pays the fee of each event). **Another membership that begins during the event ends it
 on the day before** – when it is made, when the event is moved and when the other membership is added; when the other one goes
 again, it runs to the last day of the event again – also when the other one is the membership of another event that is
-cancelled or moved away, and (since 0.65, 84B) also when the event **is running already**. The audit log records
+cancelled or moved away, and also when the event **is running already**. The audit log records
 *membership.ended_before_other* with the last day, the other membership and the event. Example with numbers:
 
 ```text
@@ -77,9 +77,7 @@ The camp is moved to 2027-08-25 – 2027-09-05           → membership for the 
 The camp is moved back to July                         → 2027-07-10 – 2027-07-20 again
 ```
 
-**While the event is running (84B, since 0.65).** Until 0.64 only an event that had not begun followed when the other
-membership went away: once the event was running, the membership stayed cut, and the person took part for the rest of the
-event without a membership (no insurance cover of the members, for example). Now the cut is taken back as well – the
+**While the event is running** the cut is taken back as well when the other membership goes away – the
 membership runs to the last day of the event again, or to the day before a membership that still begins during the event.
 The audit log records *membership.cut_taken_back* with the new and the old last day and the event.
 
@@ -138,7 +136,7 @@ Robin pays in all                   150.00                      155.00
   the membership fee (5.00).
 - *Part of the price* is **never more than the price**: a reduced place of 3.00 with a fee of 5.00 costs 3.00, all of it the fee
   (deposit 0.00, fee 3.00). *In addition to the price* it is always the fee of the type (3.00 + 5.00).
-- **Cancelled before the first day** (RL7, package 09): the membership is deleted, and its line **goes with it** – also from a
+- **Cancelled before the first day**: the membership is deleted, and its line **goes with it** – also from a
   first instalment that is not paid back. The correction of the invoice (proposed under *Automations*) holds the instalment
   without the fee: a deposit of 50.00 + 5.00 becomes 50.00.
 - **Cancelled on or after the first day**: the membership applied, the line stays as long as the instalment is not paid back;
@@ -163,7 +161,7 @@ The list **Members for the duration of the event** (*Events → Lists*) shows ev
 (type, first and last day – or *member already*), when and by whom the consent was given, and its text. It replaces the list on
 paper; it can be exported as PDF, XLSX or CSV like every list.
 
-**Consent missing** (review of the roles, RL8; package 09): a membership can come without a consent in special cases – the
+**Consent missing**: a membership can come without a consent in special cases – the
 open-ended membership ends before the first day, the role gets its type after the registrations, the team registers without the tick
 *The person consented*, a place offered is accepted, the role is changed. The list then shows *Consent missing* in the column
 *Consented on*. Ask the person (or its legal guardians) and record the consent with *Record the consent* in the menu of the

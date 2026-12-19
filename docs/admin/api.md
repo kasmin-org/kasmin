@@ -15,16 +15,16 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, contact data, the legal guardian, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions; whether a person has a personal calendar link / revoke it; address labels as PDF (labels of the letters also need `mail:read` or `finance:read`) |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide` (0.40), as does booking deposits into the result (0.42), handing out an advance, writing off its rest, marking a refund as done and booking money paid too much as an advance (package 08) |
-| `finance:sepa` | SEPA files (pain.001) of payouts of expense claims and of supplier payments, in `sepa_xml` (0.40). Without it the payout is only recorded. Give it only to tokens a person controls |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide`, as does booking deposits into the result, handing out an advance, writing off its rest, marking a refund as done and booking money paid too much as an advance |
+| `finance:sepa` | SEPA files (pain.001) of payouts of expense claims and of supplier payments, in `sepa_xml`. Without it the payout is only recorded. Give it only to tokens a person controls |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, undeliverable addresses, sender profiles and the letters to print (incl. PDF) / change and restore templates, create, prepare and release mailings, mark letters as printed |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. A token for AI assistants also needs `approvals:decide` for changes to an approval (REST and MCP) |
 | `automations:run` | start runs – **as approval requests** (the approvers decide) |
-| `approvals:decide` | decide approvals (and start runs directly); release money with `finance:write` (0.40) and book deposits into the result (0.42); the special rights of a token for AI assistants (see [Parity](#parity-of-rest-and-mcp-special-rights)). Give it only to tokens a person controls |
+| `approvals:decide` | decide approvals (and start runs directly); release money with `finance:write` and book deposits into the result; the special rights of a token for AI assistants (see [Parity](#parity-of-rest-and-mcp-special-rights)). Give it only to tokens a person controls |
 | `import:write` | import people, roll imports back |
 | `audit:read` | read the audit log, consents and deletion requests; with `people:read` export the data of a person |
-| `health:read` | only with the switch **Health and safety data** of the token (0.40): confidential values of forms, e.g. the safety sheet, and the confidential lists of an event (separate on purpose; every read is logged); with `people:read` the emergency contacts of a person; the values of custom fields of the area *Safety* (`health:write` to change them) |
+| `health:read` | only with the switch **Health and safety data** of the token: confidential values of forms, e.g. the safety sheet, and the confidential lists of an event (separate on purpose; every read is logged); with `people:read` the emergency contacts of a person; the values of custom fields of the area *Safety* (`health:write` to change them) |
 | `health:write` | only with the switch **Health and safety data**: change confidential values; the legal guardians have to confirm them in the portal; with `people:write` the emergency contacts of a person |
 | `settings:write` | read and change settings – not the [settings of the admin interface only](#settings-only-in-the-admin-interface) (bank data, retention periods …); change sender profiles; webhooks; create, change and delete custom fields |
 | `roles:write` | give and take roles – never the role administrator. Give it only to tokens a person controls |
@@ -33,11 +33,13 @@ each token was last used. Every write via the API is recorded in the audit log w
 
 The letters (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`, the PDFs in the background `/letters/jobs`) need
 `mail:*` or `finance:*`; with `finance:*` alone only the letters about invoices and to organisations. Via MCP (`list_letters`,
-`mark_letters_printed`, `start_letters_pdf` …) the same since 0.39.1 (up to 0.39.0 only with `mail:*`).
+`mark_letters_printed`, `start_letters_pdf` …) the same.
 
 Rate limit: 120 requests per minute per token.
 
-### Choosing the scopes: the grid by area (since package 02e)
+<a id="choosing-the-scopes-the-grid-by-area-since-package-02e"></a>
+
+### Choosing the scopes: the grid by area
 
 The dialog shows the scopes as a grid – areas in rows, **Read / Write / Admin** in columns. Every scope sits in exactly one
 cell (a test makes sure that a new scope cannot be left out):
@@ -93,14 +95,13 @@ adds the reading of every area with a write or admin scope (e.g. `finance:sepa` 
 ### Switches of a token
 
 Besides the scopes, a token has two switches. They belong to the token and count on every way it is used (REST and MCP
-alike, since 0.40):
+alike):
 
 - **May be used by AI assistants (MCP)** – the token may call the MCP endpoint. Such a token is a *token for AI assistants*
   everywhere: while *Global settings → AI assistants → AI processing allowed* is "None" it is refused (403) in the REST API as
   well; it needs `approvals:decide` for the [special rights](#parity-of-rest-and-mcp-special-rights); it never creates
   webhooks and never sees the reason of a login lock.
-- **Health and safety data** – only with this switch do the scopes `health:read` and `health:write` count. Since package 02e
-  the dialog has no box of its own for it: the switch is on exactly when health data are ticked in the grid. For a token for AI
+- **Health and safety data** – only with this switch do the scopes `health:read` and `health:write` count. The dialog has no box of its own for it: the switch is on exactly when health data are ticked in the grid. For a token for AI
   assistants, also only while "AI processing allowed" is "All data". The list of tokens shows the switch in its own column.
 
 ```
@@ -120,11 +121,7 @@ alike, since 0.40):
 ```
 
 Scopes and switches are chosen when the token is created; to change them, create a new token and revoke the old one.
-`GET /me` (MCP `whoami`) shows `scopes`, `mcp` and `safety_data`. Tokens of a version before 0.40 were set by the update so
-that they can do what they could before: every token got the switch *Health and safety data* when it had `health:read` or
-`health:write` (a token for AI assistants still reads such data only while the AI setting is "All data", as before via MCP),
-and a token without the AI switch got `finance:sepa` when it had `finance:write`; a token for AI assistants got no
-`finance:sepa` (it made no SEPA files via MCP).
+`GET /me` (MCP `whoami`) shows `scopes`, `mcp` and `safety_data`.
 
 ## REST API v1
 
@@ -140,8 +137,7 @@ Base URL `https://your-kasmin.example/api/v1`, header `Authorization: Bearer kas
   the answer. They are sorted newest first, people by name.
 - **Amounts** are in euro with at most two decimal places, as a JSON number or a string: `120`, `120.5`, `"120.50"` (zeros at
   the end change nothing: `"120.500"` is 120.50). More decimal places are refused with `422` and the message *"The field … is an amount with at most two decimal places (whole
-  cents); 120.005 is not rounded."* (BREAKING 0.40: up to 0.39 they were rounded to whole cents silently, so `0.285` became
-  `0.29`). The rule is the same for every field that takes money (prices, discounts, fees, instalments, invoice lines,
+  cents); 120.005 is not rounded."* The rule is the same for every field that takes money (prices, discounts, fees, instalments, invoice lines,
   payments, bookings, budgets, allocation keys, expense claims, advances, flat rates, supplier invoices, fixed assets) and for
   MCP.
 - Creating answers with `201`. Where the entry already existed (a person that already is a member of the group
@@ -152,12 +148,11 @@ Base URL `https://your-kasmin.example/api/v1`, header `Authorization: Bearer kas
 - Ids of people and events are their public ids (ULIDs), not database numbers. Everything else
   (participations, invoices, payments, groups, divisions, units, membership types, roles, forms, mail templates,
   automations, instalments …) has a number – see [Ids and names](#ids-and-names).
-- `GET /me` shows the token in use: name, scopes, expiry and the person it acts for (`person` with `id` and `name`; BREAKING
-  0.34: up to 0.33 `user`).
+- `GET /me` shows the token in use: name, scopes, expiry and the person it acts for (`person` with `id` and `name`).
 
 ### Dates and times
 
-Since package 11 Kasmin stores every point in time in UTC; the API speaks in the time zone of the settings
+Kasmin stores every point in time in UTC; the API speaks in the time zone of the settings
 (*Administration → Global settings → Time zone*, readable as `timezone` via `GET /settings`).
 
 - **Answers:** points in time are ISO 8601 with the **offset of the time zone** on that day – the same moment as stored,
@@ -191,11 +186,10 @@ that is unique per type (instalments: per event), and are referred to by their *
   not matter. A number is taken as an id; only when no record has that id, as a name (use the id for a name such as
   `2027`).
 - A name that several records have is refused with `422` and the message that the name is not unique; use the id
-  then. The same when a text is the name of one record and the old key (see below) of another. Nothing found: `404` in
+  then. Nothing found: `404` in
   the path, `422` in a field.
-- Up to 0.30 these records had a visible key (`deposit`, `safety_sheet` …). Such a key is still accepted where an id
-  or name is, but it is no longer part of any answer, except in the files of form definitions (see below) and of
-  `kasmin:config:export`, which go from one installation to another, where ids differ.
+- The internal keys of these records are no reference and no part of any answer, except in the files of form definitions (see
+  below) and of `kasmin:config:export`, which go from one installation to another, where ids differ.
 - Creating or renaming a record with a name that is taken is refused (`422`), as in the admin interface.
 - Fields of a form keep their key: the answers of a person (`values`) and the placeholders of mail templates refer
   to it. It is made from the label when the field is added and does not change when the label changes. `GET /forms`
@@ -215,21 +209,18 @@ Scopes `people:read` / `people:write`.
 - `GET|POST /people`, `GET|PATCH /people/{id}` – search (`search`, `group`, `updated_since`), read, create (the
   fields of one import row, recorded as an import that can be rolled back) and change name, date of birth, gender
   and address (`street`, `postal_code`, `city`, `country`: a valid ISO 3166-1 code, e.g. `AT`, otherwise `422`). `GET /people/{id}` shows
-  `address` and `legal_guardian` (id and name of the legal guardian, who also pays; `null` without one). **BREAKING
-  0.44:** `legal_guardians` (a list) and `payer` are gone; up to 0.33 it had `families`.
+  `address` and `legal_guardian` (id and name of the legal guardian, who also pays; `null` without one).
   `POST /people` also takes the `country` and custom fields as `fields` – an object of field id or exact name => value, checked
-  as by `PATCH /people/{id}/fields` (scope of the area of the field; nothing is created when one is wrong) – since package 09
-  (P43). Example: `{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Member since": "2027-03-01"}}`. A
+  as by `PATCH /people/{id}/fields` (scope of the area of the field; nothing is created when one is wrong). Example:
+`{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Member since": "2027-03-01"}}`. A
   `membership_type` creates the membership as an import does, **without a joining fee** (as for members who joined before); for a
   new member who owes the fee create the person first and then the membership with `POST /people/{id}/memberships`.
-- Contact data (N3): every person has **one e-mail address and one mobile number** – `email`, `mobile` in `POST /people`
+- Contact data: every person has **one e-mail address and one mobile number** – `email`, `mobile` in `POST /people`
   and `PATCH /people/{id}` (`null` removes it), shown by `GET /people/{id}` with `email_confirmed` and the `notes`
   (also `PATCH`). The address is the login of this one person ([Login](login.md#who-may-log-in)): the address of another
   person answers `422`; a **confirmed** address is changed by the person in the portal (`422` here; administrators replace it
   in the admin interface while the login is locked); a token never gives a person with a role for the admin interface (also
-  one that begins later) a new address (`403`). **BREAKING N3:** `GET|POST /people/{id}/contact-points`, `DELETE
-  /people/{id}/contact-points/{number}` and the field `contacts` are gone; `phone`, `guardian1_phone` and `guardian2_phone`
-  of `POST /people` are now `mobile`, `guardian1_mobile`, `guardian2_mobile`. Details: [Contact data and
+  one that begins later) a new address (`403`). Details: [Contact data and
   country](../operations/contact-details.md).
 - Login of a person ([Login](login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
   (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
@@ -240,7 +231,7 @@ Scopes `people:read` / `people:write`.
   mails, login codes, approval links and API tokens of the person; `POST /people/{id}/login/unlock` (optional `note`) lifts it.
   The own login and the last administrator who can log in are refused (`403`), a second lock or an unlock without lock answers
   `422`. All four answer with the login as `GET /people/{id}/login` shows it.
-- The legal guardian (0.44: exactly one per child, who registers, pays and sees the child in the portal – see
+- The legal guardian (exactly one per child, who registers, pays and sees the child in the portal – see
   [Children and their legal guardian](families.md)): `GET /people/{id}/guardians` – `data` is the legal guardian (`id`,
   `name`, `since`: the day it runs from after a change, otherwise `null`) or `null`. `POST /people/{id}/guardians`
   (`guardian` = id of the person) sets it for a person that has none (`201`; `200` if it is that one already).
@@ -249,9 +240,7 @@ Scopes `people:read` / `people:write`.
   the new one, issued invoices stay; in the audit log as *guardian.changed*. `DELETE /people/{id}/guardians/{guardian
   id}` ends the guardianship today. `POST` and `PUT` answer `422` with the message where the admin interface refuses:
   a second legal guardian (`POST` while the person has one), a person who has reached *Guardianship ends at age*, the
-  person itself or its own child – and always while *Use children and legal guardians* is off. **BREAKING 0.44:**
-  `PUT /people/{id}/payer` is gone (`404`), `GET` and `POST` answer one object instead of a list. Families are not
-  stored, the endpoints `/households` of 0.33 are gone.
+  person itself or its own child – and always while *Use children and legal guardians* is off.
 - Emergency contacts – safety data like the list *Emergency contacts* of an event, so they also need `health:read` /
   `health:write`: `GET /people/{id}/emergency-contacts` – `all` as on the safety sheet (the legal guardian first,
   then the further contacts of the person and of its legal guardian) and `own`, the further contacts the person
@@ -262,8 +251,8 @@ Scopes `people:read` / `people:write`.
 - Memberships of a person: `GET|POST /people/{id}/memberships` (`type` = id or name of a membership type, `starts_on`,
   `ends_on`, `joining_fee`, `joining_fee_installments`; the answer has `status` `running`, `future` or `ended`),
   `PATCH /people/{id}/memberships/{number}` with `ends_on` ends a membership (`null` lets it run again), `starts_on`
-  corrects the first day (`ends_on` may be the day before `starts_on` at the earliest – the membership never came into effect,
-  follow-up N1), `DELETE /people/{id}/memberships/{number}` deletes one entered by mistake. A person has at most
+  corrects the first day (`ends_on` may be the day before `starts_on` at the earliest – the membership never came into
+effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mistake. A person has at most
   one membership on any day: `POST` with a membership of another type running on `starts_on` ends it the day before (change of
   the type, listed in the answer); the same type again, a membership that begins on or after `starts_on`, or a `PATCH` that
   would overlap another membership answers 422 (field `type`). `POST /memberships/end` (`people`, `ends_on`, optional `type`) ends the memberships of
@@ -272,13 +261,13 @@ Scopes `people:read` / `people:write`.
   unique, `validity` – the field *Duration* – `year` = open-ended or `event` = for the duration of an event (see
   [Membership for the duration of an event](event-memberships.md)), `pays_fee` – the switch *Membership fee* –, `fee`,
   `revenue_account` and `cost_center`: what the fee is booked on in the accounting, the id or the exact name.
-  `revenue_account` is **required** (since package 16): a type created without it gets *Membership fees*, `null` or an
+  `revenue_account` is **required**: a type created without it gets *Membership fees*, `null` or an
   empty value answers 422; `null` empties `cost_center`; `joining_fee`, `joining_fee_installments`, `first_year` =
-  `full`, `cutoff`, `monthly` or `none`, `first_year_from` = `MM-DD`, `first_year_percent`; package 17: `fee_interval` =
+  `full`, `cutoff`, `monthly` or `none`, `first_year_from` = `MM-DD`, `first_year_percent`; `fee_interval` =
   `month`, `quarter`, `half_year` or `year`, `fee_run` = `manual` (only `year`), `start` or `before` with `fee_run_days` (1–365),
   `fee_due_days` and `joining_fee_due_days` (0–365, `null` = the setting of the invoices); a shorter interval without `fee_run` is
-  invoiced on the first day of the period, `manual` with it answers 422; package 18: `nonpayment_end_days` = days after the last
-  reminder until an unpaid fee ends the membership, 1–365, `null` or `0` = off; package 17b: `first_period` = `months` or `full`
+  invoiced on the first day of the period, `manual` with it answers 422; `nonpayment_end_days` = days after the last
+  reminder until an unpaid fee ends the membership, 1–365, `null` or `0` = off; `first_period` = `months` or `full`
   – joining in the middle of a shorter period –, `fee_approval` – the invoices Kasmin makes by itself wait for the approvers). See [Memberships](memberships.md#the-fee-interval)
   and [Ending on non-payment](memberships.md#ending-on-non-payment).
 - Newsletter of a person: `GET|PUT /people/{id}/newsletter` (`subscribed`), see [Newsletter](newsletter.md).
@@ -294,12 +283,11 @@ Scopes `people:read` / `people:write`.
   `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`.
   `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
   portal; an automatic number is never `editable` (it becomes `visible`). `auto_assign` of an automatic number is `new`,
-  `year_membership` (the default; *with the first open-ended membership*), `any_membership` or `manual` (0.43:
-  **BREAKING**, `members` is now `year_membership`). `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
+  `year_membership` (the default; *with the first open-ended membership*), `any_membership` or `manual`. `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
   field one for the members of some groups only: `PATCH /people/{id}/fields` refuses a value for anybody else with 422 (emptying is allowed), and
   `GET /people/{id}/fields` gives such a field with `"applies": false` and `value: null`. `section` (id or name) puts a
   field under a heading; the sections: `GET /person-field-sections` (`people:read`), `POST /person-field-sections`,
-  `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`). The fixed fields (N7): `GET /person-core-fields`
+  `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`). The fixed fields: `GET /person-core-fields`
   (`people:read`), `PATCH /person-core-fields/{key}` (`settings:write`; `name`, `sort`, `section`, `shown_in_admin`, `portal`
   visible/hidden, `required`; [rules](../operations/fixed-person-fields.md#the-rules)); `PATCH /people/{id}` refuses to empty a
   required fixed field (`422`).
@@ -308,7 +296,7 @@ Scopes `people:read` / `people:write`.
   that should come from the duplicate) moves everything to the person to keep and deletes the duplicate – this
   cannot be undone. It is refused when the merge would give somebody more rights or both have an invoiced
   registration for the same event. The person to keep takes the IBAN for payouts of the duplicate when it has none: a token for
-  AI assistants needs `approvals:decide` for such a merge (0.40). `POST /duplicates/dismiss` (`first`, `second`) marks two
+  AI assistants needs `approvals:decide` for such a merge. `POST /duplicates/dismiss` (`first`, `second`) marks two
   people as different.
 - Forms: `GET /forms`, `GET /people/{id}/forms`, `GET|PATCH /people/{id}/forms/{form}` (`{form}` = id or name).
   Confidential values need `health:read` / `health:write`. `GET|PUT /forms/{form}/definition` reads and replaces
@@ -335,7 +323,7 @@ Reading with `people:read`, changing with the own scope `roles:write`.
 - **A token can never give or take the role `administrator`** (403). In the admin interface only administrators
   may change roles; a token is not a person, so this role stays with a person there. The last administrator
   cannot be removed anywhere.
-- A person who gets a role for the admin interface logs in with its e-mail address (N3: every address is a login address).
+- A person who gets a role for the admin interface logs in with its e-mail address (every address is a login address).
   Give `roles:write` only to tokens a person controls.
 - Roles of groups kept by hand ([Roles through groups](roles.md#roles-through-groups)): `GET /groups/{number}/roles`,
   `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – with `roles:write`, a token for AI assistants also
@@ -352,7 +340,7 @@ Scopes `events:read` / `events:write`.
   `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
   or name of a form with questions …; see [Participant roles](participant-roles.md#rest-api-and-mcp)). Everywhere else a role
   is its id or exact name within the event. The member discount is an amount or a percentage: the one sent replaces the
-  other (e.g. `member_discount: 5` to a role with 10 % gives 5.00 and 0 %), `null` empties it (since 0.39.1).
+  other (e.g. `member_discount: 5` to a role with 10 % gives 5.00 and 0 %), `null` empties it.
   A booked bus needs its number of seats. The answer has `bus` with `riders`, `cars`, `free`, `over`,
   `adults_on_bus` and `children_by_car`. The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`
@@ -369,7 +357,7 @@ Scopes `events:read` / `events:write`.
 - Accounting: `revenue_account` / `cost_center` of an instalment say what its invoices are booked on (see
   [Invoices – Bookings](invoices.md)). Send the id or the exact name; `null` empties the field. The answer has the name and
   the id (`cost_center_id`, `revenue_account_id`). An unknown name is refused (422). The event itself books on the cost
-  centre of its **series**: `cost_center` of an event is only in the answer (BREAKING 0.33: sending it is refused, 422).
+  centre of its **series**: `cost_center` of an event is only in the answer (sending it is refused, 422).
 - Registration rounds: `GET|PUT /events/{id}/rounds`. `PUT` sends `rounds` (`id` for an existing round, `role`,
   `kind` = `returning`, `selection`, `waitlist` or `open`, `mode` = `accept` or `payment`, `opens_at`, `closes_at`,
   `min_events`, `group`) and replaces the list; rounds that are not listed are removed.
@@ -384,30 +372,29 @@ Scopes `events:read` / `events:write`.
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
   booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
   creates a cost centre with the name of the series (or takes the one with that name); `null` is refused. A series that gets
-  another cost centre with `PATCH` (package 08; since package 12c also from one cost centre to another): its booking lines with an
+  another cost centre with `PATCH` (also from one cost centre to another): its booking lines with an
   event in open periods move from the cost centre it booked on (its own, or the standard one) onto the new one – with lines to move only with `confirm` `true`, otherwise `422` with the preview `moved` (`lines`, `income`, `expense`,
   `deferred`); the answer names `moved` (`bookings`, `lines`) ([Accounting](accounting.md#a-series-that-gets-a-cost-centre-later)).
-  Deleting (0.42): `GET /event-series/{number}/deletion` shows what happens – `events`, `from` and `to` (the cost centres), `lines`,
+  Deleting: `GET /event-series/{number}/deletion` shows what happens – `events`, `from` and `to` (the cost centres), `lines`,
   `income`, `expense`, `deferred` – and `DELETE /event-series/{number}` deletes; both take `into` = the id of another series its
   events go into (default none: they book on the standard cost centre). The booking lines of its events in open periods are moved
   onto that cost centre (bookings of the kind `cost_center_move`), closed periods stay
   ([Accounting → Deleting a series](accounting.md#deleting-a-series)). MCP `preview_event_series_deletion`, `delete_event_series`.
-- `POST /events/{id}/cancel` (0.42) cancels an event: Kasmin holds its deferred deposits; `deposits_into_result` = `"all"` or a list
+- `POST /events/{id}/cancel` cancels an event: Kasmin holds its deferred deposits; `deposits_into_result` = `"all"` or a list
   of `{real_account, cost_center}` (ids or objects of a line of `GET /accounting/deferrals`, which can be sent as it is) books those into the result
   now, with `reason` and `date` (needs `finance:write` and `approvals:decide` as well, 403 without); one step – a deposit that cannot be booked leaves the event as it
-  was. Since the feedback round 02e (**BREAKING**) `confirm: true` is required (422 without, the message names the
+  was. `confirm: true` is required (422 without, the message names the
   consequences), the people registered get the message *Event cancelled* unless `notify` is `false`, and `dry_run: true`
   answers with `registrations`, `mails`, `letters` and `open_invoices` without changing anything. The answer has `event`,
-  `deposits_held`, `booking`, `mails_queued` and `letters_queued`. Package 09 (K2): `cancel_registrations: true` also cancels
+  `deposits_held`, `booking`, `mails_queued` and `letters_queued`. `cancel_registrations: true` also cancels
   the registrations still in the event and the open invoices with a credit note (with open invoices `finance:write` as well, 403
   without); the answer names `registrations_cancelled` and `invoices_cancelled`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
-- `POST /events/{id}/reinstate` (88B, since 0.65): a cancelled event **takes place after all** – the action *Take place after
+- `POST /events/{id}/reinstate`: a cancelled event **takes place after all** – the action *Take place after
   all* of the admin interface. `status` = the status it gets (`draft`, `announced`, `open`, `closed`, `running`, `finished`,
   `archived`; default `announced`; `cancelled` or an unknown status: 422). Its deposits are no longer held, the reminders of its
   open invoices and the waitlist go on; registrations and invoices cancelled with the event stay cancelled, and **no mail** goes
-  out. The answer is the event; the audit log records *event.reinstated*. 422 when the event is not cancelled. Since 0.65
-  (**BREAKING**) `PATCH /events/{id}` refuses another status for a cancelled event (422) – before, a PATCH with `status`
-  `open` reinstated it without an entry of its own in the audit log. MCP `reinstate_event`.
+  out. The answer is the event; the audit log records *event.reinstated*. 422 when the event is not cancelled.
+  `PATCH /events/{id}` refuses another status for a cancelled event (422). MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
@@ -466,13 +453,11 @@ Scopes `events:read` / `events:write`.
   `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices (also `role`
   as id or name); logged as `list.exported`.
-- `GET /events/{id}/camp-folder` (since 0.48; `events:read` and `health:read`) – the event folder as PDF, one page per
-  participant; `?person=<id>` only that participant's page. Logged as `camp_folder.exported`. **Since 0.49** at once only up to
+- `GET /events/{id}/camp-folder` (`events:read` and `health:read`) – the event folder as PDF, one page per
+  participant; `?person=<id>` only that participant's page. Logged as `camp_folder.exported`. At once only up to
   30 participants (one block); for more `422` with `"error": "too_large"`, `"participants"` and `"limit": 30` – such a camp is
-  made in the background (below). The page of one participant always comes at once. (0.48 answered `503` with
-  `"error": "memory_limit"` where PHP could not have 256 MB; since 0.49 nothing needs them – **BREAKING** for scripts that
-  fetched the whole camp at once.)
-- **Event folder in the background (since 0.49;** `events:read` and `health:read`, [how it works](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)**):**
+  made in the background (below). The page of one participant always comes at once.
+- **Event folder in the background** (`events:read` and `health:read`, [how it works](lists.md#up-to-30-children-at-once-more-in-the-background)):
   - `POST /events/{id}/camp-folder/jobs` – starts the event folder of the whole event (any size) or gives the one that is being
     made for the event. Works within the time limit of the request: `201` when the file is done, `202` with `"status":
     "running"` otherwise; `422` when nobody takes part.
@@ -488,9 +473,9 @@ Scopes `events:read` / `events:write`.
     "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /camp-folder/jobs/17/continue` → `200 {"data":
     {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /camp-folder/jobs/17/download` → the PDF.
 - **MCP:** `start_camp_folder`, `get_camp_folder` and `continue_camp_folder` pass these calls through (also only with
-  `health:read`, the switch *Health and safety data* and the AI processing of all data). Since package 05 the PDF itself
+  `health:read`, the switch *Health and safety data* and the AI processing of all data). The PDF itself
   comes over MCP as well, with the same rights: `download_event_camp_folder` (at once) and `download_camp_folder` (from
-  the background), see [Files over MCP](#files-over-mcp-package-05). The health data in it then go to the provider of the
+  the background), see [Files over MCP](#files-over-mcp). The health data in it then go to the provider of the
   assistant.
 
 ### Groups
@@ -501,7 +486,7 @@ group with roles are changed only with a token of an administrator that also has
 otherwise 403 – the same holds for deleting such a group. Members of groups with rules follow every change at once (also
 through the API), see [Groups](groups.md#when-groups-with-rules-are-recalculated).
 
-`DELETE /groups/{number}` (MCP: `delete_group`, since 0.50): a group that custom fields or person forms are only for answers
+`DELETE /groups/{number}` (MCP: `delete_group`): a group that custom fields or person forms are only for answers
 **409** with these fields and forms and nothing is deleted; `last: true` means the group is their only one – they apply to
 everybody afterwards. Sent again with `confirm=true`, the group is deleted, drops out of their settings, and the answer
 (`200`) names them the same way ([Deleting a group](groups.md#deleting-a-group)):
@@ -528,7 +513,7 @@ Scopes `finance:read` / `finance:write`.
   invoice is booked on; `null` for lines that are booked by the rules of events and membership fees. The lines of a
   credit note mirror its invoice: `amount`, `gross` and `discount` with the opposite sign.
 - `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person) –
-  or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md), since 0.37;
+  or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md);
   exactly one of the two) – and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
   account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
   else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
@@ -545,25 +530,24 @@ Scopes `finance:read` / `finance:write`.
   `POST /payments/{number}/assign` assigns a payment that is not assigned yet (or was booked on another account) to an
   open invoice (`invoice` = its number; without it the suggested invoice is confirmed); the accounting books it from
   *Unclear payments* to the receivables on the day of the assignment. What is paid too much becomes a credit with a
-  refund proposal. `credit_of` is the id of the person a credit belongs to – the payer of the invoice (up to 0.33
-  `family`).
+  refund proposal. `credit_of` is the id of the person a credit belongs to – the payer of the invoice.
 - `POST /payments/{number}/book-elsewhere` books a payment that is no invoice payment – a donation, a grant, a transfer
   from an own account – on another account: `account` (id, exact name or account number; income, expense, liability,
   other asset or another own bank or cash account), `cost_center` (for income and expenses), `text` and `date` (default
   the day of the payment, or today when its period is closed; it needs an open period). The answer has
   `booked_elsewhere`. MCP: `book_payment_elsewhere`.
-- `POST /payments/{number}/ignore` (0.41) removes a payment that is no payment of this account – imported from the wrong
+- `POST /payments/{number}/ignore` removes a payment that is no payment of this account – imported from the wrong
   statement, or money the bank sent back –, as *Ignore* in the admin interface, with the same right (`finance:write`): only
   a payment that is not assigned yet (`match` `unmatched` or `suggested`), not a part split off another one. Its booking on
   *Unclear payments* is booked back first (on its day while that period is open, else today; `422` when that day has no open
   period). Logged as `payment.ignored`. Importing the statement again brings it back. The answer has `id`, `amount`,
   `paid_on` and `ignored`. MCP: `ignore_payment`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` with `date` (the day of
-  the bank transfer, not in the future; marks money as paid out: needs `approvals:decide`, package 08), `POST /refunds/{number}/keep`
+  the bank transfer, not in the future; marks money as paid out: needs `approvals:decide`), `POST /refunds/{number}/keep`
   when the payer keeps the credit.
   `credit_of` is the person the credit belongs to, as for payments.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.
-- Templates of invoices and letters (package 20, [Templates](templates.md#10-rest-api-and-mcp)): `GET /document-templates`
+- Templates of invoices and letters ([Templates](templates.md#10-rest-api-and-mcp)): `GET /document-templates`
   lists them (id, name, kind, design, `used_for`, `standard`), `GET /document-templates/{id}` gives one with `page`,
   `blocks` and `problems` (what the editor notes), `GET /document-templates/{id}/preview` its PDF with sample data
   (`variant` = `open`, `paid`, `credit_note`; `currency` = `EUR`, `CHF`) or with a real invoice (`invoice` = its id; logged as
@@ -587,22 +571,22 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   inactive cost centre …) answers `422` with the same `message`.
 - **Chart of accounts:** `GET|POST /accounting/accounts` (filter `type`, `money` = `bank`, `cash` or `any`, `active`),
   `PATCH|DELETE /accounting/accounts/{id}` with `name`, `number`, `type`, `group`, `money`, `iban`, `default_cost_center`, `active`
-  and `sort` (the place within its group; package 19: the chart is numbered again in steps of 10 afterwards). Package 19: every
-  account is in a `group` of its type (`{id, name}` in the answer); `group` (id, or exact name – with `type` where two types have a
+  and `sort` (the place within its group: the chart is numbered again in steps of 10 afterwards). Every account is in a
+`group` of its type (`{id, name}` in the answer); `group` (id, or exact name – with `type` where two types have a
   group of that name) puts it there and gives it the type of the group, a `type` that does not match the group answers `422`; a new
-  account – and an account that changes its type – needs its `group` (follow-up N1, 171): without it the answer is `422`
+  account – and an account that changes its type – needs its `group`: without it the answer is `422`
   *The group is missing …* with `groups`, the list of the groups of the type (`{id, name}`) to choose from. The list has the balance today; bank and cash accounts also the
   funds on them and the difference, as in the box *Bank and cash accounts* of the page of the payments. System accounts keep their
   type, and so does an account with bookings or one that a membership type, an instalment, a flat rate, a budget, an open
-  document, a statement line not matched yet, a SEPA file or an advance names (145B, `type_locked`); only own accounts without bookings can be deleted (switch the others off with `active`
+  document, a statement line not matched yet, a SEPA file or an advance names (`type_locked`); only own accounts without bookings can be deleted (switch the others off with `active`
   `false`).
-- **Groups of the chart (package 19):** `GET /accounting/account-groups` (filter `type`; with `period` – id or name – also the
+- **Groups of the chart:** `GET /accounting/account-groups` (filter `type`; with `period` – id or name – also the
   `balance` of every account and the `total` of every group for that period, as the overview of the chart shows them),
   `POST /accounting/account-groups` (`type`, `name` unique within the type, `sort`), `PATCH /accounting/account-groups/{id}`
   (`name`, `sort` = its place among the groups of the type, `accounts` = all accounts of the group in their new order – an
   account of another group of the same type moves into it, one of another type answers `422`; the type never changes),
   `DELETE /accounting/account-groups/{id}` (only an empty group that is not the last of its type, else `422`).
-- **Opening balance sheet (package 19):** `GET /accounting/opening-balance`: `start`, `editable` (the first period is open), the
+- **Opening balance sheet:** `GET /accounting/opening-balance`: `start`, `editable` (the first period is open), the
   `lines` (`key`, `side` = `assets` or `liabilities`, `label`, `account`, `fund`, `amount`, `automatic` = an open item from the
   documents, read only) and `assets`, `liabilities`, `difference`, `general_fund`. `PUT /accounting/opening-balance` with `values`
   (`key` → amount on the start day; lines not sent keep theirs) books the change as one booking of the kind `opening` on the start
@@ -613,7 +597,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   is active in all open periods), `PATCH /accounting/cost-centers/{id}` (`name`, `fund`, `sort`),
   `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`), `PUT /accounting/cost-centers/{id}/periods/{period}` with
   `active` `true` or `false` (the answer has `warnings`, e.g. money left in its fund), `POST /accounting/cost-centers/{id}/default`
-  makes it the standard one. Switching them on later (0.42, `settings:write`): `GET /accounting/cost-centers/switch-on` (preview:
+  makes it the standard one. Switching them on later (`settings:write`): `GET /accounting/cost-centers/switch-on` (preview:
   `series` with `create` and `cost_center`, `moves` per series, `total`, `bookings`; `create` = ids of the series that get a cost
   centre, default all without) and `POST /accounting/cost-centers/switch-on` with `create` (MCP `cost_centers_switch_on_preview`,
   `switch_on_cost_centers`), see [Accounting → Switching cost centres on later](accounting.md#switching-cost-centres-on-later).
@@ -644,7 +628,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
   one is refused with `422`. A closed period keeps its budget as it was closed: `422` (P30; reopen it first). MCP: `get_budgets`, `save_budgets`.
   `POST /accounting/periods/{id}/budgets/copy` takes over the budget of the period before (the cost centres active in the period):
-  it replaces the whole budget of the period. At once while that overwrites no value; when values of the period change or go (P31),
+  it replaces the whole budget of the period. At once while that overwrites no value; when values of the period change or go,
   only with `confirm_overwrite` `true` – without it the answer is `422` with their number (`values`) and their list (`changes`:
   `cost_center`, `account` – `null` for a planned result –, `old`, `new` as the dialog shows them, `new` `null` for a value that goes),
   and nothing changes, e.g. `{"message": "Taking over the budget would overwrite values of the period 2028 (2). …", "values": 2,
@@ -665,7 +649,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   every later closed one; without `confirm` the answer is `422` with the `periods` that would be reopened.
 - **Bookings:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `event` = public id, `kind`, `origin`,
   `search` in the text and the receipt number; in pages, with the lines – every line has `event` with `id` and `title`, or `null`),
-  `GET /accounting/bookings/{id}` (the `id`, not the booking `number`). Since package 19b every booking also has `origin` (where it
+  `GET /accounting/bookings/{id}` (the `id`, not the booking `number`). Every booking also has `origin` (where it
   comes from: `manual` = typed in, `invoice`, `payment`, `refund`, `expense`, `advance`, `supplier_invoice`, `bank`, `asset`,
   `deferral`, `opening`, `closing` – the same as the symbol of the list of bookings), `source` (the document: `type` one of
   `invoice`, `payment`, `refund`, `expense_claim`, `advance`, `supplier_invoice`, `supplier_payment`, `fixed_asset`, `event`,
@@ -683,7 +667,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
 - **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cash` (the income and
   expenditure account, `period`, `cost_center`), `assets` (the statement of assets, `date`, `compare` = a second day),
   `cost_centers` (`period`), `budget` (`period`, `cost_center`: plan, actual and difference per account), `funds` (`period`),
-  `ledger` (`account`, `from`, `to`), `open_items` (`date`), `advances` (the advances open on `date`; 0.39), `payables` (open supplier invoices, `date`), `fixed_assets` (asset
+  `ledger` (`account`, `from`, `to`), `open_items` (`date`), `advances` (the advances open on `date`), `payables` (open supplier invoices, `date`), `fixed_assets` (asset
   schedule, `period`) or `journal` (`period`); the date is today and the period the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf` it is the file
   of *Export* (logged).
 - **Report pack for the audit:** `GET /accounting/report-pack` (`period`, default the current one): the cover (`period`, `status`,
@@ -695,22 +679,21 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   interface, with `format` `json` its `headers` and `rows`. The layouts are described in [Accounting](accounting.md#export-for-the-tax-adviser).
   Every export is logged (`accounting.journal_exported`).
 - **Use accounting:** `use_accounting` in `GET|PATCH /settings` (`settings:write`, MCP `update_settings`; a request that only
-  changes `use_accounting` also works with `finance:write`, as treasurers switch it on the page *Finance → Settings*, since 0.40): `false` = only invoicing
+  changes `use_accounting` also works with `finance:write`, as treasurers switch it on the page *Finance → Settings*): `false` = only invoicing
   (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)); switched off only while nothing is booked and no
   expense claim or supplier invoice is open, else `422` with the reason. While it is off, every endpoint under `/accounting/` and
   those of expense claims, advances, flat rates and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
   error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
-- **Switches:** `use_cost_centers`, `use_funds`, `use_budgets` and `use_account_numbers` (package 19, also with `finance:write`;
+- **Switches:** `use_cost_centers`, `use_funds`, `use_budgets` and `use_account_numbers` (also with `finance:write`;
   off, the numbers of the accounts are kept but not shown) in `GET|PATCH /settings` (`settings:write`, MCP
-  `update_settings`), with the rules of the global settings (since 0.42 `use_cost_centers` `true` answers `422` while a series has
+  `update_settings`), with the rules of the global settings (`use_cost_centers` `true` answers `422` while a series has
   no cost centre or a booking line would move – switch them on with `POST /accounting/cost-centers/switch-on`) (`use_budgets` can always be changed; with the old and the new value
   in the audit log); `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
 - **Retention:** `retention_receipt_years` and `retention_iban_days` (`null` = kept for good) are part of `GET /settings`
-  (MCP `get_settings`) – to read only. **BREAKING 0.40:** they are changed only in the admin interface
+  (MCP `get_settings`) – to read only. They are changed only in the admin interface
   ([Retention](accounting.md#retention-of-receipts-and-iban-copies)); `PATCH /settings` with them answers `422`
-  (see [Settings only in the admin interface](#settings-only-in-the-admin-interface)), and `confirm_receipt_files` and
-  `confirm_iban_copies` are gone.
+  (see [Settings only in the admin interface](#settings-only-in-the-admin-interface)).
 - **Receipt file** of a booking: `GET /accounting/bookings/{id}/receipt` (photo or PDF as it was uploaded; logged as
   `journal.receipt_viewed`; 404 without a file or after its retention period). The booking says `has_receipt_file` and, once
   the file was deleted after the retention period, `receipt_file_deleted_at`.
@@ -737,35 +720,34 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   be left out. `POST /events/{id}/flat-rates/copy` copies the rates of the latest event of the same series (`copied`,
   `from`). `POST /flat-rates/{id}/assign` (`person`, `quantity`, optional `note` and `date`) assigns a rate to a person once
   and answers with the expense claim – approved at once when the token has `approvals:decide` and its owner may approve it,
-  otherwise submitted (0.40).
+  otherwise submitted.
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` and `date` – the day of the booking, by default the date
-  of the receipt or today when its period is closed; needs `approvals:decide`, 0.40), `POST /expense-claims/{id}/reject` with
+  of the receipt or today when its period is closed; needs `approvals:decide`), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
-- `POST /expense-claims/{id}/cancel-approval` (package 08) with an optional `reason` (audit log): takes back the approval of a
+- `POST /expense-claims/{id}/cancel-approval` with an optional `reason` (audit log): takes back the approval of a
   claim that is not paid out yet – the expense is booked the other way round today, the claim is `submitted` again. The four-eyes
   rule of the approval applies (`422`); not for the rest of an advance (`422`). As approving, it needs `approvals:decide`. MCP:
   `cancel_expense_claim_approval`.
-- `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date`, `per_person` and `way`
-  (0.41): `sepa` (from a bank account, the answer has the SEPA file in `sepa_xml`; needs `finance:sepa`, `403` without it),
+- `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date`, `per_person` and `way`: `sepa` (from a bank account, the answer has the SEPA file in `sepa_xml`; needs `finance:sepa`, `403` without it),
   `transferred` (from a bank account, already transferred in online banking: no file, `date` up to today) or `cash` (from a
   cash account, `date` up to today); without `way` it follows from the account: `cash` from a cash account, from a bank
   account `sepa` when the token has `finance:sepa`, else `transferred`. Books the payout and mails the people (needs
-  `approvals:decide`, 0.40). A way that does not fit the account answers `422`. The same on REST and MCP
+  `approvals:decide`). A way that does not fit the account answers `422`. The same on REST and MCP
   (`pay_expense_claims`).
-- `POST /expense-claims/{id}/return` (0.41) with `reason` and `payment`: a payout that came back (the bank did not carry it
+- `POST /expense-claims/{id}/return` with `reason` and `payment`: a payout that came back (the bank did not carry it
   out, or sent the money back). The payout is booked back, the claim is `approved` again and can be paid out anew (also to a
   corrected IBAN). If the statement shows the payout, `payment` is required: the id of the incoming payment with which the
   money came back (not assigned, the same amount, the bank account of the payout); it is taken off *Unclear payments* and
   kept with `match` `returned` (a new import of the statement recognises it; it cannot be assigned). `finance:write` is
   enough, as for reversing a supplier payment: it releases no money, paying the claim out anew needs `approvals:decide`
-  again. One transfer for several claims (package 08): all claims of the same person in the line come back together, `payment` is their sum; the
+  again. One transfer for several claims: all claims of the same person in the line come back together, `payment` is their sum; the
   answer lists them in `returned`, a refusal names them in `claims`. MCP: `return_expense_payout`.
-- `POST /expense-claims/{id}/cancel-cash-payout` (package 08) with an optional `reason`: a payout **in cash** recorded by mistake
+- `POST /expense-claims/{id}/cancel-cash-payout` with an optional `reason`: a payout **in cash** recorded by mistake
   is booked back today, the claim is `approved` again. Only for a payout from a cash account (`422` otherwise – a bank payout is
   `/return`); with the four-eyes principle on, not by the person the claim is for or who recorded the payout (`422`). As paying
   out, it needs `approvals:decide`. MCP: `cancel_cash_payout`.
 - `GET /advances` (`settled`, `person`; each with `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
-  and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`; money leaves: needs `approvals:decide`, package 08).
+  and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`; money leaves: needs `approvals:decide`).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) books a return in parts: the advance stays
   open with the rest; never more than is open. `reference` (e.g. the number of the cash receipt) is unique per advance: the
   same return sent again is booked once and answered with the advance as it is; the same reference with another amount is
@@ -774,7 +756,7 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   written off as an expense and needs `write_off_reason`; `write_off_account` and `write_off_cost_center` (id or exact name)
   default to *Other expenses* and the cost centre of the receipts. With the four-eyes principle on, the owner of the token may
   not write off an advance they have or handed out (`422`). Writing off decides about money: with `write_off_reason` it needs
-  `approvals:decide` (package 08). Receipts above the advance become an approved claim.
+  `approvals:decide`. Receipts above the advance become an approved claim.
 - **Correcting mistakes** (see [Correcting mistakes](correcting-mistakes.md)): `POST /advances/{id}/returns/{entry}/cancel` cancels a
   return recorded by mistake (`entry`: the `id` in `returns`; MCP `cancel_advance_return`), `POST /advances/{id}/write-off/cancel`
   the write-off of a settlement (four-eyes as for the write-off; MCP `cancel_advance_write_off`). Both book the other way round
@@ -787,7 +769,7 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   (`cancelled_on`; logged as `accounting.advance_cancelled`; `422` otherwise).
   Money paid **too much** to a person: `POST /accounting/outgoing-payments/{id}/book` with `kind` `overpaid`, `person` (public id),
   `bookings` (ids of the bookings that are part of the line, e.g. the payout; may be empty) and `text` – the difference becomes an
-  advance to the person and the line is matched; it needs `approvals:decide` (package 08).
+  advance to the person and the line is matched; it needs `approvals:decide`.
 
 Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 
@@ -796,19 +778,18 @@ Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank"
 Scopes `finance:read` / `finance:write`. See [Supplier invoices](supplier-invoices.md). Suppliers are named by id or exact
 name; IBANs are only shown masked.
 
-- Suppliers are entries of the address book (since 0.37, also without the accounting; see [Address book](organisations.md)):
+- Suppliers are entries of the address book (also without the accounting; see [Address book](organisations.md)):
   `GET /organisations` (`kind` = `supplier` or `customer`, `active`, `search`): with `receivable`, `payable` (`open`, as before:
   what is still owed to it) and `invoices` (their number), `GET /organisations/{id or name}`, `POST /organisations` (`name`,
   `is_supplier` and/or `is_customer`, `contact_person`, `address`, `email`, `postal_mail`, `vat_id`, `iban`, `bic`,
   `customer_number`, `note`, `active`), `PATCH /organisations/{id}` (only the fields sent; `iban` `null` removes it),
   `DELETE /organisations/{id}` (only without invoices, supplier invoices, payments and bookings – otherwise `active` `false`).
-  **BREAKING (0.37):** `/accounting/suppliers` is gone.
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in
   pages, the earliest due first, with the `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
   `due_on`, `amount`, `account`, `cost_center`, `event` = public id of the event it is for, `text`; booked at once, without the file).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount` – default what is open, a part is possible –, `account` = id,
   name, `bank` or `cash`, `date`, `sepa`) and `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`,
-  `per_supplier`): book the payments (need `approvals:decide`, 0.40); with `sepa` from a bank account the answer has the SEPA
+  `per_supplier`): book the payments (need `approvals:decide`); with `sepa` from a bank account the answer has the SEPA
   file in `sepa_xml` – `sepa` needs `finance:sepa` (403 without it, on REST as on MCP).
 - `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`: cancels what is still open, final) and
   `POST /accounting/supplier-payments/{id}/reverse` (`reason`: a payment that did not happen).
@@ -844,13 +825,13 @@ Events by their public id.
 - `GET /accounting/deferrals`: every event with something deferred – `event` (`id`, `title`, `starts_on`), `held`, `moves_on` (the
   first day of the period of the event; `null` while that period does not exist), `period`, `prepaid_expenses`, `deferred_income`
   and `lines` (`account`, `real_account`, `cost_center`, `amount`).
-  Next to `data`, `membership_fees` (154B, package 19): the membership fees for a period in a later accounting period, one per
+  Next to `data`, `membership_fees`: the membership fees for a period in a later accounting period, one per
   first day of the period of the fee – `period_starts_on`, `moves_on`, `period`, `prepaid_expenses`, `deferred_income`; the same
   in `deferrals.membership_fees` of the preview of the closing.
 - `POST /accounting/deferrals/{event}/hold` with `hold` = `true` (Kasmin no longer moves them, e.g. the event is cancelled) or
   `false` (moved at once if the period of the event has begun).
 - `POST /accounting/deferrals/{event}/write-off` with `reason` and `date` (in an open period, default today, not before the latest
-  booking of the deposit): books everything deferred into the result on its real accounts; final; needs `approvals:decide` as well (0.42). The answer is the booking.
+  booking of the deposit): books everything deferred into the result on its real accounts; final; needs `approvals:decide` as well. The answer is the booking.
 - Every line of a booking has `real_account` (the account a deferred line is moved to, else `null`); the closing preview has
   `deferrals` with `moved` (into the period: `booked` or by the closing) and `carried` (into later periods).
 
@@ -872,7 +853,7 @@ triggered, a matched line only confirms its booking. Bookings are named by their
   `kind` = `account` (`account`, `cost_center`, `text`), `supplier_invoice` (id of an open supplier invoice, e.g. a direct
   debit), `expense_claims` (ids of approved claims transferred in online banking, together the amount; no SEPA file) or `refund`
   (id of a proposed refund with the same amount). `supplier_invoice` and `expense_claims` mark money as paid out, so they also
-  need `approvals:decide` (0.40, Q43; 403 without it, for every token).
+  need `approvals:decide` (403 without it, for every token).
 - `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and `POST /accounting/outgoing-payments/{id}/reset` (open again;
   the bookings stay, the line is only suggested from then on).
 - `POST /accounting/outgoing-payments/match` (`account`): every open line once more; the answer has `matched`.
@@ -888,9 +869,7 @@ Scopes `mail:read` / `mail:write`.
 - `GET /mail-templates`, `GET|PATCH /mail-templates/{template}`, `POST /mail-templates/{template}/preview`
   (`{template}` = id or name). A template has one text: `subject`, `html` and optionally `text`.
 - **Texts are single values.** Names, labels and texts (forms and their fields and choices, membership types,
-  automations, labels of instalments, cancellation conditions, mail templates) are plain strings. Up to 0.27 they
-  were objects with one text per language (`{"de": …, "en": …}`); such input is still accepted and the text in
-  the language of the installation is taken. People have no `locale` any more.
+  automations, labels of instalments, cancellation conditions, mail templates) are plain strings.
 - Versions: `GET /mail-templates/{template}/versions` and `POST /mail-templates/{template}/versions/{version}/restore`.
   Restoring makes a new version; nothing is lost.
 - Newsletter ([Newsletter](newsletter.md)): `GET /newsletter`, `PATCH /newsletter` (`settings:write`: `enabled`, `form`, `ask`),
@@ -902,25 +881,25 @@ Scopes `mail:read` / `mail:write`.
   `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – the mail log with the stored text. **Personal login and approval
   links are never part of the answer**: stored mails hold a placeholder, the link is only made when a mail is sent.
-- Letters for people without e-mail ([Letters](letters.md), since 0.37; `mail:*` or `finance:*`): `GET /letters` (`status` =
+- Letters for people without e-mail ([Letters](letters.md); `mail:*` or `finance:*`): `GET /letters` (`status` =
   `print` (default), `printed`, `held`, `all`) – the print queue with the address each letter is printed with;
   `GET /letters/pdf` (`ids`, default all waiting) – one PDF for window envelopes, marks nothing; `POST /letters/printed`
   (`ids`, `printed` true/false) marks them as printed or puts them back. `GET /labels` (`people:read`: `people` = public ids,
   `group`, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`) – address labels as PDF. The mail log lists
   letters with the status `print` or `printed`; `postal_mail` of a person switches them on.
-- Letters PDF in the background (since 0.46, [Letters](letters.md#2a-more-than-40-letters-in-the-background-since-046)):
+- Letters PDF in the background ([Letters](letters.md#2a-more-than-40-letters-in-the-background)):
   `POST /letters/jobs` (`kind` = `letters` (default) or `labels` (also `people:read`); `ids`, default all waiting; for labels
   `layout`, `start`) starts a PDF that is made in blocks of 40 letters and joined into one file; `201` when it is done within the
   request, `202` with `status` `running` and `block`/`blocks` otherwise. The same letters while a job runs give that job.
   `GET /letters/jobs/{number}` – how far it is (`running`, `done`, `failed`, `expired`); `POST /letters/jobs/{number}/continue`
   makes the next blocks (`202` while running, `200` when done) – the cron job goes on by itself; `GET /letters/jobs/{number}/download`
   – the file (`409` while it is made or when it failed, `410` after it was deleted, a day after it was finished). None of these
-  marks anything: `printed_ids` are the letters in the file. Once they are printed, `POST /letters/jobs/{number}/printed` (since
-  0.46.1; `mail:write` or `finance:write`) marks exactly those of them that still wait – not letters added to the queue since –
+  marks anything: `printed_ids` are the letters in the file. Once they are printed, `POST /letters/jobs/{number}/printed`
+  (`mail:write` or `finance:write`) marks exactly those of them that still wait – not letters added to the queue since –
   and only once per file: called again it answers `changed` 0 and `already_marked` true (`marked_at` in the job says when). `409`
   while the PDF is made or when it failed, `422` for labels, `404` when the token does not see every letter of the file. The
   letters count as printed by the person of the token. Every block runs with the rights of the token that started the job; a
-  token that was revoked meanwhile ends it (`failed`). Since 0.47.1 the status says `file_available` (the file can be
+  token that was revoked meanwhile ends it (`failed`). The status says `file_available` (the file can be
   downloaded) and `awaits_marking` (its letters still wait for `/printed` – also after the file was deleted, as the button on
   the page; the `410` of the download then names the call).
 - `GET /bad-addresses` – addresses that came back as not existing; `POST /bad-addresses/{number}/clear` when an
@@ -935,7 +914,7 @@ Scopes `mail:read` / `mail:write`.
 
 Scopes `people:read` / `people:write`.
 
-- `GET /public-forms` – the forms with their address, where they lead, `ask_address` and `min_age` (the minimum age, 0.44).
+- `GET /public-forms` – the forms with their address, where they lead, `ask_address` and `min_age` (the minimum age).
 - `GET /public-submissions` (`status` = `pending`, `done`, `declined`, `failed`) – what was sent and confirmed.
   Answers to confidential questions are never part of the answer (`hidden` names them).
 - `POST /public-submissions/{number}/accept` carries a pending application out,
@@ -961,7 +940,7 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 - `GET /statistics` (`event`, `role` = `participants` (default), `all` or a role of the event, `groups`, `members_on`,
   `event_members`) – what the page *Statistics* shows: age distribution, age groups, participants per year, with `people:read`
   the members on a day by type (`members`), and with `finance:read` income, discounts (also `member`) and the costs (`costs` = the expense lines booked for the event,
-  `costs_by_account` per expense account; `null` while the accounting is switched off; BREAKING 0.33: `costs_by_category` is gone).
+  `costs_by_account` per expense account; `null` while the accounting is switched off).
   Scope `events:read`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – the members of the age groups, one row per person
   with the chosen fields (`group`, `first_name`, `last_name`, `age`, `birth_date`, `gender`, `role`; default all), as
@@ -982,8 +961,7 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   ids in the answer; a request may send ids or names. A step `invoice` books on `revenue_account` and `cost_center` (id or
   exact name of an active income account and of a cost centre; empty for *Other income* and its standard cost centre); the
   answer shows both with name and id (`revenue_account_id`, `cost_center_id`). The instalment of an invoice run (`installment`) is its
-  position in the payment plan of the event the automation runs for: `pos:1`, `pos:2`, `pos:3` … or `pos:last`. An
-  instalment key of older versions (e.g. `deposit`) still works.
+  position in the payment plan of the event the automation runs for: `pos:1`, `pos:2`, `pos:3` … or `pos:last`.
 - Own automations (`automations:write`): `POST /automations` with `name` (unique), `trigger` and `config`
   (`target`, `conditions`, `steps`) creates one with the action `custom`; it is created switched off, as in the
   admin interface. `DELETE /automations/{automation}` deletes an own automation. **Standard automations cannot be
@@ -991,7 +969,7 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 - `POST /automations/{automation}/preview` (dry run), `POST /automations/{automation}/run`, `GET /automation-runs`,
   `GET /automation-runs/{number}`, `POST /automation-runs/{number}/decision`. A run names its automation by
   `automation` (id) and `automation_name`.
-- `POST /automations/{automation}/left-out/propose-again` (`automations:write`, follow-up N1): the approval automations that
+- `POST /automations/{automation}/left-out/propose-again` (`automations:write`): the approval automations that
   remember items left out forget them – *Propose the ones left out again*; the answer has `proposed_again` (how many) and the
   automation, whose `left_out` counts the items remembered ([Automations](automations.md)).
 
@@ -1001,7 +979,7 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   `POST /imports/{number}/continue`, `POST /imports/{number}/rollback` (`import:write`). Custom fields are columns `field:<internal key, id or name>`, e.g.
   `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; the token needs the right to change
   them (`people:write`, `health:write` for *Safety* …), otherwise the row is an error.
-  **Long imports work in blocks (0.45):** `POST /imports/people` imports as many rows as fit into the time limit of the
+  **Long imports work in blocks:** `POST /imports/people` imports as many rows as fit into the time limit of the
   request (about 20 seconds at the usual 30) and answers `202` with `"status": "running"` and `stats.done` of `stats.rows`;
   `POST /imports/{number}/continue` goes on with the next blocks (`202` while running, `200` when `"imported"`), and the cron
   job goes on by itself every minute. `201` as before when everything fit into the first request. Example: 2,000 people took
@@ -1009,29 +987,28 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   can be rolled back. The rows still to import are kept in the batch, encrypted, and removed with the last block. Every
   block – also with `continue` from another token or with the cron job – runs with the rights of the token that started the
   import (its scopes decide which custom fields it may change); a revoked or expired token stops the import (`"failed"`).
-  **One import at a time (0.48):** while an import of people runs, `POST /imports/people` answers `409` with
+  **One import at a time:** while an import of people runs, `POST /imports/people` answers `409` with
   `"error": "import_running"`, a message and `data` = `batch`, `status`, `block`, `blocks`, `done`, `rows` of the running one;
   MCP (`import_people`) passes the same answer on. A block that meets a deadlock or a lock wait timeout of the database is
   started again up to three times before the import fails.
 - `POST /person-fields/{id}/numbers` gives as many numbers as fit into the time limit of the request; `remaining` > 0: the
-  cron job gives the rest in the next minutes (or call again). Since 0.45 in blocks of 100 people: 4,000 numbers about 9 s.
-- `GET /accounting/reports/journal?format=pdf`: a long journal comes in parts by date (0.45; about 12,000 printed lines,
+  cron job gives the rest in the next minutes (or call again). It works in blocks of 100 people: 4,000 numbers about 9 s.
+- `GET /accounting/reports/journal?format=pdf`: a long journal comes in parts by date (about 12,000 printed lines,
   about 3,000 bookings, per PDF): `part` (from 1) chooses one, the header `X-Journal-Parts` says how many. The report pack as
   PDF then lists the parts instead of the journal.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` alone also with `finance:write`). `use_children` (*Use children and legal guardians*) is switched off only
-  while nobody has a running legal guardian, else `422` with the message. `max_guardians` is gone since 0.44 (`422`).
+  while nobody has a running legal guardian, else `422` with the message.
 - `GET /audit` (`audit:read`; `category` – one or several keys such as `finance` or `security,privacy`, see
   [Data protection](privacy.md#categories-of-the-audit-log) –, `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`).
   Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type
-  `person` (BREAKING 0.34: up to 0.33 `user`; the update changes the old entries).
-- `GET /system/updates` (`audit:read`; N7): the [update history](../operations/update-history.md), newest first, `limit` 1–500
+  `person`.
+- `GET /system/updates` (`audit:read`): the [update history](../operations/update-history.md), newest first, `limit` 1–500
   (100); each with `from`, `to`, `kind`, `status`, `started_at`, `finished_at`, `report`.
 
-  **`from` and `to` (100B, since 0.65).** Without an offset both are read in the time zone of the settings (package 11). A
+  **`from` and `to`.** Without an offset both are read in the time zone of the settings. A
   **date alone** in `to` (`2027-08-01`) includes **that whole local day** – up to the next local midnight, as the filter of the
   page *Audit log* does; with a time (`2027-08-01T12:00`) or an offset (`2027-08-01T21:30:00Z`) `to` is that moment, included.
-  `from` as a date starts at its local midnight. Before 0.65 a date in `to` meant 00:00 of that day, so the day itself was
-  missing (**BREAKING** for scripts that added a day themselves). MCP `read_audit_log` the same. Example in Vienna (UTC+2 in
+  `from` as a date starts at its local midnight. MCP `read_audit_log` the same. Example in Vienna (UTC+2 in
   summer):
 
   ```text
@@ -1058,8 +1035,8 @@ and saves nothing of the request:
 
 | Setting | Where in the admin interface | Why only there | Readable via the API |
 |---|---|---|---|
-| `retention_receipt_years` | Finance → Settings → Retention | deletes receipt files (0.40, Q42) | yes |
-| `retention_iban_days` | Finance → Settings → Retention | deletes IBAN copies (0.40, Q42) | yes |
+| `retention_receipt_years` | Finance → Settings → Retention | deletes receipt files | yes |
+| `retention_iban_days` | Finance → Settings → Retention | deletes IBAN copies | yes |
 | `retention_safety_years`, `retention_invoice_years` | Organisation (also Data protection) | delete health and safety data, invoices of anonymised people | no |
 | `retention_audit_years`, `audit_ip_days` | Organisation | delete the audit log, its IP addresses | no |
 | `retention_mail_years` | Organisation | deletes the mail log | no |
@@ -1067,7 +1044,7 @@ and saves nothing of the request:
 | `organisation_iban`, `organisation_bic`, `organisation_bank` | Invoice settings | payments would go elsewhere | no |
 | `public_url` | Global settings | logins and links would go elsewhere | no |
 | `mail_test_address` | E-mail sending (test mode) | every mail would go there | no |
-| `timezone` | Global settings | the time zone of all times shown and entered (stored times stay, package 11) | no |
+| `timezone` | Global settings | the time zone of all times shown and entered (stored times stay) | no |
 | `ai_processing` | Global settings → AI assistants | the limit of AI assistants itself | no |
 
 Example: a token with `settings:write` sends `{"organisation_name": "Camp Birch", "retention_receipt_years": 2}` – the
@@ -1095,12 +1072,10 @@ Without a token, for your own website: `GET /api/v1/public/events`, `GET /api/v1
 as a calendar feed and as a list to embed: [Calendars](calendar.md#calendar-feeds). Sending a form only sends the
 confirmation mail, and the answer is the same for known and unknown addresses. A question on a custom field is
 described like a question of the field's type (`text`, `number`, `date`, `select` with its `choices`, `multiselect`).
-`GET /api/v1/public/forms/{name}` also names `ask_address` and the **minimum age** of the form (since 0.44): `min_age`
+`GET /api/v1/public/forms/{name}` also names `ask_address` and the **minimum age** of the form: `min_age`
 (0: everybody), `asks_birth_date`, `asks_age_confirmation` and `login_url`. A person younger than `min_age` is refused
 with `422` and the error `too_young` – children are registered by their legal guardian in the portal (`login_url`); where
-`asks_age_confirmation` is true, send `age_confirmed: true` (otherwise `422`, error `age_confirmed`). **BREAKING 0.44:**
-`minors_born_after` and the fields `guardian_first_name`, `guardian_last_name`, `guardian_email`, `guardian_consent` are
-gone ([Registration](registration.md#minimum-age-of-public-forms)).
+`asks_age_confirmation` is true, send `age_confirmed: true` (otherwise `422`, error `age_confirmed`). ([Registration](registration.md#minimum-age-of-public-forms)).
 
 ## MCP for AI assistants
 
@@ -1115,9 +1090,9 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 |---|---|---|
 | Token | `whoami` | – |
 | People | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
-| Contact data (N3: `email`, `mobile`, `notes` of the person) | `get_person` / `update_person` | `people:read` / `people:write` |
+| Contact data (`email`, `mobile`, `notes` of the person) | `get_person` / `update_person` | `people:read` / `people:write` |
 | Login of a person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **and** `approvals:decide` |
-| The legal guardian (who also pays) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` (`set_payer` is gone since 0.44) | `people:read` / `people:write` |
+| The legal guardian (who also pays) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health and safety data*; a token for AI assistants only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
 | Custom fields | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write` with the switch *Health and safety data*) |
@@ -1132,7 +1107,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
-| Event folder (0.49, the files since package 05) | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
+| Event folder | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
 | Invoices | `list_invoices`, `get_invoice`, `download_invoice_pdf`, `list_document_templates`, `get_document_template`, `preview_document_template` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts with its groups, opening balance sheet, cost centres, funds | `list_accounts`, `list_account_groups`, `get_opening_balance`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_account_group`, `update_account_group`, `delete_account_group`, `set_opening_balance` (with `preview` first), `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
@@ -1142,7 +1117,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
-| Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` (book into the result: also `approvals:decide`, 0.42) |
+| Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` (book into the result: also `approvals:decide`) |
 | Switching cost centres on later | `cost_centers_switch_on_preview` / `switch_on_cost_centers` | `settings:write` |
 | Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
@@ -1153,10 +1128,10 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Mailings | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
-| Letters for people without e-mail | `list_letters`, `download_letters_part` (`GET /letters/pdf`), `download_labels` (`GET /labels`, `people:read`) / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
-| Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as an embedded resource, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) / `mark_letters_pdf_printed` (0.46.1: the letters of the file, once) | `mail:read` or `finance:read` (labels also `people:read`) / `mail:write` or `finance:write` |
+| Letters for people without e-mail | `list_letters`, `download_letters_part` (`GET /letters/pdf`), `download_labels` (`GET /labels`, `people:read`) / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations) |
+| Letters PDF in the background | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as an embedded resource, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) / `mark_letters_pdf_printed` (the letters of the file, once) | `mail:read` or `finance:read` (labels also `people:read`) / `mail:write` or `finance:write` |
 | Privacy | `list_consents`, `list_deletion_requests`, `list_update_history` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
-| Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` with only `use_accounting`: also `finance:write`, 0.40) |
+| Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` with only `use_accounting`: also `finance:write`) |
 | Audit log | `read_audit_log` | `audit:read` |
 
 Tools that only read are marked read-only, tools that delete, cannot be undone or send mails to families are marked
@@ -1177,15 +1152,17 @@ Not available via MCP, on purpose:
 - **The secret address of a personal calendar feed**: only the person makes it in the portal; `get_calendar_link` says whether
   there is one, `revoke_calendar_link` ends it.
 
-### Files over MCP (package 05)
+<a id="files-over-mcp-package-05"></a>
 
-Every file of the REST API also comes over MCP (review 0.46: decided by the product owner), with **exactly the rights of
+### Files over MCP
+
+Every file of the REST API also comes over MCP, with **exactly the rights of
 REST**: the tool passes the call on with the same token, and the API decides – scopes, the switch *Health and safety
 data*, the AI setting of the organisation, which letters a token sees. A refusal is the same (`HTTP 403: …`), and what
 REST writes into the audit log, it writes for the tool as well, with "mcp" as the actor (`list.exported`,
 `camp_folder.exported`, `journal.receipt_viewed`).
 
-**Every download is logged (15B, package 12c).** Since package 12c the PDF of an invoice (`invoice.pdf_downloaded`, with its
+**Every download is logged.** The PDF of an invoice (`invoice.pdf_downloaded`, with its
 number), the document of an event (`event.document_downloaded`, with the event and the title), the letters PDF at once
 (`letters.pdf_downloaded`, with the number of letters and the part) and the PDF from the background (`letters.pdf_downloaded` or,
 for address labels, `labels.pdf_downloaded`, with the job and its pages) are logged as well – on both ways, with `channel` `api` or
@@ -1198,7 +1175,7 @@ Audit log  05.12.2027 10:14  MCP token "Assistant" (for Ada Admin)  invoice.pdf_
            details: number 2027-0042, channel mcp
 ```
 
-**Also in the admin interface (91B, since 0.65).** The same downloads in the admin interface are logged with the **same
+**Also in the admin interface.** The same downloads in the admin interface are logged with the **same
 actions** and `channel` `admin`, the logged-in person as the actor – so the audit log answers "who had the invoice 2027-0042?"
 for every way, not only for tokens:
 
@@ -1224,7 +1201,7 @@ that participants and legal guardians fetch in the **portal** – that is their 
 |---|---|---|---|
 | Document of an event | `download_event_document` | `GET /event-documents/{id}/download` | `events:read` |
 | PDF of an invoice | `download_invoice_pdf` | `GET /invoices/{id}/pdf` | `finance:read` |
-| PDF of a template (sample data or a real invoice, package 20) | `preview_document_template` | `GET /document-templates/{id}/preview` | `finance:read` |
+| PDF of a template (sample data or a real invoice) | `preview_document_template` | `GET /document-templates/{id}/preview` | `finance:read` |
 | List of an event as PDF, XLSX or CSV | `export_event_list` | `GET /events/{id}/lists/{key}/export` | `events:read` (confidential lists: `health:read`) |
 | Event folder at once | `download_event_camp_folder` | `GET /events/{id}/camp-folder` | `events:read` and `health:read` |
 | Event folder from the background | `download_camp_folder` | `GET /camp-folder/jobs/{id}/download` | `events:read` and `health:read` |
@@ -1252,8 +1229,7 @@ download_invoice_pdf {"id": 812}
 ```
 
 How the assistant shows the file depends on the MCP client: many pass a PDF or a picture on to the model or offer it for
-saving; a client that does not know embedded resources shows only the text. Before package 05 `download_letters_pdf` answered
-with the base64 inside the JSON (`base64`); since package 05 it answers like the other tools.
+saving; a client that does not know embedded resources shows only the text.
 
 **At most 8 MB.** The file, its base64 and the JSON of the answer are in memory at once – about five times the file in
 the worst case. 8 MB therefore stay within the 128 MB of a small web hosting (measured: a document of 8 MB over MCP takes
@@ -1282,7 +1258,7 @@ assistant to download a file only when the human asks for it.
 ### What an assistant cannot do
 
 The limits below belong to the **token**, not to MCP: a token with the switch *May be used by AI assistants* meets them in
-the REST API just the same (since 0.40, see [Parity](#parity-of-rest-and-mcp-special-rights)).
+the REST API just the same (see [Parity](#parity-of-rest-and-mcp-special-rights)).
 
 **An assistant cannot switch an approval off.** `automations:write` alone allows `update_automation` to
 change the name, trigger and settings of an automation and to switch it on or off. A token for AI assistants without
@@ -1309,15 +1285,15 @@ change the name, trigger and settings of an automation and to switch it on or of
 A token for AI assistants also creates no webhook, gives none a new address or signing secret, and does not see the reason
 of a login lock (free text of an administrator).
 
-**Money is released only with `approvals:decide`** – for every token (0.40, Q43): `approve_expense_claim` (and taking the approval back, `cancel_expense_claim_approval`, package 08),
-`pay_expense_claims` (and cancelling a cash payout, `cancel_cash_payout`, package 08), `pay_supplier_invoice(s)` are offered and allowed only with `finance:write` **and** `approvals:decide`;
-`book_outgoing_payment` with `kind` `supplier_invoice`, `expense_claims`, `refund` or `overpaid` needs it as well; so do `create_advance`, `mark_refund_done` and `settle_advance` with a write-off (package 08, PA2); booking deposits into the result is a
-decision about money too (0.42): `write_off_deferrals` is offered only with it, and `cancel_event` with `deposits_into_result` needs it;
+**Money is released only with `approvals:decide`** – for every token: `approve_expense_claim` (and taking the approval back, `cancel_expense_claim_approval`),
+`pay_expense_claims` (and cancelling a cash payout, `cancel_cash_payout`), `pay_supplier_invoice(s)` are offered and allowed only with `finance:write` **and** `approvals:decide`;
+`book_outgoing_payment` with `kind` `supplier_invoice`, `expense_claims`, `refund` or `overpaid` needs it as well; so do `create_advance`, `mark_refund_done` and `settle_advance` with a write-off; booking deposits into the result is a
+decision about money too: `write_off_deferrals` is offered only with it, and `cancel_event` with `deposits_into_result` needs it;
 `assign_flat_rate` without it makes a claim that waits for an approval. **SEPA files need `finance:sepa`**, which a human
 gives a token when creating it: without it `pay_expense_claims` from a bank account only records the payout as *already
-transferred* (a day up to today, 0.41) and `way` `sepa` is refused (403), as is `pay_supplier_invoice(s)` with `sepa`. The assistant is told to make a file only on the
-explicit wish of the human. Booking back a payout that came back (`return_expense_payout`, 0.41) and ignoring an incoming
-payment (`ignore_payment`, 0.41) release no money and need `finance:write` only, like `reverse_supplier_payment` and
+transferred* (a day up to today) and `way` `sepa` is refused (403), as is `pay_supplier_invoice(s)` with `sepa`. The assistant is told to make a file only on the
+explicit wish of the human. Booking back a payout that came back (`return_expense_payout`) and ignoring an incoming
+payment (`ignore_payment`) release no money and need `finance:write` only, like `reverse_supplier_payment` and
 `ignore_outgoing_payment`; a claim that is approved again after a return needs `approvals:decide` to be paid out anew.
 
 **Health and safety data follow the token and the setting "AI processing allowed".** `health:read` and `health:write`
@@ -1329,7 +1305,7 @@ count only with the switch *Health and safety data* of the token, and for a toke
 - `get_emergency_contacts` and `save_emergency_contacts` are refused;
 - `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` and `download_event_camp_folder` are
   not offered, `export_event_list` refuses the confidential lists, and an event folder an assistant started fails at its next
-  block (0.49);
+  block;
 - `get_person_form` leaves out the answers to confidential questions (their fields are named in `hidden`), and
   `update_person_form` refuses to write them;
 - `export_person_data` is refused when the export holds answers to confidential questions or emergency contacts
@@ -1381,7 +1357,7 @@ invoices, anonymise people, change settings and lock logins without a second per
 
 ## Parity of REST and MCP: special rights
 
-Since 0.40 a token decides the same on both ways (Q41): every check sits in the REST API and depends on the **token** – its
+A token decides the same on both ways: every check sits in the REST API and depends on the **token** – its
 scopes and its two switches –, never on whether the request came through MCP. An MCP tool only passes the call on:
 
 ```
@@ -1401,29 +1377,29 @@ request came in, and a tool contains no check of its own.
 
 What needs more than the scope of the area:
 
-| Action | Scopes for every token | In addition for a token for AI assistants | Since |
-|---|---|---|---|
-| Approve an expense claim, pay out expense claims, pay supplier invoices (also by booking an outgoing line of the bank statement as their payment) | `finance:write` **and** `approvals:decide` | – | 0.40 (Q43) |
-| Take back the approval of an expense claim (`cancel_expense_claim_approval`), cancel a cash payout (`cancel_cash_payout`) – the same rule as approving and paying out | `finance:write` **and** `approvals:decide` | – | package 08 (BH4, BK8) |
-| Assign a flat rate approved at once | `finance:write` **and** `approvals:decide` (without: the claim waits for an approval) | – | 0.40 (Q43) |
-| Pay out expense claims already transferred or in cash (`way` `transferred` / `cash`; without `finance:sepa` and without `way` a payout from a bank account is recorded as already transferred) | `finance:write` **and** `approvals:decide` | – | 0.41 (Q34) |
-| SEPA file (`sepa_xml`) of a payout or supplier payment (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **and** `finance:sepa` (`403` without it) | – | 0.40, `way` 0.41 |
-| Book back a payout that came back, ignore an incoming payment – they release no money | `finance:write` | – | 0.41 (Q33, Q27) |
-| Hand out an advance (`POST /advances`, `create_advance`), write off the rest of an advance (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), mark a refund as done (`POST /refunds/{id}/done`, `mark_refund_done`, or an outgoing line booked as `refund`), book money paid too much as an advance (an outgoing line booked as `overpaid`) – money leaves or is written off | `finance:write` **and** `approvals:decide` | – | package 08 (PA2) |
-| Book deposits into the result: when cancelling an event (`POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`) or on the page *Deposits* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – a decision about money, final | `events:write` (cancelling), `finance:write` **and** `approvals:decide` (cancelling without deposits: `events:write`) | – | 0.42 (Q36, PA2) |
-| Switch cost centres on later (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – a global setting; moves booking lines, no money | `settings:write` (not `finance:write`) | – | 0.42 (Q38) |
-| Delete an event series with `into` (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – moves booking lines onto the new cost centre, no money | `events:write` | – | 0.42 (Q45) |
-| Read or change health and safety data | `health:read` / `health:write` **and** the switch *Health and safety data* | "AI processing allowed" = "All data" | 0.40 |
-| Switch "Use accounting" | `settings:write` **or** `finance:write` | – | 0.40 (Q47) |
-| Give or take roles (also through a group with roles) | `roles:write` | `approvals:decide` | 0.34, on REST since 0.40 |
-| Lock a login, lift the lock | `logins:write` | `approvals:decide` | 0.34, on REST since 0.40 |
-| Give a supplier or a person an IBAN or another one | `finance:write` (merging duplicates: `people:write`) | `approvals:decide` | 0.33, on REST since 0.40 (merging: 0.40) |
-| Change who approves an automation, or one that runs without approval | `automations:write` | `approvals:decide` | on REST since 0.40 |
-| Change `mailing_approval_above`, `expense_four_eyes` | `settings:write` | `approvals:decide` | on REST since 0.40 |
-| Create a webhook, give it a new address or secret | `settings:write` | not possible | on REST since 0.40 |
-| Read the reason of a login lock | `people:read` (in the audit log: `audit:read`) | not shown (`null`, also in the audit log) | on REST since 0.40 |
-| Use the token at all | – | "AI processing allowed" not "None" | on REST since 0.40 |
-| Retention periods and the other [settings of the admin interface only](#settings-only-in-the-admin-interface) | read: `settings:write` (retention of receipts and IBAN copies) | – | 0.40 (Q42) |
+| Action | Scopes for every token | In addition for a token for AI assistants |
+|---|---|---|
+| Approve an expense claim, pay out expense claims, pay supplier invoices (also by booking an outgoing line of the bank statement as their payment) | `finance:write` **and** `approvals:decide` | – |
+| Take back the approval of an expense claim (`cancel_expense_claim_approval`), cancel a cash payout (`cancel_cash_payout`) – the same rule as approving and paying out | `finance:write` **and** `approvals:decide` | – |
+| Assign a flat rate approved at once | `finance:write` **and** `approvals:decide` (without: the claim waits for an approval) | – |
+| Pay out expense claims already transferred or in cash (`way` `transferred` / `cash`; without `finance:sepa` and without `way` a payout from a bank account is recorded as already transferred) | `finance:write` **and** `approvals:decide` | – |
+| SEPA file (`sepa_xml`) of a payout or supplier payment (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **and** `finance:sepa` (`403` without it) | – |
+| Book back a payout that came back, ignore an incoming payment – they release no money | `finance:write` | – |
+| Hand out an advance (`POST /advances`, `create_advance`), write off the rest of an advance (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), mark a refund as done (`POST /refunds/{id}/done`, `mark_refund_done`, or an outgoing line booked as `refund`), book money paid too much as an advance (an outgoing line booked as `overpaid`) – money leaves or is written off | `finance:write` **and** `approvals:decide` | – |
+| Book deposits into the result: when cancelling an event (`POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`) or on the page *Deposits* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – a decision about money, final | `events:write` (cancelling), `finance:write` **and** `approvals:decide` (cancelling without deposits: `events:write`) | – |
+| Switch cost centres on later (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – a global setting; moves booking lines, no money | `settings:write` (not `finance:write`) | – |
+| Delete an event series with `into` (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – moves booking lines onto the new cost centre, no money | `events:write` | – |
+| Read or change health and safety data | `health:read` / `health:write` **and** the switch *Health and safety data* | "AI processing allowed" = "All data" |
+| Switch "Use accounting" | `settings:write` **or** `finance:write` | – |
+| Give or take roles (also through a group with roles) | `roles:write` | `approvals:decide` |
+| Lock a login, lift the lock | `logins:write` | `approvals:decide` |
+| Give a supplier or a person an IBAN or another one | `finance:write` (merging duplicates: `people:write`) | `approvals:decide` |
+| Change who approves an automation, or one that runs without approval | `automations:write` | `approvals:decide` |
+| Change `mailing_approval_above`, `expense_four_eyes` | `settings:write` | `approvals:decide` |
+| Create a webhook, give it a new address or secret | `settings:write` | not possible |
+| Read the reason of a login lock | `people:read` (in the audit log: `audit:read`) | not shown (`null`, also in the audit log) |
+| Use the token at all | – | "AI processing allowed" not "None" |
+| Retention periods and the other [settings of the admin interface only](#settings-only-in-the-admin-interface) | read: `settings:write` (retention of receipts and IBAN copies) | – |
 
 Example: the treasurer creates the token *Assistant* with `finance:read`, `finance:write` and the switch *May be used by AI
 assistants*. The assistant may enter a claim of 61.70 € for Kim (`create_expense_claim`, 201), but
@@ -1432,12 +1408,8 @@ gets `403` *"Releasing money needs the scope approvals:decide in addition to fin
 treasurer approves in the admin interface, or creates a second token with `approvals:decide` for a person-controlled
 integration. If that integration should also get the SEPA file of the payout, its token needs `finance:sepa`; without it,
 `POST /expense-claims/pay` from the bank account only records the payout (as already transferred, a day up
-to today, 0.41), which fits when the money was
+to today), which fits when the money was
 already transferred in online banking.
-
-**BREAKING 0.40** for integrations: approving and paying out expense claims and paying supplier invoices need
-`approvals:decide`; SEPA files need `finance:sepa` (given to existing tokens with `finance:write` and without the AI switch by
-the update); a token with the AI switch meets the limits above in the REST API as well; the retention periods are read only.
 
 ## Webhooks
 
@@ -1498,7 +1470,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Recurring dates: repeat, change for several dates, new rule, single events | yes | yes | yes | – |
 | Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
-| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `POST /events/{id}/reinstate`; a `PATCH /events/{id}` of the status to or from `cancelled` is refused, 45B/88B) | yes (`cancel_event`, `reinstate_event`) | – |
+| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `POST /events/{id}/reinstate`; a `PATCH /events/{id}` of the status to or from `cancelled` is refused) | yes (`cancel_event`, `reinstate_event`) | – |
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
 | Registration, participants, travel | yes | yes | yes | – |
@@ -1533,7 +1505,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |
 | Sent mails, undeliverable addresses | yes | yes | yes | – |
-| Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF; the PDF in the background with its own call to mark it, 0.46.1) | part (list, mark as printed; the PDF in the background: start, status, continue, download up to 8 MB, mark as printed) | n/a for MCP: the files of `GET /letters/pdf` and `GET /labels` |
+| Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF; the PDF in the background with its own call to mark it) | part (list, mark as printed; the PDF in the background: start, status, continue, download up to 8 MB, mark as printed) | n/a for MCP: the files of `GET /letters/pdf` and `GET /labels` |
 | Mail accounts, sender profiles | yes | part (sender profiles) | part (sender profiles) | n/a for accounts and passwords |
 | Automations: read, change, preview, run, approvals | yes | yes | yes | – |
 | Own automations: create, delete | yes | yes (approval settings: a token for AI assistants also needs approvals:decide) | yes (as REST) | – |

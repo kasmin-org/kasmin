@@ -26,11 +26,11 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 | Mahnungen nach … Tagen | Mahnungen nach der Fälligkeit, durch Beistriche getrennt (Voreinstellung `7,21`) |
 | Mahnspesen | optional, standardmäßig aus: ein Betrag pro Mahnung nach der Fälligkeit, durch Strichpunkte getrennt in derselben Reihenfolge, z. B. `0;5` = keine Spesen für die erste, 5 € für die zweite Mahnung |
 | Bezahlte Rechnung anhängen | die Zahlungsbestätigung enthält die Rechnung mit dem Vermerk „bezahlt“ |
-| Vorlagen für Rechnungen und Briefe (Paket 20) | welche Vorlage Rechnungen, Mitgliedsbeiträge, Rechnungen von Veranstaltungen, Zahlungserinnerungen, Gutschriften und Briefe druckt – siehe [Vorlagen](templates.md#8-welche-vorlage-druckt-was) |
+| Vorlagen für Rechnungen und Briefe | welche Vorlage Rechnungen, Mitgliedsbeiträge, Rechnungen von Veranstaltungen, Zahlungserinnerungen, Gutschriften und Briefe druckt – siehe [Vorlagen](templates.md#8-welche-vorlage-druckt-was) |
 
-**Wie die Rechnung aussieht**, ist seit Paket 20 eine Vorlage (*Finanzen → Einstellungen → Vorlagen*): Briefkopf, Adresse,
+**Wie die Rechnung aussieht**, ist eine Vorlage (*Finanzen → Einstellungen → Vorlagen*): Briefkopf, Adresse,
 Posten, Zahlungshinweis, GiroCode, eine Schweizer QR-Rechnung oder der Inhalt eines vorgedruckten österreichischen
-Zahlscheins, mit Live-Vorschau beim Bearbeiten. Nach dem Update druckt die Standardvorlage die Rechnung genau wie bisher.
+Zahlscheins, mit Live-Vorschau beim Bearbeiten.
 Einzelheiten: [Vorlagen für Rechnungen und Briefe](templates.md).
 
 ## 2. Preise, Ratenplan und Ermäßigungen (pro Veranstaltung)
@@ -56,7 +56,7 @@ Einzelheiten: [Vorlagen für Rechnungen und Briefe](templates.md).
 
   Geschwister sind die Kinder derselben erziehungsberechtigten Person – die [Familie](families.md) –, die teilnehmen (siehe das
   Beispiel unter [Kinder und ihre erziehungsberechtigte Person](families.md#beispiel-eine-erziehungsberechtigte-person-drei-kinder));
-  Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister (0.44). Wer sich selbst angemeldet hat oder das Alter
+  Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister. Wer sich selbst angemeldet hat oder das Alter
   erreicht hat, mit dem Erziehungsberechtigungen enden, ist kein Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
   verwenden* aus ist, gibt es keine Geschwisterermäßigung, und diese Felder und *Zählt als Geschwisterkind* sind ausgeblendet.
 - **Erinnerung … Tage vor Fälligkeit** pro Veranstaltung (optional, sonst die globale Einstellung).
@@ -66,7 +66,7 @@ Anzahlungen von 3 × 100 € und Restbeträge von 320 €, 295 € und 270 €.
 
 Auf der Rechnung ist jede Ermäßigung eine **eigene Position** unter der Zeile, zu der sie gehört – z. B. *Restbetrag Ben 320,00* und
 darunter *Geschwisterermäßigung (2. Kind) −25,00* –, so muss niemand den Betrag nachrechnen, und die Statistik zählt die Ermäßigungen
-nach Art. Rechnungen, die vor Version 0.31 ausgestellt wurden, behalten ihr bisheriges Aussehen (Ermäßigung in derselben Zeile).
+nach Art.
 
 - **Preise nach Alter oder Anmeldedatum**: z. B. ein niedrigerer Preis für jüngere Kinder, ein Frühbucherpreis bis zu einem Datum oder ein höherer
   Preis ab einem Datum. Die erste passende Zeile zählt; sonst der Preis der Rolle.
@@ -127,7 +127,7 @@ verrechnet, wenn eine erstattbare Rate erstattet wird.
 ### Mitgliedsbeiträge je Zeitraum
 
 *Personen → Mitgliedsarten* enthält den Namen (eindeutig), den Beitrag und sein **Intervall** pro Art: monatlich, vierteljährlich,
-halbjährlich oder jährlich (Paket 17; Arten von früher sind jährlich). Jeder Zeitraum bekommt eine eigene Rechnung pro zahlender
+halbjährlich oder jährlich. Jeder Zeitraum bekommt eine eigene Rechnung pro zahlender
 Person (für ein Kind seine erziehungsberechtigte Person, sonst das Mitglied); Beiträge, die schon als Rate einer Veranstaltung
 desselben Jahres verrechnet wurden, werden übersprungen, und kein Tag wird doppelt verrechnet. Zwei Automatisierungen erstellen sie
 ([Mitgliedschaften](memberships.md#mitgliedsarten-und-beiträge)):
@@ -166,14 +166,14 @@ eine **strukturierte Zahlungsreferenz** (RF-Referenz, ISO 11649, z. B. `RF32R2`)
 *Rechnung* und dem PDF im Anhang gesendet. Entwürfe können noch gelöscht werden; ausgestellte Rechnungen nicht – sie werden storniert.
 
 Das PDF enthält bei Rechnungen in Euro einen **EPC-QR-Code** („GiroCode“/„Zahlen mit Code“): Banking-Apps füllen Empfänger,
-IBAN, Betrag und Referenz automatisch aus. Seit Paket 20 legt die [Vorlage](templates.md#7-zahlungscodes) fest, wo er
+IBAN, Betrag und Referenz automatisch aus. Die [Vorlage](templates.md#7-zahlungscodes) legt fest, wo er
 steht (oder ob stattdessen eine Schweizer QR-Rechnung gedruckt wird).
 
 ### Einzelrechnungen
 
 Für alles, was keine Rate einer Veranstaltung ist – ein Ferienlager-T-Shirt, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
 ausborgt –, schreibt *Finanzen → Rechnungen → Einzelrechnung* einen **Entwurf** für eine Person – oder, mit *Rechnung an: eine
-Organisation*, für eine Firma, einen Veranstalter oder eine Gemeinde aus dem [Adressbuch](organisations.md) (seit 0.37) –: die
+Organisation*, für eine Firma, einen Veranstalter oder eine Gemeinde aus dem [Adressbuch](organisations.md) –: die
 Empfängerin bzw. den Empfänger und beliebig viele Positionen mit Beschreibung und Betrag. Prüfen Sie ihn und verwenden Sie dann
 *Ausstellen und senden* wie bei jeder anderen Rechnung. Dasselbe geht über REST (`POST /invoices` mit `payer` oder `organisation`)
 und MCP (`create_invoice`).
@@ -222,11 +222,8 @@ Konten dann aus den Positionen der Rechnung.
 
 Gut zu wissen:
 
-- **Warum:** Bis 0.32 wurde jede Einzelrechnung auf *Sonstige Einnahmen* mit der Standard-Kostenstelle gebucht; die Erfolgsrechnung
-  und der Bericht *Kostenstellen* konnten nicht zeigen, dass die T-Shirts zum Ferienlager gehören. Jetzt landet der Ertrag dort, wo er
-  hingehört, ohne händische Umbuchung.
-- Positionen von Einzelrechnungen von vor 0.33 haben kein eigenes Konto und werden wie bisher gebucht: auf *Sonstige Einnahmen*, mit
-  dessen Standard-Kostenstelle oder der Standard-Kostenstelle.
+- **Warum:** Der Ertrag landet dort, wo er hingehört, ohne händische Umbuchung; so zeigen die Erfolgsrechnung und der Bericht
+  *Kostenstellen*, dass die T-Shirts zum Ferienlager gehören.
 - Rechnungen von Veranstaltungen und Mitgliedsbeiträgen werden nach den Regeln in Abschnitt 7 gebucht (Rate, Mitgliedsart,
   Veranstaltung, Veranstaltungsreihe); ihre Positionen haben kein eigenes Konto.
 - Wird eine Kostenstelle gelöscht, wandern die Positionen von Einzelrechnungen mit ihren Buchungen zu der Kostenstelle, die Sie dort
@@ -234,7 +231,7 @@ Gut zu wissen:
   eines Entwurfs darauf wird dann auf *Sonstige Einnahmen* gebucht.
 - **Grenze:** Einen Entwurf kann man nicht bearbeiten – löschen und neu schreiben.
 - Der Schritt *Rechnungsentwurf erstellen* einer eigenen Automatisierung hat ein eigenes Ertragskonto und eine eigene Kostenstelle, mit
-  denselben Vorschlägen (seit 0.34; vorher immer *Sonstige Einnahmen* und die Standard-Kostenstelle) – siehe
+  denselben Vorschlägen (vorher immer *Sonstige Einnahmen* und die Standard-Kostenstelle) – siehe
   [Automatisierungen](automations.md#rechnungsentwürfe-einer-eigenen-automatisierung).
 
 ## 4. Zahlungen und Bankimport
@@ -248,7 +245,7 @@ Gut zu wissen:
   und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](bank-reconciliation.md). Gibt es mehr als ein
   Bankkonto, fragt der Import, zu welchem der Auszug gehört. Eine Zeile wird übersprungen, wenn dieselbe Datei noch einmal importiert wird (gleiche Zeilen in einer Datei werden alle importiert). Die Datei wird
   danach gelöscht.
-- **Unklare Beträge werden abgelehnt** (Nachtrag N1, 175B) – überall: im Bankimport, im Import des Rechnungsarchivs, in der
+- **Unklare Beträge werden abgelehnt** – überall: im Bankimport, im Import des Rechnungsarchivs, in der
   Eröffnungsbilanz, beim Stand laut Kontoauszug und in jedem Betragsfeld der Formulare (wie über REST). So wird ein Betrag gelesen:
 
   | Eingabe / in der Datei | gelesen als | warum |
@@ -312,9 +309,9 @@ Eine auf ein anderes Konto gebuchte Zahlung lässt sich später noch einer Rechn
 zurück (*Spenden* an *Forderungen*, am Tag der Zuordnung). Eine Zahlung wird einmal zugeordnet: Ordnen oder teilen zwei Personen
 dieselbe Zahlung im selben Moment, bekommt die zweite *Diese Zahlung wurde inzwischen einer Rechnung zugeordnet.*, und nichts
 ändert sich. Auf *Ungeklärte Zahlungen* gibt niemand Buchungen von Hand ein – Kasmin
-führt das Konto aus den Zahlungen und – seit 0.41 – aus den noch nicht zugeordneten Zahlungsausgängen des Kontoauszugs (Geld, das
+führt das Konto aus den Zahlungen und aus den noch nicht zugeordneten Zahlungsausgängen des Kontoauszugs (Geld, das
 vom Konto gegangen ist, gebucht *Ungeklärte Zahlungen* an *Bank*; siehe
-[Bankabgleich](bank-reconciliation.md#noch-nicht-zugeordnete-zeilen-auf-ungeklärte-zahlungen-041)), es ist also immer genau das,
+[Bankabgleich](bank-reconciliation.md#noch-nicht-zugeordnete-zeilen-auf-ungeklärte-zahlungen)), es ist also immer genau das,
 was noch nicht zugeordnet ist; der Bericht *Offene Posten* zeigt beides in eigenen Zeilen. Die Seite *Finanzen → Bank- und
 Kassakonten* zeigt den offenen Betrag und wie viele Zahlungen warten; der Bericht *Offene Posten* führt es als *noch nicht
 zugeordnet*, die Bilanz unter den Verbindlichkeiten. Ordnen oder buchen Sie sie, bevor Sie eine Periode abschließen, damit das Jahr
@@ -342,7 +339,7 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
 - **Mahnspesen** (optional) sind eine eigene Rechnung, die der Mahnung beiliegt; auf Mahnspesen gibt es keine weiteren Spesen.
 - Die Automatisierung *Plätze unbezahlter Rechnungen freigeben* schlägt vor, Plätze zu stornieren, die einige Tage nach der letzten
   Mahnung noch unbezahlt sind.
-- Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* (Paket 18) schlägt vor, eine Mitgliedschaft zu beenden, deren
+- Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* schlägt vor, eine Mitgliedschaft zu beenden, deren
   Beitragsrechnung einige Tage nach der letzten Mahnung noch offen ist (Tage je Mitgliedsart): Sie endet mit dem letzten Tag des
   letzten bezahlten Zeitraums, die offenen Beitragsrechnungen dieses und späterer Zeiträume werden mit Gutschriften storniert (mit
   ihren Mahnspesen). Rechnungen mit einer Zahlung – auch einer Teilzahlung – sind nie betroffen; eine verlegte Fälligkeit (*Frist
@@ -365,7 +362,7 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
 
 <a id="credit-notes"></a>
 
-**Rechnungen über Mitgliedsbeiträge** (ein Jahr, ein Zeitraum, die Beitrittsgebühr; Paket 18, 152B): Der Dialog *Stornieren
+**Rechnungen über Mitgliedsbeiträge** (ein Jahr, ein Zeitraum, die Beitrittsgebühr): Der Dialog *Stornieren
 (Gutschrift)* fragt, was mit dem Beitrag geschieht. *Neu verrechnen* (Voreinstellung): Der Zeitraum ist wieder offen – der nächste
 Beitragslauf verrechnet ihn neu, z. B. nach einem falschen Betrag. *Beitrag erlassen*: Der Zeitraum gilt als bezahlt – kein Lauf
 verrechnet ihn neu, keine Automatisierung schlägt ihn vor (die stornierte Rechnung ist als *Beitrag erlassen* markiert, REST
@@ -387,9 +384,6 @@ Restbetrag – Ben Muster            350,00       Restbetrag – Ben Muster (Fer
 Gesamt                             675,00       Gesamt                                       -675,00
 ```
 
-Bis 0.32 stand auf der Gutschrift *Restbetrag – Ben Muster (Ferienlager abgesagt) -325,00* in einer Zeile: dieselbe Summe, aber niemand
-sah, woher die 325,00 kamen.
-
 ```text
 Rechnung R516 mit einem Grund stornieren
    ├── Gutschrift R517: die Zeilen von R516 mit umgekehrtem Vorzeichen, jede Ermäßigung wieder als eigene Position
@@ -404,13 +398,10 @@ Verwendungszweck: Eine Gutschrift bezahlt niemand.
 
 Gut zu wissen:
 
-- **Ausgestellte Dokumente ändern ihr Aussehen nie:** Gutschriften, die vor dem Update auf 0.33 ausgestellt wurden, behalten ihres
-  (Betrag nach der Ermäßigung in einer Zeile, Stempel „Bezahlt“). Eine Gutschrift einer Rechnung von vor 0.31 – die Ermäßigung in einer
-  Spalte der Zeile – sieht aus wie diese Rechnung: mit der Spalte Ermäßigung, hier *+25,00*.
 - **Buchung:** Die Gutschrift bucht die Konten ihrer Rechnung umgekehrt – den Ertrag mit dem Betrag vor der Ermäßigung, *Gewährte
   Ermäßigungen* mit der Ermäßigung. Ihre eigenen Zeilen tragen dieselben Beträge und dieselben Konten; Beleg und Buchung stimmen darum
   immer überein, auch bei einer Rechnung, die vor dem Start der Buchhaltung ausgestellt wurde.
-- **Kostenstelle nach einem Wechsel der Reihe** (Paket 15, 94A): Die Gutschrift nimmt den Ertrag auf der Kostenstelle zurück, auf
+- **Kostenstelle nach einem Wechsel der Reihe**: Die Gutschrift nimmt den Ertrag auf der Kostenstelle zurück, auf
   der er **jetzt** steht. Hat die Reihe der Veranstaltung nach der Rechnung die Kostenstelle gewechselt (die Umbuchung hat den Ertrag
   mitgenommen), bucht die Gutschrift auf die neue – beide Kostenstellen enden bei null:
 
@@ -419,7 +410,7 @@ Gut zu wissen:
    05.07.  Reihe → „Ferienlager B“    Umbuchung                           Ferienlager A +300,00 / Ferienlager B −300,00
    09.07.  Reihe → „Ferienlager C“    Umbuchung                           Ferienlager B +300,00 / Ferienlager C −300,00
    12.07.  Stornieren („doppelt angemeldet“) → Gutschrift            Einnahmen aus Veranstaltungen  Ferienlager C +300,00
-           Ferienlager A 0,00, Ferienlager B 0,00, Ferienlager C 0,00   (vor 0.66: Gutschrift auf Ferienlager A: A +300,00, C −300,00)
+           Ferienlager A 0,00, Ferienlager B 0,00, Ferienlager C 0,00
   ```
 
   Eine Rechnung für eine spätere Veranstaltung (Anzahlung auf *Erhaltene Anzahlungen*) wird genauso verfolgt, auch nachdem
@@ -427,7 +418,7 @@ Gut zu wissen:
   umgebucht wurde, wird auf ihrer eigenen Kostenstelle zurückgenommen
   ([Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat)).
 - **Statistik:** *Kosten und Einnahmen* einer Veranstaltung zählen nur die gültigen Rechnungen: eine stornierte oder korrigierte Rechnung
-  nicht mehr und ihre Gutschrift nicht ein zweites Mal (bis 0.32 zog die Gutschrift den Betrag noch einmal ab). Auch Ermäßigungen werden
+  nicht mehr und ihre Gutschrift nicht ein zweites Mal. Auch Ermäßigungen werden
   an den gültigen Rechnungen gezählt.
 - Die Teilnahmebestätigung zählt bezahlte Rechnungen, nie Gutschriften.
 - REST und MCP geben die Zeilen einer Gutschrift mit umgekehrtem Vorzeichen: `amount` (nach der Ermäßigung), `gross` und `discount`
@@ -469,7 +460,7 @@ geändert: Was sich später ändert, ist eine eigene Buchung.
 Einzelrechnung geht auf ihr eigenes Ertragskonto (Abschnitt 3, *Einzelrechnungen*). Sonst das Ertragskonto der Rate
 (*Veranstaltungen → bearbeiten → Preise, Ratenplan und Geschwisterermäßigung*), wenn eines eingestellt ist; Mitgliedsbeiträge – eine
 Rate der Art *Mitgliedsbeitrag* oder die jährliche Rechnung über den Mitgliedsbeitrag – auf das Ertragskonto der Mitgliedsart (*Personen →
-Mitgliedsarten*; seit Paket 16 Pflicht, vorausgewählt ist *Mitgliedsbeiträge*); andere Zeilen einer Veranstaltung auf
+Mitgliedsarten*; Pflicht, vorausgewählt ist *Mitgliedsbeiträge*); andere Zeilen einer Veranstaltung auf
 *Einnahmen aus Veranstaltungen*; andere Rechnungen ohne Veranstaltung auf *Sonstige Einnahmen*.
 
 **Kostenstelle einer Zeile** (das Feld erscheint, solange *Kostenstellen verwenden* eingeschaltet ist): die einer Position einer

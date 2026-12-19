@@ -5,10 +5,10 @@ Vorschreibung, die Einladung zur Generalversammlung und die Vereinsnachrichten p
 ist es ähnlich. Kasmin lässt sie nicht aus: Eine Person mit **per Post** bekommt alles, was Kasmin ihr mailen würde, **als
 Brief** – Rechnungen, Mahnungen, Einladungen, Aussendungen und die Mails von Automationen. Die Briefe warten auf einer Seite,
 *Kommunikation → Zu drucken*, und werden gemeinsam als **ein PDF fürs Fensterkuvert** gedruckt. **Adressetiketten** für eine
-Auswahl von Personen, eine Gruppe oder die Briefe ergänzen das (seit 0.37). Seit 0.46 entsteht ein PDF mit **mehr als 40
-Briefen** **im Hintergrund** und kommt als eine Datei (Abschnitt 2a). Seit Paket 20 ist das **Aussehen der Briefe** eine Vorlage
+Auswahl von Personen, eine Gruppe oder die Briefe ergänzen das. Ein PDF mit **mehr als 40
+Briefen** entsteht **im Hintergrund** und kommt als eine Datei (Abschnitt 2a). Das **Aussehen der Briefe** ist eine Vorlage
 (*Finanzen → Einstellungen → Vorlagen*): Adresse links oder rechts, Briefkopf, Falzmarken, Schrift und Ränder – siehe
-[Vorlagen für Rechnungen und Briefe](templates.md); die Standardvorlage druckt die Briefe genau wie bisher.
+[Vorlagen für Rechnungen und Briefe](templates.md).
 
 Wer es nutzen kann: die Seite *Zu drucken* und das PDF die Rollen mit dem Recht *Aussendungen und Mail-Protokoll* oder
 *Finanzen* (ansehen) – die Kassierin druckt die Rechnungen, der Vorstand die Einladungen; als gedruckt markieren, wer eines
@@ -47,7 +47,7 @@ Kasmin würde der Person etwas mailen (Rechnung, Mahnung, Aussendung, Automation
   └─ per Post aus, keine Adresse ──► nichts (wie bisher) – die Personenliste zeigt diese Personen
 ```
 
-**Aussendungen** (Paket 21) gehen weiter: Eine Person ohne E-Mail-Adresse bekommt dort ebenfalls einen Brief, wenn sie eine
+**Aussendungen** gehen weiter: Eine Person ohne E-Mail-Adresse bekommt dort ebenfalls einen Brief, wenn sie eine
 vollständige Postanschrift hat (Straße, Postleitzahl, Ort); ohne sie entfällt sie mit dem Grund *keine Adresse*. Eine
 Aussendung kann auch nur per Post gehen – dann bekommen alle mit vollständiger Postanschrift einen Brief – oder nur per E-Mail
 ([Mail → Aussendungen](mail.md#aussendungen)).
@@ -69,7 +69,7 @@ der wartenden Briefe steht neben dem Menüpunkt.
 
 | Aktion | Was sie tut |
 |---|---|
-| **Alle drucken** | ein PDF aller wartenden Briefe – bis **40** sofort, mehr **im Hintergrund** in einer Datei (Abschnitt 2a; bis 0.45 in Teilen zu 40); bis 40: *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie aus der Liste; mehr als 40: der Knopf **Als gedruckt markieren** neben dem Download (seit 0.46.1) |
+| **Alle drucken** | ein PDF aller wartenden Briefe – bis **40** sofort, mehr **im Hintergrund** in einer Datei (Abschnitt 2a); bis 40: *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie aus der Liste; mehr als 40: der Knopf **Als gedruckt markieren** neben dem Download |
 | **Briefe als PDF** (gewählte Zeilen) | dasselbe für die gewählten Briefe (*Danach als gedruckt markieren* nur bis 40; mehr: der Knopf neben dem Download) |
 | **PDF** (eine Zeile) | ein Brief, markiert nichts – z. B. um ihn vorher anzusehen |
 | **Als gedruckt markieren** | ohne PDF, z. B. nach dem Druck aus einem anderen Download |
@@ -85,7 +85,7 @@ rührt keinen Brief an.
 eine Anschrift, die nach dem Entstehen des Briefs korrigiert wurde, steht also darauf. Ein Brief an jemanden **ohne Anschrift**
 ist rot markiert, fehlt im PDF (mit einer Meldung, wie viele) und bleibt im Stapel, bis eine Anschrift eingetragen ist.
 
-## 2a. Mehr als 40 Briefe im Hintergrund (seit 0.46)
+## 2a. Mehr als 40 Briefe im Hintergrund
 
 DomPDF erzeugt ein PDF im Speicher und in der Zeit **einer Anfrage**. 40 Briefe mit ihren Rechnungen brauchen etwa 8 Sekunden
 und 40 MB; 200 brauchten 70 Sekunden und 140 MB – mehr, als ein Webhoster erlaubt (oft 30 Sekunden und 128 MB, siehe
@@ -123,7 +123,7 @@ entsteht; sonst wird sie mit jeder Seite gelesen. Es geht keine Mail hinaus. Die
 *Benachrichtigungen* im Benutzermenü. (Wurde das PDF schon im Klick fertig, laden Sie es sofort herunter und bekommen keine
 Meldung.)
 
-**Als gedruckt markieren (seit 0.46.1):** Die Briefe eines PDFs aus dem Hintergrund werden **nie von selbst markiert** – weder
+**Als gedruckt markieren:** Die Briefe eines PDFs aus dem Hintergrund werden **nie von selbst markiert** – weder
 beim Fertigwerden noch beim Herunterladen. Nach dem Druck klicken Sie neben dem Download auf **Als gedruckt markieren**; Kasmin
 fragt noch einmal nach (*Die 120 Briefe dieser Datei als gedruckt markieren?*) und markiert sie dann. Danach steht dort *Am
 01.03.2027 10:20 als gedruckt markiert.*, und der Knopf ist weg.
@@ -137,9 +137,8 @@ fragt noch einmal nach (*Die 120 Briefe dieser Datei als gedruckt markieren?*) u
 - **Wer klickt,** markiert: Die Briefe gelten als von dieser Person gedruckt (bei jedem Brief gespeichert; das Audit-Protokoll nennt sie). Sie braucht das
   Recht, Briefe zu markieren (*Aussendungen* oder *Finanzen*: bearbeiten), und muss jeden Brief der Datei sehen dürfen (wie
   beim Herunterladen).
-- **Warum ein Knopf:** Bis 0.46.0 markierte das erste Herunterladen die Briefe (wenn *Danach als gedruckt markieren* gewählt
-  war). Der Download ist ein einfacher Link, und einen Link kann eine fremde Seite oder Mail im Browser einer angemeldeten
-  Person öffnen, ohne dass sie es merkt – Briefe hätten ungedruckt die Liste verlassen. Ein Knopf ist ein Formular der Seite
+- **Warum ein Knopf:** Der Download ist ein einfacher Link, und einen Link kann eine fremde Seite oder Mail im Browser einer
+  angemeldeten Person öffnen, ohne dass sie es merkt – Briefe würden ungedruckt die Liste verlassen. Ein Knopf ist ein Formular der Seite
   (POST mit ihrem Sicherheitsschlüssel), das eine andere Seite nicht absenden kann. Die Option *Danach als gedruckt markieren*
   gibt es deshalb nur bis 40 Briefe (das PDF des Klicks, ebenfalls ein Formular der Seite); bei mehr sagt der Dialog, dass der
   Knopf sie markiert.
@@ -165,7 +164,7 @@ wurde nach einem Tag gelöscht – starten Sie das PDF neu*; nach 30 Tagen vergi
 **anonymisiert**, enden die PDFs mit Briefen an sie sofort: Eine fertige Datei wird gelöscht, ein PDF, das gerade entsteht,
 schlägt fehl. Der Cronjob löscht außerdem Dateien, die zu keinem laufenden oder fertigen PDF gehören.
 
-**Noch nicht markiert, wenn die Datei gelöscht wird (seit 0.47.1):** Ein Briefe-PDF, dessen Briefe noch nicht mit *Als gedruckt
+**Noch nicht markiert, wenn die Datei gelöscht wird:** Ein Briefe-PDF, dessen Briefe noch nicht mit *Als gedruckt
 markieren* markiert wurden, behält seine Zeile unter *Zu drucken* auch nach dem Löschen der Datei – ohne *Herunterladen*, mit dem
 Knopf und dem Hinweis *Die Datei wurde gelöscht … Haben Sie sie gedruckt, markieren Sie ihre 120 Briefe als gedruckt; sonst
 starten Sie das PDF neu*. Jemand lädt das PDF am Nachmittag herunter, druckt es am nächsten Morgen und vergisst den Knopf: Die
@@ -274,7 +273,7 @@ Personen ohne Anschrift fehlen; eine Meldung sagt, wie viele. Jedes Etiketten-PD
 Mitgliedschaften*, Zahl der Etiketten, nicht die Namen). Drucken Sie den ersten Bogen auf Normalpapier zur Probe: Drucker
 verschieben um ein bis zwei Millimeter.
 
-**Ein Etikett je Anschrift** (Review 0.36, B3; Paket 09): Beim Erstellen von Etiketten für Personen (Personenliste, Gruppe; REST
+**Ein Etikett je Anschrift**: Beim Erstellen von Etiketten für Personen (Personenliste, Gruppe; REST
 `GET /labels` und MCP `download_labels` mit `merge`) *Adressetiketten zusammenführen – eines je Anschrift* anhaken. Personen mit
 derselben Anschrift (Straße, Postleitzahl, Ort, Land, ohne Groß-/Kleinschreibung verglichen) teilen sich **ein Etikett mit allen
 Namen**; ein **Kind** mit erziehungsberechtigter Person bekommt kein eigenes – es geht an seine **erziehungsberechtigte
@@ -304,8 +303,8 @@ Kassierin lässt die Seite offen; nach etwa einer halben Minute steht dort *Fert
 Seiten** (Brief + Rechnung) herunter. Gedruckt, gefaltet, in DL-Fensterkuverts; dann klickt sie neben dem Download auf **Als
 gedruckt markieren** – die 120 Briefe verlassen die Liste. (Zwei Briefe, die inzwischen dazugekommen sind, etwa Mahnungen einer
 Automation, bleiben: Sie sind nicht in der Datei.) Hätte sie die Seite nach dem Klick geschlossen, hätte
-der Cronjob (alle 5 Minuten) weitergemacht, und die Glocke hätte es ihr nach etwa 10 Minuten gemeldet. (Bis 0.45 druckte sie
-drei Teile zu 40 nacheinander. Warum 40: DomPDF arbeitet im Speicher und in der Zeit einer Anfrage – 200 Briefe mit Rechnung
+der Cronjob (alle 5 Minuten) weitergemacht, und die Glocke hätte es ihr nach etwa 10 Minuten gemeldet. (Warum 40: DomPDF
+arbeitet im Speicher und in der Zeit einer Anfrage – 200 Briefe mit Rechnung
 brauchten auf einem schnellen Rechner 70 s und 140 MB, mehr als ein Webhoster erlaubt; 40 etwa 8 s.) **Adressetiketten** sind
 leicht: bis zu **200** in einem PDF; die Etiketten einer großen Gruppe gibt es in Teilen zu 200.
 
@@ -321,12 +320,12 @@ die 120 Briefe: fünf Bögen.
 | Was | REST | MCP | Berechtigung |
 |---|---|---|---|
 | per Post bei einer Person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
-| die Briefe | `GET /letters` (`status` = `print` (Vorgabe), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` oder `finance:read` (MCP ebenso seit 0.39.1) |
-| das PDF | `GET /letters/pdf` (`ids`, Vorgabe: alle wartenden; höchstens 40, `part` = 1, 2 … für mehr; Kopfzeilen `X-Letters-Total`, `X-Letters-Parts`; markiert nichts) | `download_letters_part` (seit Paket 05, die Datei höchstens 8 MB) | `mail:read` oder `finance:read` |
-| das PDF im Hintergrund, eine Datei (0.46) | `POST /letters/jobs` (`kind` = `letters` oder `labels`, `ids`, `layout`, `start`; `201` fertig, `202` läuft), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` nicht fertig, `410` gelöscht); keiner davon markiert; `printed_ids` sind die Briefe in der Datei, `marked_at`, wann sie markiert wurden | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (eingebettete Ressource, höchstens 8 MB; das PDF geht dann an den Anbieter des KI-Assistenten) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
-| die Briefe eines PDFs aus dem Hintergrund als gedruckt markieren (0.46.1) | `POST /letters/jobs/{number}/printed`: genau die noch wartenden Briefe der Datei, einmal je Datei (erneut: `changed` 0, `already_marked` true); `409`, solange es entsteht oder wenn es fehlschlug, `422` bei Etiketten, `404`, wenn der Token nicht jeden Brief der Datei sieht | `mark_letters_pdf_printed` | `mail:write` oder `finance:write` |
-| als gedruckt markieren / zurücklegen | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` oder `finance:write` (MCP ebenso seit 0.39.1) |
-| Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; `merge` = ein Etikett je Anschrift (B3, Personen und Gruppen); höchstens 200 – mit `letters` die Teile der Briefe, 40 –, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | `download_labels` (seit Paket 05, die Datei höchstens 8 MB) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
+| die Briefe | `GET /letters` (`status` = `print` (Vorgabe), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` oder `finance:read` |
+| das PDF | `GET /letters/pdf` (`ids`, Vorgabe: alle wartenden; höchstens 40, `part` = 1, 2 … für mehr; Kopfzeilen `X-Letters-Total`, `X-Letters-Parts`; markiert nichts) | `download_letters_part` (die Datei höchstens 8 MB) | `mail:read` oder `finance:read` |
+| das PDF im Hintergrund, eine Datei | `POST /letters/jobs` (`kind` = `letters` oder `labels`, `ids`, `layout`, `start`; `201` fertig, `202` läuft), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` nicht fertig, `410` gelöscht); keiner davon markiert; `printed_ids` sind die Briefe in der Datei, `marked_at`, wann sie markiert wurden | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (eingebettete Ressource, höchstens 8 MB; das PDF geht dann an den Anbieter des KI-Assistenten) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
+| die Briefe eines PDFs aus dem Hintergrund als gedruckt markieren | `POST /letters/jobs/{number}/printed`: genau die noch wartenden Briefe der Datei, einmal je Datei (erneut: `changed` 0, `already_marked` true); `409`, solange es entsteht oder wenn es fehlschlug, `422` bei Etiketten, `404`, wenn der Token nicht jeden Brief der Datei sieht | `mark_letters_pdf_printed` | `mail:write` oder `finance:write` |
+| als gedruckt markieren / zurücklegen | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` oder `finance:write` |
+| Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; `merge` = ein Etikett je Anschrift (B3, Personen und Gruppen); höchstens 200 – mit `letters` die Teile der Briefe, 40 –, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | `download_labels` (die Datei höchstens 8 MB) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
 
 Das Mail-Protokoll (`GET /outgoing-mails`) listet Briefe mit dem Status `print` oder `printed`.
 

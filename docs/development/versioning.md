@@ -21,7 +21,7 @@ Before 1.0.0 (`0.y.z`), MINOR releases may contain breaking changes; they are li
 - No branch gets an installable package (since the test review of December 2026; until then every push to `develop`
   replaced the development release `dev-develop`). `develop` is tried out on the instance **demo-dev** instead: after the CI
   of a push to `develop` passed, *Deploy demo instances* uploads a package of that commit there
-  ([CI](ci.md#demo-dev-the-newest-commit-of-develop)). Pre-releases (`vX.Y.Z-rc.1`) are **not signed** (since 0.65): the
+  ([CI](ci.md#demo-dev-the-newest-commit-of-develop)). Pre-releases (`vX.Y.Z-rc.1`) are **not signed**: the
   set-up script installs them only with `--allow-unsigned`.
 - The documentation in `docs/` belongs to the release it was tagged with.
 - Small releases with one topic: every new feature is a MINOR release, fixes are PATCH releases.

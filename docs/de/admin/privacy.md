@@ -2,17 +2,17 @@
 
 ## Datenschutzerklärung in öffentlichen Formularen
 
-*Administration → Organisation → Adresse der Datenschutzerklärung* (seit N9a), z. B. `https://www.example.org/datenschutz`.
+*Administration → Organisation → Adresse der Datenschutzerklärung*, z. B. `https://www.example.org/datenschutz`.
 Jedes öffentliche Formular und die Registrierung fragen nach dem Häkchen *Ich habe die Datenschutzerklärung gelesen und bin …
 einverstanden*; mit der Adresse ist das Wort *Datenschutzerklärung* ein Link darauf (in einem neuen Tab, damit nichts
 Eingegebenes verloren geht). Solange die Adresse fehlt, steht der Text ohne Link, und der [Systemstatus](system.md#systemstatus)
 zeigt eine **Warnung**. REST/MCP: `privacy_policy_url` in `PATCH /settings` / `update_settings`. Mehr:
-[Öffentliche Formulare und Portal](../operations/public-forms.md#datenschutzerklärung-und-organisation-g38).
+[Öffentliche Formulare und Portal](../operations/public-forms.md#datenschutzerklärung-und-organisation).
 
-*Administration → Organisation → Öffentliches Logo* (seit N9b): ein PNG, JPG oder WebP (höchstens 1 MB), das im Kopf des Portals
+*Administration → Organisation → Öffentliches Logo*: ein PNG, JPG oder WebP (höchstens 1 MB), das im Kopf des Portals
 und der öffentlichen Formulare neben dem Namen der Organisation steht – für alle sichtbar, anders als das Logo der Mails.
 *Land der Organisation* wird bei einer neuen Person als Land vorgeschlagen. REST/MCP: `public_logo` (Base64) und
-`organisation_country` ([Details](../operations/public-forms.md#das-öffentliche-logo-247b)).
+`organisation_country` ([Details](../operations/public-forms.md#das-öffentliche-logo)).
 
 ## Löschanfragen
 
@@ -44,10 +44,10 @@ ihrer Felder (gemerkte Geräte, zweiter Faktor, letzte Anmeldung, Sperre, frühe
 Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Antworten,
 die einmal für die Familie gegeben wurden, gehen an ein anderes Kind derselben erziehungsberechtigten Person bei derselben
 Veranstaltung, sonst werden sie gelöscht (siehe [Kinder und ihre erziehungsberechtigte Person](families.md)).
-Seit N8 verschwinden Name und E-Mail-Adresse der Person auch aus den Berichten des
+Name und E-Mail-Adresse der Person verschwinden auch aus den Berichten des
 [Update-Verlaufs](../operations/update-history.md#eine-person-anonymisieren).
 
-**Nicht, solange die Person noch erziehungsberechtigt ist** (Review 0.44, 4B; Paket 09): Ihre Kinder hätten danach keine
+**Nicht, solange die Person noch erziehungsberechtigt ist**: Ihre Kinder hätten danach keine
 erziehungsberechtigte Person mehr. Die Seite, REST und MCP (auch die Vorschau, in `refused`) sagen, für wen und was zu tun ist,
 z. B. *Diese Person ist noch erziehungsberechtigt für Kim Esche, Lou Esche … Bitte zuerst auf der Seite jedes Kindes eine andere
 erziehungsberechtigte Person eintragen („Erziehungsberechtigte Person wechseln“), dann anonymisieren.* Beispiel: Alex verlangt
@@ -92,7 +92,7 @@ genau zu solchen Fehlern geführt.
 **Nicht getrimmt**, weil ein Leerzeichen zum Wert gehören kann:
 
 - Passwörter und Passphrasen (Mailserver, Verschlüsselung der Datensicherung, Schlüsselsicherung) – der **API-Schlüssel von
-  Webling** beim Import wird aber getrimmt (Paket 12c): Ein solcher Schlüssel hat nie ein Leerzeichen, und einer, der mit einem
+  Webling** beim Import wird aber getrimmt: Ein solcher Schlüssel hat nie ein Leerzeichen, und einer, der mit einem
   Leerzeichen am Ende kopiert wurde, wurde von Webling abgelehnt;
 - die Texte *dann dieser Text* und *sonst dieser Text* einer Bedingung (*Bedingung einfügen*) in einer Mailvorlage: Sie
   werden in einen Satz eingesetzt, und `␣und deine Geschwister` braucht sein Leerzeichen;
@@ -100,14 +100,6 @@ genau zu solchen Fehlern geführt.
 
 Während Sie tippen, ändert sich im Feld nichts; getrimmt wird beim Speichern. Ein Feld, das nur Leerzeichen enthält, gilt als
 leer (ein Pflicht-Name fehlt dann).
-
-**Bereits gespeicherte Werte** bereinigt das Update, das diese Regel bringt, einmal: Namen und Adressen, E-Mail-Adressen und
-Telefonnummern, Notfallkontakte, Stammdatenfelder, Formularantworten (auch die verschlüsselten) und Bankzeilen. Der Bericht des
-Updates nennt, wie viele Werte sich geändert haben ([Kasmin aktualisieren](upgrading.md)). Ein Wert **bleibt, wie er ist**, wenn
-der getrimmte gleich wie eine andere E-Mail-Adresse oder ein anderer Wert eines eindeutigen Felds wäre (z. B. `M-1␣` neben
-`M-1`); der Bericht nennt diese Personen (`#id`, wie in der Adresse `/admin/people/id`) – führen Sie die Duplikate zusammen oder
-korrigieren Sie den Wert von Hand. Verschlüsselte Antworten, die sich mit dem Schlüssel der Installation nicht lesen lassen,
-werden gezählt und ebenfalls gelassen.
 
 ## Aufbewahrung vertraulicher Daten
 
@@ -128,7 +120,7 @@ Buchhaltung*; gelöscht werden nur die Dateien und Kopien, nie Buchungen. Siehe
 *Administration → Audit-Protokoll* (Administration und Rollen mit dem Recht *Protokoll*): jede Änderung, Anmeldung, Mail, jeder Export, jeder
 schreibende API-/MCP-Aufruf, jeder Lauf einer Automatisierung und jede Anonymisierung, mit Zeit, Akteur (Person, API-Token, MCP, Automatisierung,
 System), Objekt, IP-Adresse und ID der Anfrage. Filtern Sie nach Kategorie, Aktion (z. B. `login.`), Akteur und Datum. Das Protokoll kann nicht geändert oder
-gelöscht werden. Personen haben die Akteursart `person` (bis 0.33 `user`; das Update auf 0.34 hat die alten Einträge geändert). Die
+gelöscht werden. Personen haben die Akteursart `person`. Die
 Anmeldung schreibt unter anderem `login.succeeded`, `login.failed`, `address.confirmed_by_login`, `login.locked` und `login.unlocked`
 (mit Begründung oder Notiz), `login.early_allowed` und `login.early_withdrawn` ([Anmelden](login.md)).
 
@@ -136,8 +128,8 @@ Das Lesen der Buchhaltung wird vermerkt, wo Daten Kasmin verlassen oder ein Bele
 Excel, CSV oder PDF), `accounting.report_pack_created` (das Berichtspaket für die Rechnungsprüfung), `accounting.journal_exported` (der Export
 für die Steuerberatung, mit Aufbau und ob Namen dabei waren), `journal.receipt_viewed`, `expense_claim.receipt_viewed` und
 `supplier_invoice.receipt_viewed`; über die REST-API und MCP auch jedes PDF einer Rechnung (`invoice.pdf_downloaded`), Dokument
-einer Veranstaltung (`event.document_downloaded`) und Briefe- oder Etiketten-PDF (`letters.pdf_downloaded`, `labels.pdf_downloaded`) –
-Paket 12c, [API](api.md#dateien-über-mcp-paket-05). Die Rolle
+einer Veranstaltung (`event.document_downloaded`) und Briefe- oder Etiketten-PDF (`letters.pdf_downloaded`,
+`labels.pdf_downloaded`), siehe [API](api.md#dateien-über-mcp). Die Rolle
 *Rechnungsprüfung* liest das Protokoll selbst nicht: Es enthält Anmeldungen, IP-Adressen und Änderungen an Personen, die nicht zur
 Buchhaltung gehören. Die Rolle *Rechnungsprüfung mit Protokoll* liest den Teil des Protokolls, der die Buchhaltung betrifft – die
 Kategorie *Finanzen und Buchhaltung* (siehe [Rollen und Rechte](roles.md#rechnungsprüfung)).
@@ -180,10 +172,6 @@ und fünften:
 10:15  privacy.data_exported                 9 Datenschutz                ✓
 ```
 
-**Bestehende Einträge:** Das Update auf 0.34 gibt jedem vorhandenen Eintrag seine Kategorie, nach derselben Liste; gespeicherte
-Sicherheitsblätter und exportierte Listen mit Gesundheitsdaten werden *Sicherheitsdaten*. Einträge mit einer Aktion, die Kasmin nicht mehr
-kennt, werden *Einstellungen und System*.
-
 REST und MCP: `GET /audit?category=finance` (ein oder mehrere Schlüssel, durch Beistriche getrennt oder als `category[]=…`;
 `read_audit_log` mit `category`); jeder Eintrag hat seine `category`. Unbekannte Schlüssel werden abgelehnt (422).
 
@@ -194,12 +182,10 @@ Anmeldungen, Logins und andere Änderungen der Person –, an dieselbe Regel: Nu
 dessen Kategorien (Beispiel: eine Rolle mit dem Protokoll für *Veranstaltungen* sieht die Statuswechsel von Anmeldungen, nicht die
 Logins). Gruppen, Mails, Rechnungen und Formulare im Verlauf folgen den Rechten ihrer Bereiche.
 
-**Leitung (P40).** Eine Rolle, die nur für die eigenen Veranstaltungen gilt, öffnet nie die Seite *Audit-Protokoll*. Ihr
+**Leitung.** Eine Rolle, die nur für die eigenen Veranstaltungen gilt, öffnet nie die Seite *Audit-Protokoll*. Ihr
 Recht *Protokoll* gilt im Verlauf für die Anmeldungen ihrer eigenen Veranstaltungen: Die Standardrolle *Leitung* hat es für
 *Veranstaltungen und Anmeldungen*, so sieht eine Leitung des *Ferienlagers 2027* auf der Seite von Kim „Ferienlager 2027:
-Angemeldet → Bestätigt“, aber nicht Kims Logins und nichts aus anderen Veranstaltungen. Das Update gibt bestehenden Installationen
-dieses Recht, wo die Rolle *Leitung* noch ihre Standardrechte hat; eine von Hand geänderte Rolle bleibt, wie sie ist (unter
-*Administration → Rollen* das Recht *Protokoll* mit *Veranstaltungen und Anmeldungen* ankreuzen, um es zu geben).
+Angemeldet → Bestätigt“, aber nicht Kims Logins und nichts aus anderen Veranstaltungen.
 
 Das Protokoll enthält selbst personenbezogene Daten und wird deshalb knapp gehalten: Nach 30 Tagen wird die IP-Adresse auf ihren Netzwerkteil gekürzt und der Browser auf
 seine Art (z. B. „Firefox, Windows“), und Einträge, die älter als 10 Jahre sind, löscht der nächtliche Lauf. Beide Fristen werden unter

@@ -265,7 +265,7 @@ Older servers do not only miss security updates: before MariaDB 10.10 the option
 default, and then time columns change by themselves on every change of a row (waiting lists get mixed up, login links expire
 again and again). Kasmin sets the option for every connection itself, so a hoster that switched it off is no problem – but
 it does not install on a server that is too old. Ask your hoster for a database on a newer server (most offer MariaDB 10.11
-or 11.x); details: [Hosting → Database versions](../operations/hosting.md#database-versions-since-0462).
+or 11.x); details: [Hosting → Database versions](../operations/hosting.md#database-versions).
 
 ## The test of the mail server fails
 
@@ -292,7 +292,7 @@ file `.env` of the folder of Kasmin as `KASMIN_INSTALL_TOKEN=…` (read it via F
 
 ## Database currently not reachable
 
-Since decision 26B Kasmin tells a database that **does not answer** from an **empty** one:
+Kasmin tells a database that **does not answer** from an **empty** one:
 
 ```text
 database                                           what every page shows
@@ -314,7 +314,7 @@ that the database server runs and the database still exists, and compare the dat
 (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; read and change it via FTP). A password changed in the control
 panel must be changed in `.env` as well.
 
-**The reason in the error log (85B, since 0.65).** The page names no reason on purpose – a visitor does not need to know
+**The reason in the error log.** The page names no reason on purpose – a visitor does not need to know
 whether the password or the server is wrong. Kasmin writes the reason into the **error log** (`storage/logs/laravel-<date>.log`,
 readable via FTP in the folder of Kasmin), **at most one line every 10 minutes**, however many visitors come meanwhile:
 
@@ -340,4 +340,4 @@ Why only one line every 10 minutes: while the database is down, every request wo
 site, and the log would fill the web space. The time of the last line is kept in the file
 `storage/framework/kasmin-db-unreachable` (not in the database, which does not answer); deleting it lets the next request write a
 line at once. Requests at the same moment do not each write a line either: only the one that holds the lock of this file checks
-and writes (since 0.65), the others skip.
+and writes, the others skip.

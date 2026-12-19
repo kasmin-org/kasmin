@@ -1,6 +1,6 @@
 # Children and their legal guardian
 
-Since 0.44 every child in Kasmin has **exactly one legal guardian**. This person registers the child, pays for it, changes
+Every child in Kasmin has **exactly one legal guardian**. This person registers the child, pays for it, changes
 its data and its safety sheet and sees it in the portal. If a child has two legal guardians in real life, only one of them
 is its legal guardian in Kasmin; the other one is an **emergency contact** of the child (name, relation, phone, e-mail
 address) – without access to the child. Kasmin stores no families: a family is a legal guardian and its children. A global
@@ -49,12 +49,9 @@ Rules that always apply (portal, administration, import, REST and MCP):
   child in the portal);
 - two records of a child with different legal guardians are not merged as duplicates – end or change one guardianship first.
 
-**Why only one?** In practice one person registers and pays, and everything else followed from that: who gets the invoice,
-whose children count as siblings, who may answer the questions "once per family", in which order the legal guardians are called. Two
-legal guardians with equal rights needed rules for all of this – who pays (and that the other one cannot change it unseen),
-invitations and a highest number per child, answers shared only between children with the same legal guardians,
-patchwork families that reached across several households. Kasmin was meant to work with one responsible person from the
-start; 0.44 makes it so. The other legal guardian is still on the safety sheet, where it matters in an emergency.
+**Why only one?** In practice one person registers and pays, and everything else follows from that: who gets the invoice,
+whose children count as siblings, who may answer the questions "once per family", who is called first. Two legal guardians with
+equal rights would need rules for all of this. The other legal guardian is on the safety sheet, where it matters in an emergency.
 
 ## The family: a legal guardian and its children
 
@@ -195,33 +192,30 @@ for safety data – like the emergency list); with REST `GET/PUT /people/{id}/em
 token for AI assistants only while AI processing of all data is allowed). Name and phone are required, the e-mail address is
 optional. The lists *Emergency contacts*, the event folder and the safety sheets show the same order.
 
-**The note of a contact is for the administration only** (P44, package 09): it is written on the person page or through REST/MCP
+**The note of a contact is for the administration only**: it is written on the person page or through REST/MCP
 (`note`) and never shown in the portal – neither on the page *Emergency contacts* nor in the safety sheet. When the legal
 guardian saves the contacts in the portal, each contact keeps its note: the stored contact with the same name and phone number,
 else the same name, else the same phone number. Example: the office notes "only reachable in the afternoon" for Grandma; Alex
 changes Grandma's phone number in the portal – the note stays, and Alex never sees it. A note sent from the portal is ignored.
 
-**A contact without a phone number is asked for it** (review 0.44, 10A; package 09). The phone number stays required. Contacts
-made before without one – e.g. the other legal guardian with only an e-mail address from the change to one legal guardian in
-0.44 – show *Please add a phone number: an emergency contact needs one.* at the field on the page *Emergency contacts*, and the
+**A contact without a phone number is asked for it.** The phone number is required. Contacts
+without one – e.g. the second legal guardian of an [import](import.md) with only an e-mail address – show *Please add a phone number: an emergency contact needs one.* at the field on the page *Emergency contacts*, and the
 start page of the portal lists the task *Please add the phone number of the emergency contact Robin Birch*. Saving the contacts
 again requires the number; the e-mail address stays.
 
-**A contact made from a person stays linked to it** (review 0.44, 8B; package 09): the other legal guardian, when a child got
-exactly one legal guardian (the update links such contacts: a former legal guardian of the child with exactly the name of the
-contact, else exactly one person with its e-mail address and name). Saving the contacts again keeps the link with the contact of
+**A contact made from a person stays linked to it.** Saving the contacts again keeps the link with the contact of
 the same name or e-mail address. The **copy of the data** of that person lists where it is an emergency contact
 (`emergency_contact_of`: child, name, relation, phone, e-mail address). When the person is **anonymised**, the contact is
 removed from the child – it would name somebody who no longer exists – and the administration gets a notice (notice *Safety sheets*,
 without the name of the anonymised person): *An emergency contact of Kim Ash was removed: the person was anonymised. Please ask
 Alex Ash (legal guardian) for another one.*
 
-Since package 02c the legal guardian also keeps the contacts **in the safety sheet itself**, as a numbered list: 1. itself
+The legal guardian also keeps the contacts **in the safety sheet itself**, as a numbered list: 1. itself
 (fixed), then the contacts of the child and its own ones, with *Applies to all my children* to choose where a contact
 belongs (shown with two or more children). The **relation** is a choice with suggestions (*legal guardian, grandparent,
 relative, acquaintance, neighbour*) and free text – in the portal, on the person page and in the sheet; REST and MCP keep
 sending a text. The e-mail address is optional; its help text says why it may be useful: *Only needed so that the person can
-request access to their data (GDPR) without an ID document.* Details: [Forms – on the safety sheet](forms.md#on-the-safety-sheet-package-02c).
+request access to their data (GDPR) without an ID document.* Details: [Forms – on the safety sheet](forms.md#on-the-safety-sheet).
 
 ## Own login of a child
 
@@ -271,51 +265,3 @@ and confidential lists, waitlist, divisions, bus.
 still exist – end them first on the person pages. **Switching on** is always possible. Nothing is deleted; both changes
 are in the audit log. REST: `GET/PATCH /settings` with `use_children` (scope `settings:write`), MCP `get_settings` /
 `update_settings`.
-
-## What 0.44 removed, and why
-
-| Gone | Instead | Why |
-|---|---|---|
-| Several legal guardians per child, setting *Legal guardians per child (at most)* (`max_guardians`) | exactly one; the other legal guardian is an emergency contact | one person is responsible; no highest number, no exceptions |
-| Choosing the paying legal guardian (*Pays*, *Pays from now on*, REST `PUT /people/{id}/payer`, MCP `set_payer`, `payer` and `legal_guardians` of a person in the API) | the legal guardian pays; the person has `legal_guardian` | nobody can make another person pay unseen (review 0.34, no. 38) |
-| Invitations of further legal guardians in the portal, and their links | the administration changes the legal guardian | no access to a child by an invitation |
-| Suggesting the other legal guardians when a child is added | – | there are none |
-| Order of the legal guardians as emergency contacts | the legal guardian first, then the contacts in their order | one legal guardian has no order |
-| Sharing answers "once per family" only between children with exactly the same legal guardians | shared between the children of the same legal guardian | that is the family now |
-| Patchwork families across several legal guardians (everybody linked counts as one family) | a legal guardian and its children | the family follows from one link, not from a chain |
-| Minors naming a legal guardian on a public form, who confirmed by mail (0.37) | every public form has a minimum age ([Registration](registration.md#minimum-age-of-public-forms)) | a stranger must never become the legal guardian of a child by a form |
-
-## Upgrade to 0.44 (BREAKING)
-
-The update makes sure that every child has one legal guardian (best effort, it never stops):
-
-1. A child with **several** running legal guardians keeps its **paying** legal guardian (the one who paid until 0.43; if that
-   one was no longer a legal guardian, the one linked first).
-2. Each **other** legal guardian becomes an **emergency contact of the child**: its name, its first phone number, its first
-   e-mail address and the relation "legal guardian". If the child already had a contact with this name and phone number,
-   only the e-mail address is added.
-3. The guardianship of the others **ends yesterday**. Their own person stays, with its login, its address, its own data and
-   the children it is the only legal guardian of.
-4. A **system notification** (shown to administrators in the admin interface and on *System → Status*) lists the children
-   that were changed – "Kim Ash → Alex Ash (emergency contact: Robin Birch)" – with their number; above 100 children it says
-   how many more there are.
-5. Gone: the paying legal guardian of a child, the order of the legal guardians as emergency contacts, open invitations of
-   further legal guardians and open confirmations of legal guardians named on public forms (their links lead nowhere), the
-   setting *Legal guardians per child (at most)*.
-6. Every existing public form gets a **minimum age**: the value of *Guardianship ends at age* (default 18).
-
-Example: Kim had Alex (paying) and Robin as legal guardians; Sam had only Alex.
-
-```
-  before 0.44                         after the update
-  Alex ──┬── Kim (Alex pays)          Alex ──┬── Kim       Kim's emergency contacts:
-  Robin ─┘                                   └── Sam         Robin Birch, legal guardian,
-  Alex ───── Sam                                              +43 …, robin@…
-                                      Robin: own person, no children, still logs in
-```
-
-Invoices already issued stay as they are (Robin keeps the invoices and credits Robin paid). Afterwards: read the system
-notification; where Robin should be the legal guardian instead, change it on Kim's page.
-
-The upgrade from 0.33 to 0.34 converted the stored families into links between children and legal guardians; families,
-the menu *Families*, the REST endpoints `/households` and the MCP tools `*_household*` were removed then.

@@ -22,15 +22,15 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 *Personen → Personen importieren*:
 
 1. **Quelle**: eine CSV- oder Excel-Datei, deren erste Zeile die Spaltennamen enthält, dazu ein Name der Quelle (z. B. `old-list`); oder
-   Webling mit seiner Adresse und einem API-Schlüssel mit Leserecht (wird nicht gespeichert; mitkopierte Leerzeichen und Zeilenumbrüche an seinem Anfang oder Ende entfernt Kasmin seit Paket 12c). Dateien werden gleich nach dem Einlesen gelöscht; die Zeilen bleiben höchstens eine Stunde im Zwischenspeicher, während Sie im Assistenten arbeiten.
+   Webling mit seiner Adresse und einem API-Schlüssel mit Leserecht (wird nicht gespeichert; mitkopierte Leerzeichen und Zeilenumbrüche an seinem Anfang oder Ende entfernt Kasmin). Dateien werden gleich nach dem Einlesen gelöscht; die Zeilen bleiben höchstens eine Stunde im Zwischenspeicher, während Sie im Assistenten arbeiten.
 2. **Felder zuordnen**: Wählen Sie für jedes Kasmin-Feld die Spalte. Spalten, die wie die Felder heißen (oder wie die
    Standardfelder von Webling), werden automatisch zugeordnet.
 3. **Probelauf**, Fehler und Vorschläge für Familien prüfen, dann **Importieren**.
 
-### Lange Importe arbeiten in Blöcken (seit 0.45)
+### Lange Importe arbeiten in Blöcken
 
-Ein Webhoster bricht eine Anfrage nach 30 Sekunden ab, und ein Import braucht etwa 50 ms je Zeile – 2.000 Personen dauerten
-vor 0.45 bis zu zwei Minuten in einer Anfrage. Jetzt arbeitet ein Import in **Blöcken zu 25 Zeilen**, jeder in einer
+Ein Webhoster bricht eine Anfrage nach 30 Sekunden ab, und ein Import braucht etwa 50 ms je Zeile – 2.000 Personen dauern
+bis zu zwei Minuten. Deshalb arbeitet ein Import in **Blöcken zu 25 Zeilen**, jeder in einer
 Transaktion, etwa 20 Sekunden je Anfrage (zwei Drittel der Zeitgrenze Ihres Servers), und macht dann weiter:
 
 ```
@@ -42,29 +42,28 @@ Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000
 
 - **Lassen Sie die Seite offen**, dann ist der Import schnell fertig (2.000 Personen: etwa 2 Minuten). Die Seite zeigt, wie
   weit er ist.
-- **Seite geschlossen?** Der Cronjob macht weiter – solange das Budget eines Aufrufs reicht (seit 0.48 mit den anderen Aufgaben
-  des Aufrufs geteilt und beim Hoster gemessen; bis dahin 25 s, siehe [Hosting](../operations/cron.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)):
+- **Seite geschlossen?** Der Cronjob macht weiter – solange das Budget eines Aufrufs reicht (mit den anderen Aufgaben
+  des Aufrufs geteilt, siehe [Hosting](../operations/cron.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben)):
   mit einem Cronjob alle 5 Minuten etwa 20 Minuten für den Rest von 2.000 Personen, jede Minute etwa 4. *Import → Importe* zeigt *Läuft* und
   „1250 von 2000 Zeilen importiert“.
 - **Die Zeilen warten verschlüsselt** im Import, solange er läuft (die Verschlüsselung der vertraulichen Daten), und werden mit
-  dem letzten Block gelöscht. Vor 0.45 lagen sie nur im Zwischenspeicher des Assistenten.
+  dem letzten Block gelöscht.
 - **Zurückrollen** geht auch, während ein Import läuft, und bei einem Import, der mit einem Fehler stehen geblieben ist
   (*Fehlgeschlagen*, der Fehler steht in der Liste): Was er importiert hat, wird entfernt, der Rest nicht mehr importiert.
-- **Zurückrollen nach einem langen Import überschreibt Änderungen zwischen den Blöcken** (entschieden in 0.48, Review 0.45 /
-  7A). Das Zurückrollen lehnt ab, wenn eine Person *nach dem Import* geändert wurde – es vergleicht mit dem Ende des Imports,
+- **Zurückrollen nach einem langen Import überschreibt Änderungen zwischen den Blöcken.** Das Zurückrollen lehnt ab, wenn eine Person *nach dem Import* geändert wurde – es vergleicht mit dem Ende des Imports,
   nicht mit jedem Block. Ändert jemand eine Person, die der Import angelegt oder aktualisiert hat, während spätere Blöcke noch
   laufen (bei geschlossener Seite importiert der Cronjob 20 Minuten lang), stellt ein späteres Zurückrollen wieder her, was die
   Person vor dem Import hatte, und diese Änderung geht ohne Rückfrage verloren. Beispiel: Der Import ändert Kims Telefonnummer in
   Block 3 um 10:02; um 10:05 korrigiert eine Kollegin Kims Adresse; der Import endet um 10:20; ein Zurückrollen um 10:30 bringt
   die alte Telefonnummer **und** die alte Adresse zurück. Also: bald zurückrollen, oder mit Änderungen warten, bis der Import
   fertig ist (*Import → Importe* zeigt *Läuft*).
-- **Ein Import nach dem anderen** (seit 0.48, Review 0.45 / 14B): Solange ein Import von Personen läuft, zeigt die Importseite
+- **Ein Import nach dem anderen**: Solange ein Import von Personen läuft, zeigt die Importseite
   statt des Formulars **„Ein Import läuft gerade (Block 2 von 80)“** mit dem Fortschritt und fragt alle 5 Sekunden nach; das
   Formular kommt zurück, sobald er fertig ist. REST und MCP lehnen ein zweites `POST /imports/people` (`import_people`) mit
   **409** und `"error": "import_running"` ab, mit der Nummer des laufenden Imports und wie weit er ist (`block`, `blocks`,
   `done`, `rows`); die Kommandozeile lehnt ebenso ab. Zwei Importe würden dieselben Personen Block für Block abwechselnd
   ändern. `POST /people` (eine Person) ist kein Import vieler und geht weiterhin.
-- **Eine Verklemmung der Datenbank wird wiederholt** (seit 0.48, Review 0.45 / 11B): Bricht MariaDB/MySQL einen Block ab, weil
+- **Eine Verklemmung der Datenbank wird wiederholt**: Bricht MariaDB/MySQL einen Block ab, weil
   eine andere Anfrage im selben Moment dieselben Zeilen gesperrt hat (*Deadlock* oder *Lock wait timeout*), wird der Block
   zurückgenommen und neu gestartet – bis zu **dreimal**, nach 0,2, 0,4 und 0,6 Sekunden. Erst ein vierter Fehlschlag beendet
   den Import als *Fehlgeschlagen*. Andere Fehler der Datenbank beenden ihn wie bisher sofort.
@@ -87,17 +86,17 @@ Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000
 | `first_name`, `last_name` | Pflicht |
 | `birth_date` | `YYYY-MM-DD` oder `DD.MM.YYYY` |
 | `gender` | |
-| `email`, `mobile` | die eine E-Mail-Adresse und Mobilnummer der Person (N3; Erwachsene; die Adresse ist ihre Anmelde-Adresse, außer eine andere Person meldet sich schon damit an – siehe [Anmelden](login.md#wer-sich-anmelden-darf)). Ein anderer Wert ersetzt den gespeicherten, außer eine **bestätigte** Adresse (die ändert nur die Person) – die Zeile sagt es. **BREAKING N3:** `phone` heißt jetzt `mobile` (der alte Name wird weiter gelesen) |
+| `email`, `mobile` | die eine E-Mail-Adresse und Mobilnummer der Person (Erwachsene; die Adresse ist ihre Anmelde-Adresse, außer eine andere Person meldet sich schon damit an – siehe [Anmelden](login.md#wer-sich-anmelden-darf)). Ein anderer Wert ersetzt den gespeicherten, außer eine **bestätigte** Adresse (die ändert nur die Person) – die Zeile sagt es |
 | `street`, `postal_code`, `city`, `country` | Adresse der Person; in der Zeile eines Kindes auch die seiner neuen erziehungsberechtigten Person ohne Adresse. `country` ist ein gültiger ISO-3166-1-Code (`AT`, `de` …); alles andere ist ein Fehler der Zeile |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_mobile` | die erziehungsberechtigte Person (macht die Zeile zu einem Kind; die erziehungsberechtigte Person bekommt einen eigenen Eintrag, ihre E-Mail-Adresse als Anmelde-Adresse – außer eine andere Person meldet sich schon damit an – und zahlt für das Kind) |
 | `guardian1_name` | wahlweise der ganze Name in einem Feld („Vorname Nachname“) |
-| `guardian2_…` | eine zweite erziehungsberechtigte Person, dieselben Felder: seit 0.44 wird sie **Notfallkontakt des Kindes** (Name, Beziehung „erziehungsberechtigt“, Telefon, E-Mail-Adresse; Vorname und Telefon sind nötig wie bei jedem Notfallkontakt – sonst meldet die Zeile *guardian2 is no emergency contact … – left out*), keine Person mit Zugang – jedes Kind hat genau eine erziehungsberechtigte Person ([Kinder und ihre erziehungsberechtigte Person](families.md)) |
+| `guardian2_…` | eine zweite erziehungsberechtigte Person, dieselben Felder: Sie wird **Notfallkontakt des Kindes** (Name, Beziehung „erziehungsberechtigt“, Telefon, E-Mail-Adresse; Vorname und Telefon sind nötig wie bei jedem Notfallkontakt – sonst meldet die Zeile *guardian2 is no emergency contact … – left out*), keine Person mit Zugang – jedes Kind hat genau eine erziehungsberechtigte Person ([Kinder und ihre erziehungsberechtigte Person](families.md)) |
 | `family` | optionaler Schlüssel der Familie: In Zeilen mit demselben Schlüssel werden Erziehungsberechtigte ohne E-Mail-Adresse an ihrem Namen als dieselbe Person erkannt |
 | `groups` | Namen von Gruppen, durch Beistriche getrennt (werden angelegt, wenn sie fehlen); nur von Hand geführte Gruppen – eine Regelgruppe wird abgelehnt ([unten](#regelgruppen-in-der-spalte-groups)) |
 | `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Kind (außerordentliches Mitglied)`). Eine Art, die die Person hat oder hatte, wird nicht noch einmal importiert; eine laufende Mitgliedschaft einer anderen Art endet am Tag vor `membership_start` (ein [Wechsel der Art](memberships.md#ein-wechsel-der-art), den ein Rückgängigmachen aufhebt); eine Überschneidung, die sich so nicht lösen lässt, ist eine Meldung der Zeile – eine Person hat an jedem Tag eine Mitgliedschaft |
-| `participations` | frühere Teilnahmen: `Titel der Veranstaltung:role:status;…`, z. B. `Summer camp 2026:child:attended` (die Veranstaltung muss es geben) |
+| `participations` | frühere Teilnahmen: `Titel der Veranstaltung:Rolle:Status;…` mit dem Namen der Rolle, z. B. `Ferienlager 2026:Kind:attended` (die Veranstaltung und ihre Rolle muss es geben) |
 | `field:<Feld>` | ein [Stammdatenfeld](person-fields.md), mit seinem internen Schlüssel, seiner ID oder seinem Namen: `field:mitgliedsnummer`, `field:Eintrittsdatum` |
-| `postal_mail` | Briefe statt Mails ([Briefe](letters.md)): `ja`/`nein` (auch `yes`/`no`, `1`/`0`). Leer: Eine neue Person ohne E-Mail-Adresse und ohne Erziehungsberechtigte bekommt *per Post*, eine bestehende behält, was sie hat (seit 0.37) |
+| `postal_mail` | Briefe statt Mails ([Briefe](letters.md)): `ja`/`nein` (auch `yes`/`no`, `1`/`0`). Leer: Eine neue Person ohne E-Mail-Adresse und ohne Erziehungsberechtigte bekommt *per Post*, eine bestehende behält, was sie hat |
 
 Der Import folgt den Regeln der Verwaltung: Eine Person, die schon eine andere erziehungsberechtigte Person hat, bekommt keine
 zweite (wechseln auf der Seite der Person), ebenso wenig eine Person, die *Erziehungsberechtigung endet mit Alter* erreicht hat; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
@@ -107,7 +106,7 @@ eigene Bestätigungsmail ist nicht nötig. Wer schon eine bestätigte Anmelde-Ad
 erst an, wenn sie im Portal bestätigt ist.
 
 <a id="regelgruppen-in-der-spalte-groups"></a>
-**Regelgruppen in der Spalte `groups` (Paket 12c, 62B).** Die Mitglieder einer Gruppe *nach Regeln* und einer Gruppe der
+**Regelgruppen in der Spalte `groups`.** Die Mitglieder einer Gruppe *nach Regeln* und einer Gruppe der
 *Teilnehmenden einer Veranstaltung* berechnet Kasmin ([Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)); der Import
 kann niemanden hineinsetzen. Eine Zeile, die eine solche Gruppe nennt, wird **abgelehnt** – in der Vorschau und beim Import –,
 mit einer Meldung zu dieser Zeile; die anderen Zeilen werden importiert. Nehmen Sie die Gruppe aus der Zelle, oder machen Sie sie
@@ -119,7 +118,7 @@ vorher zu einer Gruppe von Hand. Beispiel (*Junioren* ist eine Gruppe nach Regel
  Zeile 2  Kai;Lake;Küchenteam, Chor     → importiert, in „Küchenteam“ und der neuen Gruppe „Chor“
 ```
 
-**Aus Webling: nur die Gruppe wird übersprungen (93B, ab 0.65).** Mit Webling als Quelle enthält die Spalte `groups` die Gruppen
+**Aus Webling: nur die Gruppe wird übersprungen.** Mit Webling als Quelle enthält die Spalte `groups` die Gruppen
 des Mitglieds in Webling – sie lässt sich nicht aus einer Zelle nehmen, und eine abgelehnte Zeile ließe die Person bei jedem Import
 weg. Deshalb **überspringt** Kasmin bei Webling **nur diese Gruppe**, schreibt einen **Hinweis in die Zeile** (in der Vorschau und
 im Ergebnis des Imports) und importiert oder aktualisiert die Person trotzdem, mit ihren anderen Gruppen. Eine Datei, die REST-API
@@ -165,7 +164,7 @@ dieser Zeile bleiben, wie sie waren.
 werden nach den Gruppen, der Mitgliedschaft und den Teilnahmen der Zeile gesetzt, und nur bei einer Person, die dann in einer
 der Gruppen des Felds ist. Bei Regelgruppen prüft der Import die Regeln für diese Person nur: Wer passt, bekommt den Wert. Am Ende der Anfrage (jedes
 Blocks von Zeilen) kommen die importierten Personen sofort in die Regelgruppen, und die Automationen *Person tritt Gruppe bei*
-dieser Gruppen laufen – der Import selbst läuft ohne Automationen (seit 0.50, vorher mit dem nächsten stündlichen Lauf; siehe
+dieser Gruppen laufen – der Import selbst läuft ohne Automationen (vorher mit dem nächsten stündlichen Lauf; siehe
 [Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)). Für alle anderen wird der Wert
 **ausgelassen** und für die Zeile gemeldet (*Auto gilt nur für Mitglieder von Team – nicht für diese
 Person.*); die anderen Werte der Zeile werden importiert. Beispiel (*Auto* nur für die von Hand geführte Gruppe *Team*): Eine Zeile mit `groups` = *Team* und
@@ -188,7 +187,7 @@ Eine erziehungsberechtigte Person **ohne E-Mail-Adresse** ist nur innerhalb eine
 `family`-Schlüssel oder einer Familie, die über E-Mail oder Telefon gefunden wurde. Sonst bekommt jede Zeile eine eigene Person; zwei Personen
 mit demselben Namen erscheinen dann unter *Personen → Doppelte Einträge* und lassen sich dort zusammenführen, wenn sie dieselbe Person sind.
 
-**Erziehungsberechtigte in anderer Reihenfolge** (Review 0.44, 12A; Paket 09): Zeilen einer Familie nennen die zwei
+**Erziehungsberechtigte in anderer Reihenfolge:** Zeilen einer Familie nennen die zwei
 Erziehungsberechtigten oft vertauscht – Zeile 1 *Alex, Sam*, Zeile 2 *Sam, Alex*. Eine E-Mail-Adresse oder Telefonnummer einer
 erziehungsberechtigten Person verbindet die Zeilen, egal in welcher Spalte sie steht, und die zuerst für die Familie gewählte
 erziehungsberechtigte Person kommt auch in den späteren Zeilen zuerst: Beide Kinder bekommen Alex (eine Familie,

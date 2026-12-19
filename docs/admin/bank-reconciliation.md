@@ -51,11 +51,11 @@ accounts*) is the balance of the statement – from the import on, whether the l
 payments not assigned yet and the outgoing lines not matched yet wait on *Unclear payments* (see below and
 [Invoices and payments → Unclear payments](invoices.md#unclear-payments)).
 
-### Lines not matched yet: on *Unclear payments* (0.41)
+### Lines not matched yet: on *Unclear payments*
 
 An outgoing line that is **not matched at the import** (a suggestion, or nothing found) is booked at once on the day of the
 line: *Unclear payments* to the bank account. The money left the account – what it paid is still open. This is the same
-idea as for incoming money that is not assigned yet (R18): the bank in Kasmin always follows the statement, and *Unclear
+idea as for incoming money that is not assigned yet: the bank in Kasmin always follows the statement, and *Unclear
 payments* shows what still needs a decision.
 
 As soon as the line is **matched, booked or ignored**, Kasmin books it back: the bank account to *Unclear payments* – on the
@@ -97,8 +97,6 @@ bank stays 57.40 lower, *Unclear payments* is 0, the expenses are on their accou
   into the closed year either; match or ignore it.
 - In the **income and expenditure account** (cash basis) a line that still waits counts as *other* money out; once it is
   matched or booked, it counts where its booking belongs (e.g. *Bank fees*).
-- **Installations from before 0.41:** the open lines of earlier imports are booked by the next nightly run or by *Accounting
-  → Settings → Periods → Book missing documents* – in open periods; lines of closed periods stay as they are.
 
 ## 2. Importing the statement
 
@@ -118,7 +116,7 @@ exports them, the name and the IBAN of the other side. The columns are remembere
 
 The message after the import says how many outgoing lines were imported and how many were matched at once.
 
-**Long statements and the time limit of the server (0.43.1).** A web hoster stops a request after about 30 seconds; matching
+**Long statements and the time limit of the server.** A web hoster stops a request after about 30 seconds; matching
 and booking take some time per line (on a small hosting roughly 10–20 lines per second). The import therefore stops after
 two thirds of the time limit of PHP (`max_execution_time`; 20 s at 30 s, 40 s without a limit) and says how many lines are
 still to do. Import **the same file again**: the lines done are recognised and skipped, and the import goes on where it
@@ -132,12 +130,12 @@ of 150 lines goes through at once. Lines of earlier statements are matched again
  upload 8: lines 1–1,750 recognised, 1,751–2,000 imported → done, older open lines matched again
 ```
 
-**The bell remembers an incomplete import (package 05).** A file that stopped before its end leaves an entry at the bell
+**The bell remembers an incomplete import.** A file that stopped before its end leaves an entry at the bell
 (top right) of who uploaded it, so it is not forgotten when the message of the page is closed: *Bank import of 03/12/2026
 incomplete, 1,750 rows missing – import the same file again*. The entry links to *Payments* and **stays until the same file
 has been imported completely** – by the same person or anybody else; then it is removed for everybody. Every upload that is
 still incomplete updates the number; the date stays that of the first upload, and whoever went on with the file gets the
-entry as well. **A new number counts as news** (package 12c, 16B): an entry already seen becomes unread again, so the bell shows
+entry as well. **A new number counts as news**: an entry already seen becomes unread again, so the bell shows
 it in its count – also for who did not upload this time.
 
 ```text
@@ -151,7 +149,7 @@ it in its count – also for who did not upload this time.
 Stored is **only the number** and a fingerprint of the file with its bank account (a SHA-256 hash, to recognise the same
 file again; it cannot be turned back into the file) – no line, amount, name, IBAN or file name. "The same file" means the
 same bytes: an export of the bank made again (e.g. one more day) is another file – import it completely, and the old
-entry stays until the first file is done. Then remove it with **Done** next to the entry (package 12c, 65B), at the bell or on
+entry stays until the first file is done. Then remove it with **Done** next to the entry, at the bell or on
 *Notifications*: it removes **your** entry only – who else has it keeps theirs –, and a later upload of the first file that is
 still incomplete brings it back. The same file as the statement of another bank account is another import with an entry of
 its own.
@@ -173,7 +171,7 @@ order:
 | 1. The reference names a transfer or a SEPA file of Kasmin | `EREF: KASMIN-A12`, `KASMIN-S7-8`, `KASMIN-20270705101530-K3X9QZ` | matched automatically, if the amounts add up |
 | 2. IBAN of the payee and amount | `AT48 3200 0000 1234 5864`, −61.70 | matched automatically; also several payouts to that IBAN on one day (one transfer per person or supplier) |
 | 3. The numbers of supplier invoices in the reference | `Invoice 2027-118`, −1,000.00 | matched automatically, if their payments add up |
-| 4. The total of one SEPA file whose payouts are all still open | −1,500.00, the total of the file of 5 July | matched automatically if it is the **only** such file, no single booking has the same amount and the line names nobody else (the IBAN of a payee who is not in the file – e.g. a direct debit of the same amount –, a Kasmin transfer of none of its payouts, another file); otherwise the nearest file is a **suggestion** (0.41) |
+| 4. The total of one SEPA file whose payouts are all still open | −1,500.00, the total of the file of 5 July | matched automatically if it is the **only** such file, no single booking has the same amount and the line names nobody else (the IBAN of a payee who is not in the file – e.g. a direct debit of the same amount –, a Kasmin transfer of none of its payouts, another file); otherwise the nearest file is a **suggestion** |
 | 5. Only the amount | −99.00 | **suggestion**: the booking whose payee the line names, else the nearest in time |
 
 - Every transfer in a SEPA file of Kasmin has its own reference (end-to-end id): `KASMIN-A` plus the number of the
@@ -262,7 +260,7 @@ A transfer the bank sent back (e.g. a wrong IBAN) shows on the statement twice: 
   the day the money came back, takes the incoming payment off *Unclear payments*, and the claim is open again – pay it out
   anew to the right IBAN. The outgoing line keeps confirming the first payout: the money did leave. One transfer for several
   claims (e.g. one transfer per person) comes back as a whole: all its claims are booked back together, the incoming payment is
-  their sum (package 08).
+  their sum.
 - **Anything else** (a refund, an advance): reset the outgoing line if it was matched, then ignore it with the reason
   *returned by the bank*, and ignore the incoming line under *Payments* (*Ignore* books it back from *Unclear payments*;
   that booking is no payout and never confirms a line). Transfer the money again to the right IBAN; the new line confirms
@@ -346,11 +344,11 @@ file); everything after that also works via REST and MCP. IBANs are only shown m
 - `POST /accounting/outgoing-payments/{id}/match` (`bookings` = ids; without them the suggestion is confirmed),
   `POST /accounting/outgoing-payments/{id}/book` (`kind` = `account` with `account`, `cost_center`, `text`;
   `supplier_invoice`; `expense_claims`; `refund`; `overpaid` – all but `account` mark money as paid out and need
-  `approvals:decide` as well, package 08), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and
+  `approvals:decide` as well), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and
   `POST /accounting/outgoing-payments/{id}/reset`.
 - `POST /accounting/outgoing-payments/match` matches every open line again; `GET /accounting/outgoing-payments/not-on-statement`
   lists the payouts no line confirms.
-- Incoming lines: `POST /payments/{id}/ignore` (0.41) as *Ignore* under *Payments* (MCP `ignore_payment`); a payout of an
+- Incoming lines: `POST /payments/{id}/ignore` as *Ignore* under *Payments* (MCP `ignore_payment`); a payout of an
   expense claim that came back: `POST /expense-claims/{id}/return` with `reason` and `payment` (MCP `return_expense_payout`).
 - The bookings on *Unclear payments* are listed with `GET /accounting/bookings?kind=bank_line`.
 

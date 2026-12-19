@@ -85,9 +85,8 @@ can be changed in the preview. A banner shows the preview and ends it. Start and
 
 ### Costs of an event
 
-Since 0.33 the costs come **from the accounting**: every line of a booking on an **expense account** that names the event (see
-[Accounting → The event of a booking](accounting.md#the-event-of-a-booking)). There is no list of costs on the event page any more
-(**BREAKING:** it and its REST endpoints and MCP tools are gone, with what was entered there). What a cost is, you book once:
+The costs come **from the accounting**: every line of a booking on an **expense account** that names the event (see
+[Accounting → The event of a booking](accounting.md#the-event-of-a-booking)). What a cost is, you book once:
 
 | Booked as | Counts for the event |
 |---|---|

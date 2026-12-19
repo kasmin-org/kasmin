@@ -67,12 +67,12 @@ im Portal und in den Listen:
 
 Kim sieht *Auto* nie, Alex nie *Schulklasse* – nicht auf der Personenseite, nicht im Portal, und ihre Spalten bleiben für sie
 in den Listen leer. Kommt Kim ins Team (und ist 18), schieben die Gruppen Kim von *Kinder* zu *Betreuer:innen*: *Schulklasse*
-wird verborgen (der Wert bleibt gespeichert), *Auto* erscheint – sofort, wenn das Team geändert wird (seit 0.50), mit dem
+wird verborgen (der Wert bleibt gespeichert), *Auto* erscheint – sofort, wenn das Team geändert wird, mit dem
 stündlichen Lauf am Geburtstag selbst.
 
 ## Feste Felder von Kasmin
 
-Seit N7 zeigt dieselbe Seite *Personen → Stammdatenfelder* auch die **festen Felder** – Vorname, Nachname, Geburtsdatum,
+Dieselbe Seite *Personen → Stammdatenfelder* zeigt auch die **festen Felder** – Vorname, Nachname, Geburtsdatum,
 Geschlecht, E-Mail-Adresse, Mobilnummer, Adresse und Land –, mit einem Schloss und dem Typ *Fest (Kasmin)*, in **einer
 Reihenfolge** mit den eigenen Feldern. Unter jedem Namen steht, wofür Kasmin das Feld braucht.
 
@@ -87,7 +87,7 @@ Reihenfolge** mit den eigenen Feldern. Unter jedem Namen steht, wofür Kasmin da
   MCP lehnen ab, es zu leeren.
 - **Gesperrt:** Vor- und Nachname und die E-Mail-Adresse sind immer angezeigt; die Namen sind immer Pflicht, die
   E-Mail-Adresse nie (Kinder haben oft keine). Der Typ ändert sich nie, ein festes Feld lässt sich nicht löschen.
-- **Überall sonst (N8):** Personenliste und ihr Export, Import-Assistent und öffentliche Formulare nehmen die eigenen Namen.
+- **Überall sonst:** Personenliste und ihr Export, Import-Assistent und öffentliche Formulare nehmen die eigenen Namen.
   Ein in der Verwaltung ausgeblendetes Feld hat keine Spalte und wird im Import nicht angeboten (eine gleichnamige Spalte der
   Datei wird trotzdem importiert); ein im Portal ausgeblendetes Feld fragen öffentliche Formulare nicht.
 
@@ -206,13 +206,13 @@ Eine automatische Nummer ist ein Text, den Kasmin aus einem **Format** und einem
 | `M-{number:4}` | 42 | M-0042, M-0043 … (mindestens 4 Stellen; 10000 bleibt 10000) |
 | `{year}-{number:3}` | 7 | 2027-007, 2027-008 … (das Jahr der Vergabe; der Zähler beginnt nicht jedes Jahr neu) |
 
-Das Format braucht `{number}` oder `{number:N}` genau einmal. **Nummer vergeben bei** (0.43: vier
+Das Format braucht `{number}` oder `{number:N}` genau einmal. **Nummer vergeben bei** (vier
 Einstellungen):
 
 | Einstellung | Wer bekommt eine Nummer, und wann | Typisch für |
 |---|---|---|
 | *jeder neuen Person* | wer neu dazukommt (Formular der Verwaltung, Import, API, öffentliches Formular, Portal), sofort | eine Kunden- oder Teilnehmernummer |
-| *erster unbefristeter Mitgliedschaft* (Voreinstellung; bis Paket 16 *erster Jahres-Mitgliedschaft*) | eine Person bekommt eine Nummer mit ihrer ersten Mitgliedschaft einer Art mit der Dauer **unbefristet** | die Mitgliedsnummer eines Vereins |
+| *erster unbefristeter Mitgliedschaft* (Voreinstellung) | eine Person bekommt eine Nummer mit ihrer ersten Mitgliedschaft einer Art mit der Dauer **unbefristet** | die Mitgliedsnummer eines Vereins |
 | *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* | wie oben, aber auch eine Mitgliedschaft, die nur für die Dauer einer Veranstaltung gilt (siehe [Mitgliedschaften für eine Veranstaltung](event-memberships.md)), zählt | ein Verein, dessen Gäste für das Ferienlager Mitglied werden und dann schon ihre Nummer bekommen sollen |
 | *nur von Hand* | mit dem Knopf auf der Personenseite, der Sammelaktion der Liste, *Allen ohne Nummer eine vergeben* in der Liste der Felder oder `POST /person-fields/{field}/numbers` | Nummern aus einem früheren System, Spinde |
 
@@ -228,9 +228,7 @@ Einstellungen):
 Eine Person bekommt je Feld nur einmal eine Nummer: Eine spätere Mitgliedschaft gibt keine zweite. *Allen ohne Nummer eine
 vergeben* folgt der Einstellung ebenfalls: bei *erster unbefristeter Mitgliedschaft* alle Personen mit einer unbefristeten
 Mitgliedschaft, bei *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* alle Personen mit irgendeiner
-Mitgliedschaft. **Update auf 0.43 (BREAKING in der API):** Die frühere Einstellung *mit der ersten Mitgliedschaft* zählte nur
-Jahres- (heute: unbefristete) Mitgliedschaften; sie wurde zu *erster Jahres-Mitgliedschaft*, seit Paket 16 *erster
-unbefristeter Mitgliedschaft* (der API-Wert `members` wird zu `year_membership`, neu ist `any_membership`). Die
+Mitgliedschaft (API: `year_membership` und `any_membership`). Die
 Nummer wird allein nach dieser Einstellung vergeben, auch bei einem Feld nur für bestimmte Gruppen (Abschnitt 15): *Gilt für*
 entscheidet, wer die Nummer sieht, nicht, wer eine bekommt – eine Mitgliedsnummer soll nicht davon abhängen, wie
 Regelgruppen berechnet werden.
@@ -258,10 +256,10 @@ Versehen verloren); die API leert sie mit `null`.
 der Reihenfolge, in der sie in Kasmin angelegt wurden (bei *erster unbefristeter Mitgliedschaft*: alle Personen mit
 einer unbefristeten Mitgliedschaft).
 
-**Viele Personen auf einmal (seit 0.45):** Nummern werden in **Blöcken zu 100 Personen** vergeben, jeder in einer Transaktion
+**Viele Personen auf einmal:** Nummern werden in **Blöcken zu 100 Personen** vergeben, jeder in einer Transaktion
 (zuerst werden die Personen des Blocks gesperrt, dann das Feld – dieselbe Reihenfolge wie bei einer einzelnen Nummer, sodass sich
 beide nie gegenseitig blockieren), höchstens etwa 20 Sekunden je Klick oder API-Aufruf. 4.000 Personen dauern etwa 9 Sekunden
-und sind sofort fertig; vor 0.45 brauchte eine Transaktion je Person fast eine Minute. Warten mehr Personen, als in die Zeit
+und sind sofort fertig. Warten mehr Personen, als in die Zeit
 einer Anfrage passen, sagt die Meldung „… Personen warten noch auf ihre Nummer“, die Liste der Felder zeigt *noch … zu vergeben*
 unter der Anzahl, und der **Cronjob** vergibt den Rest in den nächsten Minuten (ein Block von 20 Sekunden je Lauf) – oder Sie
 klicken noch einmal, um gleich weiterzumachen. Eine Auswahl der Sammelaktion wartet als diese Auswahl; *Allen ohne Nummer eine
@@ -389,7 +387,7 @@ Werte brauchen, und dem Platzhalter), Felder ändern mit `settings:write`, die W
 anderen Stellen nehmen Felder: `get_event_list` (`fields`), `create_group` / `update_group` (Regeln), `import_preview` /
 `import_people` (Spalten `field:…`), `save_form_definition` (Fragen der Art `person_field`). Ein Feld des Bereichs
 *Sicherheit* braucht `health:read` / `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, bei einem
-Token für KI-Assistenten außerdem die KI-Einstellung „Alle Daten“ (in REST und über MCP gleich, seit 0.40).
+Token für KI-Assistenten außerdem die KI-Einstellung „Alle Daten“ (in REST und über MCP gleich).
 
 ## 15. Nur für manche Personen: Felder für Gruppen
 
@@ -422,7 +420,7 @@ Alex – das Auto ist verborgen; 2028 ist Alex wieder im Team, und das Auto ist 
 ```
   darf die angemeldete Person den Wert von Feld F bei Person P sehen?
 
-  darf sie den Bereich von F sehen? ── nein ──► fehlt (wie vor 0.43)
+  darf sie den Bereich von F sehen? ── nein ──► fehlt
           │ ja
   gilt F für alle Personen? ── ja ──► wird gezeigt
           │ nein (für Gruppen)
@@ -431,7 +429,7 @@ Alex – das Auto ist verborgen; 2028 ist Alex wieder im Team, und das Auto ist 
      wird gezeigt
 ```
 
-**Regelgruppen folgen jeder Änderung sofort** (seit 0.50, siehe
+**Regelgruppen folgen jeder Änderung sofort** (siehe
 [Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)): Ein neues Geburtsdatum, eine Mitgliedschaft, eine Rolle, eine von
 Hand gepflegte Gruppe oder der Wert eines anderen Stammdatenfelds schiebt die Person mit demselben Speichern in die Gruppen
 oder aus ihnen – auf der Personenseite, im Portal, über REST/MCP und den Import; der stündliche Lauf bleibt für Geburtstage und
@@ -452,7 +450,7 @@ zeigen die Mitgliedschaften, wie sie jetzt sind. Die Rechte je Feld bleiben, wie
 bearbeitet es* zählen zusätzlich – ein Feld des Bereichs *Sicherheit* für die Gruppe *Betreuer:innen* sieht nur die
 Sicherheits-Rolle, und dort nur bei Betreuer:innen.
 
-Eine Gruppe, für die ein Feld gilt, **lässt sich löschen** (seit 0.50): Sie fällt aus dem Feld weg; ein Feld, dessen letzte
+Eine Gruppe, für die ein Feld gilt, **lässt sich löschen**: Sie fällt aus dem Feld weg; ein Feld, dessen letzte
 Gruppe sie war, gilt dann für alle, und seine gespeicherten Werte werden für alle sichtbar. Der Lösch-Dialog nennt die Felder
 vorher ([Gruppe löschen](groups.md#gruppe-löschen)). REST und MCP: `applies_to` (`all`, `groups`) und `groups` (IDs oder
 Namen) beim Anlegen oder Ändern eines Felds.

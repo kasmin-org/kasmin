@@ -43,7 +43,9 @@ only – no `${{ … }}` is pasted into a `run:` block, so no value can become a
 release (`kasmin-<tag>.zip`, its `.sha256`, both `.minisig`, the set-up script with its `.minisig`, `requirements.json`,
 `openapi.json`), not whatever else the artifact holds. `ReleaseSignatureTest` runs that first step with good and bad values.
 
-## Only stable releases are signed (97B, since 0.65)
+<a id="only-stable-releases-are-signed-97b-since-065"></a>
+
+## Only stable releases are signed (97B)
 
 Until 0.64 the development release `dev-develop` and pre-releases (`v1.3.0-rc.1`, from any branch, without the check "on
 `main`") were signed with the same key as the releases. Whoever could push to `develop` or set a tag `v*` thus got validly
@@ -79,7 +81,9 @@ push to develop                        (no package since the test review, Decemb
 - **Environment rule:** *Deployment branches and tags* of *release* should allow only the tag pattern `v*` (since 0.65 no job
   for `develop` uses the environment; remove the branch `develop` from the list).
 
-## The set-up script is signed too (101B, since 0.65)
+<a id="the-set-up-script-is-signed-too-101b-since-065"></a>
+
+## The set-up script is signed too (101B)
 
 The set-up script is the anchor of trust of a new installation: it holds the public key it checks the package with. Until 0.64
 it came only from the repository or the website – whoever could change the website could hand out a script with a key of their
@@ -216,7 +220,7 @@ authority (Fulcio) for a short-lived certificate for the OIDC token of the job (
 certificate names the workflow and the ref it ran for, and records the signature in the public transparency log (Rekor). There
 is no key to keep or rotate. Images of pull requests are not signed.
 
-**A job of its own (98B, since 0.65).** Until 0.64 the job *Docker image* had `id-token: write` itself – also when it ran for a
+**A job of its own (98B).** Until 0.64 the job *Docker image* had `id-token: write` itself – also when it ran for a
 pull request from a branch of the repository (the signing step was skipped there, but the token could be requested by any step
 of the job, e.g. by code of the build). Now only `docker-sign` has `id-token: write`. It runs after the build, only when the
 image was published and never for a pull request (its condition is checked before the job gets a token); it checks out no

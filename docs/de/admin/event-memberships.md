@@ -7,7 +7,7 @@ Zustimmung fest – statt einer Papierliste und eines Austrittsdatums, das danac
 
 ## So funktioniert es in Kürze
 
-1. *Personen → Mitgliedsarten*: eine Art mit **Dauer: für die Dauer einer Veranstaltung** (bis Paket 16 *Gilt für*), z. B.
+1. *Personen → Mitgliedsarten*: eine Art mit **Dauer: für die Dauer einer Veranstaltung**, z. B.
    *Außerordentliches Mitglied (Veranstaltung)*, mit ihrem Beitrag (z. B. 5,00), dem Ertragskonto und der Kostenstelle des
    Beitrags und dem **Text der Zustimmung**.
 2. *Veranstaltungen → Veranstaltung bearbeiten → Rollen*: je Rolle **Mitgliedschaft für die Dauer** = diese Art. Wer am **ersten
@@ -37,7 +37,7 @@ angenommen            ersten Rate             der Veranstaltung         der Vera
 | **Storno vor** dem ersten Tag | wird **gelöscht** (sie galt nie) |
 | **Storno am oder nach** dem ersten Tag | **endet am Storno-Tag** |
 | Die Veranstaltung wird **verschoben** | wandert mit (erster und letzter Tag); ist die Person am neuen ersten Tag Mitglied und hat die Veranstaltung nicht begonnen, wird sie gelöscht; beginnt in den neuen Tagen eine andere Mitgliedschaft, endet sie am Tag davor |
-| Eine andere Mitgliedschaft der Person **beginnt während der Veranstaltung** (auch eine, die es bei der Annahme der Anmeldung schon gab) | endet am Tag davor; fällt die andere wieder weg, läuft sie wieder bis zum letzten Tag – auch während die Veranstaltung läuft (84B), siehe unten |
+| Eine andere Mitgliedschaft der Person **beginnt während der Veranstaltung** (auch eine, die es bei der Annahme der Anmeldung schon gab) | endet am Tag davor; fällt die andere wieder weg, läuft sie wieder bis zum letzten Tag – auch während die Veranstaltung läuft, siehe unten |
 | Die Person wird **vor** der Veranstaltung Mitglied einer unbefristeten Art (am oder vor ihrem ersten Tag) | wird gelöscht: Ein Mitglied braucht keine |
 | Die Person wird **während** der Veranstaltung Mitglied einer unbefristeten Art (sie hat begonnen) | endet am Tag vor dem Beginn der unbefristeten Mitgliedschaft – ein [Wechsel der Art](memberships.md#ein-wechsel-der-art) |
 | Die Rolle bekommt eine andere Art oder keine | folgt bei jeder Anmeldung der Rolle |
@@ -60,7 +60,7 @@ Veranstaltung, auch einer anderen Art: Wer an denselben Tagen bei zwei Veranstal
 den Beitrag jeder Veranstaltung). **Beginnt während der Veranstaltung eine andere Mitgliedschaft, endet sie am Tag davor** – beim
 Anlegen, beim Verschieben der Veranstaltung und wenn die andere Mitgliedschaft hinzukommt; fällt die andere wieder weg, läuft sie
 wieder bis zum letzten Tag der Veranstaltung – auch wenn die andere die Mitgliedschaft einer anderen Veranstaltung ist, die
-abgesagt oder weggeschoben wird, und (ab 0.65, 84B) auch, wenn die Veranstaltung **schon läuft**. Das Protokoll hält
+abgesagt oder weggeschoben wird, und auch, wenn die Veranstaltung **schon läuft**. Das Protokoll hält
 *membership.ended_before_other* mit dem letzten Tag, der anderen Mitgliedschaft und der Veranstaltung fest. Ein Beispiel mit
 Zahlen:
 
@@ -83,10 +83,7 @@ Das Ferienlager wird auf 2027-08-25 – 2027-09-05 verschoben  → Mitgliedschaf
 Das Ferienlager wird zurück in den Juli verschoben           → wieder 2027-07-10 – 2027-07-20
 ```
 
-**Während die Veranstaltung läuft (84B, ab 0.65).** Bis 0.64 folgte nur eine Veranstaltung, die noch nicht begonnen hatte, wenn
-die andere Mitgliedschaft wegfiel: Lief die Veranstaltung schon, blieb die Mitgliedschaft gekürzt, und die Person war für den Rest
-der Veranstaltung ohne Mitgliedschaft dabei (z. B. ohne den Versicherungsschutz der Mitglieder). Jetzt wird auch dann die Kürzung
-zurückgenommen – die Mitgliedschaft läuft wieder bis zum letzten Tag der Veranstaltung oder bis zum Tag vor einer Mitgliedschaft,
+**Während die Veranstaltung läuft**, wird die Kürzung ebenfalls zurückgenommen, wenn die andere Mitgliedschaft wegfällt – die Mitgliedschaft läuft wieder bis zum letzten Tag der Veranstaltung oder bis zum Tag vor einer Mitgliedschaft,
 die weiterhin während der Veranstaltung beginnt. Das Protokoll hält *membership.cut_taken_back* mit dem neuen und dem alten letzten
 Tag und der Veranstaltung fest.
 
@@ -149,7 +146,7 @@ Robin zahlt insgesamt               150,00                      155,00
   den Mitgliedsbeitrag (5,00).
 - *Im Preis enthalten* ist **nie mehr als der Preis**: Ein reduzierter Platz um 3,00 mit 5,00 Beitrag kostet 3,00, alles davon
   Beitrag (Anzahlung 0,00, Beitrag 3,00). *Zusätzlich zum Preis* ist es immer der Beitrag der Art (3,00 + 5,00).
-- **Storno vor dem ersten Tag** (RL7, Paket 09): Die Mitgliedschaft wird gelöscht und ihre Zeile **fällt mit weg** – auch auf
+- **Storno vor dem ersten Tag**: Die Mitgliedschaft wird gelöscht und ihre Zeile **fällt mit weg** – auch auf
   einer ersten Rate, die nicht zurückgezahlt wird. Die Korrektur der Rechnung (vorgeschlagen unter *Automatisierungen*)
   enthält die Rate ohne den Beitrag: aus einer Anzahlung von 50,00 + 5,00 wird 50,00.
 - **Storno am oder nach dem ersten Tag**: Die Mitgliedschaft galt, die Zeile bleibt, solange die Rate nicht zurückgezahlt wird;
@@ -175,7 +172,7 @@ Die Liste **Mitglieder für die Dauer der Veranstaltung** (*Veranstaltungen → 
 Rolle, die Mitgliedschaft (Art, erster und letzter Tag – oder *schon Mitglied*), wann und von wem zugestimmt wurde, und den Text.
 Sie ersetzt die Papierliste; sie lässt sich wie jede Liste als PDF, XLSX oder CSV exportieren.
 
-**Zustimmung fehlt** (Review der Rollen, RL8; Paket 09): In Sonderfällen entsteht eine Mitgliedschaft ohne Zustimmung – die
+**Zustimmung fehlt**: In Sonderfällen entsteht eine Mitgliedschaft ohne Zustimmung – die
 unbefristete Mitgliedschaft endet vor dem ersten Tag, die Rolle bekommt ihre Art erst nach den Anmeldungen, das Team meldet ohne den
 Haken *Die Person hat zugestimmt* an, ein angebotener Platz wird angenommen, die Rolle wird geändert. Die Liste zeigt dann in
 der Spalte *Zugestimmt am* den Hinweis *Zustimmung fehlt*. Fragen Sie die Person (oder ihre Erziehungsberechtigten) und tragen

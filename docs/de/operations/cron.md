@@ -17,7 +17,7 @@ eingerichtet*:
 - **Web-Cron:** `https://ferienlager.example.org/system/cron?token=…` – die Adresse mit dem Token des Web-Crons `KASMIN_CRON_TOKEN`.
   Der Installer schreibt auf Webhosting ein zufälliges Token mit 48 Zeichen in `.env`, wenn keines gesetzt ist. Es öffnet
   **nur** den Web-Cron: Die Adresse geht an einen Cron-Dienst, der damit keine Updates starten darf (`KASMIN_HOOK_TOKEN`, das der
-  Web-Cron ebenfalls annimmt, öffnet die Hooks für Updates; der Installer schreibt es nie – Prüfung von N2). Die Adresse ist
+  Web-Cron ebenfalls annimmt, öffnet die Hooks für Updates; der Installer schreibt es nie). Die Adresse ist
   geheim: Die Meldungs-Mail nennt nur die Kommandozeile, die Adresse steht auf der Seite Systemstatus.
 
 In einem Container läuft der Zeitplaner von selbst; dort ist nichts einzurichten.
@@ -47,19 +47,19 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 
 | Aufgabe | Wofür | Wann |
 |---|---|---|
-| `kasmin-release-check` | fragt GitHub nach neuen Versionen (eine Abfrage; nie, solange das Limit von GitHub erreicht ist, [warum](../admin/upgrading.md#nach-neuen-versionen-fragen-seit-0471)) | täglich, wenige Minuten vor der Uhrzeit des automatischen Updates (05:00: zwischen 4:40 und 4:54, je Installation fest); ein Fehlschlag eine Stunde später noch einmal |
+| `kasmin-release-check` | fragt GitHub nach neuen Versionen (eine Abfrage; nie, solange das Limit von GitHub erreicht ist, [warum](../admin/upgrading.md#nach-neuen-versionen-fragen)) | täglich, wenige Minuten vor der Uhrzeit des automatischen Updates (05:00: zwischen 4:40 und 4:54, je Installation fest); ein Fehlschlag eine Stunde später noch einmal |
 | `kasmin-auto-update` | das automatische Update (wenn eingeschaltet), und das Fertigstellen eines, das die Dateien ersetzt hat | bei jedem Aufruf, wenn eines fällig ist (ab seiner Uhrzeit – gleich nach der Prüfung bei GitHub) |
 | `kasmin:mail:send` | sendet die Mail-Warteschlange: Anmeldecodes, Bestätigungen, Rechnungen mit ihren PDFs, Newsletter (bis zu 100 Mails je Aufruf, im Budget) | bei jedem Aufruf |
 | `kasmin:mail:fetch` | holt Antworten und Rückläufer aus dem Postfach (falsche Adressen werden markiert) | alle 5 Minuten |
 | `kasmin:notifications:digest` | die tägliche Zusammenfassung der Benachrichtigungen per Mail | täglich zu ihrer Uhrzeit (7:00) |
 | `kasmin:system:check` | Systemprüfung: PHP-Version, die gespeicherte Versionsliste, Cronjob, Fehlerdetails, Datenbank-Version (Systembenachrichtigungen) | stündlich |
 | `kasmin:backup` | die tägliche Sicherung der Datenbank (und die Kopie außerhalb des Servers, wenn eingerichtet) | täglich ab 2:30 |
-| `kasmin:groups:update` | Gruppen mit Regeln: wer jetzt dazugehört (Änderungen zählen seit 0.50 sofort; dieser Lauf ist für Daten und das Sicherheitsnetz) | stündlich; beim nächsten Aufruf, wenn eine Anfrage Personen übergeben hat ([Gruppen](../admin/groups.md#wann-regelgruppen-neu-berechnet-werden)) |
+| `kasmin:groups:update` | Gruppen mit Regeln: wer jetzt dazugehört (Änderungen zählen sofort; dieser Lauf ist für Daten und das Sicherheitsnetz) | stündlich; beim nächsten Aufruf, wenn eine Anfrage Personen übergeben hat ([Gruppen](../admin/groups.md#wann-regelgruppen-neu-berechnet-werden)) |
 | `kasmin:events:status` | Status der Veranstaltungen: Anmeldung öffnet, schließt, die Veranstaltung endet | bei jedem Aufruf |
 | `kasmin:book-documents` | bucht fällige Belege (Buchhaltung) | täglich ab 3:15 |
 | `kasmin:automations:run` | Automatisierungen, deren Zeit gekommen ist (Erinnerungen vor einer Veranstaltung …) | stündlich |
 | `kasmin:webhooks:deliver` | stellt wartende Webhooks zu | bei jedem Aufruf |
-| `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs und Mappen der Veranstaltung (0.49); löscht ihre Dateien nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
+| `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs und Mappen der Veranstaltung; löscht ihre Dateien nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
 | `kasmin:privacy:retention` | löscht oder anonymisiert Daten, deren Aufbewahrungsfrist um ist | täglich ab 3:30 |
 | `kasmin:accounting:retention` | Aufbewahrung der Buchhaltungsdaten und Belege | täglich ab 3:40 |
 | `kasmin:person-fields:remind` | Erinnerungen an Daten von Stammdatenfeldern (z. B. ein Nachweis, der abläuft) | täglich ab 6:45 |
@@ -77,10 +77,9 @@ Buchen der Belege und die Aufbewahrung der Buchhaltungsdaten.
 Administratorinnen und Administratoren die Benachrichtigung **„Cronjob nicht eingerichtet“**, und der Systemstatus zeigt einen
 Fehler, bis zum nächsten Aufruf.
 
-## Ein Aufruf: ein Zeitbudget für alle Aufgaben (seit 0.48)
+## Ein Aufruf: ein Zeitbudget für alle Aufgaben
 
-Alle Aufgaben eines Aufrufs teilen sich **ein Zeitbudget**. Vor 0.48 hatte jede Aufgabe eigene 20 Sekunden, ein Aufruf dauerte
-also ihre Summe – 40 bis 50 Sekunden –, länger als viele Hoster erlauben. Jetzt:
+Alle Aufgaben eines Aufrufs teilen sich **ein Zeitbudget**, damit ein Aufruf nie länger dauert, als der Hoster erlaubt:
 
 ```text
 Aufruf des Cronjobs (alle 5 Minuten)
@@ -103,7 +102,7 @@ Aufruf des Cronjobs (alle 5 Minuten)
   fertigzustellen ist, darf nicht auf Aufgaben treffen, die die neue Datenbank brauchen); hat das automatische Update gerade die
   Dateien ersetzt, laufen die anderen Aufgaben im nächsten Aufruf, mit dem neuen Code. Solange ein Upgrade der Datenbank wartet
   (Dateien einer neuen Version hochgeladen, Upgrade noch nicht ausgeführt), laufen nur diese beiden; die anderen warten, bis das
-  Upgrade fertig ist ([system.md](../admin/system.md#die-umstellung-auf-utc-update-auf-paket-11)).
+  Upgrade fertig ist.
 - **Im Budget:** Die Mail-Warteschlange, die Importe, die Nummern und die PDFs im Hintergrund (Briefe, Mappen der Veranstaltung) arbeiten, solange das Budget reicht, und
   hören nach der Mail bzw. dem Block auf, in dem es aufgebraucht wurde; ein begonnener Block wird fertig (ein Importblock dauert
   1–2 s, ein Block von 40 Briefen etwa 8 s). Dafür sind die 10 % der Messung da.
@@ -122,7 +121,7 @@ und der Webserver oder PHP-FPM brechen eine Anfrage nach der Uhr ab. Deshalb mis
    macht der Aufruf nach seinen Aufgaben weiter und **wartet nur**, ohne den Server zu belasten, und notiert **jede Sekunde** die
    Uhrzeit.
 2. Bricht der Hoster ihn ab, liest der nächste Aufruf die zuletzt notierte Zeit: **So lange darf ein Aufruf laufen.** Das Budget
-   ist diese Zeit **minus 10 %, auf ganze Sekunden abgerundet** – aber nie weniger als **20 Sekunden** (seit 0.51; vorher 10):
+   ist diese Zeit **minus 10 %, auf ganze Sekunden abgerundet** – aber nie weniger als **20 Sekunden** (vorher 10):
    Eine Messung, die etwas anderes kurz nach ihrem Beginn beendet hat (ein Neustart von PHP-FPM oder des Servers), ließe sonst
    bis zur nächsten Messung ein Budget von wenigen Sekunden. Ein Hoster, der Aufrufe wirklich vor 20 Sekunden abbricht, erfüllt
    die Mindestanforderungen nicht (30 Sekunden je Anfrage): Der Systemstatus zeigt das rot an
@@ -160,9 +159,7 @@ Budgets steht im Audit-Log (Kategorie System), mit der Messung, aus der sie komm
 #### Nur echte Abbrüche zählen
 
 Jeder Aufruf hinterlässt eine Markierung, solange er läuft, und entfernt sie am Ende. Eine Markierung, die lange nach ihrem
-Budget noch da ist, heißt: Der Hoster (oder PHP, oder der Speicher) hat den Aufruf mittendrin abgebrochen. Bis 0.50 sah ein
-Aufruf, der einfach beschäftigt war – eine Aufgabe, die länger als Budget plus 90 Sekunden brauchte, etwa ein großer Importblock
-auf einem langsamen Server –, genauso aus und löste eine neue Messung aus. Seit 0.51 gibt ein arbeitender Aufruf
+Budget noch da ist, heißt: Der Hoster (oder PHP, oder der Speicher) hat den Aufruf mittendrin abgebrochen. Ein arbeitender Aufruf gibt
 **Lebenszeichen**: alle 10 Sekunden, solange eine Aufgabe als eigener PHP-Befehl läuft, und immer dann, wenn eine Aufgabe im
 Aufruf selbst fragt, wie viel von ihrem Budget übrig ist (zwischen ihren Blöcken). Als abgebrochen gilt ein Aufruf nur, wenn
 sein Budget vorbei ist **und** sein letztes Lebenszeichen älter als 90 Sekunden ist.
@@ -194,7 +191,7 @@ Systembenachrichtigung (Glocke und Mail). Beide enthalten einen Text zum Weiterl
 Die Adresse im Text enthält nie den Token. Findet eine spätere Messung 20 Sekunden oder mehr, verschwindet die Zeile, und die
 Benachrichtigung ist erledigt.
 
-**Eine kurze Messung wird nachgemessen (seit Entscheidung 9B).** Einer einzelnen Messung unter 20 Sekunden traut Kasmin nicht
+**Eine kurze Messung wird nachgemessen.** Einer einzelnen Messung unter 20 Sekunden traut Kasmin nicht
 sofort: Auch etwas anderes kann die Messung beendet haben (ein Neustart von PHP-FPM oder des Servers). Kasmin misst dann **eine
 Stunde später** nach (nicht früher, auch nicht durch die tägliche Messung); bis dahin sagt das die Zeile *Cronjob:
 Zeitbudget*, ohne Rot und ohne Mail, z. B. *Eine Messung endete nach 12 s, unter den 20 s, die Kasmin mindestens braucht. Kasmin
@@ -207,14 +204,11 @@ Sekunden liegt, kommt die rote Zeile mit der Benachrichtigung und ihrer Mail:
        (oder: kein Abbruch bis 240 s    → Budget 240 s, nichts rot – die erste war ein Zufall)
 ```
 
-Eine einzelne kurze Messung von **vor dem Update auf 0.61** (sie war damals rot) wird genauso nachgemessen, eine Stunde nach
-ihr; bis dahin nennt die Zeile diese Uhrzeit.
-
 ## Mit oder ohne `proc_open()`
 
 Wo PHP Prozesse starten darf – die Funktion `proc_open()` und ein PHP für die Kommandozeile –, läuft jeder Befehl als **eigener
-PHP-Befehl** mit frischem Speicher. Manche Hoster schalten `proc_open()` ab. Seit 0.48 laufen die Aufgaben dann **nacheinander im
-Aufruf selbst**, im selben Budget (vorher lief nur das Lebenszeichen: Der Cronjob wirkte in Ordnung, aber keine Mail ging hinaus).
+PHP-Befehl** mit frischem Speicher. Manche Hoster schalten `proc_open()` ab. Die Aufgaben laufen dann **nacheinander im
+Aufruf selbst**, im selben Budget.
 Jede Aufgabe bleibt für sich in 128 MB, und der CI-Job *Grenzen eines Webhosters* führt einen solchen Aufruf mit 128 MB aus: ein
 Import von 2.000 Personen und 100 wartende Mails, Budget 20 s – der Aufruf dauerte 20,3 s und brauchte 36 MB. Der Systemstatus
 sagt, welchen Weg der letzte Aufruf genommen hat („Jede Aufgabe läuft als eigener PHP-Befehl.“ oder „Ohne proc_open() … laufen
@@ -223,10 +217,9 @@ Aufruf selbst hält eine Aufgabe, die scheitert, die anderen nicht auf (eine off
 sobald die **Hälfte von `memory_limit`** belegt ist, warten die Aufgaben nach der ersten auf den nächsten Aufruf, der mit ihnen
 in frischem Speicher beginnt.
 
-**Das falsche PHP für die Kommandozeile (seit 0.51).** Um einen Befehl zu starten, braucht Kasmin das PHP für die Kommandozeile.
+**Das falsche PHP für die Kommandozeile.** Um einen Befehl zu starten, braucht Kasmin das PHP für die Kommandozeile.
 In einer Webanfrage kennt PHP sein eigenes Kommandozeilenprogramm nicht und nimmt das erste `php`, das es auf dem Server findet –
-bei manchen Hostern eine alte Version (PHP 7.4 neben dem PHP 8.3 der Domain) oder `php-cgi`. Bis 0.50 scheiterte damit jede
-Aufgabe, und der Cronjob wirkte in Ordnung. Seit 0.51 fragt Kasmin dieses `php` einmal täglich (und immer, wenn sich sein Pfad
+bei manchen Hostern eine alte Version (PHP 7.4 neben dem PHP 8.3 der Domain) oder `php-cgi`. Deshalb fragt Kasmin dieses `php` einmal täglich (und immer, wenn sich sein Pfad
 oder das PHP der Domain ändert) nach Art und Version: Es muss das PHP **für die Kommandozeile** (`cli`) mit **derselben Haupt- und
 Nebenversion** wie der Aufruf selbst sein. Wenn nicht, oder wenn es nicht innerhalb von 15 Sekunden antwortet, laufen die Aufgaben
 im Aufruf selbst (wie ohne `proc_open()`), und der Systemstatus zeigt eine gelbe Zeile **Cronjob: PHP für die Kommandozeile**,
@@ -244,7 +237,7 @@ im Aufruf selbst (kein `proc_open()`, `KASMIN_CRON_MODE=in_process`), verschwind
 |---|---|---|
 | braucht | SSH oder einen Cronjob, der Befehle ausführt | `KASMIN_CRON_TOKEN` (oder `KASMIN_HOOK_TOKEN`) in `.env`; einen Cronjob, der Webadressen aufruft |
 | üblich bei | eigenem oder virtuellem Server | Webhosting ohne SSH (die meisten Hoster) |
-| Grenzen | die von PHP auf der Kommandozeile (oft ohne Zeitgrenze) | die Anfrage läuft mit den Grenzen des Webservers; jede fällige Aufgabe wird von ihr als eigener PHP-Befehl gestartet – oder, ohne die PHP-Funktion `proc_open()`, in der Anfrage selbst ausgeführt (seit 0.48) |
+| Grenzen | die von PHP auf der Kommandozeile (oft ohne Zeitgrenze) | die Anfrage läuft mit den Grenzen des Webservers; jede fällige Aufgabe wird von ihr als eigener PHP-Befehl gestartet – oder, ohne die PHP-Funktion `proc_open()`, in der Anfrage selbst ausgeführt |
 
 Kasmins Aufgaben teilen sich auf beiden Wegen das gemessene Budget eines Aufrufs, es geht also beides. Der Unterschied ist vor
 allem, was Ihr Hoster anbietet.
@@ -290,7 +283,6 @@ läuft doppelt.
 | Zeitüberschreitungen oder **500/504** im Protokoll des Cron-Dienstes, Mails gehen verspätet hinaus | der Hoster oder der Cron-Dienst bricht Aufrufe nach wenigen Sekunden ab, oder der Server ist langsam | ein Aufruf hält sich an sein Budget und wird auch fertig, wenn der Aufrufer aufgibt; bricht der Hoster den PHP-Prozess selbst ab, bemerkt Kasmin das beim nächsten Aufruf und misst neu (das Budget wird kürzer); eine so abgebrochene Aufgabe macht nach höchstens 10 Minuten (Mails, Importe) bzw. einer Stunde weiter. *Systemstatus → Cronjob: Zeitbudget je Aufruf* zeigt, was gemessen wurde |
 | Systemstatus: letzter Lauf vor Stunden oder Tagen | der Cronjob ist ausgeschaltet oder pausiert (manche Hoster pausieren ihn nach Fehlern oder bei einem Paketwechsel) | in der Oberfläche des Hosters wieder einschalten; die Adresse einmal im Browser prüfen |
 | „Not installed.“ (503) oder die Antwort einer anderen Seite | die Adresse nennt eine andere Domain oder Subdomain als diese Installation (z. B. die alte Domain nach einem Umzug) | die Domain verwenden, unter der Kasmin läuft |
-| das Lebenszeichen ist in Ordnung, aber Mails bleiben in der Warteschlange (vor 0.48) | die PHP-Funktion `proc_open()` ist abgeschaltet: der Scheduler konnte seine Aufgaben nicht starten | auf 0.48 oder neuer aktualisieren: Die Aufgaben laufen dann im Aufruf selbst; der Systemstatus sagt „Ohne proc_open() … im Aufruf selbst“ |
 
 Zum Testen öffnen Sie die Adresse einmal im Browser: Die Antwort muss JSON mit `"ok":true` sein. Der Token ist ein Passwort:
 nicht in Tickets, Bildschirmfotos oder Chats schreiben.

@@ -2,16 +2,16 @@
 
 ## Privacy policy on public forms
 
-*Administration → Organisation → Address of the privacy policy* (since N9a), e.g. `https://www.example.org/privacy`. Every
+*Administration → Organisation → Address of the privacy policy*, e.g. `https://www.example.org/privacy`. Every
 public form and the sign-up ask for the tick *I have read the privacy policy and agree …*; with the address, the words
 *privacy policy* link it (in a new tab, so nothing typed is lost). While the address is missing, the text has no link and the
 [system status](system.md#system-status) shows a **warning**. REST/MCP: `privacy_policy_url` in `PATCH /settings` /
-`update_settings`. More: [Public forms and portal](../operations/public-forms.md#privacy-policy-and-organisation-g38).
+`update_settings`. More: [Public forms and portal](../operations/public-forms.md#privacy-policy-and-organisation).
 
-*Administration → Organisation → Public logo* (since N9b): a PNG, JPG or WebP (at most 1 MB) shown in the head of the portal and
+*Administration → Organisation → Public logo*: a PNG, JPG or WebP (at most 1 MB) shown in the head of the portal and
 of the public forms next to the name of the organisation – visible to everybody, unlike the logo of the mails. *Country of the
 organisation* is proposed as the country of a new person. REST/MCP: `public_logo` (base64) and `organisation_country`
-([details](../operations/public-forms.md#the-public-logo-247b)).
+([details](../operations/public-forms.md#the-public-logo)).
 
 ## Deletion requests
 
@@ -42,10 +42,10 @@ it first.
 it (remembered devices, second factor, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
 end at once. It cannot be undone. Inform the person yourself. Answers given once for the family go to another child of the
 same legal guardian in the same event, otherwise they are deleted (see [Children and their legal guardian](families.md)).
-Since N8 the name and the e-mail address of the person also leave the reports of the
+The name and the e-mail address of the person also leave the reports of the
 [update history](../operations/update-history.md#anonymising-a-person).
 
-**Not while the person is still a legal guardian** (review 0.44, 4B; package 09): its children would have none afterwards. The
+**Not while the person is still a legal guardian**: its children would have none afterwards. The
 page, REST and MCP (also the preview, in `refused`) say for whom and what to do, e.g. *This person is still the legal guardian
 of Kim Ash, Lou Ash … First enter another legal guardian on the page of each child ("Change the legal guardian"), then
 anonymise.* Example: Alex asks for deletion, Kim (10) and Lou (8) live with Sam. The secretary opens Kim's page, *Change the
@@ -85,20 +85,13 @@ it, and an e-mail address with a space is not found at login. Other software tha
 **Not trimmed**, because a space can be part of the value:
 
 - passwords and passphrases (mail server, backup encryption, the key backup) – but the **API key of Webling** in the import is
-  trimmed (package 12c): such a key never has a space, and one copied with a space at its end was refused by Webling;
+  trimmed: such a key never has a space, and one copied with a space at its end was refused by Webling;
 - the texts *then this text* and *otherwise this text* of a condition (*Insert condition*) in a mail template: they are put
   into a sentence, and `␣and your sibling` needs its space;
 - mail templates and mailings in the editor (their HTML is kept as written).
 
 While you type, nothing changes in the field; the value is trimmed when it is saved. A field that only contains spaces counts
 as empty (a required name is then missing).
-
-**Values stored before** are cleaned once by the update that brings this rule: names and addresses, e-mail addresses and phone
-numbers, emergency contacts, custom fields, form answers (also the encrypted ones) and bank lines. The report of the update
-names how many values changed ([Upgrading](upgrading.md)). A value is **left as it is** when the trimmed one would be the
-same as another e-mail address or another value of a unique field (e.g. `M-1␣` next to `M-1`); the report names these people
-(`#id`, as in the address `/admin/people/id`) – merge the duplicates or correct the value by hand. Encrypted answers that
-cannot be read with the key of the installation are counted and left as well.
 
 ## Retention of confidential data
 
@@ -118,7 +111,7 @@ files and copies are deleted, never bookings. See [Accounting](accounting.md#ret
 *Administration → Audit log* (administrators, and roles with the permission *Audit log*): every change, login, mail, export,
 API/MCP call that writes, automation run and anonymisation, with time, actor (person, API token, MCP, automation, system), object,
 IP address and request id. Filter by category, action (e.g. `login.`), actor and date. The log cannot be changed or deleted. People are
-the actor type `person` (up to 0.33 `user`; the update to 0.34 changed the old entries). The login writes, among others,
+the actor type `person`. The login writes, among others,
 `login.succeeded`, `login.failed`, `address.confirmed_by_login`, `login.locked` and `login.unlocked` (with the reason or note),
 `login.early_allowed` and `login.early_withdrawn` ([Login](login.md)).
 
@@ -126,8 +119,8 @@ Reading the accounting is logged where data leaves Kasmin or a receipt is opened
 CSV or PDF), `accounting.report_pack_created` (the report pack for the audit), `accounting.journal_exported` (the export for the tax
 adviser, with its layout and whether names were included), `journal.receipt_viewed`, `expense_claim.receipt_viewed` and
 `supplier_invoice.receipt_viewed`; through the REST API and MCP also every PDF of an invoice (`invoice.pdf_downloaded`), document
-of an event (`event.document_downloaded`) and letters or labels PDF (`letters.pdf_downloaded`, `labels.pdf_downloaded`) –
-package 12c, [API](api.md#files-over-mcp-package-05). The role
+of an event (`event.document_downloaded`) and letters or labels PDF (`letters.pdf_downloaded`, `labels.pdf_downloaded`), see
+[API](api.md#files-over-mcp). The role
 *Auditor* does not read the log itself: it holds logins, IP addresses and changes of people that are not part of the accounting. The
 role *Auditor with audit log* reads the part of the log about the accounting – the category *Finance and accounting* (see
 [Roles and permissions](roles.md#auditors)).
@@ -169,9 +162,6 @@ Example: a role sees only *Finance and accounting* and *Data protection*. Of the
 10:15  privacy.data_exported                 9 Data protection            ✓
 ```
 
-**Existing entries:** the update to 0.34 gives every entry that is there its category, by the same list; saved safety sheets and
-exported lists with health data become *Safety data*. Entries with an action Kasmin no longer knows become *Settings and system*.
-
 REST and MCP: `GET /audit?category=finance` (one or several keys, separated by commas or as `category[]=…`; `read_audit_log` with
 `category`); every entry has its `category`. Unknown keys are refused (422).
 
@@ -182,12 +172,10 @@ logins and other changes of the person: only who may read the audit log sees the
 with the audit log for *Events* sees the status changes of registrations, not the logins). Groups, mails, invoices and forms in
 the timeline follow the permissions of their areas.
 
-**Leader (P40).** A role that counts for the own events only never opens the page *Audit log*. Its permission *Audit log*
+**Leader.** A role that counts for the own events only never opens the page *Audit log*. Its permission *Audit log*
 counts in the timeline for the registrations of its own events: the standard role *Leader* has it for *Events and
 registrations*, so a leader of *Holiday camp 2027* sees on the page of Kim "Holiday camp 2027: Registered → Confirmed", but not
-Kim's logins and nothing of other events. The update gives existing installations this permission where the role *Leader*
-still has its standard permissions; a role changed by hand stays as it is (tick *Audit log* with *Events and registrations*
-under *Administration → Roles* to give it).
+Kim's logins and nothing of other events.
 
 The log itself holds personal data, so it is kept short: after 30 days the IP address is cut to its network part and the browser to
 its kind (e.g. "Firefox, Windows"), and entries older than 10 years are deleted by the nightly job. Both periods are set under

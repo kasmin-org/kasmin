@@ -35,7 +35,7 @@ niemanden. Dieselben Regeln sind die Bedingungen eigener Automationen. REST und 
 
 ## Wann Regelgruppen neu berechnet werden
 
-Seit 0.50 wird eine Gruppe nach Regeln (und eine Gruppe einer Veranstaltung) für eine Person **sofort** neu berechnet, wenn sich
+Eine Gruppe nach Regeln (und eine Gruppe einer Veranstaltung) wird für eine Person **sofort** neu berechnet, wenn sich
 etwas ändert, das eine Regel liest – auf jedem Weg: Personenseite, Liste oder Massenaktion, Portal, öffentliches Formular, ein
 Formular, das in ein Stammdatenfeld schreibt, REST und MCP, Import, Zahlungen und Automationen.
 
@@ -160,7 +160,7 @@ Gruppe, die sie gibt, und eine Gruppe unter eine andere zu verschieben, verteilt
 Administrator:innen).
 
 Auch eine Gruppe, für die [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen) oder
-[Personenformulare](forms.md#nur-für-mitglieder-bestimmter-gruppen) „nur gelten“, **lässt sich löschen** (seit 0.50): Sie **fällt aus
+[Personenformulare](forms.md#nur-für-mitglieder-bestimmter-gruppen) „nur gelten“, **lässt sich löschen**: Sie **fällt aus
 deren Einstellung weg**. Der Dialog nennt, welche Felder und Formulare, mit einem Link auf diese Seite. Ein Feld oder Formular, dessen
 **letzte** Gruppe sie war, **gilt dann für alle** – prüfen Sie es vorher, wenn es weiter nur für manche gelten soll:
 

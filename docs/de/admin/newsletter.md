@@ -1,9 +1,7 @@
 # Newsletter
 
 *Kommunikation → Newsletter*. Der Newsletter ist eine Aussendung an alle, die sich dafür **eingetragen** haben – Personen von
-außen, Mitglieder, Erziehungsberechtigte und Teilnehmende gleichermaßen. Bis Version 0.33 gab es ein öffentliches Formular
-„Informiert bleiben“, und eine Aussendung mit einer Vorlage der Kategorie *Newsletter* ging an alle gewählten Empfänger:innen außer
-denen, die sich abgemeldet hatten. Seit 0.34 geht ein Newsletter **nur** an Eingetragene, und alle können sich an mehreren Stellen
+außen, Mitglieder, Erziehungsberechtigte und Teilnehmende gleichermaßen. Er geht **nur** an Eingetragene, und alle können sich an mehreren Stellen
 ein- und austragen.
 
 ## Einschalten
@@ -58,7 +56,7 @@ muss diese Einwilligung haben; Kasmin hält fest, wer es wann gemacht hat.
 ## Eine Aussendung wird zum Newsletter
 
 *Kommunikation → Aussendungen → Neu*: Schalter **Newsletter** einschalten (sichtbar, solange der Newsletter an ist; eine Vorlage der
-Kategorie *Newsletter* schaltet ihn beim Auswählen ein). Dann gilt:
+Gruppe *Newsletter* schaltet ihn beim Auswählen ein). Dann gilt:
 
 - **Empfänger:innen**: Ohne Gruppen, Veranstaltung oder Personen geht die Aussendung an **alle Eingetragenen**. Mit Gruppen, einer
   Veranstaltung oder Personen geht sie an die Eingetragenen davon; die anderen stehen in der Prüfung als *nicht für den Newsletter
@@ -75,7 +73,7 @@ Prüfung zeigt 145 Personen als *nicht eingetragen*. Ein Newsletter ohne Empfän
 Mitglieder und 60 Personen von außen, die sich über das öffentliche Formular eingetragen haben: 155 Mails.
 
 Gewöhnliche Aussendungen (Schalter aus) beachten *Keine weiteren Informationen zu Veranstaltungen erhalten* und die Abmeldungen je
-Veranstaltungsreihe und Gruppe, wie bisher – und mit einer Vorlage der Kategorie *Newsletter* auch eine Abmeldung vom Newsletter:
+Veranstaltungsreihe und Gruppe – und mit einer Vorlage der Gruppe *Newsletter* auch eine Abmeldung vom Newsletter:
 Wer sich ausgetragen hat, bekommt sie nicht.
 
 **Änderungen nach dem Vorbereiten:** Ein Newsletter prüft die Eintragung beim Versand jeder Mail noch einmal. Wer sich austrägt,

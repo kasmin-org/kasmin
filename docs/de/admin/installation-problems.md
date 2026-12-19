@@ -274,7 +274,7 @@ standardmäßig aus, und dann ändern sich Zeitspalten bei jeder Änderung einer
 durcheinander, Anmeldelinks laufen immer wieder neu ab). Kasmin setzt die Option bei jeder Verbindung selbst, ein Hoster, der
 sie ausgeschaltet hat, ist also kein Problem – auf einem zu alten Server installiert es aber nicht. Fragen Sie Ihr Hosting nach
 einer Datenbank auf einem neueren Server (die meisten bieten MariaDB 10.11 oder 11.x); Einzelheiten:
-[Hosting → Datenbank-Versionen](../operations/hosting.md#datenbank-versionen-seit-0462).
+[Hosting → Datenbank-Versionen](../operations/hosting.md#datenbank-versionen).
 
 ## Der Test des Mailservers schlägt fehl
 
@@ -301,7 +301,7 @@ des Ordners von Kasmin als `KASMIN_INSTALL_TOKEN=…` (per FTP lesen); tippen Si
 
 ## Datenbank gerade nicht erreichbar
 
-Seit Entscheidung 26B unterscheidet Kasmin eine Datenbank, die **nicht antwortet**, von einer **leeren**:
+Kasmin unterscheidet eine Datenbank, die **nicht antwortet**, von einer **leeren**:
 
 ```text
 Datenbank                                          was jede Seite zeigt
@@ -323,7 +323,7 @@ Hostings, ob der Datenbankserver läuft und die Datenbank noch besteht, und verg
 Ordner von Kasmin (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; per FTP lesen und ändern). Ein im
 Kundenmenü geändertes Passwort muss auch in `.env` geändert werden.
 
-**Der Grund im Fehlerprotokoll (85B, ab 0.65).** Die Seite nennt absichtlich keinen Grund – wer die Seite besucht, muss nicht
+**Der Grund im Fehlerprotokoll.** Die Seite nennt absichtlich keinen Grund – wer die Seite besucht, muss nicht
 wissen, ob das Passwort oder der Server falsch ist. Kasmin schreibt den Grund ins **Fehlerprotokoll**
 (`storage/logs/laravel-<Datum>.log`, per FTP im Ordner von Kasmin lesbar), **höchstens eine Zeile alle 10 Minuten**, egal wie
 viele Besucherinnen und Besucher inzwischen kommen:
@@ -351,4 +351,4 @@ Warum nur eine Zeile alle 10 Minuten: Solange die Datenbank nicht antwortet, wü
 tausende pro Stunde auf einer belebten Seite, und das Protokoll füllte den Webspace. Die Zeit der letzten Zeile steht in der Datei
 `storage/framework/kasmin-db-unreachable` (nicht in der Datenbank, die ja nicht antwortet); wer sie löscht, lässt die nächste
 Anfrage sofort wieder eine Zeile schreiben. Auch Anfragen im selben Augenblick schreiben nicht jede eine Zeile: Nur die, die die
-Sperre dieser Datei hält, prüft und schreibt (ab 0.65), die anderen lassen es aus.
+Sperre dieser Datei hält, prüft und schreibt, die anderen lassen es aus.

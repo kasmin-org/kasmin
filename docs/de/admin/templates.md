@@ -1,10 +1,9 @@
 # Vorlagen für Rechnungen und Briefe
 
-Seit Paket 20 werden Rechnungen, Gutschriften, Zahlungserinnerungen und die Briefe auf *Zu drucken* mit **Vorlagen**
+Rechnungen, Gutschriften, Zahlungserinnerungen und die Briefe auf *Zu drucken* werden mit **Vorlagen**
 gedruckt, die Sie selbst gestalten: beliebig viele, jede mit einem Namen, aufgebaut aus **Blöcken** (Briefkopf, Adresse,
 Text, Rechnungsposten, Zahlungscodes …), die Sie hinzufügen, löschen und verschieben. Eine **Live-Vorschau** zeigt beim
-Bearbeiten das echte PDF. Nach dem Update ändert sich von selbst nichts: Die Rechnung und der Brief, die Kasmin bisher
-gedruckt hat, sind die beiden **Standardvorlagen** und drucken genau wie vorher.
+Bearbeiten das echte PDF. Zwei **Standardvorlagen**, eine für Rechnungen und eine für Briefe, sind von Anfang an da.
 
 Wer es verwenden kann: *Finanzen → Einstellungen → Vorlagen*. Wer die Rechnungen ändern darf (*Finanzen: bearbeiten*,
 z. B. *Finanzen*/Kassier) oder die Einstellungen (*Administration*), legt Vorlagen an, bearbeitet, dupliziert und löscht
@@ -37,12 +36,12 @@ Designvorlage; danach lässt sich alles ändern. *Duplizieren* kopiert eine best
 | Designvorlage | Art | Was sie ist |
 |---|---|---|
 | Leere Rechnung / Leerer Brief | Rechnung / Brief | keine Blöcke, Standard-Seiteneinstellungen |
-| Rechnung mit GiroCode (Standard) | Rechnung | die Rechnung, wie Kasmin sie vor Paket 20 gedruckt hat: Briefkopf rechts, Adresse, Titel, Rechnungsdaten, Posten, Zahlungshinweis mit EPC-QR-Code |
+| Rechnung mit GiroCode (Standard) | Rechnung | Briefkopf rechts, Adresse, Titel, Rechnungsdaten, Posten, Zahlungshinweis mit EPC-QR-Code |
 | Rechnung ohne QR-Code | Rechnung | dieselbe ohne QR-Code |
 | QR-Rechnung Schweiz | Rechnung | Briefkopf links, Adresse im Fenster rechts, Posten und der Schweizer Zahlteil unten auf der letzten Seite (ohne Zahlungstext: den sagt der Zahlteil, und der Inhalt passt darüber) |
 | Rechnung mit Zahlschein Österreich (vorgedruckt) | Rechnung | kompakt wie ein Brief – Briefkopf rechts, Adresse im Fenster links – und die Posten, ohne Zahlungstext (den sagt der Zahlschein); der Inhalt des Zahlscheins wird in vorgedruckte Zahlscheine gedruckt (Abschnitt 7) |
 | Einfacher Brief | Brief | Briefkopf, Adresse und Datum im Text, Brieftext |
-| Brief, Adresse links (Standard) | Brief | der Brief von *Zu drucken* vor Paket 20: Fenster links (DIN 5008 / ÖNORM A 1080), Briefkopf rechts, Falzmarken |
+| Brief, Adresse links (Standard) | Brief | Fenster links (DIN 5008 / ÖNORM A 1080), Briefkopf rechts, Falzmarken |
 | Brief, Adresse rechts | Brief | Briefkopf oben, Adresse im Fenster rechts, Datum links |
 | Brief, Adresse rechts mit Absender links | Brief | der Absenderblock links neben dem Adressfenster rechts |
 
@@ -204,11 +203,11 @@ Was er braucht (der Editor sagt, was fehlt):
 
 - **QR-IBAN** (Institutsidentifikation 30000–31999): Der Zahlteil trägt eine **27-stellige QR-Referenz** aus der Rechnung
   (ihre Id mit Prüfziffer Modulo 10 rekursiv), z. B. `00 00000 00000 00000 00000 00011`. Eine Bank weist die RF-Referenz bei
-  einer QR-IBAN ab, darum steht bei einer QR-IBAN **überall** diese QR-Referenz (Nachtrag N1, 192B): in den Rechnungsdetails
+  einer QR-IBAN ab, darum steht bei einer QR-IBAN **überall** diese QR-Referenz: in den Rechnungsdetails
   und den Zahlungsinformationen des PDF, im Platzhalter `{{ invoice.reference }}` von Mails und Vorlagen, bei den Rechnungen im
   Portal, auf der Seite der Rechnung und als `payment_reference` über REST/MCP (`reference` bleibt die gespeicherte
   RF-Referenz). Der Import der Zahlungen erkennt sie – mit oder ohne Leerzeichen – und ordnet die Zahlung zu, und zwar **immer**:
-  Auch nach einem Wechsel der IBAN werden die mit der alten QR-IBAN verschickten Rechnungen noch erkannt (194B).
+  Auch nach einem Wechsel der IBAN werden die mit der alten QR-IBAN verschickten Rechnungen noch erkannt.
 - **Gewöhnliche IBAN**: Der Zahlteil trägt die **RF-Gläubigerreferenz** der Rechnung (z. B. `RF59R516`), wie der GiroCode.
 - Die zahlende Person (*Zahlbar durch*) wird mit strukturierter Adresse gedruckt, wenn die Adresse der Rechnung dieselben
   zwei Zeilen hat; sonst das leere Feld für Name und Adresse – der Zahlteil bleibt gültig. Dasselbe gilt, wenn das Land der
@@ -290,12 +289,10 @@ PDF einer Rechnung
   und Fußzeile), sind ein Brief und seine Rechnungen wie bisher ein PDF-Dokument; sonst wird jedes einzeln erstellt und die
   Teile werden zu einer Datei zusammengefügt.
 
-## 9. Update: die Standardvorlagen
+## 9. Die Standardvorlagen
 
-Das Update legt zwei Vorlagen an, *Standard-Rechnung* und *Standard-Brief* (in der Sprache der Installation), und setzt
-sie für *Rechnungen* und *Briefe*. Sie sind die feste Rechnung und der feste Brief der Versionen davor, Block für Block:
-**Was gedruckt wird, ändert sich nicht** (ein Test vergleicht die Rechnungen Zeichen für Zeichen mit dem HTML der alten
-Version, die Briefe wurden als Bilder verglichen). Nach dem Update ist nichts zu tun.
+Jede Installation hat zwei Vorlagen, *Standard-Rechnung* und *Standard-Brief* (in der Sprache der Installation), eingestellt für
+*Rechnungen* und *Briefe*.
 
 - Logo und Fußzeile der Einstellungen bleiben in Verwendung: die Fußzeile über `{{ organisation.footer }}`, das Logo über
   den Briefkopf (*Logo*) oder einen Bildblock.

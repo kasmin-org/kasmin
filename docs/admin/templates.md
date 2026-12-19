@@ -1,10 +1,9 @@
 # Templates of invoices and letters
 
-Since package 20 the invoices, credit notes, payment reminders and the letters of *To print* are printed with
+The invoices, credit notes, payment reminders and the letters of *To print* are printed with
 **templates** that you design yourself: as many as you like, each with a name, made of **blocks** (letterhead, address,
 text, invoice items, payment codes …) that you add, remove and move. A **live preview** shows the real PDF while you edit.
-After the update nothing changes by itself: the invoice and the letter Kasmin printed so far are the two **standard
-templates**, and they print exactly as before.
+Two **standard templates**, one for invoices and one for letters, are there from the start.
 
 Who can use it: *Finance → Settings → Templates*. Who may change the invoices (*Finance: edit*, e.g. *Treasurer*) or the
 settings (*Administrator*) creates, edits, duplicates and deletes templates; who may only view the finance (*Auditor*) looks
@@ -36,12 +35,12 @@ changed afterwards. *Duplicate* copies an existing template.
 | Design | Kind | What it is |
 |---|---|---|
 | Blank invoice / Blank letter | invoice / letter | no blocks, standard page settings |
-| Invoice with GiroCode (standard) | invoice | the invoice as Kasmin printed it before package 20: letterhead right, address, title, invoice details, items, payment information with the EPC QR code |
+| Invoice with GiroCode (standard) | invoice | letterhead right, address, title, invoice details, items, payment information with the EPC QR code |
 | Invoice without QR code | invoice | the same without the QR code |
 | QR-bill Switzerland | invoice | letterhead left, address in the window on the right, items and the Swiss payment part at the bottom of the last page (no payment text: the payment part says it, and the content fits above it) |
 | Invoice with Austrian payment slip (pre-printed) | invoice | compact as a letter – letterhead right, address in the window on the left – and the items, without payment text (the slip says it); the content of the slip printed into pre-printed slips (section 7) |
 | Simple letter | letter | letterhead, address and date in the text, letter text |
-| Letter, address left (standard) | letter | the letter of *To print* before package 20: window left (DIN 5008 / ÖNORM A 1080), letterhead right, fold marks |
+| Letter, address left (standard) | letter | window left (DIN 5008 / ÖNORM A 1080), letterhead right, fold marks |
 | Letter, address right | letter | letterhead at the top, address in a window on the right, date on the left |
 | Letter, address right with sender left | letter | the sender block on the left beside the address window on the right |
 
@@ -198,11 +197,11 @@ What it needs (the editor says what is missing):
 
 - **QR-IBAN** (institution identification 30000–31999): the payment part carries a **27-digit QR reference** made from
   the invoice (its id, with the check digit modulo 10 recursive), e.g. `00 00000 00000 00000 00000 00011`. A bank refuses
-  the RF reference for a QR-IBAN, so with a QR-IBAN this QR reference is shown **everywhere** (follow-up N1, 192B): the
+  the RF reference for a QR-IBAN, so with a QR-IBAN this QR reference is shown **everywhere**: the
   invoice details and the payment information of the PDF, the placeholder `{{ invoice.reference }}` of mails and templates,
   the invoices in the portal, the page of the invoice and `payment_reference` over REST/MCP (`reference` stays the RF
   reference the invoice is stored with). The import of payments recognises it – with or without the blanks – and matches the
-  payment, **always**: also after the IBAN was changed, the invoices sent with the old QR-IBAN are still recognised (194B).
+  payment, **always**: also after the IBAN was changed, the invoices sent with the old QR-IBAN are still recognised.
 - **Ordinary IBAN**: the payment part carries the **RF creditor reference** of the invoice (e.g. `RF59R516`), as the
   GiroCode does.
 - The debtor (*Payable by*) is printed with a structured address when the address of the invoice has the same two lines;
@@ -283,12 +282,10 @@ invoice PDF
   margins, header, footer), a letter and its invoices are one PDF document as before; otherwise each is made on its own and
   the parts are joined into one file.
 
-## 9. Update: the standard templates
+## 9. The standard templates
 
-The update makes two templates, *Standard invoice* and *Standard letter* (in the language of the installation), and sets
-them for *Invoices* and *Letters*. They are the fixed invoice and letter of the versions before, block by block: **what is
-printed does not change** (a test compares the invoices with the HTML of the old version character by character, the letters
-were compared as images). Nothing has to be done after the update.
+Every installation has two templates, *Standard invoice* and *Standard letter* (in the language of the installation), set for
+*Invoices* and *Letters*.
 
 - Logo and footer of the settings stay in use: the footer through `{{ organisation.footer }}`, the logo through the
   letterhead (*Logo*) or an image block.

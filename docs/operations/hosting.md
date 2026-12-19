@@ -1,13 +1,13 @@
 # Requirements, cron job and hosting without a command line
 
-> **Minimum requirements (since 0.45)**
+> **Minimum requirements**
 >
 > | | Minimum | Recommended |
 > |---|---|---|
 > | **PHP** | 8.3 – also 8.4, 8.5 and 8.6 (8.6 is tested, still marked experimental) | the newest of these the hoster offers |
-> | **Memory** (`memory_limit`) | **128 MB** – for every function (since 0.49 also the event folder) | **256 MB** as room, asked for by the shipped `public/.user.ini` ([details](#256-mb-as-room-publicuserini)) |
+> | **Memory** (`memory_limit`) | **128 MB** – for every function | **256 MB** as room, asked for by the shipped `public/.user.ini` ([details](#256-mb-as-room-publicuserini)) |
 > | **Time per request** (`max_execution_time`) | **30 seconds** | 60 seconds or more |
-> | **Database** | **MariaDB 10.11** or **MySQL 8.4** or newer (since 0.46.2), with the storage engine **InnoDB** (tested automatically: MariaDB 11 and MySQL 8.4, every week also MariaDB 10.11) | the newest version the hoster offers |
+> | **Database** | **MariaDB 10.11** or **MySQL 8.4** or newer, with the storage engine **InnoDB** (tested automatically: MariaDB 11 and MySQL 8.4, every week also MariaDB 10.11) | the newest version the hoster offers |
 > | **Cron job** | **mandatory**: every 5 minutes, as a command or as a web address | every minute |
 > | **Browser** | **JavaScript** for the administration; in the portal and public forms for self-registration, e-mail fields and some field types ([details](#javascript)) | everything else in the portal and the public forms works without |
 >
@@ -18,9 +18,9 @@
 
 The smallest packages of typical shared hosting give PHP **128 MB** of memory and **30 seconds** per request; larger
 packages 256 MB or more. Some hosters fix the limit of the package, others let a script ask for more up to the limit of the
-package; on a virtual or an own server you set it yourself. Kasmin is built for the smallest case: since 0.45 the CI job
+package; on a virtual or an own server you set it yourself. Kasmin is built for the smallest case: the CI job
 *Webhoster limits* runs every heavy operation with 128 MB and 30 s and fails if one of them needs more (see
-[CI](../development/ci.md#webhoster-limits-since-045)). Measured on the test runner (peak memory of the whole test process,
+[CI](../development/ci.md#webhoster-limits)). Measured on the test runner (peak memory of the whole test process,
 which also holds the framework and the test data – a real request needs less):
 
 | Operation | Time | Peak memory |
@@ -28,10 +28,10 @@ which also holds the framework and the test data – a real request needs less):
 | letters PDF: 40 letters with their invoices (the most at once) | 9 s | 61 MB |
 | letters PDF in the background: one block of 40 letters with invoices (120 letters: 3 blocks, then joined) | 8 s per block | 62 MB |
 | letters PDF in the background: one request with the time budget (two blocks of 40) | 17 s | 63 MB |
-| package 20: letters PDF when the letter template and the invoice templates have different page settings – every letter and invoice a document of its own, so 15 per PDF (40 took 31 s) | about 12 s | +26 MB |
-| package 20: the same with a Swiss payment part or Austrian slip on the invoices (made twice) – 10 per PDF (40 took 50 s) | about 13 s | +22 MB |
-| package 20: one invoice PDF, or one refresh of the live preview of the editor | 0.7–1 s | +10 MB |
-| package 20: letters PDF of 40 letters and their invoices with a logo of 1 MB in the letterhead (the logo is handed to DomPDF once, not 80 times) | about 7 s | +38 MB |
+| letters PDF when the letter template and the invoice templates have different page settings – every letter and invoice a document of its own, so 15 per PDF (40 took 31 s) | about 12 s | +26 MB |
+| the same with a Swiss payment part or Austrian slip on the invoices (made twice) – 10 per PDF (40 took 50 s) | about 13 s | +22 MB |
+| one invoice PDF, or one refresh of the live preview of the editor | 0.7–1 s | +10 MB |
+| letters PDF of 40 letters and their invoices with a logo of 1 MB in the letterhead (the logo is handed to DomPDF once, not 80 times) | about 7 s | +38 MB |
 | event folder: the page of one child | 0.6 s | 32 MB |
 | event folder in the background: one block of 30 children with safety sheets (300 children: 10 blocks, then joined) | 3 s per block | 49 MB |
 | event folder in the background: one request with the time budget (six blocks of 30) | 17 s | 49 MB |
@@ -44,16 +44,16 @@ which also holds the framework and the test data – a real request needs less):
 | 10,000 bookings: journal as PDF (one part, see below) | 16 s | 74 MB |
 | 10,000 bookings: report pack as PDF | 3 s | 48 MB |
 | 10,000 bookings: journal as XLSX / JSON | 14 s / 9 s | 33 MB |
-| import of 2,000 people (with three groups with rules, since 0.50) | 6 requests of about 23 s (20 s import, 3 s groups) | 46 MB |
-| groups with rules of the people changed in one request (since 0.50) | at most 5 s, the rest by the cron job | 21 MB |
+| import of 2,000 people (with three groups with rules) | 6 requests of about 23 s (20 s import, 3 s groups) | 46 MB |
+| groups with rules of the people changed in one request | at most 5 s, the rest by the cron job | 21 MB |
 | numbers for 4,000 people | 10 s | 21 MB |
 | groups with rules, 4,000 people (hourly run) | 4 s | 24 MB |
 | daily backup (10,000 bookings) | 1 s | 24 MB |
 
 **Why 256 MB are recommended anyway:** room for what grows with your organisation – large exports and reports of the
 accounting ask PHP for 256 MB for their request where the hoster allows it – and for the next versions. **No function needs
-them** (since 0.49; 0.48 needed them for the event folder, which is now made in blocks of 30 children – see
-[Lists → Event folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background-since-049)). Below 128 MB the system status
+them** (the event folder is made in blocks of 30 children – see
+[Lists → Event folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background)). Below 128 MB the system status
 warns; from 128 MB it is fine and recommends 256 MB until they are reached.
 
 ### How many participants fit into 128 MB
@@ -76,7 +76,7 @@ For a larger event, choose fewer columns for the PDF or export the list as XLSX 
 
 ### 256 MB as room: public/.user.ini
 
-**`public/.user.ini`** (part of every package since 0.48, in the folder of the entry script `index.php`) holds
+**`public/.user.ini`** (part of every package, in the folder of the entry script `index.php`) holds
 `memory_limit = 256M`. Hosters that run PHP as **FastCGI / PHP-FPM** – almost all shared hosters, e.g. all-inkl.com – read
 this file and use the value for every request of Kasmin. PHP keeps it for up to **5 minutes** (`user_ini.cache_ttl`): after
 an installation or an update the limit may change only then. Where the file has no effect – with **`mod_php`** (PHP as a
@@ -84,25 +84,19 @@ module of Apache), when the hoster **fixes the value** (`php_admin_value`, a lim
 when the package itself has less – **nothing is missing**: every function works with 128 MB, the system status only notes
 *the server does not let Kasmin take more for large PDFs; that is fine*.
 
-**Why the file stays (decided in 0.49):** since the event folder is made in blocks, no function needs it any more. It stays
-because it is harmless and still useful: it is only an upper limit (PHP takes memory as it needs it, not the 256 MB at once),
+**Why the file is there although no function needs it:** it is harmless and useful. It is only an upper limit (PHP takes memory as it needs it, not the 256 MB at once),
 it gives room to the large exports and reports that ask for more where they may, and an update would not remove it anyway
 (an update replaces the files of the package; a file that is no longer in it would stay as it is on the server). Every
 **update replaces** the file: a change of your own is lost (it holds only this one value). If your server gives PHP more than
 256 MB, the file lowers it to 256 MB – which is plenty for Kasmin; to keep more, set it in the panel of the hoster and remove
 the line.
 
-**Until 0.48** the event folder was made in one piece and needed these 256 MB (from about 200 children also more than 30
-seconds); without them its button was greyed out and REST answered `503`. Since 0.49 an event folder of more than 30 children is
-made in the background in blocks of 30, each block about 3 seconds and 50 MB of 128 on the test server: 300 children are
-10 blocks, all within 128 MB and 30 seconds per request.
-
 ## Long tasks work in blocks
 
 No request of Kasmin should run into the time limit of the hoster. A task that can take longer works in **blocks** for
 about two thirds of `max_execution_time` – **20 seconds** at the usual 30, never more than 20 – and goes on with the next
-request or the next run of the cron job. In a call of the cron job, all tasks share the **budget of the call** instead (since
-0.48, measured at the hoster; [below](cron.md#one-call-one-time-budget-for-all-tasks-since-048)):
+request or the next run of the cron job. In a call of the cron job, all tasks share the **budget of the call** instead (measured
+at the hoster; [below](cron.md#one-call-one-time-budget-for-all-tasks)):
 
 | Task | Block | Goes on with |
 |---|---|---|
@@ -111,8 +105,8 @@ request or the next run of the cron job. In a call of the cron job, all tasks sh
 | mail queue | up to 100 mails per run, stops when the budget of the call is used up | the next run of the cron job |
 | bank import | stops after a line when the time is used up | the same file uploaded again (see [Bank reconciliation](../admin/bank-reconciliation.md)) |
 | journal as PDF | a part has at most about 12,000 printed lines (about 3,000 bookings) | the next part, chosen on the reports page (*Part*) or with `?part=` |
-| letters PDF and labels of letters (since 0.46) | 40 letters (labels: whole sheets of at most 200); another block only if it fits into the time and the memory left; joined into one file at the end | the page *To print* (it asks by itself every 5 seconds), `POST /letters/jobs/{number}/continue`, the cron job |
-| event folder of more than 30 children (since 0.49) | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /camp-folder/jobs/{number}/continue`, the cron job |
+| letters PDF and labels of letters | 40 letters (labels: whole sheets of at most 200); another block only if it fits into the time and the memory left; joined into one file at the end | the page *To print* (it asks by itself every 5 seconds), `POST /letters/jobs/{number}/continue`, the cron job |
+| event folder of more than 30 children | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /camp-folder/jobs/{number}/continue`, the cron job |
 
 **Example – import of 2,000 people:** about 47 ms per row → 5 requests of 20 s. With the import page open: done after about
 two minutes. Page closed: the cron job imports for as long as the budget of a call lasts (25 s until it is measured) – with a
@@ -121,7 +115,7 @@ longer (the measured budget) needs fewer calls. The rows still to import wait in
 and are deleted with the last block; a running import can be rolled back at any time (*Import → Imports*).
 
 **Example – letters PDF:** a print of more than 40 letters is made in the background in blocks of 40 and joined into one file
-(see [Letters](../admin/letters.md#2a-more-than-40-letters-in-the-background-since-046)). 120 letters with their invoices = **3 blocks of
+(see [Letters](../admin/letters.md#2a-more-than-40-letters-in-the-background)). 120 letters with their invoices = **3 blocks of
 40**, about 8 seconds each on the test server:
 
 ```text
@@ -134,13 +128,12 @@ page closed            the next run of the cron job:         blocks 2 and 3 (16 
 
 A run makes as many blocks as fit into its budget (what the other tasks left of it) – two of 25 s on the test server; on a slower server (say 12 s per block) one
 per run, then 120 letters take two runs: about **10 minutes** with a cron job every 5 minutes. The bell at the top of the
-administration tells who started the PDF when it is ready. Each block stays far below the limits (8 s, 62 MB of 128). Until
-0.45 you printed them yourself in parts of 40.
+administration tells who started the PDF when it is ready. Each block stays far below the limits (8 s, 62 MB of 128).
 
 **Example – event folder:** 300 children with safety sheets = **10 blocks of 30**, about 3 seconds each on the test server. The
 click on *Make event folder* makes six of them within its 20 seconds, the open lists page the other four with its next
 question – ready after about 30 seconds; with the page closed the next run of the cron job finishes it. Each block stays far
-below the limits (3 s, 49 MB of 128); see [Lists → Event folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background-since-049).
+below the limits (3 s, 49 MB of 128); see [Lists → Event folder](../admin/lists.md#up-to-30-children-at-once-more-in-the-background).
 
 ## JavaScript
 
@@ -149,8 +142,7 @@ forms and lists work through it. Without JavaScript every page of the administra
 there – is covered by a notice "Please switch on JavaScript" instead of buttons that do nothing. The **portal** for legal
 guardians and participants and the **public forms** work mostly without JavaScript; on the login page they only get a hint.
 
-**Exceptions – these parts of the portal and the public forms need JavaScript** (decided in 0.48, review 0.45 / 2B: documented
-instead of built a second time without it):
+**Exceptions – these parts of the portal and the public forms need JavaScript**:
 
 | What | Why | Without JavaScript |
 |---|---|---|
@@ -167,14 +159,14 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 | What | Needed for |
 |---|---|
 | PHP 8.3 or newer (8.3–8.6) | see the README for the versions that are supported |
-| **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions-since-0462)) | the data. The installers refuse an older server; an existing installation gets a red error and a notification in the system status |
-| one database – **best a database of its own**; a database shared with other applications works too (since 0.66) | the prefix of the tables (`kasmin_`, proposed by the installers) keeps Kasmin's tables apart; backups and restores touch only them – [Database](../admin/database.md) |
+| **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions)) | the data. The installers refuse an older server; an existing installation gets a red error and a notification in the system status |
+| one database – **best a database of its own**; a database shared with other applications works too | the prefix of the tables (`kasmin_`, proposed by the installers) keeps Kasmin's tables apart; backups and restores touch only them – [Database](../admin/database.md) |
 | MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](../admin/system.md#innodb-the-storage-engine-of-the-tables)) |
-| **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)); since 0.49 without exception – the event folder is made in blocks. The shipped `public/.user.ini` asks for 256 MB as room ([details](#256-mb-as-room-publicuserini)). |
+| **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)). The shipped `public/.user.ini` asks for 256 MB as room ([details](#256-mb-as-room-publicuserini)). |
 | **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](cron.md#how-kasmin-measures-the-budget)) |
 | a cron job, every minute or every 5 minutes (**mandatory**) | mail queue, reminders, automations, backups, automatic updates, long tasks in blocks ([above](cron.md)) |
 | JavaScript in the browser of administrators | the administration ([above](#javascript)) |
-| any time zone of the server, PHP or database | nothing: Kasmin works in UTC on every connection and stores times in UTC (package 11); times are shown in the time zone of the settings ([System → Time zone](../admin/system.md#time-zone)) |
+| any time zone of the server, PHP or database | nothing: Kasmin works in UTC on every connection and stores times in UTC; times are shown in the time zone of the settings ([System → Time zone](../admin/system.md#time-zone)) |
 
 Required PHP extensions:
 
@@ -200,7 +192,7 @@ Recommended (Kasmin works without them, with the limits named):
 |---|---|
 | extension `curl` | the search for new versions, the backup copy outside the server and webhooks may not work |
 | extension `sodium` | the key of the installation can only be shown, not downloaded as an encrypted file ([Saving the key](../admin/system.md#saving-the-key)); part of PHP since 7.2, almost every hoster has it |
-| function `proc_open()` | the cron job starts every task as its own PHP command, with fresh memory for each – with the command line as with the web address; without it (since 0.48) all tasks run one after the other in the call itself, within the shared budget ([details](cron.md#with-or-without-proc_open)) |
+| function `proc_open()` | the cron job starts every task as its own PHP command, with fresh memory for each – with the command line as with the web address; without it all tasks run one after the other in the call itself, within the shared budget ([details](cron.md#with-or-without-proc_open)) |
 | function `set_time_limit()` | a long upgrade or a big import can run into the time limit of the server |
 | function `dns_get_record()` | the DNS records for mail (SPF, DKIM, DMARC) cannot be checked |
 
@@ -215,19 +207,19 @@ Many web hosting packages offer no SSH access and run cron jobs only as HTTP cal
 protected HTTP hooks. They are **disabled** unless `KASMIN_HOOK_TOKEN` is set in `.env` (at least 32 random
 characters). The token is sent as `Authorization: Bearer <token>`; services that cannot send headers may use
 `?token=<token>` (cron only). The web cron `/system/cron` also opens with its own token `KASMIN_CRON_TOKEN`, which the installer
-writes and which opens nothing else – give a cron service that one, not `KASMIN_HOOK_TOKEN` (review of N2).
+writes and which opens nothing else – give a cron service that one, not `KASMIN_HOOK_TOKEN`.
 
 | Hook | Purpose |
 |---|---|
 | `POST /system/hooks/upgrade` | Runs the upgrade (`kasmin:upgrade`, with backup) – call it after uploading a new release |
-| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one; it always asks GitHub for the list (counted; since 0.47.2 every call, before at most once a minute – a release published a minute ago is found), not while GitHub's limit is reached: then the list of the last check is used and the answer says so in `github` – since 0.48 also every other failed check (HTTP error, no answer, an answer that is no list; [details](../admin/upgrading.md#checking-for-new-versions-since-0471)). The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
+| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one; it always asks GitHub for the list (counted; a release published a minute ago is found), not while GitHub's limit is reached: then the list of the last check is used and the answer says so in `github` – as for every other failed check (HTTP error, no answer, an answer that is no list; [details](../admin/upgrading.md#checking-for-new-versions)). The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
 | `GET or POST /system/cron` | Runs the scheduler once (mail queue, automations, reminders, long tasks in blocks) – call it every 5 minutes or every minute from the hosting's cron job function ([The cron job](cron.md)) |
 | `POST /system/hooks/demo` | Demo instances only (`APP_ENV=demo`): installs Kasmin with fictitious demo data if the database is empty |
 
 Use HTTPS only. A wrong or missing token answers "404 Not Found", so the hooks cannot be discovered.
 
 
-### Database versions (since 0.46.2)
+### Database versions
 
 Kasmin supports **MariaDB from 10.11** and **MySQL from 8.4**. These are the oldest versions that still receive security
 updates from their makers (MariaDB 10.6 and MySQL 8.0 no longer do), and the oldest the CI tests: every change runs
@@ -235,21 +227,18 @@ against MariaDB 11 and MySQL 8.4, the weekly run also against MariaDB 10.11.
 
 Older servers do not only miss security updates, they also store data differently. The case that made us set the
 minimum: before **MariaDB 10.10** the server option `explicit_defaults_for_timestamp` is off by default. Then the first
-time column of a new table (type `TIMESTAMP`) silently gets *"set to now on every change of the row"*. In Kasmin eight
-columns were affected – for example the time of registration of a participation, which decides the order of the waiting
-list: whenever anything of a participation changed (a status, a note), the child moved to the end of the list. A login
-link got a new expiry with every wrong code.
+time column of a new table (type `TIMESTAMP`) silently gets *"set to now on every change of the row"*. For Kasmin that
+would mean, for example, a new time of registration – and so the end of the waiting list – whenever anything of a
+participation changes.
 
 What Kasmin does about it:
 
 - **Every connection** to MariaDB or MySQL sets `explicit_defaults_for_timestamp = 1` for itself, so tables are created
   the same way on every server – also where a hoster has switched the option off.
-- **The update to 0.46.2 repairs** the eight columns where they were created with the old behaviour (it reads the
-  definition of each column first and changes only those that need it; on a healthy server it changes nothing).
 - **A new installation** on an older server is refused with a clear message: by the set-up script `kasmin-setup.php`,
   by `/install`, by `php artisan kasmin:install`, and `php artisan kasmin:requirements` fails.
 - **An existing installation** on an older server keeps working. The system status shows a red **error** *Version of the
-  database server* with the message below (since 0.47.2; a yellow warning before – but such a server gets no security
+  database server* with the message below (such a server gets no security
   updates, and neither does Kasmin there, see below), and the administrators get a **system notification** with the same
   text: at the bell, and by mail once. It is resolved by itself at the next hourly check after the database has moved to a
   newer server. Ask your hoster to move the database to a
@@ -257,12 +246,11 @@ What Kasmin does about it:
   ([Upgrading → Restoring a backup](../admin/upgrading.md)).
   **Updates stop there:** the self-update checks the database server a newer version needs (its `requirements.json`;
   without one, what the installed version needs – a newer one never needs less) and refuses to start – the list of checks
-  shows e.g. *MariaDB 10.6.28 >= 10.11* as not met – until the database is on a newer server. The update to 0.46.2 itself
-  still runs (the version before does not know the check).
+  shows e.g. *MariaDB 10.6.28 >= 10.11* as not met – until the database is on a newer server.
 
-**The message for the hoster (since 0.47.1).** Only the hoster can solve this, so Kasmin says it in a way you can forward
+**The message for the hoster.** Only the hoster can solve this, so Kasmin says it in a way you can forward
 as it is – the update page shows it in a red box instead of the button *Update to … now* (good for a screenshot), the system
-status and the system notification (since 0.47.2) show the same text, and an automatic update that is refused mails it to the administrators:
+status and the system notification show the same text, and an automatic update that is refused mails it to the administrators:
 
 ```text
 The update is not possible: the database server is too old
@@ -295,7 +283,7 @@ needs MariaDB 10.11 or MySQL 8.4 or newer …*; with MariaDB 10.11.9 or MySQL 8.
 
 Kasmin consists of the folder `public/` – the only one the web server may deliver from – and everything next to it:
 the configuration `.env` (the key of the installation and the password of the database), `storage/` (logs, backups,
-uploaded receipts, imports), `vendor/` and the code. Since package 02f the **domain points to the folder of Kasmin**, and
+uploaded receipts, imports), `vendor/` and the code. The **domain points to the folder of Kasmin**, and
 its `.htaccess` passes every request **internally** to `public/` – never with a redirect, so no address contains `/public`:
 
 ```
@@ -317,33 +305,25 @@ web servers that ignore `.htaccess` files (nginx): then the web server cannot re
 the same, `APP_URL` stays without `/public`. Install as usual (the script into the empty folder `kasmin/`), then change the
 folder of the domain to `kasmin/public/`.
 
-Since 0.46.2 Kasmin protects the folder for Apache (the web server of most shared hosting):
+Kasmin protects the folder for Apache (the web server of most shared hosting):
 
 - `kasmin/.htaccess` passes every request to `public/` and refuses hidden files such as `.env` – nothing outside
   `public/` is delivered. Files that exist in `kasmin/.well-known/`
   (hosters put the challenge for renewing the HTTPS certificate there) are delivered as they are. Without the Apache module
-  `mod_rewrite` (which Kasmin needs anyway) the file refuses everything (Apache 2.4, and since 0.46.3 also the old Apache
+  `mod_rewrite` (which Kasmin needs anyway) the file refuses everything (Apache 2.4 and the old Apache
   2.2) – also when the domain points to `public/` and the hoster reads the `.htaccess` files of the folders above it.
   If the folder held a `.htaccess` of the hoster before (e.g. `AddHandler php83-cgi .php` for the PHP version), the set-up
-  script keeps its lines **below** Kasmin's rules and leaves out the line `kasmin-managed` (since 02f), so that no update
-  replaces the file. Since 0.52.1 its `Rewrite…` lines become comments (`# switched off by kasmin-setup.php: …`): a rule left
+  script keeps its lines **below** Kasmin's rules and leaves out the line `kasmin-managed`, so that no update
+  replaces the file. Its `Rewrite…` lines become comments (`# switched off by kasmin-setup.php: …`): a rule left
   over from a CMS that delivers existing files as they are would otherwise deliver `.env`, and `RewriteEngine Off` or
   `RewriteBase` would switch Kasmin's rules off. Other lines (PHP version, headers) work as before. A redirect to `https://`
   of the old file no longer applies – set it in the panel of your hoster (most offer *force HTTPS*).
 
-  ```text
-  before (0.52.0)                     since 0.52.1
-  ---------------------------------   ------------------------------------------------
-  old lines (RewriteRule ^ - [L])     Kasmin's rules: .env → 403, everything → public/
-  Kasmin's rules                      old lines, Rewrite… as comments
-  GET /.env → 200 (delivered)         GET /.env → 403
-  ```
-
 - `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/` – with `Require all denied` (Apache 2.4),
-  `Deny from all` (Apache 2.2) and, since 0.46.3, a rewrite rule that refuses everything (for OpenLiteSpeed, see below).
+  `Deny from all` (Apache 2.2) and a rewrite rule that refuses everything (for OpenLiteSpeed, see below).
   Whenever a new version arrives, Kasmin writes missing ones itself (also into `vendor/`, which Composer creates) and
-  replaces its own older ones – those with the line `kasmin-managed`, and those of 0.46.2. A file without that line is
+  replaces its own older ones – those with the line `kasmin-managed`. A file without that line is
   never changed: if your hoster needs lines of its own in `kasmin/.htaccess` (e.g. the PHP version), remove the line and
   neither the update nor Kasmin touches the file. If a folder cannot be written, Kasmin skips it without an error; the
   check of the system status below still shows what is delivered.
@@ -358,10 +338,10 @@ Since 0.46.2 Kasmin protects the folder for Apache (the web server of most share
 
 **The system status checks it** (*Files outside public/*): about once an hour Kasmin asks its own address for
 `/.env`, `/composer.json`, `/vendor/composer/installed.json` and a test file it puts into `storage/` for the moment. If one
-of them comes back – also after a redirect of the server itself, e.g. from `http://` to `https://` or to `www.` (since
-0.46.3; a redirect to another host is not followed) – the status shows an **error** and the administrators get a notification: *The web server delivers
-files that must never be public: /.env, /storage/… It ignores the .htaccess files of Kasmin (for example nginx …)* – since
-02f with what to do and a link to [Common installation problems](../admin/installation-problems.md#servers-that-ignore-htaccess-nginx).
+of them comes back – also after a redirect of the server itself, e.g. from `http://` to `https://` or to `www.` (a
+redirect to another host is not followed) – the status shows an **error** and the administrators get a notification: *The web server delivers
+files that must never be public: /.env, /storage/… It ignores the .htaccess files of Kasmin (for example nginx …)* – with
+what to do and a link to [Common installation problems](../admin/installation-problems.md#servers-that-ignore-htaccess-nginx).
 Then point the domain to `public/` at once (or add the rules for nginx) and, because the key and
 the database password may have been read, create a new database password at your hoster (and put it into `.env`). The
 check is skipped in the official Docker image (it serves `public/` only) and for an address on the server itself
@@ -372,8 +352,8 @@ check is skipped in the official Docker image (it serves `public/` only) and for
 <a id="reverse-proxy"></a>
 
 A **reverse proxy** takes the requests of the browsers and passes them on to Kasmin: a web server of your own in front of it
-(nginx, Apache, Caddy, Traefik, HAProxy), the front server of a hoster, or **Cloudflare** (since 02g also in front of kasmin.org
-and the demos). Kasmin then sees every connection coming from the proxy, not from the visitor. Without a setting this has
+(nginx, Apache, Caddy, Traefik, HAProxy), the front server of a hoster, or **Cloudflare**. Kasmin then
+sees every connection coming from the proxy, not from the visitor. Without a setting this has
 consequences (complete configurations of every kind, step by step: [Proxy configurations](../admin/proxies.md)):
 
 - **Limits per address** count for all visitors together: sending login codes (5 per minute), entering codes and opening login
@@ -499,7 +479,7 @@ server of your own) works as before and is **combined** with the setting:
 | Setting | `KASMIN_TRUSTED_PROXIES` | Trusted addresses | Trusted headers |
 |---|---|---|---|
 | off | empty | none | none |
-| off | `10.0.0.5` | 10.0.0.5 | every `X-Forwarded-*` (For, Host, Port, Proto, Prefix, AWS ELB) – as before 02g |
+| off | `10.0.0.5` | 10.0.0.5 | every `X-Forwarded-*` (For, Host, Port, Proto, Prefix, AWS ELB) |
 | nginx, `127.0.0.1` | empty | 127.0.0.1 | those of nginx |
 | nginx, `127.0.0.1` | `10.0.0.5` | 127.0.0.1 **and** 10.0.0.5 | those of nginx (also from 10.0.0.5) |
 | Cloudflare | empty | the list of Cloudflare | those of Cloudflare |
@@ -529,7 +509,7 @@ hour) asks `https://api.cloudflare.com/client/v4/ips` for them:
   list is missing or older than a day (the page says whether it worked);
 - the answer is **checked**: only IPv4 and IPv6 ranges with a prefix, none wider than `/8` or `/16`, none that overlaps an
   internal range (`10.0.0.0/8`, `192.168.0.0/16`, `fc00::/7` and the other private, loopback and reserved ones), at least one
-  IPv4 range, at most 200, at most 64 KB and without a redirect (since 0.52.1) – anything else refuses the whole answer;
+  IPv4 range, at most 200, at most 64 KB and without a redirect – anything else refuses the whole answer;
 - it is stored in the database with its time (system status: *Cloudflare: 22 address ranges from 03.12.2026*);
 - a **failed** request keeps the last list; the next try comes an hour later (Cloudflare chosen) or six hours later (not
   chosen). After **3 days** without a new list the system status warns, and with Cloudflare chosen the administrators get a
@@ -538,7 +518,7 @@ hour) asks `https://api.cloudflare.com/client/v4/ips` for them:
   The system status says so (warning).
 
 The list is fetched also when Cloudflare is not chosen – it is needed for the check below. That is one request a day to
-Cloudflare, which sees the address of the server (as GitHub does for the [check for new versions](../admin/upgrading.md#checking-for-new-versions-since-0471)).
+Cloudflare, which sees the address of the server (as GitHub does for the [check for new versions](../admin/upgrading.md#checking-for-new-versions)).
 The server must reach `api.cloudflare.com` over HTTPS.
 
 ### Does the setting fit? The checks
@@ -550,7 +530,7 @@ checks the address of its own request at once.
 | Situation | Warning | Fixed when |
 |---|---|---|
 | requests come from Cloudflare, the setting is not "Cloudflare" (also nginx without the real address) | **Requests come through Cloudflare** – limits count for many visitors together, the audit log shows Cloudflare | Cloudflare is chosen (at once on saving), or no address of Cloudflare was recorded for a day |
-| setting "Cloudflare"; during the last day requests came **directly** from outside, but **none through Cloudflare** (since package 16) | **Requests come directly instead of through Cloudflare – is the website no longer behind Cloudflare?** – headers of Cloudflare are trusted needlessly, or the server is reachable past Cloudflare | a request or the login of an administrator through Cloudflare, a day without direct requests, or another kind chosen |
+| setting "Cloudflare"; during the last day requests came **directly** from outside, but **none through Cloudflare** | **Requests come directly instead of through Cloudflare – is the website no longer behind Cloudflare?** – headers of Cloudflare are trusted needlessly, or the server is reachable past Cloudflare | a request or the login of an administrator through Cloudflare, a day without direct requests, or another kind chosen |
 | setting "Cloudflare", list missing or older than 3 days | **No address list of Cloudflare** / **Address list of Cloudflare outdated** | a new list is fetched, or another kind chosen |
 
 A warning is a **system notification** (mailed **once** to the administrators, [system notifications](../admin/system.md#system-notifications)),
@@ -558,9 +538,8 @@ a **yellow notice on every page** of the admin interface for administrators (on 
 shown there as a card already) and a line in the [system status](../admin/system.md#system-status) – from the moment it is found until
 it is fixed, with the button *Open the proxy settings*. It resolves itself.
 
-**Through Cloudflare or directly (since package 16).** Until package 16 a day without any request through Cloudflare was a
-warning (*No request through Cloudflare*). But Kasmin is often used seldom – a club's installation may see no visitor for days –,
-so no request at all is no fault any more. Instead Kasmin notes two things, each without the database: the time of a small file
+**Through Cloudflare or directly.** Kasmin is often used seldom – a club's installation may see no visitor for days –, so no
+request at all is no fault. Kasmin notes two things, each without the database: the time of a small file
 next to the compiled settings, touched at most once an hour:
 
 - **through Cloudflare** (`kasmin-proxy.php.cloudflare`): a request from an address of Cloudflare whose `CF-Connecting-IP` was
@@ -611,7 +590,7 @@ writable, or before the installation) every request asks the database once inste
 ### Behind Cloudflare: 100 seconds
 
 Cloudflare ends a request that has had no answer after **100 seconds** (error 524). Pages of Kasmin answer within 30 seconds.
-The **cron job by its web address** runs its tasks before it answers, within its [budget](cron.md#one-call-one-time-budget-for-all-tasks-since-048)
+The **cron job by its web address** runs its tasks before it answers, within its [budget](cron.md#one-call-one-time-budget-for-all-tasks)
 – up to 240 seconds where the hoster does not stop it. Kasmin adapts by itself: a call that comes **through Cloudflare** (from an
 address of its list, or with Cloudflare chosen through your own proxy) gets **at most 90 seconds** (100 minus 10 %, like a
 measured stop of a hoster); its answer says `"source":"proxy"`. The [measurement of the budget](cron.md#how-kasmin-measures-the-budget)

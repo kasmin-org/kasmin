@@ -105,12 +105,11 @@ the event (*Person → Roles → Event*) – being the organiser is not enough f
 Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, time
 zone and AI settings, and the emergency lock of a login.
 
-**Roles and API tokens.** A token acts for the administrator who created it, but only with the scopes ticked for it. Since
-package 02e the dialog *Create token* shows them by area like the rows above – *People*, *Events*, *Safety sheet / health
+**Roles and API tokens.** A token acts for the administrator who created it, but only with the scopes ticked for it. The dialog *Create token* shows them by area like the rows above – *People*, *Events*, *Safety sheet / health
 data*, *Communication*, *Accounting*, *Automations*, *Administration* – with the columns *Read*, *Write* and *Admin* and a row
 *Global / everything*, which never includes health data or SEPA files. Example: a token for the website of the organisation
 needs only *Events: Read*; a token for the bookkeeping software *Accounting: Read*. Details and the presets:
-[API → Choosing the scopes](api.md#choosing-the-scopes-the-grid-by-area-since-package-02e).
+[API → Choosing the scopes](api.md#choosing-the-scopes-the-grid-by-area).
 
 *View* means view: no button that changes something is shown – also no delete button – and the server refuses a change anyway.
 
@@ -119,7 +118,7 @@ needs only *Events: Read*; a token for the bookkeeping software *Accounting: Rea
 Every entry of the audit log has one of ten categories – from *Login and security* to *Settings and system* (the list with examples:
 [Data protection](privacy.md#categories-of-the-audit-log)). The permission *Audit log* of a role counts for
 
-- **All categories** – the default, and what every role that had the permission before 0.34 keeps; or
+- **All categories** – the default; or
 - **Selected categories** – tick them under *Audit log: categories*. Entries of the other categories are **not shown** to the role:
   not in the list, not in the details, not in the filter, not in an export (Excel, CSV, PDF) and not through REST and MCP.
 
@@ -162,9 +161,6 @@ the privacy pages (deletion requests, consents), the settings, and cannot search
 Every view of a receipt and every download – report, report pack, export – is recorded in the audit log. Like the other roles of the
 admin interface, the role asks for the second factor at the login where the installation uses it.
 
-Up to version 0.32 the role could also read the audit log and the privacy pages; the update to 0.33 gives existing installations the
-new standard. If an administrator had changed the permissions of the role, they stay – check them under *Administration → Roles*.
-
 ### Auditor with audit log
 
 The standard role **Auditor with audit log** is the auditor plus the part of the audit log about the accounting: *Finance: view* and
@@ -178,8 +174,7 @@ changes of people, safety data or mails.
 | audit log: `journal.posted`, `Invoice.updated`, `Budget.created`, `accounting.report_exported`, `journal.receipt_viewed` … | – | ✓ |
 | audit log: `login.succeeded`, `Person.updated`, `form.viewed`, `privacy.data_exported` … | – | – |
 
-Give one of the two to the auditors, as the general assembly decided. New installations have both; the update to 0.34 adds the role to
-existing ones (if they have no role of that key yet; an own role with the same name keeps its name, the new one gets a number). Like
+Give one of the two to the auditors, as the general assembly decided. Like
 all roles its permissions and categories can be changed.
 
 ## Protected login addresses
@@ -199,7 +194,7 @@ log in cannot be locked ([Login](login.md#emergency-lock)).
 ## Own events only
 
 A role can count for **everything** or for **own events only** (*Administration → Roles → Counts for*). The roles *Leader* and
-*Team* are set to own events, also in existing installations; an administrator can change it.
+*Team* are set to own events; an administrator can change it.
 
 Own events are events
 

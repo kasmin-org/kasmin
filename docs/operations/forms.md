@@ -1,17 +1,15 @@
 # Form settings – technical details
 
-Since package N4 no form of Kasmin is special because of its internal key. What only the safety sheet did up to then – lists of
-the safety team, reminders, the dashboard, the thank-you mail – are **settings of every person form**. This page explains the
-settings, where each one acts, what the update did and the limits. The short version for daily work is on the page
+No form of Kasmin is special because of its internal key. What the safety sheet does – lists of the safety team, reminders, the dashboard, the thank-you mail – are **settings of every person form**. This page explains the
+settings, where each one acts and the limits. The short version for daily work is on the page
 [Forms and safety sheet](../admin/forms.md).
 
 ## Why settings instead of a fixed safety sheet
 
-Up to N4 about two dozen places of the code asked "is this the form with the key `safety_sheet`?" or "does this form show
-emergency contacts?": the reminder automation, the list *Forms still missing*, the dashboard, the notification *Safety sheets*,
-the lists of the safety team, the tasks in the portal, the thank-you mail. An organisation that wanted a second form with
-reminders – say a bike check before a cycling tour – or that called its sheet differently could not have it. Now each of these
-places asks for a setting of the form, and the safety sheet simply has all of them switched on.
+The reminder automation, the list *Forms still missing*, the dashboard, the notification *Safety sheets*, the lists of the
+safety team, the tasks in the portal and the thank-you mail all ask for a setting of the form, never for a certain form. So
+an organisation can have a second form with reminders – say a bike check before a cycling tour – or call its sheet
+differently; the safety sheet simply has all of these settings switched on.
 
 ## The settings and where they act
 
@@ -62,44 +60,18 @@ Confidential answers never appear in a mail; the placeholders carry only the nam
 ## Ages
 
 *Minimum age* and *maximum age* are both included: a form for 8 to 12 applies on the eighth birthday and up to the day before
-the thirteenth. Without a birth date the form applies (it is better to ask once too often). *Applies until age* of earlier
-versions was exclusive – the update writes it as maximum age minus one:
-
-```text
-  before N4: applies until age 16  ──►  maximum age 15
-  age 15 ── applies       age 16 ── no longer needed
-```
+the thirteenth. Without a birth date the form applies (it is better to ask once too often).
 
 A person younger than the minimum age who never answered sees *Does not apply*; one older than the maximum age *No longer
 needed*. On the person page of the administration only forms that apply are shown; answers to a form that no longer applies
 are under **Earlier forms** (collapsed).
 
-## The update to N4
-
-- The safety sheet (key `safety_sheet`) and **every form with emergency contacts** (e.g. *Emergency contact and health* of the
-  template *Club without children*) get *Contains health data*, *Ask for it for events* and *Send reminders*, and the four
-  templates `safety_sheet_request`, `…_confirm`, `…_reminder`, `…_thanks` – they behave exactly as before.
-- *Applies until age N* becomes *maximum age N − 1*.
-- Mail templates of the category *Safety sheet* move to *Forms*; the four standard templates of the safety sheet move to the group
-  *Forms* (they gain the placeholders `form.*`). Their texts stay, so *Compare with standard* still compares them with their own
-  standard text (11B).
-- The general templates `form_*` are installed.
-- The counters of the reminder automation ("reminded twice already") get the form in their key, so a family is not reminded
-  again from the start.
-- A reminder automation that names **another form** (*Form* in the automation, e.g. *General information*) keeps reminding of
-  it: that form gets *Send reminders* and the templates of the safety sheet for request, confirmation and reminder, the mails
-  it sent so far (review N4). It does not get *Contains health data* or *Ask for it for events*.
-
-Running the update again changes nothing.
-
 ## REST and MCP
 
 The form definition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) carries
 `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` and `mail_templates`
-(`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, internal keys; `null` = general template). A
-file of an older version with `applies_until_age` is read as maximum age minus one; if such a file has emergency contacts
-(`family_emergency_contacts: true`, a safety sheet exported before N4) it also gets `health_data`, `send_reminders` and
-`track_missing`, as the update gives them (review N4). The list of forms (`GET /api/v1/forms`)
+(`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, internal keys; `null` = general template).
+The list of forms (`GET /api/v1/forms`)
 shows the ages and the three settings. The automation keeps its action key `safety_sheet_reminder`; without `config.form` it
 reminds of every form with *Send reminders*, with `config.form` only of that form – and only while it has *Send reminders*:
 switching the setting off stops its reminders either way.

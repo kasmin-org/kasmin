@@ -193,10 +193,6 @@ somebody has cannot be deleted – reject the claims first, or keep it. A rate w
 be assigned until another account is chosen in the rate – Kasmin does not book it silently elsewhere. Once per rate means once per person: for two trips,
 add both distances into one quantity or a second rate (e.g. *Mileage, second trip*).
 
-**Existing installations.** Until 0.32 there was one list of flat rates in the invoice settings, chosen by the people in the
-portal. It is no longer used: after the update the administrators see a system notification with its lines, so that they can
-enter them at the events. Claims made with it keep their amounts.
-
 ## 5. Approving and rejecting
 
 The list shows the open claims (submitted and approved) first; the filter shows the others. *Receipt* opens the photo or
@@ -205,7 +201,7 @@ PDF. **Approve** can still correct the expense account and the cost centre and b
 - the expense on its account and cost centre, against **Expenses to pay back** of the person;
 - for a receipt against an advance: against **Advances** of the person instead (status *settled with the advance*).
 
-**Which cost centre** (package 15, 95A): the form proposes the cost centre the approval books on –
+**Which cost centre**: the form proposes the cost centre the approval books on –
 
 1. a claim **of an event** whose series has a cost centre: that cost centre **as it is at the moment of the booking** – also
    when the claim was entered while the series still booked on another one (the claim remembers the cost centre of the
@@ -223,7 +219,6 @@ rule above, with `cost_center` that one.
  2 Jul   Kim enters 61.70 for "Camp 2027" – series Camp books on "Camp A": the claim remembers Camp A
  10 Jul  series Camp → "Camp B" (the lines of the camp move onto B; Kim's claim has no line yet)
  15 Jul  Approve, cost centre as proposed: Camp B     Material / Camp B 61.70     Camp A 0.00, Camp B 61.70
-         (before 0.66: booked on Camp A, which kept 61.70 that belongs to Camp B)
 ```
 
 The booking gets the day in the field **Booked on**: it starts with the date of the
@@ -239,28 +234,28 @@ are part of the opening: *Expenses to pay back* of the person against the genera
 before, so approving them books nothing – the form says so instead of asking for *Booked on* –, paying them out books only the
 payment, waiving only the donation, and rejecting them takes them out of the opening again (*Expenses to pay back* to *General
 fund*). In the income and expenditure account, such a claim paid out after the start is expenditure of its expense account in the
-year it is paid (cash basis, package 08; see [Accounting](accounting.md#income-and-expenditure-account-money-in-money-out)). The payout form also takes a day before the start for them: such a payout belongs to the time before and is not booked
+year it is paid (cash basis; see [Accounting](accounting.md#income-and-expenditure-account-money-in-money-out)). The payout form also takes a day before the start for them: such a payout belongs to the time before and is not booked
 (if the opening already lists the claim as owed, Kasmin takes it out again). A receipt from before the start that is submitted only after the opening was made is booked as usual, on the day of the
 approval.
 
 ### Taking back an approval
 
 An approved claim that is **not paid out yet** – approved by mistake, on the wrong account or cost centre, or twice for the same
-receipt – is corrected with **Cancel approval** in its row (package 08, BH4):
+receipt – is corrected with **Cancel approval** in its row:
 
 - the expense is booked the other way round **today** (*Expenses to pay back* of the person / the expense account, in the cost
-  centre the line is on now – that of the approval, or the one its series moved it to since, PR2/73B; a line approved by hand on
+  centre the line is on now – that of the approval, or the one its series moved it to since; a line approved by hand on
   the cost centre the series moves to later was not moved and is taken back there; a deposit moved into the result since its
   event began is followed there, e.g. approved in 2027 on A, in the result of 2028 on A, moved by the series onto B: taken back on
-  B; today needs an open period). Since 0.66 every counter-booking follows the moves this way, see
+  B; today needs an open period). Every counter-booking follows the moves this way, see
   [Accounting → Counter-bookings after a series changed its cost centre](accounting.md#counter-bookings-after-a-series-changed-its-cost-centre);
 - the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it. A claim **with an
-  event** forgets the cost centre of the first approval (package 12c, 78B): the new approval follows the series of the event as it
+  event** forgets the cost centre of the first approval: the new approval follows the series of the event as it
   is now – e.g. the series got its own cost centre since ([A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later)).
   The account stays; a claim without an event, of an event whose series has no cost centre, or of a flat rate with a cost centre of
-  its own (that one, since 0.66), keeps its cost centre;
+  its own keeps its cost centre;
 - a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking);
-- the person gets a **short mail** (package 12c, 74B), as for the approval – *Your expense claim is being checked again*: "The
+- the person gets a **short mail**, as for the approval – *Your expense claim is being checked again*: "The
   approval of your expense claim of 02/07/2027 over 61.70 (Craft material) has been taken back. The claim is being checked again;
   you will hear from us once it is decided." The reason is not in it (it may be an internal note), nor an IBAN. Without an e-mail
   address no mail.
@@ -287,7 +282,7 @@ approving, it needs `approvals:decide` in addition to `finance:write` for every 
 
 ## 6. Paying out
 
-- **Pay out** a single claim or select several and **Pay out selected**: choose **how** (0.41), the bank or cash account and
+- **Pay out** a single claim or select several and **Pay out selected**: choose **how**, the bank or cash account and
   the day (with its period shown next to it; it must lie in an open period). The claims are booked (*Expenses to pay back* to
   the bank or cash account) and marked as paid.
 
@@ -317,7 +312,7 @@ approving, it needs `approvals:decide` in addition to `finance:write` for every 
 
 The bank did not carry out a payout (a SEPA file never uploaded, a transfer refused) or sent the money back (wrong IBAN,
 account closed). **Payout came back** on the paid claim, with the reason, books it back – like *Reverse a payment* for
-supplier invoices (0.41):
+supplier invoices:
 
 - the payout is booked back (*Bank / Expenses to pay back* of the person) – on the day the money came back, else the day of
   the payout, while that period is open; otherwise today;
@@ -347,7 +342,7 @@ confirming the first payout. Both lines of the statement are then in the books a
 12 Jul  paid out anew (new IBAN)   −61.70       0.00          → confirmed by the next statement
 ```
 
-**One transfer for several claims** (package 08, BK6) – *One transfer per person* in the SEPA file, or a line of the statement
+**One transfer for several claims** – *One transfer per person* in the SEPA file, or a line of the statement
 booked or matched for several claims: the bank sends the whole transfer back, so *Payout came back* on any of these claims books
 **all of them** back together, and the money that came back is **their sum**. The dialog lists the claims of the transfer and the
 sum and offers only incoming payments of the sum; each claim is approved again, each person gets the mail, and the audit log names
@@ -379,13 +374,13 @@ payout that came back: see [Correcting mistakes](correcting-mistakes.md).
 ### A cash payout recorded by mistake
 
 A claim was marked as **paid in cash** but the money was never handed over – the wrong claim ticked, or the person was not
-there. **Cancel cash payout** in the row of the paid claim (package 08, BK8):
+there. **Cancel cash payout** in the row of the paid claim:
 
 - the payout is booked the other way round **today** (*Cash* / *Expenses to pay back* of the person; today needs an open
   period) – the cash box in Kasmin has the money again, as the real one;
 - the claim is **approved** again: open, to be paid out anew (in cash or by bank) or waived;
 - a reason is optional and goes into the audit log (`expense_claim.cash_payout_cancelled` with the number of the booking);
-- the person gets a **short mail** (package 12c, 74B) – *Your cash payout has been cancelled*: "The cash payout of 40.00 for your
+- the person gets a **short mail** – *Your cash payout has been cancelled*: "The cash payout of 40.00 for your
   expense claim of 02/07/2027 (Bus tickets) has been cancelled. The claim is open again; you will be paid out anew." Without the
   reason and without an IBAN.
 
@@ -414,7 +409,7 @@ it needs `approvals:decide` in addition to `finance:write` for every token.
 *Expenses to pay back* to **Donations** in the cost centre of the expense. Expense and donation even out there; the
 donation stays visible with the person (for a donation confirmation later).
 
-The cost centre of the expense is the one it is on **now** (package 15, 94A): if the series of the event changed its cost centre
+The cost centre of the expense is the one it is on **now**: if the series of the event changed its cost centre
 after the approval and moved the expense, the donation goes onto the new one as well:
 
 ```text
@@ -538,11 +533,11 @@ lost: *Settle* with 70.00 given back books *Cash* to *Advances (Sam)* 70.00 and 
 centre chosen in the form, e.g. *Food* in the standard cost centre.
 
 REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). IBANs are only shown
-masked. Since 0.40 the same token decides alike on both ways:
+masked. The same token decides alike on both ways:
 
 - **Approving and paying out releases money** and needs `approvals:decide` in addition to `finance:write`, for every token
   (Q43). Assigning a flat rate with a token without it makes a claim that waits for the approval in the admin interface.
-- **Handing out an advance and writing off its rest** need `approvals:decide` as well (package 08, PA2): money leaves or is
+- **Handing out an advance and writing off its rest** need `approvals:decide` as well: money leaves or is
   written off as an expense. So does booking a line of the statement as money paid too much (an advance) or as a refund, and
   marking a refund as done. Recording a return and settling without a write-off need `finance:write` only. Example: a token with
   `finance:write` alone gets `403` for `POST /advances` (*Releasing money needs the scope approvals:decide in addition to

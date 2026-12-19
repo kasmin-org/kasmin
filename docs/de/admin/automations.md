@@ -14,7 +14,7 @@ vor einer Veranstaltung, eine Veranstaltung abschließen. Jede Automatisierung h
 | **Automatisch** | Läuft von selbst. Sicherheitsgrenze: Hat ein Lauf mehr Aktionen als *Höchstens … Aktionen ohne Freigabe* (Voreinstellung 200), wartet er trotzdem auf eine Freigabe. |
 | **Nur manuell** | Läuft nur mit der Schaltfläche *Jetzt ausführen*. |
 
-*Mitgliedschaften bei Nichtzahlung beenden* (Paket 18) fragt immer die Freigebenden: Den Modus *automatisch* gibt es für sie nicht
+*Mitgliedschaften bei Nichtzahlung beenden* fragt immer die Freigebenden: Den Modus *automatisch* gibt es für sie nicht
 (REST/MCP antworten 422), und auch auf anderem Weg gesetzt wartet sie auf die Freigabe – ob eine Mitgliedschaft endet, entscheidet ein
 Mensch.
 
@@ -32,13 +32,13 @@ Freigebenden erfahren, wer entschieden hat.
 - Nach der halben Zeit bekommen die Freigebenden eine Erinnerung. Eine Anfrage, die ohne Entscheidung abläuft, bewirkt nichts; die
   Freigebenden werden informiert (Benachrichtigungsthema *Freigaben*).
 - Solange eine Anfrage offen ist, legt der Scheduler für dieselbe Automatisierung und Veranstaltung keine zweite an.
-- **Abgewählt bleibt abgewählt** (Paket 18, 152B) bei *Mitgliedsbeiträge je Zeitraum* und *Mitgliedschaften bei Nichtzahlung
+- **Abgewählt bleibt abgewählt** bei *Mitgliedsbeiträge je Zeitraum* und *Mitgliedschaften bei Nichtzahlung
   beenden*: Eine bei der Freigabe abgewählte Aktion merkt sich die Automatisierung und schlägt sie nicht Tag für Tag neu vor –
   solange sie gleich lautet (Namen, Zeitraum, Angaben). Ein Eintrag, der sich ändert, kommt wieder: ein abgewählter Beitrag, wenn
   für diesen Zeitraum ein weiteres Mitglied derselben zahlenden Person dazukommt (dann beide), und mit seinem nächsten Zeitraum;
   eine aus der Nichtzahlungs-Liste abgewählte Mitgliedschaft, wenn sich ihr letzter Tag ändern würde oder eine weitere Rechnung
   offen ist oder storniert würde.
-- **Abgewählte wieder vorschlagen** (Nachtrag N1, 163B): Wer es sich anders überlegt – ein Eintrag wurde versehentlich abgewählt –,
+- **Abgewählte wieder vorschlagen**: Wer es sich anders überlegt – ein Eintrag wurde versehentlich abgewählt –,
   drückt auf der Seite der Automatisierung *Abgewählte wieder vorschlagen* (nur sichtbar, solange sie sich etwas merkt, mit der
   Anzahl in der Bestätigung). Alle abgewählten Einträge werden vergessen; die nächste Liste – Probelauf, *Jetzt ausführen* oder die
   tägliche Freigabe-Anfrage – schlägt sie wieder vor, **wenn sie noch fällig sind**. Der Knopf selbst tut nichts weiter, jeder
@@ -46,7 +46,7 @@ Freigebenden erfahren, wer entschieden hat.
   Knopf → die Anfrage vom 2. März nennt Lou wieder (wenn noch unbezahlt). Steht im Audit-Protokoll; über REST
   `POST /automations/{automation}/left-out/propose-again` und MCP `propose_left_out_again` (Scope `automations:write`), die Anzahl
   steht in `left_out` der Automatisierung.
-- **Freigabe je Eintrag** (Paket 17b, 148B): *Mitgliedsbeiträge je Zeitraum* läuft im Modus *Automatisch* und fragt die
+- **Freigabe je Eintrag**: *Mitgliedsbeiträge je Zeitraum* läuft im Modus *Automatisch* und fragt die
   Freigebenden nur für die Mitgliedsarten mit dem Schalter *Rechnungen vor dem Versand freigeben*; die anderen werden im selben
   Lauf sofort verrechnet ([Mitgliedschaften](memberships.md#wann-die-rechnungen-entstehen)).
 
@@ -71,7 +71,7 @@ Jeder Lauf zeigt seinen Plan und nach der Ausführung das Ergebnis pro Aktion.
 | Status einer Anmeldung ändert sich | auf einen der gewählten Status, auf Wunsch nur eine Reihe und bestimmte Rollen |
 | Person kommt in eine Gruppe oder verlässt sie | die gewählte Gruppe |
 | Neue Person, Feld einer Person ändert sich | nicht bei Importen und Demodaten |
-| Neue Mitgliedschaft | eine Mitgliedschaft wird hinzugefügt (Personenseite, REST/MCP, bestätigtes Beitrittsformular; nicht Importe und Demodaten) – Paket 17 |
+| Neue Mitgliedschaft | eine Mitgliedschaft wird hinzugefügt (Personenseite, REST/MCP, bestätigtes Beitrittsformular; nicht Importe und Demodaten) |
 | Wenn ein Platz frei wird | nach einer Stornierung, einem abgesagten oder abgelaufenen Angebot |
 
 Der Scheduler (Cronjob, siehe [Hosting](hosting.md)) prüft die Automatisierungen jede Stunde (`kasmin:automations:run`).
@@ -117,8 +117,7 @@ Automatisierung „T-Shirts“ ──► 12 × Entwurf „T-Shirt 15,00“ ─�
 
 Der Entwurf entsteht, wenn der Schritt läuft: Ein inzwischen ausgeschaltetes Konto oder eine gelöschte Kostenstelle **hält den Schritt mit
 einem Fehler an** (der Lauf gilt als fehlgeschlagen, das Team bekommt die Benachrichtigung *Fehler in Automatisierungen*), statt
-unbemerkt anderswo zu buchen – wählen Sie in der Automatisierung ein anderes. Automatisierungen von vor 0.34 haben keines der Felder und
-behalten den Vorschlag.
+unbemerkt anderswo zu buchen – wählen Sie in der Automatisierung ein anderes.
 
 REST und MCP: In `config.steps` von `POST|PATCH /automations` (`create_automation`, `update_automation`) nimmt der Schritt `invoice`
 `revenue_account` und `cost_center` – Id oder genauer Name, leer für den Vorschlag. `GET` zeigt beide mit Name und Id
@@ -148,8 +147,8 @@ auf dem Dashboard und unter *Veranstaltungen → Automatisierungen → Läufe un
 
 Sie werden mit den Standardinhalten angelegt und sind **ausgeschaltet**, außer *Zahlungserinnerungen*,
 *Rechnungen korrigieren*, *Anmelderunden* und *Mitgliedsbeiträge je Zeitraum* (diese schlagen nur vor, nichts wird ohne Freigabe
-gesendet) und *Rechnung Beitrittsgebühr* (Paket 17: sie verrechnet die Beitrittsgebühr sofort, wie es der Schalter der Mitgliedsart
-verspricht) und *Mitgliedschaften bei Nichtzahlung beenden* (Paket 18: schlägt nur vor, immer mit Freigabe). Prüfen Sie die
+gesendet) und *Rechnung Beitrittsgebühr* (sie verrechnet die Beitrittsgebühr sofort, wie es der Schalter der Mitgliedsart
+verspricht) und *Mitgliedschaften bei Nichtzahlung beenden* (schlägt nur vor, immer mit Freigabe). Prüfen Sie die
 Einstellungen und schalten Sie ein, was Sie brauchen. *Mitgliedsbeiträge je Zeitraum* hat erst etwas zu tun, wenn eine Mitgliedsart
 selbst verrechnet, *Mitgliedschaften bei Nichtzahlung beenden* erst, wenn eine Mitgliedsart Tage dafür hat.
 
@@ -165,10 +164,10 @@ selbst verrechnet, *Mitgliedschaften bei Nichtzahlung beenden* erst, wenn eine M
 | Rechnungen korrigieren | Gutschrift und neue Rechnung, wo eine ausgestellte Rechnung nicht mehr passt; **aktiv** | täglich · Freigabe |
 | Plätze unbezahlter Rechnungen freigeben | storniert Plätze, die einige Tage (Voreinstellung 14) nach der letzten Mahnung noch unbezahlt sind | täglich · Freigabe |
 | Mitgliedsbeiträge | die Jahresbeiträge eines gewählten Jahres pro zahlender Person ([Mitgliedschaften](memberships.md#mitgliedsarten-und-beiträge)) | per Schaltfläche · Freigabe |
-| Mitgliedsbeiträge je Zeitraum | die Rechnungen der Zeiträume (Monat, Quartal, Halbjahr, Jahr) der Mitgliedsarten, die selbst verrechnen – am 1. des Zeitraums oder einige Tage vorher –, eine je zahlender Person, Mitgliedsart und Zeitraum (Paket 17, 17b); **aktiv** | täglich 06:30 · automatisch, Freigabe je Mitgliedsart |
-| Rechnung Beitrittsgebühr | die Rechnung über die Beitrittsgebühr (bei Raten die erste) sofort beim Eintritt – Personenseite, REST/MCP, bestätigtes Beitrittsformular (Paket 17); **aktiv** bei einer neuen Installation, ausgeschaltet bei einer auf Paket 17 aktualisierten (151B) | neue Mitgliedschaft · automatisch |
-| Mitgliedschaften bei Nichtzahlung beenden | beendet Mitgliedschaften, deren Beitragsrechnung die Tage ihrer Art nach der letzten Mahnung noch offen ist – mit dem letzten Tag des letzten bezahlten Zeitraums, spätere offene Beitragsrechnungen storniert; Mail *Mitgliedschaft wegen Nichtzahlung beendet* an das Mitglied bzw. die Erziehungsberechtigten, Zusammenfassung an die Administrator:innen ([Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung), Paket 18); **aktiv** | täglich 09:45 · Freigabe (immer) |
-| Erinnerungen an Formulare | Teilnehmende (bzw. ihre Erziehungsberechtigten) mit fehlendem oder nicht bestätigtem Formular – jedes Formular mit *Erinnerungen schicken* (z. B. das Sicherheitsblatt; N4), je Familie und Formular eine Mail mit der Vorlage des Formulars –, alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach eine Benachrichtigung „fehlt noch“ an das Team | täglich 18:00 · Freigabe |
+| Mitgliedsbeiträge je Zeitraum | die Rechnungen der Zeiträume (Monat, Quartal, Halbjahr, Jahr) der Mitgliedsarten, die selbst verrechnen – am 1. des Zeitraums oder einige Tage vorher –, eine je zahlender Person, Mitgliedsart und Zeitraum; **aktiv** | täglich 06:30 · automatisch, Freigabe je Mitgliedsart |
+| Rechnung Beitrittsgebühr | die Rechnung über die Beitrittsgebühr (bei Raten die erste) sofort beim Eintritt – Personenseite, REST/MCP, bestätigtes Beitrittsformular; **aktiv** | neue Mitgliedschaft · automatisch |
+| Mitgliedschaften bei Nichtzahlung beenden | beendet Mitgliedschaften, deren Beitragsrechnung die Tage ihrer Art nach der letzten Mahnung noch offen ist – mit dem letzten Tag des letzten bezahlten Zeitraums, spätere offene Beitragsrechnungen storniert; Mail *Mitgliedschaft wegen Nichtzahlung beendet* an das Mitglied bzw. die Erziehungsberechtigten, Zusammenfassung an die Administrator:innen ([Mitgliedschaften](memberships.md#beenden-bei-nichtzahlung)); **aktiv** | täglich 09:45 · Freigabe (immer) |
+| Erinnerungen an Formulare | Teilnehmende (bzw. ihre Erziehungsberechtigten) mit fehlendem oder nicht bestätigtem Formular – jedes Formular mit *Erinnerungen schicken* (z. B. das Sicherheitsblatt), je Familie und Formular eine Mail mit der Vorlage des Formulars –, alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach eine Benachrichtigung „fehlt noch“ an das Team | täglich 18:00 · Freigabe |
 | Informationen vor der Veranstaltung | Vorlage *Informationen zur Veranstaltung* an alle Teilnehmenden (bzw. ihre Erziehungsberechtigten) | 14 Tage davor · Freigabe |
 | Veranstaltung abschließen | angemeldete Teilnehmende werden zu „Teilgenommen“ | 1 Tag danach · Freigabe |
 | Hinweis: Kind wird 14 | eine Benachrichtigung pro Kind an das Team | täglich 07:00 · automatisch |
@@ -178,47 +177,16 @@ Solange *Kinder und Erziehungsberechtigte verwenden* aus ist ([Familien](familie
 
 Ein Rechnungslauf nennt keine bestimmte Rate, denn er läuft für die Veranstaltung, mit der er gestartet wird: Seine Einstellung
 *Rate* ist die Stelle im Ratenplan dieser Veranstaltung – *1. Rate*, *2. Rate*, *3. Rate* oder *Letzte Rate*, in der Reihenfolge des
-Plans. Die Erinnerungen an Formulare wählen ihr Formular über den Namen; an ein gewähltes Formular wird nur erinnert, solange es *Erinnerungen schicken* hat (N4).
-
-### Rechnungsläufe von Installationen vor 0.31
-
-Bis Version 0.30 war die Einstellung *Rate* der interne Schlüssel einer Rate: Die Standard-Automatisierung *Anzahlungsrechnungen* hatte
-`deposit`, *Restzahlungsrechnungen* hatte `balance`. Seit 0.31 bekommt jede neue Rate ihren Schlüssel aus ihrem Namen (eine Rate
-*Anzahlung* bekommt `anzahlung`). In einem Ratenplan, der seither angelegt wurde, findet die alte Einstellung darum nichts, und die
-Automatisierung plant keine Rechnung. Die Einstellung erscheint als *Bisherige Einstellung (deposit)*.
-
-**Das Update auf 0.33 stellt das selbst um:** Wo *Anzahlungsrechnungen* noch `deposit` und *Restzahlungsrechnungen* noch `balance`
-haben – genau die Einstellung, mit der die Installation gekommen ist –, wird daraus *1. Rate* bzw. *Letzte Rate*, wie bei einer neuen
-Installation. Sonst ändert sich an der Automatisierung nichts (Auslöser, Ausführung, *Senden*, ein- oder ausgeschaltet).
-
-```text
-Standard-Automatisierung „Anzahlungsrechnungen“, Einstellung Rate
-        │
-        ├── noch „deposit“ (wie vor 0.31 installiert) ──► 1. Rate   (vom Update umgestellt)
-        ├── ein anderer, selbst gewählter Schlüssel ─────► bleibt, angezeigt als „Bisherige Einstellung (…)“
-        └── schon eine Stelle (1., 2. … letzte) ─────────► bleibt
-
-„Restzahlungsrechnungen“: „balance“ ──► Letzte Rate; alles andere bleibt.
-Eigene Automationen mit einem Rechnungslauf bleiben immer, wie sie sind.
-```
-
-Beispiel: Das Ferienlager hat den Ratenplan *Anzahlung* 100,00, *Zweite Rate* 100,00 und *Restbetrag*. Vor dem Update fanden
-*Anzahlungsrechnungen* (`deposit`) und *Restzahlungsrechnungen* (`balance`) in diesem Plan keine Rate. Nach dem Update verrechnen sie
-*Anzahlung* und *Restbetrag*.
+Plans. Die Erinnerungen an Formulare wählen ihr Formular über den Namen; an ein gewähltes Formular wird nur erinnert, solange es *Erinnerungen schicken* hat.
 
 Gut zu wissen:
 
-- **Warum nur die unveränderte Voreinstellung:** Eine selbst gewählte Einstellung sagt, was Sie wollten; Kasmin rät nicht, welche Stelle
-  im Plan damit gemeint ist. Eigene Automationen werden nie geändert. Solche Einstellungen funktionieren weiter, solange es eine Rate mit
-  diesem Schlüssel gibt; wählen Sie in der Automatisierung eine Stelle, damit sie für jede Veranstaltung passt.
 - **Grenze:** Die Stelle zählt in der Reihenfolge des Plans. Beginnt ein Plan mit einer anderen Rate – z. B. einem Mitgliedsbeitrag vor
   der Anzahlung –, ist *1. Rate* diese; wählen Sie dann in *Anzahlungsrechnungen* die *2. Rate*. Ebenso am Ende: Folgt auf den
-  Restbetrag noch eine Rate (z. B. ein Busbeitrag), ist *Letzte Rate* diese – prüfen Sie nach dem Update *Restzahlungsrechnungen*, wenn
+  Restbetrag noch eine Rate (z. B. ein Busbeitrag), ist *Letzte Rate* diese – prüfen Sie *Restzahlungsrechnungen*, wenn
   ein Plan von Ihnen so aussieht. Standardmäßig bitten beide Automationen um Freigabe, bevor sie etwas senden, und die Freigabe zeigt die Rate jeder
   Rechnung.
 - **Vorteil:** Eine Automation passt zu jeder Veranstaltung und jeder Sprache, egal wie die Raten heißen.
-
-Das Update stellt einmal um; ein weiterer Lauf ändert nichts.
 
 ## Angebote im Portal
 

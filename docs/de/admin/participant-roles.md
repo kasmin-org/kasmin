@@ -3,8 +3,7 @@
 *Veranstaltungen → Veranstaltung bearbeiten → Rollen, Plätze und Altersgrenzen.* Wer an einer Veranstaltung teilnimmt, nimmt
 **in einer Rolle** teil. Eine Rolle hat einen **freien Namen** – *Kind*, *Visionssuchende*, *Unterstützende*, *Reiter:in*,
 *Zu Fuß*, *Küche* –, und eine Veranstaltung hat so viele Rollen, wie sie braucht, jede mit eigenem Preis, eigenen Plätzen und
-Altersgrenzen. Seit Version 0.38 sind die Rollen nicht mehr die vier festen Rollen früherer Versionen; diese vier sind jetzt
-**Vorlagen**.
+Altersgrenzen. Vier übliche Rollen stehen als **Vorlagen** bereit.
 
 ```
 Veranstaltung „Visionssuche 2027“
@@ -90,23 +89,6 @@ kennt: die Vorlagen und die Rollen aller Veranstaltungen und Vorlagen, jede einm
   und Preis.
 - Ein öffentliches Formular der Art *Veranstaltung* meldet in einer Rolle seiner Veranstaltung an (im Formular gewählt).
 
-## Installationen früherer Versionen
-
-Das Update auf 0.38 benennt die Rollen jeder Veranstaltung und Vorlage in der Sprache der Installation und gibt ihnen ihre Art:
-
-| Rolle vorher | Name (Deutsch / Englisch) | Art |
-|---|---|---|
-| child | Kind / Child | Teilnahme |
-| junior_counsellor | Nachwuchs-Betreuung / Junior counsellor | Betreuung |
-| staff | Team / Team | Team |
-| guest | Gast / Guest | Teilnahme |
-
-Alles andere bleibt: Preise, Plätze, Runden, die Automation *Saison starten* und die Anmeldungen behalten ihre Rolle.
-
-Mit dem Entfernen der Gäste-Einladungen entfällt der Schalter *Gäste melden sich in dieser Rolle an* (bei bestehenden Installationen
-samt seinem Wert). Die Rolle *Gast* bleibt eine gewöhnliche Rolle der Art *Teilnahme*, z. B. für externe Gäste, die sich über ein
-öffentliches Formular anmelden ([Erwachsene und Gäste](registration.md#erwachsene-und-gäste)).
-
 ## REST-API und MCP
 
 - Eine Veranstaltung (`GET /events/{id}`, `GET /event-templates`) zeigt ihre Rollen mit `id`, `name`, `kind` (`participant`,
@@ -115,19 +97,16 @@ samt seinem Wert). Die Rolle *Gast* bleibt eine gewöhnliche Rolle der Art *Teil
   `registration_form` und `event_membership_type`.
 - `POST /events` und `PATCH /events/{id}` nehmen `roles` wie das Formular: Ein Eintrag mit `id` ändert diese Rolle (auch ihren
   Namen), ein Eintrag mit `name` ändert die Rolle mit diesem Namen oder legt sie an; nicht genannte Rollen werden entfernt (422,
-  wenn sie Anmeldungen haben). Für ältere Programme darf `role` eine Vorlage nennen (`child`, `junior_counsellor`, `staff`,
-  `guest`): Eine neue Rolle beginnt dann mit dieser Vorlage. Zwei Rollen mit einem Namen, eine unbekannte `id`
+wenn sie Anmeldungen haben). Zwei Rollen mit einem Namen, eine unbekannte `id`
   oder eine neue Rolle ohne Namen ergeben 422.
 - Überall sonst wird eine Rolle mit ihrer **ID oder ihrem genauen Namen** innerhalb der Veranstaltung angegeben – `role` bei
   Anmeldungen, Angeboten, freigegebenen Reserveplätzen, Preisen (`prices.*.role`, auch eine Rolle derselben Anfrage), Runden,
   Listen, Einteilungen (`options.roles`) und der Statistik (dort auch `participants` und `all`). Teilnahmen, Preise, Runden,
   Einteilungen, öffentliche Formulare und das Dashboard antworten mit `role` (dem Namen) und `role_id`.
 - Automationen (`trigger_config.roles`, `config.role`, `config.next_role`, `config.target.roles`) und Gruppen (`filter.roles` einer
-  Gruppe einer Veranstaltung – dort die Rollen ihrer Veranstaltung –, die Regel `events`) nehmen Rollen mit ihrem genauen Namen
-  (oder den alten Kennungen) und antworten mit Namen.
+  Gruppe einer Veranstaltung – dort die Rollen ihrer Veranstaltung –, die Regel `events`) nehmen Rollen mit ihrem genauen
+Namen und antworten mit Namen.
 - MCP: dieselben Felder in `create_event`, `update_event`, `register_participant`, `offer_place`, `release_reserve_places`,
   `list_participants`, `get_event_list`, `save_registration_rounds`, `create_division`, `get_statistics` und
   `get_age_group_members`.
-
-**Breaking (0.38):** Rollen antworten nicht mehr mit `role` = `child` usw.: Die Veranstaltung nennt `id` und `name`, Teilnahmen,
-Webhooks (`participation.*`) und Listen nennen die Rolle mit ihrem Namen.
+- Auch Webhooks (`participation.*`) nennen die Rolle mit ihrem Namen.

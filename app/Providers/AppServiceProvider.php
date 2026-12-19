@@ -13,7 +13,6 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Support\Api\Presenter;
-use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
@@ -22,7 +21,6 @@ use App\Support\Database\MariaDbConnection;
 use App\Support\Database\MySqlConnection;
 use App\Support\Database\SQLiteConnection;
 use App\Support\Input\TrimInput;
-use App\Support\Install\AfterMigrations;
 use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\People\PersonFields;
@@ -31,7 +29,7 @@ use App\Support\Proxy\Proxy;
 use App\Support\RuntimeSettings;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
-use App\Support\Schema\ShortIndexNames;
+use App\Support\Schema\TableBlueprint;
 use App\Support\Webhooks\Webhooks;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -52,8 +50,6 @@ use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Connection;
-use Illuminate\Database\Events\MigrationsEnded;
-use Illuminate\Database\Events\MigrationStarted;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
@@ -79,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(SchemaGuard::class);
         // 96A: with a prefix of the tables, generated names of indexes stay within the 64 characters of MariaDB and MySQL.
-        $this->app->bind(Blueprint::class, ShortIndexNames::class);
+        $this->app->bind(Blueprint::class, TableBlueprint::class);
         // 02g: the compiled proxy settings, read once per request.
         $this->app->singleton(Proxy::class);
         // The own events of the people asked about in this request or job (Permissions::ownEvents).
@@ -172,10 +168,6 @@ class AppServiceProvider extends ServiceProvider
         \Livewire\on('call', fn () => fn () => app(RuleGroupRefresh::class)->flush());
         $this->app->terminating(fn () => app(RuleGroupRefresh::class)->flush());
 
-        Event::listen(MigrationsEnded::class, fn (MigrationsEnded $event) => $event->method === 'up' ? AfterMigrations::run() : null);
-        // Each migration can change the tables (also a fresh database): the audit log asks again whether it has its categories (Q6).
-        Event::listen(MigrationStarted::class, fn () => Audit::forgetSchema());
-
         // English dates day first ("8 December 2026"), never the ambiguous American order.
         $dates = fn (string $locale) => Date::setLocale($locale === 'en' ? 'en_GB' : $locale);
         $dates(app()->getLocale());
@@ -229,8 +221,9 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
-            if ($this->app->make(SchemaGuard::class)->status() === SchemaStatus::DatabaseNewer) {
-                throw new RuntimeException((string) __('system.schema.text.database_newer'));
+            $status = $this->app->make(SchemaGuard::class)->status();
+            if ($status === SchemaStatus::DatabaseNewer || $status === SchemaStatus::DatabaseTooOld) {
+                throw new RuntimeException((string) __('system.schema.text.'.$status->value));
             }
             Language::apply(); // cron and commands write mails and texts in the language of the installation
         });

@@ -38,8 +38,8 @@ class UpgradeCommand extends Command
     {
         $status = $guard->status(fresh: true);
 
-        if ($status === SchemaStatus::DatabaseNewer) {
-            $this->error(__('system.schema.text.database_newer'));
+        if ($status === SchemaStatus::DatabaseNewer || $status === SchemaStatus::DatabaseTooOld) {
+            $this->error(__('system.schema.text.'.$status->value));
 
             return self::FAILURE;
         }

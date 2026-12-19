@@ -128,8 +128,14 @@ class AutomationDefaults
 
     public function install(): void
     {
-        foreach (self::definitions() as $key => $definition) {
-            Automation::query()->firstOrCreate(['key' => $key], $definition + ['is_standard' => true, 'active' => false]);
+        foreach (array_keys(self::definitions()) as $key) {
+            self::create($key);
         }
+    }
+
+    /** One standard automation; one that is there already stays as it is. */
+    public static function create(string $key): void
+    {
+        Automation::query()->firstOrCreate(['key' => $key], self::definitions()[$key] + ['is_standard' => true, 'active' => false]);
     }
 }

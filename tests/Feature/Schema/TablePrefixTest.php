@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Schema;
 
-use App\Support\Schema\ShortIndexNames;
+use App\Support\Schema\TableBlueprint;
 use App\Support\Schema\Tables;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\EnvFile;
@@ -56,10 +56,6 @@ class TablePrefixTest extends TestCase
         foreach (Tables::inDatabase() as $physical) {
             $this->assertSame($prefix, substr($physical, 0, strlen($prefix)));
             $this->assertTrue(Tables::isOwn($physical));
-        }
-        // Renamed and dropped tables stay known: a backup of an older version is still recognised.
-        foreach (['suppliers', 'organisations', 'system_notification_user', 'system_notification_person', 'users'] as $name) {
-            $this->assertContains($name, Tables::known());
         }
         $this->assertSame([], Tables::conflicting($prefix.'x_'), 'a new prefix finds nothing in the way');
         $this->assertNotSame([], Tables::conflicting(), 'the tables of this installation are in the way of a second one with the same prefix');
@@ -153,15 +149,15 @@ class TablePrefixTest extends TestCase
     public function test_long_index_names_are_shortened_and_short_ones_stay(): void
     {
         $short = 'people_family_id_foreign';
-        $this->assertSame($short, ShortIndexNames::shorten($short));
+        $this->assertSame($short, TableBlueprint::shorten($short));
         $sixtyFour = str_repeat('a', 64);
-        $this->assertSame($sixtyFour, ShortIndexNames::shorten($sixtyFour));
+        $this->assertSame($sixtyFour, TableBlueprint::shorten($sixtyFour));
         $long = 'kasmin_system_notification_user_system_notification_id_user_id_unique';
-        $shortened = ShortIndexNames::shorten($long);
+        $shortened = TableBlueprint::shorten($long);
         $this->assertSame(64, strlen($shortened));
         $this->assertStringStartsWith(substr($long, 0, 55).'_', $shortened);
-        $this->assertSame($shortened, ShortIndexNames::shorten($long), 'the same name every time: dropping by columns finds it');
-        $this->assertInstanceOf(ShortIndexNames::class, app(Blueprint::class, ['connection' => DB::connection(), 'table' => 'people']));
+        $this->assertSame($shortened, TableBlueprint::shorten($long), 'the same name every time: dropping by columns finds it');
+        $this->assertInstanceOf(TableBlueprint::class, app(Blueprint::class, ['connection' => DB::connection(), 'table' => 'people']));
 
         if (self::mysql()) {
             // Every name of an index or foreign key in the database fits into 64 characters, with or without prefix.

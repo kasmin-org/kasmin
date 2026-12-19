@@ -15,10 +15,19 @@ use Throwable;
  * Kasmin only supports upgrades. If the database was migrated by a newer Kasmin version (it contains migrations
  * this code does not know, or its recorded schema version is higher than the code version), the application
  * refuses to run, to prevent malfunction after an accidental downgrade.
+ *
+ * N11 (51): version 0.66 begins the migrations anew (BASELINE). A database built by a version before it is recognised by the
+ * first migration those had; the application refuses to run on it as well.
  */
 class SchemaGuard
 {
     public const VERSION_KEY = 'schema_version';
+
+    /** The version whose migrations create the whole database; nothing older can be upgraded (requirements.json: minimum_from). */
+    public const string BASELINE = '0.66.0';
+
+    /** The first migration of every version before BASELINE. */
+    public const string FIRST_MIGRATION_BEFORE = '0001_01_01_000000_create_users_table';
 
     private ?SchemaStatus $cached = null;
 
@@ -98,6 +107,10 @@ class SchemaGuard
             UnreachableLog::report($e); // 85B: the reason in the error log, at most every 10 minutes, without host or user
 
             return SchemaStatus::Unreachable;
+        }
+
+        if (in_array(self::FIRST_MIGRATION_BEFORE, $this->ranMigrations(), true)) {
+            return SchemaStatus::DatabaseTooOld;
         }
 
         $dbVersion = $this->databaseVersion();

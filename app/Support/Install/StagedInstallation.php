@@ -3,6 +3,7 @@
 namespace App\Support\Install;
 
 use App\Models\Person;
+use App\Support\Schema\Tables;
 use Closure;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\Facades\DB;
@@ -11,14 +12,15 @@ use Throwable;
 
 /**
  * N10 (22): the web installer creates the database in stages, like the set-up script downloads the package in step 3: each
- * request runs the migrations for a few seconds (BUDGET; at least one), the page shows "Setting up the database 57/153", then one
+ * request runs the migrations for a few seconds (BUDGET; at least one), the page shows "Setting up the database 5/9", then one
  * request creates the content (settings, roles, standard content, the first person with administration rights, the mail server –
  * in one transaction). Before, one request did everything and took minutes on shared hosting; Cloudflare and many proxies stop
  * a request after 100 seconds.
  *
  * Resumable: the answers of the wizard are kept in a file (storage/app/private, the password of the mail server encrypted as in
  * the session), the migrations table says how far it got – a reload, another browser (with the token) or a request that was
- * stopped go on where it ended. While the file exists the database counts as not installed (SchemaGuard), so the installer stays
+ * stopped go on where it ended; the tables of a migration that was stopped half way are dropped and made again (there is
+ * nothing in them before the last stage). While the file exists the database counts as not installed (SchemaGuard), so the installer stays
  * open and the session stays in files. Only one stage at a time: a lock file; a second request is answered "busy".
  */
 final class StagedInstallation
@@ -52,7 +54,7 @@ final class StagedInstallation
      */
     public static function begin(array $data): void
     {
-        self::write(['started_at' => time(), 'data' => $data, 'after' => AfterMigrations::export()]);
+        self::write(['started_at' => time(), 'data' => $data]);
     }
 
     /** @return array<string, mixed> the answers of the wizard given to begin() */
@@ -141,50 +143,34 @@ final class StagedInstallation
     }
 
     /**
-     * Runs migrations one by one until the budget is used (at least one). What they request for after all migrations is kept
-     * in the file (AfterMigrations).
+     * Runs migrations one by one until the budget is used (at least one).
      *
      * @param  list<string>  $pending
      */
     private function migrateFor(array $pending, float $budget): void
     {
         $start = microtime(true);
-        $state = self::read();
-        AfterMigrations::reset();
-        AfterMigrations::import(is_array($state['after'] ?? null) ? self::keyed($state['after']) : []);
-        AfterMigrations::$hold = true;
-        try {
-            $repository = $this->migrator->getRepository();
-            if (! $repository->repositoryExists()) {
-                $repository->createRepository();
+        $repository = $this->migrator->getRepository();
+        if (! $repository->repositoryExists()) {
+            $repository->createRepository();
+        }
+        foreach ($pending as $file) {
+            // MariaDB and MySQL keep the tables of a migration that was stopped half way. prepare() refuses to begin with any of
+            // these tables in the database, so what is there was made by the stage before.
+            Tables::drop(Tables::createdBy($file));
+            $this->migrator->requireFiles([$file]);
+            $this->migrator->runPending([$file]);
+            if (microtime(true) - $start >= $budget) {
+                break;
             }
-            foreach ($pending as $file) {
-                $this->migrator->requireFiles([$file]);
-                $this->migrator->runPending([$file]);
-                if (microtime(true) - $start >= $budget) {
-                    break;
-                }
-            }
-        } finally {
-            AfterMigrations::$hold = false;
-            $state['after'] = AfterMigrations::export();
-            AfterMigrations::reset();
-            self::write($state);
         }
     }
 
-    /** The last stage: what was requested after the migrations, then the content – in one transaction; the file goes. */
+    /** The last stage: the content, in one transaction; the file goes. */
     private function content(InstallationRequest $request): Person
     {
-        $state = self::read();
-        $person = DB::transaction(function () use ($state, $request): Person {
-            AfterMigrations::reset();
-            AfterMigrations::import(is_array($state['after'] ?? null) ? self::keyed($state['after']) : []);
-            AfterMigrations::run();
-
-            return $this->installer->setUp($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail,
-                $request->template, $request->accounting, $request->mail);
-        });
+        $person = DB::transaction(fn (): Person => $this->installer->setUp($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail,
+            $request->template, $request->accounting, $request->mail));
         $this->installer->conclude($request);
         self::forget();
 

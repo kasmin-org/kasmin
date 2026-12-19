@@ -35,11 +35,6 @@ class InstallWizardTest extends TestCase
 
     private static ?SmtpCheckFailed $failure = null;
 
-    protected function installFromSchemaSnapshot(): bool
-    {
-        return false;
-    }
-
     protected function setUp(): void
     {
         parent::setUp();

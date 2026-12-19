@@ -2,13 +2,21 @@
 
 namespace Tests\Feature\Install;
 
+use App\Models\Account;
 use App\Models\Automation;
+use App\Models\DocumentTemplate;
+use App\Models\MailTemplate;
 use App\Models\Person;
+use App\Models\PersonField;
+use App\Models\PublicForm;
+use App\Support\Accounting\AccountingDefaults;
 use App\Support\Install\Defaults;
 use App\Support\Install\Installer;
 use App\Support\Install\StagedInstallation;
+use App\Support\People\CoreFields;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
@@ -23,11 +31,6 @@ use Tests\TestCase;
 class StagedInstallationTest extends TestCase
 {
     use OpensWizardSteps;
-
-    protected function installFromSchemaSnapshot(): bool
-    {
-        return false;
-    }
 
     protected function setUp(): void
     {
@@ -63,7 +66,7 @@ class StagedInstallationTest extends TestCase
         $first = $this->postJson('/install/run')->assertOk();
         $total = $first->json('total');
         $this->assertIsInt($total);
-        $this->assertGreaterThan(100, $total);
+        $this->assertGreaterThan(5, $total);
         $this->assertSame(['migrate', 1], [$first->json('phase'), $first->json('done')]);
         $this->assertSame('Setting up the database 1/'.$total, $first->json('text'));
         $this->assertSame(2, $this->postJson('/install/run')->json('done'), 'one more migration');
@@ -149,13 +152,30 @@ class StagedInstallationTest extends TestCase
         $this->assertFalse(StagedInstallation::running());
     }
 
-    public function test_without_standard_content_what_the_migrations_requested_is_still_created(): void
+    /** N11 (51): MariaDB and MySQL keep the tables of a migration that was stopped half way (the process was killed). */
+    public function test_a_migration_that_was_stopped_half_way_runs_again(): void
     {
-        StagedInstallation::$budget = 0.0; // the requests of the migrations are kept between the stages
+        StagedInstallation::$budget = 0.0;
+        $this->begin();
+        $this->postJson('/install/run')->assertJson(['phase' => 'migrate', 'done' => 1]);
+        Schema::create('people', fn (Blueprint $table) => $table->id()); // the first table of the second migration, not all of them
+        $this->postJson('/install/run')->assertJson(['phase' => 'migrate', 'done' => 2]);
+        $this->assertTrue(Schema::hasColumn('people', 'first_name'));
+        StagedInstallation::$budget = 60.0;
+        $this->assertSame('done', $this->runInstallation()->json('phase'));
+    }
+
+    public function test_without_standard_content_the_base_content_is_created(): void
+    {
         $this->begin('none');
-        StagedInstallation::$budget = 0.5;
+        StagedInstallation::$budget = 60.0;
         $this->assertSame('done', $this->runInstallation()->json('phase'));
         $this->assertTrue(Automation::query()->where('key', 'membership_period_invoices')->exists());
+        $this->assertSame(count(AccountingDefaults::ACCOUNTS), Account::query()->count());
+        $this->assertSame(count(CoreFields::KEYS), PersonField::query()->withoutGlobalScope(PersonField::CUSTOM)->count());
+        $this->assertSame([false], PublicForm::query()->where('kind', 'signup')->pluck('active')->all());
+        $this->assertSame(2, DocumentTemplate::query()->count());
+        $this->assertSame(0, MailTemplate::query()->count());
     }
 
     /** A value of the database or of a JSON answer as text (PHPStan: no cast of mixed). */

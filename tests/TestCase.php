@@ -11,10 +11,6 @@ use App\Support\Auth\Logins;
 use App\Support\Install\StagedInstallation;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
-use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Database\Console\Migrations\FreshCommand;
-use Illuminate\Database\Console\Migrations\MigrateCommand;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -22,16 +18,20 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\ParallelTesting;
-use Tests\Support\SnapshotFreshCommand;
-use Tests\Support\SnapshotMigrateCommand;
 
 abstract class TestCase extends BaseTestCase
 {
     /** The one-time token of the web installer in tests (0.46.2): requests to /install pass it. */
     protected const INSTALL_TOKEN = 'test-install-token';
+
+    /**
+     * RefreshDatabase seeds what every installation has from the start (DatabaseSeeder: BaseContent), once per process with the
+     * tables; each test then works in a transaction.
+     *
+     * @var bool
+     */
+    protected $seed = true;
 
     /** The storage folder of this test process when the tests run in parallel (null: not yet prepared). */
     private static ?string $parallelStorage = null;
@@ -46,36 +46,8 @@ abstract class TestCase extends BaseTestCase
         self::useOwnStorageInParallel();
         $app = parent::createApplication();
         $this->useOwnDatabaseInParallel($app);
-        if ($this->useSchemaSnapshot()) {
-            // extend, not bind: the deferred MigrationServiceProvider would replace a binding when it loads
-            $app->extend(FreshCommand::class, fn (FreshCommand $command, Application $app) => new SnapshotFreshCommand($app->make('migrator')));
-        }
-        if ($this->useSchemaSnapshot() && $this->installFromSchemaSnapshot()) {
-            $app->extend(MigrateCommand::class, fn (MigrateCommand $command, Application $app) => new SnapshotMigrateCommand($app->make('migrator'), $app->make(Dispatcher::class)));
-        }
 
         return $app;
-    }
-
-    /**
-     * Whether `migrate:fresh` (RefreshDatabase, DatabaseMigrations) may replay the snapshot of the schema this process
-     * built first instead of running every migration again (0.51, see SchemaSnapshot). A class that tests the migrations
-     * themselves answers false – then `migrate` never uses it either.
-     */
-    protected function useSchemaSnapshot(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Whether `migrate` on a database without Kasmin's tables (the installers, the demo hook) may replay the same snapshot
-     * (136A, see SnapshotMigrateCommand). An upgrade – `migrate` on a database with Kasmin's tables – always runs the real
-     * migrations. A class that tests the installation itself answers false, so every run of the suite still installs with
-     * the real migrations on every database (InstallerTest, TablePrefixInstallTest).
-     */
-    protected function installFromSchemaSnapshot(): bool
-    {
-        return true;
     }
 
     /**
@@ -200,18 +172,6 @@ abstract class TestCase extends BaseTestCase
     public static function loginCount(string $email): int
     {
         return Person::query()->whereNull('anonymised_at')->whereHas('contactPoints', fn ($q) => $q->where('type', 'email')->where('value', mb_strtolower($email)))->count();
-    }
-
-    /**
-     * For tests that run a migration of the versions before 0.34 again: those knew an installation in use by its table of
-     * logins ("users"), which 0.34 merged into the people.
-     */
-    protected static function oldLogins(): void
-    {
-        if (! Schema::hasTable('users')) {
-            Schema::create('users', fn (Blueprint $table) => $table->id());
-            DB::table('users')->insert(['id' => 1]);
-        }
     }
 
     /** Switches on the sign-up form that every installation has (switched off, B16) and returns it. */

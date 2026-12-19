@@ -2,21 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Models\Person;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Support\Install\BaseContent;
 use Illuminate\Database\Seeder;
 
+/**
+ * What every installation has from the start (chart of accounts, fixed fields …), without organisation and people – the state the
+ * tests begin with (TestCase). Installations use the installer, demo data comes from `php artisan kasmin:demo`.
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database: one person who may log in with the address. Installations use the installer
-     * and the demo data instead (php artisan kasmin:demo).
-     */
     public function run(): void
     {
-        $person = Person::factory()->create(['first_name' => 'Test', 'last_name' => 'Person']);
-        $person->contactPoints()->create(['type' => 'email', 'value' => 'test@example.com']);
+        BaseContent::install();
     }
 }

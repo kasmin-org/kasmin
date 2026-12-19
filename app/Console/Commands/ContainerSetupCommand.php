@@ -38,6 +38,11 @@ class ContainerSetupCommand extends Command
 
             return self::FAILURE;
         }
+        if ($status === SchemaStatus::DatabaseTooOld) {
+            $this->error('[kasmin] '.__('system.schema.text.database_too_old'));
+
+            return self::FAILURE;
+        }
         if ($status === SchemaStatus::Unreachable) {
             // 26B: never install into a database that does not answer – it is no empty one.
             $this->error('[kasmin] The database does not answer (connection or login refused). Check DB_HOST, DB_DATABASE, DB_USERNAME and DB_PASSWORD.');

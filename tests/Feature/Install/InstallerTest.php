@@ -17,11 +17,6 @@ class InstallerTest extends TestCase
 {
     use OpensWizardSteps;
 
-    protected function installFromSchemaSnapshot(): bool
-    {
-        return false;
-    }
-
     protected function setUp(): void
     {
         parent::setUp();

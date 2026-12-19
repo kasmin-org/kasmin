@@ -47,8 +47,8 @@ final class Tables
     }
 
     /**
-     * Every table name (without prefix) the migrations of Kasmin create or ever created, read from the migration files –
-     * also tables a later migration renamed or dropped, so that a backup of an older version is still recognised.
+     * Every table name (without prefix) the migrations of Kasmin create or ever created (since 0.66), read from the migration
+     * files – also tables a later migration renamed or dropped, so that a backup of an older version is still recognised.
      *
      * @return list<string>
      */
@@ -62,15 +62,25 @@ final class Tables
         $names = [is_string($migrations) && $migrations !== '' ? $migrations : 'migrations'];
         $files = glob(database_path('migrations/*.php'));
         foreach ($files === false ? [] : $files as $file) {
-            $code = (string) file_get_contents($file);
-            preg_match_all("/Schema::create\(\s*'([A-Za-z0-9_]+)'/", $code, $created);
-            preg_match_all("/Schema::rename\(\s*'([A-Za-z0-9_]+)'\s*,\s*'([A-Za-z0-9_]+)'/", $code, $renamed);
-            array_push($names, ...$created[1], ...$renamed[1], ...$renamed[2]);
+            preg_match_all("/Schema::rename\(\s*'([A-Za-z0-9_]+)'\s*,\s*'([A-Za-z0-9_]+)'/", (string) file_get_contents($file), $renamed);
+            array_push($names, ...self::createdBy($file), ...$renamed[1], ...$renamed[2]);
         }
         $names = array_values(array_unique($names));
         sort($names);
 
         return self::$known = $names;
+    }
+
+    /**
+     * The tables a migration creates, by their names without prefix.
+     *
+     * @return list<string>
+     */
+    public static function createdBy(string $file): array
+    {
+        preg_match_all("/Schema::create\(\s*'([A-Za-z0-9_]+)'/", (string) file_get_contents($file), $created);
+
+        return $created[1];
     }
 
     /**
@@ -179,12 +189,18 @@ final class Tables
      */
     public static function dropOwn(): void
     {
-        $own = self::own();
-        if ($own === []) {
+        self::drop(self::own());
+    }
+
+    /** @param  list<string>  $tables  names without prefix; one that is not there is skipped */
+    public static function drop(array $tables): void
+    {
+        $tables = array_values(array_intersect($tables, self::own()));
+        if ($tables === []) {
             return;
         }
-        Schema::withoutForeignKeyConstraints(function () use ($own): void {
-            foreach ($own as $table) {
+        Schema::withoutForeignKeyConstraints(function () use ($tables): void {
+            foreach ($tables as $table) {
                 Schema::drop($table);
             }
         });

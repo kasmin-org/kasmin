@@ -2,10 +2,7 @@
 
 namespace App\Support\Install;
 
-use App\Models\PublicForm;
 use App\Models\Role;
-use App\Support\Accounting\AccountingDefaults;
-use App\Support\Documents\DocumentTemplates;
 use App\Support\Language;
 use App\Support\People\Children;
 use App\Support\Settings;
@@ -15,8 +12,8 @@ use Illuminate\Support\Facades\DB;
  * Default content chosen in the installer (H01). Built-in roles are always created, because at least one
  * administrator must exist; everything else only with "German defaults" or "English defaults".
  *
- * N10 (17, 18): what is always created (also without standard content): the roles, the sign-up form for legal guardians
- * (switched off), the chart of accounts and the templates of invoices and letters; "with children" switches children and legal
+ * N10 (17, 18): what is always created (also without standard content): the roles and BaseContent (the chart of accounts, the
+ * templates of invoices and letters, the fixed fields, the sign-up form for legal guardians …); "with children" switches children and legal
  * guardians on, without them off. The standard content is a base for adults (ClubDefaults: membership types, fields, mail
  * templates, automations, event types) and, with children, the children content on top of it (ChildrenDefaults: the form with
  * the safety information of the child, the membership types and event roles of children, the sibling discount, the automations
@@ -111,12 +108,7 @@ class Defaults
     {
         $children = $template === 'camp';
         $this->installRoles();
-        $this->installSignUpForm();
-        // The chart of accounts was made by the migration before the language was chosen.
-        AccountingDefaults::install();
-        AccountingDefaults::rename();
-        // Package 20: the standard templates of invoices and letters, in the language just chosen (the migration made them before).
-        DocumentTemplates::installStandard();
+        BaseContent::install();
         Settings::set(Children::SETTING, $children ? '1' : '0'); // a normal setting: it can be switched later
         if ($defaults === 'none') {
             return;
@@ -127,23 +119,6 @@ class Defaults
         app(MailTemplateDefaults::class)->install($template, except: $children ? [] : MailTemplateDefaults::CHILDREN);
         if ($children) {
             app(ChildrenDefaults::class)->install($locale);
-        }
-    }
-
-    /**
-     * Every installation has a sign-up form for legal guardians, switched off (B16). The migration made it before the
-     * language was chosen; here it gets the title and address in the language of the installation.
-     */
-    private function installSignUpForm(): void
-    {
-        $form = PublicForm::query()->where('kind', 'signup')->orderBy('id')->first()
-            ?? PublicForm::query()->create(['kind' => 'signup', 'slug' => 'sign-up', 'title' => 'Sign up as a legal guardian', 'active' => false, 'needs_approval' => false, 'ask_newsletter' => true]);
-        if ($form->slug === 'sign-up' && PublicForm::query()->where('kind', 'signup')->count() === 1) {
-            $slug = PublicForm::slugFrom(__('public.signup_slug'));
-            if ($slug !== '' && ! PublicForm::slugTaken($slug, $form->id)) {
-                $form->forceFill(['slug' => $slug, 'old_slugs' => null])->save();
-            }
-            $form->forceFill(['title' => __('public.signup_title')])->save();
         }
     }
 }

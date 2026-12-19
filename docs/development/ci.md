@@ -543,11 +543,11 @@ there, `memory_get_peak_usage()` from there, and asserts the peak memory of the 
 included: stricter than a request) and the time. The data are made by factories before (time and memory of making them do
 not count). Every measurement is written to `storage/logs/webhoster-limits.md` and shown in the summary of the job.
 
-**A crash of PHP is retried once (N7).** A test process that ends without a result because PHP itself crashed – a
-*segmentation fault* of `php` in the kernel log (`dmesg`), seen a few times on the runners and not caused by Kasmin – fails the
-step only when it happens again: the step counts these lines of the kernel log before the suite, and if the suite fails
-with more of them afterwards, it prints them as a warning and runs the whole suite once more. Any other failure (a test
-above the limits, an error) fails at once; the step *Crashed processes* still shows the kernel log of a failed job.
+**Without the JIT of PHP (N11).** `setup-php` switches the function JIT on (`opcache.jit=1235`). With it, PHP 8.3 takes a method for
+a closure once it was called through a first-class callable (`$this->row(...)`), and crashes later somewhere else
+([php-src #26124](https://github.com/php/php-src/issues/26124); fixed in 8.4, not in 8.3). Up to December 2026 that ended this job and
+the job *Installer* now and then with a *segmentation fault* – a test that "ended unexpectedly", an *Empty reply from server*. Both set
+`opcache.jit=off`, as it is at web hosters, and a crash fails them at once again.
 
 | Test | Operations |
 |---|---|
@@ -576,10 +576,8 @@ DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_DATABASE=kasmin_webhoster DB_USERNAME
 **A test that "ended unexpectedly".** PHPUnit reports *Test was run in child process and ended unexpectedly* when the process
 of a test left neither a result nor an error message. A PHP error – also *Allowed memory size … exhausted* and *Maximum
 execution time … exceeded* – is always shown with its message; without one, the process was killed by a signal (a crash of
-PHP, the kernel). Up to December 2026 `CampOf400ChildrenTest` ended so twice in about 100 runs (PHP 8.3, SQLite file), each time
-passing when run again. It is no memory or time problem: it needs at most 82 MB of the 128 and 10 of the 30 seconds in the CI,
-and 11 runs in a row with exactly these limits passed locally. Since the test review the job runs on MariaDB and, when it
-fails, shows the crashes the kernel logged (step *Crashed processes*, `dmesg`): a next case names the signal.
+PHP, the kernel). The step *Crashed processes* shows what the kernel logged (`dmesg`). The address there names the function: with the
+build of PHP that `setup-php` installs (`shivammathur/php-ubuntu`, also with debug symbols), `gdb -ex 'info symbol 0x…'`.
 
 ### Rights of the database user
 

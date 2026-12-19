@@ -159,6 +159,7 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 | What | Needed for |
 |---|---|
 | PHP 8.3 or newer (8.3–8.6) | see the README for the versions that are supported |
+| with PHP 8.3: the JIT of OPcache **off** (`opcache.jit=off`; nearly every hoster has it off) | in some of its modes (`opcache.jit` 1215 or 1235) PHP 8.3 crashes now and then, and a page stays white ([the error of PHP](https://github.com/php/php-src/issues/26124), fixed from 8.4 on) |
 | **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions)) | the data. The installers refuse an older server; an existing installation gets a red error and a notification in the system status |
 | one database – **best a database of its own**; a database shared with other applications works too | the prefix of the tables (`kasmin_`, proposed by the installers) keeps Kasmin's tables apart; backups and restores touch only them – [Database](../admin/database.md) |
 | MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](../admin/system.md#innodb-the-storage-engine-of-the-tables)) |

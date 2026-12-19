@@ -315,8 +315,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # The oldest PHP Kasmin supports: what small hosting packages often still run.
+      # No JIT: setup-php switches the function JIT on (opcache.jit=1235), and with it PHP 8.3 crashes now and then once a method
+      # was called through a first-class callable (php-src #26124, not fixed for 8.3). Web hosters have the JIT off.
       - uses: shivammathur/setup-php@v2
-        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
+        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_mysql", ini-values: "opcache.jit=off", coverage: none }
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       # Heavy operations (tests/Webhoster) as a request at a small web hoster: memory_limit 128M and 30 seconds, set in
@@ -324,21 +326,8 @@ jobs:
       # process of its own, as a request starts fresh (a long process fragments its memory); OPcache
       # as at every hoster (otherwise the compiled code counts towards the limit). Each test asserts the peak memory and the
       # time of every operation. See docs/development/ci.md.
-      # N7: when PHP itself crashed (a segmentation fault of php in the kernel log, which is not a fault of Kasmin), the suite
-      # runs once more; a second crash or any other failure fails the job.
       - name: Heavy operations within 128 MB and 30 s
-        run: |
-          crashes() { sudo dmesg 2>/dev/null | grep -ciE 'php.*(segfault|general protection)|traps: php' || true; }
-          webhoster() { php -d opcache.enable_cli=1 -d memory_limit=128M vendor/bin/phpunit -c phpunit.webhoster.xml --log-junit=junit.xml; }
-          before=$(crashes)
-          if webhoster; then exit 0; fi
-          if [ "$(crashes)" -gt "$before" ]; then
-            echo "::warning::PHP crashed (segmentation fault in the kernel log) - the webhoster tests run once more."
-            sudo dmesg --ctime 2>/dev/null | grep -iE 'segfault|general protection|traps:' | tail -n 5 || true
-            webhoster
-          else
-            exit 1
-          fi
+        run: php -d opcache.enable_cli=1 -d memory_limit=128M vendor/bin/phpunit -c phpunit.webhoster.xml --log-junit=junit.xml
       - name: Measured time and memory
         if: ${{ always() }}
         run: cat storage/logs/webhoster-limits.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
@@ -371,8 +360,9 @@ jobs:
         options: --tmpfs /var/lib/mysql --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
     steps:
       - uses: actions/checkout@v7
+      # No JIT, as in the job "webhoster".
       - uses: shivammathur/setup-php@v2
-        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
+        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_mysql", ini-values: "opcache.jit=off", coverage: none }
       - name: Test database without durability
         run: php tests/ci/fast-database.php 127.0.0.1 3306 root
       - uses: actions/setup-node@v7

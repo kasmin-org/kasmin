@@ -86,6 +86,11 @@ class AccountingSettingsPage extends SettingsPage
             // 0.39 (Q3b): off, nothing of the budgets is shown; stored budgets stay and are there again when switched on.
             Accounting::BUDGETS => InstantSwitch::make(Accounting::BUDGETS, fn () => Accounting::budgets(), fn (bool $on) => Accounting::setBudgets($on, 'accounting'))
                 ->allowed($used)->reloads(),
+            // N11: expense claims, and what only a balance sheet needs; off only while nothing is open.
+            Accounting::EXPENSES => InstantSwitch::make(Accounting::EXPENSES, fn () => Accounting::expenses(), fn (bool $on) => Accounting::setExpenses($on, 'accounting'))
+                ->allowed($used)->reloads(),
+            Accounting::BALANCE_SHEET => InstantSwitch::make(Accounting::BALANCE_SHEET, fn () => Accounting::balanceSheet(), fn (bool $on) => Accounting::setBalanceSheet($on, 'accounting'))
+                ->confirm(fn (bool $on) => $on ? __('switches.balance_sheet.on') : null)->allowed($used)->reloads(),
             // Package 19: account numbers only for those who need them (the export for accounting software).
             Chart::NUMBERS => InstantSwitch::make(Chart::NUMBERS, fn () => Chart::numbers(), fn (bool $on) => Chart::setNumbers($on, 'accounting'))->allowed($used),
             // R34: on only with two people who can approve; off lets one person approve alone – asked first.
@@ -94,7 +99,7 @@ class AccountingSettingsPage extends SettingsPage
                     throw new RuntimeException($why);
                 }
                 FourEyes::set($on, 'accounting');
-            })->confirm(fn (bool $on) => $on ? null : __('switches.four_eyes.off'))->allowed($used),
+            })->confirm(fn (bool $on) => $on ? null : __('switches.four_eyes.off'))->allowed(fn () => Accounting::expenses()),
             // R38, N5: switches with a value – the period in a dialog; a change that lets the nightly run delete more needs the typed sentence.
             'retention_receipts' => InstantSwitch::make('retention_receipts', fn () => Retention::receiptYears() !== null,
                 fn (bool $on, array $values) => $this->storeRetention($on ? (self::period($values[Retention::RECEIPT_YEARS] ?? null, 1) ?? throw $invalid()) : null, Retention::ibanDays(), $values))
@@ -127,6 +132,8 @@ class AccountingSettingsPage extends SettingsPage
                     ->helperText(fn () => Accounting::costCenters() ? __('accounting.switch.cost_centers_hint') : __('accounting.switch.cost_centers_on_hint')),
                 Toggle::make('use_funds')->label(__('accounting.switch.funds'))->helperText(__('accounting.switch.funds_hint'))->visible($used),
                 Toggle::make(Accounting::BUDGETS)->label(__('accounting.switch.budgets'))->helperText(__('accounting.switch.budgets_hint'))->visible($used),
+                Toggle::make(Accounting::EXPENSES)->label(__('accounting.switch.expenses'))->helperText(__('accounting.switch.expenses_hint'))->visible($used),
+                Toggle::make(Accounting::BALANCE_SHEET)->label(__('accounting.switch.balance_sheet'))->helperText(__('accounting.switch.balance_sheet_hint'))->visible($used),
             ], __('accounting.switch.use_section'), __('accounting.switch.use_intro').' '.__('switches.section_hint'), 'accounting'),
             $this->switchesSection([
                 Toggle::make(Chart::NUMBERS)->label(__('chart.numbers.use'))->helperText(__('chart.numbers.hint')),
@@ -140,7 +147,7 @@ class AccountingSettingsPage extends SettingsPage
                         return trans_choice('accounting.four_eyes.approvers', $approvers->count(), ['count' => $approvers->count(),
                             'names' => $approvers->map(fn (Person $person) => $person->fullName())->implode(', ')]);
                     }),
-            ], __('accounting.expenses.settings.section'), null, 'four-eyes')->visible($used),
+            ], __('accounting.expenses.settings.section'), null, 'four-eyes')->visible(fn () => Accounting::expenses()),
             $this->switchesSection([
                 Toggle::make('retention_receipts')->label(__('accounting.retention.receipts'))->helperText(__('accounting.retention.receipts_hint')),
                 Toggle::make('retention_ibans')->label(__('accounting.retention.ibans'))->helperText(__('accounting.retention.ibans_hint')),

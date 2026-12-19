@@ -62,7 +62,7 @@ work in stands at the top of the menu:
 |---|---|
 | Payments | *Payments → Incoming* |
 | Outgoing payments | *Payments → Outgoing* |
-| Refunds, Invoice archive, Address book | *Invoices → Refunds*, *→ Archive*, *→ Suppliers & organisations* |
+| Refunds, Invoice archive, Address book | *Invoices → Refunds*, *→ Archive* (once there is something in it; until then *Invoices → Import old invoices*), *→ Suppliers & organisations* |
 | Supplier invoices, Fixed assets, Deposits | *Bookings → Supplier invoices*, *→ Fixed assets*, *→ Deposits* |
 | Expense claims | *Expense claims* |
 | Chart of accounts (overview) | *Overview* |
@@ -135,7 +135,8 @@ program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
   twice.
 - Invoice numbers are set freely in the invoice settings (format, next number, a counter per year), so they can follow the numbers of
   the other program.
-- The switches *Use cost centres*, *Use funds* and *Use budgets* of the accounting settings are hidden while it is off.
+- The other switches of the accounting settings (*Use cost centres*, *Use funds*, *Use budgets*, *Use expense claims*, *Fixed assets and
+  deferrals*) are hidden while it is off.
 
 ```text
  Use accounting: off ──────────────► invoices, payments, refunds as always; nothing is booked
@@ -1257,9 +1258,43 @@ Good to know:
   and where it was changed (`global` in the admin interface, `api` through REST or MCP).
 - REST and MCP: `use_budgets` in `GET|PATCH /settings` (`update_settings`), see [API](api.md).
 
+### Use expense claims
+
+*Finance → Settings → Accounting → Use expense claims* is **off** in a new installation. On, the team sends in its receipts in the portal,
+and the treasurer approves and pays them ([Expense claims](expenses.md)). Off, there is nothing of it: no page in the portal and in the
+finances, no notifications about it, and REST and MCP answer `409`. Without expense claims you enter a reimbursement as a typed booking.
+
+It can be switched off only while no claim waits for its approval or payout. Claims that were decided stay stored and are back when it is
+switched on again. REST and MCP: `use_expenses`.
+
+### Fixed assets and deferrals, for the balance sheet
+
+*Finance → Settings → Accounting → Fixed assets and deferrals (for the balance sheet)* is **off** in a new installation. Most clubs need a
+statement of income and expenditure: there, every amount counts when it is booked. Only a **balance sheet** needs the two things this
+switch brings:
+
+- **[Fixed assets](fixed-assets.md)**: what is used for many years is written off over these years.
+- **[Deferrals](#deposits-for-later-events)**: amounts for an event or a membership fee of a later period count only in that period.
+
+```text
+ Deposit of 1,000.00 in 2027 for the camp of 2028
+   off: costs of 2027: 1,000.00     costs of 2028: 0.00
+   on:  costs of 2027: 0.00         costs of 2028: 1,000.00     (in 2027 on "Prepaid expenses")
+```
+
+- **Switched on later**, Kasmin defers in the coming night what is booked for later events in open periods already. Closed periods stay
+  as they are.
+- **Switched off** only while there is no fixed asset and nothing is deferred any more; the message says what is left.
+- REST and MCP: `use_balance_sheet`; while it is off, the endpoints of the fixed assets and deferrals answer `409`.
+
+**Kasmin does not replace a tax adviser.** The formal annual statement – the balance sheet with notes, what the law of your country asks of
+it, and the tax return – is made by your tax adviser; Kasmin gives the figures for it ([report pack](#report-pack-for-the-audit)).
+
 ## Deposits for later events
 
 <a id="deferrals"></a>
+
+Only while [*Fixed assets and deferrals (for the balance sheet)*](#fixed-assets-and-deferrals-for-the-balance-sheet) is on.
 
 Accommodation is often booked one to three years ahead, with a deposit. Booked as an expense in the year it is paid, it would make
 that year look worse and the year of the camp better than they are – and the fund of the camp would carry costs of the wrong year.

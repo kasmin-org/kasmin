@@ -265,7 +265,7 @@ class Journal
             if ($event !== null && $account->isResult() && ! in_array($kind, Deferrals::NOT_DEFERRED, true) && Deferrals::later($event, $period)) {
                 $real = $account;
                 $account = Deferrals::accountFor($account);
-            } elseif ($event === null && $until !== null && $account->isResult() && ! in_array($kind, Deferrals::NOT_DEFERRED, true) && $until > $period->ends_on->toDateString()) {
+            } elseif ($event === null && $until !== null && $account->isResult() && ! in_array($kind, Deferrals::NOT_DEFERRED, true) && Deferrals::after($until, $period)) {
                 // Package 17: a membership fee for a period in a later accounting period waits the same way (Deferrals).
                 $real = $account;
                 $account = Deferrals::accountFor($account);

@@ -26,6 +26,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
   ([Groups](docs/admin/groups.md#rules)).
+- **BREAKING: expense claims, and fixed assets with deferrals, are functions to switch on** – *Use expense claims* and *Fixed assets and
+  deferrals (for the balance sheet)* in the accounting settings, both off in a new installation. Off, nothing of them is shown, an
+  amount for a later event counts when it is booked, and their endpoints answer `409`. The second one is only needed for a balance
+  sheet; the formal annual statement is made by your tax adviser ([Accounting](docs/admin/accounting.md#use-expense-claims)).
+- **The menu**: *Forms* are in the area *People*, *Automations* in *Administration*, because both are not only about events. The global
+  settings show every function that is switched on another page, with its state. The invoice archive has a tab once there is something in
+  it; until then *Import old invoices* is on the list of invoices.
 - **Mails of AI assistants wait for an approval**: whatever a request with such a token sets off – an invoice, a place offered, the
   mail of an automation – is under *Communication → Mails to approve* with its full text and what has changed since, until somebody
   approves or discards it. The answer tells the assistant that the mail waits. On by default for tokens of AI assistants, can be

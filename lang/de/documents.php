@@ -248,9 +248,9 @@ return [
         'body' => 'wir laden Sie herzlich zu unserer Generalversammlung ein. Die Tagesordnung finden Sie in der Anlage. Bitte geben Sie uns bis Monatsende Bescheid, ob Sie kommen.',
         'closing' => 'Mit freundlichen Grüßen',
         'enclosure' => 'Tagesordnung.pdf',
-        'line_1' => 'Ferienlager – Robin Muster',
+        'line_1' => 'Sommerkurs – Robin Muster',
         'line_2' => 'Busfahrt – Robin Muster',
         'discount' => 'Geschwisterermäßigung',
-        'event' => 'Ferienlager',
+        'event' => 'Sommerkurs',
     ],
 ];

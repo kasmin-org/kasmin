@@ -28,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -38,6 +39,7 @@ use Tests\TestCase;
 class ExpenseClaimsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private ExpenseClaims $claims;
 

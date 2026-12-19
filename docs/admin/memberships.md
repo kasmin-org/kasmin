@@ -193,7 +193,7 @@ of *Youth* gets two invoices, each due after the payment term of its type. Kasmi
 
 | Way | For | How |
 |---|---|---|
-| **By hand for a chosen year** | yearly types | the automation *Membership fees* (*Events → Automations*, by button with a confirmation; setting *Year*, empty = the current year) – e.g. in January, or in autumn as a prepayment of the next year. It can be run again at any time: it only invoices what is still missing (e.g. members who joined since the last run). |
+| **By hand for a chosen year** | yearly types | the automation *Membership fees* (*Administration → Automations*, by button with a confirmation; setting *Year*, empty = the current year) – e.g. in January, or in autumn as a prepayment of the next year. It can be run again at any time: it only invoices what is still missing (e.g. members who joined since the last run). |
 | **By Kasmin on a day** | types whose invoices are made *on the first day of the period* or *some days before* | the automation *Membership fees per period* (daily 06:30, **with approval**, active): every day it lists the periods whose day has come, the approvers decide as for the payment reminders; in the mode *automatic* it invoices without asking. |
 
 The **duration** of a type is *open-ended* or *for the duration of an event* (until then the field was called
@@ -395,7 +395,7 @@ joining fee 2,500.00 in 3 instalments, monthly fee 10.00, first day of the membe
   instalments come with the run of a year by hand.
 - **At most one instalment per year.** If the runs of a year were skipped, the next run charges the next instalment – nothing is
   lost, it only takes a year longer. A cancelled invoice (credit note) makes its instalment due again.
-- **Switched off** (*Events → Automations → Joining fee invoice*): the first instalment comes with the first invoice of the
+- **Switched off** (*Administration → Automations → Joining fee invoice*): the first instalment comes with the first invoice of the
 membership fees. Started by its button, the automation lists every membership whose first instalment is
   not invoiced yet and invoices them after the confirmation.
 - **What a membership owes is fixed when it is added**: the membership takes the joining fee and the number of instalments of its
@@ -514,7 +514,7 @@ paid, January fee 10.00 never paid → the list names the member with the hint; 
   in the future (resigned for 31 December) does not hold it;
 - invoices of events and single invoices.
 
-**The approval list.** The automation *End memberships on non-payment* (*Events → Automations*, daily 09:45, active) lists every
+**The approval list.** The automation *End memberships on non-payment* (*Administration → Automations*, daily 09:45, active) lists every
 membership with its last day, the unpaid invoice with its open amount, the day it counts from and what is cancelled. The approvers
 decide as for the payment reminders ([Automations](automations.md)): one click ends all of them, single ones can be left out – and
 a membership left out is remembered and not proposed again while the item reads the same – the same last day, the same unpaid

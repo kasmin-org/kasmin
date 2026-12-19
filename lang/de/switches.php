@@ -25,6 +25,7 @@ return [
         'off' => 'Alles wird dann auf die Standard-Kostenstelle gebucht, die Seite Kostenstellen und das Feld Kostenstelle verschwinden. Geht nur mit einer einzigen Kostenstelle, die ihr Ergebnis trägt, und ohne Fonds.',
         'needs_dialog' => 'Kostenstellen werden mit der Einrichtung eingeschaltet: den Schalter umlegen und den Dialog abschließen.',
     ],
+    'balance_sheet' => ['on' => 'Was in offenen Perioden schon für spätere Veranstaltungen gebucht ist, wird in der nächsten Nacht abgegrenzt: Es zählt dann erst in der Periode der Veranstaltung. Abgeschlossene Perioden bleiben, wie sie sind.'],
     'four_eyes' => [
         'off' => 'Auslagen kann dann wieder eine einzelne Person genehmigen; Abschreibungen und Stornos von Rückzahlungen brauchen keine zweite Person mehr.',
     ],
@@ -59,10 +60,8 @@ return [
         'cost_centers' => 'Kostenstellen sind ausgeschaltet („Kostenstellen verwenden“ in den Einstellungen der Buchhaltung).',
         'funds' => 'Fonds sind ausgeschaltet („Fonds verwenden“ in den Einstellungen der Buchhaltung).',
     ],
-    'moved' => [
-        'text' => 'Kostenstellen, Fonds und Budgets werden in den Einstellungen der Buchhaltung ein- und ausgeschaltet, direkt unter „Buchhaltung verwenden“.',
-        'link' => 'Finanzen → Einstellungen → Buchhaltung',
-    ],
+    'elsewhere' => ['title' => 'Weitere Funktionen', 'hint' => 'Was Sie auf anderen Seiten ein- und ausschalten. Ein Klick führt zum Schalter.'],
+    'state' => ['on' => 'an', 'off' => 'aus'],
     'column' => [
         'on' => '„:name“ aktiviert',
         'off' => '„:name“ deaktiviert',

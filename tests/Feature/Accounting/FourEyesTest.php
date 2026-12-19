@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
 class FourEyesTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     protected function setUp(): void
     {

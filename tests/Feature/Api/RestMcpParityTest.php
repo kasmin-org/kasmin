@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Mcp\Server\Attributes\Name;
 use ReflectionClass;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -43,6 +44,7 @@ use Tests\TestCase;
 class RestMcpParityTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $admin;
 

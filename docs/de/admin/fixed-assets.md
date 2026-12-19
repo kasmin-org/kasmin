@@ -9,6 +9,9 @@ zeigt, was das Zelt noch wert ist.
 Wer es nutzen kann: *Finanzen → Buchungen → Anlagen* für die Rollen mit dem Recht *Finanzen*; die *Rechnungsprüfung* sieht alles,
 ändert aber nichts. Die Buchhaltung muss begonnen haben (eine erste Periode).
 
+**Zuerst einschalten:** *Finanzen → Einstellungen → Buchhaltung → Anlagen und Abgrenzungen (für die Bilanz)*; in einer neuen
+Installation aus, weil nur eine Bilanz sie braucht ([Buchhaltung](accounting.md#anlagen-und-abgrenzungen-für-die-bilanz)).
+
 ## 1. Was ist eine Anlage?
 
 Etwas, das der Verein **länger als ein Jahr nutzt** und das **genug wert** ist, um es zu führen: ein großes Zelt, ein

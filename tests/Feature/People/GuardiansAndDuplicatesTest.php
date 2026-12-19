@@ -26,11 +26,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use RuntimeException;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 class GuardiansAndDuplicatesTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $guardian;
 

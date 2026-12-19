@@ -21,12 +21,14 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** Rules that keep the books right: periods without gaps in the bookings, numbers given once, no double payouts. */
 class SafeguardsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $user;
 

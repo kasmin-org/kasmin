@@ -19,12 +19,14 @@ use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** The outgoing payments of the bank statement via REST and MCP (0.33), with the rules of the admin interface. */
 class OutgoingPaymentsApiTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private const array MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
 

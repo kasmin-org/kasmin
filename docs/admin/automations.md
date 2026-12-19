@@ -4,7 +4,7 @@ Automations do recurring work: offering free places to the waitlist, sending inv
 before an event, closing an event. Each automation has a **trigger**, an **action** with settings and an
 **execution mode**. Everything is recorded: what was planned, who decided, what happened.
 
-*Events → Automations → Automations* (administrators and board can edit; the list is visible to all administrative roles).
+*Administration → Automations → Automations* (administrators and board can edit; the list is visible to all administrative roles).
 
 ## Execution modes
 
@@ -47,7 +47,7 @@ approvers are told who decided.
   for the membership types with the switch *Approve the invoices before they are sent*; the others are invoiced at once in the
   same run ([Memberships](memberships.md#when-the-invoices-are-made)).
 
-The same decisions are possible in *Events → Automations → Runs and approvals* (the menu shows the number of open requests).
+The same decisions are possible in *Administration → Automations → Runs and approvals* (the menu shows the number of open requests).
 Every run shows its plan and, after execution, the result per action.
 
 ## Dry run and "Run now"
@@ -75,7 +75,7 @@ The scheduler (cron job, see [Hosting](hosting.md)) checks the automations every
 
 ## Own automations
 
-*Events → Automations → Own automation*. They are always created switched off; check them with the dry run first.
+*Administration → Automations → Own automation*. They are always created switched off; check them with the dry run first.
 
 1. **Trigger** (see above).
 2. **For whom**: the person of the trigger (for changes), participants of the event, members of a group, or all people that fit
@@ -138,7 +138,7 @@ named once more in the next summary.
 
 *Administration → Global settings → Approvals: summary by e-mail at*: the time of day (default 07:00). Several times are possible
 (`07:00, 17:00`). Leave the field empty to get every request at once in an e-mail of its own, as before. Open approvals are always
-visible on the dashboard and under *Events → Automations → Runs and approvals*, also before the summary is sent.
+visible on the dashboard and under *Administration → Automations → Runs and approvals*, also before the summary is sent.
 
 ## Standard automations
 

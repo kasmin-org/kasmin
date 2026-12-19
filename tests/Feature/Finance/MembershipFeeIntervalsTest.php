@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use RuntimeException;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -45,6 +46,7 @@ use Tests\TestCase;
 class MembershipFeeIntervalsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     protected function setUp(): void
     {

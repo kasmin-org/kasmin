@@ -205,7 +205,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::patch('/organisations/{organisation}', [OrganisationsController::class, 'update']);
     Route::delete('/organisations/{organisation}', [OrganisationsController::class, 'destroy']);
     // Expense claims belong to the accounting (0.33): refused while it is switched off.
-    Route::middleware(RequiresAccounting::class)->group(function () {
+    Route::middleware(RequiresAccounting::class.':expenses')->group(function () {
         Route::get('/expense-claims', [ExpensesController::class, 'index']);
         Route::post('/expense-claims', [ExpensesController::class, 'store']);
         Route::post('/expense-claims/pay', [ExpensesController::class, 'pay']);
@@ -272,15 +272,18 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/supplier-invoices/{invoice}/payments', [SupplierInvoicesController::class, 'pay'])->whereNumber('invoice');
         Route::post('/supplier-invoices/{invoice}/cancel', [SupplierInvoicesController::class, 'cancel'])->whereNumber('invoice');
         Route::post('/supplier-payments/{payment}/reverse', [SupplierInvoicesController::class, 'reverse'])->whereNumber('payment');
-        Route::get('/assets', [FixedAssetsController::class, 'index']);
-        Route::post('/assets', [FixedAssetsController::class, 'store']);
-        Route::patch('/assets/{asset}', [FixedAssetsController::class, 'update'])->whereNumber('asset');
-        Route::delete('/assets/{asset}', [FixedAssetsController::class, 'destroy'])->whereNumber('asset');
-        Route::post('/assets/{asset}/dispose', [FixedAssetsController::class, 'dispose'])->whereNumber('asset');
-        Route::post('/assets/{asset}/undo-disposal', [FixedAssetsController::class, 'undo'])->whereNumber('asset');
-        Route::get('/deferrals', [DeferralsController::class, 'index']);
-        Route::post('/deferrals/{event}/hold', [DeferralsController::class, 'hold']);
-        Route::post('/deferrals/{event}/write-off', [DeferralsController::class, 'writeOff']);
+        // What only a balance sheet needs (N11): fixed assets, and amounts that wait for a later period.
+        Route::middleware(RequiresAccounting::class.':balance_sheet')->group(function () {
+            Route::get('/assets', [FixedAssetsController::class, 'index']);
+            Route::post('/assets', [FixedAssetsController::class, 'store']);
+            Route::patch('/assets/{asset}', [FixedAssetsController::class, 'update'])->whereNumber('asset');
+            Route::delete('/assets/{asset}', [FixedAssetsController::class, 'destroy'])->whereNumber('asset');
+            Route::post('/assets/{asset}/dispose', [FixedAssetsController::class, 'dispose'])->whereNumber('asset');
+            Route::post('/assets/{asset}/undo-disposal', [FixedAssetsController::class, 'undo'])->whereNumber('asset');
+            Route::get('/deferrals', [DeferralsController::class, 'index']);
+            Route::post('/deferrals/{event}/hold', [DeferralsController::class, 'hold']);
+            Route::post('/deferrals/{event}/write-off', [DeferralsController::class, 'writeOff']);
+        });
         Route::get('/outgoing-payments', [OutgoingPaymentsController::class, 'index']);
         Route::post('/outgoing-payments/match', [OutgoingPaymentsController::class, 'rematch']);
         Route::get('/outgoing-payments/not-on-statement', [OutgoingPaymentsController::class, 'unconfirmed']);

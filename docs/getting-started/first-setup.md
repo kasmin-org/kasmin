@@ -93,7 +93,7 @@ The event itself comes in step 6, after its registration form – so that you ca
 
 The questions that are asked when somebody registers are a form of the kind *Questions of an event*.
 
-*Events → Forms → Forms → New form*:
+*People → Forms → Forms → New form*:
 
 1. **Kind**: *Questions of an event* (cannot be changed later). **Name**: e.g. `Questions holiday camp`.
 2. **Fields → Add field** for each question. For the cancellation conditions:
@@ -143,7 +143,7 @@ How people register depends on who registers:
 | **adults themselves** (members, team, a club without children) | a **public form** *Register for an event* – no login needed | `https://camp.example.org/f/summer-camp-2027` |
 | **children, by their legal guardian** | the **portal**: the legal guardian logs in, adds the child and registers it (public forms do not take children) | `https://camp.example.org/` (start page with *Log in* and *Sign up for the first time*) |
 
-**Public form** – *Events → Forms → Public forms → New public form*:
+**Public form** – *People → Forms → Public forms → New public form*:
 
 1. **Kind** *Register for an event*, **Title** `Holiday camp 2027`.
 2. **Address**: suggested from the title; below it *Address of the form:* shows the full address with **Copy**.
@@ -156,7 +156,7 @@ Whoever sends the form confirms the address with a link in a mail; only then is 
 ([Registration → Public forms](../admin/registration.md#public-forms)).
 
 **Portal for families** – families who are not in Kasmin yet sign up themselves with the form *Sign-up (family
-account)*. Every installation has one, switched off: *Events → Forms → Public forms → Sign-up (family account)* → switch
+account)*. Every installation has one, switched off: *People → Forms → Public forms → Sign-up (family account)* → switch
 on **Active**. Then the start page shows *Sign up for the first time*. Families you imported or entered just log in. The
 [portal handbook](../portal/registrations.md) explains the registration to them.
 

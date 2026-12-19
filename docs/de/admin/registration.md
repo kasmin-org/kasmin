@@ -2,7 +2,7 @@
 
 ## Fragen einer Veranstaltung
 
-1. *Veranstaltungen → Formulare → Neu*: Art **Fragen einer Veranstaltung**. Jede Frage wird *pro teilnehmender Person* oder *einmal pro Familie*
+1. *Personen → Formulare → Neu*: Art **Fragen einer Veranstaltung**. Jede Frage wird *pro teilnehmender Person* oder *einmal pro Familie*
    (geteilt von den Kindern derselben erziehungsberechtigten Person, siehe [families.md](families.md)) gestellt; Einwilligungen, die als Pflicht markiert sind, müssen gegeben werden.
 2. *Veranstaltungen → Bearbeiten → Rollen, Plätze und Altersgrenzen*: Wählen Sie das Formular unter **Fragen bei der Anmeldung**.
    Jede Rolle kann ihr eigenes Formular haben.
@@ -17,7 +17,7 @@ Vor der Anmeldung sehen Erziehungsberechtigte Plätze, Preis, Raten und Stornobe
 
 ## Öffentliche Formulare
 
-*Veranstaltungen → Formulare → Öffentliche Formulare*: Adresse `/f/<name>`, Titel und Text, Beginn und Ende.
+*Personen → Formulare → Öffentliche Formulare*: Adresse `/f/<name>`, Titel und Text, Beginn und Ende.
 
 **Adresse.** Das Feld *Adresse* ist der letzte Teil der Webadresse. Darunter erscheint beim Tippen die vollständige Adresse (mit
 einem Knopf zum Kopieren), genau so, wie sie gespeichert wird: Kasmin schlägt sie aus dem Titel vor, schreibt alles klein, schreibt
@@ -28,7 +28,7 @@ Formulars, leitet die alte weiterhin dorthin weiter; ändern Sie die Links auf I
 | Art | Nach der Bestätigung |
 |---|---|
 | Anmeldung zu einer Veranstaltung | die Person wird in der gewählten Rolle angemeldet (Altersgrenzen, Plätze und Warteliste gelten) |
-| Bewerbung | wartet unter *Veranstaltungen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort. Wer eine laufende oder später beginnende unbefristete Mitgliedschaft hat (gleich welcher Art), bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds ([Mitgliedschaften](memberships.md#überall-gleich)) |
+| Bewerbung | wartet unter *Personen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort. Wer eine laufende oder später beginnende unbefristete Mitgliedschaft hat (gleich welcher Art), bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds ([Mitgliedschaften](memberships.md#überall-gleich)) |
 | Newsletter | die Person ist für den Newsletter eingetragen (nur, solange der Newsletter an ist, siehe [Newsletter](newsletter.md)), auf Wunsch eine Gruppe |
 | Registrierung (Erziehungsberechtigte) | eine erziehungsberechtigte Person registriert sich (Name, E-Mail, Einwilligung); nach der Bestätigung (Link oder Code) gibt es die Person mit dieser Adresse als bestätigter Anmelde-Adresse, und sie ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
 
@@ -96,7 +96,7 @@ Eine neue Person bekommt sie, eine bekannte Person (E-Mail-Adresse und Name) ohn
 Adresse behält ihre – ein öffentliches Formular überschreibt nie Daten. Mit der Adresse stehen Rechnungen von Personen, die sich
 über ein Formular angemeldet haben, mit Anschrift da, und [Briefe per Post](letters.md), falls Sie sie verwenden, erreichen sie.
 
-`GET /public-forms` nennt `ask_address`; Anträge, die auf eine Freigabe warten, zeigen die Adresse unter *Veranstaltungen →
+`GET /public-forms` nennt `ask_address`; Anträge, die auf eine Freigabe warten, zeigen die Adresse unter *Personen →
 Formulare → Einsendungen* und in `GET /public-submissions`.
 
 ### Mindestalter öffentlicher Formulare

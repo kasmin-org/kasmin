@@ -37,6 +37,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -47,6 +48,7 @@ use Tests\TestCase;
 class DeferralsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private CostCenter $center;
 

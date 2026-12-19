@@ -723,7 +723,9 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   expense claim or supplier invoice is open, else `422` with the reason. While it is off, every endpoint under `/accounting/` and
   those of expense claims and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
   error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
-- **Switches:** `use_cost_centers`, `use_funds`, `use_budgets` and `use_account_numbers` (also with `finance:write`;
+- **Switches:** `use_expenses` and `use_balance_sheet` (fixed assets and deferrals) are off in a new installation; off, their endpoints
+  answer `409`. They are switched off only while nothing of them is open (`422` with the reason). `use_cost_centers`, `use_funds`,
+  `use_budgets` and `use_account_numbers` (all of them also with `finance:write`;
   off, the numbers of the accounts are kept but not shown) in `GET|PATCH /settings` (`settings:write`, MCP
   `update_settings`), with the rules of the global settings (`use_cost_centers` `true` answers `422` while a series has
   no cost centre or a booking line would move – switch them on with `POST /accounting/cost-centers/switch-on`) (`use_budgets` can always be changed; with the old and the new value

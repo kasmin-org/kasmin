@@ -7,11 +7,11 @@ Die Verwaltung hat fünf **Bereiche**, oben neben dem Logo: **Personen**, **Vera
 
 | Bereich | Seiten |
 |---|---|
-| Personen | Personen, Gruppen, Mitgliedsarten, Stammdatenfelder; *Pflege:* Doppelte Einträge, Personen importieren, Importe |
-| Veranstaltungen | Veranstaltungen, Veranstaltungsreihen, Neue Saison, Listen, Kalender und Website, Statistik; *Formulare:* Formulare, Öffentliche Formulare, Einsendungen; *Automatisierungen:* Automatisierungen, Läufe und Freigaben; *Vorlagen:* Veranstaltungsvorlagen |
+| Personen | Personen, Gruppen, Mitgliedsarten, Stammdatenfelder; *Pflege:* Doppelte Einträge, Personen importieren, Importe; *Formulare:* Formulare, Öffentliche Formulare, Einsendungen |
+| Veranstaltungen | Veranstaltungen, Veranstaltungsreihen, Neue Saison, Listen, Kalender und Website, Statistik; *Vorlagen:* Veranstaltungsvorlagen |
 | Kommunikation | Aussendungen, Mailvorlagen, Mailprotokoll, Mails zur Freigabe (nur mit [einem Token, das Mails zurückhält](mail.md#mails-die-ein-ki-assistent-auslöst)), Zu drucken (nur mit [Briefen per Post](letters.md)), Unzustellbare Adressen, Einwilligungen und Abmeldungen, Newsletter |
 | Finanzen | Übersicht, Kontenplan, Budget, Buchungen, Rechnungen, Zahlungen (Reiter *Eingänge*, *Ausgänge*), Auslagen, Berichte, Perioden, Einstellungen ([das Menü der Finanzen](accounting.md#menu)). Mit *Buchhaltung verwenden* aus nur Rechnungen, Zahlungen und Einstellungen (siehe [Buchhaltung](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) |
-| Administration | Globale Einstellungen, Organisation, Rollen, E-Mail-Versand, Löschung und Aufbewahrung, Audit-Protokoll, API-Tokens, Webhooks; *System:* Systemstatus, Datensicherungen, Aktualisierung |
+| Administration | Globale Einstellungen, Organisation, Rollen, E-Mail-Versand, Löschung und Aufbewahrung, Audit-Protokoll, API-Tokens, Webhooks; *Automatisierungen:* Automatisierungen, Läufe und Freigaben; *System:* Systemstatus, Datensicherungen, Aktualisierung |
 
 Das **Logo** oben links öffnet die Startseite (das Dashboard); unter den Bereichen hat es keinen eigenen Eintrag, damit die Leiste auf
 jeden Bildschirm passt. Einen Bereich sehen nur Personen, die mindestens eine seiner Seiten öffnen

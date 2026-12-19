@@ -11,12 +11,14 @@ use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** Expense claims in the portal (E1d.3): team members submit with a photo from the phone and see only their own. */
 class ExpensesPortalTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $kim;
 

@@ -43,7 +43,7 @@ return [
     'parts' => ['budgets' => 'Budgets', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fonds'],
     'parts_hint' => [
         'budgets' => 'Ein Plan je Periode und Kostenstelle, verglichen mit dem Gebuchten.',
-        'cost_centers' => 'Wofür eine Buchung war, z. B. ein Ferienlager oder ein Projekt.',
+        'cost_centers' => 'Wofür eine Buchung war, z. B. ein Kurs oder ein Projekt.',
         'funds' => 'Ergebnisse von Projekten über die Jahre bewahren; braucht Kostenstellen.',
     ],
     'funds_need_cost_centers' => 'Fonds brauchen Kostenstellen: Kreuzen Sie auch Kostenstellen an oder lassen Sie Fonds weg.',
@@ -134,7 +134,7 @@ return [
     'wizard' => [
         'docs' => 'Anleitung: Installation',
         'step4' => 'Organisation', 'step5' => 'Mailserver', 'step6' => 'Erste Person mit Administrationsrechten', 'step7' => 'Standardinhalte und Buchhaltung',
-        'explain4' => 'Name Ihrer Organisation (Verein, Ferienlager, Gruppe) und die Adresse, unter der Kasmin erreichbar ist. Beides erscheint in jeder E-Mail und lässt sich später unter Globale Einstellungen ändern.
+        'explain4' => 'Name Ihrer Organisation (Verein, Chor, Gruppe) und die Adresse, unter der Kasmin erreichbar ist. Beides erscheint in jeder E-Mail und lässt sich später unter Globale Einstellungen ändern.
 
 Die Sprache gilt für die ganze Installation: Oberfläche, Mails und Dokumente.',
         'explain5' => 'Kasmin schickt Anmeldelinks, Rechnungen und Erinnerungen per E-Mail. Tragen Sie den Postausgangsserver (SMTP) des Postfachs ein, von dem Kasmin sendet – die Daten nennt Ihr Hosting (oft in der Hilfe für Mailprogramme). Vorgeschlagen ist der Mailserver Ihrer Domain.

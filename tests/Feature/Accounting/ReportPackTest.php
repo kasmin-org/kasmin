@@ -24,12 +24,14 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** The report pack of a period for the audit: cover page, every report, checks, one PDF, logged. */
 class ReportPackTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $auditor;
 

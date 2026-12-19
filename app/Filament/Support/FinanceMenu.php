@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Filament\Pages;
 use App\Filament\Resources;
+use App\Models\ArchivedInvoice;
 use App\Support\Accounting\Accounting;
 use Filament\Navigation\NavigationItem;
 use Filament\Pages\Page;
@@ -212,10 +213,11 @@ final class FinanceMenu
         return $texts === [] ? null : implode(' · ', $texts);
     }
 
-    /** Whether the person may open the tab now; cost centres, funds and the budget only while switched on. */
+    /** Whether the person may open the tab now; cost centres, funds and the budget only while switched on, the archive only with something in it. */
     private static function open(string $class, ?string $page): bool
     {
         $switched = match (true) {
+            $class === Resources\ArchivedInvoices\ArchivedInvoiceResource::class => once(fn (): bool => ArchivedInvoice::query()->exists()),
             $class === Resources\CostCenters\CostCenterResource::class => Accounting::costCenters(),
             $class === Resources\Funds\FundResource::class => Accounting::funds(),
             $class === Pages\AccountingReportsPage::class && $page === 'budget' => Accounting::budgets(),

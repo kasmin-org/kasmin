@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -12,6 +13,7 @@ use Tests\TestCase;
 class OpenApiAccountingTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     public function test_the_new_bodies_and_the_409_of_the_accounting_are_documented(): void
     {

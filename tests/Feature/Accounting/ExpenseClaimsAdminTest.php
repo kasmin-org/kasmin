@@ -20,12 +20,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** The admin pages of expense claims and the REST API (E1d.3). */
 class ExpenseClaimsAdminTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $treasurer;
 

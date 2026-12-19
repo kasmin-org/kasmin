@@ -758,7 +758,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   antworten alle Endpunkte unter `/accounting/` und die der Auslagen und `POST /payments/{id}/book-elsewhere`
   mit **`409`** und dem Grund (MCP: der Fehler `HTTP 409`); Rechnungen, Zahlungen, Rückzahlungen und das Rechnungsarchiv gehen wie
   gewohnt.
-- **Schalter:** `use_cost_centers`, `use_funds`, `use_budgets` und `use_account_numbers` (auch mit `finance:write`; aus,
+- **Schalter:** `use_expenses` und `use_balance_sheet` (Anlagen und Abgrenzungen) sind in einer neuen Installation aus; dann antworten
+  ihre Endpunkte mit `409`. Ausschalten geht nur, solange nichts davon offen ist (`422` mit dem Grund). `use_cost_centers`, `use_funds`,
+  `use_budgets` und `use_account_numbers` (alle auch mit `finance:write`; aus,
   bleiben die Kontonummern gespeichert, werden aber nicht angezeigt) in `GET|PATCH /settings` (`settings:write`, MCP
   `update_settings`), mit den Regeln der globalen Einstellungen (`use_cost_centers` `true` antwortet mit `422`, solange eine
   Reihe keine Kostenstelle hat oder eine Buchungszeile umzubuchen wäre – einschalten mit `POST /accounting/cost-centers/switch-on`;

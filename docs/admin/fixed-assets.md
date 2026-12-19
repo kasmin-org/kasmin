@@ -9,6 +9,9 @@ sheet shows what the tent is still worth.
 Who can use it: *Finance → Bookings → Fixed assets* for the roles with the right *Finance*; *Auditors* see everything but change
 nothing. The accounting must have started (a first period).
 
+**Switch them on first:** *Finance → Settings → Accounting → Fixed assets and deferrals (for the balance sheet)*; off in a new
+installation, because only a balance sheet needs them ([Accounting](accounting.md#fixed-assets-and-deferrals-for-the-balance-sheet)).
+
 ## 1. What is a fixed asset?
 
 Something the organisation **uses for longer than a year** and that is **worth enough** to be listed: a large tent, a

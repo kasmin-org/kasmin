@@ -45,7 +45,7 @@ appears (a separate region with `role="status"`). While saving it is disabled, l
 
 | Page | Switches that take effect at once | Switches with a value |
 |---|---|---|
-| Finance → Settings → Accounting | Use accounting (asks), Use cost centres (set-up dialog on, asks off), Use funds, Use budgets, account numbers, four-eyes principle (asks off) | delete receipt files after (years, proposal 7), delete IBAN copies after (days, proposal 60) |
+| Finance → Settings → Accounting | Use accounting (asks), Use cost centres (set-up dialog on, asks off), Use funds, Use budgets, Use expense claims, Fixed assets and deferrals (asks on), account numbers, four-eyes principle (asks off) | delete receipt files after (years, proposal 7), delete IBAN copies after (days, proposal 60) |
 | Administration → Global settings | Use children and legal guardians (asks), letters by post (off: asks), automatic updates | behind a proxy (kind and addresses) |
 | Finance → Settings → Invoices | attach the paid invoice | numbers per year (number format, proposal `{year}-…`) |
 | Communication → Newsletter | ask on public forms | newsletter (sign-up form) |
@@ -71,7 +71,7 @@ That needs your confirmation – flip the switch by hand and type the sentence t
 ## Rights
 
 Every switch is checked again on the server for each click (the page, the record, the rule of the service). The
-switches *Use cost centres*, *Use funds* and *Use budgets* belong to the accounting settings: whoever may edit them
+switches *Use cost centres*, *Use funds*, *Use budgets*, *Use expense claims* and *Fixed assets and deferrals* belong to the accounting settings: whoever may edit them
 (*Finance – edit*) switches them – in the admin interface, over REST (`finance:write` or `settings:write`, also
 `POST /accounting/cost-centers/switch-on`) and over MCP. Before, they were in the global settings (administrators).
 
@@ -87,11 +87,16 @@ column *Active* of webhooks is switched only by administrators, like the page.
 | Use cost centres | *Cost centres* 403 | `/accounting/cost-centers…` 409 (switch-on stays open) |
 | Use funds | *Funds* 403 | `/accounting/funds…` 409 |
 | Use budgets | budget report and dialogs gone | budget endpoints 409 |
+| Use expense claims | *Expense claims* 403, not in the portal | `/expense-claims…` 409 |
+| Fixed assets and deferrals | *Fixed assets*, *Deposits* 403, no report of the assets | `/accounting/assets…`, `/accounting/deferrals…` 409 |
 | Use letters by post | *To print*, labels, *by post* not there | print queue and labels 409, `postal_mail` and `by_post` 422 |
 | Use children and legal guardians | guardians and children not offered | linking a legal guardian 422 |
 | Newsletter | no mailing as newsletter | 422 |
 
 A switch that makes pages appear or disappear loads the page again, so that the menu is right at once.
+
+**All of them at a glance:** *Administration → Global settings* has the switches for everybody and, below *Further functions*, every
+function that is switched on another page, with its state and a link to its switch.
 
 ## Limits
 

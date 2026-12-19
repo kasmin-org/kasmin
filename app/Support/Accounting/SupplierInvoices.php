@@ -58,7 +58,7 @@ class SupplierInvoices
      */
     public static function accounts(): Collection
     {
-        return ExpenseClaims::expenseAccounts()->concat(FixedAssets::assetAccounts())->values();
+        return ExpenseClaims::expenseAccounts()->concat(Accounting::balanceSheet() ? FixedAssets::assetAccounts() : [])->values();
     }
 
     /**

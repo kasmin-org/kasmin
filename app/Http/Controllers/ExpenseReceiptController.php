@@ -16,7 +16,7 @@ class ExpenseReceiptController extends Controller
     {
         $person = $request->user();
         abort_unless($person instanceof Person && $person->canViewFinance(), 403);
-        abort_unless(Accounting::used(), 404); // switched off, nothing of the accounting is reachable (0.33)
+        abort_unless(Accounting::expenses(), 404); // switched off, nothing of it is reachable (0.33, N11)
         $model = ExpenseClaim::query()->findOrFail($claim);
         Audit::record('expense_claim.receipt_viewed', $model);
 

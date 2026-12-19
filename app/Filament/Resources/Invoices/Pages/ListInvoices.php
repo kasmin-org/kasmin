@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Invoices\Pages;
 
+use App\Filament\Resources\ArchivedInvoices\ArchivedInvoiceResource;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Organisations\OrganisationResource;
@@ -10,6 +11,7 @@ use App\Filament\Support\ListTools;
 use App\Filament\Support\Money;
 use App\Filament\Support\PersonPicker;
 use App\Models\Account;
+use App\Models\ArchivedInvoice;
 use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\Organisation;
@@ -37,6 +39,9 @@ class ListInvoices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [...$this->listTools(),
+            // N11: while the archive is empty it has no tab; this is the way to the first import.
+            Action::make('archive')->label(__('finance.archive.first_import'))->icon('heroicon-o-archive-box-arrow-down')->color('gray')
+                ->url(fn (): string => ArchivedInvoiceResource::getUrl('index', ['action' => 'import']))->visible(fn (): bool => Money::canManage() && ArchivedInvoice::query()->doesntExist()),
             // A single invoice (AD24): a draft, checked and issued like all others.
             Action::make('single')->label(__('admin.finance.single_invoice'))->icon('heroicon-o-plus')->color('gray')->visible(fn () => Money::canManage())
                 ->schema([

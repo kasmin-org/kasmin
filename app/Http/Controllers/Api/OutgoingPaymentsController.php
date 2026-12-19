@@ -7,6 +7,7 @@ use App\Models\CostCenter;
 use App\Models\JournalEntry;
 use App\Models\OutgoingPayment;
 use App\Models\Person;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\ApiContext;
@@ -90,7 +91,7 @@ class OutgoingPaymentsController extends AccountingController
         };
         $model = OutgoingPayment::query()->findOrFail($line);
         $data = $request->validate([
-            'kind' => ['required', Rule::in(BankReconciliation::BOOK_KINDS)], 'account' => ['required_if:kind,account', 'nullable'], 'cost_center' => ['sometimes', 'nullable'],
+            'kind' => ['required', Rule::in(array_diff(BankReconciliation::BOOK_KINDS, Accounting::expenses() ? [] : ['expense_claims']))], 'account' => ['required_if:kind,account', 'nullable'], 'cost_center' => ['sometimes', 'nullable'],
             'text' => ['sometimes', 'nullable', 'string', 'max:250'], 'supplier_invoice' => ['required_if:kind,supplier_invoice', 'nullable', 'integer'],
             'expense_claims' => ['required_if:kind,expense_claims', 'nullable', 'array', 'max:200'], 'expense_claims.*' => ['integer'],
             'refund' => ['required_if:kind,refund', 'nullable', 'integer'],

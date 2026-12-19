@@ -45,7 +45,7 @@ class DeferralsPage extends Page
 
     public static function canAccess(): bool
     {
-        return Accounting::used() && Permissions::current('finance');
+        return Accounting::balanceSheet() && Permissions::current('finance');
     }
 
     public static function canEdit(): bool

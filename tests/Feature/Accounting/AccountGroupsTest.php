@@ -18,12 +18,14 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** Package 19: the groups of the chart of accounts, their order, the switch "Use account numbers" and the lock of the type (145B). */
 class AccountGroupsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     protected function setUp(): void
     {

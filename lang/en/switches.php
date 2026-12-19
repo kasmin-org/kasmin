@@ -25,6 +25,7 @@ return [
         'off' => 'Everything is then booked to the standard cost centre; the page Cost centres and the field cost centre disappear. Possible only with one cost centre that carries its result and without funds.',
         'needs_dialog' => 'Cost centres are switched on with their set-up: flip the switch and finish the dialog.',
     ],
+    'balance_sheet' => ['on' => 'What is booked for later events in open periods already is deferred in the coming night: it then counts only in the period of the event. Closed periods stay as they are.'],
     'four_eyes' => [
         'off' => 'A single person can then approve expense claims again; write-offs and cancelled returns no longer need a second person.',
     ],
@@ -59,10 +60,8 @@ return [
         'cost_centers' => 'Cost centres are switched off (“Use cost centres” in the settings of the accounting).',
         'funds' => 'Funds are switched off (“Use funds” in the settings of the accounting).',
     ],
-    'moved' => [
-        'text' => 'Cost centres, funds and budgets are switched on and off in the settings of the accounting, right below “Use accounting”.',
-        'link' => 'Finance → Settings → Accounting',
-    ],
+    'elsewhere' => ['title' => 'Further functions', 'hint' => 'What you switch on and off on other pages. A click leads to the switch.'],
+    'state' => ['on' => 'on', 'off' => 'off'],
     'column' => [
         'on' => '“:name” activated',
         'off' => '“:name” deactivated',

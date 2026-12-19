@@ -43,7 +43,7 @@ return [
     'parts' => ['budgets' => 'Budgets', 'cost_centers' => 'Cost centres', 'funds' => 'Funds'],
     'parts_hint' => [
         'budgets' => 'A plan per period and cost centre, compared with what was booked.',
-        'cost_centers' => 'What a booking was for, e.g. a camp or a project.',
+        'cost_centers' => 'What a booking was for, e.g. a course or a project.',
         'funds' => 'Results of projects kept over the years; needs cost centres.',
     ],
     'funds_need_cost_centers' => 'Funds need cost centres: tick cost centres too, or leave funds out.',
@@ -134,7 +134,7 @@ return [
     'wizard' => [
         'docs' => 'Guide: installation',
         'step4' => 'Organisation', 'step5' => 'Mail server', 'step6' => 'First person with administration rights', 'step7' => 'Standard content and accounting',
-        'explain4' => 'The name of your organisation (club, camp, group) and the address at which Kasmin can be reached. Both appear in every e-mail and can be changed later under Global settings.
+        'explain4' => 'The name of your organisation (club, choir, group) and the address at which Kasmin can be reached. Both appear in every e-mail and can be changed later under Global settings.
 
 The language applies to the whole installation: interface, mails and documents.',
         'explain5' => 'Kasmin sends login links, invoices and reminders by e-mail. Enter the outgoing mail server (SMTP) of the mailbox Kasmin sends from – your hosting names the data (often in the help for mail programs). The mail server of your domain is proposed.

@@ -200,7 +200,7 @@ class InstantSwitchesTest extends TestCase
         // The global settings have them no more, only the way there.
         $this->login($this->admin);
         Livewire::test(GlobalSettingsPage::class)->assertFormFieldDoesNotExist('use_cost_centers')->assertFormFieldDoesNotExist('use_funds')
-            ->assertFormFieldDoesNotExist(Accounting::BUDGETS)->assertSee(__('switches.moved.link'));
+            ->assertFormFieldDoesNotExist(Accounting::BUDGETS)->assertSeeHtml('data-function="cost_centers"')->assertSeeHtml('href="'.AccountingSettingsPage::getUrl().'"');
 
         // Those who may edit the accounting settings switch them (before: administrators only), also over REST with finance:write.
         $treasurer = $this->person('treasurer', 'toni@example.org');

@@ -8,9 +8,10 @@ Kassa](#7-geld-im-voraus-eine-eigene-kassa).
 
 Wer es nutzen kann: im Portal jede Person mit einer Rolle im Team (z. B. *Team*) und alle, die schon eine Auslage
 haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Finanzen → Auslagen* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*, *Finanzen*; die
-*Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Finanzen → Perioden*). Ist
-*Buchhaltung verwenden* ausgeschaltet, gibt es keine Auslagen – auch nicht im Portal (siehe
-[Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
+*Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Finanzen → Perioden*).
+
+**Zuerst einschalten:** *Finanzen → Einstellungen → Buchhaltung → Auslagen verwenden*; in einer neuen Installation sind sie aus
+([Buchhaltung](accounting.md#auslagen-verwenden)). Ohne *Buchhaltung verwenden* gibt es keine.
 
 ## 1. Einstellungen
 

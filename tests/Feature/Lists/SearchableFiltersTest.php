@@ -13,6 +13,7 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,7 @@ use Tests\TestCase;
 class SearchableFiltersTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Event $camp;
 

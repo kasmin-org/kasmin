@@ -12,12 +12,14 @@ use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** Fixed assets via REST and MCP (0.33), with the rules of the admin interface. */
 class FixedAssetsApiTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $user;
 

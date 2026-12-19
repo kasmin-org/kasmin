@@ -24,6 +24,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,7 @@ use Tests\TestCase;
 class FixedAssetsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private FixedAssets $assets;
 

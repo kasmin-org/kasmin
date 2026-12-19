@@ -2,7 +2,7 @@
 
 ## Questions of an event
 
-1. *Events → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family* (shared by the children of the same legal guardian, see [families.md](families.md)); consents that
+1. *People → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family* (shared by the children of the same legal guardian, see [families.md](families.md)); consents that
    are marked required must be given.
 2. *Events → edit → Roles*: choose the form under **Questions when registering**. Every role can have its own form.
 
@@ -16,7 +16,7 @@ Before registering, legal guardians see places, price, instalments and cancellat
 
 ## Public forms
 
-*Events → Forms → Public forms*: address `/f/<name>`, title and text, opening and closing time.
+*People → Forms → Public forms*: address `/f/<name>`, title and text, opening and closing time.
 
 **Address.** The field *Address* is the last part of the web address. Below it, the full address appears while you type
 (with a button to copy it), exactly as it will be saved: Kasmin suggests it from the title, writes everything in lower case,
@@ -27,7 +27,7 @@ published form, the old one keeps forwarding to it; still change the links on yo
 | Kind | After the confirmation |
 |---|---|
 | Register for an event | the person is registered in the chosen role (age rule, places and waitlist apply) |
-| Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once. Who has a running or later open-ended membership (of any type) gets no new one: a form never changes the type of a member ([Memberships](memberships.md#everywhere-the-same)) |
+| Application | waits under *People → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once. Who has a running or later open-ended membership (of any type) gets no new one: a form never changes the type of a member ([Memberships](memberships.md#everywhere-the-same)) |
 | Newsletter | the person is subscribed to the newsletter (only while the newsletter is on, see [Newsletter](newsletter.md)), optionally a group |
 | Sign-up (legal guardians) | a legal guardian signs up (name, e-mail, consent); after the confirmation (link or code) the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
 
@@ -90,7 +90,7 @@ person gets it, a known person (e-mail address and name) without an address gets
 its own – a public form never overwrites data. With the address, invoices of people who registered through a form have the
 address on them, and [letters by post](letters.md), if you use them, reach them.
 
-`GET /public-forms` names `ask_address`; applications that wait for an approval show the address under *Events → Forms →
+`GET /public-forms` names `ask_address`; applications that wait for an approval show the address under *People → Forms →
 Submissions* and in `GET /public-submissions`.
 
 ### Minimum age of public forms

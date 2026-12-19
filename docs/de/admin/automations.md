@@ -4,7 +4,7 @@ Automatisierungen erledigen wiederkehrende Arbeit: freie Plätze der Warteliste 
 vor einer Veranstaltung, eine Veranstaltung abschließen. Jede Automatisierung hat einen **Auslöser**, eine **Aktion** mit Einstellungen und einen
 **Modus**. Alles wird festgehalten: was geplant war, wer entschieden hat, was passiert ist.
 
-*Veranstaltungen → Automatisierungen → Automatisierungen* (Administration und Vorstand können bearbeiten; die Liste sehen alle Verwaltungsrollen).
+*Administration → Automatisierungen → Automatisierungen* (Administration und Vorstand können bearbeiten; die Liste sehen alle Verwaltungsrollen).
 
 ## Modus der Ausführung
 
@@ -50,7 +50,7 @@ Freigebenden erfahren, wer entschieden hat.
   Freigebenden nur für die Mitgliedsarten mit dem Schalter *Rechnungen vor dem Versand freigeben*; die anderen werden im selben
   Lauf sofort verrechnet ([Mitgliedschaften](memberships.md#wann-die-rechnungen-entstehen)).
 
-Dieselben Entscheidungen sind unter *Veranstaltungen → Automatisierungen → Läufe und Freigaben* möglich (das Menü zeigt die Zahl der offenen Anfragen).
+Dieselben Entscheidungen sind unter *Administration → Automatisierungen → Läufe und Freigaben* möglich (das Menü zeigt die Zahl der offenen Anfragen).
 Jeder Lauf zeigt seinen Plan und nach der Ausführung das Ergebnis pro Aktion.
 
 ## Probelauf und „Jetzt ausführen“
@@ -78,7 +78,7 @@ Der Scheduler (Cronjob, siehe [Hosting](hosting.md)) prüft die Automatisierunge
 
 ## Eigene Automatisierungen
 
-*Veranstaltungen → Automatisierungen → Eigene Automatisierung*. Sie werden immer ausgeschaltet angelegt; prüfen Sie sie zuerst mit dem Probelauf.
+*Administration → Automatisierungen → Eigene Automatisierung*. Sie werden immer ausgeschaltet angelegt; prüfen Sie sie zuerst mit dem Probelauf.
 
 1. **Auslöser** (siehe oben).
 2. **Für wen**: die Person des Auslösers (bei Änderungen), Teilnehmende der Veranstaltung, Mitglieder einer Gruppe oder alle Personen, auf die
@@ -141,7 +141,7 @@ wird in der nächsten Zusammenfassung noch einmal genannt.
 
 *Administration → Globale Einstellungen → Freigaben: Zusammenfassung per E-Mail um*: die Uhrzeit (Voreinstellung 07:00). Mehrere Uhrzeiten sind möglich
 (`07:00, 17:00`). Lassen Sie das Feld leer, um jede Anfrage sofort in einer eigenen E-Mail zu bekommen, wie bisher. Offene Freigaben sind immer
-auf dem Dashboard und unter *Veranstaltungen → Automatisierungen → Läufe und Freigaben* sichtbar, auch bevor die Zusammenfassung gesendet wird.
+auf dem Dashboard und unter *Administration → Automatisierungen → Läufe und Freigaben* sichtbar, auch bevor die Zusammenfassung gesendet wird.
 
 ## Standard-Automatisierungen
 

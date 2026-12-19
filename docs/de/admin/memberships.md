@@ -199,7 +199,7 @@ Zahlungsziel ihrer Art. Kasmin erstellt sie auf einem von zwei Wegen:
 
 | Weg | Für | Wie |
 |---|---|---|
-| **Von Hand für ein gewähltes Jahr** | jährliche Arten | die Automation *Mitgliedsbeiträge* (*Veranstaltungen → Automationen*, per Schaltfläche mit Bestätigung; Einstellung *Jahr*, leer = aktuelles Jahr) – z. B. im Jänner oder im Herbst als Vorauszahlung für das nächste Jahr. Sie lässt sich beliebig oft wieder starten: Sie verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist). |
+| **Von Hand für ein gewähltes Jahr** | jährliche Arten | die Automation *Mitgliedsbeiträge* (*Administration → Automatisierungen*, per Schaltfläche mit Bestätigung; Einstellung *Jahr*, leer = aktuelles Jahr) – z. B. im Jänner oder im Herbst als Vorauszahlung für das nächste Jahr. Sie lässt sich beliebig oft wieder starten: Sie verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist). |
 | **Von Kasmin an einem Tag** | Arten, deren Rechnungen *am 1. des Zeitraums* oder *einige Tage vorher* entstehen | die Automation *Mitgliedsbeiträge je Zeitraum* (täglich 06:30, **mit Freigabe**, aktiv): Sie listet jeden Tag die Zeiträume, deren Tag gekommen ist, die Freigebenden entscheiden wie bei den Zahlungserinnerungen; im Modus *Automatisch* verrechnet sie ohne Rückfrage. |
 
 Die **Dauer** einer Art ist *unbefristet* oder *für die Dauer einer Veranstaltung* (davor hieß das Feld *Gilt
@@ -409,7 +409,7 @@ Beitrittsgebühr 2.500,00 in 3 Raten, Monatsbeitrag 10,00, erster Tag der Mitgli
   ihre weiteren Raten kommen mit dem Jahreslauf von Hand.
 - **Höchstens eine Rate pro Jahr.** Wurden die Läufe eines Jahres ausgelassen, verrechnet der nächste Lauf die nächste Rate – es
   geht nichts verloren, es dauert nur ein Jahr länger. Eine stornierte Rechnung (Gutschrift) macht ihre Rate wieder fällig.
-- **Ausgeschaltet** (*Veranstaltungen → Automationen → Rechnung Beitrittsgebühr*): Die erste Rate kommt mit der ersten Rechnung über
+- **Ausgeschaltet** (*Administration → Automatisierungen → Rechnung Beitrittsgebühr*): Die erste Rate kommt mit der ersten Rechnung über
   Mitgliedsbeiträge. Per Schaltfläche gestartet, listet die Automation jede Mitgliedschaft, deren erste Rate noch
   nicht verrechnet ist, und verrechnet sie nach der Bestätigung.
 - **Was eine Mitgliedschaft schuldet, steht beim Hinzufügen fest**: Die Mitgliedschaft übernimmt Beitrittsgebühr und Ratenzahl
@@ -536,7 +536,7 @@ nie bezahlt → die Liste nennt das Mitglied mit dem Hinweis; nach der Freigabe 
   entscheidet. Ein letzter Tag in der Zukunft (Austritt zum 31. Dezember) hält sie nicht auf;
 - Rechnungen von Veranstaltungen und Einzelrechnungen.
 
-**Die Freigabeliste.** Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* (*Veranstaltungen → Automatisierungen*,
+**Die Freigabeliste.** Die Automatisierung *Mitgliedschaften bei Nichtzahlung beenden* (*Administration → Automatisierungen*,
 täglich 09:45, aktiv) listet jede Mitgliedschaft mit ihrem letzten Tag, der offenen Rechnung mit ihrem offenen Betrag, dem Tag, ab dem
 gezählt wurde, und dem, was storniert wird. Die Freigebenden entscheiden wie bei den Zahlungserinnerungen
 ([Automatisierungen](automations.md)): Ein Klick beendet alle, einzelne lassen sich abwählen – eine abgewählte Mitgliedschaft

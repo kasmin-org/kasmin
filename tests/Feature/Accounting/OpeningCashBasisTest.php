@@ -16,6 +16,7 @@ use App\Support\Install\Defaults;
 use App\Support\Lists\ListTable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -26,6 +27,7 @@ use Tests\TestCase;
 class OpeningCashBasisTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $alex;
 

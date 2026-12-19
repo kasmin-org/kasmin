@@ -99,7 +99,7 @@ können.
 
 Die Fragen, die bei einer Anmeldung gestellt werden, sind ein Formular der Art *Fragen einer Veranstaltung*.
 
-*Veranstaltungen → Formulare → Formulare → Erstellen*:
+*Personen → Formulare → Formulare → Erstellen*:
 
 1. **Art**: *Fragen einer Veranstaltung* (später nicht änderbar). **Name**: z. B. `Fragen Ferienlager`.
 2. **Felder → Feld hinzufügen** für jede Frage. Für die Stornobedingungen:
@@ -152,7 +152,7 @@ Wie angemeldet wird, hängt davon ab, wer anmeldet:
 | **Erwachsene selbst** (Mitglieder, Team, ein Verein ohne Kinder) | ein **öffentliches Formular** *Anmeldung zu einer Veranstaltung* – ohne Anmeldung im Portal | `https://ferienlager.example.org/f/sommerlager-2027` |
 | **Kinder, durch ihre erziehungsberechtigte Person** | das **Portal**: Die erziehungsberechtigte Person meldet sich an, fügt das Kind hinzu und meldet es an (öffentliche Formulare nehmen keine Kinder) | `https://ferienlager.example.org/` (Startseite mit *Anmelden* und *Zum ersten Mal registrieren*) |
 
-**Öffentliches Formular** – *Veranstaltungen → Formulare → Öffentliche Formulare → Erstellen*:
+**Öffentliches Formular** – *Personen → Formulare → Öffentliche Formulare → Erstellen*:
 
 1. **Art** *Anmeldung zu einer Veranstaltung*, **Titel** `Ferienlager 2027`.
 2. **Adresse**: aus dem Titel vorgeschlagen; darunter zeigt *Adresse des Formulars:* die ganze Adresse mit **Kopieren**.
@@ -165,7 +165,7 @@ Wer das Formular absendet, bestätigt die Adresse mit einem Link in einer Mail; 
 ([Anmeldung → Öffentliche Formulare](../admin/registration.md#öffentliche-formulare)).
 
 **Portal für Familien** – Familien, die noch nicht in Kasmin sind, registrieren sich selbst mit dem Formular
-*Registrierung (Familienkonto)*. Jede Installation hat eines, ausgeschaltet: *Veranstaltungen → Formulare → Öffentliche
+*Registrierung (Familienkonto)*. Jede Installation hat eines, ausgeschaltet: *Personen → Formulare → Öffentliche
 Formulare → Registrierung (Familienkonto)* → **Aktiv** einschalten. Dann zeigt die Startseite *Zum ersten Mal
 registrieren*. Familien, die Sie importiert oder eingetragen haben, melden sich einfach an. Das
 [Portal-Handbuch](../portal/registrations.md) erklärt ihnen die Anmeldung.

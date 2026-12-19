@@ -20,6 +20,7 @@ use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
 class CostCenterDeleteTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private CostCenter $old;
 

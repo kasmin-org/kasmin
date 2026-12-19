@@ -24,6 +24,7 @@ use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,7 @@ use Tests\TestCase;
 class PeriodsNeverAutomaticTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $payer;
 

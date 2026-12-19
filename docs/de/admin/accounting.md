@@ -63,7 +63,7 @@ arbeiten, steht oben im Menü:
 |---|---|
 | Zahlungen | *Zahlungen → Eingänge* |
 | Zahlungsausgänge | *Zahlungen → Ausgänge* |
-| Rückzahlungen, Rechnungsarchiv, Adressbuch | *Rechnungen → Rückzahlungen*, *→ Archiv*, *→ Lieferant:innen & Organisationen* |
+| Rückzahlungen, Rechnungsarchiv, Adressbuch | *Rechnungen → Rückzahlungen*, *→ Archiv* (sobald etwas darin ist; bis dahin *Rechnungen → Alte Rechnungen importieren*), *→ Lieferant:innen & Organisationen* |
 | Eingangsrechnungen, Anlagen, Anzahlungen | *Buchungen → Eingangsrechnungen*, *→ Anlagen*, *→ Anzahlungen* |
 | Auslagen | *Auslagen* |
 | Kontenplan (Übersicht) | *Übersicht* |
@@ -140,7 +140,8 @@ Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Au
   Zahlungen werden nicht doppelt übernommen.
 - Rechnungsnummern sind in den Rechnungseinstellungen frei einstellbar (Format, nächste Nummer, Zähler je Jahr), so passen sie zu den
   Nummern des anderen Programms.
-- Die Schalter *Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* der Buchhaltungs-Einstellungen sind ausgeblendet, solange sie aus ist.
+- Die anderen Schalter der Buchhaltungs-Einstellungen (*Kostenstellen verwenden*, *Fonds verwenden*, *Budgets verwenden*, *Auslagen
+  verwenden*, *Anlagen und Abgrenzungen*) sind ausgeblendet, solange sie aus ist.
 
 ```text
  Buchhaltung verwenden: aus ───────► Rechnungen, Zahlungen, Rückzahlungen wie immer; nichts wird gebucht
@@ -1295,9 +1296,46 @@ Gut zu wissen:
   Wert und wo sie gemacht wurde (`global` in der Verwaltung, `api` über REST oder MCP).
 - REST und MCP: `use_budgets` in `GET|PATCH /settings` (`update_settings`), siehe [API](api.md).
 
+### Auslagen verwenden
+
+*Finanzen → Einstellungen → Buchhaltung → Auslagen verwenden* ist in einer neuen Installation **aus**. Eingeschaltet reicht das Team seine
+Belege im Portal ein, und die Kassa gibt sie frei und zahlt sie aus ([Auslagen](expenses.md)). Aus gibt es davon nichts: keine Seite im
+Portal und in den Finanzen, keine Benachrichtigungen dazu, und REST und MCP antworten mit `409`. Ohne Auslagen erfassen Sie eine
+Rückerstattung als Buchung.
+
+Ausschalten geht nur, solange keine Auslage auf die Freigabe oder Auszahlung wartet. Entschiedene Auslagen bleiben gespeichert und sind
+beim Einschalten wieder da. REST und MCP: `use_expenses`.
+
+### Anlagen und Abgrenzungen, für die Bilanz
+
+*Finanzen → Einstellungen → Buchhaltung → Anlagen und Abgrenzungen (für die Bilanz)* ist in einer neuen Installation **aus**. Die meisten
+Vereine brauchen eine Einnahmen-Ausgaben-Rechnung: Dort zählt jeder Betrag, wenn er gebucht wird. Nur eine **Bilanz** braucht die zwei
+Dinge, die dieser Schalter bringt:
+
+- **[Anlagen](fixed-assets.md)**: Was viele Jahre genutzt wird, wird über diese Jahre abgeschrieben.
+- **[Abgrenzungen](#anzahlungen-für-spätere-veranstaltungen)**: Beträge für eine Veranstaltung oder einen Beitrag einer späteren Periode
+  zählen erst in dieser Periode.
+
+```text
+ Anzahlung von 1.000,00 im Jahr 2027 für das Ferienlager 2028
+   aus: Kosten 2027: 1.000,00     Kosten 2028: 0,00
+   an:  Kosten 2027: 0,00         Kosten 2028: 1.000,00     (2027 auf „Geleistete Anzahlungen“)
+```
+
+- **Später eingeschaltet**, grenzt Kasmin in der nächsten Nacht ab, was in offenen Perioden schon für spätere Veranstaltungen gebucht ist.
+  Abgeschlossene Perioden bleiben, wie sie sind.
+- **Ausschalten** geht nur, solange es keine Anlage gibt und nichts mehr abgegrenzt ist; die Meldung sagt, was noch da ist.
+- REST und MCP: `use_balance_sheet`; solange er aus ist, antworten die Endpunkte der Anlagen und Abgrenzungen mit `409`.
+
+**Kasmin ersetzt keine Steuerberatung.** Den formalen Jahresabschluss – die Bilanz mit Anhang, was das Gesetz Ihres Landes davon
+verlangt, und die Steuererklärung – macht Ihre Steuerberatung; Kasmin liefert die Zahlen dafür
+([Berichtspaket](#berichtspaket-für-die-rechnungsprüfung)).
+
 ## Anzahlungen für spätere Veranstaltungen
 
 <a id="deferrals"></a>
+
+Nur, solange [*Anlagen und Abgrenzungen (für die Bilanz)*](#anlagen-und-abgrenzungen-für-die-bilanz) eingeschaltet ist.
 
 Eine Unterkunft wird oft ein bis drei Jahre im Voraus gebucht, mit einer Anzahlung. Als Aufwand im Jahr der Zahlung gebucht, ließe sie
 dieses Jahr schlechter und das Veranstaltungsjahr besser aussehen, als sie sind – und der Fonds des Ferienlagers trüge Kosten des falschen Jahres.

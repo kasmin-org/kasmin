@@ -11,6 +11,7 @@ use App\Support\Api\Amount;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -20,6 +21,7 @@ use Tests\TestCase;
 class AmountsApiTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     /** Names of fields that take money; percentages and quantities are no money. */
     private const string MONEY = '/(amount|price|fee|discount|cost|proceeds|debit|credit|returned|opening_value)$/';

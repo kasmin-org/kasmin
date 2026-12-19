@@ -36,6 +36,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\HtmlString;
 
@@ -177,7 +178,7 @@ class OutgoingPaymentResource extends Resource
             ->modalDescription(__('accounting.bank.book_hint'))->modalSubmitActionLabel(__('accounting.bank.book'))
             ->fillForm(fn (OutgoingPayment $record) => ['kind' => 'account', 'text' => BankReconciliation::defaultText($record)])
             ->schema(fn (OutgoingPayment $record) => [
-                Select::make('kind')->label(__('accounting.bank.book_what'))->required()->live()->options(__('accounting.bank.book_kinds'))->default('account'),
+                Select::make('kind')->label(__('accounting.bank.book_what'))->required()->live()->options(fn (): array => Arr::except((array) __('accounting.bank.book_kinds'), Accounting::expenses() ? [] : ['expense_claims']))->default('account'),
                 Select::make('account_id')->label(__('accounting.bank.book_account'))->required($isAccount)->visible($isAccount)->live()->searchable()
                     ->options(fn () => BankReconciliation::bookableAccounts($record->account_id)->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.cost_center'))->visible(fn (Get $get) => $isAccount($get) && Accounting::costCenters() && $isResult($get))

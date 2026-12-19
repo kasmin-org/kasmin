@@ -137,6 +137,14 @@ abstract class SettingsPage extends Page
         return $section;
     }
 
+    /** A section that only shows something: there is nothing to save, so it has no "Save" of its own. */
+    protected function withoutSave(Section $section): Section
+    {
+        $this->switchSections[] = spl_object_id($section);
+
+        return $section;
+    }
+
     /** @return array{0: string, 1: string} icon and text of a hint */
     protected static function hint(string $key): array
     {

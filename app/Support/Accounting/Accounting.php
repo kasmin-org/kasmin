@@ -4,6 +4,7 @@ namespace App\Support\Accounting;
 
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -17,11 +18,20 @@ use Illuminate\Support\Facades\DB;
  * Switches of the accounting (E1e.5, E1f.1, E1h.2): "use accounting" (0.33: off = only invoicing), "use cost centres",
  * "use funds" and "use budgets" (0.39, Q3b). Internally every booking always has a cost centre and every fund line a fund;
  * the switches only show or hide them. Budgets switched off are kept and are there again when switched on.
+ *
+ * N11: "use expense claims", and one switch for what only a balance sheet needs – fixed assets with depreciation, and amounts for a
+ * later period that wait for it. Off, an amount counts in the period in which it is booked.
  */
 final class Accounting
 {
     /** The setting of "use budgets" (0.39). */
     public const string BUDGETS = 'use_budgets';
+
+    /** The setting of "use expense claims" (N11). */
+    public const string EXPENSES = 'use_expenses';
+
+    /** The setting of "fixed assets and deferrals (for the balance sheet)" (N11). */
+    public const string BALANCE_SHEET = 'use_balance_sheet';
 
     /** "Use accounting" (0.33): off, Kasmin only invoices – no periods, no bookings, no expense claims, no reports. */
     public static function used(): bool
@@ -46,6 +56,77 @@ final class Accounting
     public static function budgets(): bool
     {
         return self::used() && Settings::bool(self::BUDGETS);
+    }
+
+    /** "Use expense claims" (N11), only with the accounting; claims that were decided stay stored while it is off. */
+    public static function expenses(): bool
+    {
+        return self::used() && Settings::bool(self::EXPENSES);
+    }
+
+    /** "Fixed assets and deferrals (for the balance sheet)" (N11), only with the accounting. */
+    public static function balanceSheet(): bool
+    {
+        return self::used() && Settings::bool(self::BALANCE_SHEET);
+    }
+
+    /**
+     * Switches "use expense claims": off only while no claim waits for a decision or its payout.
+     *
+     * @throws AccountingException with the reason
+     */
+    public static function setExpenses(bool $on, string $section): void
+    {
+        $before = Settings::bool(self::EXPENSES);
+        if ($before && ! $on && ($why = self::whyExpensesStay()) !== null) {
+            throw new AccountingException($why);
+        }
+        Settings::set(self::EXPENSES, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('accounting.expenses_changed', null, [self::EXPENSES => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+    }
+
+    /**
+     * Switches "fixed assets and deferrals": off only while there is neither a fixed asset nor an amount that waits for its period.
+     *
+     * @throws AccountingException with the reason
+     */
+    public static function setBalanceSheet(bool $on, string $section): void
+    {
+        $before = Settings::bool(self::BALANCE_SHEET);
+        if ($before && ! $on && ($why = self::whyBalanceSheetStays()) !== null) {
+            throw new AccountingException($why);
+        }
+        Settings::set(self::BALANCE_SHEET, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('accounting.balance_sheet_changed', null, [self::BALANCE_SHEET => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+    }
+
+    /** Why "use expense claims" cannot be switched off now, or null. */
+    public static function whyExpensesStay(): ?string
+    {
+        $open = self::used() ? ExpenseClaim::query()->whereIn('status', ['submitted', 'approved'])->count() : 0;
+
+        return $open > 0 ? trans_choice('accounting.switch.expenses_open', $open, ['count' => $open]) : null;
+    }
+
+    /** Why "fixed assets and deferrals" cannot be switched off now, or null. */
+    public static function whyBalanceSheetStays(): ?string
+    {
+        if (! self::used()) {
+            return null;
+        }
+        $assets = FixedAsset::query()->whereNull('disposed_on')->count();
+        if ($assets > 0) {
+            return trans_choice('accounting.switch.assets_left', $assets, ['count' => $assets]);
+        }
+        $deferrals = app(Deferrals::class);
+        // What was moved into its period already is in the list with a balance of 0.
+        $left = $deferrals->balances()->flatten(1)->contains(fn (array $key): bool => $key['balance'] !== 0) || $deferrals->periodBalances()->isNotEmpty();
+
+        return $left ? (string) __('accounting.switch.deferred_left') : null;
     }
 
     /**

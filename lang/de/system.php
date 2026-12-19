@@ -200,7 +200,7 @@ return [
     ],
     'about' => [
         'title' => 'Über Kasmin', 'version' => 'Version', 'licence' => 'Lizenz', 'source' => 'Quellcode', 'docs' => 'Dokumentation',
-        'positioning' => 'Kasmin ist eine Open-Source-Vereinsverwaltung für Vereine mit Veranstaltungen, besonders Ferienlager für Kinder und Jugendliche.',
+        'positioning' => 'Kasmin ist eine Open-Source-Vereinsverwaltung: Mitglieder, Veranstaltungen, Rechnungen und Buchhaltung – vom Kurs bis zum Ferienlager.',
     ],
     'key_backup' => [
         'title' => 'Schlüssel sichern',

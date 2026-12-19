@@ -21,12 +21,14 @@ use App\Support\Install\Defaults;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /** The admin page of the fixed assets, the asset in the form of a supplier invoice, the closing preview and the report (0.33). */
 class FixedAssetsAdminTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $treasurer;
 

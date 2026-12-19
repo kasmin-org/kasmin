@@ -30,6 +30,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -39,6 +40,7 @@ use Tests\TestCase;
 class UtcTimesTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private function zone(?string $zone): void
     {

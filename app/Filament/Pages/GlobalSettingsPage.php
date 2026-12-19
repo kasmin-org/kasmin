@@ -2,11 +2,11 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\Functions;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\Person;
-use App\Support\Accounting\Accounting;
 use App\Support\Auth\Permissions;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Install\ChildrenDefaults;
@@ -31,6 +31,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\View;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 use RuntimeException;
@@ -129,9 +130,9 @@ class GlobalSettingsPage extends SettingsPage
                     ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),
                 Toggle::make(Proxy::ENABLED)->label(__('proxy.enabled'))->helperText(__('proxy.section_hint')),
             ])->id('proxy')->visible(fn () => Permissions::administrator()),
-            // N5: cost centres, funds and budgets are switched in the accounting settings, below "Use accounting".
-            Text::make(fn () => new HtmlString(e(__('switches.moved.text')).' <a href="'.e(AccountingSettingsPage::getUrl()).'" class="underline">'.e(__('switches.moved.link')).'</a>'))
-                ->visible(fn () => Accounting::used() && AccountingSettingsPage::canAccess()),
+            // N11 (S4): what is switched on and off on other pages, with its state.
+            $this->withoutSave(Section::make(__('switches.elsewhere.title'))->description(__('switches.elsewhere.hint'))->visible(fn (): bool => Functions::elsewhere() !== [])
+                ->schema([View::make('filament.functions')])),
             Section::make(__('admin.settings.system'))->visible(fn () => Permissions::administrator())->columns(3)->schema([
                 Select::make('default_locale')->label(__('admin.settings.language'))->options(['de' => 'Deutsch', 'en' => 'English'])->required()->selectablePlaceholder(false)->hintIcon(...$hint('language')),
                 // 02e: required – every link of a mail depends on it; without one so far, the proposal is filled in for confirmation.

@@ -34,8 +34,8 @@ class PortalExpensesController extends Controller
     /** Team members (an active role) and everybody who already has claims. */
     public static function mayUse(Person $person): bool
     {
-        // Expense claims belong to the accounting: without it the portal has no page for them (0.33).
-        return Accounting::used() && ($person->activeRoleKeys() !== [] || ExpenseClaim::query()->where('person_id', $person->id)->exists());
+        // Expense claims belong to the accounting: without it, or without "use expense claims", the portal has no page for them.
+        return Accounting::expenses() && ($person->activeRoleKeys() !== [] || ExpenseClaim::query()->where('person_id', $person->id)->exists());
     }
 
     public function index(Request $request): View

@@ -36,6 +36,9 @@ final class Areas
         Pages\DuplicatesPage::class => ['people', 'people_care', 10],
         Pages\ImportPeoplePage::class => ['people', 'people_care', 20],
         Resources\ImportBatches\ImportBatchResource::class => ['people', 'people_care', 30],
+        Resources\Forms\FormResource::class => ['people', 'forms', 10],
+        Resources\PublicForms\PublicFormResource::class => ['people', 'forms', 20],
+        Resources\PublicSubmissions\PublicSubmissionResource::class => ['people', 'forms', 30],
 
         Resources\Events\EventResource::class => ['events', null, 10],
         Resources\EventSeries\EventSeriesResource::class => ['events', null, 20],
@@ -43,11 +46,6 @@ final class Areas
         Pages\EventListsPage::class => ['events', null, 40],
         Pages\CalendarPage::class => ['events', null, 45],
         Pages\StatisticsPage::class => ['events', null, 50],
-        Resources\Forms\FormResource::class => ['events', 'forms', 10],
-        Resources\PublicForms\PublicFormResource::class => ['events', 'forms', 20],
-        Resources\PublicSubmissions\PublicSubmissionResource::class => ['events', 'forms', 30],
-        Resources\Automations\AutomationResource::class => ['events', 'automations', 10],
-        Resources\AutomationRuns\AutomationRunResource::class => ['events', 'automations', 20],
         Resources\EventTemplates\EventTemplateResource::class => ['events', 'event_templates', 10],
 
         Resources\Mailings\MailingResource::class => ['communication', null, 10],
@@ -89,6 +87,8 @@ final class Areas
         Resources\AuditEvents\AuditEventResource::class => ['administration', null, 60],
         Resources\ApiTokens\ApiTokenResource::class => ['administration', null, 70],
         Resources\Webhooks\WebhookResource::class => ['administration', null, 80],
+        Resources\Automations\AutomationResource::class => ['administration', 'automations', 10],
+        Resources\AutomationRuns\AutomationRunResource::class => ['administration', 'automations', 20],
         Pages\SystemStatusPage::class => ['administration', 'system', 10],
         Pages\BackupsPage::class => ['administration', 'system', 20],
         Pages\UpdatePage::class => ['administration', 'system', 30],
@@ -115,14 +115,16 @@ final class Areas
     }
 
     /**
-     * Whether the page or resource is gone because its part of the accounting is switched off (N5: cost centres, funds) –
-     * also when its address is typed in; the menu leaves it out anyway (FinanceMenu).
+     * Whether the page or resource is gone because its part of the accounting is switched off (N5: cost centres, funds; N11: expense
+     * claims, fixed assets and deferrals) – also when its address is typed in; the menu leaves it out anyway (FinanceMenu).
      */
     public static function switchedOff(string $class): bool
     {
         return match ($class) {
             Resources\CostCenters\CostCenterResource::class => ! Accounting::costCenters(),
             Resources\Funds\FundResource::class => ! Accounting::funds(),
+            Resources\ExpenseClaims\ExpenseClaimResource::class => ! Accounting::expenses(),
+            Resources\FixedAssets\FixedAssetResource::class, Pages\DeferralsPage::class => ! Accounting::balanceSheet(),
             default => false,
         };
     }

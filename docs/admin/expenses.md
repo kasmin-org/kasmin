@@ -8,8 +8,10 @@ own](#7-money-in-advance-a-cash-box-of-its-own).
 
 Who can use it: in the portal every person with a role in the team (e.g. *Team*) and everybody who already has a
 claim – each person sees only their own. In the admin interface *Finance → Expense claims* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
-accounting needs a first period (*Finance → Periods*). With *Use accounting* switched off there are no expense claims
-at all – also not in the portal (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
+accounting needs a first period (*Finance → Periods*).
+
+**Switch them on first:** *Finance → Settings → Accounting → Use expense claims*; they are off in a new installation
+([Accounting](accounting.md#use-expense-claims)). Without *Use accounting* there are none at all.
 
 ## 1. Settings
 

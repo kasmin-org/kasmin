@@ -200,7 +200,7 @@ return [
     ],
     'about' => [
         'title' => 'About Kasmin', 'version' => 'Version', 'licence' => 'Licence', 'source' => 'Source code', 'docs' => 'Documentation',
-        'positioning' => 'Kasmin is an open-source association management for organisations with events, especially children\'s and youth camps.',
+        'positioning' => 'Kasmin is an open-source association management: members, events, invoices and accounting – from a course to a holiday camp.',
     ],
     'key_backup' => [
         'title' => 'Save the key',

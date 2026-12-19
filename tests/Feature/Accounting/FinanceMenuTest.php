@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Accounting;
 
+use App\Filament\Resources\ArchivedInvoices\ArchivedInvoiceResource;
+use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Support\Areas;
 use App\Filament\Support\FinanceMenu;
+use App\Models\ArchivedInvoice;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\Periods;
@@ -15,7 +18,10 @@ use DOMXPath;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Once;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -25,6 +31,7 @@ use Tests\TestCase;
 class FinanceMenuTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private const array SECTIONS = ['overview', 'chart', 'budget', 'journal', 'invoices', 'bank', 'expenses', 'reports', 'periods', 'settings'];
 
@@ -39,6 +46,7 @@ class FinanceMenuTest extends TestCase
         foreach (['use_cost_centers', 'use_funds', 'use_budgets'] as $switch) {
             Settings::set($switch, '1');
         }
+        ArchivedInvoice::query()->create(['number' => 'OLD-1', 'payer_name' => 'Robin Birch', 'total_cents' => 1000, 'status' => 'paid']); // the archive has a tab once there is something in it
     }
 
     private function login(string $role): Person
@@ -139,6 +147,18 @@ class FinanceMenuTest extends TestCase
         $this->login('administrator');
         $xpath = $this->dom((string) $this->get($address)->assertOk()->getContent());
         $this->assertSame($section, $this->active($xpath), $address);
+    }
+
+    public function test_the_archive_has_a_tab_once_there_is_something_in_it(): void
+    {
+        $this->login('treasurer');
+        $this->assertArrayHasKey('archive', FinanceMenu::tabs('invoices'));
+        Livewire::test(ListInvoices::class)->assertActionHidden('archive');
+        ArchivedInvoice::query()->delete();
+        Once::flush(); // a new request
+        $this->assertArrayNotHasKey('archive', FinanceMenu::tabs('invoices'));
+        Livewire::test(ListInvoices::class)->assertActionVisible('archive')->assertActionHasUrl('archive', ArchivedInvoiceResource::getUrl('index', ['action' => 'import']));
+        $this->get(ArchivedInvoiceResource::getUrl())->assertOk();
     }
 
     public function test_without_accounting_only_invoices_bank_and_settings_remain(): void

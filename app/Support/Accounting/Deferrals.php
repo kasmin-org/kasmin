@@ -73,10 +73,16 @@ final class Deferrals
         return array_values(Account::query()->whereIn('system_key', array_values(self::ACCOUNTS))->pluck('id')->map(fn ($id) => (int) $id)->all());
     }
 
-    /** A line with the event is deferred when the event starts after the end of the period of the booking. */
+    /** A line with the event is deferred when the event starts after the end of the period of the booking (N11: only with the switch). */
     public static function later(Event $event, Period $period): bool
     {
-        return $event->starts_at->toDateString() > $period->ends_on->toDateString();
+        return self::after($event->starts_at->toDateString(), $period);
+    }
+
+    /** Whether something of that day waits for its own period: it lies after the period of the booking, and deferring is switched on. */
+    public static function after(string $day, Period $period): bool
+    {
+        return Accounting::balanceSheet() && $day > $period->ends_on->toDateString();
     }
 
     /** The system account a line of an income or expense account is deferred on. */
@@ -160,7 +166,7 @@ final class Deferrals
      */
     public function plan(?array $events = null): array
     {
-        if (! Accounting::used()) {
+        if (! Accounting::balanceSheet()) {
             return [];
         }
 
@@ -382,7 +388,7 @@ final class Deferrals
      */
     public function periodMoves(): array
     {
-        if (! Accounting::used()) {
+        if (! Accounting::balanceSheet()) {
             return [];
         }
         $today = LocalTime::today();
@@ -473,7 +479,7 @@ final class Deferrals
     public function safelyFor(Event $event): void
     {
         try {
-            if (Accounting::used() && ($this->balances([$event->id])->isNotEmpty() || $this->postponements([$event->id]) !== [])) {
+            if (Accounting::balanceSheet() && ($this->balances([$event->id])->isNotEmpty() || $this->postponements([$event->id]) !== [])) {
                 $this->run([$event->id]);
             }
         } catch (Throwable $e) {

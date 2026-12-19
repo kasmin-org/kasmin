@@ -45,6 +45,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -55,6 +56,7 @@ use Tests\TestCase;
 class AuditorTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private Person $auditor;
 

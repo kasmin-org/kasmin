@@ -48,6 +48,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use ReflectionClass;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -58,6 +59,7 @@ use Tests\TestCase;
 class McpParityTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     /**
      * Routes that are deliberately not an MCP tool, each with the reason. Everything else needs a tool.

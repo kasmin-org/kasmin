@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Accounting\Accounting;
 use App\Support\Auth\Permissions;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -43,7 +44,7 @@ class NotificationSubscription extends BaseModel
     /** @return list<string> topics the person may get */
     public static function topicsFor(Person $person): array
     {
-        return array_values(array_filter(self::TOPICS, fn (string $topic) => Permissions::allows($person, self::AREAS[$topic])));
+        return array_values(array_filter(self::TOPICS, fn (string $topic) => Permissions::allows($person, self::AREAS[$topic]) && ($topic !== 'expense_claims' || Accounting::expenses())));
     }
 
     /** Administrators get the most important topics until they choose something else. */

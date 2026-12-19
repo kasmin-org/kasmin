@@ -26,6 +26,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -35,6 +36,7 @@ use Tests\TestCase;
 class ExpenseCorrectionsTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private ExpenseClaims $claims;
 

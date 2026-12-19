@@ -39,6 +39,7 @@ class SettingsController extends ApiController
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
         'use_budgets' => ['required', 'boolean'], 'use_account_numbers' => ['required', 'boolean'],
+        'use_expenses' => ['required', 'boolean'], 'use_balance_sheet' => ['required', 'boolean'],
         'expense_four_eyes' => ['required', 'boolean'],
     ];
 
@@ -68,9 +69,9 @@ class SettingsController extends ApiController
     /**
      * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface (Q47): the
      * switches of the page of the accounting settings – "Use accounting", "Use account numbers" (package 19) and, since N5,
-     * "Use cost centres", "Use funds" and "Use budgets".
+     * "Use cost centres", "Use funds" and "Use budgets", since N11 "Use expense claims" and "Fixed assets and deferrals".
      */
-    public const FINANCE = ['use_accounting', 'use_account_numbers', 'use_cost_centers', 'use_funds', Accounting::BUDGETS];
+    public const FINANCE = ['use_accounting', 'use_account_numbers', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET];
 
     /** The settings that can be changed with the API, and the retention periods of receipt files and IBAN copies (read only, Q42). */
     public function index(): JsonResponse
@@ -94,7 +95,7 @@ class SettingsController extends ApiController
      * The four-eyes principle is switched on only with at least two people who can approve. The settings that are
      * changed only in the admin interface (bank data, retention periods …, BREAKING 0.40 for the retention periods of
      * receipt files and IBAN copies) answer 422 with the list. A request that only changes the switches of the
-     * accounting settings (use_accounting, use_account_numbers, use_cost_centers, use_funds, use_budgets) needs settings:write
+     * accounting settings (use_accounting, use_account_numbers, use_cost_centers, use_funds, use_budgets, use_expenses, use_balance_sheet) needs settings:write
      * or finance:write (Q47, N5: as treasurers in the admin interface); its answer is the
      * settings as well.
      *
@@ -106,6 +107,8 @@ class SettingsController extends ApiController
     #[BodyParameter('use_cost_centers', 'Use cost centres. Switched on later while series have no cost centre or booking lines with an event would move (0.42): 422 – use POST /accounting/cost-centers/switch-on with its preview.', type: 'boolean')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
     #[BodyParameter('use_budgets', 'Use budgets (0.39): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
+    #[BodyParameter('use_expenses', 'Use expense claims (N11): off, the endpoints of the expense claims answer 409 and the portal has no page for them. Off only while no claim waits for a decision or its payout.', type: 'boolean')]
+    #[BodyParameter('use_balance_sheet', 'Fixed assets and deferrals, for a balance sheet (N11): off, their endpoints answer 409 and amounts for events and membership fees of a later period count when they are booked. Off only while there is neither a fixed asset nor a deferred amount.', type: 'boolean')]
     #[BodyParameter('use_account_numbers', 'Use account numbers (package 19): off, the numbers of the accounts are kept but not shown; on for the export to accounting software (layout bmd_datev). Also with finance:write.', type: 'boolean')]
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. A token for AI assistants needs approvals:decide.', type: 'boolean')]
     public function update(Request $request): JsonResponse
@@ -169,10 +172,16 @@ class SettingsController extends ApiController
         if (array_key_exists(Accounting::BUDGETS, $data)) {
             Accounting::setBudgets((bool) $data[Accounting::BUDGETS], 'api'); // with the old and the new value in the audit log
         }
+        if (array_key_exists(Accounting::EXPENSES, $data)) {
+            Accounting::setExpenses((bool) $data[Accounting::EXPENSES], 'api');
+        }
+        if (array_key_exists(Accounting::BALANCE_SHEET, $data)) {
+            Accounting::setBalanceSheet((bool) $data[Accounting::BALANCE_SHEET], 'api');
+        }
         if (array_key_exists(Chart::NUMBERS, $data)) {
             Chart::setNumbers((bool) $data[Chart::NUMBERS], 'api'); // with the old and the new value in the audit log
         }
-        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Letters::SETTING => true, Accounting::BUDGETS => true, Chart::NUMBERS => true]) as $key => $value) {
+        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Letters::SETTING => true, Accounting::BUDGETS => true, Accounting::EXPENSES => true, Accounting::BALANCE_SHEET => true, Chart::NUMBERS => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {
@@ -195,6 +204,12 @@ class SettingsController extends ApiController
         // "Use accounting" (0.33): switched off only while nothing is booked and no claim or supplier invoice is open.
         if (array_key_exists('use_accounting', $data) && ! $data['use_accounting'] && Accounting::used() && ($why = Accounting::whyAccountingStays()) !== null) {
             throw ValidationException::withMessages(['use_accounting' => [$why]]);
+        }
+        if (array_key_exists(Accounting::EXPENSES, $data) && ! (bool) $data[Accounting::EXPENSES] && Accounting::expenses() && ($why = Accounting::whyExpensesStay()) !== null) {
+            throw ValidationException::withMessages([Accounting::EXPENSES => [$why]]);
+        }
+        if (array_key_exists(Accounting::BALANCE_SHEET, $data) && ! (bool) $data[Accounting::BALANCE_SHEET] && Accounting::balanceSheet() && ($why = Accounting::whyBalanceSheetStays()) !== null) {
+            throw ValidationException::withMessages([Accounting::BALANCE_SHEET => [$why]]);
         }
         if (array_key_exists('use_cost_centers', $data) && ! $data['use_cost_centers'] && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
             throw ValidationException::withMessages(['use_cost_centers' => [$why]]);

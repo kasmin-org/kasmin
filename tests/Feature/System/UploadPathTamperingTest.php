@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
@@ -46,6 +47,7 @@ use Tests\TestCase;
 class UploadPathTamperingTest extends TestCase
 {
     use RefreshDatabase;
+    use WholeAccounting;
 
     private const string BACKUP = 'backups/kasmin-daily-20271201-020000.sql.gz';
 

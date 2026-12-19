@@ -8,6 +8,7 @@ use App\Filament\Support\PrimaryButtons;
 use App\Filament\Support\Switches\TimedNotification;
 use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
+use App\Http\Middleware\RequiresLetters;
 use App\Models\GroupRoleAssignment;
 use App\Models\Participation;
 use App\Models\Person;
@@ -60,6 +61,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
@@ -210,10 +212,14 @@ class AppServiceProvider extends ServiceProvider
         // OpenAPI documentation of the REST API (X02): public, contains no data.
         Gate::define('viewApiDocs', fn (?Person $person = null) => true);
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
-            // The endpoints of the accounting answer 409 while "Use accounting" is off (0.33).
+            // The endpoints of the accounting and of its parts (0.33, N11), and those of the letters, answer 409 while they are switched off.
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
-                if (in_array(RequiresAccounting::class, $route->route->gatherMiddleware(), true)) {
-                    $operation->addResponse(ScrambleResponse::make(409)->setDescription('The accounting is not used ("Use accounting" is off); the message says so.'));
+                foreach ($route->route->gatherMiddleware() as $middleware) {
+                    if (is_string($middleware) && in_array(Str::before($middleware, ':'), [RequiresAccounting::class, RequiresLetters::class], true)) {
+                        $operation->addResponse(ScrambleResponse::make(409)->setDescription('The function these endpoints belong to is switched off; the message says which, and where it is switched on.'));
+
+                        return;
+                    }
                 }
             });
 

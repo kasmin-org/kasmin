@@ -116,6 +116,7 @@ class AccountingReportsPage extends Page
 
         return array_filter($all, fn (string $key) => match ($key) {
             'cost_centers' => Accounting::costCenters(),
+            'fixed_assets' => Accounting::balanceSheet(), // N11
             'budget' => Accounting::budgets(), // 0.39: "Use budgets"
             'funds' => Accounting::funds(),
             default => true,

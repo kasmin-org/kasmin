@@ -236,7 +236,7 @@ class Statistics
         $valid = fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']);
         $members = InvoiceLine::query()->whereHas('invoice', $valid)->where('member_discount_cents', '>', 0)->get();
         $sibling = [];
-        foreach (InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_kind', 'sibling')->where('discount_cents', '>', 0)->get() as $line) {
+        foreach (InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get() as $line) {
             $position = (int) $line->discount_position;
             $sibling[$position]['count'] = ($sibling[$position]['count'] ?? 0) + 1;
             $sibling[$position]['cents'] = ($sibling[$position]['cents'] ?? 0) + $line->discount_cents;

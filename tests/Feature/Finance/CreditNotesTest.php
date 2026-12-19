@@ -111,7 +111,7 @@ class CreditNotesTest extends TestCase
         $credit = app(Invoices::class)->cancel($invoice, 'Camp cancelled');
         $this->assertSame([['Balance – Ann Example (Camp cancelled)', -35000, 0, null], ['Balance – Ben Example (Camp cancelled)', -35000, 2500, 'sibling discount (child no. 2)']], $this->shown($credit));
         $this->assertSame([-67500, -67500], [$credit->total_cents, (int) $credit->lines()->sum('amount_cents')], 'the same total as before');
-        $this->assertSame(['sibling', 2], [$credit->lines()->where('discount_cents', '!=', 0)->value('discount_kind'), $credit->lines()->where('discount_cents', '!=', 0)->value('discount_position')]);
+        $this->assertSame(2, $credit->lines()->where('discount_cents', '!=', 0)->value('discount_position'));
 
         // The PDF: gross amounts, the discount as its own position with a plus, the cancelled invoice, no "paid" stamp.
         $html = $this->html($credit);

@@ -27,6 +27,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   gets a place and who goes to the waitlist; who waited keeps the date and the priority. Too old or too young: only when ticked one by one.
   Nobody gets a mail or an invoice unless *Send a confirmation* is ticked. REST and MCP do the same, with a preview (`take_over`, `dry_run`). The page
   *New season* and the automation *Start season* (`start_season`) are gone ([Taking participants along](docs/admin/event-planning.md#taking-participants-along)).
+- **BREAKING: `discount_kind` of the lines of an invoice is gone** from REST and MCP: there is only the sibling discount (`discount`, `discount_label`), and the
+  member discount has fields of its own.
 - **A draft stays quiet**: the automations of the waitlist offer no places in an event that is still a draft.
 - **"Health data" instead of "safety sheet"** in the settings, the rights, the notifications and the form of an event, because any form can
   have health data. *Health data not older than … days* is there only with such a form. The standard form keeps its name.

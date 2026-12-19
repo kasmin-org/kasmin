@@ -438,7 +438,7 @@ Good to know:
   the valid invoices as well.
 - The confirmation of participation counts paid invoices, never credit notes.
 - REST and MCP give the lines of a credit note with the opposite sign: `amount` (after the discount), `gross` and `discount`
-  negative, with the `discount_kind` and `discount_label` of the invoice.
+  negative, with the `discount_label` of the invoice.
 - There are no partial credit notes: a correction cancels the whole invoice and writes a new one (*Corrections* above).
 - Two people who cancel the same invoice at the same moment make one credit note; the second one is told that the invoice
   is cancelled already.

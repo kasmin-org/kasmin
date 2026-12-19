@@ -146,7 +146,7 @@ class Presenter
             $accounts = Account::query()->whereIn('id', $i->lines->pluck('revenue_account_id')->filter()->unique()->all())->pluck('name', 'id');
             $centers = CostCenter::query()->whereIn('id', $i->lines->pluck('cost_center_id')->filter()->unique()->all())->pluck('name', 'id');
             $data['lines'] = $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'gross' => $l->grossCents() / 100,
-                'discount' => $l->discount_cents / 100, 'discount_kind' => $l->discount_kind, 'discount_label' => $l->discount_label,
+                'discount' => $l->discount_cents / 100, 'discount_label' => $l->discount_label,
                 'member_discount' => (int) $l->member_discount_cents / 100, 'member_discount_label' => $l->member_discount_label, 'kind' => $l->kind, // V5, V3
                 'revenue_account' => $accounts->get((int) $l->revenue_account_id), 'revenue_account_id' => $l->revenue_account_id,
                 'cost_center' => $centers->get((int) $l->cost_center_id), 'cost_center_id' => $l->cost_center_id])->values()->all();

@@ -143,7 +143,7 @@ class Billing
      * @param  Collection<int, Participation>  $participations  all that this person pays for in this event
      * @param  Collection<int, Participation>|null  $all  the invoiced participations of the event, if already loaded
      * @param  array<int, int>|null  $keys  family keys of their people, if already known
-     * @return list<array{participation_id: int, person_id: int, description: string, amount_cents: int, discount_cents: int, discount_kind: string|null, discount_label: string|null, discount_position: int|null, membership_type_id: int|null, period: int|null, kind: string|null, member_discount_cents: int, member_discount_label: string|null}>
+     * @return list<array{participation_id: int, person_id: int, description: string, amount_cents: int, discount_cents: int, discount_label: string|null, discount_position: int|null, membership_type_id: int|null, period: int|null, kind: string|null, member_discount_cents: int, member_discount_label: string|null}>
      */
     public function lines(Event $event, EventInstallment $installment, Collection $participations, string $locale, ?Collection $all = null, ?array $keys = null): array
     {
@@ -177,7 +177,7 @@ class Billing
             $role = $event->roles->firstWhere('role_key', $p->role_key);
             $memberLabel = $role !== null && $role->member_discount_cents === 0 && $role->member_discount_percent > 0
                 ? (string) trans('event_memberships.discount_line_percent', ['percent' => $role->member_discount_percent], $locale) : (string) trans('event_memberships.discount_line', [], $locale);
-            $result[] = $this->line($event, $installment, $p, $description, $base - $discount - $memberDiscount, $discount, $discount > 0 ? 'sibling' : null, $label, $discount > 0 ? $d['position'] : null,
+            $result[] = $this->line($event, $installment, $p, $description, $base - $discount - $memberDiscount, $discount, $label, $discount > 0 ? $d['position'] : null,
                 memberDiscount: $memberDiscount, memberLabel: $memberLabel);
             if ($membership !== null) {
                 $result[] = $membership;
@@ -190,18 +190,18 @@ class Billing
             // fee goes with it, also from an instalment that is not refundable.
             $membership = $this->billedLine($installment, $p, 'event_membership');
             if ($membership !== null && ! $this->refunded($event, $installment, $p) && ! self::cancelledBeforeStart($event, $p)) {
-                $result[] = array_merge($this->line($event, $installment, $p, $membership->description, $membership->amount_cents, 0, null, kind: 'event_membership'),
+                $result[] = array_merge($this->line($event, $installment, $p, $membership->description, $membership->amount_cents, kind: 'event_membership'),
                     ['membership_type_id' => $membership->membership_type_id, 'period' => $membership->period]);
             }
             if ($billed === null) {
                 continue;
             }
             if (! $this->refunded($event, $installment, $p)) {
-                $result[] = $this->line($event, $installment, $p, $billed->description, $billed->amount_cents, $billed->discount_cents, $billed->discount_kind, $billed->discount_label, $billed->discount_position, $billed->kind,
+                $result[] = $this->line($event, $installment, $p, $billed->description, $billed->amount_cents, $billed->discount_cents, $billed->discount_label, $billed->discount_position, $billed->kind,
                     (int) $billed->member_discount_cents, $billed->member_discount_label);
             } elseif ($event->cancellation_fee_cents > 0 && $this->feeInstallment($event)?->is($installment)) {
                 // Marked, so that the accounting books it as a cancellation fee.
-                $result[] = $this->line($event, $installment, $p, trans('finance.cancellation_fee', ['name' => $p->person?->fullName()], $locale), $event->cancellation_fee_cents, 0, null, kind: 'cancellation_fee');
+                $result[] = $this->line($event, $installment, $p, trans('finance.cancellation_fee', ['name' => $p->person?->fullName()], $locale), $event->cancellation_fee_cents, kind: 'cancellation_fee');
             }
         }
 
@@ -287,7 +287,7 @@ class Billing
     /**
      * The fee of the membership for the duration of the event as its own line (V3), booked on the income account of the type.
      *
-     * @return array{participation_id: int, person_id: int, description: string, amount_cents: int, discount_cents: int, discount_kind: string|null, discount_label: string|null, discount_position: int|null, membership_type_id: int|null, period: int|null, kind: string|null, member_discount_cents: int, member_discount_label: string|null}|null
+     * @return array{participation_id: int, person_id: int, description: string, amount_cents: int, discount_cents: int, discount_label: string|null, discount_position: int|null, membership_type_id: int|null, period: int|null, kind: string|null, member_discount_cents: int, member_discount_label: string|null}|null
      */
     private function membershipLine(Event $event, Participation $p, string $locale): ?array
     {
@@ -298,19 +298,19 @@ class Billing
         }
         $description = (string) trans('event_memberships.line', ['type' => $type->label(), 'name' => $p->person?->fullName()], $locale);
 
-        return ['participation_id' => $p->id, 'person_id' => $p->person_id, 'description' => $description, 'amount_cents' => $fee, 'discount_cents' => 0, 'discount_kind' => null,
+        return ['participation_id' => $p->id, 'person_id' => $p->person_id, 'description' => $description, 'amount_cents' => $fee, 'discount_cents' => 0,
             'discount_label' => null, 'discount_position' => null, 'membership_type_id' => $type->id, 'period' => (int) $event->starts_at->format('Y'), 'kind' => 'event_membership',
             'member_discount_cents' => 0, 'member_discount_label' => null];
     }
 
-    /** @return array{participation_id: int, person_id: int, description: string, amount_cents: int, discount_cents: int, discount_kind: string|null, discount_label: string|null, discount_position: int|null, membership_type_id: int|null, period: int|null, kind: string|null, member_discount_cents: int, member_discount_label: string|null} */
-    private function line(Event $event, EventInstallment $installment, Participation $p, string $description, int $amount, int $discount, ?string $discountKind, ?string $label = null, ?int $position = null, ?string $kind = null, int $memberDiscount = 0, ?string $memberLabel = null): array
+    /** @return array{participation_id: int, person_id: int, description: string, amount_cents: int, discount_cents: int, discount_label: string|null, discount_position: int|null, membership_type_id: int|null, period: int|null, kind: string|null, member_discount_cents: int, member_discount_label: string|null} */
+    private function line(Event $event, EventInstallment $installment, Participation $p, string $description, int $amount, int $discount = 0, ?string $label = null, ?int $position = null, ?string $kind = null, int $memberDiscount = 0, ?string $memberLabel = null): array
     {
         $member = $installment->kind === 'member';
 
         return [
             'participation_id' => $p->id, 'person_id' => $p->person_id, 'description' => $description, 'amount_cents' => $amount,
-            'discount_cents' => $discount, 'discount_kind' => $discountKind, 'discount_label' => $label, 'discount_position' => $position, 'membership_type_id' => $member ? $installment->membership_type_id : null,
+            'discount_cents' => $discount, 'discount_label' => $label, 'discount_position' => $position, 'membership_type_id' => $member ? $installment->membership_type_id : null,
             'period' => $member ? (int) $event->starts_at->format('Y') : null, 'kind' => $kind,
             'member_discount_cents' => $memberDiscount, 'member_discount_label' => $memberDiscount !== 0 ? $memberLabel : null, // V5
         ];

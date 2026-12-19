@@ -11,8 +11,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $person_id
  * @property string $description
  * @property int $amount_cents
- * @property int $discount_cents
- * @property string|null $discount_kind
+ * @property int $discount_cents the sibling discount; negative on a credit note
  * @property string|null $discount_label
  * @property int|null $discount_position
  * @property int|null $membership_type_id

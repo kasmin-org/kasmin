@@ -44,8 +44,7 @@ return new class extends Migration
             $table->foreignId('person_id')->nullable()->constrained()->nullOnDelete();
             $table->string('description');
             $table->integer('amount_cents'); // after discount
-            $table->integer('discount_cents')->default(0);
-            $table->string('discount_kind', 12)->nullable(); // sibling, role
+            $table->integer('discount_cents')->default(0); // the sibling discount
             $table->unsignedSmallInteger('sort')->default(0);
             $table->foreignId('membership_type_id')->nullable()->constrained()->nullOnDelete();
             $table->unsignedSmallInteger('period')->nullable(); // year of the membership fee

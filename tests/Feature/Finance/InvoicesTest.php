@@ -93,9 +93,9 @@ class InvoicesTest extends TestCase
         $balance = Invoice::query()->where('installment_key', 'balance')->with('lines')->firstOrFail();
         $line = $balance->lines->firstWhere('participation_id', $ben->id);
         $this->assertNotNull($line);
-        // The line says what is charged; the discount has its own text, kind and position.
+        // The line says what is charged; the discount has its own text and position.
         $this->assertStringNotContainsString('discount', strtolower($line->description));
-        $this->assertSame([35000, 33000, 2000, 'sibling', 2], [$line->grossCents(), $line->amount_cents, $line->discount_cents, $line->discount_kind, $line->discount_position]);
+        $this->assertSame([35000, 33000, 2000, 2], [$line->grossCents(), $line->amount_cents, $line->discount_cents, $line->discount_position]);
         $this->assertSame(trans('finance.discount_sibling', ['position' => 2]), $line->discount_label);
         $this->assertTrue($line->hasDiscountLine());
 

@@ -164,7 +164,7 @@ class SiblingDiscountTest extends TestCase
         $this->child('Cat', '2018-05-01');
         [$deposit, $balance] = [$this->invoice('deposit'), $this->invoice('balance')];
         $this->assertSame([30000, 82500], [$deposit->total_cents, $balance->total_cents], '3 × 100; 200 + 325 + 300');
-        $this->assertSame([['sibling', 2500, 2], ['sibling', 5000, 3], [null, 0, null]], $balance->lines()->get()->sortBy(fn ($l) => $l->discount_position ?? 99)->map(fn ($l) => [$l->discount_kind, $l->discount_cents, $l->discount_position])->values()->all());
+        $this->assertSame([[2500, 2], [5000, 3], [0, null]], $balance->lines()->get()->sortBy(fn ($l) => $l->discount_position ?? 99)->map(fn ($l) => [$l->discount_cents, $l->discount_position])->values()->all());
         $this->assertSame(['sibling discount (child no. 2)', 'sibling discount (child no. 3)'], $balance->lines()->whereNotNull('discount_label')->orderBy('discount_position')->pluck('discount_label')->all());
 
         // The books: income with its full amount, the discount on its own account.

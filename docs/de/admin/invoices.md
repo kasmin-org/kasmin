@@ -448,7 +448,7 @@ Gut zu wissen:
   an den gültigen Rechnungen gezählt.
 - Die Teilnahmebestätigung zählt bezahlte Rechnungen, nie Gutschriften.
 - REST und MCP geben die Zeilen einer Gutschrift mit umgekehrtem Vorzeichen: `amount` (nach der Ermäßigung), `gross` und `discount`
-  negativ, mit `discount_kind` und `discount_label` der Rechnung.
+  negativ, mit dem `discount_label` der Rechnung.
 - Teilgutschriften gibt es nicht: Eine Korrektur storniert die ganze Rechnung und schreibt eine neue (*Korrekturen* oben).
 - Stornieren zwei Personen dieselbe Rechnung im selben Moment, entsteht eine Gutschrift; die zweite Person erfährt, dass die Rechnung
   schon storniert ist.

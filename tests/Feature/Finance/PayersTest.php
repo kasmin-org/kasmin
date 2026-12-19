@@ -168,7 +168,7 @@ class PayersTest extends TestCase
         $this->assertSame(['Alex' => ['Kim' => 35000], 'Robin' => ['Lou' => 33000, 'Sam' => 35000]], $this->billed('balance'));
         $robins = $this->invoiceOf($this->robin, 'balance') ?? throw new RuntimeException('no invoice');
         $line = $robins->lines->firstWhere('person_id', $lou->id);
-        $this->assertSame([2000, 'sibling', 2], [$line?->discount_cents, $line?->discount_kind, $line?->discount_position]);
+        $this->assertSame([2000, 2], [$line?->discount_cents, $line?->discount_position]);
         $this->assertSame("Side street 2\n8010 Graz", $robins->payer_address, 'the address of the payer');
 
         // Sam cancels: Lou is the first child of Robin now – the correction is proposed; Alex's invoice stays.

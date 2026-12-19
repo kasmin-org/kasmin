@@ -103,7 +103,7 @@ class Participation extends BaseModel
     /** What the pages of the portal show: not yet who came along quietly into an event that the team still prepares (a draft). */
     public function shownInPortal(Person $viewer): bool
     {
-        return ! ($this->quiet && $this->event?->status === 'draft') && $this->visibleInPortal($viewer);
+        return (! $this->quiet || $this->event?->status !== 'draft') && $this->visibleInPortal($viewer);
     }
 
     /** Position on the waitlist (1-based) by the rules of the role, or null if not waiting (WL02). */

@@ -168,7 +168,7 @@ final class CopyEventAction
             $open = array_values(array_filter($part['entries'], fn (array $e): bool => $e['reason'] === null || in_array($e['reason'], TakeOver::BY_CHOICE, true)));
             $sections[] = Section::make($part['role']->label())->key('take-over-'.$key)->compact()->schema([
                 CheckboxList::make('people.'.$key)->hiddenLabel()->label($part['role']->label())->live()->bulkToggleable()->searchable(count($open) > 12)->columns(['md' => 2])
-                    ->options(array_combine(array_map(fn (array $e): int => $e['participation']->id, $open), array_map(fn (array $e): string => self::name($e), $open)))
+                    ->options(array_combine(array_map(fn (array $e): int => $e['participation']->id, $open), array_map(self::name(...), $open)))
                     ->descriptions(array_filter(array_combine(array_map(fn (array $e): int => $e['participation']->id, $open), array_map(fn (array $e): ?string => self::note($e, $part), $open)), is_string(...))),
                 View::make('filament.events.take-over')->viewData(['part' => $part]),
             ]);

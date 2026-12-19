@@ -122,7 +122,7 @@ final readonly class TakeOver
                 }
             }
             $waitlist = count(array_filter($registered, fn (Participation $p) => $p->status === 'waitlist'));
-            $mails = $confirm ? PersonFields::remembering(fn (): int => array_sum(array_map(fn (Participation $p): int => $this->registrations->mailConfirmation($p), $registered))) : 0;
+            $mails = $confirm ? PersonFields::remembering(fn (): int => array_sum(array_map($this->registrations->mailConfirmation(...), $registered))) : 0;
             if ($registered !== []) {
                 Audit::record('event.participants_taken_over', $event, null, ['from' => $source->id, 'places' => count($registered) - $waitlist, 'waitlist' => $waitlist, 'mails' => $mails]);
             }

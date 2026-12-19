@@ -115,7 +115,7 @@ final class MoreFunctions
         }
         foreach ($function->empty as $field => $value) {
             $state = $get($field);
-            if (filled($state) && $state !== $value && ! (is_numeric($state) && (float) $state === (float) $value)) {
+            if (filled($state) && $state !== $value && (! is_numeric($state) || (float) $state !== (float) $value)) {
                 return true;
             }
         }

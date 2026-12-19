@@ -104,14 +104,14 @@ class RegistrationClosesTest extends TestCase
         $this->assertSame(['2028-02-01 00:30', '2028-02-01 00:30'], [self::text($made->starts_at), self::text($made->registration_closes_at)]);
 
         app(Recurrences::class)->create($event->refresh(), ['frequency' => 'weekly', 'interval' => 1, 'count' => 3]);
-        $dates = Event::query()->where('recurrence_id', $event->refresh()->getAttribute('recurrence_id'))->orderBy('starts_at')->get();
+        $dates = Event::query()->where('recurrence_id', $event->refresh()->getAttribute('recurrence_id'))->oldest('starts_at')->get();
         $expected = ['2027-10-29 00:30', '2027-11-05 00:30', '2027-11-12 00:30'];
         $this->assertSame([$expected, $expected], [$dates->map(fn (Event $e) => self::text($e->starts_at))->all(), $dates->map(fn (Event $e) => self::text($e->registration_closes_at))->all()]);
 
         // Another time of day for all of them: every date closes at its new start.
         $event->update(['starts_at' => LocalTime::parse('2027-10-29 08:00')]);
         app(Recurrences::class)->apply($event->refresh(), 'all', ['time']);
-        $this->assertSame(['2027-10-29 08:00', '2027-11-05 08:00', '2027-11-12 08:00'], Event::query()->whereKey($dates->modelKeys())->orderBy('starts_at')->get()
+        $this->assertSame(['2027-10-29 08:00', '2027-11-05 08:00', '2027-11-12 08:00'], Event::query()->whereKey($dates->modelKeys())->oldest('starts_at')->get()
             ->map(fn (Event $e) => self::text($e->registration_closes_at))->all());
     }
 
@@ -165,7 +165,7 @@ class RegistrationClosesTest extends TestCase
         $event = Event::query()->where('title', 'Trip')->sole();
         $this->assertSame(['2027-06-12 09:00', '2027-06-13 20:00'], [self::text($event->starts_at), self::text($event->registration_closes_at)]);
 
-        Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertSee($late)->set('data.registration_closes_at', null)->assertDontSee($late)
+        Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertSee($late)->set('data.registration_closes_at')->assertDontSee($late)
             ->set('data.starts_at', '2027-06-13 09:30')->call('save')->assertHasNoFormErrors();
         $this->assertSame('2027-06-13 09:30', self::text($event->refresh()->registration_closes_at));
     }

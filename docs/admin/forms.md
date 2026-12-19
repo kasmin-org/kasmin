@@ -246,7 +246,7 @@ Existing forms are not changed by an update.
 
 Once there are answers, only people with access to the **safety sheets** can remove or rename confidential fields, make
 them less confidential, let one of their choices mean *Nothing to report*, or delete the safety sheet. Form rights alone
-never open health data, and they cannot take anybody off the kitchen list unnoticed either.
+never open health data.
 
 ### Questions that write into custom fields
 

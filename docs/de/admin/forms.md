@@ -252,7 +252,7 @@ Ein Update ändert bestehende Formulare nicht.
 
 Sobald es Antworten gibt, können nur Personen mit Zugriff auf die **Sicherheitsblätter** vertrauliche Felder entfernen oder umbenennen, sie
 weniger vertraulich machen, eine ihrer Möglichkeiten auf *Nichts zu melden* stellen oder das Sicherheitsblatt löschen. Das Recht für
-Formulare allein öffnet nie Gesundheitsdaten, und es kann auch niemanden unbemerkt von der Küchenliste nehmen.
+Formulare allein öffnet nie Gesundheitsdaten.
 
 ### Fragen, die in Stammdatenfelder schreiben
 

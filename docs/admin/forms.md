@@ -104,8 +104,8 @@ installations; every group must exist in the installation that imports it.
 ## Form builder
 
 Administrators edit forms under *Forms*. Every field has a type, a label, a **help text (tooltip)**, *Required*, a
-**confidentiality** (normal, health, ID/insurance number), the carry-over to the next year and its use in lists. The
-fields start **collapsed**; their title shows label and type. Every change creates a new
+**confidentiality** (normal, health, ID/insurance number) and the carry-over to the next year. On which lists a field stands is
+chosen at an event ([Own lists](lists.md#own-lists)). The fields start **collapsed**; their title shows label and type. Every change creates a new
 **form version**; existing answers keep theirs – the version is shown in the history of the person, not in the editor.
 
 There are eleven types:
@@ -130,8 +130,6 @@ There are eleven types:
   guardian, the sheet keeps it as *another person* with its
   name and number.
 - **Columns** of a repeatable group have only a label. Renaming one changes no answer.
-- **List use** *Medication*: a text field or a choice with this list use is a column of the list *Medication* – one row
-  per person with its answer. Repeatable groups with the list use *Medical* still give one row per medicine.
 
 ### Choices of a field
 
@@ -154,7 +152,7 @@ What can be chosen is a list of **choices**. They work the same everywhere: in f
 |---|---|---|
 | *Label* | how the choice is shown everywhere; each only once per field | *Vegetarian* |
 | *With a text field* | asks for a text as well, which cannot stay empty | *Yes, namely:* → "nuts" |
-| *Nothing to report* | answered, but nothing anybody has to look after: does not stand out on lists such as *Kitchen* | *None*, *No restrictions* |
+| *Nothing to report* | answered, but nothing anybody has to look after: not on lists with *Only people with something to report*, e.g. *Kitchen* | *None*, *No restrictions* |
 | *Several possible* | to tick several instead of one | *Kitchen* and *Tents* |
 
 - **Inserting:** *Insert Yes/No* and *Insert health insurances* (Austria, Germany, Switzerland; the own country first) put
@@ -168,7 +166,7 @@ What can be chosen is a list of **choices**. They work the same everywhere: in f
   *Offer again* (↺) brings it back. For a form every answer to the form counts: the answers are encrypted, and Kasmin does
   not read them to count.
 - **Taking out the whole question** takes its choices out, too. Old versions in the history then only say *a choice that no
-  longer exists* for it. If you still need the old answers, leave the question in and only take away its list use.
+  longer exists* for it. If you still need the old answers, leave the question in and only take it off the lists.
 - **Cloning** a field: the copy has choices of its own. Those that are no longer offered stay behind.
 - **Two open windows:** if the form was changed elsewhere meanwhile, Kasmin saves nothing and says so. What you entered is
   still on the page. So no choice is lost that was added in the other window.

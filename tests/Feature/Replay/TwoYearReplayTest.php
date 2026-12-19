@@ -13,6 +13,7 @@ use App\Models\InvoiceLine;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
+use App\Models\OwnList;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
@@ -560,7 +561,7 @@ class TwoYearReplayTest extends TestCase
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         $lists = app(EventLists::class);
-        foreach (array_keys(EventLists::LISTS) as $key) {
+        foreach ([...array_keys(EventLists::LISTS), ...OwnList::query()->get()->map(fn (OwnList $list): string => (string) $list->id)] as $key) {
             $list = $lists->build($this->camps[$year], $key);
             foreach ($list->rows as $row) {
                 $this->check(count($row) === count($list->headers), "list {$key} {$year}: a row has ".count($row).' cells for '.count($list->headers).' headers');

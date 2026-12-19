@@ -3,7 +3,7 @@
 // N11 (47): the choices of a field, the same for forms and custom fields.
 return [
     'choices' => 'Choices',
-    'choices_hint' => 'What can be chosen, e.g. "None" and "Yes, namely:". With a text field: asks for a text as well. Nothing to report: answered, but it does not stand out on lists such as "Kitchen".',
+    'choices_hint' => 'What can be chosen, e.g. "None" and "Yes, namely:". With a text field: asks for a text as well. Nothing to report: answered, but not on lists with "Only people with something to report".',
     'label' => 'Label', 'with_text' => 'With a text field', 'means_none' => 'Nothing to report',
     'multiple' => 'Several possible', 'multiple_hint' => 'To tick several instead of one, e.g. "Kitchen" and "Tents".',
     'add' => 'Add choice', 'add_yes_no' => 'Insert Yes/No', 'add_insurances' => 'Insert health insurances',

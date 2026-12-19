@@ -563,9 +563,8 @@ Scopes `events:read` / `events:write`.
 - `fields` (IDs oder Namen von Stammdatenfeldern, `fields=Größe,Dienstgrad` oder `fields[]=…`) fügt sie als Spalten von
   `participants` hinzu. Jedes braucht zusätzlich den Scope seines Bereichs (*Personen* → `people:read`, *Sicherheit* →
   `health:read` …): sonst `403`, `422` für ein unbekanntes Feld oder eine andere Liste.
-- Die Listen aus dem Sicherheitsblatt – `emergency`, `kitchen`, `medical`, `medication`, `insurance`, `swimmers`,
-  `consents`, `changes` – sind vertraulich: Sie brauchen zusätzlich `health:read`, und jeder Lesezugriff steht im
-  Audit-Protokoll (`list.viewed`), wie in der Verwaltung.
+- `emergency` (Notfallkontakte), `changes` (Änderungen) und vertrauliche eigene Listen, z. B. *Küche*, brauchen zusätzlich `health:read`, und jeder
+  Lesezugriff steht im Audit-Protokoll (`list.viewed`), wie in der Verwaltung.
 - Die Anwesenheitsliste (`attendance`, V12, [Einzelheiten](lists.md#anwesenheitsliste-zum-unterschreiben)) nimmt `columns` (die
   Schlüssel stehen in `columns` der Antwort), `groups` und `members` (mit `people:read`, sonst 403) und `blank`; ihre Teile stehen
   in `sections`.
@@ -1458,8 +1457,7 @@ erstellen. Eine zurückgekommene Auszahlung zurückbuchen (`return_expense_payou
 `health:write` zählen nur mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, bei einem Token für KI-Assistenten
 außerdem nur, solange die Einstellung auf „Alle Daten“ steht. Sonst
 
-- lehnt `get_event_list` die vertraulichen Listen ab (Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen,
-  Einwilligungen, Änderungen), und `list_event_lists` nennt sie nicht;
+- lehnt `get_event_list` die vertraulichen Listen ab (Notfallkontakte, Änderungen, eigene Listen mit Gesundheitsdaten), und `list_event_lists` nennt sie nicht;
 - werden `get_emergency_contacts` und `save_emergency_contacts` abgelehnt;
 - werden `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` und
   `download_event_camp_folder` nicht angeboten, `export_event_list` lehnt die vertraulichen Listen ab, und eine Mappe der Veranstaltung, die

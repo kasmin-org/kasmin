@@ -179,12 +179,12 @@ The general meeting of an association is an **ordinary event** – Kasmin has no
 
 1. **Series with a template** (once): an [event series](#event-series-and-events) *General meeting* and a
    [template](event-planning.md#templates-and-copies) in it with a role for the members (e.g. *Member*, kind *participant*, registered by
-   the person itself, price 0) and a registration form with the question **"I authorise … to vote for me"** (text, optional), marked for the
-   **Attendance list** under *Used in lists*. The installation template *Club without children* already has a template
+   the person itself, price 0) and a registration form with the question **"I authorise … to vote for me"** (text, optional).
+   The installation template *Club without children* already has a template
    *General meeting*. Every year *Create event → From a template …* makes the meeting of that year with role, form and settings.
 2. **Invitation**: a [mailing](mail.md) to a group – e.g. a group by rules *Membership: ordinary member* – with the link to the
    public page of the meeting, where members register (and give a proxy). Members without e-mail get the invitation by letter.
-3. **Proxies**: the answers are in the registration; the list *Answers* and the attendance list show them.
+3. **Proxies**: the answers are in the registration; the list *Answers* shows them, and the attendance list when you choose the question as a column.
 4. **At the meeting**: the [attendance list to sign](lists.md#attendance-list-to-sign) as PDF – optionally one part per group,
    with the members who did not register and a few empty rows. The members sign when they arrive.
 

@@ -113,7 +113,7 @@ class EventListsController extends ApiController
      * event. notes say what the rows do not, e.g. how many people have not answered yet; empty says why there are no rows. fields (ids or names of custom fields, comma-separated or a list) adds them as columns of the list of
      * participants – only those the token may see (V8).
      */
-    #[QueryParameter('columns', description: 'attendance list (V12): the columns, keys as in "columns" of the answer, comma-separated or a list; empty = the role and the questions marked for it', type: 'string')]
+    #[QueryParameter('columns', description: 'attendance list (V12): the columns, keys as in "columns" of the answer, comma-separated or a list; empty = only the role', type: 'string')]
     #[QueryParameter('groups', description: 'attendance list: ids of groups, one part each (people:read)', type: 'string')]
     #[QueryParameter('members', description: 'attendance list: also the members of these groups who are not registered (people:read)', type: 'boolean')]
     #[QueryParameter('blank', description: 'attendance list: empty rows for people who come unannounced, 0 to 50', type: 'integer')]
@@ -139,7 +139,7 @@ class EventListsController extends ApiController
      * One list as a file: format pdf (the attendance list with its column to sign, one part per group), xlsx or csv, with the
      * same choices as GET /events/{event}/lists/{key}. Every download is in the audit log.
      */
-    #[QueryParameter('columns', description: 'attendance list (V12): the columns, keys as in "columns" of the answer, comma-separated or a list; empty = the role and the questions marked for it', type: 'string')]
+    #[QueryParameter('columns', description: 'attendance list (V12): the columns, keys as in "columns" of the answer, comma-separated or a list; empty = only the role', type: 'string')]
     #[QueryParameter('groups', description: 'attendance list: ids of groups, one part each (people:read)', type: 'string')]
     #[QueryParameter('members', description: 'attendance list: also the members of these groups who are not registered (people:read)', type: 'boolean')]
     #[QueryParameter('blank', description: 'attendance list: empty rows for people who come unannounced, 0 to 50', type: 'integer')]
@@ -252,7 +252,7 @@ class EventListsController extends ApiController
 
     /**
      * The list; for the attendance list (V12) with its choices: columns (keys as in "columns" of the answer, comma-separated
-     * or a list; empty = the role and the questions marked for it), groups (ids, one part each) and members (also the members
+     * or a list; empty = only the role), groups (ids, one part each) and members (also the members
      * of these groups who are not registered) – both with people:read –, blank (empty rows, up to 50).
      *
      * @param  list<int>  $fields

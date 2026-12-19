@@ -3,7 +3,7 @@
 // N11 (47): die Möglichkeiten einer Auswahl, bei Formularen und Stammdatenfeldern gleich.
 return [
     'choices' => 'Möglichkeiten',
-    'choices_hint' => 'Was zur Auswahl steht, z. B. „Keine“ und „Ja, und zwar:“. Mit Textfeld: fragt dazu nach einem Text. Nichts zu melden: beantwortet, aber in Listen wie „Küche“ nicht auffällig.',
+    'choices_hint' => 'Was zur Auswahl steht, z. B. „Keine“ und „Ja, und zwar:“. Mit Textfeld: fragt dazu nach einem Text. Nichts zu melden: beantwortet, aber in Listen mit „Nur Personen mit Angabe“ nicht angeführt.',
     'label' => 'Bezeichnung', 'with_text' => 'Mit Textfeld', 'means_none' => 'Nichts zu melden',
     'multiple' => 'Mehrere möglich', 'multiple_hint' => 'Zum Ankreuzen statt nur eine, z. B. „Küche“ und „Zelte“.',
     'add' => 'Möglichkeit hinzufügen', 'add_yes_no' => 'Ja/Nein einfügen', 'add_insurances' => 'Krankenversicherungen einfügen',

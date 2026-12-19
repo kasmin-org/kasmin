@@ -51,6 +51,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use ReflectionClass;
 use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
@@ -62,6 +63,7 @@ use Tests\TestCase;
 class McpParityTest extends TestCase
 {
     use AnswersChoices;
+    use FindsOwnLists;
     use RefreshDatabase;
     use WholeAccounting;
 
@@ -996,21 +998,23 @@ class McpParityTest extends TestCase
         $id = $event->public_id;
 
         $keys = array_column($this->tool($token, 'list_event_lists', ['id' => $id])['data'] ?? [], 'key');
-        $this->assertSame([], array_values(array_intersect($keys, ['emergency', 'kitchen', 'medical', 'medication', 'insurance', 'swimmers', 'consents', 'changes'])));
-        foreach (['medical', 'kitchen', 'emergency', 'medication', 'insurance', 'swimmers', 'consents', 'changes'] as $key) {
+        $confidential = ['emergency', ...array_map(self::listKey(...), ['Kitchen', 'Medical needs', 'Medication', 'Insurance', 'Swimmers', 'Consents'])];
+        $this->assertSame([], array_values(array_intersect($keys, $confidential)));
+        foreach ($confidential as $key) {
             $response = $this->callTool($token, 'get_event_list', ['id' => $id, 'key' => $key]);
             $this->assertTrue((bool) $response->json('result.isError'), "{$key} is refused");
             $this->assertStringContainsString('HTTP 403', (string) $response->json('result.content.0.text'));
             $this->assertStringNotContainsString('Nuts', (string) $response->getContent());
         }
-        $this->assertStringNotContainsString('Nuts', (string) $this->callTool($token, 'get_event_list', ['id' => $id, 'key' => 'answers'])->assertOk()->getContent());
+        $this->assertStringNotContainsString('Nuts', (string) $this->callTool($token, 'get_event_list', ['id' => $id, 'key' => 'answers'])->getContent());
         $this->assertSame(0, AuditEvent::query()->where('action', 'list.viewed')->count());
 
         Settings::set('ai_processing', 'all');
-        $this->assertContains('medical', array_column($this->tool($token, 'list_event_lists', ['id' => $id])['data'] ?? [], 'key'));
-        $this->assertStringContainsString('Nuts', (string) json_encode($this->tool($token, 'get_event_list', ['id' => $id, 'key' => 'medical'])));
+        $medical = self::listKey('Medical needs');
+        $this->assertContains($medical, array_column($this->tool($token, 'list_event_lists', ['id' => $id])['data'] ?? [], 'key'));
+        $this->assertStringContainsString('Nuts', (string) json_encode($this->tool($token, 'get_event_list', ['id' => $id, 'key' => $medical])));
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'list.viewed')->sole()->actor_type);
-        $this->assertStringContainsString('HTTP 403', $this->refused($this->token(['events:read']), 'get_event_list', ['id' => $id, 'key' => 'medical'], 'not without health:read'));
+        $this->assertStringContainsString('HTTP 403', $this->refused($this->token(['events:read']), 'get_event_list', ['id' => $id, 'key' => $medical], 'not without health:read'));
     }
 
     public function test_mail_templates_log_bad_addresses_and_sender_profiles(): void

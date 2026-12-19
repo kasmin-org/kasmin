@@ -7,6 +7,7 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
+use App\Models\FormField;
 use App\Models\Group;
 use App\Models\Participation;
 use App\Models\Person;
@@ -17,6 +18,7 @@ use App\Support\Install\Defaults;
 use App\Support\Lists\AttendanceList;
 use App\Support\Lists\AttendanceTable;
 use App\Support\Lists\EventLists;
+use App\Support\Lists\ListColumns;
 use App\Support\Lists\ListExport;
 use App\Support\People\PersonFields;
 use App\Support\Settings;
@@ -28,7 +30,7 @@ use Tests\TestCase;
 
 /**
  * The attendance list with a column to sign (V12), for every event: chosen columns with the rights of each field, the proxy
- * of the general meeting from a question of the form, one part per group with the members who are not registered, empty rows;
+ * of the general meeting as an answer to a question, one part per group with the members who are not registered, empty rows;
  * PDF, XLSX and CSV, in the admin interface, the REST API and MCP.
  */
 class AttendanceListTest extends TestCase
@@ -52,7 +54,7 @@ class AttendanceListTest extends TestCase
         app(Defaults::class)->install('en');
         $this->withoutMiddleware(AuthenticateSession::class);
         $form = Form::query()->create(['kind' => 'registration', 'name' => 'General meeting']);
-        $form->fields()->create(['key' => 'proxy', 'type' => 'text', 'label' => 'I authorise … to vote for me', 'list_use' => ['attendance'], 'sort' => 10]);
+        $form->fields()->create(['key' => 'proxy', 'type' => 'text', 'label' => 'I authorise … to vote for me', 'sort' => 10]);
         $form->fields()->create(['key' => 'meal', 'type' => 'text', 'label' => 'Meal', 'sort' => 20]);
         $form->fields()->create(['key' => 'health', 'type' => 'text', 'label' => 'Health notes', 'sensitivity' => 'health', 'sort' => 30]);
         $this->meeting = Event::query()->create(['title' => 'General meeting 2027', 'status' => 'open', 'starts_at' => '2027-03-20 18:00', 'ends_at' => '2027-03-20 21:00', 'location' => 'Club house']);
@@ -84,6 +86,12 @@ class AttendanceListTest extends TestCase
         DB::table('group_memberships')->insert(['group_id' => $this->north->id, 'person_id' => $left->id, 'source' => 'manual', 'ends_on' => '2027-01-31', 'created_at' => now(), 'updated_at' => now()]);
     }
 
+    /** The column with the proxy, a question of the meeting. */
+    private function proxy(): string
+    {
+        return ListColumns::question(FormField::query()->where('key', 'proxy')->sole());
+    }
+
     private function member(Group $group, Person $person): void
     {
         DB::table('group_memberships')->insert(['group_id' => $group->id, 'person_id' => $person->id, 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
@@ -103,9 +111,10 @@ class AttendanceListTest extends TestCase
     public function test_the_list_with_the_proxy_and_a_column_to_sign(): void
     {
         $this->login('board');
-        $list = app(AttendanceList::class)->build($this->meeting);
+        $this->assertSame(['No.', 'Name', 'Role', 'Signature'], app(AttendanceList::class)->build($this->meeting)->headers, 'without a choice only the role');
+        $list = app(AttendanceList::class)->build($this->meeting, null, ['columns' => ['role', $this->proxy()]]);
         $this->assertInstanceOf(AttendanceTable::class, $list);
-        $this->assertSame(['No.', 'Name', 'Role', 'I authorise … to vote for me', 'Signature'], $list->headers, 'by default the role and the questions marked for the list');
+        $this->assertSame(['No.', 'Name', 'Role', 'I authorise … to vote for me', 'Signature'], $list->headers);
         $this->assertSame([['1', 'Example Ash', 'Guest', 'Bo Birch', ''], ['2', 'Example Bo', 'Guest', '', ''], ['3', 'Example Cy', 'Guest', '', ''], ['4', 'Example Dee', 'Guest', '', '']], $list->rows);
         $this->assertSame('General meeting 2027 · '.$this->meeting->starts_at->isoFormat('LLL').' · Club house', $list->about);
 
@@ -157,7 +166,7 @@ class AttendanceListTest extends TestCase
         $this->assertSame(3, AuditEvent::query()->where('action', 'list.exported')->get()->filter(fn (AuditEvent $e) => ($e->meta['list'] ?? null) === 'attendance')->count());
 
         $this->login('board');
-        Livewire::test(EventListsPage::class, ['record' => $this->meeting->id])->set('list', 'attendance')->assertSee('Signature')->assertSee('Bo Birch')
+        Livewire::test(EventListsPage::class, ['record' => $this->meeting->id])->set('list', 'attendance')->assertSee('Signature')->assertDontSee('Bo Birch')->set('columns', ['role', $this->proxy()])->assertSee('Bo Birch')
             ->assertSee('One part per group')->set('groups', [(string) $this->north->id])->set('members', true)->assertSee('Absent Fay')
             ->set('blank', 3)->assertSee('attendance.pdf', false);
     }
@@ -212,14 +221,14 @@ class AttendanceListTest extends TestCase
         $events = ApiToken::issue($admin, 'events', ['events:read'])['plain'];
         $auth = ['Authorization' => 'Bearer '.$token];
         $id = $this->meeting->public_id;
-        $this->getJson('/api/v1/events/'.$id.'/lists/attendance', $auth)->assertOk()->assertJsonPath('data.headers', ['No.', 'Name', 'Role', 'I authorise … to vote for me', 'Signature'])
+        $this->getJson('/api/v1/events/'.$id.'/lists/attendance?columns=role,'.$this->proxy(), $auth)->assertOk()->assertJsonPath('data.headers', ['No.', 'Name', 'Role', 'I authorise … to vote for me', 'Signature'])
             ->assertJsonPath('data.rows.0.3', 'Bo Birch')->assertJsonPath('data.sections.0.title', '');
         $this->getJson('/api/v1/events/'.$id.'/lists/attendance?groups='.$this->north->id.'&members=1&columns=status&blank=1', $auth)->assertOk()
             ->assertJsonPath('data.sections.0.rows.2', ['3', 'Absent Fay', 'not registered', ''])->assertJsonPath('data.sections.0.rows.3', ['4', '', '', '']);
         $this->getJson('/api/v1/events/'.$id.'/lists/attendance?groups='.$this->north->id, ['Authorization' => 'Bearer '.$events])->assertForbidden();
         $this->get('/api/v1/events/'.$id.'/lists/attendance/export?format=pdf', $auth)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->getJson('/api/v1/events/'.$id.'/lists/attendance/export?format=doc', $auth)->assertUnprocessable();
-        $this->getJson('/api/v1/events/'.$id.'/lists/medical/export?format=csv', $auth)->assertForbidden();
+        $this->getJson('/api/v1/events/'.$id.'/lists/emergency/export?format=csv', $auth)->assertForbidden();
 
         Settings::set('ai_processing', 'non_confidential');
         $mcp = $auth + ['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'];

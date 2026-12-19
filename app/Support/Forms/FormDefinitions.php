@@ -37,7 +37,7 @@ class FormDefinitions
 
     private const string KEY = '/^[A-Za-z0-9_-]+$/';
 
-    private const array FIELD = ['key', 'type', 'label', 'help', 'options', 'required', 'scope', 'sensitivity', 'carry_over', 'list_use'];
+    private const array FIELD = ['key', 'type', 'label', 'help', 'options', 'required', 'scope', 'sensitivity', 'carry_over'];
 
     /**
      * @param  bool  $ids  with the ids of the choices (REST, MCP) – not for a file, which may go to another installation
@@ -104,7 +104,7 @@ class FormDefinitions
                 $removed->delete();
             }
             foreach (array_values($fields) as $i => $field) {
-                $values = array_intersect_key($field, array_flip([...self::FIELD, 'choices'])) + ['options' => null, 'help' => null, 'list_use' => null, 'sort' => ($i + 1) * 10];
+                $values = array_intersect_key($field, array_flip([...self::FIELD, 'choices'])) + ['options' => null, 'help' => null, 'sort' => ($i + 1) * 10];
                 $existing = isset($field['key']) ? $form->fields()->where('key', $field['key'])->first() : null;
                 $values['options'] = self::options($values['options'], $existing);
                 if ($existing === null && $field['type'] === YearSinceBirth::TYPE) {
@@ -270,7 +270,6 @@ class FormDefinitions
             'fields.*.required' => ['boolean'], 'fields.*.carry_over' => ['boolean'],
             'fields.*.scope' => ['string', Rule::in(array_keys((array) __('admin.form.scopes')))],
             'fields.*.sensitivity' => ['required', Rule::in(['normal', 'health', 'identity'])],
-            'fields.*.list_use' => ['nullable', 'array'], 'fields.*.list_use.*' => ['string', 'max:32'],
         ];
     }
 }

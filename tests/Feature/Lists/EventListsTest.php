@@ -27,12 +27,14 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 use ZipArchive;
 
 class EventListsTest extends TestCase
 {
     use AnswersChoices;
+    use FindsOwnLists;
     use RefreshDatabase;
 
     private Event $event;
@@ -80,15 +82,16 @@ class EventListsTest extends TestCase
         return $user;
     }
 
-    private function list(string $key): ListTable
+    /** @param  string  $list  the key of a built-in list, or the name of a prepared own list */
+    private function list(string $list): ListTable
     {
-        return app(EventLists::class)->build($this->event, $key);
+        return app(EventLists::class)->build($this->event, isset(EventLists::LISTS[$list]) ? $list : self::listKey($list));
     }
 
     public function test_every_list_can_be_built_and_exported_in_all_formats(): void
     {
         $this->fill($this->ann, ['allergies' => self::yes('Nuts'), 'medication' => 'Inhaler, 2 puffs, morning']);
-        foreach (array_keys(EventLists::LISTS) as $key) {
+        foreach ([...array_keys(EventLists::LISTS), 'Kitchen', 'Medical needs', 'Medication', 'Insurance', 'Swimmers', 'Consents'] as $key) {
             $list = $this->list($key);
             foreach ($list->rows as $row) {
                 $this->assertCount(count($list->headers), $row, $key);
@@ -109,17 +112,17 @@ class EventListsTest extends TestCase
     {
         $this->fill($this->ann, ['allergies' => self::yes('Nuts'), 'medication' => 'Inhaler, 2 puffs, morning']);
         $this->assertSame([['Ann Ash', '12']], array_map(fn (array $r) => [$r[1], $r[2]], $this->list('birthdays')->rows));
-        $kitchen = $this->list('kitchen')->rows;
-        $this->assertSame('Ann Ash', $kitchen[0][0]);
+        $kitchen = $this->list('Kitchen')->rows;
+        $this->assertSame('Ann', $kitchen[0][0]);
         $this->assertContains('Yes, namely: Nuts', $kitchen[0]);
-        $this->assertSame('Ben Ash', $kitchen[1][0], 'a missing sheet must not look like "no restrictions"');
+        $this->assertSame('Ben', $kitchen[1][0], 'a missing sheet must not look like "no restrictions"');
         // One free text per person since package 02c.
-        $this->assertSame(['Ann Ash', 'Inhaler, 2 puffs, morning'], $this->list('medication')->rows[0]);
-        $this->assertSame(['Name', 'Permanent medication'], $this->list('medication')->headers);
+        $this->assertSame(['Ann', 'Ash', 'Inhaler, 2 puffs, morning'], $this->list('Medication')->rows[0]);
+        $this->assertSame(['First name', 'Last name', 'Permanent medication'], $this->list('Medication')->headers);
         $this->assertSame(['Ben Ash'], array_column($this->list('missing')->rows, 0));
 
         $this->fill($this->ben, []);
-        $this->assertSame(['Ann Ash'], array_column($this->list('kitchen')->rows, 0), 'no restrictions: not on the kitchen list');
+        $this->assertSame(['Ann'], array_column($this->list('Kitchen')->rows, 0), 'no restrictions: not on the kitchen list');
         $this->assertSame([], $this->list('missing')->rows);
     }
 
@@ -136,7 +139,7 @@ class EventListsTest extends TestCase
         $changes = $this->list('changes');
         $this->assertCount(1, $changes->rows, 'Ben was not at an earlier event');
         $this->assertSame(['Ann Ash', 'Known allergies', 'Yes, namely: Wasps'], array_slice($changes->rows[0], 0, 3));
-        $medical = $this->list('medical');
+        $medical = $this->list('Medical needs');
         $column = array_search('Known allergies', $medical->headers, true);
         $this->assertIsInt($column);
         $this->assertTrue($medical->marked(0, $column));
@@ -176,8 +179,8 @@ class EventListsTest extends TestCase
     {
         $this->fill($this->ann, ['allergies' => 'Nuts']);
         $this->ann->update(['birth_date' => '2010-01-01']);
-        $this->assertNotContains('Ann Ash', array_column($this->list('kitchen')->rows, 0));
-        $this->assertNotContains('Ann Ash', array_column($this->list('medical')->rows, 0));
+        $this->assertNotContains('Ann', array_column($this->list('Kitchen')->rows, 0));
+        $this->assertNotContains('Ann', array_column($this->list('Medical needs')->rows, 0));
         $this->assertNotContains('Ann Ash', array_map(fn (array $s) => $s['person']->fullName(), app(CampFolder::class)->sheets($this->event)));
     }
 
@@ -199,7 +202,7 @@ class EventListsTest extends TestCase
         }
         $this->get(route('admin.lists.folder', [$this->event]))->assertForbidden();
         $this->fill($this->ann, ['allergies' => 'Nuts']);
-        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->set('list', 'kitchen')->assertDontSee('Nuts');
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->set('list', self::listKey('Kitchen'))->assertDontSee('Nuts');
         $this->assertSame(0, AuditEvent::query()->where('action', 'list.viewed')->count());
     }
 
@@ -214,9 +217,9 @@ class EventListsTest extends TestCase
     {
         $this->fill($this->ann, ['allergies' => 'Nuts']);
         $this->actAs('safety_officer');
-        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->set('list', 'kitchen')->assertSee('Nuts');
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->set('list', self::listKey('Kitchen'))->assertSee('Nuts');
         $this->assertSame(1, AuditEvent::query()->where('action', 'list.viewed')->count());
-        $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, 'kitchen', 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf')
+        $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, self::listKey('Kitchen'), 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->get(route('admin.lists.folder', [$this->event]))->assertOk();
         $this->get(route('admin.lists.folder', [$this->event, $this->ann]))->assertOk();

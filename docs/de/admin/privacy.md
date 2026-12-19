@@ -157,7 +157,7 @@ Zwei Aktionen hängen davon ab, worum es geht, wie der Eintrag sagt:
 
 - **Vertrauliche Daten:** Ein Formular speichern, unverändert bestätigen und seine Zusammenfassung senden ist *Formulare* – aber
   *Sicherheitsdaten*, wenn das Formular vertrauliche Felder hat (das Sicherheitsblatt). Eine Liste exportieren ist *Veranstaltungen* – aber
-  *Sicherheitsdaten* bei einer Liste mit Gesundheitsdaten (Küche, Medizin, Medikamente, Notfall …).
+  *Sicherheitsdaten* bei einer vertraulichen Liste (Notfallkontakte, Küche …).
 - **Exporte einer Tabelle** (`table.exported`) gehören zum Bereich der Seite: der Export der Rechnungen zu *Finanzen und Buchhaltung*, der
   Personen zu *Personen und Mitgliedschaften*; ein Export des Protokolls selbst ist *Einstellungen und System*.
 

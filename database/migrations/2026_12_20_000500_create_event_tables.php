@@ -77,7 +77,6 @@ return new class extends Migration
                 $table->boolean('required')->default(false);
                 $table->string('sensitivity', 16)->default('normal'); // normal, health, identity
                 $table->boolean('carry_over')->default(true);
-                $table->json('list_use')->nullable(); // kitchen, medical, insurance, emergency
                 $table->unsignedInteger('sort')->default(0);
                 $table->string('scope', 16)->default('participant');
                 $table->datetimes();

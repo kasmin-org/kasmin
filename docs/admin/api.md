@@ -538,9 +538,8 @@ Scopes `events:read` / `events:write`.
 - `fields` (ids or names of custom fields, `fields=Size,Rank` or `fields[]=…`) adds them as columns of `participants`.
   Each needs the scope of its area as well (*People* → `people:read`, *Safety* → `health:read` …): `403` otherwise,
   `422` for an unknown field or another list.
-- The lists from the safety sheet – `emergency`, `kitchen`, `medical`, `medication`, `insurance`, `swimmers`,
-  `consents`, `changes` – are confidential: they need `health:read` in addition, and every read is recorded in the
-  audit log (`list.viewed`), as in the admin interface.
+- `emergency`, `changes` and confidential own lists, e.g. *Kitchen*, need `health:read` in addition, and every read is recorded in the audit log
+  (`list.viewed`), as in the admin interface.
 - The attendance list (`attendance`, V12, [details](lists.md#attendance-list-to-sign)) takes `columns` (the keys are in
   `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
 - **Own lists** – how they are made up: `GET /own-lists` (`events:read`) gives them with their columns, and in `columns` everything that can
@@ -1407,8 +1406,7 @@ payment (`ignore_payment`) release no money and need `finance:write` only, like 
 count only with the switch *Health and safety data* of the token, and for a token for AI assistants only while the setting is
 "All data". Otherwise
 
-- `get_event_list` refuses the confidential lists (emergency, kitchen, medical, medication, insurance, swimmers,
-  consents, changes), and `list_event_lists` does not name them;
+- `get_event_list` refuses the confidential lists (emergency contacts, changes, own lists with health data), and `list_event_lists` does not name them;
 - `get_emergency_contacts` and `save_emergency_contacts` are refused;
 - `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` and `download_event_camp_folder` are
   not offered, `export_event_list` refuses the confidential lists, and an event folder an assistant started fails at its next

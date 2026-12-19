@@ -19,15 +19,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 
 /**
- * N11 (47): on the lists for the kitchen and the safety team "nothing to report" ("None") and "no answer" are never taken for each other – with the
+ * N11 (47, S1): on the prepared lists for the kitchen and the safety team "nothing to report" ("None") and "no answer" are never taken for each other – with the
  * standard safety sheet as it is installed –, and the choices are read once for a list, not once per person.
  */
 class NothingToReportTest extends TestCase
 {
     use AnswersChoices;
+    use FindsOwnLists;
     use RefreshDatabase;
 
     private Event $event;
@@ -70,9 +72,10 @@ class NothingToReportTest extends TestCase
         app(Forms::class)->save($this->sheet, $child, $values, null, $confirm);
     }
 
-    private function list(string $key): ListTable
+    /** @param  string  $list  the key of a built-in list, or the name of a prepared own list */
+    private function list(string $list): ListTable
     {
-        return app(EventLists::class)->build($this->event, $key);
+        return app(EventLists::class)->build($this->event, isset(EventLists::LISTS[$list]) ? $list : self::listKey($list));
     }
 
     /** @return array<string, array<string, string>> first name => column => cell */
@@ -96,15 +99,15 @@ class NothingToReportTest extends TestCase
         $this->answer($this->child('Dora'), array_diff_key(self::nothing(), ['allergies' => 1]), confirm: false);
         $this->answer($this->child('Emil'), ['diet' => 'Vegan'] + self::nothing());
 
-        $kitchen = $this->cells('kitchen');
+        $kitchen = $this->cells('Küche');
         $this->assertSame(['Anna', 'Cem', 'Dora', 'Emil'], array_keys($kitchen), 'Ben has nothing to report');
-        $this->assertSame(['Keine Einschränkung', 'Keine', 'Ja, und zwar: Nüsse'], array_slice(array_values($kitchen['Anna']), 1));
-        $this->assertSame(['Fehlt noch', 'Fehlt noch', 'Fehlt noch'], array_slice(array_values($kitchen['Cem']), 1));
-        $this->assertSame(['Keine Einschränkung', 'Keine', 'Fehlt noch'], array_slice(array_values($kitchen['Dora']), 1));
+        $this->assertSame(['Keine Einschränkung', 'Keine', 'Ja, und zwar: Nüsse'], array_slice(array_values($kitchen['Anna']), 2));
+        $this->assertSame(['Fehlt noch', 'Fehlt noch', 'Fehlt noch'], array_slice(array_values($kitchen['Cem']), 2));
+        $this->assertSame(['Keine Einschränkung', 'Keine', 'Fehlt noch'], array_slice(array_values($kitchen['Dora']), 2));
         $this->assertSame('Vegan', $kitchen['Emil']['Ernährung']);
 
         // The medical list has everybody and says what is what.
-        $medical = $this->cells('medical');
+        $medical = $this->cells('Medizinisches');
         $this->assertSame(['Anna', 'Ben', 'Cem', 'Dora', 'Emil'], array_keys($medical));
         $this->assertSame(['Keine', 'Fehlt noch', 'Fehlt noch'], [$medical['Ben']['Bekannte Allergien'], $medical['Cem']['Bekannte Allergien'], $medical['Dora']['Bekannte Allergien']]);
         $this->assertSame(['2024', 'Nein'], [$medical['Ben']['Tetanus-Impfung'], $medical['Ben']['FSME-Impfung (Zecken)']]);
@@ -114,12 +117,12 @@ class NothingToReportTest extends TestCase
     public function test_a_question_added_later_is_missing_for_who_answered_before(): void
     {
         $this->answer($this->child('Ben'), self::nothing());
-        $this->assertSame([], $this->cells('kitchen'));
-        $this->sheet->fields()->create(['label' => 'Zöliakie', 'type' => 'choice', 'sensitivity' => 'health', 'list_use' => ['kitchen'], 'sort' => 45, 'choices' => [['label' => 'Nein', 'means_none' => true], 'Ja']]);
+        $this->assertSame([], $this->cells('Küche'));
+        self::addColumn('Küche', $this->sheet->fields()->create(['label' => 'Zöliakie', 'type' => 'choice', 'sensitivity' => 'health', 'sort' => 45, 'choices' => [['label' => 'Nein', 'means_none' => true], 'Ja']]));
         $this->sheet = $this->standardSheet();
-        $this->assertSame('Fehlt noch', $this->cells('kitchen')['Ben']['Zöliakie'], 'also when it is not required: "No" can be said');
+        $this->assertSame('Fehlt noch', $this->cells('Küche')['Ben']['Zöliakie'], 'also when it is not required: "No" can be said');
         $this->answer(Person::query()->where('first_name', 'Ben')->sole(), ['zoliakie' => 'Nein'] + self::nothing());
-        $this->assertSame([], $this->cells('kitchen'));
+        $this->assertSame([], $this->cells('Küche'));
     }
 
     public function test_a_child_that_cannot_swim_stands_out_and_medicines_are_listed_by_their_text(): void
@@ -129,16 +132,16 @@ class NothingToReportTest extends TestCase
         $this->answer($this->child('Anna'), ['swimmer' => 'Nein', 'medication' => "Asthmaspray, 2 Hübe\nmorgens"] + self::nothing());
         $this->answer($this->child('Ben'), self::nothing());
         $this->child('Cem');
-        $this->assertSame(['Anna' => 'Nein', 'Ben' => 'Ja', 'Cem' => 'Fehlt noch'], array_map(fn (array $row): string => $row['Mein Kind kann schwimmen'], $this->cells('swimmers')));
-        $this->assertSame([['Anna Beispiel', "Asthmaspray, 2 Hübe\nmorgens"], ['Cem Beispiel', 'Fehlt noch']], $this->list('medication')->rows);
+        $this->assertSame(['Anna' => 'Nein', 'Ben' => 'Ja', 'Cem' => 'Fehlt noch'], array_map(fn (array $row): string => $row['Mein Kind kann schwimmen'], $this->cells('Schwimmen')));
+        $this->assertSame([['Anna', 'Beispiel', "Asthmaspray, 2 Hübe\nmorgens"], ['Cem', 'Beispiel', 'Fehlt noch']], $this->list('Medikamente')->rows);
 
         // Asked as a choice the list shows its words, never an id.
         $this->sheet->fields()->where('key', 'medication')->sole()->update(['type' => 'choice', 'options' => null, 'choices' => [['label' => 'Keine', 'means_none' => true], ['label' => 'Ja, und zwar:', 'with_text' => true]]]);
         $this->sheet = $this->standardSheet();
         $this->answer(Person::query()->where('first_name', 'Ben')->sole(), ['medication' => ['option' => 'Ja, und zwar:', 'text' => 'Insulin']] + self::nothing());
-        $rows = array_column($this->list('medication')->rows, 1, 0);
-        $this->assertSame('Ja, und zwar: Insulin', $rows['Ben Beispiel']);
-        $this->assertSame("Asthmaspray, 2 Hübe\nmorgens", $rows['Anna Beispiel'], 'an answer to the question as it was before');
+        $rows = array_column($this->list('Medikamente')->rows, 2, 0);
+        $this->assertSame('Ja, und zwar: Insulin', $rows['Ben']);
+        $this->assertSame("Asthmaspray, 2 Hübe\nmorgens", $rows['Anna'], 'an answer to the question as it was before');
     }
 
     public function test_the_folder_of_the_event_says_what_is_missing(): void
@@ -153,7 +156,8 @@ class NothingToReportTest extends TestCase
     {
         $this->sheet->update(['active' => false]);
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Fragen']);
-        $food = $questions->fields()->create(['key' => 'food', 'label' => 'Essen', 'type' => 'choice', 'sensitivity' => 'health', 'required' => true, 'list_use' => ['kitchen'], 'sort' => 1, 'choices' => [['label' => 'Alles', 'means_none' => true], 'Vegetarisch']]);
+        $food = $questions->fields()->create(['key' => 'food', 'label' => 'Essen', 'type' => 'choice', 'sensitivity' => 'health', 'required' => true, 'sort' => 1, 'choices' => [['label' => 'Alles', 'means_none' => true], 'Vegetarisch']]);
+        self::addColumn('Küche', $food);
         $this->event->roles()->update(['registration_form_id' => $questions->id]);
         $people = ['Anna' => 'Vegetarisch', 'Ben' => 'Alles', 'Cem' => null];
         foreach ($people as $name => $answer) {
@@ -162,7 +166,7 @@ class NothingToReportTest extends TestCase
                 RegistrationAnswer::query()->create(['event_id' => $this->event->id, 'form_id' => $questions->id, 'participation_id' => $participation->id, 'form_version' => 1, 'values' => [], 'confidential' => ['food' => self::chosen($food, $answer)]]);
             }
         }
-        $this->assertSame(['Anna' => 'Vegetarisch', 'Cem' => 'Fehlt noch'], array_map(fn (array $row): string => $row['Essen'], $this->cells('kitchen')), 'Cem was registered by the team and never asked');
+        $this->assertSame(['Anna' => 'Vegetarisch', 'Cem' => 'Fehlt noch'], array_map(fn (array $row): string => $row['Essen'], $this->cells('Küche')), 'Cem was registered by the team and never asked');
     }
 
     public function test_the_list_of_answers_tells_an_open_question_from_one_that_may_stay_empty(): void
@@ -196,7 +200,7 @@ class NothingToReportTest extends TestCase
         };
         $count = function () use ($rank): array {
             DB::enableQueryLog();
-            foreach (['kitchen', 'medical', 'medication', 'swimmers', 'answers', 'changes'] as $key) {
+            foreach (['Küche', 'Medizinisches', 'Medikamente', 'Schwimmen', 'answers', 'changes'] as $key) {
                 $this->list($key);
             }
             $row = app(EventLists::class)->build($this->event, 'participants', null, [$rank->id])->rows[0];
@@ -211,7 +215,7 @@ class NothingToReportTest extends TestCase
         $add(1, 2);
         $few = $count();
         $add(3, 50);
-        $this->assertCount(50, $this->list('kitchen')->rows);
+        $this->assertCount(50, $this->list('Küche')->rows);
         $many = $count();
         $this->assertSame($few['choices'], $many['choices'], 'as many queries for fifty people as for two');
         $this->assertLessThanOrEqual($few['fields'], $many['fields']);

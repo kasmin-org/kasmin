@@ -110,8 +110,8 @@ Frühling"]`), weil IDs in jeder Installation andere sind; jede Gruppe muss in d
 ## Formulare bearbeiten
 
 Administratorinnen und Administratoren bearbeiten Formulare unter *Formulare*. Jedes Feld hat einen Typ, eine Bezeichnung, einen
-**Hilfetext (Tooltip)**, *Pflichtfeld*, eine **Vertraulichkeit** (normal, Gesundheit, Ausweis-/Versicherungsnummer), die Übernahme ins
-nächste Jahr und die Verwendung in Listen. Die Felder sind anfangs **eingeklappt**; ihr Titel zeigt Bezeichnung und Typ. Jede Änderung
+**Hilfetext (Tooltip)**, *Pflichtfeld*, eine **Vertraulichkeit** (normal, Gesundheit, Ausweis-/Versicherungsnummer) und die Übernahme ins
+nächste Jahr. Auf welchen Listen ein Feld steht, wählen Sie bei einer Veranstaltung ([Eigene Listen](lists.md#eigene-listen)). Die Felder sind anfangs **eingeklappt**; ihr Titel zeigt Bezeichnung und Typ. Jede Änderung
 erzeugt eine neue **Version des Formulars**; bestehende Antworten behalten ihre – die Version steht im Verlauf der Person, nicht im Editor.
 
 Es gibt elf Typen:
@@ -136,8 +136,6 @@ Es gibt elf Typen:
   Person nicht mehr erziehungsberechtigt, behält
   das Blatt sie als *andere Person* mit Name und Nummer.
 - **Spalten** einer wiederholbaren Gruppe haben nur eine Bezeichnung. Umbenennen ändert keine Antwort.
-- **Verwendung in Listen** *Medikation*: Ein Textfeld oder eine Auswahl mit dieser Verwendung ist eine Spalte der Liste *Medikation* – eine
-  Zeile je Person mit ihrer Antwort. Wiederholbare Gruppen mit der Verwendung *Medizin* ergeben weiter eine Zeile je Medikament.
 
 ### Möglichkeiten einer Auswahl
 
@@ -160,7 +158,7 @@ bei [Stammdatenfeldern](person-fields.md).
 |---|---|---|
 | *Bezeichnung* | so steht die Möglichkeit überall; jede nur einmal je Feld | *Vegetarisch* |
 | *Mit Textfeld* | fragt dazu nach einem Text, der nicht leer bleiben darf | *Ja, und zwar:* → „Nüsse“ |
-| *Nichts zu melden* | beantwortet, aber nichts, worauf jemand achten muss: fällt in Listen wie *Küche* nicht auf | *Keine*, *Keine Einschränkung* |
+| *Nichts zu melden* | beantwortet, aber nichts, worauf jemand achten muss: fehlt auf Listen mit *Nur Personen mit Angabe*, z. B. *Küche* | *Keine*, *Keine Einschränkung* |
 | *Mehrere möglich* | zum Ankreuzen statt nur eine | *Küche* und *Zelte* |
 
 - **Einfügen:** *Ja/Nein einfügen* und *Krankenversicherungen einfügen* (Österreich, Deutschland, Schweiz; das eigene Land zuerst) tragen
@@ -174,7 +172,7 @@ bei [Stammdatenfeldern](person-fields.md).
   *Wieder anbieten* (↺) holt sie zurück. Bei einem Formular zählt jede Antwort auf das Formular: Die Antworten sind verschlüsselt, und
   Kasmin liest sie nicht, um nachzuzählen.
 - **Die ganze Frage entfernen** entfernt auch ihre Möglichkeiten. In alten Versionen im Verlauf steht zu ihr dann nur noch *Möglichkeit, die es
-  nicht mehr gibt*. Wenn Sie die alten Antworten noch brauchen, lassen Sie die Frage stehen und entfernen nur ihre Verwendung.
+  nicht mehr gibt*. Wenn Sie die alten Antworten noch brauchen, lassen Sie die Frage stehen und nehmen sie nur aus den Listen.
 - **Klonen** eines Felds: Die Kopie hat ihre eigenen Möglichkeiten. Nicht mehr angebotene kommen nicht mit.
 - **Zwei offene Fenster:** Wurde das Formular inzwischen woanders geändert, speichert Kasmin nichts und sagt es. Ihre Eingaben stehen noch auf
   der Seite. So verschwindet keine Möglichkeit, die im anderen Fenster dazugekommen ist.

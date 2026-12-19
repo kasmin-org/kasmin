@@ -32,9 +32,6 @@ class ListsWithABasisTest extends TestCase
 
     private const array ALWAYS = ['participants', 'attendance', 'figures', 'contacts', 'birthdays'];
 
-    /** The lists of fixed fields, which become own lists (N11, S1). */
-    private const array FIXED = ['kitchen', 'medical', 'medication', 'insurance', 'swimmers', 'consents'];
-
     private Event $event;
 
     private Person $admin;
@@ -73,12 +70,12 @@ class ListsWithABasisTest extends TestCase
     {
         $this->event->refresh();
 
-        return array_values(array_diff(EventLists::keysFor($this->admin, $this->event), self::ALWAYS, self::FIXED));
+        return array_values(array_diff(EventLists::keysFor($this->admin, $this->event), self::ALWAYS));
     }
 
     public function test_every_list_comes_with_its_basis(): void
     {
-        $this->assertSame(self::ALWAYS, array_values(array_diff(EventLists::keysFor($this->admin, $this->event), self::FIXED)), 'a general meeting has only what every event has');
+        $this->assertSame(self::ALWAYS, EventLists::keysFor($this->admin, $this->event), 'a general meeting has only what every event has');
 
         $this->event->update(['bus_seats' => 20]);
         $this->assertSame(['bus', 'not_on_bus'], $this->more());
@@ -133,7 +130,7 @@ class ListsWithABasisTest extends TestCase
     {
         $token = ApiToken::issue($this->admin, 'app', ['events:read', 'health:read'])['plain'];
         $url = '/api/v1/events/'.$this->event->public_id.'/lists';
-        $missing = array_diff(array_keys(EventLists::LISTS), self::ALWAYS, self::FIXED);
+        $missing = array_diff(array_keys(EventLists::LISTS), self::ALWAYS);
         $offered = $this->withToken($token)->getJson($url)->assertOk()->json('data.*.key');
         foreach ($missing as $key) {
             $why = EventLists::whyNot($key, $this->event);

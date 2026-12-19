@@ -35,7 +35,8 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
 /**
- * Form builder (SF01–SF09, FB06–FB08): fields with type, label and help text, sensitivity, carry-over and list use. A
+ * Form builder (SF01–SF09, FB06–FB08): fields with type, label and help text, sensitivity and carry-over; the lists of events choose the fields they show
+ * (own lists, N11). A
  * field gets its internal key from the label when it is added (B8); answers and placeholders refer to it, so it does
  * not change when the label changes. The same holds for the columns of a repeatable group (Columns); the choices of a field are records of their own
  * (ChoicesEditor).
@@ -88,7 +89,7 @@ class FormForm
                 Select::make('thanks_template_id')->label(__('admin.form.thanks_template'))->options(fn () => self::mailTemplates())->searchable()
                     ->placeholder(__('admin.form.no_thanks'))->hintIcon(...$hint('thanks_template')),
             ]),
-            Section::make(__('admin.form.fields'))->columnSpanFull()->schema([
+            Section::make(__('admin.form.fields'))->description(__('admin.form.fields_hint'))->columnSpanFull()->schema([
                 // N4: every field starts collapsed; its label and type are in its title.
                 Repeater::make('fields')->relationship()->orderColumn('sort')->label(__('admin.form.fields'))->hiddenLabel()->collapsible()->collapsed()->cloneable()
                     ->cloneAction(fn (Action $action): Action => $action->action(self::cloneField(...)))
@@ -115,7 +116,6 @@ class FormForm
                         TextInput::make('help')->label(__('admin.form.help')),
                         Select::make('sensitivity')->label(__('admin.form.sensitivity'))->options(__('admin.form.sensitivities'))->default('normal')->required()
                             ->hintIcon(...$hint('sensitivity')),
-                        Select::make('list_use')->label(__('admin.form.list_use'))->multiple()->options(__('admin.form.lists')),
                         Select::make('scope')->label(__('admin.form.scope'))->options(__('admin.form.scopes'))->default('participant')->required()->visible(fn ($get) => $get('../../kind') === 'registration'),
                         Checkbox::make('required')->label(__('admin.form.required')),
                         Checkbox::make('carry_over')->label(__('admin.form.carry_over'))->default(true)->hintIcon(...$hint('carry_over')),

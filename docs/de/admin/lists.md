@@ -26,17 +26,14 @@ mit dem Bus*.
 | Antworten (mit Fragen) | nicht vertrauliche Antworten auf die Fragen der Veranstaltung und der Formulare ohne Gesundheitsdaten, z. B. die Anreise; *Fehlt noch*, wo eine Antwort erwartet wird | dieselben |
 | Fehlende Formulare (mit einem Formular, das für Veranstaltungen verlangt wird) | Status und Telefonnummer, keine Gesundheitsdaten | dieselben |
 | Mitglieder für die Dauer der Veranstaltung (mit so einer Rolle) | alle in einer Rolle, die Nicht-Mitglieder für die Dauer zu Mitgliedern macht: die Mitgliedschaft (oder *schon Mitglied*), wann und von wem zugestimmt wurde, und der Text ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)) | dieselben |
-| Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen, Einwilligungen | aus dem Sicherheitsblatt (und den anderen Formularen mit Notfallkontakten); Küche, Medizinisches, Versicherung und Schwimmen auch aus den Fragen der Veranstaltung | **nur Administration und Sicherheitsdaten** |
+| Notfallkontakte (wenn danach gefragt wird oder jemand welche hat) | pro Person ihre Notfallkontakte mit Telefonnummer | **nur Administration und Sicherheitsdaten** |
 | Änderungen seit der letzten Veranstaltung (wenn jemand schon bei einer früheren dabei war) | Feld und neuer Wert | **nur Administration und Sicherheitsdaten** |
 
-- Welches Feld auf welcher Liste erscheint, wird pro Feld im Formular eingestellt (*Verwendung in Listen*).
+- Alles andere – auch Küche, Medizinisches und Medikamente – sind [eigene Listen](#eigene-listen): vorbereitet und änderbar.
 - *Notfallkontakte* zeigt pro Person zuerst ihre erziehungsberechtigte Person, dann die weiteren Kontakte der Person (z. B. die
   andere erziehungsberechtigte Person eines Kindes) und die, die ihre erziehungsberechtigte Person eingetragen hat, jeden einmal – wie die Mappe der Veranstaltung und das
   Sicherheitsblatt (siehe [Familien](families.md#notfallkontakte)).
-- Wer **kein Sicherheitsblatt hat, bleibt auf den Listen Küche und Medizinisches mit „Fehlt noch“** stehen. So sieht ein fehlendes Blatt nie
-  wie „keine Allergien“ aus.
 - Werte, die sich seit der letzten Veranstaltung der Person geändert haben, sind hervorgehoben.
-- Ab der Altersgrenze des Sicherheitsblatts erscheinen Personen nicht mehr auf diesen Listen.
 - Jede Ansicht und jeder Export einer vertraulichen Liste wird protokolliert (ohne die Werte).
 
 ### Eigene Listen
@@ -44,6 +41,10 @@ mit dem Bus*.
 Was die eingebauten Listen nicht zeigen, stellen Sie selbst zusammen: **Eigene Liste anlegen** im Reiter *Listen*, z. B. *Führerschein*, *Instrumente* oder
 *Leihausrüstung*. Die Liste gibt es danach bei jeder Veranstaltung, jeweils mit deren Teilnehmenden. *Liste bearbeiten* und *Liste löschen* (unter *Weitere
 Aktionen*) stehen dort, solange die Liste gewählt ist. Dafür braucht es das Recht *Einstellungen: Bearbeiten*.
+
+**Vorbereitet** sind mit den Inhalten für Vereine mit Kindern *Küche*, *Medizinisches*, *Medikamente* und *Einwilligungen*, mit jenen für Ferienlager auch
+*Versicherung* und *Schwimmen*, alle aus dem Sicherheitsblatt. Sie sind Listen wie alle anderen: Nehmen Sie Spalten dazu, benennen Sie sie um oder löschen Sie
+sie. *Kinder-Inhalte anlegen* und *Ferienlager-Inhalte anlegen* (*Administration → Globale Einstellungen*) legen nur an, was mit diesem Namen fehlt.
 
 - **Spalten** in Ihrer Reihenfolge (ziehen oder mit den Pfeilen verschieben): Angaben der Person und ihrer erziehungsberechtigten Person, Rolle, Status,
   Gruppe oder Zimmer, Notfallkontakte, [Stammdatenfelder](person-fields.md) und die Fragen Ihrer Formulare. Eine Frage der Anmeldung erscheint nur bei
@@ -53,7 +54,10 @@ Aktionen*) stehen dort, solange die Liste gewählt ist. Dafür braucht es das Re
   geantwortet** hat, bleibt mit *Fehlt noch* auf der Liste ([„Keine“ ist nicht „keine Antwort“](forms.md#keine-ist-nicht-keine-antwort)).
 - **Vertraulich** ist eine Liste von selbst, sobald eine Spalte vertraulich ist (Gesundheit, Ausweis- oder Versicherungsnummern, Notfallkontakte); der Dialog nennt
   den Grund. Sonst entscheidet das Häkchen. Eine vertrauliche Liste sieht nur, wer Gesundheitsdaten sehen darf, und jede Ansicht steht im Protokoll. Wird eine
-  Frage später vertraulich, gilt das sofort auch für die Liste.
+  Frage später vertraulich, gilt das sofort auch für die Liste. Antworten aus einem Formular mit Gesundheitsdaten – auch gewöhnliche, z. B. zum Schwimmen –
+  gibt nur frei, wer Gesundheitsdaten sehen darf.
+- **Geändertes** seit der letzten Veranstaltung der Person ist hervorgehoben und bleibt auf der Liste, auch wenn jetzt *Keine* dort steht.
+- Einträge einer wiederholbaren Gruppe, z. B. Medikamente mit Dosis und Uhrzeit, stehen in der Zelle untereinander.
 
 Unter der Liste steht, bei wie vielen Personen noch Angaben fehlen und wie viele nicht auf der Liste stehen, weil keine der Fragen sie betrifft:
 
@@ -94,19 +98,18 @@ lässt sich durch Tippen durchsuchen (ein Test prüft diese Regel auch für neue
 
 ### Fragen der Veranstaltung in den Listen Küche und Medizinisches
 
-Vereine ohne Sicherheitsblatt – oder Ferienlager, die etwas nur für eine Veranstaltung fragen – fragen *Ernährung* oder
-*Allergien* als Frage der Veranstaltung. Im Formular der Fragen sagt *Verwendung in Listen*, auf welcher Liste eine Frage
-erscheint (*Küche*, *Medizin*, *Versicherung*, *Schwimmen*); sie ist dann eine Spalte dieser Liste, nach den Spalten des
-Sicherheitsblatts, für die Rollen, deren Anmeldung sie fragt (andere zeigen „–“). Die Küchenliste führt eine Person an,
-wenn eine ihrer Spalten etwas sagt **oder eine Antwort fehlt**. Nicht dabei ist nur, wer überall eine Möglichkeit mit *Nichts zu melden*
-gewählt hat, z. B. *Keine*, *Alles* oder *Keine Einschränkung* ([„Keine“ ist nicht „keine Antwort“](forms.md#keine-ist-nicht-keine-antwort)):
+Vereine ohne Sicherheitsblatt – oder Ferienlager, die etwas nur für eine Veranstaltung fragen – fragen *Ernährung* oder *Allergien* als Frage der Veranstaltung.
+Nehmen Sie diese Frage als Spalte in die Liste *Küche* auf (*Liste bearbeiten*): Sie steht dort bei jeder Veranstaltung, deren Anmeldung sie stellt, für die Rollen,
+die gefragt werden (andere zeigen „–“). Mit *Nur Personen mit Angabe* führt die Liste eine Person an, wenn eine ihrer Spalten etwas sagt **oder eine Antwort
+fehlt**. Nicht dabei ist nur, wer überall *Nichts zu melden* gewählt hat, z. B. *Keine*, *Alles* oder *Keine Einschränkung*
+([„Keine“ ist nicht „keine Antwort“](forms.md#keine-ist-nicht-keine-antwort)):
 
 ```
-  Küche – Klausur 2027                  Sicherheitsblatt      Fragen der Veranstaltung
-  Name            Ernährung (Blatt)  Allergien (Blatt)  Essen (Frage)
-  Sam Doe         –                  –                  Vegetarisch    ← Gast, bei der Anmeldung gefragt
-  Tom Team        Vegan              Ja, und zwar: Wespen  –           ← Team: nicht gefragt, eigenes Sicherheitsblatt
-  Kim Ash         Fehlt noch         Fehlt noch         –              ← noch nicht ausgefüllt: bitte nachfragen
+  Küche – Klausur 2027                          Sicherheitsblatt      Frage der Veranstaltung
+  Vorname  Nachname   Ernährung (Blatt)  Allergien (Blatt)     Essen (Frage)
+  Sam      Doe        –                  –                     Vegetarisch    ← Gast, bei der Anmeldung gefragt
+  Tom      Team       Vegan              Ja, und zwar: Wespen  –              ← Team: nicht gefragt, eigenes Sicherheitsblatt
+  Kim      Ash        Fehlt noch         Fehlt noch            –              ← noch nicht ausgefüllt: bitte nachfragen
   (Pat Plain: Blatt gilt nicht, „Alles“ geantwortet → nicht angeführt)
 ```
 
@@ -137,9 +140,8 @@ Person, damit Platz zum Unterschreiben ist), XLSX oder CSV.
 | Stammdatenfelder | nur Felder, die Sie sehen dürfen – ein Feld des Bereichs *Sicherheit* nur mit dem Recht *Sicherheit* |
 | Fragen der Veranstaltung | die Antworten der Anmeldung, z. B. *Ich bevollmächtige … für mich abzustimmen* |
 
-Ohne Auswahl hat die Liste die **Rolle** und die Fragen, die im Formular-Editor der Fragen für die **Anwesenheitsliste** markiert
-sind (*In Listen verwendet*) – z. B. die Vollmacht der Generalversammlung. **Vertrauliche Fragen** (Gesundheit, Ausweis) werden
-nie angeboten: Die Liste geht durch den Saal.
+Ohne Auswahl hat die Liste nur die **Rolle**. Für eine Vollmacht wählen Sie die Frage als Spalte dazu; die Auswahl bleibt in der Adresse der
+Seite. **Vertrauliche Fragen** (Gesundheit, Ausweis) werden nie angeboten: Die Liste geht durch den Saal.
 
 **Ein Teil je Gruppe.** Unter *Ein Teil je Gruppe* wählen Sie Gruppen von Personen (z. B. *Gruppe Nord*, *Gruppe Süd* einer
 Kleingartenanlage): Jede Gruppe bekommt eine eigene Seite mit ihren Mitgliedern, die teilnehmen – Mitglieder am Tag der

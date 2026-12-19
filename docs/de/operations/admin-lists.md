@@ -102,6 +102,21 @@ Gemessen an der Personenliste bei 390 px: vorher waren 63 von 133 Bedienelemente
 Rest sind die Kontrollkästchen (22 px in einer größeren Zelle), die Sortierknöpfe im Tabellenkopf und Links im Fließtext
 (Systemhinweis).
 
+## Listen einer Veranstaltung
+
+Der Reiter *Listen* (`EventListsPage`), REST und MCP bekommen jede Liste von `App\Support\Lists\EventLists`: `offered()` nennt die Listen, die eine
+Veranstaltung hat und die jemand sehen darf, `whyNot()` den Grund, warum eine fehlt, `build()` den Inhalt als `ListTable`.
+
+- **Eigene Listen** stehen in `own_lists` (Name, Personen, *Nur Personen mit Angabe*, *Vertraulich*) und `own_list_columns`: je Spalte genau eines von `field` (feste
+  Angabe, `ListColumns::FIXED`), `person_field_id` (Stammdatenfeld) und `form_field_id` (Frage). Wird ein Feld gelöscht, geht die Spalte mit. In Adressen, REST
+  und MCP ist eine eigene Liste ihre ID, eine eingebaute ihr Name.
+- **Vertraulich** wird nie gespeichert, sondern bei jedem Zugriff aus den Spalten berechnet (`OwnList::isConfidential()`): Das Häkchen kann eine Liste nur
+  zusätzlich vertraulich machen. Wird eine Frage später vertraulich, gilt es beim nächsten Aufruf.
+- **Eine Zelle** (`ListCell`) weiß, ob die Person gefragt ist, ob ihre Antwort fehlt und ob sie etwas meldet – nach `FormValue::missing()` und `reports()`, wie überall.
+- **Alles auf einmal:** `ListPeople` liest Formulare, Antworten, Stammdatenfelder, Gruppen und Aufteilung für alle Teilnehmenden zusammen. Eine Liste fragt die
+  Datenbank für 50 Personen so oft wie für 5 (`ListQueriesTest`).
+- **Vorbereitete Listen** legt `OwnListDefaults` mit den Kinder- und Ferienlager-Inhalten an; vorhandene – nach ihrem Namen – bleiben, wie sie sind.
+
 ## Tests
 
 `tests/Feature/Lists/AdminListsTest.php`: das Behalten jeder Liste und seine Wirkung, die Filterbeschriftungen, das neutrale

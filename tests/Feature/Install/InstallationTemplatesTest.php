@@ -9,6 +9,8 @@ use App\Models\EventTemplate;
 use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Models\MembershipType;
+use App\Models\OwnList;
+use App\Models\OwnListColumn;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
@@ -167,9 +169,10 @@ class InstallationTemplatesTest extends TestCase
 
     public function test_the_content_of_children_and_of_a_camp_can_be_created_later_once(): void
     {
-        $nothing = ['forms' => 0, 'form_fields' => 0, 'mail_templates' => 0, 'membership_types' => 0, 'event_templates' => 0];
+        $nothing = ['forms' => 0, 'form_fields' => 0, 'mail_templates' => 0, 'membership_types' => 0, 'event_templates' => 0, 'lists' => 0];
         $this->install('club', 'de');
-        $this->assertEquals(['forms' => 1, 'mail_templates' => 5, 'membership_types' => 1, 'event_templates' => 1] + $nothing, app(ChildrenDefaults::class)->install('de'));
+        $this->assertSame(0, OwnList::query()->count(), 'no own lists without children');
+        $this->assertEquals(['forms' => 1, 'mail_templates' => 5, 'membership_types' => 1, 'event_templates' => 1, 'lists' => 4] + $nothing, app(ChildrenDefaults::class)->install('de'));
         $sheet = Form::query()->sole();
         $this->assertStringContainsString('Sicherheitsblatt', (string) $sheet->name);
         $this->assertNotNull($sheet->request_template_id);
@@ -180,7 +183,12 @@ class InstallationTemplatesTest extends TestCase
         EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'child'))->sole()->forceFill(['title' => 'Unser Ausflug'])->save();
         $sheet->update(['applies_to' => 'all', 'name' => 'Unser Blatt']);
         $sheet->fields()->where('key', 'allergies')->update(['label' => 'Allergien aller Art']);
-        $this->assertEquals($nothing, app(ChildrenDefaults::class)->install('de'));
+        $columns = fn (string $list): array => OwnList::query()->where('name', $list)->sole()->columns->map(fn (OwnListColumn $column): string => $column->formField->key ?? (string) $column->field)->all();
+        $this->assertSame(['first_name', 'last_name', 'intolerances', 'allergies', 'medical_needs', 'notes'], $columns('Medizinisches'));
+        OwnList::query()->where('name', 'Einwilligungen')->sole()->update(['name' => 'Fotos']);
+        OwnList::query()->where('name', 'Küche')->sole()->update(['only_filled' => false]);
+        $this->assertEquals(['lists' => 1] + $nothing, app(ChildrenDefaults::class)->install('de'), 'only the list that is no longer there by its name');
+        OwnList::query()->where('name', 'Fotos')->sole()->delete();
 
         // A child whose sheet is confirmed: the questions of a camp come into their places, and every answer stays. As with a question added
         // by hand, the new ones are asked at the next confirmation.
@@ -193,7 +201,13 @@ class InstallationTemplatesTest extends TestCase
         }
         $forms->save($sheet->load('fields'), $child, $answers + ['photos_internal' => true, 'photos_public' => false, 'notes' => 'Schläft gern lang.'], null);
         $this->assertSame('confirmed', $forms->status($sheet, $child));
-        $this->assertEquals(['form_fields' => 4, 'membership_types' => 1, 'event_templates' => 1] + $nothing, app(CampDefaults::class)->install('de'));
+        $this->assertEquals(['form_fields' => 4, 'membership_types' => 1, 'event_templates' => 1, 'lists' => 2] + $nothing, app(CampDefaults::class)->install('de'));
+        // The lists of a camp, and its new questions on the list that shows such questions, at their places; the others stay as they are.
+        $this->assertSame(['Einwilligungen', 'Küche', 'Medikamente', 'Medizinisches', 'Schwimmen', 'Versicherung'], OwnList::query()->orderBy('name')->pluck('name')->sort()->values()->all());
+        $this->assertSame(['first_name', 'last_name', 'intolerances', 'allergies', 'medical_needs', 'tetanus', 'tbe', 'notes'], $columns('Medizinisches'));
+        $this->assertSame(['first_name', 'last_name', 'insurance_carrier', 'insurance_number', 'co_insured_with'], $columns('Versicherung'));
+        $this->assertFalse(OwnList::query()->where('name', 'Küche')->sole()->only_filled);
+        $this->assertTrue(OwnList::query()->get()->every(fn (OwnList $list): bool => $list->isConfidential()), 'as before only for who may see health data');
         $sheet = Form::query()->with('fields')->sole();
         $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields->sortBy('sort')->pluck('key')->values()->all());
         $this->assertSame(['Unser Blatt', 'all', null, 'Allergien aller Art'], [$sheet->name, $sheet->applies_to, $sheet->max_age, $sheet->fields->firstWhere('key', 'allergies')?->label]);

@@ -159,7 +159,7 @@ class OwnListsTest extends TestCase
         // Another order, another name – the same list.
         OwnLists::save($list, ['name' => 'Short', 'columns' => ['first_name', 'last_name']]);
         $this->assertSame(['Short', ['First name', 'Last name']], [$this->build($list->refresh())->title, $this->build($list)->headers]);
-        $this->assertSame(2, OwnListColumn::query()->count());
+        $this->assertSame(2, OwnListColumn::query()->where('own_list_id', $list->id)->count());
     }
 
     public function test_only_people_with_something_to_report_and_who_has_not_answered(): void
@@ -321,7 +321,7 @@ class OwnListsTest extends TestCase
         $this->field('licence')->delete();
         $this->assertSame(['First name', 'Tools'], $list->refresh()->columns->map(fn (OwnListColumn $column): string => $column->label())->all());
         $list->delete();
-        $this->assertSame(0, OwnListColumn::query()->count());
+        $this->assertSame(0, OwnListColumn::query()->where('own_list_id', $list->id)->count());
     }
 
     public function test_what_is_wrong_is_refused(): void

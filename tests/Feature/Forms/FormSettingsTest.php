@@ -23,6 +23,7 @@ use App\Support\Automations\Engine;
 use App\Support\Fields\ReadyChoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\Lists\CampFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
 use App\Support\Mail\Notifier;
@@ -186,16 +187,19 @@ class FormSettingsTest extends TestCase
     public function test_health_data_decides_lists_and_notifications(): void
     {
         $form = $this->ownForm();
-        $form->fields()->create(['key' => 'pills', 'type' => 'text', 'label' => 'Pills', 'sensitivity' => 'health', 'list_use' => ['medical'], 'sort' => 20]);
+        $form->fields()->create(['key' => 'pills', 'type' => 'text', 'label' => 'Pills', 'sensitivity' => 'health', 'sort' => 20]);
         $child = $this->child('Dune');
-        $lists = app(EventLists::class);
-        $this->assertNotContains('Pills', $lists->build($this->event, 'medical')->headers, 'a form without health data is not on the lists of the safety role');
+        $answers = fn (): array => app(EventLists::class)->build($this->event, 'answers')->headers;
+        $forms = fn (): array => array_column(app(CampFolder::class)->sheets($this->event)[0]['forms'], 'title');
+        $this->assertSame(['Name', 'Has a helmet'], $answers(), 'ordinary answers for everybody who sees the event');
+        $this->assertNotContains('Bike check', $forms());
 
         $notifier = Mockery::mock(Notifier::class);
         $notifier->shouldReceive('event')->once()->with('safety_updates', Mockery::any(), Mockery::any());
         $this->app->instance(Notifier::class, $notifier);
         $form->update(['health_data' => true]);
-        $this->assertContains('Pills', $lists->build($this->event, 'medical')->headers);
+        $this->assertSame(['Name'], $answers(), 'only for who may see health data');
+        $this->assertContains('Bike check', $forms());
         app(Forms::class)->save($form->fresh('fields') ?? $form, $child, ['helmet' => 'yes', 'pills' => 'None'], null);
     }
 
@@ -222,6 +226,9 @@ class FormSettingsTest extends TestCase
         $saved = $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', $own)->assertOk()->json('data');
         $this->assertSame([15, true, 'form_reminder'], [$saved['max_age'], $saved['track_missing'], $saved['mail_templates']['reminder']]);
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['min_age' => 10, 'max_age' => 8] + $own)->assertStatus(422);
+        // A file of an installation before 0.66 still names the lists of a question: it is read, without them (N11, S1).
+        $old = $own['fields'][0] + ['list_use' => ['kitchen']];
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$old]] + $own)->assertOk()->assertJsonPath('data.fields.0.label', 'A')->assertJsonMissingPath('data.fields.0.list_use');
 
         // MCP passes the same definition through: the same answer.
         Settings::set('ai_processing', 'non_confidential');

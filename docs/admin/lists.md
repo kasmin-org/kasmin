@@ -25,17 +25,14 @@ by an old address, and it says why it is not there. An empty list says why it is
 | Answers (with questions) | non-confidential answers to the questions of the event and of the forms without health data, e.g. how people travel; *Still missing* where an answer is expected | same |
 | Forms still missing (with a form that is asked for for events) | status and phone number, no health data | same |
 | Members for the duration of the event (with such a role) | everybody in a role that makes non-members members for the duration: the membership (or *member already*), when and by whom the consent was given and its text ([Membership for the duration of an event](event-memberships.md)) | same |
-| Emergency contacts, kitchen, medical needs, medication, insurance, swimmers, consents | from the safety sheet (and the other forms with emergency contacts); kitchen, medical needs, insurance and swimmers also from the questions of the event | **administrator and safety officer only** |
+| Emergency contacts (when they are asked for, or somebody has some) | per person its emergency contacts with phone number | **administrator and safety officer only** |
 | Changes since the last event (when somebody was at an earlier one) | field and new value | **administrator and safety officer only** |
 
-- Which field appears on which list is set per field in the form builder (*list use*).
+- Everything else – also kitchen, medical needs and medication – are [own lists](#own-lists): prepared, and yours to change.
 - *Emergency contacts* shows per person its legal guardian first, then the further contacts of the person (e.g. the other
   legal guardian of a child) and those its legal guardian entered, each once – the same as the event folder and the safety sheet (see
   [Families](families.md#emergency-contacts)).
-- Someone **without a safety sheet stays on the kitchen and medical lists as "Still missing"** – so a missing sheet never
-  looks like "no allergies".
 - Values that changed since the person's last event are highlighted.
-- From the age limit of the safety sheet on, people no longer appear on these lists.
 - Every view and export of a confidential list is logged (without the values).
 
 ### Own lists
@@ -43,6 +40,10 @@ by an old address, and it says why it is not there. An empty list says why it is
 What the built-in lists do not show, you put together yourself: **New own list** in the tab *Lists*, e.g. *Driving licence*, *Instruments* or *Borrowed
 equipment*. Every event has the list from then on, each with its own participants. *Edit list* and *Delete list* (under *More actions*) are there while the list is
 chosen. It needs the right *Settings: edit*.
+
+**Prepared** are, with the content for clubs with children, *Kitchen*, *Medical needs*, *Medication* and *Consents*, with the content for camps also *Insurance*
+and *Swimmers*, all from the safety sheet. They are lists like any other: add columns, rename or delete them. *Create children content* and *Create camp content*
+(*Administration → Global settings*) create only what is missing by its name.
 
 - **Columns** in your order (drag them, or move them with the arrows): details of the person and its legal guardian, role, status, group or room, emergency
   contacts, [custom fields](person-fields.md) and the questions of your forms. A question of a registration appears only at events that ask it; a custom field with a
@@ -52,7 +53,9 @@ chosen. It needs the right *Settings: edit*.
   answered yet** stays on the list with *Still missing* (["None" is not "no answer"](forms.md#none-is-not-no-answer)).
 - A list is **confidential** by itself as soon as a column is (health, identity or insurance numbers, emergency contacts); the dialog names the reason. Otherwise the
   tick decides. Only who may see health data sees a confidential list, and every view is in the audit log. When a question becomes confidential later, this counts for
-  the list at once.
+  the list at once. Answers from a form with health data – also ordinary ones, e.g. about swimming – are opened to others only by who may see health data.
+- What **changed** since the last event of the person is highlighted and stays on the list, also when it says *None* now.
+- The entries of a repeatable group, e.g. medicines with dose and time, stand one below the other in the cell.
 
 Below the list it says how many people have not answered everything yet, and how many are not on the list because none of the questions is for them:
 
@@ -91,20 +94,18 @@ periods – can be searched by typing (a test checks this rule for new selects).
 
 ### Questions of the event in the kitchen and medical lists
 
-Clubs without a safety sheet – or camps that ask something only for one event – ask *Diet* or *Allergies* as a question
-of the event. In the form builder of the questions, *Used in lists* says on which list a question appears (*Kitchen*,
-*Medical*, *Insurance*, *Swimmers*); it then appears as a column of that list, after the columns of the safety sheet, for the roles
-whose registration asks it (others show "–"). The kitchen list shows a person when one of its columns says something **or an
-answer is missing**. Only who has taken a choice with *Nothing to report* everywhere is not on it, e.g. *None*, *Anything* or *No
-restrictions* (["None" is not "no answer"](forms.md#none-is-not-no-answer)):
+Clubs without a safety sheet – or camps that ask something only for one event – ask *Diet* or *Allergies* as a question of the event. Put this question onto the
+list *Kitchen* as a column (*Edit list*): it stands there at every event whose registration asks it, for the roles that are asked (others show "–"). With *Only people
+with something to report* the list has a person when one of its columns says something **or an answer is missing**. Left out is only who chose *Nothing to report*
+everywhere, e.g. *None*, *Anything* or *No restrictions* (["None" is not "no answer"](forms.md#none-is-not-no-answer)):
 
 ```
-  Kitchen – Retreat 2027                Safety sheet          Questions of the event
-  Name            Diet (sheet)  Allergies (sheet)   Food (question)
-  Sam Doe         –             –                   Vegetarian        ← guest, asked at the registration
-  Tom Team        Vegan         Yes, namely: wasps  –                 ← staff: not asked, own safety sheet
-  Kim Ash         Still missing Still missing       –                 ← not filled in yet: please ask
-  (Pat Plain: sheet does not apply, "Anything" answered → not listed)
+  Kitchen – Retreat 2027                        safety sheet          question of the event
+  First name  Last name  Diet (sheet)   Allergies (sheet)     Food (question)
+  Sam         Doe        –              –                     Vegetarian     ← guest, asked at the registration
+  Tom         Team       Vegan          Yes, namely: wasps    –              ← team: not asked, own safety sheet
+  Kim         Ash        Still missing  Still missing         –              ← not filled in yet: please ask
+  (Pat Plain: the sheet does not apply, answered "Anything" → not listed)
 ```
 
 This works with and without children and legal guardians. A question on a [custom field](forms.md#questions-that-write-into-custom-fields)
@@ -133,9 +134,8 @@ people who take part with a column **Signature**: as PDF (one row of 8 mm per pe
 | custom fields | only the fields you may see – a field of the area *Safety* only with the right *Safety* |
 | questions of the event | the answers of the registration, e.g. *I authorise … to vote for me* |
 
-Without a choice the list has the **role** and the questions marked **Attendance list** in the form builder of the questions
-(*Used in lists*) – e.g. the proxy of the general meeting. **Confidential questions** (health, identity) are never offered:
-the list goes round the room.
+Without a choice the list has only the **role**. For a proxy choose the question as a column as well; the choice stays in the address of the page.
+**Confidential questions** (health, identity) are never offered: the list goes round the room.
 
 **One part per group.** Under *One part per group* choose groups of people (e.g. *Group north*, *Group south* of a garden
 colony): each group gets a page of its own with its members who take part – members on the day of the event –, and the

@@ -27,7 +27,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $scope
  * @property string $sensitivity
  * @property bool $carry_over
- * @property list<string>|null $list_use
  */
 class FormField extends BaseModel
 {
@@ -46,7 +45,7 @@ class FormField extends BaseModel
 
     protected function casts(): array
     {
-        return ['options' => 'array', 'required' => 'boolean', 'carry_over' => 'boolean', 'list_use' => 'array'];
+        return ['options' => 'array', 'required' => 'boolean', 'carry_over' => 'boolean'];
     }
 
     protected static function booted(): void

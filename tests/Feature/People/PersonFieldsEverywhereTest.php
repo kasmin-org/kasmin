@@ -510,7 +510,6 @@ class PersonFieldsEverywhereTest extends TestCase
         $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
         $event = $this->event();
         $questions = $this->questions();
-        $questions->fields()->where('key', 'since')->update(['list_use' => json_encode(['medical'])]);
         $event->roles()->where('role_key', 'guest')->update(['registration_form_id' => $questions->id]);
         [$user, $person] = $this->member();
         app(PersonFields::class)->setMany($person, [$spirit->id => 'Old Name', $rank->id => 'Private']);

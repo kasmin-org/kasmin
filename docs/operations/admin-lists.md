@@ -98,6 +98,22 @@ All in `resources/css/filament/admin/theme.css` (built by Vite: `npm run build`,
 Measured on the list of people at 390 px: before, 63 of 133 controls were smaller than 44 px; after, 18 of 81 – the rest are the
 check boxes (22 px in a larger cell), the sort buttons in the head of the table and links in running text (system notice).
 
+## Lists of an event
+
+The tab *Lists* (`EventListsPage`), REST and MCP get every list from `App\Support\Lists\EventLists`: `offered()` names the lists an event has and somebody may
+see, `whyNot()` the reason why one is missing, `build()` the content as a `ListTable`.
+
+- **Own lists** are in `own_lists` (name, people, *only people with something to report*, *confidential*) and `own_list_columns`: each column has exactly one of
+  `field` (a fixed detail, `ListColumns::FIXED`), `person_field_id` (a custom field) and `form_field_id` (a question). When a field is deleted, its column goes
+  too. In addresses, REST and MCP an own list is its id, a built-in one its name.
+- **Confidential** is never stored but worked out from the columns at every access (`OwnList::isConfidential()`): the tick can only make a list confidential in
+  addition. When a question becomes confidential later, it counts from the next request on.
+- **A cell** (`ListCell`) knows whether the person is asked, whether the answer is missing and whether it reports something – by `FormValue::missing()` and `reports()`,
+  as everywhere.
+- **Everything at once:** `ListPeople` reads forms, answers, custom fields, groups and the division for all participants together. A list asks the database as often
+  for 50 people as for 5 (`ListQueriesTest`).
+- **Prepared lists** are created by `OwnListDefaults` with the content for clubs with children and for camps; those that are there – by their name – stay as they are.
+
 ## Tests
 
 `tests/Feature/Lists/AdminListsTest.php`: the persistence of every list and its effect, the filter labels, the neutral reset, the

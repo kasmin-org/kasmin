@@ -27,15 +27,15 @@ use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
- * Lists of an event (EC03, SF25, SF15, SF19a). Lists from the safety sheet are for the safety role and administrators only
- * (SF20); which fields appear where is set per form field ("list use").
+ * Lists of an event (EC03, SF25, SF15, SF19a): the built-in ones, made here, and the own lists of the organisation (OwnLists), named by their id. The
+ * confidential ones are only for who may see health data (SF20).
  */
 class EventLists
 {
     /** Key => confidential. */
     public const LISTS = [
         'participants' => false, 'attendance' => false, 'figures' => false, 'contacts' => false, 'bus' => false, 'not_on_bus' => false, 'groups' => false, 'birthdays' => false, 'answers' => false, 'missing' => false,
-        'emergency' => true, 'kitchen' => true, 'medical' => true, 'medication' => true, 'insurance' => true, 'swimmers' => true, 'consents' => true, 'changes' => true,
+        'emergency' => true, 'changes' => true,
         'event_members' => false, // V3
     ];
 
@@ -205,12 +205,6 @@ class EventLists
             'answers' => $this->answers($people),
             'missing' => $this->missing($people),
             'emergency' => $this->emergency($people),
-            'kitchen' => $this->fields($event, $people, $key, fn (FormField $f) => in_array('kitchen', $f->list_use ?? [], true), onlyFilled: true),
-            'medical' => $this->fields($event, $people, $key, fn (FormField $f) => in_array('medical', $f->list_use ?? [], true) && $f->type !== 'repeater', onlyFilled: false),
-            'medication' => $this->medication($event, $people),
-            'insurance' => $this->fields($event, $people, $key, fn (FormField $f) => in_array('insurance', $f->list_use ?? [], true), onlyFilled: false),
-            'swimmers' => $this->fields($event, $people, $key, fn (FormField $f) => $f->key === 'swimmer' || in_array('swimmers', $f->list_use ?? [], true), onlyFilled: false),
-            'consents' => $this->fields($event, $people, $key, fn (FormField $f) => $f->type === 'consent', onlyFilled: false),
             'changes' => $this->changes($event, $people),
             'event_members' => $this->eventMembers($event, $participants),
             default => throw new InvalidArgumentException('Unknown list '.$key),
@@ -467,154 +461,12 @@ class EventLists
         return $this->table('emergency', [__('lists.name'), CoreFields::label('birth_date'), __('forms.emergency_contacts')], $rows, fixed: [1 => 'birth_date']);
     }
 
-    /**
-     * The questions of a list, one row per person. An answer that is missing says so and keeps the person on the list, also where only people with
-     * something to report are: nobody must take it for "nothing to report" (N11, 47).
-     *
-     *   Kitchen            Diet             Allergies
-     *   Ann                None             Yes, namely: nuts
-     *   Ben                Still missing    Still missing          ← has not answered
-     *   (Cem: None, None – nothing to report, not listed)
-     *
-     * @param  \Closure(FormField): bool  $filter
-     */
-    private function fields(Event $event, ListPeople $people, string $key, \Closure $filter, bool $onlyFilled): ListTable
-    {
-        $columns = [];
-        foreach ($this->safetyForms() as $form) {
-            foreach ($form->fields->filter($filter) as $field) {
-                $columns[] = [$form, $field];
-            }
-        }
-        $questions = $this->questionColumns($people, $key);
-        $rows = [];
-        $marks = [];
-        foreach ($people->participations as $p) {
-            $person = $this->person($p);
-            $row = [$person->fullName()];
-            $filled = false;
-            $changedColumns = [];
-            $applies = false;
-            // Questions of the event marked for this list (V7), e.g. "Diet" asked at the registration: only for the
-            // roles whose registration asks them.
-            $own = $questions !== [] ? $people->questions($p->role_key) : null;
-            $answers = $own !== null ? $people->answers($p) : [];
-            foreach ($columns as $i => [$form, $field]) {
-                if (! $people->forms->applies($form, $person)) {
-                    $row[] = '–'; // from the age limit on, the sheet is no longer visible (SF20a)
-
-                    continue;
-                }
-                $applies = true;
-                $response = $people->forms->current($form, $person);
-                $row[] = $people->formCell($form, $field, $person);
-                $filled = $filled || $response === null || FormValue::reports($field, $response->values[$field->key] ?? null);
-                if (in_array($field->key, $people->forms->changedSince($form, $person, $event) ?? [], true)) {
-                    $changedColumns[] = $i + 1;
-                    $filled = true;
-                }
-            }
-            foreach ($questions as $question) {
-                if ($own === null || $question->form_id !== $own->id) {
-                    $row[] = '–';
-
-                    continue;
-                }
-                $applies = true;
-                $value = $answers[$question->key] ?? null;
-                $row[] = $people->questionCell($question, $p);
-                $filled = $filled || FormValue::reports($question, $value);
-            }
-            if (! $applies || ($onlyFilled && ! $filled)) {
-                continue;
-            }
-            foreach ($changedColumns as $column) {
-                $marks[count($rows).':'.$column] = true;
-            }
-            $rows[] = $row;
-        }
-
-        return $this->table($key, [__('lists.name'), ...array_map(fn (array $c) => $c[1]->labelText(), $columns), ...array_map(fn (FormField $q) => $q->labelText(), $questions)], $rows, $marks);
-    }
-
     /** A question on a custom field (V8) shows its answers only to who may see the field. */
     public static function visibleQuestion(FormField $field, ?int $eventId = null): bool
     {
         $custom = $field->type === 'person_field' ? $field->personField() : null;
 
         return $custom === null || PersonFields::visibleNow($custom, $eventId);
-    }
-
-    /** @return list<FormField> the questions of the event (registration forms of the roles of the participants) that are marked for this list */
-    private function questionColumns(ListPeople $people, string $list): array
-    {
-        $questions = [];
-        foreach ($people->roles() as $role) {
-            foreach ($people->questions($role)->fields ?? [] as $field) {
-                if (in_array($list, $field->list_use ?? [], true) && $field->type !== 'repeater' && self::visibleQuestion($field, $people->event->id)) {
-                    $questions[$field->form_id.':'.$field->key] = $field;
-                }
-            }
-        }
-
-        return array_values($questions);
-    }
-
-    /**
-     * One row per medicine with dose and time (a repeatable group with list use "medical"), or – since package 02c – one row
-     * per person with the free text of a field with list use "medication" (the safety sheet asks one free text). With fields
-     * of both kinds, a row of a group shows its parts in one column.
-     */
-    private function medication(Event $event, ListPeople $people): ListTable
-    {
-        $fields = [];
-        foreach ($this->safetyForms() as $form) {
-            foreach ($form->fields as $field) {
-                $group = $field->type === 'repeater' && in_array('medical', $field->list_use ?? [], true);
-                if ($group || ($field->type !== 'repeater' && in_array('medication', $field->list_use ?? [], true))) {
-                    $fields[] = [$form, $field];
-                }
-            }
-        }
-        $groupsOnly = $fields !== [] && collect($fields)->every(fn (array $f) => $f[1]->type === 'repeater');
-        $subs = $groupsOnly ? $fields[0][1]->subFields() : [];
-        $rows = [];
-        $marks = [];
-        foreach ($fields as [$form, $field]) {
-            foreach ($people->participations as $p) {
-                $person = $this->person($p);
-                if (! $people->forms->applies($form, $person)) {
-                    continue;
-                }
-                $response = $people->forms->current($form, $person);
-                $value = $response->values[$field->key] ?? null;
-                if ($response === null || FormValue::missing($field, $value)) {
-                    $rows[] = [$person->fullName(), (string) __('forms.status.missing'), ...array_map(fn () => '', array_slice($subs, 1))];
-
-                    continue;
-                }
-                $changed = in_array($field->key, $people->forms->changedSince($form, $person, $event) ?? [], true);
-                $group = $field->type === 'repeater';
-                foreach ($group ? (is_array($value) ? $value : []) : (FormValue::reports($field, $value) ? [$value] : []) as $item) {
-                    if ($changed) {
-                        $marks[count($rows).':1'] = true;
-                    }
-                    $cells = $group && is_array($item) ? array_map(fn (mixed $cell): string => is_scalar($cell) ? (string) $cell : '', $item) : [];
-                    $rows[] = match (true) {
-                        ! $group => [$person->fullName(), FormValue::cell($field, $item)],
-                        $groupsOnly => [$person->fullName(), ...array_map(fn (string $s): string => ($cells[$s] ?? '') ?: '–', $subs)],
-                        default => [$person->fullName(), implode(' · ', array_filter($cells, fn (string $cell): bool => $cell !== '')) ?: '–'],
-                    };
-                }
-            }
-        }
-        $headers = match (true) {
-            $groupsOnly => [__('lists.name'), ...array_map(fn (string $s) => $fields[0][1]->subFieldLabel($s), $subs)],
-            $fields !== [] => [__('lists.name'), count($fields) === 1 ? $fields[0][1]->labelText() : __('lists.titles.medication')],
-            default => [__('lists.name')],
-        };
-
-        return $this->table('medication', $headers, $rows, $marks);
     }
 
     /** What changed since the last event, with the new value (SF15). */

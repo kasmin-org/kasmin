@@ -31,6 +31,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   report* leaves out who chose *None*, never who has not answered yet: *Still missing* stays on the list and is counted below it. With a confidential
   column a list is confidential by itself, with the reason, also when a question becomes confidential later. REST: `/own-lists`, and `own` lists with their id
   among the lists of an event; MCP: `list_own_lists`, `create_own_list`, `update_own_list`, `delete_own_list` ([Own lists](docs/admin/lists.md#own-lists)).
+- **BREAKING: kitchen, medical needs, medication, consents, insurance and swimmers are own lists now.** They are prepared with the content for clubs with children
+  and for camps, with the same columns and answers, and can be changed, renamed and deleted; an installation without that content does not have them. *Used in
+  lists* of a question is gone (`list_use` in REST, MCP and the file of a form, which is still read): choose the question as a column instead, also on the
+  attendance list, which has only the role without a choice. REST and MCP: an id instead of `kitchen`, `medical`, `medication`, `consents`, `insurance` and
+  `swimmers`, and 404 for the old names ([Own lists](docs/admin/lists.md#own-lists)).
 - **Lists appear only where there is something to show**: the bus lists with a booked bus, *Groups, rooms, duties* once the event is divided, *Answers*
   with questions, *Forms still missing* with a form that is asked for for events, *Emergency contacts* when they are asked for or somebody has some,
   *Changes since the last event* when somebody was at an earlier one. Who opens another one all the same – an old link, REST, MCP – is told why it is

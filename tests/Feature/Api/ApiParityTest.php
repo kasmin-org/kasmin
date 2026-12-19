@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
@@ -47,6 +48,7 @@ use Tests\TestCase;
 class ApiParityTest extends TestCase
 {
     use AnswersChoices;
+    use FindsOwnLists;
     use RefreshDatabase;
     use WholeAccounting;
 
@@ -343,24 +345,24 @@ class ApiParityTest extends TestCase
         $normal = $this->token(['events:read']);
         $keys = array_column($this->withToken($normal)->getJson($url)->assertOk()->json('data'), 'key');
         $this->assertContains('participants', $keys);
-        $this->assertNotContains('medical', $keys);
+        $this->assertNotContains(self::listKey('Medical needs'), $keys);
         $list = $this->withToken($normal)->getJson("$url/participants")->assertOk()->assertJsonPath('data.confidential', false)->json('data');
         $this->assertNotEmpty($list['headers']);
         $this->assertStringContainsString('Ash', (string) json_encode($list['rows']));
         $this->withToken($normal)->getJson("$url/participants?role=cook")->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->withToken($normal)->getJson("$url/unknown_list")->assertNotFound();
-        foreach (['medical', 'kitchen', 'emergency', 'medication'] as $key) {
+        foreach ([self::listKey('Medical needs'), self::listKey('Kitchen'), 'emergency', 'Medication'] as $key) {
             $this->withToken($normal)->getJson("$url/$key")->assertForbidden();
         }
         $this->assertSame(0, AuditEvent::query()->where('action', 'list.viewed')->count());
 
         $health = $this->token(['events:read', 'health:read']);
-        $this->assertContains('medical', array_column($this->withToken($health)->getJson($url)->assertOk()->json('data'), 'key'));
-        $medical = $this->withToken($health)->getJson("$url/medical")->assertOk()->assertJsonPath('data.confidential', true);
+        $this->assertContains(self::listKey('Medical needs'), array_column($this->withToken($health)->getJson($url)->assertOk()->json('data'), 'key'));
+        $medical = $this->withToken($health)->getJson("$url/".self::listKey('Medical needs'))->assertOk()->assertJsonPath('data.confidential', true);
         $this->assertStringContainsString('Nuts', (string) $medical->getContent());
         $entry = AuditEvent::query()->where('action', 'list.viewed')->sole();
         $this->assertSame('api', $entry->actor_type);
-        $this->assertSame('medical', $entry->meta['list'] ?? null);
+        $this->assertSame([self::listKey('Medical needs'), 'Medical needs'], [$entry->meta['list'] ?? null, $entry->meta['name'] ?? null]);
         $this->assertSame($event->id, (int) $entry->subject_id);
         // Health data alone does not open the lists.
         $this->withToken($this->token(['health:read']))->getJson("$url/medical")->assertForbidden();

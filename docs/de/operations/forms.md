@@ -16,7 +16,7 @@ einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einf
 
 | Einstellung | Wo sie wirkt |
 |---|---|
-| **Enthält Gesundheitsdaten** | Listen des Sicherheitsteams (*Küche*, *Medizinisches*, *Medikamente*, *Versicherung*, *Schwimmer:innen*, *Einwilligungen*, *Änderungen*); eine Änderung geht an das Thema *Gesundheitsdaten* (sonst *Geänderte Angaben*); ein Kind mit eigenem Login sieht das Formular erst, wenn es ausgefüllt ist; die Liste *Antworten* zeigt die anderen Formulare |
+| **Enthält Gesundheitsdaten** | die Antworten sieht in der Verwaltung nur, wer Gesundheitsdaten sehen darf: Seite der Person, Mappe der Veranstaltung, Liste *Änderungen*; in eine [eigene Liste](../admin/lists.md#eigene-listen), die nicht vertraulich ist, nimmt sie nur so eine Person auf; eine Änderung geht an das Thema *Gesundheitsdaten* (sonst *Geänderte Angaben*); ein Kind mit eigenem Login sieht das Formular erst, wenn es ausgefüllt ist; die Liste *Antworten* zeigt die anderen Formulare |
 | **Für Veranstaltungen verlangen** | Liste *Fehlende Formulare*, Dashboard-Kasten *Formulare für Veranstaltungen*, Aufgabe im Portal, die Frist *… Tage vor der Veranstaltung neu bestätigen* einer Veranstaltung |
 | **Erinnerungen schicken** | die Automation *Erinnerungen an Formulare* und der Knopf *Erinnern* der Liste *Fehlende Formulare* |
 | **Mailvorlagen** | erste Aufforderung, jährliche Bestätigung, Erinnerung, Dankesmail (siehe unten) |

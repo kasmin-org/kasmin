@@ -16,18 +16,18 @@ return [
     // N10 (18), N11 (S20): create content later (the same as "Club with children" and "Camp" in the installer).
     'children_content' => [
         'action' => 'Create children content',
-        'confirm' => 'For clubs with children. Creates what is missing of it: the safety sheet (health insurance, food, allergies, medication, photos) with its mail templates, the membership type "Child" and the event template "Event for children". What exists stays as it is.',
+        'confirm' => 'For clubs with children. Creates what is missing of it: the safety sheet (health insurance, food, allergies, medication, photos) with its mail templates, the lists Kitchen, Medical needs, Medication and Consents, the membership type "Child" and the event template "Event for children". What exists stays as it is.',
     ],
     'camp_content' => [
         'action' => 'Create camp content',
-        'confirm' => 'For camps. Creates what is missing of it: the children content, the questions of the safety sheet about vaccinations, co-insurance and swimming, the membership type "Junior counsellor" and the event template "Camp" with roles by age, a deposit and the discount for siblings. What exists stays as it is, all answers as well.',
+        'confirm' => 'For camps. Creates what is missing of it: the children content, the questions of the safety sheet about vaccinations, co-insurance and swimming with their lists, the membership type "Junior counsellor" and the event template "Camp" with roles by age, a deposit and the discount for siblings. What exists stays as it is, all answers as well.',
     ],
     'content' => [
         'submit' => 'Create', 'done' => 'Created', 'nothing' => 'Everything is there already; nothing was created.',
         'created' => [
             'forms' => '{1} one form|[2,*] :count forms', 'form_fields' => '{1} one question of the safety sheet|[2,*] :count questions of the safety sheet',
             'mail_templates' => '{1} one mail template|[2,*] :count mail templates', 'membership_types' => '{1} one membership type|[2,*] :count membership types',
-            'event_templates' => '{1} one event template|[2,*] :count event templates',
+            'event_templates' => '{1} one event template|[2,*] :count event templates', 'lists' => '{1} one list|[2,*] :count lists',
         ],
     ],
     'guardianship' => [

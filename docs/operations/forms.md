@@ -15,7 +15,7 @@ differently; the safety sheet simply has all of these settings switched on.
 
 | Setting | Where it acts |
 |---|---|
-| **Contains health data** | lists of the safety team (*Kitchen*, *Medical*, *Medication*, *Insurance*, *Swimmers*, *Consents*, *Changes*); a change goes to the topic *Health data* (otherwise *Updated information*); a child with its own login sees the form only once it is filled in; the list *Answers* shows the other forms |
+| **Contains health data** | in the administration the answers are seen only by who may see health data: page of the person, event folder, list *Changes*; only such a person puts them onto an [own list](../admin/lists.md#own-lists) that is not confidential; a change goes to the topic *Health data* (otherwise *Updated information*); a child with its own login sees the form only once it is filled in; the list *Answers* shows the other forms |
 | **Ask for it for events** | list *Forms still missing*, the dashboard box *Forms for events*, the task in the portal, the period *confirm again … days before the event* of an event |
 | **Send reminders** | the automation *Form reminders* and the button *Remind* of the list *Forms still missing* |
 | **Mail templates** | first request, yearly confirmation, reminder, thank-you mail (see below) |

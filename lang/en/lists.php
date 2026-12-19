@@ -18,8 +18,7 @@ return [
     'bulk_actions_for' => 'Actions for 1 :one|Actions for :count :many', 'bulk_record' => 'entry', 'bulk_records' => 'entries', 'registration' => 'registration', 'registrations' => 'registrations',
     'titles' => [
         'groups' => 'Groups, rooms, duties', 'figures' => 'Figures for the team meeting', 'participants' => 'Participants', 'attendance' => 'Attendance list (to sign)', 'contacts' => 'Contacts', 'bus' => 'Bus list', 'not_on_bus' => 'Not on the bus', 'birthdays' => 'Birthdays during the event', 'answers' => 'Answers (e.g. how people travel)',
-        'missing' => 'Forms still missing', 'emergency' => 'Emergency contacts', 'kitchen' => 'Kitchen', 'medical' => 'Medical needs', 'medication' => 'Medication',
-        'insurance' => 'Insurance', 'swimmers' => 'Swimmers', 'consents' => 'Consents', 'changes' => 'Changes since the last event',
+        'missing' => 'Forms still missing', 'emergency' => 'Emergency contacts', 'changes' => 'Changes since the last event',
         'event_members' => 'Members for the duration of the event', // V3: who became a member for the duration and who consented when
     ],
     // N11 (S1): lists an organisation puts together itself, for every event

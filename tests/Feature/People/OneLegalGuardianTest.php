@@ -13,6 +13,7 @@ use App\Support\Finance\Billing;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
+use App\Support\Lists\ListColumns;
 use App\Support\People\CoreFields;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
@@ -345,8 +346,7 @@ class OneLegalGuardianTest extends TestCase
                 $this->assertStringNotContainsString($phrase, $text, basename(dirname($file)).'/'.basename($file));
             }
         }
-        $this->assertSame('Legal guardian', __('calendar.attendance.columns.guardians'));
-        $this->assertSame('Erziehungsberechtigte Person', __('calendar.attendance.columns.guardians', [], 'de'));
+        $this->assertSame('Legal guardian', ListColumns::label('guardians'), 'the column of own lists and of the attendance list');
     }
 
     public function test_the_emergency_list_reads_the_legal_guardians_once_and_by_an_index(): void

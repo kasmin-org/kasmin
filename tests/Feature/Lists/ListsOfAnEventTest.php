@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
 class ListsOfAnEventTest extends TestCase
 {
     use AnswersChoices;
+    use FindsOwnLists;
     use RefreshDatabase;
 
     private Event $mine;
@@ -134,46 +136,47 @@ class ListsOfAnEventTest extends TestCase
             $normal ? $lists->assertSet('list', 'participants')->assertSee('Ann') : $lists->assertSet('list', 'emergency');
             $lists->set('list', 'participants');
             $normal ? $lists->assertSet('list', 'participants') : $lists->assertSet('list', 'emergency')->assertDontSee('Participants');
-            $lists->set('list', 'kitchen');
+            $lists->set('list', self::listKey('Kitchen'));
             $confidential ? $lists->assertSee('Nuts of Ann')->assertSee('Event folder') : $lists->assertSet('list', 'participants')->assertDontSee('Nuts')->assertDontSee('Event folder');
         } else {
             $this->assertContains($page->getStatusCode(), [403, 404]);
         }
         $csv = fn (Event $event, string $list): int => $this->get(route('admin.lists.export', [$event, $list, 'csv']))->getStatusCode();
-        $this->assertSame([$normal ? 200 : 403, $confidential ? 200 : 403], [$csv($this->mine, 'participants'), $csv($this->mine, 'kitchen')]);
+        $this->assertSame([$normal ? 200 : 403, $confidential ? 200 : 403], [$csv($this->mine, 'participants'), $csv($this->mine, self::listKey('Kitchen'))]);
         $this->assertSame($confidential ? 200 : 403, $this->get(route('admin.lists.folder', [$this->mine]))->getStatusCode());
 
         // Another event: only with a role for all.
         $all = ! $own;
         $this->assertSame($sees && $all ? 200 : 404, $opens || $sees ? $this->get('/admin/events/'.$this->other->id.'/lists')->getStatusCode() : 404);
-        $this->assertSame([$normal && $all ? 200 : 403, $confidential && $all ? 200 : 403], [$csv($this->other, 'participants'), $csv($this->other, 'kitchen')]);
+        $this->assertSame([$normal && $all ? 200 : 403, $confidential && $all ? 200 : 403], [$csv($this->other, 'participants'), $csv($this->other, self::listKey('Kitchen'))]);
     }
 
     /** A confidential list is logged once each time it is looked at, not again while the page only draws it anew. */
     public function test_every_view_of_a_confidential_list_is_logged(): void
     {
         $this->actAs('safety_officer');
-        $views = fn (): array => AuditEvent::query()->where('action', 'list.viewed')->orderBy('id')->get()->map(fn (AuditEvent $e): mixed => $e->meta['list'] ?? null)->all();
+        $views = fn (): array => AuditEvent::query()->where('action', 'list.viewed')->orderBy('id')->get()->map(fn (AuditEvent $e): mixed => $e->meta['name'] ?? $e->meta['list'] ?? null)->all();
         $this->get('/admin/events/'.$this->mine->id.'/lists')->assertOk();
         $this->assertSame([], $views(), 'the list of participants is not confidential');
-        $this->get('/admin/events/'.$this->mine->id.'/lists?list=kitchen')->assertOk()->assertSee('Nuts of Ann');
-        $this->assertSame(['kitchen'], $views(), 'opened by its address');
+        [$kitchen, $medical] = [self::listKey('Kitchen'), self::listKey('Medical needs')];
+        $this->get('/admin/events/'.$this->mine->id.'/lists?list='.$kitchen)->assertOk()->assertSee('Nuts of Ann');
+        $this->assertSame(['Kitchen'], $views(), 'opened by its address');
 
-        $page = Livewire::test(EventListsPage::class, ['record' => $this->mine->id])->set('list', 'kitchen')->set('selected', [])->call('$refresh');
-        $this->assertSame(['kitchen', 'kitchen'], $views());
-        $page->set('role', 'child')->set('list', 'medical')->set('list', 'participants')->set('list', 'medical');
-        $this->assertSame(['kitchen', 'kitchen', 'kitchen', 'medical', 'medical'], $views());
+        $page = Livewire::test(EventListsPage::class, ['record' => $this->mine->id])->set('list', $kitchen)->set('selected', [])->call('$refresh');
+        $this->assertSame(['Kitchen', 'Kitchen'], $views());
+        $page->set('role', 'child')->set('list', $medical)->set('list', 'participants')->set('list', $medical);
+        $this->assertSame(['Kitchen', 'Kitchen', 'Kitchen', 'Medical needs', 'Medical needs'], $views());
         $this->assertStringNotContainsString('Nuts', AuditEvent::query()->get()->toJson());
     }
 
     public function test_the_rights_are_asked_again_with_every_request_of_an_open_page(): void
     {
         $user = $this->actAs('own_first_aid', ['safety' => 'view'], own: true);
-        $page = Livewire::test(EventListsPage::class, ['record' => $this->mine->id])->set('list', 'kitchen')->assertSee('Nuts of Ann');
+        $page = Livewire::test(EventListsPage::class, ['record' => $this->mine->id])->set('list', self::listKey('Kitchen'))->assertSee('Nuts of Ann');
         auth()->forgetUser();
         $user->roleAssignments()->get()->each->delete();
         $this->actingAs($user);
-        $page->set('list', 'medical')->assertNotFound();
+        $page->set('list', 'emergency')->assertNotFound();
     }
 
     public function test_the_old_page_and_its_menu_entry_are_gone_and_the_dashboard_leads_to_the_list(): void

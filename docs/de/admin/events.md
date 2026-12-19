@@ -187,14 +187,15 @@ Die Generalversammlung eines Vereins ist eine **normale Veranstaltung** – ein 
 
 1. **Reihe mit Vorlage** (einmal): eine [Veranstaltungsreihe](#veranstaltungsreihen-und-veranstaltungen) *Generalversammlung*
    und darin eine [Vorlage](event-planning.md#vorlagen-und-kopien) mit einer Rolle für die Mitglieder (z. B. *Mitglied*, Art
-   *Teilnahme*, meldet sich selbst an, Preis 0) und einem Anmeldeformular mit der Frage **„Ich bevollmächtige … für mich abzustimmen“** (Text, optional),
-   unter *In Listen verwendet* für die **Anwesenheitsliste** markiert. Die Installations-Vorlage *Verein ohne Kinder* hat schon
+   *Teilnahme*, meldet sich selbst an, Preis 0) und einem Anmeldeformular mit der Frage **„Ich bevollmächtige … für mich abzustimmen“** (Text, optional).
+   Die Installations-Vorlage *Verein ohne Kinder* hat schon
    eine Vorlage *Generalversammlung*. Jedes Jahr legt *Veranstaltung anlegen → Aus Vorlage …* die Versammlung dieses Jahres mit Rolle, Formular und
    Einstellungen an.
 2. **Einladung**: eine [Aussendung](mail.md) an eine Gruppe – z. B. eine Gruppe nach Regeln *Mitgliedschaft: ordentliches
    Mitglied* – mit dem Link auf die öffentliche Seite der Versammlung, wo sich die Mitglieder anmelden (und eine Vollmacht
    geben). Mitglieder ohne E-Mail bekommen die Einladung per Brief.
-3. **Vollmachten**: Die Antworten stehen bei der Anmeldung; die Liste *Antworten* und die Anwesenheitsliste zeigen sie.
+3. **Vollmachten**: Die Antworten stehen bei der Anmeldung; die Liste *Antworten* zeigt sie, und die Anwesenheitsliste, wenn Sie die Frage als
+   Spalte wählen.
 4. **Bei der Versammlung**: die [Anwesenheitsliste zum Unterschreiben](lists.md#anwesenheitsliste-zum-unterschreiben) als PDF –
    auf Wunsch ein Teil je Gruppe, mit den Mitgliedern, die sich nicht angemeldet haben, und ein paar leeren Zeilen. Die Mitglieder
    unterschreiben beim Eintreffen.

@@ -20,6 +20,7 @@ use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
  */
 class OwnEventsTest extends TestCase
 {
+    use FindsOwnLists;
     use RefreshDatabase;
 
     private Event $mine;
@@ -96,7 +98,7 @@ class OwnEventsTest extends TestCase
         }
         $this->get(route('admin.lists.export', [$this->mine, 'contacts', 'csv']))->assertOk();
         $this->get(route('admin.lists.export', [$this->other, 'contacts', 'csv']))->assertForbidden();
-        $this->get(route('admin.lists.export', [$this->mine, 'medical', 'csv']))->assertForbidden();
+        $this->get(route('admin.lists.export', [$this->mine, 'emergency', 'csv']))->assertForbidden();
         $this->get(route('admin.lists.folder', [$this->mine]))->assertForbidden();
         $this->get('/admin/people/'.$child->id)->assertOk();
         $this->get('/admin/people/'.$stranger->id)->assertNotFound();
@@ -175,8 +177,8 @@ class OwnEventsTest extends TestCase
     {
         Role::query()->where('key', 'camp_leader')->firstOrFail()->update(['permissions' => ['events' => 'edit', 'people' => 'view', 'safety' => 'view']]);
         $user = $this->user('camp_leader', $this->mine);
-        $this->assertTrue(EventLists::mayView($user, 'medical', $this->mine->id));
-        $this->assertFalse(EventLists::mayView($user, 'medical', $this->other->id));
+        $this->assertTrue(EventLists::mayView($user, 'emergency', $this->mine->id));
+        $this->assertFalse(EventLists::mayView($user, 'emergency', $this->other->id));
         $this->assertFalse(Permissions::allows($user, 'safety'));
         $this->get(route('admin.lists.folder', [$this->mine]))->assertOk();
         $this->get(route('admin.lists.folder', [$this->other]))->assertForbidden();
@@ -196,7 +198,7 @@ class OwnEventsTest extends TestCase
         $this->get('/portal/team/'.$this->mine->public_id.'/bus')->assertNotFound(); // no bus is booked
         $this->mine->update(['bus_seats' => 20]);
         $this->get('/portal/team/'.$this->mine->public_id.'/bus')->assertOk()->assertSee('Bus list');
-        foreach (['medical', 'emergency', 'kitchen', 'answers', 'missing', 'unknown'] as $list) {
+        foreach (['emergency', self::listKey('Kitchen'), 'answers', 'missing', 'unknown'] as $list) {
             $this->get('/portal/team/'.$this->mine->public_id.'/'.$list)->assertNotFound();
         }
         $this->get('/portal/team/'.$this->other->public_id)->assertNotFound();

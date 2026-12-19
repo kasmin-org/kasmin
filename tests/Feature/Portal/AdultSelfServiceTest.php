@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\Support\AnswersChoices;
+use Tests\Support\FindsOwnLists;
 use Tests\Support\MakesForms;
 use Tests\TestCase;
 
@@ -38,6 +39,7 @@ use Tests\TestCase;
 class AdultSelfServiceTest extends TestCase
 {
     use AnswersChoices;
+    use FindsOwnLists;
     use MakesForms;
     use RefreshDatabase;
 
@@ -248,8 +250,10 @@ class AdultSelfServiceTest extends TestCase
         [, $adult] = $this->adult();
         $event = Event::query()->create(['title' => 'Retreat', 'starts_at' => '2027-06-01 09:00', 'ends_at' => '2027-06-04 16:00', 'status' => 'open']);
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Retreat questions']);
-        $food = $questions->fields()->create(['key' => 'food', 'type' => 'choice', 'label' => 'Food', 'sensitivity' => 'health', 'list_use' => ['kitchen'], 'choices' => [['label' => 'Anything', 'means_none' => true], 'Vegetarian'], 'sort' => 10]);
-        $questions->fields()->create(['key' => 'meds', 'type' => 'text', 'label' => 'Medical notes', 'sensitivity' => 'health', 'list_use' => ['medical'], 'sort' => 20]);
+        $food = $questions->fields()->create(['key' => 'food', 'type' => 'choice', 'label' => 'Food', 'sensitivity' => 'health', 'choices' => [['label' => 'Anything', 'means_none' => true], 'Vegetarian'], 'sort' => 10]);
+        $notes = $questions->fields()->create(['key' => 'meds', 'type' => 'text', 'label' => 'Medical notes', 'sensitivity' => 'health', 'sort' => 20]);
+        self::addColumn('Kitchen', $food);
+        self::addColumn('Medical needs', $notes);
         $questions->fields()->create(['key' => 'arrival', 'type' => 'text', 'label' => 'Arrival', 'sort' => 30]);
         $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self', 'registration_form_id' => $questions->id]);
         $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'registered_by' => 'admin']);
@@ -264,30 +268,25 @@ class AdultSelfServiceTest extends TestCase
         app(Forms::class)->save($this->sheet, $team, $this->answers(), $team);
 
         $lists = app(EventLists::class);
-        $kitchen = $lists->build($event, 'kitchen');
+        $kitchen = $lists->build($event, self::listKey('Kitchen'));
         $this->assertSame('Food', $kitchen->headers[count($kitchen->headers) - 1]);
         $rows = array_column($kitchen->rows, null, 0);
-        $this->assertSame('Vegetarian', $rows['Sam Doe'][count($kitchen->headers) - 1]);
-        $this->assertSame('–', $rows['Tom Team'][count($kitchen->headers) - 1], 'the staff role is not asked');
-        $this->assertContains('Yes, namely: Wasps', $rows['Tom Team'], 'the own safety sheet of an adult');
+        $this->assertSame('Vegetarian', $rows['Sam'][count($kitchen->headers) - 1]);
+        $this->assertSame('–', $rows['Tom'][count($kitchen->headers) - 1], 'the staff role is not asked');
+        $this->assertContains('Yes, namely: Wasps', $rows['Tom'], 'the own safety sheet of an adult');
         foreach ($kitchen->rows as $row) {
             $this->assertCount(count($kitchen->headers), $row);
         }
 
-        $medical = $lists->build($event, 'medical');
+        $medical = $lists->build($event, self::listKey('Medical needs'));
         $this->assertSame('Medical notes', $medical->headers[count($medical->headers) - 1]);
-        $this->assertSame('Asthma', array_column($medical->rows, null, 0)['Sam Doe'][count($medical->headers) - 1]);
-        $this->assertNotContains('Arrival', $medical->headers, 'only questions marked for the list');
-
-        // 0.34.1: the form builder offers the swimmers list too (before only REST/MCP could mark a question for it).
-        $this->assertArrayHasKey('swimmers', (array) __('admin.form.lists'));
-        $questions->fields()->create(['key' => 'swims', 'type' => 'text', 'label' => 'Can swim', 'list_use' => ['swimmers'], 'sort' => 40]);
-        $this->assertContains('Can swim', $lists->build($event, 'swimmers')->headers);
+        $this->assertSame('Asthma', array_column($medical->rows, null, 0)['Sam'][count($medical->headers) - 1]);
+        $this->assertNotContains('Arrival', $medical->headers, 'only what was put onto the list');
 
         // With the sheet only for children, the questions alone fill the list.
         $this->sheet->update(['applies_to' => 'children']);
-        $kitchen = $lists->build($event, 'kitchen');
-        $this->assertSame(['Sam Doe'], array_column($kitchen->rows, 0));
+        $kitchen = $lists->build($event, self::listKey('Kitchen'));
+        $this->assertSame(['Sam'], array_column($kitchen->rows, 0));
     }
 
     public function test_the_list_still_missing_shows_the_own_phone_of_an_adult(): void

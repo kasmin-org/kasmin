@@ -60,7 +60,7 @@ class ListQueriesTest extends TestCase
         app(Defaults::class)->install('en');
         $type = MembershipType::query()->create(['name' => 'Guest member', 'validity' => 'event', 'pays_fee' => false]);
         $this->questions = Form::query()->create(['kind' => 'registration', 'name' => 'Questions']);
-        $this->questions->fields()->create(['key' => 'arrival', 'label' => 'Arrival', 'type' => 'text', 'sort' => 1, 'list_use' => ['attendance', 'kitchen']]);
+        $this->questions->fields()->create(['key' => 'arrival', 'label' => 'Arrival', 'type' => 'text', 'sort' => 1]);
         $this->questions->fields()->create(['key' => 'fetch', 'label' => 'Who fetches the child', 'type' => 'person', 'scope' => 'family', 'sort' => 2]);
         $this->earlier = $this->event('Camp 2026', '2026-08-01', '2026-08-08');
         $this->event = $this->event('Camp 2027', '2027-08-01', '2027-08-08', ['bus_seats' => 60]);

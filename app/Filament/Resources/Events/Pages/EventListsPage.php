@@ -119,12 +119,16 @@ class EventListsPage extends Page
         });
     }
 
-    /** The own list that is shown, if it is one and the person may see it. */
+    /** The own list that is shown, if it is one and the person may see it. Read once: the buttons above it ask some thirty times while the page is drawn. */
     private function ownList(): ?OwnList
     {
-        $person = auth()->user();
+        $key = $this->list;
 
-        return $person instanceof Person && EventLists::mayView($person, $this->list, $this->event()->id) ? OwnLists::find($this->list) : null;
+        return once(function () use ($key): ?OwnList {
+            $person = auth()->user();
+
+            return $person instanceof Person && EventLists::mayView($person, $key, $this->event()->id) ? OwnLists::find($key) : null;
+        });
     }
 
     public function updatedRole(): void

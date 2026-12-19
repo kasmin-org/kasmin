@@ -27,9 +27,11 @@ use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\Support\AnswersChoices;
@@ -395,6 +397,20 @@ class OwnListsTest extends TestCase
             ->assertHasActionErrors(['name', 'columns.a.column', 'columns.b.column'])->unmountAction();
         $page->callAction('deleteOwnList')->assertSet('list', 'participants')->assertDontSee('Licences of the team');
         $this->assertFalse(OwnList::query()->whereKey($list->id)->exists());
+    }
+
+    /** The buttons above a list ask for it again and again while the page is drawn: it is read once for all of them. */
+    public function test_the_page_does_not_read_an_own_list_for_every_button(): void
+    {
+        $this->actAs('administrator');
+        $list = $this->list('Phones', ['first_name', 'phone']);
+        $asked = 0;
+        DB::listen(function (QueryExecuted $query) use (&$asked): void {
+            $asked += (int) (preg_match('/from .own_lists. where .own_lists.\\..id. =/', $query->sql) === 1);
+        });
+        Livewire::withQueryParams(['list' => (string) $list->id])->test(EventListsPage::class, ['record' => $this->event->id])->assertSee('Phones (3)');
+        $this->assertGreaterThan(0, $asked);
+        $this->assertLessThanOrEqual(6, $asked);
     }
 
     public function test_who_may_manage_own_lists(): void

@@ -41,7 +41,8 @@ Jede Veranstaltung hat oben vier Reiter: **Anmeldungen** · **Bearbeiten** · **
 - **Weitere Funktionen hinzufügen** am Ende eines Reiters zeigt, was nur manche Veranstaltungen brauchen: den **Bus**; den
   **Geschwisterrabatt** (mit Kindern), den **Mitgliedsrabatt** (mit Rollen und Mitgliedsarten) und **Storno** mit Gebühr und Bedingungen.
   Ausgefülltes ist immer sichtbar, auch in Kopien und Veranstaltungen aus Vorlagen. *Entfernen* leert es – nach einer Rückfrage, wenn
-  etwas eingetragen ist –, sobald Sie speichern.
+  etwas eingetragen ist –, sobald Sie speichern. Der Mitgliedsrabatt gehört zu den Rollen: Wer nur die Preise ändern darf (z. B.
+  *Finanzen*), sieht ihn, kann ihn aber nicht ändern.
 - *Veranstaltung absagen*, *Findet doch statt* und *Löschen* stehen rechts oben unter **Weitere Aktionen**, nicht als rote
   Knöpfe.
 - Ein Formular, das noch nicht gespeichert ist, bleibt als **Entwurf in diesem Browser**: Nach einer abgelaufenen Sitzung oder

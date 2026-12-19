@@ -39,6 +39,7 @@ dashboard links them too.
 - **Add more functions** at the end of a tab shows what only some events need: the **bus**; the **sibling discount** (with children),
   the **member discount** (with roles and membership types) and the **cancellation** fee and terms. What is filled in is always shown, also
   in copies and events from templates. *Remove* empties it – after a question, if something is entered – and takes effect once you save.
+  The member discount belongs to the roles: who may change only the prices (e.g. the treasurer) sees it, but cannot change it.
 - *Cancel the event*, *Take place after all* and *Delete* are under **More actions** at the top right, not as red buttons.
 - A form that is not saved yet is kept as a **draft in this browser**: after a lost session or a closed tab, the page offers
   *Restore* or *Discard* ([details](../operations/admin-forms.md#drafts-in-the-browser)). The same for mailings.

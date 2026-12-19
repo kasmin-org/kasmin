@@ -58,15 +58,16 @@ periods – can be searched by typing (a test checks this rule for new selects).
 Clubs without a safety sheet – or camps that ask something only for one event – ask *Diet* or *Allergies* as a question
 of the event. In the form builder of the questions, *Used in lists* says on which list a question appears (*Kitchen*,
 *Medical*, *Insurance*, *Swimmers*); it then appears as a column of that list, after the columns of the safety sheet, for the roles
-whose registration asks it (others show "–"). The kitchen list shows a person when one of its columns says something –
-an empty answer and the choice *None* (the "nothing to say" answer of a choice, e.g. *Anything* or *No restrictions*) do not
-count:
+whose registration asks it (others show "–"). The kitchen list shows a person when one of its columns says something **or an
+answer is missing**. Only who has taken a choice with *Nothing to report* everywhere is not on it, e.g. *None*, *Anything* or *No
+restrictions* (["None" is not "no answer"](forms.md#none-is-not-no-answer)):
 
 ```
   Kitchen – Retreat 2027                Safety sheet          Questions of the event
   Name            Diet (sheet)  Allergies (sheet)   Food (question)
   Sam Doe         –             –                   Vegetarian        ← guest, asked at the registration
-  Tom Team        Vegan         Wasps               –                 ← staff: not asked, own safety sheet
+  Tom Team        Vegan         Yes, namely: wasps  –                 ← staff: not asked, own safety sheet
+  Kim Ash         Still missing Still missing       –                 ← not filled in yet: please ask
   (Pat Plain: sheet does not apply, "Anything" answered → not listed)
 ```
 

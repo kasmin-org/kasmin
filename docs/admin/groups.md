@@ -63,7 +63,7 @@ A rule *Custom field* checks a [custom field](person-fields.md) of the person:
 | Condition | Fits when | Example |
 |---|---|---|
 | has a value | the field is filled | *Member number* has a value = everybody with a number |
-| is | the value is the given one (upper and lower case do not count; several choices: one of them) | *Rank* is *Corporal* |
+| is | the value is the given one (upper and lower case do not count). For a choice you pick it from a list; when the person has chosen several, one of them is enough | *Rank* is *Corporal* |
 | contains | the text contains the given part | *Plot* contains *B-* |
 | from … to | numbers and dates within the limits; one side may stay empty; dates also relative: `today`, `today+30`, `today-7` | *First aid course until* from `today` to `today+60` |
 
@@ -72,7 +72,9 @@ audit log does not have the value either.
 
 **Example:** the group "First aid course runs out" with the rule *First aid course until* from `today` to `today+60`
 always holds who has to renew within two months – recalculated every hour, so a mailing to the group goes to the right
-people. Combined with *Not* and *Member number has a value* it finds members without a number. Only fields the user may
+people. A rule on a choice remembers the choice, not its label: when *Corporal* is renamed, the group stays right. When the choice was
+deleted, the rule fits nobody, also with *Not*, and the sentence in words says so. Combined with *Not* and *Member number has a value* a
+rule finds members without a number. Only fields the user may
 see can be chosen (a group would otherwise tell who has which value). A field that is deleted or switched off fits nobody, also
 with *Not* and inside a block with *Not*: otherwise switching a field off would put everybody into the group. The
 same rules are the conditions of own automations. REST and MCP: see [API](api.md#groups).

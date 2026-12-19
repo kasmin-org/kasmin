@@ -4,8 +4,8 @@ Kasmin has configurable **person forms**. Every label and text is entered once, 
 With the standard content two forms are installed:
 
 - **Safety sheet** – emergency contacts, insurance, diet, intolerances, allergies, permanent medication (one free text),
-  special medical needs, vaccinations against tetanus and TBE (a [year since birth](#year-since-birth), "no" or
-  "unknown"), swimming, photo consents (internal and publication separately) and *Other important information you would
+  special medical needs, vaccinations against tetanus and TBE (a [year since birth](#year-since-birth), "No" or
+  "Unknown"), swimming, photo consents (internal and publication separately) and *Other important information you would
   like to tell us* (carried over). Applies **up to the age of 15** (*maximum age*, configurable) and has to be **confirmed every year**.
 - **General information** – T-shirt size and "I need new T-shirts".
 
@@ -101,35 +101,97 @@ installations; every group must exist in the installation that imports it.
 
 ## Form builder
 
-Administrators edit forms under *Forms*: fields with type (text, long text, choice, multiple choice, yes/no, number,
-date, year or no/unknown, [year since birth](#year-since-birth) (person forms only), phone, e-mail, "none or text",
-repeatable group, person, consent, and in questions of an event *custom field*), labels and **help texts (tooltips)**,
-required, **confidentiality** (normal, health, ID/insurance number), carry-over to the next
-year and use in lists. The fields start **collapsed**; their title shows label and type. Every change creates a new
+Administrators edit forms under *Forms*. Every field has a type, a label, a **help text (tooltip)**, *Required*, a
+**confidentiality** (normal, health, ID/insurance number), the carry-over to the next year and its use in lists. The
+fields start **collapsed**; their title shows label and type. Every change creates a new
 **form version**; existing answers keep theirs – the version is shown in the history of the person, not in the editor.
 
-"None" is a real answer and different from "not answered".
+There are eleven types:
 
-- **Choices** have a value and a text, can allow "Other" with text, and can use a ready-made list, e.g. the
-  health insurance carriers of Austria, Germany or Switzerland.
-- **Numbers and dates** can have a smallest and largest value.
+| Type | For | Settings of its own |
+|---|---|---|
+| Text | a word, a sentence, a number to write down | *Several lines*; *Check number* |
+| Choice | yes/no, "None" or "Yes, namely:", sizes, health insurances | [*Choices*](#choices-of-a-field), *Several possible* |
+| Number | shoe size, how many | smallest and largest value |
+| Date | passport valid until | smallest and largest value |
+| Year since birth | vaccinations (person forms only) | [*Choices*](#choices-of-a-field) besides the years, see [below](#year-since-birth) |
+| Phone, e-mail | checked when saving | – |
+| Repeatable group | several rows with the same columns, e.g. medicine, dose, time | *Columns* |
+| Person | the legal guardian or another person | *Also ask for the insurance number*, *Check number* |
+| Consent | yes or no, e.g. to photos | – |
+| Custom field | questions of an event only, see [Questions that write into custom fields](#questions-that-write-into-custom-fields) | the custom field |
+
 - **Check number**: text fields can check the check digit of an Austrian, German or Swiss insurance number. Extensions
-  add further formats and lists in a service provider (`Formats::register()`, `ChoiceLists::register()`).
+  add further formats in a service provider (`Formats::register()`).
 - **Person**: the legal guardian of the child or another person, if wanted with their insurance number. A number already
   given for a sibling is filled in (siblings have the same legal guardian). If the person chosen is no longer the legal
   guardian, the sheet keeps it as *another person* with its
   name and number.
+- **Columns** of a repeatable group have only a label. Renaming one changes no answer.
+- **List use** *Medication*: a text field or a choice with this list use is a column of the list *Medication* – one row
+  per person with its answer. Repeatable groups with the list use *Medical* still give one row per medicine.
 
-- **Custom field** (questions of an event only): see [Questions that write into custom fields](#questions-that-write-into-custom-fields).
-- **List use** *Medication*: a text field with this list use is a column of the list *Medication* – one row
-  per person with its text. Repeatable groups with the list use *Medical* still give one row per medicine.
+### Choices of a field
+
+What can be chosen is a list of **choices**. They work the same everywhere: in forms, in questions of an event and in
+[custom fields](person-fields.md).
+
+```
+  Type  [ Choice             ▾ ]        [ ] Several possible
+
+  Choices *
+     Label *                                  With a text field   Nothing to report
+  ⠿  [ None                               ]          [ ]                 [x]           🗑
+  ⠿  [ Yes, namely:                       ]          [x]                 [ ]           🗑
+  ⠿  [ Vegan            no longer offered ]          [ ]                 [ ]           ↺   ← grey, has answers
+
+  [+ Add choice]  [Insert Yes/No]  [Insert health insurances ▾]
+```
+
+| Setting | What it does | Example |
+|---|---|---|
+| *Label* | how the choice is shown everywhere; each only once per field | *Vegetarian* |
+| *With a text field* | asks for a text as well, which cannot stay empty | *Yes, namely:* → "nuts" |
+| *Nothing to report* | answered, but nothing anybody has to look after: does not stand out on lists such as *Kitchen* | *None*, *No restrictions* |
+| *Several possible* | to tick several instead of one | *Kitchen* and *Tents* |
+
+- **Inserting:** *Insert Yes/No* and *Insert health insurances* (Austria, Germany, Switzerland; the own country first) put
+  ready choices into the list. Afterwards they are ordinary choices: rename, add and take out as you like. What is in the
+  list already is not added twice.
+- **Renaming changes no answer.** Stored is which choice was taken, not its label. *Swimmer* becomes *Can swim*
+  everywhere, also in last year's answers. So for something with **another meaning** add a new choice and take the old one
+  out: whoever chose *Vegan* must not suddenly be *Vegetarian*.
+- **Taking out:** without answers the choice is gone. Otherwise it is only **no longer offered** and stands grey at the end
+  of the list. Whoever has chosen it keeps it and still sees it, with *(no longer offered)*; nobody else can choose it.
+  *Offer again* (↺) brings it back. For a form every answer to the form counts: the answers are encrypted, and Kasmin does
+  not read them to count.
+- **Taking out the whole question** takes its choices out, too. Old versions in the history then only say *a choice that no
+  longer exists* for it. If you still need the old answers, leave the question in and only take away its list use.
+- **Cloning** a field: the copy has choices of its own. Those that are no longer offered stay behind.
+- **Two open windows:** if the form was changed elsewhere meanwhile, Kasmin saves nothing and says so. What you entered is
+  still on the page. So no choice is lost that was added in the other window.
+
+#### "None" is not "no answer"
+
+"None" is a real answer and different from a question nobody has answered. The lists of the safety team therefore say:
+
+| On the list | Meaning | On the kitchen list |
+|---|---|---|
+| *None* | answered: there is nothing to report (a choice with *Nothing to report*) | not listed when all answers are like this |
+| *Yes, namely: nuts* | answered, with a text | listed |
+| *Still missing* | **not answered**, although it is a required question or *Nothing to report* could have been chosen | listed – please ask |
+| – | a question that may stay empty was left empty | does not count |
+
+Set *Nothing to report* only where nobody has to look after it. For swimming on the standard safety sheet, *No* does
+**not** have it: a child that cannot swim should stand out.
 
 ### Year since birth
 
 The type **Year since birth** asks for a year in the life of the person, e.g. the last vaccination against
 tetanus. It offers a choice instead of a free entry:
 
-- *unknown* and *no* first,
+- first the [**choices**](#choices-of-a-field) of the field – *No* and *Unknown* are proposed, and you can change them, add
+  some or leave them out –,
 - then every year **from this year back to the birth year**, each with the age the person reached in that year.
 
 **Example:** Vincent was born on 30 November 2007; in 2026 the sheet of his legal guardian offers:
@@ -138,30 +200,29 @@ tetanus. It offers a choice instead of a free entry:
   Tetanus vaccination *
   ┌────────────────────────────────────────┐
   │ –                                      │
-  │ unknown                                │
-  │ no                                     │
+  │ No                                     │   ← choices of the field
+  │ Unknown                                │
   │ 2026 (Vincent was 19 years old)        │
   │ …                                      │
-  │ 2010 (Vincent was 3 years old)         │   ← stored: "2010"
+  │ 2010 (Vincent was 3 years old)         │   ← stored: {"year": 2010}
   │ 2008 (Vincent was 1 year old)          │
   │ 2007 (the year Vincent was born)       │
   └────────────────────────────────────────┘
 ```
 
-- **Stored** is the year as text (`"2010"`), or `"unknown"` / `"no"` – the same values as the older type *Year or
-  no/unknown*, so a field can change from that type to this one without touching the answers.
+- **Stored** is the year (`{"year": 2010}`) or the choice taken (`{"option": 15}`), as for every choice.
 - **Shown** with the age where the person is known: the portal, the read-only view of a child, the person page, the
   summary by e-mail and the event folder show "2010 (Vincent was 3 years old)". Lists and exports show the year ("2010")
-  or "unknown" / "no".
+  or "No" / "Unknown".
 - **The age** is the year minus the birth year – the age the person reached in that year (Vincent turned 3 in 2010).
-- **Checked:** a year from the birth year to this year, *unknown* or *no*. A birth date in the future (a typing error)
+- **Checked:** a year from the birth year to this year, or one of the choices. A birth date in the future (a typing error)
   still offers this year.
 - **Unknown birth date:** the choice offers the last 100 years without an age; the API accepts any year
   from 1900 to this year – see the box below.
 - **Where:** person forms only (*Kind: Person*), which know the person; questions of an event cannot use it (the builder
-  does not offer it, `PUT /forms/{form}/definition` answers 422). In definitions and answers by REST and MCP the type is
-  `year_since_birth`, the value a text such as `"2010"` (a number `2010` is accepted and stored as text), `"unknown"` or
-  `"no"` – always these English words, also in a German installation (`"nein"` is refused with 422).
+  does not offer it, `PUT /forms/{form}/definition` answers 422). In definitions by REST and MCP the type is
+  `year_since_birth`. As an answer they take the year (`2010`, `"2010"` or `{"year": 2010}`) or a choice, by its label
+  (`"Unknown"`) or its id (`{"option": 15}`). A number alone is always a year.
 
 > **⚠️ Different ranges on purpose: portal 100 years, API from 1900.** When the person has **no birth date**, the
 > portal and the admin interface offer only the **last 100 years** – a longer list helps nobody who picks a year by hand.
@@ -173,18 +234,19 @@ tetanus. It offers a choice instead of a free entry:
 >
 > | Birth date | Portal and admin interface offer | REST API and MCP accept |
 > |---|---|---|
-> | known, e.g. 30 Nov 2007 | 2007 … this year, *unknown*, *no* | 2007 … this year, `unknown`, `no` |
-> | unknown, in 2027 | 1928 … 2027, *unknown*, *no* | **1900** … 2027, `unknown`, `no` |
+> | known, e.g. 30 Nov 2007 | 2007 … this year, and the choices | 2007 … this year, and the choices |
+> | unknown, in 2027 | 1928 … 2027, and the choices | **1900** … 2027, and the choices |
 >
-> Example: an import through the API writes `"1921"` for Robin (no birth date) – accepted. Robin's legal guardian sees *1921*
+> Example: an import through the API writes `1921` for Robin (no birth date) – accepted. Robin's legal guardian sees *1921*
 > as the chosen entry in the portal and can keep it or pick a year of the list; a new entry of 1921 by hand is not possible
 > in the portal.
 
-New installations whose time zone is Vienna, Berlin or Zurich get the carriers and the number format of that country.
-Existing forms are not changed by an update; change the fields in the form builder if you want the new types.
+New installations whose time zone is Vienna, Berlin or Zurich get the insurances and the number format of that country.
+Existing forms are not changed by an update.
 
 Once there are answers, only people with access to the **safety sheets** can remove or rename confidential fields, make
-them less confidential, or delete the safety sheet. Form rights alone never open health data.
+them less confidential, let one of their choices mean *Nothing to report*, or delete the safety sheet. Form rights alone
+never open health data, and they cannot take anybody off the kitchen list unnoticed either.
 
 ### Questions that write into custom fields
 
@@ -207,7 +269,9 @@ automatic numbers; the lists of the event show such answers only to people who m
 internal key of the form and of each field, which Kasmin makes once from the name or label and never shows; ids are
 different in every installation, the keys stay the same. A form that was exported from the same form – or, without
 such a form, the form with the same name – gets a new version; fields are matched by their key, fields that are not in
-the file are removed, answers stay. The same format works with the API (`GET`/`PUT /api/v1/forms/{form}/definition`,
+the file are removed, answers stay. The **choices** of a field are in the file without ids and without those that are no
+longer offered; on import they are matched by their label. So another label in the file is a new choice – rename one in
+the form builder, or through the API with its id. The same format works with the API (`GET`/`PUT /api/v1/forms/{form}/definition`,
 `{form}` = id or name) and MCP (`get_form_definition`, `save_form_definition`). The mail templates of a form
 (`mail_templates`) come, as in the admin interface, only from the groups *Forms* and *Event*; another template (e.g. an invoice
 template) is refused with 422.

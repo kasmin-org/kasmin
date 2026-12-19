@@ -61,14 +61,15 @@ Vereine ohne Sicherheitsblatt – oder Ferienlager, die etwas nur für eine Vera
 *Allergien* als Frage der Veranstaltung. Im Formular der Fragen sagt *Verwendung in Listen*, auf welcher Liste eine Frage
 erscheint (*Küche*, *Medizin*, *Versicherung*, *Schwimmen*); sie ist dann eine Spalte dieser Liste, nach den Spalten des
 Sicherheitsblatts, für die Rollen, deren Anmeldung sie fragt (andere zeigen „–“). Die Küchenliste führt eine Person an,
-wenn eine ihrer Spalten etwas sagt – eine leere Antwort und die Auswahl *Keine* (die Antwort „nichts zu sagen“ einer Auswahl, z. B.
-*Alles* oder *Keine Einschränkung*) zählen nicht:
+wenn eine ihrer Spalten etwas sagt **oder eine Antwort fehlt**. Nicht dabei ist nur, wer überall eine Möglichkeit mit *Nichts zu melden*
+gewählt hat, z. B. *Keine*, *Alles* oder *Keine Einschränkung* ([„Keine“ ist nicht „keine Antwort“](forms.md#keine-ist-nicht-keine-antwort)):
 
 ```
   Küche – Klausur 2027                  Sicherheitsblatt      Fragen der Veranstaltung
   Name            Ernährung (Blatt)  Allergien (Blatt)  Essen (Frage)
   Sam Doe         –                  –                  Vegetarisch    ← Gast, bei der Anmeldung gefragt
-  Tom Team        Vegan              Wespen             –              ← Team: nicht gefragt, eigenes Sicherheitsblatt
+  Tom Team        Vegan              Ja, und zwar: Wespen  –           ← Team: nicht gefragt, eigenes Sicherheitsblatt
+  Kim Ash         Fehlt noch         Fehlt noch         –              ← noch nicht ausgefüllt: bitte nachfragen
   (Pat Plain: Blatt gilt nicht, „Alles“ geantwortet → nicht angeführt)
 ```
 

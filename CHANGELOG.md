@@ -38,6 +38,17 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The menu**: *Forms* are in the area *People*, *Automations* in *Administration*, because both are not only about events. The global
   settings show every function that is switched on another page, with its state. The invoice archive has a tab once there is something in
   it; until then *Import old invoices* is on the list of invoices.
+- **BREAKING: eleven types of fields in forms instead of sixteen, and choices that are records of their own.** *Choice* replaces choice, multiple
+  choice, yes/no and "none or text"; *Text* can have several lines; *Year since birth* replaces "year or no/unknown". A choice has a label, may ask for
+  a text (*Yes, namely:*) and may mean *Nothing to report*. Renaming one changes no answer; one with answers is not deleted but no longer
+  offered. *Insert Yes/No* and *Insert health insurances* put ready choices into the list. No field shows an internal value or key any more. Custom
+  fields have the same choices; *Choice (one)* and *Choice (several)* are one type with *Several possible*
+  ([Forms](docs/admin/forms.md#choices-of-a-field), [Custom fields](docs/admin/person-fields.md#choices-of-a-field)).
+- **"None" and "no answer" are told apart on every list of the safety team**: a question nobody has answered says *Still missing* and keeps the person
+  on the kitchen list, instead of "–" or not being there at all ([Lists](docs/admin/lists.md#questions-of-the-event-in-the-kitchen-and-medical-lists)).
+- **BREAKING: choices in REST, MCP and the public API** are `{"option": 12, "label": "Vegan"}`, with `text` where one belongs to it, several as a list;
+  they are written by id or label. A year since birth is `{"year": 2019}`. `GET /forms/{form}/definition` has the ids of the choices, `?ids=0` is
+  the file for another installation ([API](docs/admin/api.md#choices)).
 - **Mails of AI assistants wait for an approval**: whatever a request with such a token sets off – an invoice, a place offered, the
   mail of an automation – is under *Communication → Mails to approve* with its full text and what has changed since, until somebody
   approves or discards it. The answer tells the assistant that the mail waits. On by default for tokens of AI assistants, can be
@@ -139,6 +150,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   program for many seconds, and the pages are public. The Docker image now brings the finished description, as the release package
   does, and the address in it is the one from the settings, not the one of the request.
 - **The cross that empties a select with a search is easier to hit:** 24 px, on a phone 44 px, instead of 16 px.
+- **Confidential questions of an event stay confidential once there are answers.** With the right for forms alone they could be made less
+  confidential, because only answers to person forms counted; answers to registrations and to public forms that still wait count now, too.
+- **A form that was changed in another window is no longer overwritten.** The second window saves nothing and says so; what was entered there
+  stays on the page. The same holds for the choices of a custom field.
+- **The portal says which answers have to be looked at again** when a form could not be saved, with a way to each of them, and puts the focus
+  on the first one.
 
 ### Removed (N11)
 

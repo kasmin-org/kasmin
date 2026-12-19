@@ -32,10 +32,11 @@ fields changed – never the values.
 
 Some kinds of questions:
 
-- **Yes / No** – also for consents; a required consent must be answered.
-- **None or text** (e.g. allergies): choose *None* or *Yes, namely:* and describe. *None* is a real answer and different from an empty
-  field.
-- **Year or no / unknown** (e.g. a vaccination): type the year, or choose *No* or *Unknown*.
+- **Choice** (e.g. allergies): choose *None*, or *Yes, namely:* and describe in the text box below. *None* is a real answer and
+  different from an empty field. Some questions let you tick several. *(no longer offered)* stands at a choice you took earlier
+  and that is gone for everybody else: you can keep it or choose another one.
+- **Consent**: *Yes* or *No*; a required consent must be answered.
+- **Year** (e.g. a vaccination): choose the year from the list, or *No* or *Unknown* at its top.
 - **Person** (e.g. the insured person): choose yourself or *Another person* and type the name; an insurance number given
   for a brother or sister is filled in.
 

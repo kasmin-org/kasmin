@@ -64,7 +64,7 @@ Eine Regel *Stammdatenfeld* prüft ein [Stammdatenfeld](person-fields.md) der Pe
 | Bedingung | Passt, wenn | Beispiel |
 |---|---|---|
 | hat einen Wert | das Feld ausgefüllt ist | *Mitgliedsnummer* hat einen Wert = alle mit Nummer |
-| ist | der Wert der angegebene ist (Groß- und Kleinschreibung zählen nicht; mehrere Auswahlen: eine davon) | *Dienstgrad* ist *Korporal* |
+| ist | der Wert der angegebene ist (Groß- und Kleinschreibung zählen nicht). Bei einer Auswahl wählen Sie die Möglichkeit aus einer Liste; hat die Person mehrere gewählt, genügt eine davon | *Dienstgrad* ist *Korporal* |
 | enthält | der Text den angegebenen Teil enthält | *Parzelle* enthält *B-* |
 | von … bis | Zahlen und Datumswerte innerhalb der Grenzen; eine Seite darf leer bleiben; Datumswerte auch relativ: `today`, `today+30`, `today-7` | *Erste-Hilfe-Kurs bis* von `today` bis `today+60` |
 
@@ -73,7 +73,9 @@ Wer das Feld nicht sehen darf (z. B. Gesundheitsdaten), sieht nur, dass es so ei
 
 **Beispiel:** Die Gruppe „Erste-Hilfe-Kurs läuft ab“ mit der Regel *Erste-Hilfe-Kurs bis* von `today` bis `today+60`
 enthält immer, wer in den nächsten zwei Monaten erneuern muss – stündlich neu berechnet, eine Aussendung an die Gruppe geht
-also an die Richtigen. Mit *Nicht* und *Mitgliedsnummer hat einen Wert* findet sie Mitglieder ohne Nummer. Wählbar sind nur
+also an die Richtigen. Eine Regel auf eine Auswahl merkt sich die Möglichkeit, nicht ihre Bezeichnung: Wird *Korporal* umbenannt, stimmt die
+Gruppe weiter. Wurde die Möglichkeit gelöscht, passt die Regel auf niemanden, auch mit *Nicht*, und der Satz in Worten sagt es. Mit *Nicht* und
+*Mitgliedsnummer hat einen Wert* findet sie Mitglieder ohne Nummer. Wählbar sind nur
 Felder, die der Benutzer sehen darf (sonst verriete eine Gruppe, wer welchen Wert hat). Ein gelöschtes oder ausgeschaltetes Feld
 passt auf niemanden, auch mit *Nicht* und in einem Block mit *Nicht*: Sonst kämen beim Ausschalten eines Feldes alle in die Gruppe. Dieselben Regeln sind die Bedingungen eigener Automationen. REST und MCP: siehe [API](api.md#gruppen).
 

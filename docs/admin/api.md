@@ -282,10 +282,10 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   `settings:write`. The values of a person: `GET /people/{id}/fields` (also part of `GET /people/{id}` as `fields`) and
   `PATCH /people/{id}/fields` with `{"values": {"Member number": "M-0042", "Duties": ["Kitchen"], "Passport until":
   "2029-05-31"}}` – all are checked first, nothing is stored when one is wrong; `null` empties a field that is not
-  required. A field whose area is not *People* needs its scope as well (*Safety* → `health:read` / `health:write`,
+  required. A choice is named by its id or its label ([Choices](#choices)). A field whose area is not *People* needs its scope as well (*Safety* → `health:read` / `health:write`,
   *Finance* → `finance:…`). `POST /person-fields/{field}/numbers` (`people:write`) gives out the next automatic
   numbers to `people` (ids) or to everybody without one. `GET /people` filters with `field` (id or name) and
-  `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`;
+  `field_value` (for a choice its label or id, also of one that is no longer offered), or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`;
   with `age_from`, `age_to` and `age_on` (default today); and with `events_min`, `events_max`, `events_series` (id) and
   `events_kind` (`participant`, `team`) by the number of past events – the answer then has `past_events`;
   and with `newsletter` (`subscribed`, `not`, or `only` for people who get [nothing but the newsletter](newsletter.md#people-who-only-get-the-newsletter)).
@@ -309,8 +309,12 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
 - Forms: `GET /forms`, `GET /people/{id}/forms`, `GET|PATCH /people/{id}/forms/{form}` (`{form}` = id or name).
   Confidential values need `health:read` / `health:write`. `GET|PUT /forms/{form}/definition` reads and replaces
   the definition of a form (`settings:write` to replace); `PUT` with a name that no form has creates a new form. The
-  definition is the same file as *Export* in the admin interface: it holds the internal keys of the form and of its
-  fields, so that it fits another installation. A field without `key` is a new field. A person form has `applies_to`
+  definition holds the internal keys of the form and of its fields, and the ids of the [choices](#choices). With `?ids=0` it
+  is the same file as *Export* in the admin interface: without ids, so that it fits another installation. A field without
+  `key` is a new field. The eleven types of a field: `text` (with `options.multiline` several lines), `choice` (with
+  `options.multiple` several), `number`, `date`, `year_since_birth`, `phone`, `email`, `repeater`, `person`, `consent`,
+  `person_field`. Another type is refused with `422`. The columns of a `repeater` (`options.fields`) are a list of labels or, as they
+  are read, `{"key": "label"}`. A person form has `applies_to`
   (`all`, `children` – people with a running legal guardian –, `adults`, `groups` – with `groups`, the names of the
   groups, which must exist in the installation); a question of an event can be of the type
   `person_field` with `options.person_field` = the internal key of a custom field (`GET /person-fields`): saving it
@@ -318,6 +322,43 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
 
 Example: `POST /people/{id}/memberships` with `{"type": "Regular member (team, board)", "starts_on": "2027-01-01"}`
 (or the `id` from `GET /membership-types`).
+
+#### Choices
+
+The same holds for forms and custom fields. Stored is the **id** of the choice taken, shown are id and label.
+
+| | Reading | Writing |
+|---|---|---|
+| one choice | `{"option": 12, "label": "Vegan"}` | `12`, `"Vegan"` or `{"option": 12}` |
+| with a text | `{"option": 15, "label": "Yes, namely:", "text": "nuts"}` | `{"option": 15, "text": "nuts"}` or `{"option": "Yes, namely:", "text": "nuts"}` |
+| several (`multiple`) | a list of them | a list of them |
+| year since birth | `{"year": 2019}` or a choice | `2019`, `"2019"`, `{"year": 2019}` or a choice (a number is always a year here) |
+| no answer | not in `values` | `null` |
+
+- A **number** is the id, a **text** the exact label (upper and lower case do not count). Only when no choice has this label, a text
+  of digits is taken as an id: so for shoe sizes send `"42"` rather than `42`.
+- What was read may be sent back unchanged; `label` is ignored then.
+- A choice that is **no longer offered** (`"active": false`) is only accepted for the person who has it already. Otherwise `422`.
+- Messages name the question and its choices, never the value that was sent.
+
+The choices of a field are in `choices` (`GET /forms`, `GET /forms/{form}/definition`, `GET /person-fields`). To change them, always
+send the **whole list in its order**, each as a text or as an object:
+
+```json
+{"choices": [
+   {"id": 31, "label": "None", "means_none": true},
+   {"id": 32, "label": "Yes, that is:", "with_text": true},
+   "Do not know"]}
+```
+
+| Entry | What happens |
+|---|---|
+| with an `id` | that choice; another label renames it and changes no answer |
+| without an `id` | the choice with this label, also one that is no longer offered – else a new one |
+| not in the list | is deleted; when there are answers, it is only no longer offered |
+| an `id` of another field | `422` – never is a choice taken that happens to have this id |
+
+Without `choices` they stay as they are.
 
 ### Roles
 
@@ -530,7 +571,7 @@ or again a block, which can also have `not` – at most three levels and 50 rule
 | `events` (number of past events) | `min`, `max` or both; `value` = the exact name of a participant role |
 | `membership`, `role`, `group` | `value` = the id or the exact name; the answer shows the id |
 | `newsletter` | `value` = `subscribed`, or `only` (gets [nothing but the newsletter](newsletter.md#people-who-only-get-the-newsletter)) |
-| `person_field` (a [custom field](person-fields.md)) | `person_field` = its id or exact name; `op` = `filled`, `equals` or `contains` (with `field_value`), or `range` (numbers and dates, with `from`, `to` or both; dates also as `today`, `today+30`, `today-7`) |
+| `person_field` (a [custom field](person-fields.md)) | `person_field` = its id or exact name; `op` = `filled`, `equals` or `contains` (with `field_value`; for a choice its id or label, the answer shows the id), or `range` (numbers and dates, with `from`, `to` or both; dates also as `today`, `today+30`, `today-7`) |
 
 Every rule can have `not`. Whatever does not fit – an unknown key, a value of another field, a name that does not exist – is refused
 with `422` and its place (`filter.rules.1.rules.0.value`). The token must see a custom field (`403` otherwise). Of a stored rule on a
@@ -1092,7 +1133,8 @@ Without a token, for your own website: `GET /api/v1/public/events`, `GET /api/v1
 `organiser`, `series`, `series_id` and `recurrence` and can be filtered with `?series=3,5` and `?recurrence=7`; the same events
 as a calendar feed and as a list to embed: [Calendars](calendar.md#calendar-feeds). Sending a form only sends the
 confirmation mail, and the answer is the same for known and unknown addresses. A question on a custom field is
-described like a question of the field's type (`text`, `number`, `date`, `select` with its `choices`, `multiselect`).
+described like a question of the field's type (`text`, `number`, `date`, `choice`). A choice has `multiple` and `choices`
+(`id`, `label`, `with_text`); the answers in `values` have [the same form](#choices) as above.
 `GET /api/v1/public/forms/{name}` also names `ask_address` and the **minimum age** of the form: `min_age`
 (0: everybody), `asks_birth_date`, `asks_age_confirmation` and `login_url`. A person younger than `min_age` is refused
 with `422` and the error `too_young` – children are registered by their legal guardian in the portal (`login_url`); where

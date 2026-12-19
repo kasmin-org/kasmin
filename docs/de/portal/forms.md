@@ -34,10 +34,12 @@ und welche Felder sich geändert haben – nie die Werte.
 
 Einige Arten von Fragen:
 
-- **Ja / Nein** – auch für Einwilligungen; eine Pflicht-Einwilligung muss beantwortet werden.
-- **Keine oder Text** (z. B. Allergien): *Keine* wählen oder *Ja, nämlich:* und beschreiben. *Keine* ist eine echte
-  Antwort und etwas anderes als ein leeres Feld.
-- **Jahr oder Nein / unbekannt** (z. B. eine Impfung): das Jahr eingeben, oder *Nein* oder *unbekannt* wählen.
+- **Auswahl** (z. B. Allergien): *Keine* wählen, oder *Ja, und zwar:* und im Textfeld darunter beschreiben. *Keine* ist eine echte
+  Antwort und etwas anderes als ein leeres Feld. Manche Fragen lassen mehrere Möglichkeiten zum Ankreuzen zu.
+  *(nicht mehr angeboten)* steht bei einer Möglichkeit, die Sie früher gewählt haben und die es für andere nicht mehr gibt: Sie können sie
+  behalten oder eine andere wählen.
+- **Einwilligung**: *Ja* oder *Nein*; eine Pflicht-Einwilligung muss beantwortet werden.
+- **Jahr** (z. B. eine Impfung): das Jahr aus der Liste wählen, oder *Nein* oder *Unbekannt* ganz oben.
 - **Person** (z. B. die versicherte Person): sich selbst wählen oder *Andere Person* und den Namen eingeben; eine
   Versicherungsnummer, die schon bei einem Geschwisterkind steht, wird übernommen.
 

@@ -141,8 +141,8 @@ each line; a statement imported before still counts its lines as already importe
 ### Custom fields
 
 Step 2 of the wizard has a section *Custom fields* with the fields the user may change; a column named like a field is
-assigned by itself. Values are checked like on the person page – dates also as `31.12.2027`, choices as written in the
-field (upper and lower case do not matter). An **empty cell leaves the value** the person has; a value is never emptied
+assigned by itself. Values are checked like on the person page – dates also as `31.12.2027`, choices by their label
+(upper and lower case do not matter; see below). An **empty cell leaves the value** the person has; a value is never emptied
 by an import. An **automatic number** from the file is taken as it is, and the person gets no new number for that field
 (the counter skips numbers that are taken). The values of a row are all set or none: a number that another person has
 already is reported for the row, and the other fields of that row stay as they were.
@@ -152,6 +152,17 @@ already is reported for the row, and the other fields of that row stay as they w
   Ann;Ash;17;M-0500;01.03.2001;corporal      → M-0500, 2001-03-01, Corporal
   Ben;Ash;18;;;                               → gets the next free number (with "to every new person")
 ```
+
+**Choices** stand in the file as the export of the list of people writes them. So an exported list can be imported again:
+
+| Cell | Meaning |
+|---|---|
+| `Corporal` | the choice with this label |
+| `Yes, namely: nuts` | a choice with a text field, and its text |
+| `Kitchen; Tents` or `Kitchen, Tents` | several, when the field allows several |
+
+In a table a number is never the id of a choice but always its label (e.g. the shoe size `42`). A cell that fits no choice is reported
+for its row. A choice that is no longer offered is imported only for people who have it already.
 
 **Fields only for some groups** (see [Custom fields](person-fields.md#15-for-some-people-only-fields-for-groups)) are set
 after the groups, the membership and the participations of the row, and only for a person who is then in one of the groups

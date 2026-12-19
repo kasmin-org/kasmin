@@ -292,10 +292,12 @@ Scopes `people:read` / `people:write`.
   löschen braucht `"confirm": true`) brauchen `settings:write`. Die Werte einer Person: `GET /people/{id}/fields` (auch
   Teil von `GET /people/{id}` als `fields`) und `PATCH /people/{id}/fields` mit `{"values": {"Mitgliedsnummer": "M-0042",
   "Dienste": ["Küche"], "Ausweis gültig bis": "2029-05-31"}}` – alle werden zuerst geprüft, nichts wird gespeichert,
-  wenn einer falsch ist; `null` leert ein Feld, das kein Pflichtfeld ist. Ein Feld, dessen Bereich nicht *Personen* ist,
+  wenn einer falsch ist; `null` leert ein Feld, das kein Pflichtfeld ist. Eine Auswahl nennen Sie mit der ID oder der Bezeichnung der
+  Möglichkeit ([Auswahl: Möglichkeiten](#auswahl-möglichkeiten)). Ein Feld, dessen Bereich nicht *Personen* ist,
   braucht zusätzlich dessen Scope (*Sicherheit* → `health:read` / `health:write`, *Finanzen* → `finance:…`).
   `POST /person-fields/{field}/numbers` (`people:write`) vergibt die nächsten automatischen Nummern an `people` (IDs)
-  oder an alle ohne Nummer. `GET /people` filtert mit `field` (ID oder Name) und `field_value`, oder `field_from` /
+  oder an alle ohne Nummer. `GET /people` filtert mit `field` (ID oder Name) und `field_value` (bei einer Auswahl die
+  Bezeichnung oder ID einer Möglichkeit, auch einer nicht mehr angebotenen), oder `field_from` /
   `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`;
   mit `age_from`, `age_to` und `age_on` (Voreinstellung heute); und mit `events_min`, `events_max`, `events_series` (ID) und
   `events_kind` (`participant`, `team`) nach der Zahl vergangener Veranstaltungen – die Antwort hat dann `past_events`; und mit `newsletter` (`subscribed`, `not`, oder `only` für Personen, die
@@ -321,8 +323,12 @@ Scopes `people:read` / `people:write`.
 - Formulare: `GET /forms`, `GET /people/{id}/forms`, `GET|PATCH /people/{id}/forms/{form}` (`{form}` = ID oder Name).
   Vertrauliche Werte brauchen `health:read` / `health:write`. `GET|PUT /forms/{form}/definition` liest und ersetzt die
   Definition eines Formulars (`settings:write` zum Ersetzen); `PUT` mit einem Namen, den kein Formular hat, legt ein neues
-  Formular an. Die Definition ist dieselbe Datei wie *Exportieren* in der Verwaltung: Sie enthält die internen Schlüssel
-  des Formulars und seiner Felder, damit sie in eine andere Installation passt. Ein Feld ohne `key` ist ein neues Feld.
+  Formular an. Die Definition enthält die internen Schlüssel des Formulars und seiner Felder und die IDs der
+  [Möglichkeiten](#auswahl-möglichkeiten). Mit `?ids=0` ist sie dieselbe Datei wie *Exportieren* in der Verwaltung: ohne IDs, damit sie in
+  eine andere Installation passt. Ein Feld ohne `key` ist ein neues Feld. Die elf Typen eines Felds: `text` (mit `options.multiline`
+  mehrzeilig), `choice` (mit `options.multiple` mehrere), `number`, `date`, `year_since_birth`, `phone`, `email`, `repeater`, `person`,
+  `consent`, `person_field`. Ein anderer Typ wird mit `422` abgelehnt. Die Spalten eines `repeater` (`options.fields`) sind eine Liste von
+  Bezeichnungen oder, wie sie gelesen werden, `{"schlüssel": "Bezeichnung"}`.
   Ein Personenformular hat `applies_to` (`all`, `children` – Personen mit einer laufenden Erziehungsberechtigung –,
   `adults`, `groups` – mit `groups`, den Namen der Gruppen, die es in der Installation geben muss); eine Frage einer Veranstaltung kann vom Typ `person_field` sein, mit `options.person_field` = dem internen
   Schlüssel eines Stammdatenfelds (`GET /person-fields`): Speichern braucht das Recht, dieses Feld zu ändern, und
@@ -330,6 +336,43 @@ Scopes `people:read` / `people:write`.
 
 Beispiel: `POST /people/{id}/memberships` mit `{"type": "Ordentliches Mitglied (Team, Vorstand)", "starts_on": "2027-01-01"}`
 (oder der `id` aus `GET /membership-types`).
+
+#### Auswahl: Möglichkeiten
+
+Für Formulare und Stammdatenfelder gilt dasselbe. Gespeichert ist die **ID** der gewählten Möglichkeit, gezeigt werden ID und Bezeichnung.
+
+| | Lesen | Schreiben |
+|---|---|---|
+| eine Auswahl | `{"option": 12, "label": "Vegan"}` | `12`, `"Vegan"` oder `{"option": 12}` |
+| mit Text | `{"option": 15, "label": "Ja, und zwar:", "text": "Nüsse"}` | `{"option": 15, "text": "Nüsse"}` oder `{"option": "Ja, und zwar:", "text": "Nüsse"}` |
+| mehrere (`multiple`) | Liste davon | Liste davon |
+| Jahr seit Geburt | `{"year": 2019}` oder eine Möglichkeit | `2019`, `"2019"`, `{"year": 2019}` oder eine Möglichkeit (eine Zahl ist hier immer ein Jahr) |
+| keine Antwort | fehlt in `values` | `null` |
+
+- Eine **Zahl** ist die ID, ein **Text** die genaue Bezeichnung (Groß- und Kleinschreibung zählen nicht). Nur wenn keine Möglichkeit so heißt, gilt
+  ein Text aus Ziffern als ID: Bei Schuhgrößen senden Sie darum besser `"42"` als `42`.
+- Was gelesen wurde, darf unverändert zurückgeschickt werden; `label` wird dabei nicht beachtet.
+- Eine **nicht mehr angebotene** Möglichkeit (`"active": false`) nimmt die API nur von der Person an, die sie schon hat. Sonst `422`.
+- Meldungen nennen die Frage und ihre Möglichkeiten, nie den gesendeten Wert.
+
+Die Liste der Möglichkeiten eines Felds steht in `choices` (`GET /forms`, `GET /forms/{form}/definition`, `GET /person-fields`). Beim Ändern
+schicken Sie immer die **ganze Liste in ihrer Reihenfolge**, jede als Text oder als Objekt:
+
+```json
+{"choices": [
+   {"id": 31, "label": "Keine", "means_none": true},
+   {"id": 32, "label": "Ja, nämlich:", "with_text": true},
+   "Weiß nicht"]}
+```
+
+| Eintrag | Was passiert |
+|---|---|
+| mit `id` | diese Möglichkeit; eine andere Bezeichnung benennt sie um und ändert keine Antwort |
+| ohne `id` | die Möglichkeit mit dieser Bezeichnung, auch eine nicht mehr angebotene – sonst eine neue |
+| fehlt in der Liste | wird gelöscht; gibt es schon Antworten, wird sie nur nicht mehr angeboten |
+| `id` eines anderen Felds | `422` – nie wird eine Möglichkeit genommen, die zufällig diese ID hat |
+
+Fehlt `choices` ganz, bleiben die Möglichkeiten, wie sie sind.
 
 ### Rollen
 
@@ -555,7 +598,7 @@ oder in der Küche:
 | `events` (Anzahl bisheriger Veranstaltungen) | `min`, `max` oder beides; `value` = der genaue Name einer Rolle der Teilnehmenden |
 | `membership`, `role`, `group` | `value` = die ID oder der genaue Name; die Antwort zeigt die ID |
 | `newsletter` | `value` = `subscribed` (eingetragen) oder `only` ([nur Newsletter](newsletter.md#personen-die-nur-den-newsletter-bekommen)) |
-| `person_field` (ein [Stammdatenfeld](person-fields.md)) | `person_field` = seine ID oder sein genauer Name; `op` = `filled`, `equals` oder `contains` (mit `field_value`), oder `range` (Zahlen und Datumswerte, mit `from`, `to` oder beidem; Datumswerte auch als `today`, `today+30`, `today-7`) |
+| `person_field` (ein [Stammdatenfeld](person-fields.md)) | `person_field` = seine ID oder sein genauer Name; `op` = `filled`, `equals` oder `contains` (mit `field_value`; bei einer Auswahl die ID oder Bezeichnung einer Möglichkeit, die Antwort zeigt die ID), oder `range` (Zahlen und Datumswerte, mit `from`, `to` oder beidem; Datumswerte auch als `today`, `today+30`, `today-7`) |
 
 Jede Regel kann `not` haben. Was nicht passt – ein unbekannter Schlüssel, ein Wert eines anderen Feldes, ein Name, den es nicht
 gibt –, wird mit `422` und seiner Stelle abgelehnt (`filter.rules.1.rules.0.value`). Ein Stammdatenfeld muss das Token sehen (sonst
@@ -1136,8 +1179,8 @@ Ohne Token, für Ihre eigene Website: `GET /api/v1/public/events`, `GET /api/v1/
 Veranstaltungen haben `organiser`, `series`, `series_id` und `recurrence` und lassen sich mit `?series=3,5` und `?recurrence=7`
 filtern; dieselben Veranstaltungen als Kalender-Feed und als Liste zum Einbetten: [Kalender](calendar.md#kalender-feeds). Das Absenden eines Formulars sendet nur die
 Mail zur Bestätigung, und die Antwort ist für bekannte und unbekannte Adressen dieselbe. Eine Frage auf ein
-Stammdatenfeld wird wie eine Frage der Art des Felds beschrieben (`text`, `number`, `date`, `select` mit seinen
-`choices`, `multiselect`). `GET /api/v1/public/forms/{name}` nennt auch `ask_address` und das **Mindestalter** des Formulars: `min_age` (0: alle), `asks_birth_date`, `asks_age_confirmation` und `login_url`. Wer jünger als `min_age` ist, wird mit `422`
+Stammdatenfeld wird wie eine Frage der Art des Felds beschrieben (`text`, `number`, `date`, `choice`). Eine Auswahl hat `multiple` und
+`choices` (`id`, `label`, `with_text`); die Antworten in `values` haben [dieselbe Form](#auswahl-möglichkeiten) wie oben. `GET /api/v1/public/forms/{name}` nennt auch `ask_address` und das **Mindestalter** des Formulars: `min_age` (0: alle), `asks_birth_date`, `asks_age_confirmation` und `login_url`. Wer jünger als `min_age` ist, wird mit `422`
 und dem Fehler `too_young` abgelehnt – Kinder meldet ihre erziehungsberechtigte Person im Portal an (`login_url`); wo
 `asks_age_confirmation` wahr ist, `age_confirmed: true` mitsenden (sonst `422`, Fehler `age_confirmed`)
 ([Registrierung](registration.md#mindestalter-öffentlicher-formulare)).

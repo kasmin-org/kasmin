@@ -148,7 +148,7 @@ Verwendungszweck jeder Zeile; ein schon importierter Kontoauszug zählt seine Ze
 
 Schritt 2 des Assistenten hat einen Abschnitt *Stammdatenfelder* mit den Feldern, die der Benutzer ändern darf; eine Spalte,
 die wie ein Feld heißt, wird von selbst zugeordnet. Die Werte werden wie auf der Personenseite geprüft – Datumswerte auch als
-`31.12.2027`, Auswahlen so, wie sie im Feld stehen (Groß- und Kleinschreibung zählen nicht). Eine **leere Zelle lässt den
+`31.12.2027`, Auswahlen mit der Bezeichnung der Möglichkeit (Groß- und Kleinschreibung zählen nicht; siehe unten). Eine **leere Zelle lässt den
 Wert**, den die Person hat; ein Import leert nie einen Wert. Eine **automatische Nummer** aus der Datei wird so übernommen, und
 die Person bekommt für dieses Feld keine neue Nummer (der Zähler überspringt vergebene Nummern). Die Werte einer Zeile werden
 alle gesetzt oder keiner: Eine Nummer, die schon eine andere Person hat, wird für die Zeile gemeldet, und die anderen Felder
@@ -159,6 +159,17 @@ dieser Zeile bleiben, wie sie waren.
   Ann;Ash;17;M-0500;01.03.2001;korporal       → M-0500, 2001-03-01, Korporal
   Ben;Ash;18;;;                               → bekommt die nächste freie Nummer (bei „jeder neuen Person“)
 ```
+
+**Auswahlen** stehen so in der Datei, wie der Export der Personenliste sie schreibt. Eine exportierte Liste lässt sich also wieder importieren:
+
+| Zelle | Bedeutung |
+|---|---|
+| `Korporal` | die Möglichkeit mit dieser Bezeichnung |
+| `Ja, und zwar: Nüsse` | eine Möglichkeit mit Textfeld und ihr Text |
+| `Küche; Zelte` oder `Küche, Zelte` | mehrere, wenn das Feld mehrere erlaubt |
+
+Eine Zahl ist in einer Tabelle nie die ID einer Möglichkeit, sondern immer ihre Bezeichnung (z. B. die Schuhgröße `42`). Passt eine Zelle zu keiner
+Möglichkeit, wird die Zeile gemeldet. Eine nicht mehr angebotene Möglichkeit nimmt der Import nur bei Personen an, die sie schon haben.
 
 **Felder nur für bestimmte Gruppen** (siehe [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen))
 werden nach den Gruppen, der Mitgliedschaft und den Teilnahmen der Zeile gesetzt, und nur bei einer Person, die dann in einer

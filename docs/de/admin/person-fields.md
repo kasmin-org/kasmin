@@ -105,7 +105,8 @@ des Bereichs *Sicherheit* selbst öffnen (in der API braucht das Token die Scope
 |---|---|
 | Name | eindeutig, so steht es überall, z. B. *Mitgliedsnummer*. Lässt sich später umbenennen; der Platzhalter in Mails behält die interne Kennung, die aus dem ersten Namen entstanden ist |
 | Art | siehe unten; lässt sich nicht ändern, solange Personen einen Wert haben (legen Sie stattdessen ein neues Feld an) |
-| Auswahlmöglichkeiten | bei *Auswahl*: die Möglichkeiten, in der angebotenen Reihenfolge. Eine Möglichkeit, die Personen gewählt haben, lässt sich nicht entfernen |
+| Möglichkeiten | bei *Auswahl*: was zur Auswahl steht, in der angebotenen Reihenfolge – mit denselben Einstellungen und Knöpfen wie in Formularen, siehe [unten](#möglichkeiten-einer-auswahl) |
+| Mehrere möglich | bei *Auswahl*: zum Ankreuzen statt nur eine. Zurück auf eine geht nur, solange niemand mehrere gewählt hat |
 | Hilfetext | steht beim Bearbeiten unter dem Feld |
 | Pflichtfeld | das Feld kann auf der Personenseite und in der API nicht leer bleiben. Importe und das Portal verlangen es nicht |
 | Eindeutig | Text und Zahl: keine zwei Personen haben denselben Wert (Groß- und Kleinschreibung zählen nicht) |
@@ -124,12 +125,30 @@ folgen ihr.
 | Text | *Kraftname*: Flinker Otter | bis 255 Zeichen |
 | Zahl | *Schuhgröße*: 42,5, *Parzelle*: 17 | bis 14 Stellen und 4 Nachkommastellen; `41,5` und `41.5` werden beide verstanden |
 | Datum | *Erste-Hilfe-Kurs bis*: 31.05.2029 | ein Tag; auf Wunsch mit Erinnerung |
-| Auswahl (eine) | *Dienstgrad*: Gefreite:r / Korporal / Wachtmeister:in | eine der Möglichkeiten |
-| Auswahl (mehrere) | *Dienste*: Küche, Zelte | beliebig viele der Möglichkeiten |
+| Auswahl | *Dienstgrad*: Gefreite:r / Korporal / Wachtmeister:in; mit *Mehrere möglich* z. B. *Dienste*: Küche, Zelte | welche Möglichkeit gewählt wurde, mit ihrem Text – nicht die Bezeichnung |
 | Automatische Nummer | *Mitgliedsnummer*: M-0042 | von Kasmin vergeben, eindeutig |
 
 **Löschen** eines Feldes löscht seine Werte bei allen Personen; der Dialog sagt, wie viele Personen einen haben. Um
 die Werte zu behalten, schalten Sie das Feld stattdessen aus.
+
+### Möglichkeiten einer Auswahl
+
+Die Möglichkeiten funktionieren genau wie in Formularen: [Möglichkeiten einer Auswahl](forms.md#möglichkeiten-einer-auswahl) beschreibt
+den Editor, *Mit Textfeld*, *Nichts zu melden* und die Knöpfe *Ja/Nein einfügen* und *Krankenversicherungen einfügen*. Für Stammdatenfelder
+heißt das:
+
+| Was Sie tun | Was mit den Personen passiert |
+|---|---|
+| *Korporal* in *Unteroffizier:in* umbenennen | alle Korporale sind Unteroffizier:innen: in der Liste, in Filtern, in Regeln von Gruppen, in Mails |
+| *Gefreite:r* entfernen, niemand hat es gewählt | die Möglichkeit ist weg |
+| *Gefreite:r* entfernen, drei Personen haben es gewählt | sie steht grau am Ende (*nicht mehr angeboten*); die drei behalten sie, und der Filter findet sie weiter; niemand sonst kann sie wählen |
+| die Reihenfolge ändern | die Spalte der Personenliste sortiert nach der neuen Reihenfolge |
+
+Steht das Feld als Frage in einem Formular, zu dem es schon Antworten gibt, bleibt eine entfernte Möglichkeit ebenfalls erhalten, auch wenn gerade
+niemand sie gewählt hat: Sonst wären die alten Antworten nicht mehr lesbar.
+
+Haben zwei Personen dasselbe Feld gleichzeitig offen, speichert Kasmin nur die erste Änderung der Möglichkeiten. Die zweite wird abgelehnt, mit dem
+Hinweis, das Feld neu zu öffnen – sonst würde sie wieder entfernen, was im anderen Fenster dazugekommen ist.
 
 ### Wer ein Feld sieht und wer es bearbeitet
 
@@ -178,7 +197,7 @@ Knopf *Nächste Nummer vergeben*.
 ## 3. In der Personenliste: Spalten, Filter, Export
 
 *Personen* hat eine Spalte je Feld; sie sind ausgeblendet, bis sie über den Spalten-Knopf (rechts oben an der Tabelle)
-gewählt werden, und lassen sich sortieren. Der **Export** (Excel, CSV, PDF) nimmt, was die Tabelle zeigt – mit den
+gewählt werden, und lassen sich sortieren – eine Auswahl in der Reihenfolge ihrer Möglichkeiten. Der **Export** (Excel, CSV, PDF) nimmt, was die Tabelle zeigt – mit den
 gewählten Spalten sind die Stammdatenfelder in der Datei. Gespeicherte Ansichten behalten die gewählten Spalten und
 Filter.
 
@@ -189,7 +208,7 @@ Der Filter (*Filter → Regel hinzufügen*) hat eine Bedingung je Feld in der Gr
 | Text, automatische Nummer | enthält, beginnt mit, endet mit, ist gleich (jeweils auch verneint) |
 | Zahl | ist gleich, mindestens, höchstens |
 | Datum | ist, vor, nach, im Monat, im Jahr – auch relativ (*in den nächsten 2 Monaten*) |
-| Auswahl | ist eine der gewählten Möglichkeiten |
+| Auswahl | ist eine der gewählten Möglichkeiten, auch eine nicht mehr angebotene |
 
 Bedingungen lassen sich mit *und*, *oder* und *nicht* verbinden, auch mit allen anderen Bedingungen (Alter, Gruppen,
 Mitgliedschaften, Veranstaltungen). **Beispiel:** „Team-Mitglieder, deren Erste-Hilfe-Kurs vor dem Ferienlager abläuft“ =
@@ -301,7 +320,8 @@ Aussendung, das Mail-Protokoll und REST/MCP –, und der Bereich begrenzt übera
 *Sicherheit* in einer Mail des Vorstands würde es dem Vorstand zeigen.
 
 Werte in Mails: Datum als `01.03.2027` (Deutsch) oder `1 March 2027` (Englisch), Zahlen mit dem Dezimalzeichen der
-Sprache (`42,5` / `42.5`), mehrere Möglichkeiten mit Beistrichen (`Küche, Zelte`). Beispiel:
+Sprache (`42,5` / `42.5`), eine Auswahl mit ihrer Bezeichnung und ihrem Text (`Ja, und zwar: Nüsse`), mehrere mit
+Strichpunkten (`Küche; Zelte`). Beispiel:
 
 ```
 Guten Tag {{ recipient.full_name }},

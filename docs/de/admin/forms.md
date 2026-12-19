@@ -4,8 +4,8 @@ Kasmin hat frei einstellbare **Personenformulare**. Jede Bezeichnung und jeder T
 Mit den Standardinhalten werden zwei Formulare angelegt:
 
 - **Sicherheitsblatt** – Notfallkontakte, Versicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein
-  Freitext), besondere medizinische Bedürfnisse, Impfungen gegen Tetanus und FSME (ein [Jahr seit Geburt](#jahr-seit-geburt), „nein“
-  oder „unbekannt“), Schwimmen, Einwilligungen zu Fotos (intern und Veröffentlichung getrennt) und *Sonstige wichtige Informationen,
+  Freitext), besondere medizinische Bedürfnisse, Impfungen gegen Tetanus und FSME (ein [Jahr seit Geburt](#jahr-seit-geburt), „Nein“
+  oder „Unbekannt“), Schwimmen, Einwilligungen zu Fotos (intern und Veröffentlichung getrennt) und *Sonstige wichtige Informationen,
   die Sie uns mitteilen möchten* (wird übernommen). Gilt **bis zum Alter von 15 Jahren** (*Höchstalter*, einstellbar) und muss **jedes Jahr
   bestätigt** werden.
 - **Allgemeine Angaben** – T-Shirt-Größe und „Ich brauche neue T-Shirts“.
@@ -108,35 +108,97 @@ Frühling"]`), weil IDs in jeder Installation andere sind; jede Gruppe muss in d
 
 ## Formulare bearbeiten
 
-Administratorinnen und Administratoren bearbeiten Formulare unter *Formulare*: Felder mit Typ (Text, langer Text, Auswahl, Mehrfachauswahl, Ja/Nein, Zahl,
-Datum, Jahr oder nein/unbekannt, [Jahr seit Geburt](#jahr-seit-geburt) (nur Personenformulare), Telefon, E-Mail, „Keine oder Text“,
-wiederholbare Gruppe, Person, Einwilligung und in Fragen einer Veranstaltung *Stammdatenfeld*), Bezeichnungen und **Hilfetexte (Tooltips)**,
-Pflichtfeld, **Vertraulichkeit** (normal, Gesundheit, Ausweis-/Versicherungsnummer), Übernahme ins nächste
-Jahr und Verwendung in Listen. Die Felder sind anfangs **eingeklappt**; ihr Titel zeigt Bezeichnung und Typ. Jede Änderung erzeugt
-eine neue **Version des Formulars**; bestehende Antworten behalten ihre – die Version steht im Verlauf der Person, nicht im Editor.
+Administratorinnen und Administratoren bearbeiten Formulare unter *Formulare*. Jedes Feld hat einen Typ, eine Bezeichnung, einen
+**Hilfetext (Tooltip)**, *Pflichtfeld*, eine **Vertraulichkeit** (normal, Gesundheit, Ausweis-/Versicherungsnummer), die Übernahme ins
+nächste Jahr und die Verwendung in Listen. Die Felder sind anfangs **eingeklappt**; ihr Titel zeigt Bezeichnung und Typ. Jede Änderung
+erzeugt eine neue **Version des Formulars**; bestehende Antworten behalten ihre – die Version steht im Verlauf der Person, nicht im Editor.
 
-„Keine“ ist eine echte Antwort und etwas anderes als „nicht beantwortet“.
+Es gibt elf Typen:
 
-- **Auswahlmöglichkeiten** haben einen Wert und einen Text, können „Andere“ mit Text erlauben und eine fertige Liste verwenden, z. B. die
-  Krankenversicherungen in Österreich, Deutschland oder der Schweiz.
-- **Zahlen und Datumsangaben** können einen kleinsten und größten Wert haben.
+| Typ | Wofür | Eigene Einstellungen |
+|---|---|---|
+| Text | ein Wort, ein Satz, eine Nummer | *Mehrzeilig*; *Nummer prüfen* |
+| Auswahl | Ja/Nein, „Keine“ oder „Ja, und zwar:“, Größen, Krankenversicherungen | [*Möglichkeiten*](#möglichkeiten-einer-auswahl), *Mehrere möglich* |
+| Zahl | Schuhgröße, Anzahl | kleinster und größter Wert |
+| Datum | Ausweis gültig bis | kleinster und größter Wert |
+| Jahr seit Geburt | Impfungen (nur Personenformulare) | [*Möglichkeiten*](#möglichkeiten-einer-auswahl) neben den Jahren, siehe [unten](#jahr-seit-geburt) |
+| Telefon, E-Mail | werden beim Speichern geprüft | – |
+| Wiederholbare Gruppe | mehrere Zeilen mit denselben Spalten, z. B. Medikament, Dosis, Uhrzeit | *Spalten* |
+| Person | die erziehungsberechtigte oder eine andere Person | *Auch die Versicherungsnummer abfragen*, *Nummer prüfen* |
+| Einwilligung | Ja oder Nein, z. B. zu Fotos | – |
+| Stammdatenfeld | nur Fragen einer Veranstaltung, siehe [Fragen, die in Stammdatenfelder schreiben](#fragen-die-in-stammdatenfelder-schreiben) | das Stammdatenfeld |
+
 - **Nummer prüfen**: Textfelder können die Prüfziffer einer österreichischen, deutschen oder Schweizer Versicherungsnummer prüfen. Erweiterungen
-  ergänzen weitere Formate und Listen in einem Service-Provider (`Formats::register()`, `ChoiceLists::register()`).
+  ergänzen weitere Formate in einem Service-Provider (`Formats::register()`).
 - **Person**: die erziehungsberechtigte Person des Kindes oder eine andere Person, auf Wunsch mit ihrer Versicherungsnummer. Eine Nummer, die schon
   bei einem Geschwisterkind angegeben wurde, wird eingesetzt (Geschwister haben dieselbe erziehungsberechtigte Person). Ist die gewählte
   Person nicht mehr erziehungsberechtigt, behält
   das Blatt sie als *andere Person* mit Name und Nummer.
+- **Spalten** einer wiederholbaren Gruppe haben nur eine Bezeichnung. Umbenennen ändert keine Antwort.
+- **Verwendung in Listen** *Medikation*: Ein Textfeld oder eine Auswahl mit dieser Verwendung ist eine Spalte der Liste *Medikation* – eine
+  Zeile je Person mit ihrer Antwort. Wiederholbare Gruppen mit der Verwendung *Medizin* ergeben weiter eine Zeile je Medikament.
 
-- **Stammdatenfeld** (nur Fragen einer Veranstaltung): siehe [Fragen, die in Stammdatenfelder schreiben](#fragen-die-in-stammdatenfelder-schreiben).
-- **Verwendung in Listen** *Medikation*: Ein Textfeld mit dieser Verwendung ist eine Spalte der Liste *Medikation* – eine
-  Zeile je Person mit ihrem Text. Wiederholbare Gruppen mit der Verwendung *Medizin* ergeben weiter eine Zeile je Medikament.
+### Möglichkeiten einer Auswahl
+
+Was zur Auswahl steht, ist eine Liste von **Möglichkeiten**. Für sie gilt überall dasselbe: in Formularen, in Fragen einer Veranstaltung und
+bei [Stammdatenfeldern](person-fields.md).
+
+```
+  Typ  [ Auswahl            ▾ ]        [ ] Mehrere möglich
+
+  Möglichkeiten *
+     Bezeichnung *                            Mit Textfeld    Nichts zu melden
+  ⠿  [ Keine                             ]        [ ]               [x]          🗑
+  ⠿  [ Ja, und zwar:                     ]        [x]               [ ]          🗑
+  ⠿  [ Vegan        nicht mehr angeboten ]        [ ]               [ ]          ↺   ← grau, hat Antworten
+
+  [+ Möglichkeit hinzufügen]  [Ja/Nein einfügen]  [Krankenversicherungen einfügen ▾]
+```
+
+| Einstellung | Was sie bewirkt | Beispiel |
+|---|---|---|
+| *Bezeichnung* | so steht die Möglichkeit überall; jede nur einmal je Feld | *Vegetarisch* |
+| *Mit Textfeld* | fragt dazu nach einem Text, der nicht leer bleiben darf | *Ja, und zwar:* → „Nüsse“ |
+| *Nichts zu melden* | beantwortet, aber nichts, worauf jemand achten muss: fällt in Listen wie *Küche* nicht auf | *Keine*, *Keine Einschränkung* |
+| *Mehrere möglich* | zum Ankreuzen statt nur eine | *Küche* und *Zelte* |
+
+- **Einfügen:** *Ja/Nein einfügen* und *Krankenversicherungen einfügen* (Österreich, Deutschland, Schweiz; das eigene Land zuerst) tragen
+  fertige Möglichkeiten ein. Danach sind es gewöhnliche Möglichkeiten: umbenennen, ergänzen und entfernen wie alle anderen. Was schon in
+  der Liste steht, kommt nicht doppelt dazu.
+- **Umbenennen ändert keine Antwort.** Gespeichert ist, welche Möglichkeit gewählt wurde, nicht ihre Bezeichnung. Aus *Schwimmer* wird überall
+  *Kann schwimmen*, auch in den Antworten vom Vorjahr. Für etwas mit einer **anderen Bedeutung** legen Sie darum eine neue Möglichkeit an und
+  entfernen die alte: Wer *Vegan* gewählt hat, soll nicht plötzlich *Vegetarisch* sein.
+- **Entfernen:** Gibt es noch keine Antworten, ist die Möglichkeit weg. Sonst wird sie nur **nicht mehr angeboten** und steht grau am Ende der
+  Liste. Wer sie schon gewählt hat, behält sie und sieht sie weiter, mit *(nicht mehr angeboten)*; alle anderen können sie nicht wählen.
+  *Wieder anbieten* (↺) holt sie zurück. Bei einem Formular zählt jede Antwort auf das Formular: Die Antworten sind verschlüsselt, und
+  Kasmin liest sie nicht, um nachzuzählen.
+- **Die ganze Frage entfernen** entfernt auch ihre Möglichkeiten. In alten Versionen im Verlauf steht zu ihr dann nur noch *Möglichkeit, die es
+  nicht mehr gibt*. Wenn Sie die alten Antworten noch brauchen, lassen Sie die Frage stehen und entfernen nur ihre Verwendung.
+- **Klonen** eines Felds: Die Kopie hat ihre eigenen Möglichkeiten. Nicht mehr angebotene kommen nicht mit.
+- **Zwei offene Fenster:** Wurde das Formular inzwischen woanders geändert, speichert Kasmin nichts und sagt es. Ihre Eingaben stehen noch auf
+  der Seite. So verschwindet keine Möglichkeit, die im anderen Fenster dazugekommen ist.
+
+#### „Keine“ ist nicht „keine Antwort“
+
+„Keine“ ist eine echte Antwort und etwas anderes als eine Frage, die niemand beantwortet hat. In den Listen des Sicherheitsteams steht darum:
+
+| In der Liste | Bedeutung | In der Küchenliste |
+|---|---|---|
+| *Keine* | beantwortet: Es gibt nichts zu melden (Möglichkeit mit *Nichts zu melden*) | nicht angeführt, wenn alle ihre Antworten so sind |
+| *Ja, und zwar: Nüsse* | beantwortet, mit Text | angeführt |
+| *Fehlt noch* | **nicht beantwortet**, obwohl es eine Pflichtfrage ist oder *Nichts zu melden* zur Auswahl stand | angeführt – bitte nachfragen |
+| – | eine freiwillige Frage wurde leer gelassen | zählt nicht |
+
+Setzen Sie *Nichts zu melden* nur, wenn wirklich niemand darauf achten muss. Beim Schwimmen im Standard-Sicherheitsblatt ist es bei *Nein*
+**nicht** gesetzt: Ein Kind, das nicht schwimmen kann, soll auffallen.
 
 ### Jahr seit Geburt
 
 Der Typ **Jahr seit Geburt** fragt nach einem Jahr im Leben der Person, z. B. der letzten Impfung gegen Tetanus. Statt
 einer freien Eingabe gibt es eine Auswahl:
 
-- zuerst *unbekannt* und *nein*,
+- zuerst die [**Möglichkeiten**](#möglichkeiten-einer-auswahl) des Felds – vorgeschlagen werden *Nein* und *Unbekannt*, und Sie können sie
+  ändern, ergänzen oder weglassen –,
 - dann jedes Jahr **von diesem Jahr zurück bis zum Geburtsjahr**, jeweils mit dem Alter, das die Person in diesem Jahr erreicht hat.
 
 **Beispiel:** Vincent ist am 30. November 2007 geboren; 2026 bietet das Blatt seiner erziehungsberechtigten Person an:
@@ -145,29 +207,28 @@ einer freien Eingabe gibt es eine Auswahl:
   Tetanus-Impfung *
   ┌────────────────────────────────────────┐
   │ –                                      │
-  │ unbekannt                              │
-  │ Nein                                   │
+  │ Nein                                   │   ← Möglichkeiten des Felds
+  │ Unbekannt                              │
   │ 2026 (Vincent war 19 Jahre alt)        │
   │ …                                      │
-  │ 2010 (Vincent war 3 Jahre alt)         │   ← gespeichert: „2010“
+  │ 2010 (Vincent war 3 Jahre alt)         │   ← gespeichert: {"year": 2010}
   │ 2008 (Vincent war 1 Jahr alt)          │
   │ 2007 (Geburtsjahr von Vincent)         │
   └────────────────────────────────────────┘
 ```
 
-- **Gespeichert** wird das Jahr als Text (`"2010"`) oder `"unknown"` / `"no"` – dieselben Werte wie beim älteren Typ *Jahr oder
-  nein/unbekannt*; ein Feld kann also von diesem Typ auf den neuen wechseln, ohne dass sich Antworten ändern.
+- **Gespeichert** wird das Jahr (`{"year": 2010}`) oder die gewählte Möglichkeit (`{"option": 15}`), wie bei jeder Auswahl.
 - **Angezeigt** mit dem Alter, wo die Person bekannt ist: Portal, Leseansicht eines Kindes, Personenseite, Zusammenfassung per E-Mail
-  und Mappe der Veranstaltung zeigen „2010 (Vincent war 3 Jahre alt)“. Listen und Exporte zeigen das Jahr („2010“) bzw. „unbekannt“ / „Nein“.
+  und Mappe der Veranstaltung zeigen „2010 (Vincent war 3 Jahre alt)“. Listen und Exporte zeigen das Jahr („2010“) bzw. „Nein“ / „Unbekannt“.
 - **Das Alter** ist das Jahr minus Geburtsjahr – das Alter, das die Person in diesem Jahr erreicht hat (Vincent wurde 2010 drei).
-- **Geprüft:** ein Jahr vom Geburtsjahr bis heute, *unbekannt* oder *nein*. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
+- **Geprüft:** ein Jahr vom Geburtsjahr bis heute oder eine der Möglichkeiten. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
   trotzdem dieses Jahr an.
 - **Geburtsdatum unbekannt:** Die Auswahl bietet die letzten 100 Jahre ohne Alter an; die API nimmt jedes Jahr von 1900 bis heute an
   – siehe den Kasten unten.
 - **Wo:** nur in Personenformularen (*Art: Person*), die die Person kennen; Fragen einer Veranstaltung können den Typ nicht verwenden
-  (das Formular bietet ihn nicht an, `PUT /forms/{form}/definition` antwortet 422). In Definitionen und Antworten über REST und MCP
-  heißt der Typ `year_since_birth`, der Wert ist ein Text wie `"2010"` (eine Zahl `2010` wird angenommen und als Text gespeichert),
-  `"unknown"` oder `"no"` – immer diese englischen Wörter, auch in einer deutschen Installation (`"nein"` wird mit 422 abgelehnt).
+  (das Formular bietet ihn nicht an, `PUT /forms/{form}/definition` antwortet 422). In Definitionen über REST und MCP heißt der Typ
+  `year_since_birth`. Als Antwort nehmen sie das Jahr (`2010`, `"2010"` oder `{"year": 2010}`) oder eine Möglichkeit, mit ihrer
+  Bezeichnung (`"Unbekannt"`) oder ihrer ID (`{"option": 15}`). Eine Zahl allein ist immer ein Jahr.
 
 > **⚠️ Absichtlich verschiedene Bereiche: Portal 100 Jahre, API ab 1900.** Hat die Person **kein Geburtsdatum**, bieten
 > Portal und Verwaltung nur die **letzten 100 Jahre** an – eine längere Liste hilft niemandem, der ein Jahr von Hand auswählt.
@@ -179,18 +240,19 @@ einer freien Eingabe gibt es eine Auswahl:
 >
 > | Geburtsdatum | Portal und Verwaltung bieten an | REST-API und MCP nehmen an |
 > |---|---|---|
-> | bekannt, z. B. 30.11.2007 | 2007 … dieses Jahr, *unbekannt*, *nein* | 2007 … dieses Jahr, `unknown`, `no` |
-> | unbekannt, im Jahr 2027 | 1928 … 2027, *unbekannt*, *nein* | **1900** … 2027, `unknown`, `no` |
+> | bekannt, z. B. 30.11.2007 | 2007 … dieses Jahr und die Möglichkeiten | 2007 … dieses Jahr und die Möglichkeiten |
+> | unbekannt, im Jahr 2027 | 1928 … 2027 und die Möglichkeiten | **1900** … 2027 und die Möglichkeiten |
 >
-> Beispiel: Ein Import über die API schreibt `"1921"` für Robin (ohne Geburtsdatum) – angenommen. Robins erziehungsberechtigte
+> Beispiel: Ein Import über die API schreibt `1921` für Robin (ohne Geburtsdatum) – angenommen. Robins erziehungsberechtigte
 > Person sieht im Portal *1921* als gewählten Eintrag und kann ihn behalten oder ein Jahr der Liste wählen; 1921 neu von Hand
 > einzutragen geht im Portal nicht.
 
 Neue Installationen mit der Zeitzone Wien, Berlin oder Zürich bekommen die Versicherungen und das Nummernformat dieses Landes.
-Ein Update ändert bestehende Formulare nicht; ändern Sie die Felder im Formular selbst, wenn Sie die neuen Typen möchten.
+Ein Update ändert bestehende Formulare nicht.
 
 Sobald es Antworten gibt, können nur Personen mit Zugriff auf die **Sicherheitsblätter** vertrauliche Felder entfernen oder umbenennen, sie
-weniger vertraulich machen oder das Sicherheitsblatt löschen. Das Recht für Formulare allein öffnet nie Gesundheitsdaten.
+weniger vertraulich machen, eine ihrer Möglichkeiten auf *Nichts zu melden* stellen oder das Sicherheitsblatt löschen. Das Recht für
+Formulare allein öffnet nie Gesundheitsdaten, und es kann auch niemanden unbemerkt von der Küchenliste nehmen.
 
 ### Fragen, die in Stammdatenfelder schreiben
 
@@ -213,7 +275,9 @@ automatischen Nummern; die Listen der Veranstaltung zeigen solche Antworten nur,
 enthält einen internen Schlüssel des Formulars und jedes Felds, den Kasmin einmal aus dem Namen oder der Bezeichnung bildet und nie anzeigt;
 IDs sind in jeder Installation andere, die Schlüssel bleiben gleich. Ein Formular, das aus demselben Formular exportiert wurde – oder, wenn es
 keines gibt, das Formular mit demselben Namen –, bekommt eine neue Version; Felder werden über ihren Schlüssel zugeordnet, Felder, die nicht in
-der Datei stehen, werden entfernt, Antworten bleiben. Dasselbe Format gilt für die API (`GET`/`PUT /api/v1/forms/{form}/definition`,
+der Datei stehen, werden entfernt, Antworten bleiben. Die **Möglichkeiten** einer Auswahl stehen ohne ID in der Datei und ohne die nicht mehr
+angebotenen; beim Einlesen werden sie über ihre Bezeichnung zugeordnet. Eine geänderte Bezeichnung in der Datei ist darum eine neue
+Möglichkeit – umbenennen geht im Formular-Editor oder über die API mit der ID. Dasselbe Format gilt für die API (`GET`/`PUT /api/v1/forms/{form}/definition`,
 `{form}` = ID oder Name) und MCP (`get_form_definition`, `save_form_definition`). Die Mailvorlagen eines Formulars
 (`mail_templates`) kommen wie in der Verwaltung nur aus den Gruppen *Formulare* und *Veranstaltung*; eine andere Vorlage (z. B.
 eine Rechnungsvorlage) wird mit 422 abgelehnt.

@@ -102,7 +102,8 @@ deleted only by who may change the field itself – otherwise the board could op
 |---|---|
 | Name | unique, as it is shown everywhere, e.g. *Member number*. It can be renamed later; the placeholder of mails keeps the internal key that was made from the first name |
 | Type | see below; cannot be changed while people have a value (make a new field instead) |
-| Choices | for *Choice*: the options, in the order they are offered. An option that people have chosen cannot be removed |
+| Choices | for *Choice*: what can be chosen, in the order offered – with the same settings and buttons as in forms, see [below](#choices-of-a-field) |
+| Several possible | for *Choice*: to tick several instead of one. Back to one only while nobody has chosen several |
 | Help text | shown below the field when it is edited |
 | Required | the field cannot be left empty on the person page and in the API. Imports and the portal do not ask for it |
 | Unique | text and number: no two people have the same value (upper and lower case do not count) |
@@ -120,12 +121,29 @@ The order of the fields is set by dragging the rows of the list; the person page
 | Text | *Spirit name*: Swift Otter | up to 255 characters |
 | Number | *Shoe size*: 42.5, *Plot*: 17 | up to 14 digits and 4 decimals; `41,5` and `41.5` are both understood |
 | Date | *First aid course until*: 31.05.2029 | a day; optionally with a reminder |
-| Choice (one) | *Rank*: Private / Corporal / Sergeant | one of the choices |
-| Choice (several) | *Duties*: Kitchen, Tents | any of the choices |
+| Choice | *Rank*: Private / Corporal / Sergeant; with *Several possible* e.g. *Duties*: Kitchen, Tents | which choice was taken, with its text – not its label |
 | Automatic number | *Member number*: M-0042 | given out by Kasmin, unique |
 
 **Deleting** a field deletes its values for every person; the dialogue says how many people have one. To keep the
 values, switch the field off instead.
+
+### Choices of a field
+
+The choices work exactly as in forms: [Choices of a field](forms.md#choices-of-a-field) describes the editor, *With a text
+field*, *Nothing to report* and the buttons *Insert Yes/No* and *Insert health insurances*. For custom fields this means:
+
+| What you do | What happens to the people |
+|---|---|
+| rename *Corporal* to *Lance corporal* | every corporal is a lance corporal: in the list, in filters, in rules of groups, in mails |
+| take out *Private*, nobody has chosen it | the choice is gone |
+| take out *Private*, three people have chosen it | it stands grey at the end (*no longer offered*); the three keep it, and the filter still finds them; nobody else can choose it |
+| change the order | the column of the list of people sorts by the new order |
+
+If the field is asked as a question in a form that already has answers, a choice that is taken out is kept as well, even when nobody
+has chosen it at the moment: otherwise the old answers could not be read any more.
+
+When two people have the same field open at the same time, Kasmin saves only the first change of the choices. The second one
+is refused and says to open the field again – otherwise it would take out again what was added in the other window.
 
 ### Who sees and who edits a field
 
@@ -172,7 +190,7 @@ next number*.
 ## 3. In the list of people: columns, filter, export
 
 *People* has one column per field; they are hidden until they are chosen under the columns button (top right of the
-table) and can be sorted. **Export** (Excel, CSV, PDF) takes what the table shows – with the chosen columns, the custom
+table) and can be sorted – a choice in the order of its choices. **Export** (Excel, CSV, PDF) takes what the table shows – with the chosen columns, the custom
 fields are in the file. Saved views keep the chosen columns and filters.
 
 The filter (*Filter → Add rule*) has one condition per field in the group *Custom fields*:
@@ -182,7 +200,7 @@ The filter (*Filter → Add rule*) has one condition per field in the group *Cus
 | Text, automatic number | contains, starts with, ends with, equals (each also negated) |
 | Number | equals, at least, at most |
 | Date | is, before, after, in month, in year – also relative (*in the next 2 months*) |
-| Choice | is one of the chosen options |
+| Choice | is one of the chosen options, also one that is no longer offered |
 
 Conditions combine with *and*, *or* and *not* and with all other conditions (age, groups, memberships, events).
 **Example:** "members of the team whose first aid course expires before the holiday camp" = *Role is Team*
@@ -287,7 +305,8 @@ and REST/MCP – and the area limits who sees a field everywhere. A badge of the
 it to the board.
 
 Values in mails: dates as `01.03.2027` (German) or `1 March 2027` (English), numbers with the decimal separator of the
-language (`42,5` / `42.5`), several choices with commas (`Kitchen, Tents`). Example:
+language (`42,5` / `42.5`), a choice by its label with its text (`Yes, namely: nuts`), several with semicolons
+(`Kitchen; Tents`). Example:
 
 ```
 Dear {{ recipient.full_name }},

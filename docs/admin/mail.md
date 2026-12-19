@@ -74,7 +74,7 @@ exist. A mail to everybody knows no invoice number:
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |
 | Membership and groups | offer of a place in a group, membership ended on non-payment | group, membership |
 
-The general ones exist in every group: salutation, recipient, children, organisation, links. The list of
+The general ones exist in every group: recipient, children, organisation, links. The list of
 templates is arranged by group. *Insert placeholder* and *Insert condition* offer only the placeholders of the group
 of the template, and saving refuses a placeholder of another group with a message that names it. The group of a
 standard template is fixed; for your own templates you choose it.
@@ -94,7 +94,7 @@ available):
 
 | Placeholder | Content |
 |---|---|
-| `{{ salutation }}` | "Guten Tag First Last," for adults (formal), "Hallo First," for children – gender-neutral |
+| `{{ recipient.full_name }}` | first and last name, e.g. in *Hello {{ recipient.full_name }},* – the greeting is normal text of the template, change it as you like |
 | `{{ recipient.first_name }}`, `.last_name`, `.full_name`, `.age` | the recipient |
 | `{{ recipient.about_self }}` | yes when the mail is only about the recipient – e.g. an adult who fills in its own safety sheet (`{% if recipient.about_self %}your safety sheet{% else %}the safety sheet of …{% endif %}`) |
 | `{{ recipient.fields.member_number\|default('') }}`, `{{ children[0].fields.… }}` | a [custom field](person-fields.md#6-in-mails) of the recipient or of a child, listed by name under *Insert placeholder* |

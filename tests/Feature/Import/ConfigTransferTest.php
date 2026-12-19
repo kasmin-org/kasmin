@@ -21,7 +21,7 @@ class ConfigTransferTest extends TestCase
         $this->assertGreaterThan(5, count($data['automations']));
 
         $data['mail_templates'][] = ['key' => 'shared_info', 'group' => 'newsletter', 'audience' => 'both', 'name' => 'Shared',
-            'subject' => 'Hi {{ recipient.first_name }}', 'html' => '<p>{{ salutation }}</p>', 'text' => null];
+            'subject' => 'Hi {{ recipient.first_name }}', 'html' => '<p>{{ recipient.full_name }}</p>', 'text' => null];
         $i = (int) array_search('deposit_invoices', array_column($data['automations'], 'key'), true);
         $data['automations'][$i]['mode'] = 'automatic';
         $dry = app(ConfigTransfer::class)->import($data, false, true);

@@ -135,7 +135,7 @@ class MailingAboutEventTest extends TestCase
     public function test_a_mailing_is_prepared_by_one_request_at_a_time(): void
     {
         [$kim, $lee] = [$this->guardian('Kim'), $this->guardian('Lee')];
-        $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>{{ salutation }}</p>']);
+        $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>{{ recipient.full_name }}</p>']);
         $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['combine' => 'or', 'group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => [$kim->id, $lee->id]]]);
         $refused = [];
         OutgoingMail::created(function () use (&$refused): void {

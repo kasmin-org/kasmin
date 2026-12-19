@@ -72,8 +72,9 @@ class DataExport
                 $form = $p->event !== null ? $answers->form($p->event, $p->role_key) : null;
 
                 return ['event' => $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(),
-                    // What the team wrote about the person when it gave a place or left somebody out of the offers.
-                    'offer_reason' => $p->offer_reason, 'reserve_reason' => $p->reserve_reason, 'skip_reason' => $p->skip_reason, 'answers' => $form !== null ? self::texts($form, $answers->values($p, $form)) : []];
+                    // What was written about the person with a place, a price or a cancellation.
+                    'offer_reason' => $p->offer_reason, 'reserve_reason' => $p->reserve_reason, 'skip_reason' => $p->skip_reason,
+                    'price_reason' => $p->price_reason, 'cancel_reason' => $p->cancel_reason, 'answers' => $form !== null ? self::texts($form, $answers->values($p, $form)) : []];
             })->values()->all(),
             // Only forms that still apply; from the age limit on, legal guardians no longer see the safety sheet (SF20a).
             'forms' => FormResponse::query()->where('person_id', $person->id)->with('form.fields')->orderBy('id')->get()

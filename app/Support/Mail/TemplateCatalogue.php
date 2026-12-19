@@ -27,8 +27,9 @@ class TemplateCatalogue
         foreach (array_filter(Placeholders::sample($templateGroup), fn ($value) => $value !== null) as $group => $value) {
             $label = self::label($group);
             if (! is_array($value)) {
-                $groups[$label]['{{ '.$group.' }}'] = self::withExample($label, $value);
-            } elseif (array_is_list($value)) {
+                continue;
+            }
+            if (array_is_list($value)) {
                 $groups[$label][str_replace('%and%', (string) __('mail.placeholders.and'), self::CHILDREN)] = (string) __('mail.placeholders.children_names');
                 foreach ((array) ($value[0] ?? []) as $field => $example) {
                     if (is_scalar($example) || $example === null) {

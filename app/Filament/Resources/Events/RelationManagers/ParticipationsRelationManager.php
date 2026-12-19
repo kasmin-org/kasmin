@@ -196,7 +196,7 @@ class ParticipationsRelationManager extends RelationManager
                         ->fillForm(fn (Participation $record) => ['price' => $record->price_cents === null ? null : number_format($record->price_cents / 100, 2, '.', ''), 'reason' => $record->price_reason])
                         ->schema([
                             TextInput::make('price')->label(__('admin.finance.price'))->numeric()->rule(Amount::rule())->minValue(0)->suffix(fn (): string => Currency::symbol())->helperText(__('admin.finance.reduced_place_hint')),
-                            TextInput::make('reason')->label(__('admin.finance.reason'))->maxLength(250)->requiredWith('price'),
+                            TextInput::make('reason')->label(__('admin.finance.reason'))->maxLength(250)->requiredWith('price')->helperText(__('events.reason_hint')),
                         ])
                         ->action(function (Participation $record, array $data) {
                             $empty = blank($data['price'] ?? null);
@@ -220,7 +220,7 @@ class ParticipationsRelationManager extends RelationManager
                         ->url(fn (Participation $record) => route('admin.participation.confirmation', $record)),
                     Action::make('cancel')->label(__('admin.event.cancel_participation'))->icon('heroicon-o-x-circle')->color('danger')->requiresConfirmation()
                         ->visible(fn (Participation $record) => $this->mayEdit() && ! in_array($record->status, ['cancelled', 'declined', 'attended', 'no_show'], true))
-                        ->schema([Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)])
+                        ->schema([Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)->helperText(__('events.reason_hint'))])
                         ->action(function (Participation $record, array $data) {
                             app(Registrations::class)->cancel($record->loadMissing('event'), (string) $data['reason']);
                             app(Corrections::class)->refreshDrafts($record->event ?? throw new Halt);

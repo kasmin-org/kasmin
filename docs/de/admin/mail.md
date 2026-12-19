@@ -94,7 +94,7 @@ zur Verfügung):
 
 | Platzhalter | Inhalt |
 |---|---|
-| `{{ salutation }}` | „Guten Tag Vorname Nachname,“ für Erwachsene (förmlich), „Hallo Vorname,“ für Kinder – geschlechtsneutral |
+| `{{ recipient.full_name }}` | Vor- und Nachname, z. B. in *Guten Tag {{ recipient.full_name }},* – die Anrede ist normaler Text der Vorlage, ändern Sie sie nach Wunsch |
 | `{{ recipient.first_name }}`, `.last_name`, `.full_name`, `.age` | die Empfängerin oder der Empfänger |
 | `{{ recipient.about_self }}` | ja, wenn die Mail nur die Empfänger:in selbst betrifft – z. B. eine erwachsene Person, die ihr eigenes Sicherheitsblatt ausfüllt (`{% if recipient.about_self %}Ihr Sicherheitsblatt{% else %}das Sicherheitsblatt von …{% endif %}`) |
 | `{{ recipient.fields.mitgliedsnummer\|default('') }}`, `{{ children[0].fields.… }}` | ein [Stammdatenfeld](person-fields.md#6-in-mails) der Empfänger:in oder eines Kindes, unter *Platzhalter einfügen* nach Namen angeführt |

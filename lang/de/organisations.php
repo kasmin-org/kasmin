@@ -26,8 +26,6 @@ return [
     'receivable' => 'Schuldet',
     'payable' => 'Bekommt',
     'attention' => 'z. H. :name',
-    'salutation' => 'Guten Tag,',
-    'salutation_contact' => 'Guten Tag :name,',
     'person_or_organisation' => 'Person, Organisation oder Lieferant:in',
     'invoice_to' => 'Rechnung an',
     'to_person' => 'eine Person',

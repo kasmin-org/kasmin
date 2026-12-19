@@ -27,9 +27,6 @@ use Illuminate\Support\Facades\URL;
  */
 class Placeholders
 {
-    /** Age from which people are addressed formally ("Sie" and full name), MT05. */
-    public const ADULT_AGE = 18;
-
     /**
      * @param  array{event?: Event|null, participation?: Participation|null, participations?: list<Participation>, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}, form?: Form|null}  $about
      * @return array<string, mixed>
@@ -43,7 +40,6 @@ class Placeholders
 
         return [
             'recipient' => $this->person($recipient) + ['about_self' => $aboutSelf],
-            'salutation' => $this->salutation($recipient, $locale),
             'children' => array_map($this->person(...), $children),
             'organisation' => ['name' => self::organisationName()],
             'group' => isset($about['group']) ? ['name' => $about['group']->name, 'offer_until' => isset($about['offer_until']) ? $about['offer_until']->copy()->settings(['locale' => $locale])->isoFormat('LL') : ''] : null,
@@ -62,8 +58,7 @@ class Placeholders
 
     /**
      * The context of a mail to an organisation of the address book (V11): an invoice, a reminder or a payment confirmation.
-     * The recipient is the organisation – its name is the full and the last name, the contact person the first name –,
-     * the salutation is formal; there is no portal login and no link to the mail settings.
+     * The recipient is the contact person, or the organisation where there is none; its name is always the last name. There is no portal login and no link to the mail settings.
      *
      * @param  array{event?: Event|null, invoice?: Invoice|null}  $about
      * @return array<string, mixed>
@@ -71,10 +66,7 @@ class Placeholders
     public function forOrganisation(Organisation $organisation, string $locale, array $about = []): array
     {
         return [
-            'recipient' => ['first_name' => (string) $organisation->contact_person, 'last_name' => $organisation->name, 'full_name' => $organisation->name, 'age' => null, 'fields' => [], 'about_self' => false],
-            'salutation' => filled($organisation->contact_person)
-                ? trans('organisations.salutation_contact', ['name' => (string) $organisation->contact_person], $locale)
-                : trans('organisations.salutation', [], $locale),
+            'recipient' => ['first_name' => (string) $organisation->contact_person, 'last_name' => $organisation->name, 'full_name' => filled($organisation->contact_person) ? $organisation->contact_person : $organisation->name, 'age' => null, 'fields' => [], 'about_self' => false],
             'children' => [],
             'organisation' => ['name' => self::organisationName()],
             'group' => null,
@@ -158,7 +150,7 @@ class Placeholders
         return $fields;
     }
 
-    /** @return array<string, mixed> in the language of the page: texts, salutation and dates as a mail in this language has them */
+    /** @return array<string, mixed> in the language of the page: texts and dates as a mail in this language has them */
     private static function fullSample(): array
     {
         $mail = app(self::class);
@@ -170,7 +162,6 @@ class Placeholders
 
         return [
             'recipient' => $person('Alex', 40) + ['about_self' => false],
-            'salutation' => $mail->salutation(new Person(['first_name' => 'Alex', 'last_name' => $say('last_name')]), $locale),
             'children' => [$child],
             'organisation' => ['name' => self::organisationName()],
             'group' => ['name' => $say('group'), 'offer_until' => $day('2027-06-01')],
@@ -182,17 +173,6 @@ class Placeholders
             'membership' => ['member' => $child['full_name'], 'type' => $say('membership'), 'starts_on' => $day('2025-01-01'), 'ends_on' => $day('2026-12-31'), 'invoice' => 'R17', 'cancelled' => 'R17, R23', 'never_paid' => false],
             'links' => ['portal' => 'https://example.org/portal', 'login' => 'https://example.org/login/link/x', 'preferences' => 'https://example.org/mail/preferences'],
         ];
-    }
-
-    /** Gender-neutral salutation: adults formal with full name, children informal with first name (MT05). */
-    public function salutation(Person $person, string $locale): string
-    {
-        $adult = ($person->ageAt() ?? self::ADULT_AGE) >= self::ADULT_AGE;
-        if ($locale === 'de') {
-            return $adult ? "Guten Tag {$person->fullName()}," : "Hallo {$person->first_name},";
-        }
-
-        return $adult ? "Hello {$person->fullName()}," : "Hello {$person->first_name},";
     }
 
     public static function organisationName(): string

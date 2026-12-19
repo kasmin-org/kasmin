@@ -22,6 +22,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **BREAKING: the greeting of a mail is normal text of its template**, e.g. *Guten Tag {{ recipient.full_name }},*. The placeholder `{{ salutation }}`, which chose
+  between two greetings by age, is gone.
 - **REST and MCP pause for new functions.** New functions come to the user interface first, so that development is faster. What REST and MCP offer
   already keeps working; what is missing is listed in the [description](docs/admin/api.md#what-is-missing-at-present).
 - **BREAKING: the lists are a tab of the event.** The page *Events → Lists* is gone, and with it the choice of the event: *Lists* in each row of
@@ -247,7 +249,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The summary of a collapsed role in the event form showed a hundred times the price** (the price itself was right).
 - **Anonymising a person also deletes the reason of an offer and of a reserve place.** They stayed with the anonymised registration. All
   fields for such reasons ask for no health data.
-- **The reasons of an offer, of a reserve place and of skipping somebody on a waitlist are no longer in the audit log**, only that there was one: the
+- **The reasons of an offer, a reserve place, a special price, a cancellation and of skipping somebody on a waitlist are no longer in the audit log**, only that there was one: the
   log stays when a person is anonymised. They are in the copy of the data of the person instead.
 - **An expense claim without a receipt**, e.g. for mileage, can be submitted in the portal with a tick at *There is no receipt*.
 - **The pages with the description of the REST API no longer keep the server busy.** Every call of `/docs/api` made it read the whole

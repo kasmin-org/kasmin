@@ -189,7 +189,7 @@ class RegistrationAnswersTest extends TestCase
     public function test_the_reasons_of_the_team_are_in_the_copy_of_the_data_but_not_in_the_log(): void
     {
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
-        $reasons = ['offer_reason' => 'secret offer', 'reserve_reason' => 'secret reserve', 'skip_reason' => 'secret skip'];
+        $reasons = ['offer_reason' => 'secret offer', 'reserve_reason' => 'secret reserve', 'skip_reason' => 'secret skip', 'cancel_reason' => 'secret cancel', 'price_reason' => 'secret price'];
         Participation::query()->sole()->fill($reasons)->save();
         $this->assertSame('[changed]', AuditEvent::query()->where('action', 'Participation.updated')->latest('id')->firstOrFail()->changes['offer_reason'] ?? null);
         $this->assertStringNotContainsString('secret', AuditEvent::query()->get()->toJson());

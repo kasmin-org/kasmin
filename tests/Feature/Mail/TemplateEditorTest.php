@@ -90,8 +90,8 @@ class TemplateEditorTest extends TestCase
         $page->set('data.source', true);
         $this->assertStringContainsString('{{ links.login }}', (string) $page->get('data.html_source'));
         $page->set('data.html_source', '<p style="color:red">{{ unknown.value }}</p>')->call('save')->assertHasFormErrors(['html_source']);
-        $page->set('data.html_source', '<p style="color:red">{{ salutation }}</p>')->call('save')->assertHasNoFormErrors();
-        $this->assertSame('<p style="color:red">{{ salutation }}</p>', $this->html($template));
+        $page->set('data.html_source', '<p style="color:red">{{ recipient.full_name }}</p>')->call('save')->assertHasNoFormErrors();
+        $this->assertSame('<p style="color:red">{{ recipient.full_name }}</p>', $this->html($template));
     }
 
     public function test_versions_can_be_restored_including_the_first(): void
@@ -115,7 +115,7 @@ class TemplateEditorTest extends TestCase
         $template = $this->template();
         $this->assertFalse($standards->differs($template));
 
-        $template->update(['html' => '<p>{{ salutation }}</p><p>Our own text.</p>']);
+        $template->update(['html' => '<p>{{ recipient.full_name }}</p><p>Our own text.</p>']);
         $this->assertTrue($standards->differs($template));
         $this->assertFalse($standards->isNew($template), 'changed by the organisation, the standard is the same');
         $template->forceFill(['standard_hash' => str_repeat('0', 64)])->save(); // an update brought another standard
@@ -209,7 +209,7 @@ class TemplateEditorTest extends TestCase
     {
         $renderer = app(TemplateRenderer::class);
         $all = array_merge(...array_values(TemplateCatalogue::placeholders()));
-        $this->assertArrayHasKey('{{ salutation }}', $all);
+        $this->assertArrayHasKey('{{ recipient.full_name }}', $all);
         $this->assertArrayHasKey('{{ event.title }}', $all);
         $this->assertArrayHasKey('{{ children[0].first_name }}', $all);
         foreach ($all as $placeholder => $label) {
@@ -223,10 +223,10 @@ class TemplateEditorTest extends TestCase
 
     public function test_the_example_data_are_in_the_language_of_the_page(): void
     {
-        $seen = fn (): array => array_map(fn (string $path): mixed => data_get(Placeholders::sample(), $path), ['salutation', 'children.0.full_name', 'event.title', 'event.starts_at', 'registration.status', 'registration.offer_until']);
-        $this->assertSame(['Hello Alex Example,', 'Kim Example', 'Summer camp', '15 August 2027', 'Waitlist', '20 March 2027, 23:59'], $seen());
+        $seen = fn (): array => array_map(fn (string $path): mixed => data_get(Placeholders::sample(), $path), ['recipient.full_name', 'children.0.full_name', 'event.title', 'event.starts_at', 'registration.status', 'registration.offer_until']);
+        $this->assertSame(['Alex Example', 'Kim Example', 'Summer camp', '15 August 2027', 'Waitlist', '20 March 2027, 23:59'], $seen());
         app()->setLocale('de');
-        $this->assertSame(['Guten Tag Alex Muster,', 'Kim Muster', 'Sommerlager', '15.08.2027', 'Warteliste', '20.03.2027 23:59'], $seen());
+        $this->assertSame(['Alex Muster', 'Kim Muster', 'Sommerlager', '15.08.2027', 'Warteliste', '20.03.2027 23:59'], $seen());
     }
 
     public function test_conditions_are_built_from_lists_and_always_valid(): void
@@ -234,7 +234,7 @@ class TemplateEditorTest extends TestCase
         $renderer = app(TemplateRenderer::class);
         foreach (array_keys(array_merge(...array_values(TemplateCatalogue::fields()))) as $field) {
             foreach (TemplateCatalogue::OPERATORS as $operator) {
-                $condition = TemplateCatalogue::condition($field, $operator, "O'Brien \"x\" \\", 'Yes {{ salutation }}', 'No');
+                $condition = TemplateCatalogue::condition($field, $operator, "O'Brien \"x\" \\", 'Yes {{ recipient.full_name }}', 'No');
                 $this->assertSame([], $renderer->validate('x', '<p>'.$condition.'</p>', null), $condition);
             }
         }
@@ -249,7 +249,7 @@ class TemplateEditorTest extends TestCase
     public function test_mistakes_in_a_template_are_named_in_plain_words_and_block_saving(): void
     {
         $find = fn (string $html) => implode(' ', app(TemplateRenderer::class)->validate('x', $html, null));
-        $this->assertStringContainsString('is not closed with }}', $find('<p>Hello {{ salutation </p>'));
+        $this->assertStringContainsString('is not closed with }}', $find('<p>Hello {{ recipient.full_name </p>'));
         $this->assertStringContainsString('{% endif %} is missing', $find('<p>{% if event %}Camp</p>'));
         $this->assertStringContainsString('{% endif %} without a {% if %}', $find('<p>Camp{% endif %}</p>'));
         $this->assertStringContainsString('bracket ( has no matching )', $find('<p>{% if (event.title %}x{% endif %}</p>'));
@@ -289,7 +289,7 @@ class TemplateEditorTest extends TestCase
         $this->assertContains('{{ event.title }}', $keys('invoice'));
         foreach (['general', 'event', 'registration', 'membership'] as $group) {
             $this->assertNotContains('{{ invoice.number }}', $keys($group), $group);
-            $this->assertContains('{{ salutation }}', $keys($group));
+            $this->assertContains('{{ recipient.full_name }}', $keys($group));
             $this->assertContains('{{ children[0].first_name }}', $keys($group), 'children exist in every group');
         }
         $this->assertNotContains('{{ event.title }}', $keys('general'));
@@ -313,7 +313,7 @@ class TemplateEditorTest extends TestCase
         // In the editor: the group can be chosen for own templates, and saving checks against it.
         $this->login();
         $own = MailTemplate::query()->create(['key' => 'own_note', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
-        $own->setContent('Note', '<p>{{ salutation }}</p>');
+        $own->setContent('Note', '<p>{{ recipient.full_name }}</p>');
         $this->assertSame('general', $own->refresh()->groupKey());
         $page = Livewire::test(EditMailTemplate::class, ['record' => $own->id])->assertFormFieldIsEnabled('group');
         $page->set('data.subject', 'Invoice {{ invoice.number }}')->call('save')->assertHasFormErrors(['subject'])->assertSee('does not exist in templates of the group');

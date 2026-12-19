@@ -7267,12 +7267,6 @@ parameters:
 			path: app/Support/Mail/Placeholders.php
 
 		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/Mail/Placeholders.php
-
-		-
 			message: '#^Only booleans are allowed in a ternary operator condition, Illuminate\\Support\\Carbon\|null given\.$#'
 			identifier: ternary.condNotBoolean
 			count: 1

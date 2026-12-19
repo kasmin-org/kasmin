@@ -31,7 +31,7 @@ class MailTemplate extends BaseModel
 
     /**
      * What a mail is about. The group decides which placeholders exist in the template: a mail to everybody knows no
-     * invoice number. Recipient, salutation, family, children, organisation and links exist in every group. A mailing with a
+     * invoice number. Recipient, family, children, organisation and links exist in every group. A mailing with a
      * template of the group "newsletter" is proposed as a newsletter (R26).
      */
     public const GROUPS = ['general', 'newsletter', 'event', 'form', 'registration', 'invoice', 'membership'];

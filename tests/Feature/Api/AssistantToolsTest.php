@@ -99,13 +99,13 @@ class AssistantToolsTest extends TestCase
 
     private function template(string $name = 'Packing list', string $group = 'general'): MailTemplate
     {
-        return MailTemplate::query()->create(['name' => $name, 'group' => $group, 'subject' => 'Hello', 'html' => '<p>{{ salutation }}</p>']);
+        return MailTemplate::query()->create(['name' => $name, 'group' => $group, 'subject' => 'Hello', 'html' => '<p>{{ recipient.full_name }}</p>']);
     }
 
     public function test_a_new_mail_template_is_checked_against_the_placeholders_of_its_group(): void
     {
         $token = $this->token('mail:read', 'mail:write');
-        $made = $this->data($this->tool($token, 'create_mail_template', ['name' => 'Spring letter', 'subject' => 'Spring at {{ organisation.name }}', 'html' => '<p>{{ salutation }}</p>']));
+        $made = $this->data($this->tool($token, 'create_mail_template', ['name' => 'Spring letter', 'subject' => 'Spring at {{ organisation.name }}', 'html' => '<p>{{ recipient.full_name }}</p>']));
         $this->assertSame(['Spring letter', 'general', 'guardians', 1], [$made['name'], $made['group'], $made['audience'], $made['version']]);
         $this->assertTrue(MailTemplate::forMailings(false)->whereKey($made['id'])->exists(), 'can be chosen for a mailing');
 
@@ -274,7 +274,7 @@ class AssistantToolsTest extends TestCase
     public function test_files_taken_off_a_mailing_are_deleted(): void
     {
         $token = $this->token('mail:read', 'mail:write');
-        $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>{{ salutation }}</p>']);
+        $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>{{ recipient.full_name }}</p>']);
         $kim = Person::factory()->create();
         $id = $this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'News', 'template' => $template->id, 'people' => [$kim->public_id]])->assertCreated()->json('data.id');
         $this->assertIsInt($id);

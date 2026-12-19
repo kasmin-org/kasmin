@@ -845,7 +845,7 @@ class ExpenseClaims
         $locale = Language::current();
         $values = ['date' => $claim->date->isoFormat('L'), 'amount' => $claim->amount(), 'purpose' => $claim->purpose,
             'way' => __('accounting.expenses.way.'.(Account::query()->whereKey($claim->paid_from_account_id)->value('money') ?? 'bank'), [], $locale), 'organisation' => Placeholders::organisationName()];
-        $html = '<p>'.e(app(Placeholders::class)->salutation($person, $locale)).'</p><p>'.e(__('accounting.expenses.mail.'.$kind, $values, $locale)).'</p>'
+        $html = '<p>'.e(__('auth_link.mail_greeting', ['name' => $person->fullName()], $locale)).'</p><p>'.e(__('accounting.expenses.mail.'.$kind, $values, $locale)).'</p>'
             .($kind === 'rejected' ? '<p>'.e(__('accounting.expenses.mail.reason', [], $locale)).' '.e((string) $claim->reason).'</p>' : '')
             .'<p><a href="'.e(MailLinks::route('portal.expenses')).'">'.e(__('accounting.expenses.portal.title', [], $locale)).'</a></p>';
         app(Composer::class)->queueRaw($address, $person->fullName(), (string) __('accounting.expenses.mail.'.$kind.'_subject', $values, $locale), $html, $locale, 'transactional', $person->id);

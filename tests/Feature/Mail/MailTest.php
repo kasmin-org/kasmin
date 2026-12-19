@@ -58,7 +58,7 @@ class MailTest extends TestCase
     public function test_sandbox_blocks_code_and_unknown_placeholders(): void
     {
         $renderer = app(TemplateRenderer::class);
-        $this->assertSame([], $renderer->validate('Hi {{ recipient.first_name }}', '<p>{{ salutation }} {% if children|length > 0 %}x{% endif %}</p>', null));
+        $this->assertSame([], $renderer->validate('Hi {{ recipient.first_name }}', '<p>{{ recipient.full_name }} {% if children|length > 0 %}x{% endif %}</p>', null));
         $this->assertNotSame([], $renderer->validate('x', '{{ unknown.placeholder }}', null));
         $this->assertNotSame([], $renderer->validate('x', '<p>{{ family.name }}</p>', null), 'gone in 0.34: families are not stored any more');
         // 0.34.1: the hint of the template editor no longer offers it either.
@@ -69,15 +69,6 @@ class MailTest extends TestCase
         $this->assertNotSame([], $renderer->validate('x', '{% macro m() %}{% endmacro %}', null));
         $html = $renderer->renderStrings('s', '<p>{{ recipient.first_name }}</p>', null, ['recipient' => ['first_name' => '<script>x</script>']] + Placeholders::sample())['html'];
         $this->assertStringNotContainsString('<script>', $html);
-    }
-
-    public function test_salutation_is_formal_for_adults_and_informal_for_children(): void
-    {
-        [$guardian, $child] = $this->family();
-        $p = app(Placeholders::class);
-        $this->assertSame('Guten Tag Robin Example,', $p->salutation($guardian, 'de'));
-        $this->assertSame('Hallo Kim,', $p->salutation($child, 'de'));
-        $this->assertSame('Hello Kim,', $p->salutation($child, 'en'));
     }
 
     public function test_registration_sends_a_confirmation_with_the_waitlist_position(): void

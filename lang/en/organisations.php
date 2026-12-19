@@ -26,8 +26,6 @@ return [
     'receivable' => 'Owes',
     'payable' => 'Owed to it',
     'attention' => 'Attn. :name',
-    'salutation' => 'Hello,',
-    'salutation_contact' => 'Hello :name,',
     'person_or_organisation' => 'Person, organisation or supplier',
     'invoice_to' => 'Invoice to',
     'to_person' => 'a person',

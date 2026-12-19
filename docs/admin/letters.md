@@ -240,7 +240,7 @@ can have an odd number of pages.
 - **Recipient:** the full name, street, postal code and town. A country is printed in capitals in the last line when it
   is not the country of the organisation (taken from the IBAN of the organisation, *Invoice settings*); without an IBAN
   no country is printed. An organisation: its name, *Attn.* the contact person, the address lines as entered.
-- **Subject and text:** the subject and the text of the mail as it was made, with the same placeholders (salutation,
+- **Subject and text:** the subject and the text of the mail as it was made, with the same placeholders (name,
   invoice amount, IBAN, reference …). Links are written out, e.g. *the portal (https://…/portal)*; a letter never
   contains a personal login link – who logs in uses the login page. Images from elsewhere are left out.
 - **Enclosures:** listed below the text. Invoices are printed behind the letter; other attachments of a template or a

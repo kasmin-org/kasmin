@@ -11,6 +11,7 @@ use App\Models\Organisation;
 use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
 use App\Support\Finance\Organisations;
+use App\Support\Mail\Letters;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -103,7 +104,7 @@ class OrganisationResource extends Resource
             TextInput::make('contact_person')->label(__('organisations.contact_person'))->maxLength(120),
             Textarea::make('address')->label(__('organisations.address'))->helperText(__('organisations.address_hint'))->rows(3)->maxLength(500),
             TextInput::make('email')->label(__('organisations.email'))->email()->maxLength(190),
-            Checkbox::make('postal_mail')->label(__('organisations.postal_mail'))->helperText(__('organisations.postal_mail_hint')),
+            Checkbox::make('postal_mail')->label(__('organisations.postal_mail'))->helperText(__('organisations.postal_mail_hint'))->visible(fn (): bool => Letters::used()),
             TextInput::make('vat_id')->label(__('organisations.vat_id'))->helperText(__('organisations.vat_id_hint'))->maxLength(20),
             TextInput::make('iban')->label(__('accounting.suppliers.iban'))->maxLength(42)
                 ->helperText($organisation?->iban !== null ? __('accounting.suppliers.iban_keep', ['iban' => (string) $organisation->maskedIban()]) : __('accounting.suppliers.iban_hint'))
@@ -155,7 +156,10 @@ class OrganisationResource extends Resource
             TextColumn::make('kind')->label(__('organisations.kind'))->badge()
                 ->state(fn (Organisation $record) => array_values(array_filter([$record->is_customer ? __('organisations.customer') : null, $record->is_supplier ? __('organisations.supplier') : null]))),
             TextColumn::make('email')->label(__('organisations.email'))->placeholder('–')
-                ->description(fn (Organisation $record) => $record->postal_mail || blank($record->email) ? __('organisations.by_post') : null),
+                ->description(fn (Organisation $record) => match (true) {
+                    Letters::used() => $record->postal_mail || blank($record->email) ? __('organisations.by_post') : null,
+                    default => $record->is_customer && blank($record->email) ? __('letters.not_reachable') : null,
+                }),
             TextColumn::make('receivable')->label(__('organisations.receivable'))->alignEnd()
                 ->state(fn (Organisation $record) => $record->is_customer ? Money::format(Organisations::open($record)['receivable']) : null)->placeholder('–'),
             TextColumn::make('payable')->label(__('organisations.payable'))->alignEnd()

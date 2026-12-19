@@ -21,6 +21,7 @@ use App\Support\Countries;
 use App\Support\Input\EmailAddress;
 use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
+use App\Support\Mail\Letters;
 use App\Support\People\Children;
 use App\Support\People\ContactDetails;
 use App\Support\People\EmergencyContacts;
@@ -570,7 +571,7 @@ class PeopleImporter
         }
         // By post (V10): as the row says; without a value suggested for a new person nobody else gets the mails of.
         $post = $row['postal_mail'] ?? null;
-        if (is_bool($post) || ($created && ! $isChild && empty($row['email']))) {
+        if (Letters::used() && (is_bool($post) || ($created && ! $isChild && empty($row['email'])))) {
             $person->forceFill(['postal_mail' => is_bool($post) ? $post : true])->save();
         }
         // The membership of the row gives out no number of a field for groups that the file brings (review 0.43, F1) …

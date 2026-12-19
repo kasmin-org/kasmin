@@ -24,6 +24,7 @@ class StandardTemplatesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // N11 (34): off by default
         $this->sampleSetUp();
     }
 

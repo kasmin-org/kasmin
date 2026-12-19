@@ -124,9 +124,9 @@ class Mailings
         $private = $this->privateSubjects($mailing);
         // The ways (package 21, 126): a newsletter is only e-mail; otherwise e-mail, post or both (both: a mail, else a letter).
         $byEmail = $subscribed !== null || $mailing->by_email !== false;
-        $byPost = $subscribed === null && $mailing->by_post !== false;
+        $byPost = $subscribed === null && $mailing->by_post !== false && Letters::used();
         if (! $byEmail && ! $byPost) {
-            $byEmail = true; // never nothing at all: the form, REST and MCP refuse it anyway
+            $byEmail = true; // never nothing at all: the form, REST and MCP refuse it anyway, and letters may be switched off since
         }
 
         $deliveries = [];
@@ -204,9 +204,9 @@ class Mailings
             return 'no_address';
         }
         if ($email === null) {
-            return $newsletter ? 'no_email' : 'only_email';
+            return $newsletter || ! Letters::used() ? 'no_email' : 'only_email';
         }
-        if (! $byPost && ! $newsletter && $target->postal_mail) {
+        if (! $byPost && ! $newsletter && $target->postal_mail && Letters::used()) {
             return 'only_email';
         }
         if ($target->contactPoints()->where('type', 'email')->where('value', $email)->whereNotNull('bounced_at')->exists()) {

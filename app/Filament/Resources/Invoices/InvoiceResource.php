@@ -80,7 +80,7 @@ class InvoiceResource extends Resource
                 TextEntry::make('reference')->label(__('finance.reference'))->copyable()->placeholder('–')
                     ->state(fn (Invoice $record) => ($reference = SwissQr::paymentReference($record)) !== '' ? $reference : null), // N1 (192B): with a QR-IBAN the QR reference
                 TextEntry::make('payer_name')->label(__('admin.finance.payer'))
-                    ->helperText(fn (Invoice $record) => $record->organisation_id !== null ? __('organisations.singular').($record->payer_vat_id ? ' · '.__('organisations.vat_id').' '.$record->payer_vat_id : '') : null),
+                    ->helperText(fn (Invoice $record) => collect([$record->organisation_id !== null ? __('organisations.singular').($record->payer_vat_id ? ' · '.__('organisations.vat_id').' '.$record->payer_vat_id : '') : null, InvoicesTable::unreachable($record)])->filter()->implode(' · ')),
                 TextEntry::make('event.title')->label(__('finance.event'))->placeholder('–'),
                 TextEntry::make('issued_on')->label(__('finance.issued_on'))->date()->placeholder('–'),
                 TextEntry::make('due_on')->label(__('finance.due_on'))->date()->placeholder('–'),

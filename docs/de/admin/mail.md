@@ -166,7 +166,7 @@ und bietet den Knopf an):
    dazu, gewählt mit der [Personenauswahl](groups.md#personen-in-formularen-auswählen); eine Gruppe oder Veranstaltung, die
    Sie dort anklicken, übernimmt die Personen, die jetzt dabei sind (feste Liste), die Felder *Gruppen*, *Veranstaltung* und
    *Status* ermitteln die Empfänger:innen dagegen erst beim Senden.
-4. **Senden an** Erziehungsberechtigte / die Person selbst / beide. Wer keine E-Mail-Adresse hat oder Briefe **per Post**
+4. **Senden an** Erziehungsberechtigte / die Person selbst / beide. Mit [Briefen per Post](letters.md) gilt: Wer keine E-Mail-Adresse hat oder Briefe **per Post**
    bekommt, bekommt stattdessen einen Brief; bei *Beide* bekommt ein Kind ohne E-Mail-Adresse nichts Eigenes – seine
    Erziehungsberechtigten bekommen die Aussendung. Wer weder eine E-Mail-Adresse noch eine vollständige Postanschrift
    (Straße, Postleitzahl, Ort) hat, entfällt und wird mit dem Grund *keine Adresse* gezählt; *Vorbereiten* nennt diese
@@ -174,7 +174,7 @@ und bietet den Knopf an):
 5. **Geschwister in einer Mail zusammenfassen** erscheint nur, wenn eine Familie zwei oder mehr Kinder im Empfängerkreis hat
    („betrifft 4 Familien“): eine Mail je erziehungsberechtigter Person mit allen Kindern (`{{ children }}`); aus eine Mail je
    Kind (z. B. wenn der Text Daten eines Kindes enthält).
-6. **Per E-Mail** und **Per Post** – beide an (Standard): eine Mail, sonst ein Brief; nur E-Mail: Wer keine Adresse hat oder
+6. **Per E-Mail** und **Per Post** (nur mit Briefen per Post) – beide an (Standard): eine Mail, sonst ein Brief; nur E-Mail: Wer keine Adresse hat oder
    per Post ist, entfällt; nur Post: Alle mit vollständiger Postanschrift bekommen einen Brief. Ein Newsletter geht nur per
    E-Mail.
 7. Die **Vorschau** sagt in Worten, wer die Aussendung bekommt (*Geht an: Mitglieder von „Chor“ und Angemeldete von

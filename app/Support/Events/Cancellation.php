@@ -15,6 +15,7 @@ use App\Support\Audit\Audit;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Reminders;
 use App\Support\Mail\Composer;
+use App\Support\Mail\Letters;
 use App\Support\Mail\Routing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -122,7 +123,7 @@ final readonly class Cancellation
                 continue;
             }
             foreach (Routing::recipients(self::TEMPLATE, $person, $participation) as $recipient) {
-                $way = $recipient->postal_mail && $recipient->getAttribute('anonymised_at') === null ? 'letter' : ($recipient->primaryEmail() !== null ? 'mail' : null);
+                $way = Letters::used() && $recipient->postal_mail && $recipient->getAttribute('anonymised_at') === null ? 'letter' : ($recipient->primaryEmail() !== null ? 'mail' : null);
                 if ($way !== null) {
                     $notices[] = ['participation' => $participation, 'person' => $person, 'recipient' => $recipient, 'way' => $way];
                 }

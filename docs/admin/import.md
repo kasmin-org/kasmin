@@ -94,7 +94,7 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`). A type the person already has or had is not imported again; a running membership of another type ends the day before `membership_start` (a [change of the type](memberships.md#a-change-of-the-type), undone by a rollback); an overlap that cannot be resolved so is a message of the row – a person has one membership on any day |
 | `participations` | past participations: `Event title:role:status;…` with the name of the role, e.g. `Holiday camp 2026:Child:attended` (the event and its role must exist) |
 | `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
-| `postal_mail` | letters instead of mails ([Letters](letters.md)): `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has |
+| `postal_mail` | only with [letters by post](letters.md): letters instead of mails: `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has |
 
 The import follows the rules of the admin interface: a person that has another legal guardian already gets no second one
 (change it on the person page), nor does a person who has reached *Guardianship ends at age*; the row is imported and the

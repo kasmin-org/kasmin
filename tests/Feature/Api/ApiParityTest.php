@@ -53,6 +53,7 @@ class ApiParityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // N11 (34): off by default
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->owner = Person::factory()->create(['first_name' => 'Olive', 'last_name' => 'Oak', 'birth_date' => '1980-01-01']);

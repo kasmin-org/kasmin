@@ -33,6 +33,7 @@ class ContactDetailsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // N11 (34): off by default
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);

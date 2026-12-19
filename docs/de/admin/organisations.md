@@ -28,7 +28,7 @@ dem *+* neben dem Feld):
 | Ansprechperson | steht auf Rechnungen und Briefen unter dem Namen als *z. H. Robin Clerk*, und die Mail beginnt mit *Guten Tag Robin Clerk,* (ohne: *Guten Tag,*) |
 | Anschrift | mehrere Zeilen, wie auf dem Kuvert: Straße, Postleitzahl und Ort, bei anderen Ländern das Land in der letzten Zeile |
 | E-Mail | dorthin gehen Rechnungen, Mahnungen und Zahlungsbestätigungen |
-| Rechnungen per Post | sie kommen stattdessen unter *Kommunikation → Zu drucken* (ein Brief fürs Fensterkuvert, siehe [Briefe](letters.md)). Ohne E-Mail-Adresse kommen sie immer dorthin |
+| Rechnungen per Post | nur mit [Briefen per Post](letters.md): sie kommen stattdessen unter *Kommunikation → Zu drucken* (ein Brief fürs Fensterkuvert). Ohne E-Mail-Adresse kommen sie immer dorthin |
 | UID-Nummer | die Umsatzsteuer-Identifikationsnummer der Organisation; sie steht auf ihren Rechnungen als *UID der Empfänger:in* |
 | IBAN, BIC | um eine Lieferant:in mit SEPA-Datei zu bezahlen; **verschlüsselt gespeichert**, nur maskiert angezeigt (`AT** **** **** **** 5864`), nie im Protokoll |
 | Unsere Kundennummer | nur für Lieferant:innen: die Nummer des Vereins bei dieser Lieferant:in, im Text jeder Überweisung |

@@ -6,6 +6,7 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Membership;
 use App\Support\Automations\Action;
+use App\Support\Finance\InvoiceMail;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 use App\Support\LocalTime;
@@ -45,10 +46,8 @@ class MembershipInvoices implements Action
                 continue;
             }
             $invoice = $this->invoices->issue($draft);
-            if ((bool) $automation->setting('send', true)) {
-                $this->invoices->send($invoice);
-            }
-            $numbers[] = $invoice->number;
+            $sent = ! (bool) $automation->setting('send', true) || $this->invoices->send($invoice);
+            $numbers[] = $invoice->number.($sent ? '' : InvoiceMail::NOT_SENT);
         }
 
         return $numbers === [] ? 'skipped: already invoiced' : 'invoice '.implode(', ', $numbers);

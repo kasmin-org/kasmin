@@ -38,6 +38,7 @@ class EventCancellationNoticeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // N11 (34): off by default
         $this->travelTo(Carbon::parse('2027-03-10 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');

@@ -51,7 +51,7 @@ class Reminders
         $invoices = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->whereNotNull('due_on')->with('event', 'payer')->get();
         foreach ($invoices as $invoice) {
             $due = $this->due($invoice);
-            if ($due !== null && InvoiceMail::hasRecipient($invoice) && ! self::held($invoice)
+            if ($due !== null && InvoiceMail::reaches($invoice) && ! self::held($invoice)
                 && ! DB::table('invoice_reminders')->where('invoice_id', $invoice->id)->where('kind', $due[0])->where('days', $due[1])->exists()) {
                 $result[] = ['invoice' => $invoice, 'kind' => $due[0], 'days' => $due[1]];
             }
@@ -62,7 +62,7 @@ class Reminders
 
     public function send(Invoice $invoice, string $kind, int $days): bool
     {
-        if (! InvoiceMail::hasRecipient($invoice) || ! in_array($invoice->status, ['issued', 'partially_paid'], true) || self::held($invoice)) {
+        if (! InvoiceMail::reaches($invoice) || ! in_array($invoice->status, ['issued', 'partially_paid'], true) || self::held($invoice)) {
             return false;
         }
         if (DB::table('invoice_reminders')->insertOrIgnore(['invoice_id' => $invoice->id, 'kind' => $kind, 'days' => $days, 'sent_at' => now()]) === 0) {

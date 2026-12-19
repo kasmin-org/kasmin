@@ -31,6 +31,12 @@ class ViewInvoice extends ViewRecord
         return $invoice;
     }
 
+    /** N11 (34): never nothing without a word. */
+    private static function notSent(Invoice $invoice): void
+    {
+        Notification::make()->title(__('admin.finance.not_sent', ['names' => $invoice->payer_name]))->warning()->persistent()->send();
+    }
+
     protected function getHeaderActions(): array
     {
         $open = fn () => in_array($this->invoice()->status, ['issued', 'partially_paid'], true);
@@ -42,13 +48,16 @@ class ViewInvoice extends ViewRecord
                 ->visible(fn () => Money::canManage() && $this->invoice()->status === 'draft')->requiresConfirmation()
                 ->action(function () {
                     $service = app(Invoices::class);
-                    $service->send($service->issue($this->invoice()));
+                    $sent = $service->send($service->issue($this->invoice()));
                     Notification::make()->title(__('admin.finance.issued_count', ['count' => 1]))->success()->send();
+                    if (! $sent) {
+                        self::notSent($this->invoice());
+                    }
                     $this->refreshFormData(['number', 'status', 'reference', 'issued_on', 'due_on']);
                 }),
             Action::make('resend')->label(__('admin.finance.resend'))->icon('heroicon-o-envelope')->color('gray')
                 ->visible(fn () => Money::canManage() && $this->invoice()->status !== 'draft')->requiresConfirmation()
-                ->action(fn () => app(Invoices::class)->send($this->invoice()) ? Notification::make()->title(__('admin.finance.queued'))->success()->send() : null),
+                ->action(fn () => app(Invoices::class)->send($this->invoice()) ? Notification::make()->title(__('admin.finance.queued'))->success()->send() : self::notSent($this->invoice())),
             Action::make('payment')->label(__('admin.finance.record_payment'))->icon('heroicon-o-banknotes')
                 ->visible(fn () => Money::canManage() && $open())
                 ->schema([

@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
+use App\Support\Mail\Letters;
 use App\Support\People\AgeToday;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
@@ -37,9 +38,10 @@ class PersonInfolist
                 TextEntry::make('email')->label(CoreFields::label('email'))->placeholder('–')->copyable(),
                 TextEntry::make('mobile')->label(CoreFields::label('mobile'))->placeholder('–')->copyable()->visible(CoreFields::shownInAdmin('mobile')),
                 // Letters instead of mails (V10); a hint where neither an e-mail address nor "by post" reaches the person.
-                TextEntry::make('postal')->label(__('letters.postal_mail'))->badge()
-                    ->state(fn (Person $record) => $record->postal_mail ? __('letters.by_post') : ($record->suggestsPostalMail() ? __('letters.unreachable') : null))
-                    ->color(fn (Person $record) => $record->postal_mail ? 'info' : 'warning')->placeholder('–'),
+                TextEntry::make('postal')->label(fn (): string => (string) __(Letters::used() ? 'letters.postal_mail' : 'letters.reachable'))->badge()
+                    ->visible(fn (Person $record): bool => Letters::used() || $record->suggestsPostalMail())
+                    ->state(fn (Person $record) => Letters::used() && $record->postal_mail ? __('letters.by_post') : ($record->suggestsPostalMail() ? __(Letters::used() ? 'letters.unreachable' : 'letters.not_reachable') : null))
+                    ->color(fn (Person $record) => Letters::used() && $record->postal_mail ? 'info' : 'warning')->placeholder('–'),
                 TextEntry::make('notes')->label(__('admin.person.notes'))->columnSpanFull()->visible(fn (Person $record) => filled($record->notes))
                     ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
             ]),

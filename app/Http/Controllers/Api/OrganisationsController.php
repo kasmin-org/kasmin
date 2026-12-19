@@ -6,6 +6,7 @@ use App\Models\Organisation;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
 use App\Support\Finance\Organisations;
+use App\Support\Mail\Letters;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -62,7 +63,7 @@ class OrganisationsController extends AccountingController
         $data = self::values($request->validate([
             'name' => ['required', 'string', 'max:120'], 'is_supplier' => ['sometimes', 'boolean'], 'is_customer' => ['sometimes', 'boolean'],
             'contact_person' => ['nullable', 'string', 'max:120'], 'address' => ['nullable', 'string', 'max:500'], 'email' => ['nullable', 'email', 'max:190'],
-            'postal_mail' => ['sometimes', 'boolean'], 'vat_id' => ['nullable', 'string', 'max:20'],
+            'postal_mail' => ['sometimes', 'boolean', Letters::markRule()], 'vat_id' => ['nullable', 'string', 'max:20'],
             'iban' => ['nullable', 'string', 'max:42'], 'bic' => ['nullable', 'string', 'max:11'], 'customer_number' => ['nullable', 'string', 'max:60'],
             'note' => ['nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
         ]));
@@ -80,7 +81,7 @@ class OrganisationsController extends AccountingController
         $data = self::values($request->validate([
             'name' => ['sometimes', 'string', 'max:120'], 'is_supplier' => ['sometimes', 'boolean'], 'is_customer' => ['sometimes', 'boolean'],
             'contact_person' => ['sometimes', 'nullable', 'string', 'max:120'], 'address' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'email' => ['sometimes', 'nullable', 'email', 'max:190'], 'postal_mail' => ['sometimes', 'boolean'], 'vat_id' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:190'], 'postal_mail' => ['sometimes', 'boolean', Letters::markRule()], 'vat_id' => ['sometimes', 'nullable', 'string', 'max:20'],
             'iban' => ['sometimes', 'nullable', 'string', 'max:42'], 'bic' => ['sometimes', 'nullable', 'string', 'max:11'],
             'customer_number' => ['sometimes', 'nullable', 'string', 'max:60'], 'note' => ['sometimes', 'nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
         ]));

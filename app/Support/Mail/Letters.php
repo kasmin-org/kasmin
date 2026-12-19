@@ -16,6 +16,7 @@ use App\Support\Documents\DocumentRenderer;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Settings;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -35,6 +36,64 @@ use RuntimeException;
  */
 class Letters
 {
+    /** N11 (34): "Use letters by post" in the global settings, off by default; off, Kasmin only writes e-mails. */
+    public const string SETTING = 'use_letters';
+
+    public static function used(): bool
+    {
+        return Settings::bool(self::SETTING);
+    }
+
+    /**
+     * A text that mentions letters, or its variant without them ("…_without_letters") while they are not used.
+     *
+     * @param  array<string, int|string>  $with
+     */
+    public static function text(string $key, array $with = []): string
+    {
+        return (string) __($key.(! self::used() && trans()->has($key.'_without_letters') ? '_without_letters' : ''), $with);
+    }
+
+    /** For REST: nobody is marked "by post" while letters are off – it would have no effect. */
+    public static function markRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! self::used() && filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+                $fail((string) __('letters.switch.off_api'));
+            }
+        };
+    }
+
+    /** Why the switch cannot be turned off now: letters that wait – to be printed, or in a mailing that is prepared –, or null. */
+    public static function whyStays(): ?string
+    {
+        $waiting = OutgoingMail::query()->where('channel', 'post')->whereIn('status', ['print', 'held'])->count();
+
+        return $waiting > 0 ? trans_choice('letters.switch.waiting', $waiting, ['count' => $waiting]) : null;
+    }
+
+    /** What switching off means for the people and organisations by post: from then on only an e-mail address reaches them. */
+    public static function consequences(): string
+    {
+        $people = Person::query()->whereNull('anonymised_at')->where('postal_mail', true);
+        $without = (clone $people)->whereDoesntHave('contactPoints', fn (Builder $q) => $q->where('type', 'email'))->count();
+
+        return trim(__('letters.switch.off').' '.(($count = $people->count()) > 0 ? trans_choice('letters.switch.people', $count, ['count' => $count, 'without' => $without]) : ''));
+    }
+
+    /** Switches it, checked as whyStays(), with the old and the new value in the audit log; who is marked "by post" stays marked. */
+    public static function set(bool $on, string $section): void
+    {
+        $before = self::used();
+        if ($before && ! $on && ($why = self::whyStays()) !== null) {
+            throw new RuntimeException($why);
+        }
+        Settings::set(self::SETTING, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('settings.use_letters_changed', null, [self::SETTING => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+    }
+
     /**
      * At most this many letters in one PDF (F10): DomPDF on a web host has limits of time and memory. More are printed in
      * parts ("1–40", "41–80" …). 200 letters, most with an invoice, took 70 s and 140 MB (0.39.1: 40, about 8 s). Address

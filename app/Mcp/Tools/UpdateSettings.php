@@ -45,6 +45,7 @@ class UpdateSettings extends ApiTool
             'invoice_overdue_days' => $schema->string()->description('days after the due date for the overdue reminders, separated by commas, e.g. "7,21"'),
             'invoice_attach_paid' => $schema->boolean()->description('attach the paid invoice to the payment confirmation'),
             'use_children' => $schema->boolean()->description('use children and legal guardians: false = no legal guardians, no children in the portal, no sibling discount, no settings and automations for children; switched off only while no person has a running legal guardian'),
+            'use_letters' => $schema->boolean()->description('use letters by post for people and organisations without e-mail (print queue, address labels); switched off only while no letter waits'),
             'mailing_approval_above' => $schema->integer()->description('mailings to more recipients need an approval; 0 = never. Needs approvals:decide'),
             'digest_time' => $schema->string()->description('time of the daily digest HH:MM'),
             'approval_days' => $schema->integer()->description('days an approval request stays open'),

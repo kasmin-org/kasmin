@@ -8,6 +8,7 @@ use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\LocalTime;
+use App\Support\Mail\Letters;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Placeholders;
@@ -126,7 +127,10 @@ class MailController extends ApiController
         $newsletter = $request->boolean('newsletter');
         // A newsletter goes only by e-mail (R26); otherwise at least one way (126).
         $byEmail = $newsletter || $request->boolean('by_email', true);
-        $byPost = ! $newsletter && $request->boolean('by_post', true);
+        $byPost = ! $newsletter && Letters::used() && $request->boolean('by_post', true);
+        if (! Letters::used() && $request->boolean('by_post')) {
+            throw ValidationException::withMessages(['by_post' => [(string) __('letters.switch.off_api')]]);
+        }
         if ($newsletter && $request->boolean('by_post')) {
             throw ValidationException::withMessages(['by_post' => [(string) __('admin.mail.by_post_hint')]]);
         }

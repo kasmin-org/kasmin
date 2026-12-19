@@ -10,6 +10,7 @@ use App\Models\Group;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\Participation;
+use App\Support\Mail\Letters;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\SendTimes;
@@ -100,23 +101,23 @@ class MailingForm
                 PersonPicker::make('recipients.person_ids')->label(__('person_picker.mailing_label'))->multiple()->fullAccessIn(['mailings'])->live()
                     ->helperText(__('person_picker.mailing_hint'))->columnSpanFull(),
                 Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required()->live()
-                    ->helperText(__('admin.mail.routing_hint'))->hidden(fn (Get $get) => (bool) $get('is_newsletter')),
+                    ->helperText(fn (): string => Letters::text('admin.mail.routing_hint'))->hidden(fn (Get $get) => (bool) $get('is_newsletter')),
                 // "Siblings in one mail" (127): only when a family has two or more children among the recipients.
                 Checkbox::make('one_per_family')->label(__('admin.mail.one_per_family'))->default(true)->live()
                     ->helperText(fn (Get $get, ?Mailing $record) => __('admin.mail.one_per_family_hint', ['count' => self::summary($get)['families']]))
                     ->visible(fn (Get $get, ?Mailing $record) => ! (bool) $get('is_newsletter') && Children::used() && $get('routing') !== 'person' && self::summary($get)['families'] > 0),
                 // The ways (126): e-mail and post, at least one; a newsletter only by e-mail.
-                Checkbox::make('by_email')->label(__('admin.mail.by_email'))->default(true)->live()->disabled(fn (Get $get) => (bool) $get('is_newsletter'))->dehydrated()
+                Checkbox::make('by_email')->label(__('admin.mail.by_email'))->default(true)->live()->visible(fn (): bool => Letters::used())->disabled(fn (Get $get) => (bool) $get('is_newsletter'))->dehydrated()
                     ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
                         if (! (bool) $value && ! (bool) $get('by_post') && ! (bool) $get('is_newsletter')) {
                             $fail(__('admin.mail.no_way'));
                         }
                     }),
-                Checkbox::make('by_post')->label(__('admin.mail.by_post'))->default(true)->live()->helperText(__('admin.mail.by_post_hint'))
+                Checkbox::make('by_post')->label(__('admin.mail.by_post'))->default(true)->live()->visible(fn (): bool => Letters::used())->helperText(__('admin.mail.by_post_hint'))
                     ->disabled(fn (Get $get) => (bool) $get('is_newsletter'))->dehydrated(),
                 Checkbox::make('edit_before_sending')->label(__('admin.mail.edit_before_sending')),
                 TextEntry::make('preview_counts')->label(__('admin.mail.preview_counts'))->columnSpanFull()
-                    ->state(fn (Get $get, ?Mailing $record) => self::audience($get).' '.__('admin.mail.preview_counts_text', self::summary($get)))
+                    ->state(fn (Get $get, ?Mailing $record) => self::audience($get).' '.Letters::text('admin.mail.preview_counts_text', self::summary($get)))
                     ->extraAttributes(['aria-live' => 'polite']),
             ]),
         ]);
@@ -245,7 +246,7 @@ class MailingForm
         $attributes = [
             'mail_template_id' => self::int($get('mail_template_id')), 'recipients' => $recipients, 'is_newsletter' => $newsletter,
             'routing' => in_array($get('routing'), ['person', 'both'], true) ? $get('routing') : 'guardians', 'one_per_family' => true,
-            'by_email' => $newsletter || (bool) $get('by_email'), 'by_post' => ! $newsletter && (bool) $get('by_post'),
+            'by_email' => $newsletter || ! Letters::used() || (bool) $get('by_email'), 'by_post' => ! $newsletter && Letters::used() && (bool) $get('by_post'),
         ];
         $key = md5((string) json_encode($attributes));
         if (! isset(self::$summaries[$key])) {

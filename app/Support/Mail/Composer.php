@@ -35,7 +35,7 @@ class Composer
         // By post (V10): the mail becomes a letter of the print queue instead – also without an e-mail address. A newsletter is
         // never a letter (it is subscribed to with an address and unsubscribed by its link).
         // A mailing decides the way itself (package 21: e-mail, post or both) and passes it.
-        $letter = ($letter ?? $recipient->postal_mail) && $kind !== 'newsletter' && $recipient->getAttribute('anonymised_at') === null;
+        $letter = Letters::used() && ($letter ?? $recipient->postal_mail) && $kind !== 'newsletter' && $recipient->getAttribute('anonymised_at') === null;
         if ($template === null || ($address === null && ! $letter)) {
             return null;
         }
@@ -89,15 +89,15 @@ class Composer
     {
         $model = MailTemplate::query()->where('key', $template)->where('active', true)->first();
         $address = trim((string) $recipient->email);
-        if ($model === null) {
+        $letter = Letters::used() && ($recipient->postal_mail || $address === ''); // by post, or without an e-mail address (V10)
+        if ($model === null || ($address === '' && ! $letter)) {
             return null;
         }
         $static = array_map(fn (string $path) => ['file' => $path, 'name' => basename($path)], array_values($model->attachments ?? []));
         $attachments = [...$static, ...($attachments ?? [])] ?: null;
         $locale = app()->getLocale();
         $rendered = $this->renderer->render($model, $this->placeholders->forOrganisation($recipient, $locale, $about));
-        // By post, or without an e-mail address: a letter of the print queue (V10).
-        if ($recipient->postal_mail || $address === '') {
+        if ($letter) {
             return $this->letter($model, $rendered, ['organisation_id' => $recipient->id, 'to_name' => $recipient->name,
                 'event_id' => $about['event']->id ?? $about['invoice']->event_id ?? null], 'transactional', 'queued', null, $attachments);
         }

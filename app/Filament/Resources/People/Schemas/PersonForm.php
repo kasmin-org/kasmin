@@ -10,6 +10,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Countries;
 use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
+use App\Support\Mail\Letters;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
 use App\Support\Settings;
@@ -94,10 +95,10 @@ class PersonForm
                     ->disabled($locked)
                     ->helperText(__('admin.person.email_hint'))
                     // "By post" follows the address of a new person until it is saved: on without one, off with one (V10).
-                    ->live(onBlur: true)->afterStateUpdated(fn (mixed $state, Set $set, string $operation) => $operation === 'create' ? $set('postal_mail', blank($state)) : null)
+                    ->live(onBlur: true)->afterStateUpdated(fn (mixed $state, Set $set, string $operation) => $operation === 'create' && Letters::used() ? $set('postal_mail', blank($state)) : null)
                     ->rule(fn (?Person $record) => ContactDetails::emailRule($record))->rule(new EmailWithDomain),
                 // Letters instead of mails (V10); suggested for a new person as long as it has no e-mail address.
-                Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))->default(true),
+                Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))->default(true)->visible(fn (): bool => Letters::used()),
             ],
             'mobile' => [CheckOnBlur::apply(TextInput::make('mobile'))->label($label)->type('tel')->maxLength(ContactDetails::MOBILE_MAX)->required($required)
                 ->formatStateUsing(fn (?Person $record) => $record?->mobile)->rules(ContactDetails::mobileRules()) // N7 (215A)

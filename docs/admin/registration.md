@@ -88,7 +88,7 @@ event* and *Application*). The form then asks for street, postal code and town (
 ISO countries, empty for the own country). Optional means: all three or none. The address becomes the **address of the person**: a new
 person gets it, a known person (e-mail address and name) without an address gets it, a known person with an address keeps
 its own – a public form never overwrites data. With the address, invoices of people who registered through a form have the
-address on them, and letters by post reach them (see [Letters](letters.md)).
+address on them, and [letters by post](letters.md), if you use them, reach them.
 
 `GET /public-forms` names `ask_address`; applications that wait for an approval show the address under *Events → Forms →
 Submissions* and in `GET /public-submissions`.

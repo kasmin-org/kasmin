@@ -46,6 +46,7 @@ class MailingFormTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // N11 (34): off by default
         $this->travelTo(Carbon::parse('2027-03-05 17:30', 'UTC')); // a Friday; 18:30 in Vienna
         app(Defaults::class)->install('en');
         app()->setLocale('en');

@@ -28,7 +28,7 @@ with the *+* next to the field):
 | Contact person | goes on invoices and letters below the name as *Attn. Robin Clerk*, and the mail starts with *Hello Robin Clerk,* (without one: *Hello,*) |
 | Address | several lines, as on the envelope: street, postal code and town, for other countries the country in the last line |
 | E-mail | invoices, reminders and payment confirmations go there |
-| Invoices by post | they go to *Communication → To print* instead (a letter for a window envelope, see [Letters](letters.md)). Without an e-mail address they always go there |
+| Invoices by post | only with [letters by post](letters.md): they go to *Communication → To print* instead (a letter for a window envelope). Without an e-mail address they always go there |
 | VAT number | the VAT number (UID) of the organisation; it is printed on its invoices as *VAT number of the recipient* |
 | IBAN, BIC | for paying a supplier with a SEPA file; stored **encrypted**, shown only masked (`AT** **** **** **** 5864`), never in the audit log |
 | Our customer number | only for suppliers: the number the organisation has at this supplier, in the text of every transfer |

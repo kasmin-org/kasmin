@@ -8,6 +8,7 @@ use App\Models\DocumentTemplate;
 use App\Support\Documents\Data;
 use App\Support\Documents\Designs;
 use App\Support\Documents\DocumentTemplates;
+use App\Support\Mail\Letters;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -28,8 +29,8 @@ class ListDocumentTemplates extends ListRecords
                 ->schema([
                     TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(120)->unique(DocumentTemplate::class, 'name'),
                     Select::make('design')->label(__('documents.design'))->required()->native(false)->default('invoice_girocode')
-                        ->options([__('documents.kinds.invoice') => Designs::options('invoice'), __('documents.kinds.letter') => Designs::options('letter')])
-                        ->helperText(__('documents.design_hint')),
+                        ->options(fn (): array => collect(DocumentTemplates::kinds())->mapWithKeys(fn (string $kind) => [(string) __('documents.kinds.'.$kind) => Designs::options($kind)])->all())
+                        ->helperText(Letters::text('documents.design_hint')),
                 ])
                 ->action(function (array $data) {
                     $template = DocumentTemplates::create(Data::str($data, 'name'), Data::str($data, 'design'), auth()->id() !== null ? (int) auth()->id() : null);

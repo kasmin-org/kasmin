@@ -9,7 +9,7 @@ Die Verwaltung hat fünf **Bereiche**, oben neben dem Logo: **Personen**, **Vera
 |---|---|
 | Personen | Personen, Gruppen, Mitgliedsarten, Stammdatenfelder; *Pflege:* Doppelte Einträge, Personen importieren, Importe |
 | Veranstaltungen | Veranstaltungen, Veranstaltungsreihen, Neue Saison, Listen, Kalender und Website, Statistik; *Formulare:* Formulare, Öffentliche Formulare, Einsendungen; *Automatisierungen:* Automatisierungen, Läufe und Freigaben; *Vorlagen:* Veranstaltungsvorlagen |
-| Kommunikation | Aussendungen, Mailvorlagen, Mailprotokoll, Zu drucken, Unzustellbare Adressen, Einwilligungen und Abmeldungen, Newsletter |
+| Kommunikation | Aussendungen, Mailvorlagen, Mailprotokoll, Zu drucken (nur mit [Briefen per Post](letters.md)), Unzustellbare Adressen, Einwilligungen und Abmeldungen, Newsletter |
 | Finanzen | Übersicht, Kontenplan, Budget, Buchungen, Rechnungen, Zahlungen (Reiter *Eingänge*, *Ausgänge*), Auslagen, Berichte, Perioden, Einstellungen ([das Menü der Finanzen](accounting.md#menu)). Mit *Buchhaltung verwenden* aus nur Rechnungen, Zahlungen und Einstellungen (siehe [Buchhaltung](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) |
 | Administration | Globale Einstellungen, Organisation, Rollen, E-Mail-Versand, Löschung und Aufbewahrung, Audit-Protokoll, API-Tokens, Webhooks; *System:* Systemstatus, Datensicherungen, Aktualisierung |
 

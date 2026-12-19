@@ -19,6 +19,12 @@ use Illuminate\Support\Facades\Storage;
  */
 class LettersAndLabelsTest extends WebhosterTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Settings::set('use_letters', '1'); // N11 (34): off by default
+    }
+
     public function test_forty_letters_with_invoices_and_two_hundred_labels(): void
     {
         Settings::set('organisation_iban', 'AT61 1904 3002 3457 3201');

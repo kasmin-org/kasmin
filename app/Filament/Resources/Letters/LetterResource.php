@@ -72,7 +72,7 @@ class LetterResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Permissions::current('mailings') || Permissions::current('finance');
+        return Letters::used() && (Permissions::current('mailings') || Permissions::current('finance'));
     }
 
     /** Marking letters as printed: who may change mailings or the finance. */

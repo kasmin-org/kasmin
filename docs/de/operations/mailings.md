@@ -46,7 +46,9 @@ wer eine Aussendung bekommt, auf welchem Weg, wer ausgeschlossen ist und warum �
 
 ## 2. Der Weg zu jeder Empfängerin und jedem Empfänger
 
-Zwei Kontrollkästchen, **Per E-Mail** und **Per Post**; mindestens eines muss an sein (Formular, REST und MCP lehnen keines ab).
+Mit [Briefen per Post](../admin/letters.md) gibt es zwei Kontrollkästchen, **Per E-Mail** und **Per Post**; mindestens eines muss an sein
+(Formular, REST und MCP lehnen keines ab). Ohne Briefe geht jede Aussendung per E-Mail, und wer keine Adresse hat, wird
+ausgeschlossen (*keine E-Mail-Adresse*).
 
 | Empfänger:in | beide an (Standard) | nur E-Mail | nur Post |
 |---|---|---|---|

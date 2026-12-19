@@ -4,6 +4,7 @@ namespace App\Support\People;
 
 use App\Models\PersonField;
 use App\Models\PersonFieldSection;
+use App\Support\Mail\Letters;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -176,15 +177,15 @@ final class CoreFields
 
     public static function purpose(string $key): string
     {
-        return (string) __('person_fields.core.purpose.'.$key);
+        return Letters::text('person_fields.core.purpose.'.$key);
     }
 
     /** What stops working when the field is hidden; empty for the fields that are always shown. */
     public static function dependencies(string $key): string
     {
-        $text = __('person_fields.core.dependencies.'.$key);
+        $text = Letters::text('person_fields.core.dependencies.'.$key);
 
-        return is_string($text) && $text !== 'person_fields.core.dependencies.'.$key ? $text : '';
+        return $text !== 'person_fields.core.dependencies.'.$key ? $text : '';
     }
 
     /**

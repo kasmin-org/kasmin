@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Language;
+use App\Support\Mail\Letters;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -24,6 +25,12 @@ final class DocumentTemplates
 {
     /** @var array<string, string> purpose => kind of template */
     public const array PURPOSES = ['invoice' => 'invoice', 'membership' => 'invoice', 'event' => 'invoice', 'reminder' => 'invoice', 'credit_note' => 'invoice', 'letter' => 'letter'];
+
+    /** @return list<string> the kinds there is something to print for: no letters while they are not used (N11, 34) */
+    public static function kinds(): array
+    {
+        return Letters::used() ? ['invoice', 'letter'] : ['invoice'];
+    }
 
     /** The longest name of a template (the column). */
     public const int NAME_MAX = 120;

@@ -265,7 +265,7 @@ with the pre-printed slips.
 | Invoices of events | invoices of registrations (all instalments) | as invoices |
 | Payment reminders | the invoice attached to a payment reminder or overdue notice (mail and letter) | the template of the invoice |
 | Credit notes | credit notes of cancelled invoices | as invoices |
-| Letters | letters of *To print* (the invoices of a letter keep their own template) | (required) |
+| Letters (only with [letters by post](letters.md)) | letters of *To print* (the invoices of a letter keep their own template) | (required) |
 
 ```text
 invoice PDF

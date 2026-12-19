@@ -8,6 +8,7 @@ use App\Support\Api\Presenter;
 use App\Support\Countries;
 use App\Support\Import\PeopleImporter;
 use App\Support\LocalTime;
+use App\Support\Mail\Letters;
 use App\Support\Mail\Newsletter;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
@@ -95,7 +96,7 @@ class PeopleController extends ApiController
             'guardian1_email' => ['nullable', 'email', 'max:254'], 'guardian1_mobile' => ContactDetails::mobileRules(),
             'guardian2_first_name' => ['nullable', 'string', 'max:100'], 'guardian2_last_name' => ['nullable', 'string', 'max:100'],
             'guardian2_email' => ['nullable', 'email', 'max:254'], 'guardian2_mobile' => ContactDetails::mobileRules(),
-            'source_id' => ['nullable', 'string', 'max:120'], 'postal_mail' => ['sometimes', 'boolean'],
+            'source_id' => ['nullable', 'string', 'max:120'], 'postal_mail' => ['sometimes', 'boolean', Letters::markRule()],
             'country' => ['nullable', 'string', Countries::rule()], 'fields' => ['nullable', 'array', 'max:100'],
         ]);
         // Custom fields as the import reads them ("field:<reference>"): it checks the field, the right and the value.
@@ -132,7 +133,7 @@ class PeopleController extends ApiController
             'birth_date' => ['sometimes', 'nullable', 'date'], 'gender' => ['sometimes', 'nullable', 'string', 'max:32'],
             'street' => ['sometimes', 'nullable', 'string', 'max:200'], 'postal_code' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
             'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', Countries::rule()],
-            'postal_mail' => ['sometimes', 'boolean'],
+            'postal_mail' => ['sometimes', 'boolean', Letters::markRule()],
             'email' => ['sometimes', 'nullable', 'email', 'max:254', ContactDetails::emailRule($model)], 'mobile' => ['sometimes', ...ContactDetails::mobileRules()],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);

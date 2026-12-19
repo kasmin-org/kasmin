@@ -94,7 +94,7 @@ Veranstaltung anmelden* und *Antrag*). Das Formular fragt dann nach Straße, Pos
 Liste der ISO-Länder, leer für das eigene Land). Optional heißt: alle drei oder keines. Die Adresse wird zur **Adresse der Person**:
 Eine neue Person bekommt sie, eine bekannte Person (E-Mail-Adresse und Name) ohne Adresse bekommt sie, eine bekannte Person mit
 Adresse behält ihre – ein öffentliches Formular überschreibt nie Daten. Mit der Adresse stehen Rechnungen von Personen, die sich
-über ein Formular angemeldet haben, mit Anschrift da, und Briefe per Post erreichen sie (siehe [Briefe](letters.md)).
+über ein Formular angemeldet haben, mit Anschrift da, und [Briefe per Post](letters.md), falls Sie sie verwenden, erreichen sie.
 
 `GET /public-forms` nennt `ask_address`; Anträge, die auf eine Freigabe warten, zeigen die Adresse unter *Veranstaltungen →
 Formulare → Einsendungen* und in `GET /public-submissions`.

@@ -22,6 +22,12 @@ use Livewire\Livewire;
  */
 class DocumentTemplatesTest extends WebhosterTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Settings::set('use_letters', '1'); // N11 (34): off by default
+    }
+
     public function test_letters_with_templates_of_their_own_and_the_live_preview(): void
     {
         Settings::set('organisation_iban', 'CH9300762011623852957');

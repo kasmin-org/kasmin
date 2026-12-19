@@ -11,6 +11,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Install\ChildrenDefaults;
 use App\Support\Language;
+use App\Support\Mail\Letters;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\Proxy\CloudflareIps;
@@ -84,6 +85,9 @@ class GlobalSettingsPage extends SettingsPage
             // V6: "Use children and legal guardians"; off only while nobody has a running legal guardian (checked by Children::set).
             Children::SETTING => InstantSwitch::make(Children::SETTING, fn () => Children::used(), fn (bool $on) => Children::set($on, 'global'))
                 ->confirm(fn (bool $on) => __($on ? 'switches.children.on' : 'switches.children.off').($on && CoreFields::required('email') ? ' '.__('switches.children.email') : ''))->allowed($admin)->reloads(),
+            // N11 (34): letters by post; off only while no letter waits (checked by Letters::set).
+            Letters::SETTING => InstantSwitch::make(Letters::SETTING, fn () => Letters::used(), fn (bool $on) => Letters::set($on, 'global'))
+                ->confirm(fn (bool $on) => $on ? null : Letters::consequences())->allowed($admin)->reloads(),
             // 02g, N5: a switch with values – the kind of proxy and its addresses in a dialog.
             Proxy::ENABLED => InstantSwitch::make(Proxy::ENABLED, fn () => Settings::bool(Proxy::ENABLED), fn (bool $on, array $values) => $this->storeProxy($on, $values))
                 ->values(fn () => $this->proxyFields(), fn () => [Proxy::TYPE => Settings::get(Proxy::TYPE), Proxy::ADDRESSES => Settings::get(Proxy::ADDRESSES)],
@@ -120,6 +124,7 @@ class GlobalSettingsPage extends SettingsPage
                 Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint')),
                 // N10 (18): switched on after an installation without children – the children content can be added at any time.
                 Actions::make([self::childrenContentAction()])->key('children-content')->visible(fn () => Children::used()),
+                Toggle::make(Letters::SETTING)->label(__('letters.switch.use'))->helperText(__('letters.switch.use_hint')),
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))
                     ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),
                 Toggle::make(Proxy::ENABLED)->label(__('proxy.enabled'))->helperText(__('proxy.section_hint')),

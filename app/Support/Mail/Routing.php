@@ -23,7 +23,7 @@ class Routing
 
         return array_values(match ($audience) {
             // By post (V10): a person without legal guardians gets a letter instead.
-            'person' => $person->primaryEmail() !== null || ($person->postal_mail && $guardians === []) ? [$person] : $guardians,
+            'person' => $person->primaryEmail() !== null || (Letters::used() && $person->postal_mail && $guardians === []) ? [$person] : $guardians,
             'both' => $guardians === [] ? [$person] : ($person->primaryEmail() !== null ? [...$guardians, $person] : $guardians),
             default => $guardians === [] ? [$person] : $guardians,
         });

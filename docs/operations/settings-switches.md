@@ -46,7 +46,7 @@ appears (a separate region with `role="status"`). While saving it is disabled, l
 | Page | Switches that take effect at once | Switches with a value |
 |---|---|---|
 | Finance → Settings → Accounting | Use accounting (asks), Use cost centres (set-up dialog on, asks off), Use funds, Use budgets, account numbers, four-eyes principle (asks off) | delete receipt files after (years, proposal 7), delete IBAN copies after (days, proposal 60) |
-| Administration → Global settings | Use children and legal guardians (asks), automatic updates | behind a proxy (kind and addresses) |
+| Administration → Global settings | Use children and legal guardians (asks), letters by post (off: asks), automatic updates | behind a proxy (kind and addresses) |
 | Finance → Settings → Invoices | attach the paid invoice | numbers per year (number format, proposal `{year}-…`) |
 | Communication → Newsletter | ask on public forms | newsletter (sign-up form) |
 | Communication → Mail | – | mail test mode (address) |
@@ -87,6 +87,7 @@ column *Active* of webhooks is switched only by administrators, like the page.
 | Use cost centres | *Cost centres* 403 | `/accounting/cost-centers…` 409 (switch-on stays open) |
 | Use funds | *Funds* 403 | `/accounting/funds…` 409 |
 | Use budgets | budget report and dialogs gone | budget endpoints 409 |
+| Use letters by post | *To print*, labels, *by post* not there | print queue and labels 409, `postal_mail` and `by_post` 422 |
 | Use children and legal guardians | guardians and children not offered | linking a legal guardian 422 |
 | Newsletter | no mailing as newsletter | 422 |
 

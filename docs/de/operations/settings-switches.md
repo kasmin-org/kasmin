@@ -48,7 +48,7 @@ es den Fokus hatte, geht der Fokus auf die Überschrift der Seite.
 | Seite | Schalter, die sofort wirken | Schalter mit Wert |
 |---|---|---|
 | Finanzen → Einstellungen → Buchhaltung | Buchhaltung verwenden (fragt), Kostenstellen verwenden (Einrichtung beim Einschalten, fragt beim Ausschalten), Fonds verwenden, Budgets verwenden, Kontonummern, Vier-Augen-Prinzip (fragt beim Ausschalten) | Belegdateien löschen nach (Jahre, Vorschlag 7), IBAN-Kopien löschen nach (Tage, Vorschlag 60) |
-| Administration → Globale Einstellungen | Kinder und Erziehungsberechtigte verwenden (fragt), automatische Updates | Betrieb hinter einem Proxy (Art und Adressen) |
+| Administration → Globale Einstellungen | Kinder und Erziehungsberechtigte verwenden (fragt), Briefe per Post (aus: fragt), automatische Updates | Betrieb hinter einem Proxy (Art und Adressen) |
 | Finanzen → Einstellungen → Rechnungen | bezahlte Rechnung anhängen | eigene Nummern pro Jahr (Nummernformat, Vorschlag `{year}-…`) |
 | Kommunikation → Newsletter | auf öffentlichen Formularen fragen | Newsletter (Anmeldeformular) |
 | Kommunikation → Mail | – | Mail-Testmodus (Adresse) |
@@ -94,6 +94,7 @@ Ein Feld eines Abschnitts wird gegen den Schalter **wie gespeichert** geprüft, 
 | Kostenstellen verwenden | *Kostenstellen* 403 | `/accounting/cost-centers…` 409 (Einschalten bleibt offen) |
 | Fonds verwenden | *Fonds* 403 | `/accounting/funds…` 409 |
 | Budgets verwenden | Budgetbericht und Dialoge weg | Budget-Endpunkte 409 |
+| Briefe per Post verwenden | *Zu drucken*, Etiketten, *per Post* nicht da | Druckstapel und Etiketten 409, `postal_mail` und `by_post` 422 |
 | Kinder und Erziehungsberechtigte verwenden | Erziehungsberechtigte und Kinder nicht angeboten | Verknüpfen einer erziehungsberechtigten Person 422 |
 | Newsletter | keine Aussendung als Newsletter | 422 |
 

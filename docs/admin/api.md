@@ -989,7 +989,7 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   about 3,000 bookings, per PDF): `part` (from 1) chooses one, the header `X-Journal-Parts` says how many. The report pack as
   PDF then lists the parts instead of the journal.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` alone also with `finance:write`). `use_children` (*Use children and legal guardians*) is switched off only
-  while nobody has a running legal guardian, else `422` with the message.
+  while nobody has a running legal guardian, else `422` with the message; `use_letters` (*Use [letters by post](letters.md)*) only while no letter waits.
 - `GET /audit` (`audit:read`; `category` – one or several keys such as `finance` or `security,privacy`, see
   [Data protection](privacy.md#categories-of-the-audit-log) –, `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`).
   Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type

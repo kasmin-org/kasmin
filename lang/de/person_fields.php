@@ -76,6 +76,8 @@ return [
             'mobile' => 'Kontakt in Notfällen, Teilnehmenden- und Notfalllisten.',
             'address' => 'Briefe statt Mails, Rechnungen, Etiketten; ein Kind übernimmt die Adresse der erziehungsberechtigten Person.',
             'country' => 'Adresse im Ausland (Briefe, Rechnungen, Lastschrift-Mandate).',
+            'address_without_letters' => 'Rechnungen und Lastschrift-Mandate; ein Kind übernimmt die Adresse der erziehungsberechtigten Person.',
+            'country_without_letters' => 'Adresse im Ausland (Rechnungen, Lastschrift-Mandate).',
         ],
         'dependencies' => [
             'birth_date' => 'Ohne Geburtsdatum greifen Altersgrenzen und Altersgruppen nicht: Eine Person ohne Geburtsdatum kann sich nicht für eine Rolle mit Altersgrenze anmelden, Altersgruppen lassen sie aus.',
@@ -83,6 +85,7 @@ return [
             'mobile' => 'Ohne Mobilnummer fehlt sie in Notfall- und Teilnehmendenlisten.',
             'address' => 'Ohne Adresse gibt es keine Briefe statt Mails und Rechnungen ohne Anschrift.',
             'country' => 'Ohne Land gilt jede Adresse als Inland.',
+            'address_without_letters' => 'Ohne Adresse stehen Rechnungen ohne Anschrift da.',
         ],
         'confirm_heading' => '„:name“ ausblenden?',
         'confirm_submit' => 'Ausblenden',

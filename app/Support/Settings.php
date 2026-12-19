@@ -36,6 +36,7 @@ class Settings
         'invoice_overdue_days' => '7,21',
         'own_event_days' => '180',        // RO01: roles for the own events count this long after the end
         'use_children' => '1',             // V6 (0.34): off = no legal guardians, no children in the portal, no sibling discount
+        'use_letters' => '0',              // N11 (34): letters by post for people without e-mail (Letters)
         'min_login_age' => '14',           // PE04
         'guardian_until_age' => '18',      // PE05
         'own_registrations' => 'hidden',   // PE05a: hidden, informed, visible

@@ -45,7 +45,8 @@ mailing, by which way, who is left out and why – with examples.
 
 ## 2. The way to each recipient
 
-Two check boxes, **By e-mail** and **By post**; at least one must be on (form, REST and MCP refuse none).
+With [letters by post](../admin/letters.md) there are two check boxes, **By e-mail** and **By post**; at least one must be on (form, REST and
+MCP refuse none). Without letters every mailing goes by e-mail, and who has no address is left out (*no e-mail address*).
 
 | Recipient | both on (default) | only e-mail | only post |
 |---|---|---|---|

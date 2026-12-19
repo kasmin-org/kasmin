@@ -26,6 +26,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
   ([Groups](docs/admin/groups.md#rules)).
+- **BREAKING: letters by post are optional and off by default.** *To print*, address labels, *by post* on people, organisations, mailings
+  and in the import, and the templates of letters are there once *Use letters by post* is switched on in the global settings. Without
+  letters Kasmin says whom it does not reach – on the person, in a mailing, at an invoice – and a payment reminder nobody got is no
+  longer counted as sent. REST and MCP: `use_letters` in the settings; while it is off the print queue answers `409`, and `postal_mail`
+  and `by_post` are refused ([Letters](docs/admin/letters.md)).
 - **Mailings to an event know the event and the registrations**: templates of the group *Event* have the title and the dates, and for each
   recipient the status and the place on the waitlist. Before, such a mailing could not be prepared at all. Brothers and sisters in one
   mail are told apart ([Mailings](docs/operations/mailings.md)).

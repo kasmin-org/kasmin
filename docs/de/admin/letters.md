@@ -1,5 +1,21 @@
 # Briefe für Personen ohne E-Mail
 
+**Wählbar, standardmäßig aus.** Einschalten unter *Administration → Globale Einstellungen → Briefe per Post verwenden*. Solange es aus
+ist, schreibt Kasmin nur E-Mails, und nichts von dieser Seite ist da: nicht *Zu drucken*, keine Adressetiketten, kein *per Post* bei
+Personen, Organisationen, Aussendungen und im Import, keine Briefvorlagen. REST und MCP antworten für den Druckstapel und die Etiketten
+mit `409` und lehnen `postal_mail` und `by_post` ab.
+
+| Ohne Briefe hat jemand keine E-Mail-Adresse | Was Kasmin sagt |
+|---|---|
+| eine Person | *nicht erreichbar: keine E-Mail-Adresse* auf ihrer Seite; die Personenliste filtert *Erreichbar* |
+| eine Aussendung | ausgeschlossen mit dem Grund *keine E-Mail-Adresse*, schon in der Vorschau vor dem Senden |
+| eine Rechnung | Liste und Seite der Rechnung nennen es; *Ausstellen und senden* sagt, wen sie nicht erreicht hat – das PDF lässt sich drucken |
+| eine Zahlungserinnerung | sie wird nicht gesendet und zählt nicht als gesendet: Mit einer Adresse folgt sie |
+
+Ausschalten geht, sobald kein Brief mehr wartet (*Zu drucken*, vorbereitete Aussendungen). Die Frage davor nennt, wie viele Personen
+Briefe bekommen und wie viele davon keine E-Mail-Adresse haben. Die Kennzeichen bleiben gespeichert und gelten wieder, wenn Briefe
+eingeschaltet werden.
+
 Nicht jedes Mitglied hat eine E-Mail-Adresse. In einem Kleingartenverein bekommen vielleicht zwei von drei Mitgliedern die
 Vorschreibung, die Einladung zur Generalversammlung und die Vereinsnachrichten per Post; in einem Verein älterer Reiter:innen
 ist es ähnlich. Kasmin lässt sie nicht aus: Eine Person mit **per Post** bekommt alles, was Kasmin ihr mailen würde, **als

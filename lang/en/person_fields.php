@@ -76,6 +76,8 @@ return [
             'mobile' => 'Contact in an emergency, lists of participants and emergency lists.',
             'address' => 'Letters instead of mails, invoices, labels; a child takes the address of its legal guardian.',
             'country' => 'An address abroad (letters, invoices, direct debit mandates).',
+            'address_without_letters' => 'Invoices and direct debit mandates; a child takes the address of its legal guardian.',
+            'country_without_letters' => 'An address abroad (invoices, direct debit mandates).',
         ],
         'dependencies' => [
             'birth_date' => 'Without a date of birth, age limits and age groups do not work: a person without one cannot register for a role with an age limit, and age groups leave it out.',
@@ -83,6 +85,7 @@ return [
             'mobile' => 'Without a mobile number it is missing in emergency lists and lists of participants.',
             'address' => 'Without an address there are no letters instead of mails and invoices have no address.',
             'country' => 'Without a country every address counts as one at home.',
+            'address_without_letters' => 'Without an address invoices have none.',
         ],
         'confirm_heading' => 'Hide “:name”?',
         'confirm_submit' => 'Hide',

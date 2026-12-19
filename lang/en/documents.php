@@ -4,10 +4,12 @@
 return [
     'template' => 'Template',
     'templates' => 'Invoice and letter templates',
+    'templates_without_letters' => 'Invoice templates',
     'kind' => 'Kind',
     'kinds' => ['invoice' => 'Invoice', 'letter' => 'Letter'],
     'design' => 'Design',
     'design_hint' => 'The template starts as a copy of this design; everything can be changed afterwards. "Invoice with GiroCode" and "Letter, address left" are the invoice and the letter as Kasmin printed them so far.',
+    'design_hint_without_letters' => 'The template starts as a copy of this design; after that everything can be changed.',
     'designs' => [
         'blank_invoice' => 'Blank invoice',
         'invoice_girocode' => 'Invoice with GiroCode (standard)',
@@ -43,7 +45,9 @@ return [
     ],
     'settings' => [
         'section' => 'Templates of invoices and letters',
+        'section_without_letters' => 'Templates for invoices',
         'description' => 'Which template prints what. An empty field uses the template of "Invoices". The templates are edited under "Invoice and letter templates".',
+        'description_without_letters' => 'Which template prints what. An empty field uses the template of "Invoices". The templates are edited under "Invoice templates".',
         'edit_link' => 'Edit templates',
         'same_as_invoices' => 'As invoices',
         'hints' => [

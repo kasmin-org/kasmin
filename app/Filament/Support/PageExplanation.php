@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Filament\Pages\Dashboard;
+use App\Support\Mail\Letters;
 use Filament\Resources\Pages\Page as ResourcePage;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
@@ -63,6 +64,9 @@ final class PageExplanation
     public static function text(string $class, ?string $locale = null): ?string
     {
         $key = 'admin.explanations.'.self::key($class);
+        if (! Letters::used() && Lang::has($key.'_without_letters', $locale, false)) {
+            $key .= '_without_letters';
+        }
 
         return Lang::has($key, $locale, false) ? (string) __($key, [], $locale) : null;
     }

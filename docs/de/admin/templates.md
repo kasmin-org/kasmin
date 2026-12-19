@@ -272,7 +272,7 @@ Seite ausgefüllt; beide Blätter kommen dann aus dem Fach mit den vorgedruckten
 | Rechnungen von Veranstaltungen | Rechnungen über Anmeldungen (alle Raten) | wie Rechnungen |
 | Zahlungserinnerungen und Mahnungen | die Rechnung im Anhang einer Zahlungserinnerung oder Mahnung (Mail und Brief) | die Vorlage der Rechnung |
 | Gutschriften | Gutschriften stornierter Rechnungen | wie Rechnungen |
-| Briefe | Briefe auf *Zu drucken* (die Rechnungen eines Briefs behalten ihre eigene Vorlage) | (Pflicht) |
+| Briefe (nur mit [Briefen per Post](letters.md)) | Briefe auf *Zu drucken* (die Rechnungen eines Briefs behalten ihre eigene Vorlage) | (Pflicht) |
 
 ```text
 PDF einer Rechnung

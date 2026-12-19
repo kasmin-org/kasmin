@@ -13,6 +13,7 @@ use DOMDocument;
 use DOMXPath;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -50,7 +51,8 @@ class PageExplanationTest extends TestCase
         foreach (['de', 'en'] as $locale) {
             /** @var array<string, string> $texts */
             $texts = trans('admin.explanations', [], $locale);
-            $this->assertSame([], array_values(array_diff(array_keys($texts), $keys)), $locale);
+            $named = array_map(fn (string $key): string => Str::chopEnd($key, '_without_letters'), array_keys($texts)); // a variant while letters are not used (N11)
+            $this->assertSame([], array_values(array_diff($named, $keys)), $locale);
         }
     }
 

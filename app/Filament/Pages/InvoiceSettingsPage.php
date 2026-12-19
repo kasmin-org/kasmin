@@ -12,6 +12,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Documents\DocumentTemplates;
 use App\Support\Finance\Iban;
+use App\Support\Mail\Letters;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -143,12 +144,13 @@ class InvoiceSettingsPage extends SettingsPage
                 TextInput::make('invoice_overdue_fees')->label(__('admin.settings.overdue_fees'))->regex('/^\s*\d+([.,]\d{1,2})?(\s*;\s*\d+([.,]\d{1,2})?)*\s*$/')->placeholder('0')->hintIcon(...$hint('overdue_fees')),
             ]),
             // Package 20: which template prints what; an empty field uses the template of the invoices.
-            Section::make(__('documents.settings.section'))->id('templates')->description(__('documents.settings.description'))->columns(['md' => 2])
+            Section::make(Letters::text('documents.settings.section'))->id('templates')->description(Letters::text('documents.settings.description'))->columns(['md' => 2])
                 ->headerActions([Action::make('edit_templates')->label(__('documents.settings.edit_link'))->link()->url(fn () => DocumentTemplateResource::getUrl())])
                 ->schema(array_map(fn (string $purpose) => Select::make(DocumentTemplates::setting($purpose))->label(__('documents.purposes.'.$purpose))
                     ->options(fn () => DocumentTemplate::query()->where('kind', DocumentTemplates::PURPOSES[$purpose])->orderBy('name')->pluck('name', 'id')->all())
                     ->required(in_array($purpose, ['invoice', 'letter'], true))->placeholder(__('documents.settings.same_as_invoices'))
-                    ->helperText(__('documents.settings.hints.'.$purpose)), array_keys(DocumentTemplates::PURPOSES))),
+                    ->helperText(__('documents.settings.hints.'.$purpose))
+                    ->visible(fn (): bool => in_array(DocumentTemplates::PURPOSES[$purpose], DocumentTemplates::kinds(), true)), array_keys(DocumentTemplates::PURPOSES))),
         ];
     }
 

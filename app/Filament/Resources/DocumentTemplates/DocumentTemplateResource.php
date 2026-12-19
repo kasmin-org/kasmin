@@ -11,6 +11,7 @@ use App\Models\DocumentTemplate;
 use App\Support\Auth\Permissions;
 use App\Support\Documents\Designs;
 use App\Support\Documents\DocumentTemplates;
+use App\Support\Mail\Letters;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -20,6 +21,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Package 20: templates of invoices and letters. Who may change the invoices (finance) or the settings (administration) may
@@ -56,7 +58,7 @@ class DocumentTemplateResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('documents.templates');
+        return Letters::text('documents.templates');
     }
 
     public static function form(Schema $schema): Schema
@@ -66,9 +68,9 @@ class DocumentTemplateResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('name')->columns([
+        return $table->defaultSort('name')->modifyQueryUsing(fn (Builder $query) => $query->whereIn('kind', DocumentTemplates::kinds()))->columns([
             TextColumn::make('name')->label(__('admin.form.name'))->searchable()->sortable(),
-            TextColumn::make('kind')->label(__('documents.kind'))->badge()->formatStateUsing(fn (string $state) => __('documents.kinds.'.$state)),
+            TextColumn::make('kind')->label(__('documents.kind'))->visible(fn (): bool => Letters::used())->badge()->formatStateUsing(fn (string $state) => __('documents.kinds.'.$state)),
             TextColumn::make('design')->label(__('documents.design'))->formatStateUsing(fn (string $state) => Designs::options()[$state] ?? $state)->toggleable(),
             TextColumn::make('used_for')->label(__('documents.used_for'))->placeholder('–')
                 ->state(fn (DocumentTemplate $record) => implode(', ', array_map(fn (string $p) => __('documents.purposes.'.$p), DocumentTemplates::usedFor($record)))),

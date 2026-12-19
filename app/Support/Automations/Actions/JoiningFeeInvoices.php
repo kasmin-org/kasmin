@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\Membership;
 use App\Support\Automations\Action;
+use App\Support\Finance\InvoiceMail;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 
@@ -36,10 +37,8 @@ class JoiningFeeInvoices implements Action
             return 'skipped: already invoiced';
         }
         $invoice = $this->invoices->issue($draft);
-        if ((bool) $automation->setting('send', true)) {
-            $this->invoices->send($invoice);
-        }
+        $sent = ! (bool) $automation->setting('send', true) || $this->invoices->send($invoice);
 
-        return 'invoice '.$invoice->number;
+        return 'invoice '.$invoice->number.($sent ? '' : InvoiceMail::NOT_SENT);
     }
 }

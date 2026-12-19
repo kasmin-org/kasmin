@@ -10,6 +10,7 @@ use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Countries;
+use App\Support\Mail\Letters;
 use App\Support\Organisation\PublicLogo;
 use App\Support\People\Children;
 use App\Support\Settings;
@@ -33,7 +34,7 @@ class SettingsController extends ApiController
         'organisation_country' => ['nullable', 'string', 'max:2'], 'public_logo' => ['nullable', 'string'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
-        'use_children' => ['required', 'boolean'], 'mailing_approval_above' => ['required', 'integer', 'min:0', 'max:100000'],
+        'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'], 'mailing_approval_above' => ['required', 'integer', 'min:0', 'max:100000'],
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
@@ -100,6 +101,7 @@ class SettingsController extends ApiController
      * @throws AuthorizationException
      */
     #[BodyParameter('use_children', 'Use children and legal guardians (V6, 0.34): off only while nobody has a running legal guardian (422 with the number of links).', type: 'boolean')]
+    #[BodyParameter('use_letters', 'Use letters by post for people without e-mail (N11): off only while no letter waits (422 with their number).', type: 'boolean')]
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
     #[BodyParameter('use_cost_centers', 'Use cost centres. Switched on later while series have no cost centre or booking lines with an event would move (0.42): 422 – use POST /accounting/cost-centers/switch-on with its preview.', type: 'boolean')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
@@ -148,6 +150,9 @@ class SettingsController extends ApiController
         if (array_key_exists(Children::SETTING, $data) && ! $data[Children::SETTING] && Children::used() && ($why = Children::whyStays()) !== null) {
             throw ValidationException::withMessages([Children::SETTING => [$why]]);
         }
+        if (array_key_exists(Letters::SETTING, $data) && ! (bool) $data[Letters::SETTING] && Letters::used() && ($why = Letters::whyStays()) !== null) {
+            throw ValidationException::withMessages([Letters::SETTING => [$why]]);
+        }
         // The four-eyes principle of expense claims needs two people who can approve (R34).
         if (($data['expense_four_eyes'] ?? false) && ! FourEyes::on() && ($why = FourEyes::whyNot()) !== null) {
             throw ValidationException::withMessages(['expense_four_eyes' => [$why]]);
@@ -158,13 +163,16 @@ class SettingsController extends ApiController
         if (array_key_exists(Children::SETTING, $data)) {
             Children::set((bool) $data[Children::SETTING], 'api'); // with the old and the new value in the audit log
         }
+        if (array_key_exists(Letters::SETTING, $data)) {
+            Letters::set((bool) $data[Letters::SETTING], 'api'); // with the old and the new value in the audit log
+        }
         if (array_key_exists(Accounting::BUDGETS, $data)) {
             Accounting::setBudgets((bool) $data[Accounting::BUDGETS], 'api'); // with the old and the new value in the audit log
         }
         if (array_key_exists(Chart::NUMBERS, $data)) {
             Chart::setNumbers((bool) $data[Chart::NUMBERS], 'api'); // with the old and the new value in the audit log
         }
-        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Accounting::BUDGETS => true, Chart::NUMBERS => true]) as $key => $value) {
+        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Letters::SETTING => true, Accounting::BUDGETS => true, Chart::NUMBERS => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {

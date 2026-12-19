@@ -54,6 +54,7 @@ class LanguageFilesTest extends TestCase
             return isset($words[$rest]) || ctype_digit($rest);
         };
         $used = function (string $key) use ($words, $beginnings, $isWord): bool {
+            $key = Str::chopEnd($key, '_without_letters'); // the variant of a text while letters are not used (Letters::text(), N11)
             for ($group = $key; str_contains($group, '.'); $group = substr($group, 0, (int) strrpos($group, '.'))) {
                 if (isset($words[$group])) {
                     return true;

@@ -4,10 +4,12 @@
 return [
     'template' => 'Vorlage',
     'templates' => 'Rechnungs- und Briefvorlagen',
+    'templates_without_letters' => 'Rechnungsvorlagen',
     'kind' => 'Art',
     'kinds' => ['invoice' => 'Rechnung', 'letter' => 'Brief'],
     'design' => 'Designvorlage',
     'design_hint' => 'Die Vorlage beginnt als Kopie dieser Designvorlage; danach lässt sich alles ändern. „Rechnung mit GiroCode“ und „Brief, Adresse links“ sind die Rechnung und der Brief, wie Kasmin sie bisher gedruckt hat.',
+    'design_hint_without_letters' => 'Die Vorlage beginnt als Kopie dieser Designvorlage; danach lässt sich alles ändern.',
     'designs' => [
         'blank_invoice' => 'Leere Rechnung',
         'invoice_girocode' => 'Rechnung mit GiroCode (Standard)',
@@ -43,7 +45,9 @@ return [
     ],
     'settings' => [
         'section' => 'Vorlagen für Rechnungen und Briefe',
+        'section_without_letters' => 'Vorlagen für Rechnungen',
         'description' => 'Welche Vorlage was druckt. Ein leeres Feld verwendet die Vorlage von „Rechnungen“. Bearbeitet werden die Vorlagen unter „Rechnungs- und Briefvorlagen“.',
+        'description_without_letters' => 'Welche Vorlage was druckt. Ein leeres Feld verwendet die Vorlage von „Rechnungen“. Bearbeitet werden die Vorlagen unter „Rechnungsvorlagen“.',
         'edit_link' => 'Vorlagen bearbeiten',
         'same_as_invoices' => 'Wie Rechnungen',
         'hints' => [

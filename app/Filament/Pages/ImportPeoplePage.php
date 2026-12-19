@@ -13,6 +13,7 @@ use App\Support\Files\StoredFiles;
 use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
+use App\Support\Mail\Letters;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
@@ -109,7 +110,7 @@ class ImportPeoplePage extends Page
      */
     private static function fields(): array
     {
-        return Children::used() ? PeopleImporter::FIELDS : array_values(array_filter(PeopleImporter::FIELDS, fn (string $f) => $f !== 'family' && ! str_starts_with($f, 'guardian')));
+        return array_values(array_filter(PeopleImporter::FIELDS, fn (string $f) => (Children::used() || ($f !== 'family' && ! str_starts_with($f, 'guardian'))) && (Letters::used() || $f !== 'postal_mail')));
     }
 
     /**

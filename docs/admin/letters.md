@@ -1,5 +1,20 @@
 # Letters for people without e-mail
 
+**Optional, off by default.** Switch it on under *Administration → Global settings → Use letters by post*. While it is off, Kasmin only
+writes e-mails, and nothing of this page is there: not *To print*, not the address labels, not *by post* on people, organisations,
+mailings and in the import, and not the templates of letters. REST and MCP answer `409` for the print queue and the labels and
+refuse `postal_mail` and `by_post`.
+
+| Without letters, somebody has no e-mail address | What Kasmin says |
+|---|---|
+| a person | *cannot be reached: no e-mail address* on its page; the list of people filters *Can be reached* |
+| a mailing | left out with the reason *no e-mail address*, in the preview before sending |
+| an invoice | the list and the page of the invoice name it; *Issue and send* says whom it did not reach – the PDF can be printed |
+| a payment reminder | it is not sent and not counted as sent: with an address it follows |
+
+Switching letters off is possible once no letter waits any more (*To print*, prepared mailings); the question before names how many
+people get letters and how many of them have no e-mail address. Their marks stay stored and count again when letters are switched on.
+
 Not every member has an e-mail address. In an allotment association two of three members may get their bills, the
 invitation to the general meeting and the club news by post; in a club of older riders it is the same. Kasmin does not
 leave them out: a person marked **by post** gets everything Kasmin would mail to it **as a letter** – the invoices,

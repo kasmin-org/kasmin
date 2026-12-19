@@ -63,6 +63,7 @@ class CampFolderInBackgroundTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::set('use_letters', '1'); // N11 (34): off by default
         $this->travelTo(Carbon::parse('2027-06-01 12:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');

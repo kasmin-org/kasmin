@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\Idempotency;
 use App\Http\Middleware\RequiresAccounting;
+use App\Http\Middleware\RequiresLetters;
 use Illuminate\Support\Facades\Route;
 
 // REST API v1 (X01–X05). Bearer token with scopes; see docs/admin/api.md and /api/openapi.json.
@@ -336,18 +337,20 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/mailings/{mailing}/prepare', [MailController::class, 'prepareMailing'])->whereNumber('mailing');
     Route::post('/mailings/{mailing}/release', [MailController::class, 'releaseMailing'])->whereNumber('mailing');
     Route::get('/outgoing-mails', [MailLogController::class, 'outgoing']);
-    // Letters for people without e-mail (V10): the print queue and address labels.
-    Route::get('/letters', [LettersController::class, 'index']);
-    Route::get('/letters/pdf', [LettersController::class, 'pdf']);
-    // 0.46: more than 40 letters in the background, in blocks of 40, joined into one file.
-    Route::post('/letters/jobs', [LettersController::class, 'startJob']);
-    Route::get('/letters/jobs/{job}', [LettersController::class, 'job'])->whereNumber('job');
-    Route::post('/letters/jobs/{job}/continue', [LettersController::class, 'continueJob'])->whereNumber('job');
-    Route::get('/letters/jobs/{job}/download', [LettersController::class, 'downloadJob'])->whereNumber('job');
-    // 0.46.1: marking the letters of the file is a call of its own, never the download.
-    Route::post('/letters/jobs/{job}/printed', [LettersController::class, 'markJobPrinted'])->whereNumber('job');
-    Route::post('/letters/printed', [LettersController::class, 'printed']);
-    Route::get('/labels', [LettersController::class, 'labels']);
+    // Letters for people without e-mail (V10): the print queue and address labels; refused while "Use letters by post" is off (N11).
+    Route::middleware(RequiresLetters::class)->group(function () {
+        Route::get('/letters', [LettersController::class, 'index']);
+        Route::get('/letters/pdf', [LettersController::class, 'pdf']);
+        // 0.46: more than 40 letters in the background, in blocks of 40, joined into one file.
+        Route::post('/letters/jobs', [LettersController::class, 'startJob']);
+        Route::get('/letters/jobs/{job}', [LettersController::class, 'job'])->whereNumber('job');
+        Route::post('/letters/jobs/{job}/continue', [LettersController::class, 'continueJob'])->whereNumber('job');
+        Route::get('/letters/jobs/{job}/download', [LettersController::class, 'downloadJob'])->whereNumber('job');
+        // 0.46.1: marking the letters of the file is a call of its own, never the download.
+        Route::post('/letters/jobs/{job}/printed', [LettersController::class, 'markJobPrinted'])->whereNumber('job');
+        Route::post('/letters/printed', [LettersController::class, 'printed']);
+        Route::get('/labels', [LettersController::class, 'labels']);
+    });
     Route::get('/bad-addresses', [MailLogController::class, 'badAddresses']);
     Route::post('/bad-addresses/{address}/clear', [MailLogController::class, 'clearBadAddress'])->whereNumber('address');
     Route::get('/sender-profiles', [MailLogController::class, 'senderProfiles']);

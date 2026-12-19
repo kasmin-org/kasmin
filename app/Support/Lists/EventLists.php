@@ -66,11 +66,15 @@ class EventLists
         return $eventId === null ? Permissions::allows($user, 'safety') : Permissions::allowsEvent($user, $eventId, 'view', 'safety');
     }
 
-    /** Whether the list has a basis in the event; one that has none is not offered and cannot be opened: the bus only where one is booked. */
+    /**
+     * Whether the list has a basis in the event; one that has none is not offered and cannot be opened: the bus only where one is booked, the
+     * members for the duration only where a role makes people members.
+     */
     public static function applies(string $key, Event $event): bool
     {
         return match ($key) {
             'bus', 'not_on_bus' => Bus::booked($event),
+            'event_members' => $event->roles->contains(fn (EventRole $role) => $role->event_membership_type_id !== null),
             default => true,
         };
     }

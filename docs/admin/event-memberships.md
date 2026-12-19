@@ -10,10 +10,11 @@ by hand afterwards.
 1. *People → Membership types*: a type with **Duration: for the duration of an event**, e.g.
    *Extraordinary member (event)*, with its fee (e.g. 5.00), the income account and cost centre of the fee, and the **text of the
    consent**.
-2. *Events → edit event → Roles*: per role, **Membership for the duration** = this type. Who is **no member on the first day** of
+2. *Events → edit event → Roles and places*: per role, **Membership for the duration** = this type (the field is there once such a
+   type exists). Who is **no member on the first day** of
    the event (no running open-ended membership – honorary members without a fee count as members too) becomes a member of
    the type from the first to the last day.
-3. Per event, **Fee of the membership for the duration**: *part of the price* (the rest of the price is price − fee) or *in
+3. Per event, under *Prices and instalments*, **Fee of the membership for the duration**: *part of the price* (the rest of the price is price − fee) or *in
    addition to the price*.
 4. The registration form asks for the **consent** (required); the fee is a line of its own on the invoice of the **first
    instalment**.

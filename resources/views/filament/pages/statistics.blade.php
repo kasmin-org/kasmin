@@ -119,7 +119,9 @@
         <x-filament::section :heading="__('reports.members')">
             <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end" class="text-sm">
                 <div><label for="members-on">{{ __('reports.members_on') }}</label><x-admin-date wire:ignore id="members-on" :name="__('reports.members_on')" state="$wire.entangle('membersOn', true)" :message="\App\Support\Input\DateText::message()" /></div>
-                <label style="display:flex;align-items:center;gap:.4rem"><input type="checkbox" wire:model.live="eventMembers"> {{ __('reports.members_with_event') }}</label>
+                @if ($eventTypes)
+                    <label style="display:flex;align-items:center;gap:.4rem"><input type="checkbox" wire:model.live="eventMembers"> {{ __('reports.members_with_event') }}</label>
+                @endif
             </div>
             <table class="mt-2 w-full text-sm" data-members>
                 @foreach ($members['types'] as $t)

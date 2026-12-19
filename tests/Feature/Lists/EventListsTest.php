@@ -7,6 +7,7 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
+use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
@@ -183,7 +184,9 @@ class EventListsTest extends TestCase
     {
         $leader = $this->actAs('camp_leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
+        // With a basis for every list: a bus, and a role that makes people members for the duration.
         $this->event->update(['bus_seats' => 20]);
+        $this->event->roles()->update(['event_membership_type_id' => MembershipType::query()->create(['name' => 'Guest member', 'validity' => 'event', 'pays_fee' => false])->id]);
         foreach (EventLists::LISTS as $key => $confidential) {
             $response = $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, $key, 'csv']));
             $confidential ? $response->assertForbidden() : $response->assertOk();

@@ -22,6 +22,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **A membership for the duration of an event** is mentioned only where it exists: the field of a role and the choice in the statistics with
+  such a membership type, the list with a role that uses it ([Memberships for an event](docs/admin/event-memberships.md)).
 - **The form of an event is short**: it shows what every event needs. The bus, the sibling discount, the member discount and the cancellation fee
   with its terms come with *Add more functions* and stay while they are filled in; *Remove* empties them. Fields without a basis are gone, e.g. the
   amount without a sibling discount. A new event begins without a role: without one, nobody registers. Roles and instalments are

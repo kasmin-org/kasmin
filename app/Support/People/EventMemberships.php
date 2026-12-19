@@ -62,6 +62,12 @@ class EventMemberships
         }
     }
 
+    /** Whether there is a membership type for the duration of an event: without one, nothing about it is shown (N11, S14). */
+    public static function offered(): bool
+    {
+        return MembershipType::query()->where('validity', 'event')->exists();
+    }
+
     /** The membership type the role of the participation makes non-members a member of, or null. */
     public static function typeOf(Participation $participation): ?MembershipType
     {

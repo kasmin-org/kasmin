@@ -19,6 +19,7 @@ use App\Support\Events\Cancellation;
 use App\Support\Events\EventTemplates;
 use App\Support\Finance\Currency;
 use App\Support\People\Children;
+use App\Support\People\EventMemberships;
 use App\Support\People\GroupTree;
 use App\Support\Records\Records;
 use Closure;
@@ -222,7 +223,7 @@ class EventForm
                 // V3: who is no member at the start becomes a member of this type for the duration.
                 Select::make('event_membership_type_id')->searchable()->label(__('event_memberships.role_type'))->placeholder(__('admin.event.placeholders.membership'))->columnSpanFull()
                     ->options(fn () => MembershipType::query()->where('validity', 'event')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_help')),
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_help'))->visible(fn () => EventMemberships::offered()),
                 // V5: entered with the prices (memberDiscount()), stored with the role.
                 Money::asCents(Hidden::make('member_discount_cents')),
                 Hidden::make('member_discount_percent')->dehydrateStateUsing(fn (mixed $state) => (int) self::number($state)),

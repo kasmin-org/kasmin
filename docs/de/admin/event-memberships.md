@@ -10,10 +10,10 @@ Zustimmung fest – statt einer Papierliste und eines Austrittsdatums, das danac
 1. *Personen → Mitgliedsarten*: eine Art mit **Dauer: für die Dauer einer Veranstaltung**, z. B.
    *Außerordentliches Mitglied (Veranstaltung)*, mit ihrem Beitrag (z. B. 5,00), dem Ertragskonto und der Kostenstelle des
    Beitrags und dem **Text der Zustimmung**.
-2. *Veranstaltungen → Veranstaltung bearbeiten → Rollen*: je Rolle **Mitgliedschaft für die Dauer** = diese Art. Wer am **ersten
-   Tag** der Veranstaltung **kein Mitglied** ist (keine laufende unbefristete Mitgliedschaft – auch beitragsfreie wie
+2. *Veranstaltungen → Veranstaltung bearbeiten → Rollen und Plätze*: je Rolle **Mitgliedschaft für die Dauer** = diese Art (das Feld
+   gibt es, sobald es so eine Art gibt). Wer am **ersten Tag** der Veranstaltung **kein Mitglied** ist (keine laufende unbefristete Mitgliedschaft – auch beitragsfreie wie
    Ehrenmitglieder zählen als Mitglied), wird vom ersten bis zum letzten Tag Mitglied dieser Art.
-3. Je Veranstaltung **Beitrag der Mitgliedschaft für die Dauer**: *im Preis enthalten* (der Rest des Preises ist Preis − Beitrag)
+3. Je Veranstaltung unter *Preise und Raten* **Beitrag der Mitgliedschaft für die Dauer**: *im Preis enthalten* (der Rest des Preises ist Preis − Beitrag)
    oder *zusätzlich zum Preis*.
 4. Das Anmeldeformular fragt die **Zustimmung** ab (Pflicht); der Beitrag steht als eigene Zeile auf der Rechnung der **ersten
    Rate**.

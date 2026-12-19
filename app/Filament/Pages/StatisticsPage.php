@@ -6,6 +6,7 @@ use App\Filament\Support\InArea;
 use App\Models\Event;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\People\EventMemberships;
 use App\Support\Reports\Statistics;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -79,6 +80,7 @@ class StatisticsPage extends Page
             'costs' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->costs($event) : null,
             'discounts' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->discounts($event) : null,
             'years' => $stats->years(),
+            'eventTypes' => EventMemberships::offered(),
             'members' => Permissions::current('people') ? $stats->members(filled($this->membersOn) ? Carbon::parse((string) $this->membersOn) : null, $this->eventMembers) : null,
             'mayExport' => Permissions::current('events') && Permissions::current('people'),
             'exportFields' => Statistics::AGE_GROUP_FIELDS,

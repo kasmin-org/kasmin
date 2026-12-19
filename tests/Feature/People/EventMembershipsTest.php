@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\People;
 
+use App\Filament\Pages\StatisticsPage;
+use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\CostCenter;
@@ -37,6 +39,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -393,5 +396,29 @@ class EventMembershipsTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/statistics?event='.$this->event->public_id)->assertOk()->assertJsonPath('data.members.total', 1);
         $this->withToken($token)->getJson('/api/v1/statistics?event='.$this->event->public_id.'&event_members=1')->assertOk()->assertJsonPath('data.members.total', 2);
         $this->assertSame(2, app(Statistics::class)->members(Carbon::parse('2027-06-11'), true)['total']);
+    }
+
+    /** N11 (S14): the field of a role, the list and the choice in the statistics are there only with a membership type for the duration of an event. */
+    public function test_without_such_a_type_nothing_about_it_is_shown(): void
+    {
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $admin = self::loginAddress($admin->id, 'admin@example.org');
+        $this->actingAs($admin);
+        $form = fn () => Livewire::test(EditEvent::class, ['record' => $this->event->refresh()->getRouteKey()]);
+        $form()->assertSee(__('event_memberships.role_type'))->assertSee(__('event_memberships.fee_mode'));
+        Livewire::test(StatisticsPage::class)->assertSee(__('reports.members_with_event'));
+        $this->assertContains('event_members', EventLists::keysFor($admin, $this->event));
+        $other = Event::query()->create(['title' => 'Assembly', 'starts_at' => '2027-07-01 18:00', 'ends_at' => '2027-07-01 20:00']);
+        $this->assertNotContains('event_members', EventLists::keysFor($admin, $other), 'no role of this event makes people members');
+
+        $this->event->roles()->update(['event_membership_type_id' => null]);
+        $form()->assertSee(__('event_memberships.role_type'))->assertDontSee(__('event_memberships.fee_mode'));
+        $this->type->delete();
+        $form()->assertDontSee(__('event_memberships.role_type'))->call('save')->assertHasNoFormErrors();
+        Livewire::test(StatisticsPage::class)->assertDontSee(__('reports.members_with_event'));
+        $this->assertNotContains('event_members', EventLists::keysFor($admin, $this->event->refresh()));
+        $token = ApiToken::issue($admin, 'app', ['events:read'])['plain'];
+        $this->withToken($token)->getJson('/api/v1/events/'.$this->event->public_id.'/lists/event_members')->assertNotFound();
     }
 }

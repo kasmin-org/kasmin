@@ -191,8 +191,8 @@ class AdminListsTest extends TestCase
             ->assertTableColumnExists('membership_type', $always)
             ->assertTableColumnExists('last_name', $from('md'))->assertTableColumnExists('first_name', $from('md'))->assertTableColumnExists('age', $from('md'))
             ->assertTableColumnExists('birth_date', fn (Column $column) => $column->getVisibleFrom() === 'md' && $column->isToggledHiddenByDefault())
-            ->assertTableColumnExists('membership_since', fn (Column $column) => $column->isToggledHiddenByDefault())
-            ->assertTableColumnExists('membership_until', fn (Column $column) => $column->isToggledHiddenByDefault())
+            ->assertTableColumnExists('member_joined', fn (Column $column) => $column->isToggledHiddenByDefault())
+            ->assertTableColumnExists('member_left', fn (Column $column) => $column->isToggledHiddenByDefault())
             ->assertTableColumnStateSet('full_name', 'Admin Alex', $this->admin)
             ->assertTableColumnVisible('membership_type');
         $toggled = null;

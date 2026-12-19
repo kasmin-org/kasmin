@@ -12,5 +12,6 @@ return [
     'returning_hint' => 'Wiederkehrend: war schon bei einer früheren Veranstaltung dieser Reihe dabei – egal in welchem Jahr, nicht nur im Vorjahr. Neu: zum ersten Mal bei dieser Reihe.',
     'export' => 'Export', 'export_fields' => 'Felder je Person', 'export_as' => 'Exportieren als', 'export_note' => 'Der Export folgt der oben gewählten Veranstaltung, Rolle und Anzahl der Gruppen. Er wird protokolliert.', 'fields' => ['group' => 'Gruppe', 'first_name' => 'Vorname', 'last_name' => 'Nachname', 'age' => 'Alter bei Beginn', 'birth_date' => 'Geburtsdatum', 'gender' => 'Geschlecht', 'role' => 'Rolle'],
     // Members on a day (V3)
-    'members' => 'Mitglieder am Stichtag', 'members_on' => 'Stichtag (leer = heute)', 'members_with_event' => 'Mitglieder für die Dauer einer Veranstaltung mitzählen', 'members_total' => 'Personen gesamt',
+    'members' => 'Mitglieder', 'members_hint' => 'An einem Stichtag – oder mit „bis“ alle, die irgendwann in diesem Zeitraum Mitglied waren, z. B. im ganzen Jahr 2015.', 'members_on' => 'Stichtag oder von (leer = heute)', 'members_until' => 'bis (leer = nur der Stichtag)', 'members_year' => 'Ganzes Jahr',
+    'members_total' => 'Mitglieder gesamt', 'members_event_only' => 'dazu nur für die Dauer einer Veranstaltung',
 ];

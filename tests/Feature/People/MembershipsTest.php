@@ -172,7 +172,7 @@ class MembershipsTest extends TestCase
         $this->assertSame('M-0007', app(PersonFields::class)->values($ann)[$number->id] ?? null);
 
         Livewire::test(ListPeople::class)->assertTableColumnStateSet('membership_type', 'Member', $ann)
-            ->assertTableColumnStateSet('membership_since', '2027-03-01', $ann)->assertTableColumnStateSet('person_field_'.$number->id, 'M-0007', $ann)
+            ->assertTableColumnStateSet('member_joined', '2027-03-01', $ann)->assertTableColumnStateSet('person_field_'.$number->id, 'M-0007', $ann)
             ->filterTable('membership_state', ['state' => 'running'])->assertCanSeeTableRecords([$ann]);
     }
 
@@ -197,8 +197,8 @@ class MembershipsTest extends TestCase
         $none = $this->person('None');
 
         $list = Livewire::test(ListPeople::class);
-        $list->assertTableColumnStateSet('membership_type', 'Member', $running)->assertTableColumnStateSet('membership_since', '2020-02-01', $running)
-            ->assertTableColumnStateSet('membership_until', '2026-12-31', $ended);
+        $list->assertTableColumnStateSet('membership_type', 'Member', $running)->assertTableColumnStateSet('member_joined', '2020-02-01', $running)
+            ->assertTableColumnStateSet('member_left', '2026-12-31', $ended);
         $list->filterTable('membership_state', ['state' => 'running'])->assertCanSeeTableRecords([$running])->assertCanNotSeeTableRecords([$ended, $future, $none]);
         Livewire::test(ListPeople::class)->filterTable('membership_state', ['state' => 'ended'])->assertCanSeeTableRecords([$ended])->assertCanNotSeeTableRecords([$running, $future, $none]);
         Livewire::test(ListPeople::class)->filterTable('membership_state', ['state' => 'future'])->assertCanSeeTableRecords([$future])->assertCanNotSeeTableRecords([$running, $ended]);

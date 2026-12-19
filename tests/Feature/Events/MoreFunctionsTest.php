@@ -134,7 +134,7 @@ class MoreFunctionsTest extends TestCase
         $this->assertSame([['adult', 0, 0, 5000], ['student', 0, 0, 3000]], $discounts());
 
         // Nobody can be a member: no discount for members.
-        MembershipType::query()->where('validity', 'year')->delete();
+        MembershipType::query()->delete();
         $this->form()->assertDontSeeHtml(self::button('member_discount'));
     }
 

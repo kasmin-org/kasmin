@@ -65,7 +65,7 @@ other columns appear from 768 px on (`visibleFrom('md')`); on a computer nothing
 | People | **Person** (last and first name, *Age 12* below) and the membership | last name, first name, age; date of birth, city, member since/until can be switched on |
 | Events | title, status, places | series, organiser, start |
 | Invoices | payer, open, status | number, event, instalment, total, due |
-| Registrations of an event | person, status | role, travel, waiting list, reserve place, registered |
+| Registrations of an event | person, status, tick *Takes the bus* | role, waiting list, reserve place, registered |
 
 - The column *Person* exists only on a phone (`hiddenFrom('md')`); search and sorting work on it as on last and first name. The
   export leaves it out – it exports the columns of a computer.

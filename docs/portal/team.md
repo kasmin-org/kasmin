@@ -16,7 +16,7 @@ Tap an event. At the top you choose the list:
 |---|---|
 | **Participants** | who takes part: name, gender, date of birth, age, role, state, legal guardian and further fields of the event |
 | **Contacts** | name, legal guardian, phone and e-mail address |
-| **Bus list** | who travels by bus, with legal guardian, phone, outward and return journey |
+| **Bus list** (only with a booked bus) | who takes the bus, with legal guardian, phone, outward and return journey |
 | **Birthdays during the event** | date, name and the age reached |
 
 The lists are made for a phone: a wide table can be moved sideways.

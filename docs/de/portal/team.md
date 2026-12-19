@@ -17,7 +17,7 @@ Tippen Sie auf eine Veranstaltung. Oben wählen Sie die Liste:
 |---|---|
 | **Teilnehmende** | wer teilnimmt: Name, Geschlecht, Geburtsdatum, Alter, Rolle, Stand, erziehungsberechtigte Person und weitere Felder der Veranstaltung |
 | **Kontakte** | Name, erziehungsberechtigte Person, Telefon und E-Mail-Adresse |
-| **Busliste** | wer mit dem Bus fährt, mit erziehungsberechtigter Person, Telefon, Hin- und Rückfahrt |
+| **Busliste** (nur mit gebuchtem Bus) | wer mit dem Bus fährt, mit erziehungsberechtigter Person, Telefon, Hin- und Rückfahrt |
 | **Geburtstage während der Veranstaltung** | Datum, Name und das erreichte Alter |
 
 Die Listen sind für das Handy gemacht: Eine breite Tabelle lässt sich seitlich verschieben.

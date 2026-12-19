@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * AP01: what the REST API offers is also available as MCP tools – contact data, legal guardians, membership types,
- * automations, events and the travel of a participation. An AI assistant cannot switch an approval off.
+ * automations, events and the bus of a participation. An AI assistant cannot switch an approval off.
  */
 class McpGapsTest extends TestCase
 {
@@ -29,7 +29,7 @@ class McpGapsTest extends TestCase
         'list_guardians' => 'people:read', 'add_guardian' => 'people:write', 'end_guardianship' => 'people:write',
         'list_membership_types' => 'people:read', 'create_membership_type' => 'people:write', 'update_membership_type' => 'people:write',
         'get_automation' => 'automations:read', 'update_automation' => 'automations:write',
-        'create_event' => 'events:write', 'update_event' => 'events:write', 'set_participation_travel' => 'events:write',
+        'create_event' => 'events:write', 'update_event' => 'events:write', 'set_participation_bus' => 'events:write',
     ];
 
     private Person $user;
@@ -123,7 +123,7 @@ class McpGapsTest extends TestCase
         $child = $this->child();
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek()]);
         $arguments = ['person' => $child->public_id, 'guardian' => $child->public_id, 'id' => $event->public_id, 'key' => 'member', 'type' => 'email', 'value' => 'ann@example.org',
-            'name' => 'B', 'title' => 'X', 'starts_at' => now()->toIso8601String(), 'ends_at' => now()->toIso8601String(), 'travel' => 'bus', 'active' => true];
+            'name' => 'B', 'title' => 'X', 'starts_at' => now()->toIso8601String(), 'ends_at' => now()->toIso8601String(), 'bus' => true, 'active' => true];
         $events = Event::query()->count();
         foreach (array_keys(self::TOOLS) as $name) {
             $this->assertContains($name, $all, "{$name} is offered with its scope");
@@ -202,7 +202,7 @@ class McpGapsTest extends TestCase
         $this->assertStringContainsString('HTTP 422', $error);
     }
 
-    public function test_events_and_travel(): void
+    public function test_events_and_the_bus(): void
     {
         $token = $this->token(['events:read', 'events:write']);
         $start = now()->addMonths(4)->startOfDay();
@@ -228,11 +228,12 @@ class McpGapsTest extends TestCase
 
         $adult = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->user->id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
         $child = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->child()->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_at' => now()]);
-        $travel = $this->tool($token, 'set_participation_travel', ['id' => $adult->id, 'travel' => 'car']);
-        $this->assertSame('car', $travel['data']['travel'] ?? null);
-        $this->assertSame('confirmed', $travel['data']['status'], 'the status is not touched');
-        $this->assertSame('car', $this->tool($token, 'set_participation_travel', ['id' => $child->id, 'travel' => 'car'])['data']['travel'] ?? null, 'a child that is brought by its legal guardians');
-        $this->assertSame('bus', $this->tool($token, 'set_participation_travel', ['id' => $adult->id, 'travel' => 'bus'])['data']['travel'] ?? null);
+        $this->assertStringContainsString('No bus is booked', $this->refused($token, 'set_participation_bus', ['id' => $adult->id, 'bus' => false]));
+        $this->tool($token, 'update_event', ['id' => $id, 'bus_seats' => 50]);
+        $off = $this->tool($token, 'set_participation_bus', ['id' => $adult->id, 'bus' => false]);
+        $this->assertSame([false, 'confirmed'], [data_get($off, 'data.bus'), data_get($off, 'data.status')], 'the status is not touched');
+        $this->assertTrue($child->refresh()->bus);
+        $this->assertTrue(data_get($this->tool($token, 'set_participation_bus', ['id' => $adult->id, 'bus' => true]), 'data.bus'));
     }
 
     public function test_automation_can_be_read_and_changed(): void

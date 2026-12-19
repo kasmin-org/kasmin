@@ -50,26 +50,21 @@ der Warteliste oder mit offenem Angebot) die Nachricht *Absage der Veranstaltung
 Zahlen – z. B. den Knopf *Ja, Veranstaltung absagen und 38 E-Mails verschicken* – und wird erst aktiv, wenn das Wort
 **absagen** eingetippt ist. Einzelheiten, Anzahlungen und API: [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
 
-## Anreise mit dem Bus
+## Bus
 
-In der Veranstaltung unter *Anreise mit dem Bus*: Schalten Sie **Für diese Veranstaltung ist ein Bus gebucht** ein und tragen Sie die **Sitzplätze** ein (ohne Fahrerin oder Fahrer).
+Ist für die Veranstaltung ein Bus gebucht, tragen Sie im Formular die **Sitzplätze im Bus** ein (ohne Fahrerin oder Fahrer).
 
-- **Alle fahren mit dem Bus**, solange nichts anderes eingestellt ist: Wer teilnimmt (angemeldet, bestätigt), braucht einen Sitzplatz. Personen auf der
-  Warteliste und stornierte Anmeldungen zählen nicht.
-- Die Teilnehmenden der Veranstaltung und das Dashboard zeigen, wie voll der Bus ist, z. B. *Bus: 48 von 50 Plätzen belegt, 2 frei. Mit dem Auto: 6.* Sind
-  mehr Personen im Bus, als er Plätze hat, wird die Zeile rot (**überbucht**). Sie nennt, wie viele zu viel sind und wie viele Erwachsene
-  noch im Bus sitzen. Administration, Vorstand und die Leitung der Veranstaltung sehen das.
-- **Erwachsene** – ist der Bus zu klein, stellen Sie Erwachsene auf **Fährt mit dem Auto**: im Menü einer Zeile, oder Sie haken mehrere Zeilen an und wählen
-  *Anreise mit dem Auto* unter *Aktionen für … Anmeldungen*. Die Zahl im Bus sinkt sofort.
-- **Kinder** – ein Kind fährt normalerweise mit dem Bus. Bringen es die Erziehungsberechtigten selbst, z. B. weil das Ferienlager auf dem Weg in ihren
-  Urlaub liegt, stellen Sie das Kind auf dieselbe Weise auf *Fährt mit dem Auto*. Die Spalte *Anreise* zeigt dann *Auto (wird gebracht)*, und der Platz ist frei.
-- *Fährt mit dem Bus* setzt jemanden wieder in den Bus.
-- **Listen** (*Veranstaltungen → Listen*): Die *Busliste* enthält genau die Personen im Bus, mit Kästchen zum Abhaken für Hin- und
-  Rückfahrt. *Anreise mit dem Auto* führt alle anderen an: Erwachsene mit ihrer Telefonnummer, Kinder mit der erziehungsberechtigten Person, die sie bringt, und
-  deren Telefonnummer. So weiß das Team am Treffpunkt, wer nicht fehlt, und im Ferienlager, wer noch ankommt.
-- Die API liefert und nimmt `travel` (`bus` oder `car`) bei einer Teilnahme.
+- **Alle fahren mit dem Bus**, bis jemand abgewählt wird: Wer teilnimmt (angemeldet, bestätigt), hat einen Sitzplatz. Personen auf
+  der Warteliste und stornierte Anmeldungen zählen nicht.
+- **Wer anders kommt**, bei dem nehmen Sie in der Liste der Anmeldungen das Häkchen **Fährt mit dem Bus** weg; es gilt für Hin- und
+  Rückfahrt zusammen. Für mehrere auf einmal: Zeilen anhaken und *Fährt nicht mit dem Bus* unter *Aktionen für … Anmeldungen* wählen.
+- Über der Liste und im Dashboard steht, wie voll der Bus ist: *Bus: 48 von 50 Plätzen belegt, 2 frei. Nicht im Bus: 6.* Sind es mehr
+  Personen als Plätze, heißt es *Bus überbucht* mit der Zahl, um wie viele es zu viel sind.
+- **Listen** (*Veranstaltungen → Listen*): Die *Busliste* hat Kästchen zum Abhaken für Hin- und Rückfahrt. *Nicht im Bus* zeigt alle
+  anderen mit Telefonnummer, bei Kindern die der erziehungsberechtigten Person. So weiß das Team, auf wen es nicht warten muss.
+- REST und MCP: `bus_seats` der Veranstaltung und `bus` (`true` oder `false`) der Teilnahme.
 
-Ist kein Bus gebucht, wird nichts davon angezeigt.
+Ist kein Bus gebucht, steht nirgends etwas davon.
 
 ## Gruppen, Zimmer und Dienste
 

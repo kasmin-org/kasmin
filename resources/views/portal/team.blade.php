@@ -5,7 +5,7 @@
     <h1 class="mb-1 text-2xl font-semibold">{{ $event->title }}</h1>
     <p class="mb-4 text-sm text-kasmin-muted">{{ __('portal.team_hint') }}</p>
     <nav class="mb-4 flex flex-wrap gap-2 text-sm" aria-label="{{ __('lists.title') }}">
-        @foreach (\App\Http\Controllers\PortalTeamController::LISTS as $key)
+        @foreach ($lists as $key)
             <a href="{{ route('portal.team', [$event->public_id, $key]) }}" @if ($key === $list) aria-current="page" @endif class="rounded-lg px-3 py-2 ring-1 ring-kasmin-field {{ $key === $list ? 'bg-kasmin-600 text-white' : 'bg-white' }}">{{ __('lists.titles.'.$key) }}</a>
         @endforeach
     </nav>

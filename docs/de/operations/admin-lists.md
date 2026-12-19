@@ -68,7 +68,7 @@ wichtigste Zahl. Die übrigen Spalten erscheinen ab 768 px (`visibleFrom('md')`)
 | Personen | **Person** (Nach- und Vorname, darunter *Alter 12*) und die Mitgliedschaft | Nachname, Vorname, Alter; Geburtsdatum, Ort, Mitglied seit/bis zuschaltbar |
 | Veranstaltungen | Titel, Status, Plätze | Reihe, Veranstalter, Beginn |
 | Rechnungen | Zahlungspflichtig, offen, Status | Nummer, Veranstaltung, Rate, Gesamt, fällig |
-| Anmeldungen einer Veranstaltung | Person, Status | Rolle, Anreise, Warteliste, Reserveplatz, angemeldet |
+| Anmeldungen einer Veranstaltung | Person, Status, Häkchen *Fährt mit dem Bus* | Rolle, Warteliste, Reserveplatz, angemeldet |
 
 - Die Spalte *Person* gibt es nur am Handy (`hiddenFrom('md')`); Suche und Sortierung wirken auf sie wie auf Nach- und Vorname.
   Der Export lässt sie weg – er exportiert die Spalten des Computers.

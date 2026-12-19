@@ -171,8 +171,7 @@ return new class extends Migration
                 $table->string('image_path')->nullable();
                 $table->boolean('public_page')->default(false);
                 $table->unsignedSmallInteger('safety_confirm_days')->nullable(); // confirmation not older than … days before the start
-                $table->boolean('bus_booked')->default(false);
-                $table->unsignedInteger('bus_seats')->nullable();
+                $table->unsignedInteger('bus_seats')->nullable(); // null = no bus is booked
                 $table->boolean('deferrals_held')->default(false);
                 $table->string('membership_fee', 10)->default('included');
                 $table->foreignId('organiser_id')->nullable()->constrained('people')->nullOnDelete();
@@ -317,7 +316,7 @@ return new class extends Migration
                 $table->string('waitlist_note', 250)->nullable(); // why, or another note of the team
                 $table->dateTime('skipped_at')->nullable();
                 $table->string('skip_reason', 250)->nullable();
-                $table->string('travel', 8)->default('bus');
+                $table->boolean('bus')->default(true); // has a seat on the bus of the event, if one is booked
                 $table->dateTime('membership_consent_at')->nullable();
                 $table->text('membership_consent_text')->nullable();
                 $table->foreignId('membership_consent_by_id')->nullable()->constrained('people')->nullOnDelete();

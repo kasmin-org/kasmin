@@ -27,7 +27,7 @@ class EventListController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof Person && EventLists::mayView($user, $key, $event->id), 403);
-        abort_unless(in_array($format, ListExport::FORMATS, true), 404);
+        abort_unless(in_array($format, ListExport::FORMATS, true) && EventLists::applies($key, $event), 404);
         $role = $request->string('role')->toString() ?: null;
         // Custom fields as further columns of the list of participants (V8), only those the user may see.
         $fields = array_values(array_map(fn ($id) => (string) $id, array_filter((array) $request->input('fields', []), fn ($id) => is_int($id) || is_string($id))));

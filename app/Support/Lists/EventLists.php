@@ -35,7 +35,7 @@ class EventLists
 {
     /** Key => confidential. */
     public const LISTS = [
-        'participants' => false, 'attendance' => false, 'figures' => false, 'contacts' => false, 'bus' => false, 'cars' => false, 'groups' => false, 'birthdays' => false, 'answers' => false, 'missing' => false,
+        'participants' => false, 'attendance' => false, 'figures' => false, 'contacts' => false, 'bus' => false, 'not_on_bus' => false, 'groups' => false, 'birthdays' => false, 'answers' => false, 'missing' => false,
         'emergency' => true, 'kitchen' => true, 'medical' => true, 'medication' => true, 'insurance' => true, 'swimmers' => true, 'consents' => true, 'changes' => true,
         'event_members' => false, // V3
     ];
@@ -66,10 +66,19 @@ class EventLists
         return $eventId === null ? Permissions::allows($user, 'safety') : Permissions::allowsEvent($user, $eventId, 'view', 'safety');
     }
 
-    /** @return list<string> */
-    public static function keysFor(Person $user, ?int $eventId = null): array
+    /** Whether the list has a basis in the event; one that has none is not offered and cannot be opened: the bus only where one is booked. */
+    public static function applies(string $key, Event $event): bool
     {
-        return array_values(array_filter(array_keys(self::LISTS), fn (string $key) => self::mayView($user, $key, $eventId)));
+        return match ($key) {
+            'bus', 'not_on_bus' => Bus::booked($event),
+            default => true,
+        };
+    }
+
+    /** @return list<string> the lists the person may see; of one event only those that apply to it */
+    public static function keysFor(Person $user, ?Event $event = null): array
+    {
+        return array_values(array_filter(array_keys(self::LISTS), fn (string $key) => self::mayView($user, $key, $event?->id) && ($event === null || self::applies($key, $event))));
     }
 
     /**
@@ -85,8 +94,7 @@ class EventLists
             'attendance' => app(AttendanceList::class)->build($event, $role), // with chosen columns: AttendanceList::build() (V12)
             'figures' => $this->figures($event, $participants),
             'contacts' => $this->contacts($participants),
-            'bus' => $this->bus($participants->filter(fn (Participation $p) => Bus::travel($p) === 'bus')->values()),
-            'cars' => $this->cars($participants->filter(fn (Participation $p) => Bus::travel($p) === 'car')->values()),
+            'bus', 'not_on_bus' => $this->bus($participants, $key === 'bus'),
             'groups' => $this->groups($event),
             'birthdays' => $this->birthdays($event, $participants),
             'answers' => $this->answers($participants),
@@ -272,24 +280,6 @@ class EventLists
         return $this->table('contacts', [__('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.email')], $rows, fixed: [2 => 'mobile']);
     }
 
-    /**
-     * People who do not take the bus (ST06): adults in cars, children brought by their legal guardians.
-     *
-     * @param  Collection<int, Participation>  $participants
-     */
-    private function cars(Collection $participants): ListTable
-    {
-        $rows = [];
-        foreach ($participants as $i => $p) {
-            $person = $this->person($p);
-            $guardian = Bus::adult($p) ? null : $person->guardians->first();
-            $rows[] = [(string) ($i + 1), $person->fullName(), $p->roleName(), $guardian !== null ? (string) __('events.bus.brought_by', ['name' => $guardian->fullName()]) : '–',
-                $guardian !== null ? $this->points($guardian, 'phone') : $this->points($person, 'phone')];
-        }
-
-        return $this->table('cars', [__('lists.no'), __('lists.name'), __('admin.event.role'), __('events.bus.brought'), __('lists.phone')], $rows, fixed: [4 => 'mobile']);
-    }
-
     /** Groups, rooms and duties of the event with their people (EC04). */
     private function groups(Event $event): ListTable
     {
@@ -310,17 +300,21 @@ class EventLists
             fixed: [3 => 'birth_date', 4 => 'gender']);
     }
 
-    /** @param  Collection<int, Participation>  $participants */
-    private function bus(Collection $participants): ListTable
+    /**
+     * Who takes the bus, with boxes to tick for both journeys – or who does not (45): whom the team need not wait for, and whom to call.
+     *
+     * @param  Collection<int, Participation>  $participants
+     */
+    private function bus(Collection $participants, bool $rides): ListTable
     {
         $rows = [];
-        foreach ($participants as $i => $p) {
+        foreach ($participants->filter(fn (Participation $p) => $p->bus === $rides)->values() as $i => $p) {
             $person = $this->person($p);
             $guardian = $person->guardians->first();
-            $rows[] = [(string) ($i + 1), $person->fullName(), $guardian?->fullName() ?? '–', $guardian !== null ? $this->points($guardian, 'phone') : $this->points($person, 'phone'), '☐', '☐'];
+            $rows[] = [(string) ($i + 1), $person->fullName(), $guardian?->fullName() ?? '–', $this->points($guardian ?? $person, 'phone'), ...($rides ? ['☐', '☐'] : [])];
         }
 
-        return $this->table('bus', [__('lists.no'), __('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.outward'), __('lists.return')], $rows, fixed: [3 => 'mobile']);
+        return $this->table($rides ? 'bus' : 'not_on_bus', [__('lists.no'), __('lists.name'), __('forms.legal_guardian'), __('lists.phone'), ...($rides ? [__('lists.outward'), __('lists.return')] : [])], $rows, fixed: [3 => 'mobile']);
     }
 
     /** @param  Collection<int, Participation>  $participants */

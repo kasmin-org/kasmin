@@ -11,8 +11,8 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 | Attendance list (to sign) | number, name, the columns you choose (e.g. a proxy) and a column to sign – see [below](#attendance-list-to-sign) | same |
 | Figures for the team meeting | per role: counts by gender, total, were there before, new, waitlist – numbers only, no names | same |
 | Contacts | legal guardians with phone and e-mail; for people without legal guardians their own | same |
-| Bus list | everybody who travels by bus: legal guardian with phone, boxes to tick for outward and return journey | same |
-| Travel by car | everybody who does not take the bus: adults with phone; children with the legal guardian who brings them and that person's phone | same |
+| Bus list (with a [booked bus](events.md#bus)) | everybody who takes the bus: legal guardian with phone, boxes to tick for outward and return journey | same |
+| Not on the bus (with a booked bus) | everybody who does not take the bus: legal guardian with phone, adults with their own | same |
 | Groups, rooms, duties | every division of the event with its groups or rooms and the people in them | same |
 | Birthdays | birthdays during the event | same |
 | Answers | non-confidential answers of other forms, e.g. how people travel | same |

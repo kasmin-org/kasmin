@@ -145,7 +145,7 @@ class EventListsPage extends Page
         /** @var Person $person */
         $person = auth()->user();
         $event = $this->event !== null ? $this->events()->with('roles')->find($this->event) : null;
-        $keys = $event !== null ? EventLists::keysFor($person, $event->id) : [];
+        $keys = $event !== null ? EventLists::keysFor($person, $event) : [];
         $key = in_array($this->list, $keys, true) ? $this->list : 'participants';
         $safety = $event !== null && EventLists::mayViewSafety($person, $event->id);
 

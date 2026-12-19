@@ -147,18 +147,18 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/event-series', [])->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->withToken($token)->getJson('/api/v1/event-series')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.events', 0);
 
-        // Bus: a booked bus needs its seats, as in the form.
+        // Bus: booked with its seats, as in the form; without them there is none.
         $dates = ['title' => 'Camp', 'starts_at' => now()->addMonths(2)->toDateString(), 'ends_at' => now()->addMonths(2)->addWeek()->toDateString(), 'series_id' => $series];
-        $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_booked' => true])->assertUnprocessable()->assertJsonValidationErrors('bus_seats');
-        $id = $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_booked' => true, 'bus_seats' => 1, 'roles' => [['name' => 'Child', 'capacity' => 1, 'reserve_places' => 0]]])
-            ->assertCreated()->assertJsonPath('data.bus_booked', true)->assertJsonPath('data.bus_seats', 1)->assertJsonPath('data.bus.riders', 0)->json('data.id');
+        $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_seats' => 0])->assertUnprocessable()->assertJsonValidationErrors('bus_seats');
+        $id = $this->withToken($token)->postJson('/api/v1/events', $dates + ['bus_seats' => 1, 'roles' => [['name' => 'Child', 'capacity' => 1, 'reserve_places' => 0]]])
+            ->assertCreated()->assertJsonPath('data.bus_seats', 1)->assertJsonPath('data.bus.riders', 0)->json('data.id');
         $event = Event::query()->where('public_id', $id)->firstOrFail();
         $ann = $this->person('Ann', 'Ash');
         $ben = $this->person('Ben', 'Birch');
         $first = $this->participation($event, $ann);
         $this->participation($event, $ben);
         $this->withToken($token)->getJson("/api/v1/events/$id")->assertOk()->assertJsonPath('data.bus.riders', 2)->assertJsonPath('data.bus.over', 1)->assertJsonPath('data.bus.free', 0);
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['bus_booked' => false])->assertOk()->assertJsonPath('data.bus.booked', false);
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['bus_seats' => null])->assertOk()->assertJsonPath('data.bus', null);
 
         // Cancel with a reason; a reason without cancelling and cancelling twice are refused.
         $this->withToken($token)->patchJson("/api/v1/participations/{$first->id}", ['status' => 'confirmed', 'reason' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('reason');
@@ -708,7 +708,7 @@ class ApiParityTest extends TestCase
     public function test_statistics_and_dashboard_show_money_only_with_the_finance_scope(): void
     {
         $event = $this->event();
-        $event->update(['bus_booked' => true, 'bus_seats' => 30]);
+        $event->update(['bus_seats' => 30]);
         $this->participation($event, $this->person('Ann', 'Ash', 9));
         $this->participation($event, $this->person('Ben', 'Birch', 12));
         $normal = $this->token(['events:read']);

@@ -61,15 +61,15 @@ class EventListsController extends ApiController
         return filled($ref) ? EventRole::requireIn($event, $ref)->role_key : null;
     }
 
-    /** The lists this token may read, with their titles. */
+    /** The lists of the event this token may read, with their titles: those of the bus only with a booked bus. */
     public function index(string $event): JsonResponse
     {
         $this->scope('events:read');
-        $this->event($event);
+        $model = $this->event($event);
         $health = ApiContext::allows('health:read');
         $lists = [];
         foreach (EventLists::LISTS as $key => $confidential) {
-            if (! $confidential || $health) {
+            if ((! $confidential || $health) && EventLists::applies($key, $model)) {
                 $lists[] = ['key' => $key, 'title' => (string) __('lists.titles.'.$key), 'confidential' => $confidential];
             }
         }
@@ -90,7 +90,7 @@ class EventListsController extends ApiController
     {
         $this->scope('events:read');
         $model = $this->event($event);
-        abort_unless(array_key_exists($key, EventLists::LISTS), 404);
+        abort_unless(array_key_exists($key, EventLists::LISTS) && EventLists::applies($key, $model), 404);
         if (EventLists::LISTS[$key]) {
             $this->scope('health:read');
         }
@@ -121,7 +121,7 @@ class EventListsController extends ApiController
     {
         $this->scope('events:read');
         $model = $this->event($event);
-        abort_unless(array_key_exists($key, EventLists::LISTS), 404);
+        abort_unless(array_key_exists($key, EventLists::LISTS) && EventLists::applies($key, $model), 404);
         if (EventLists::LISTS[$key]) {
             $this->scope('health:read');
         }

@@ -12,7 +12,6 @@ use App\Models\EventRole;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
@@ -102,15 +101,6 @@ class ParticipantRolesTest extends TestCase
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $people[$key]->id, 'role_key' => $key, 'status' => 'registered', 'registered_at' => now()]);
         }
         $this->assertEqualsCanonicalizing([$people['supporters']->id, $people['kitchen']->id], EventRole::whereKind($event->participations()->getQuery(), 'team')->pluck('person_id')->all());
-
-        // Without a date of birth, who is registered by legal guardians counts as a minor on the bus.
-        $event->roles()->create(['name' => 'Kids', 'kind' => 'participant', 'registered_by' => 'guardian']);
-        $kid = Person::factory()->create(['birth_date' => null]);
-        $kidOn = Participation::query()->create(['event_id' => $event->id, 'person_id' => $kid->id, 'role_key' => 'kids', 'status' => 'registered', 'registered_at' => now()]);
-        $this->assertFalse(Bus::adult($kidOn->load('event.roles', 'person')));
-        $grown = Person::factory()->create(['birth_date' => null]);
-        $grownOn = Participation::query()->create(['event_id' => $event->id, 'person_id' => $grown->id, 'role_key' => 'kitchen', 'status' => 'registered', 'registered_at' => now()]);
-        $this->assertTrue(Bus::adult($grownOn->load('event.roles', 'person')));
     }
 
     public function test_divisions_take_who_legal_guardians_register_and_spread_the_team_first(): void

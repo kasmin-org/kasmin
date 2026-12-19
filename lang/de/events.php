@@ -59,13 +59,11 @@ return [
     'season' => ['title' => 'Neue Saison', 'step1' => '1. Veranstaltung kopieren', 'step2' => '2. Prüfen und anlegen', 'source' => 'Vorlage', 'preview' => 'Vorschau', 'nothing_yet' => 'Es wurde noch nichts angelegt. Genau das wird passieren:', 'copied' => 'Kopiert', 'prices' => 'Preise', 'installments' => 'Raten', 'documents' => 'Dokumente', 'people' => 'Saison starten: :count Personen der letzten Veranstaltung', 'start' => 'Auch die Saison starten (die Personen oben anmelden)', 'start_hint' => 'Die Teilnehmenden bzw. ihre Erziehungsberechtigten bekommen eine Anmeldebestätigung. Wenn Sie das nicht freigeben dürfen, werden zuerst die Freigebenden gefragt.', 'confirm' => 'Veranstaltung jetzt anlegen?', 'create' => 'Veranstaltung anlegen'],
     'confirmation' => ['title' => 'Teilnahmebestätigung', 'file' => 'Teilnahmebestaetigung', 'text' => ':organisation bestätigt die Teilnahme der folgenden Person:', 'name' => 'Name', 'event' => 'Veranstaltung', 'period' => 'Zeitraum', 'role' => 'Teilnahme als', 'paid' => 'Bezahlter Betrag', 'note' => 'Diese Bestätigung wurde vom System erstellt und gilt ohne Unterschrift.'],
     'bus' => [
-        'title' => 'Anreise mit dem Bus', 'booked' => 'Für diese Veranstaltung ist ein Bus gebucht', 'booked_hint' => 'Alle Teilnehmenden fahren mit dem Bus. Ist der Bus zu klein, können Erwachsene unten bei den Teilnehmenden auf „Auto“ gestellt werden. Ein Kind wird auf „Auto“ gestellt, wenn die Erziehungsberechtigten es selbst bringen.',
-        'seats' => 'Sitzplätze im Bus', 'seats_hint' => 'Ohne Fahrerin oder Fahrer.', 'travel' => 'Anreise', 'bus' => 'Bus', 'car' => 'Auto', 'to_car' => 'Fährt mit dem Auto', 'to_bus' => 'Fährt mit dem Bus',
-        'bulk_car' => 'Anreise mit dem Auto', 'bulk_bus' => 'Anreise mit dem Bus', 'car_child' => 'Auto (wird gebracht)', 'brought' => 'Gebracht von', 'brought_by' => ':name',
-        'bulk_done_car' => '{0} Niemand wurde geändert.|{1} Eine Person fährt mit dem Auto.|[2,*] :count Personen fahren mit dem Auto.', 'bulk_done_bus' => '{0} Niemand wurde geändert.|{1} Eine Person fährt mit dem Bus.|[2,*] :count Personen fahren mit dem Bus.',
-        'ok' => 'Bus: :riders von :seats Plätzen belegt, :free frei. Mit dem Auto: :cars.',
-        'over' => 'Bus überbucht: :riders Personen für :seats Plätze – :over zu viel. :adults Erwachsene sind im Bus und können auf „Auto“ gestellt werden. Bisher mit dem Auto: :cars.',
-        'no_seats' => 'Bus: :riders Personen, Anzahl der Plätze nicht eingetragen. Mit dem Auto: :cars.',
+        'title' => 'Bus', 'seats' => 'Sitzplätze im Bus', 'seats_hint' => 'Ohne Fahrerin oder Fahrer. Alle sind zuerst im Bus; wer anders kommt, wird bei den Anmeldungen abgewählt. Leer: kein Bus.',
+        'rides' => 'Fährt mit dem Bus', 'rides_not' => 'Fährt nicht mit dem Bus',
+        'bulk_done' => '{0} Niemand wurde geändert.|{1} Eine Person fährt jetzt mit dem Bus.|[2,*] :count Personen fahren jetzt mit dem Bus.', 'bulk_done_not' => '{0} Niemand wurde geändert.|{1} Eine Person fährt jetzt nicht mehr mit dem Bus.|[2,*] :count Personen fahren jetzt nicht mehr mit dem Bus.',
+        'ok' => 'Bus: :riders von :seats Plätzen belegt, :free frei. Nicht im Bus: :not_on_bus.',
+        'over' => 'Bus überbucht: :riders Personen für :seats Plätze, :over zu viel. Nicht im Bus: :not_on_bus.',
     ],
     'divisions' => [
         'title' => 'Gruppen, Zimmer, Dienste', 'new' => 'Neue Einteilung', 'empty' => 'Noch ist nichts eingeteilt. Legen Sie eine Einteilung an, z. B. „Gruppen“ mit 5 Gruppen oder „Zimmer“ mit 8 Zimmern, und lassen Sie Kasmin vorschlagen, wer wohin kommt.',

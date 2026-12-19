@@ -53,8 +53,7 @@ class EventSchema
     public static function money(JsonSchema $schema): array
     {
         return [
-            'bus_booked' => $schema->boolean()->description('a bus is booked for the event'),
-            'bus_seats' => $schema->integer()->description('seats of the bus; required with a booked bus'),
+            'bus_seats' => $schema->integer()->description('seats of the bus without the driver: a bus is booked for the event; without them there is none'),
             'sibling_mode' => $schema->string()->description('sibling discount: none, staggered or all'),
             'sibling_amount' => $schema->number()->description('amount of the sibling discount'),
             'sibling_cap_position' => $schema->integer()->description('from this child on the discount does not grow any more'),

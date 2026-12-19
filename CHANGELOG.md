@@ -22,6 +22,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **BREAKING: the bus is one tick.** Everybody who takes part takes the bus; who does not is unticked in the list of registrations (*Takes the bus*),
+  one by one or several at once. The line above it says *Bus: 48 of 50 seats taken, 2 free. Not on the bus: 6*, and the list *Travel by car* is now
+  *Not on the bus*. A bus is booked once its seats are entered; without one, nothing about it is shown anywhere, also in the portal of the
+  team, in REST and MCP. REST and MCP: `bus` (`true` or `false`) of a participation instead of `travel`, the tool `set_participation_bus`, the list
+  `not_on_bus` instead of `cars`, and no `bus_booked` ([Bus](docs/admin/events.md#bus)).
 - **Rules in blocks** for groups *By rules* and the conditions of automations: all rules (AND) or at least one (OR), and blocks inside
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule

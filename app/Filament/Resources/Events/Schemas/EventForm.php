@@ -112,9 +112,7 @@ class EventForm
                         ]),
                     Section::make(__('events.bus.title'))->disabled(fn (?Event $record) => ! self::mayEdit($record))->columnSpanFull()->columns(2)
                         ->description(fn (?Event $record) => $record !== null ? Bus::summary($record) : null)->schema([
-                            Checkbox::make('bus_booked')->label(__('events.bus.booked'))->inline(false)->live()->helperText(__('events.bus.booked_hint')),
-                            TextInput::make('bus_seats')->label(__('events.bus.seats'))->numeric()->minValue(1)->maxValue(1000)->visible(fn ($get) => (bool) $get('bus_booked'))->required(fn ($get) => (bool) $get('bus_booked'))
-                                ->helperText(__('events.bus.seats_hint')),
+                            TextInput::make('bus_seats')->label(__('events.bus.seats'))->numeric()->integer()->minValue(1)->maxValue(1000)->helperText(__('events.bus.seats_hint')),
                         ]),
                 ]),
                 Tab::make(__('admin.event.tabs.roles'))->key('roles', isInheritable: false)->icon('heroicon-o-user-group')->schema([

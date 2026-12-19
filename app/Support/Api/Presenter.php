@@ -79,7 +79,7 @@ class Presenter
                 'registration_closes_at' => $e->registration_closes_at?->toIso8601String(), 'age_reference_date' => $e->age_reference_date?->toDateString(),
                 'answers_until' => $e->answers_until?->toDateString(),
             ];
-            $data += ['bus_booked' => (bool) $e->getAttribute('bus_booked'), 'bus_seats' => $e->getAttribute('bus_seats'), 'bus' => Bus::status($e)];
+            $data += ['bus_seats' => $e->bus_seats, 'bus' => Bus::status($e)]; // both null without a booked bus
             $data['roles'] = $e->roles->map(fn (EventRole $r) => [
                 'id' => $r->id, 'name' => $r->label(), 'kind' => $r->kind, 'capacity' => $r->capacity, 'reserve_places' => $r->reserve_places, 'occupied' => $r->occupied(),
                 'bookable_left' => $r->bookableLeft(), 'waitlist' => $r->waitlistLength(), 'waitlist_first' => $r->waitlist_first,
@@ -123,7 +123,7 @@ class Presenter
             'id' => $p->id, 'event' => $p->event?->public_id, 'event_title' => $p->event?->title, 'person' => $p->person?->public_id,
             'name' => $p->person?->fullName(), 'role' => $p->roleName(), 'role_id' => $p->eventRole()?->id, 'status' => $p->status, 'waitlist_position' => $p->waitlistPosition(),
             'priority' => $p->priority, 'skipped' => $p->skipped_at !== null, // on the waitlist; the reasons stay in the admin interface
-            'travel' => Bus::travel($p), 'registered_at' => $p->registered_at->toIso8601String(), 'offer_expires_at' => $p->offer_expires_at?->toIso8601String(),
+            'bus' => Bus::booked($p->event) ? $p->bus : null, 'registered_at' => $p->registered_at->toIso8601String(), 'offer_expires_at' => $p->offer_expires_at?->toIso8601String(),
             'membership_consent_at' => $p->membership_consent_at?->toIso8601String(), // V3
         ] + (ApiContext::allows('finance:read') ? ['reduced_price' => $p->price_cents !== null ? $p->price_cents / 100 : null] : []); // a price set by hand, instead of the one of the role
     }

@@ -218,11 +218,8 @@ class DemoData
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => 'staff', 'status' => 'registered', 'registered_at' => now()]);
         }
         $children = Participation::query()->where('event_id', $event->id)->where('role_key', 'child')->whereIn('status', Bus::STATUSES)->count();
-        $event->update(['bus_booked' => true, 'bus_seats' => $children + max(1, $team->count() - 3)]);
-        $driver = Participation::query()->where('event_id', $event->id)->where('role_key', 'staff')->first();
-        if ($driver !== null) {
-            Bus::set($driver, 'car');
-        }
+        $event->update(['bus_seats' => $children + max(1, $team->count() - 3)]);
+        Participation::query()->where('event_id', $event->id)->where('role_key', 'staff')->first()?->update(['bus' => false]);
         $de = $locale !== 'en';
         $divisions = app(Divisions::class);
         $divisions->propose($divisions->create($event, $de ? 'Gruppen' : 'Groups', 'groups', 4));

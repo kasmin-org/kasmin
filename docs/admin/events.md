@@ -47,24 +47,19 @@ waitlist or with an open offer) the message *Event cancelled*. The dialog names 
 e.g. the button *Yes, cancel the event and send 38 e-mails* – and only becomes active once the word **cancel** is typed.
 Details, the deposits and the API: [Calendar → Cancelling an event](calendar.md#cancelling-an-event).
 
-## Travel by bus
+## Bus
 
-In the event, *Travel by bus*: switch on **A bus is booked for this event** and enter the **seats** (without the driver).
+If a bus is booked for the event, enter the **seats on the bus** in its form (without the driver).
 
-- **Everybody travels by bus** unless set otherwise: everybody who takes part (registered, confirmed) needs a seat. People on the
-  waitlist and cancelled registrations do not count.
-- The participants of the event and the dashboard show how full the bus is, e.g. *Bus: 48 of 50 seats taken, 2 free. By car: 6.* When
-  more people are on the bus than it has seats, the line turns red (**overbooked**) and names how many are too many and how many adults
-  are still on the bus. Administrators, the board and the leaders of the event see it.
-- **Adults** – when the bus is too small, set adults to **Travels by car**: in the menu of a row, or tick several rows and choose
-  *Travel by car* under *Actions for … registrations*. The number on the bus goes down at once.
-- **Children** – a child normally takes the bus. If the legal guardians bring it themselves, e.g. because the camp is on the way to their
-  holidays, set the child to *Travels by car* in the same way. The column *Travel* then shows *Car (brought)*, and the seat is free.
-- *Travels by bus* puts somebody back on the bus.
-- **Lists** (*Events → Lists*): the *Bus list* holds exactly the people on the bus, with boxes to tick for the outward and return
-  journey. *Travel by car* lists everybody else: adults with their phone number, children with the legal guardian who brings them and
-  that person's phone number – so the team knows at the meeting point who is not missing, and at the camp who still arrives.
-- The API returns and accepts `travel` (`bus` or `car`) on a participation.
+- **Everybody takes the bus** until somebody is unticked: whoever takes part (registered, confirmed) has a seat. People on the waitlist
+  and cancelled registrations do not count.
+- **Who comes another way**: take away the tick **Takes the bus** in the list of registrations; it counts for both journeys together.
+  For several at once, tick the rows and choose *Does not take the bus* under *Actions for … registrations*.
+- Above the list and on the dashboard you see how full the bus is: *Bus: 48 of 50 seats taken, 2 free. Not on the bus: 6.* With more
+  people than seats it says *Bus overbooked* and how many are too many.
+- **Lists** (*Events → Lists*): the *Bus list* has boxes to tick for the outward and the return journey. *Not on the bus* shows everybody
+  else with a phone number, for children that of the legal guardian – so the team knows whom it need not wait for.
+- REST and MCP: `bus_seats` of the event and `bus` (`true` or `false`) of the participation.
 
 If no bus is booked, nothing of this is shown.
 

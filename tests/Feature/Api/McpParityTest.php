@@ -588,15 +588,15 @@ class McpParityTest extends TestCase
         $event = $this->event(1, 2);
         $id = $event->public_id;
         // The whole event form: bus and prices by age.
-        $priced = $this->tool($token, 'update_event', ['id' => $id, 'bus_booked' => true, 'bus_seats' => 40, 'prices' => [['role' => 'child', 'max_age' => 8, 'price' => 380]]]);
-        $this->assertSame([true, 40], [$priced['data']['bus_booked'] ?? null, $priced['data']['bus_seats'] ?? null]);
+        $priced = $this->tool($token, 'update_event', ['id' => $id, 'bus_seats' => 40, 'prices' => [['role' => 'child', 'max_age' => 8, 'price' => 380]]]);
+        $this->assertSame(40, $priced['data']['bus_seats'] ?? null);
         $this->assertSame(38000, $event->prices()->sole()->price_cents);
 
         // Templates: from an event, change, a new event from the template, delete.
         $template = $this->tool($token, 'create_event_template', ['event' => $id, 'title' => 'Camp template']);
         $templateId = (string) ($template['data']['id'] ?? '');
         $this->assertContains($templateId, array_column($this->tool($token, 'list_event_templates')['data'] ?? [], 'id'));
-        $changed = $this->tool($token, 'update_event_template', ['id' => $templateId, 'location' => 'Lake', 'bus_booked' => false, 'clear' => ['bus_seats', 'title']]);
+        $changed = $this->tool($token, 'update_event_template', ['id' => $templateId, 'location' => 'Lake', 'clear' => ['bus_seats', 'title']]);
         $this->assertSame(['Lake', 'Camp template', 'draft', null], [$changed['data']['location'] ?? null, $changed['data']['title'], $changed['data']['status'], $changed['data']['bus_seats']]);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_event_template', ['id' => $templateId, 'status' => 'open'], 'a template stays a draft'));
         $copy = $this->tool($token, 'create_event', ['template' => $templateId, 'title' => 'Camp next year', 'starts_at' => now()->addYear()->toDateString()]);

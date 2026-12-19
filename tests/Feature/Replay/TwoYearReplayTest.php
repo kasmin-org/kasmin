@@ -506,25 +506,22 @@ class TwoYearReplayTest extends TestCase
         $this->check(app(Forms::class)->status($form, $person) === 'confirmed', "safety sheet of {$id} for {$year} is ".app(Forms::class)->status($form, $person));
     }
 
-    /** The bus is two seats too small: adults go by car until it fits; one child is brought by its legal guardians. */
+    /** The bus is three seats too small: one child and as many adults as needed come another way. */
     private function bus(int $year): void
     {
         $event = $this->camps[$year];
-        $riders = Bus::status($event)['riders'];
-        $event->update(['bus_booked' => true, 'bus_seats' => max(1, $riders - 3)]);
-        $this->check(Bus::status($event->refresh())['over'] === 3, "bus {$year}: expected 3 too many, got ".json_encode(Bus::status($event)));
-        $child = Participation::query()->where('event_id', $event->id)->where('role_key', 'child')->whereIn('status', Bus::STATUSES)->first();
-        if ($child !== null) {
-            Bus::set($child, 'car');
-        }
+        $riders = Participation::query()->where('event_id', $event->id)->whereIn('status', Bus::STATUSES)->count();
+        $event->update(['bus_seats' => max(1, $riders - 3)]);
+        $this->check(($over = Bus::status($event)['over'] ?? null) === 3, "bus {$year}: expected 3 too many, got ".json_encode($over));
+        Participation::query()->where('event_id', $event->id)->where('role_key', 'child')->whereIn('status', Bus::STATUSES)->first()?->update(['bus' => false]);
         foreach (Participation::query()->where('event_id', $event->id)->where('role_key', 'staff')->whereIn('status', Bus::STATUSES)->with('person')->get() as $adult) {
-            if (Bus::status($event)['over'] === 0) {
+            if ((Bus::status($event)['over'] ?? 0) === 0) {
                 break;
             }
-            Bus::set($adult, 'car');
+            $adult->update(['bus' => false]);
         }
-        $status = Bus::status($event);
-        $this->check($status['over'] === 0 && $status['cars'] >= 2, "bus {$year} still overbooked: ".json_encode($status));
+        $status = Bus::status($event) ?? ['over' => null, 'not_on_bus' => 0, 'riders' => null];
+        $this->check($status['over'] === 0 && $status['not_on_bus'] >= 2, "bus {$year} still overbooked: ".json_encode($status));
         $this->check(count(app(EventLists::class)->build($event, 'bus')->rows) === $status['riders'], "bus list {$year} does not match the riders");
     }
 

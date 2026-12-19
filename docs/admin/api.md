@@ -386,13 +386,13 @@ Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` with the fields of the event form: basic data (title, dates,
   status – also `cancelled` –, `series_id`, `organiser` = the id of a person or `null`, registration window, place, contact,
-  `bus_booked`, `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
+  `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
   `waitlist_first`, `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
   or name of a form with questions …; see [Participant roles](participant-roles.md#rest-api-and-mcp)). Everywhere else a role
   is its id or exact name within the event. The member discount is an amount or a percentage: the one sent replaces the
   other (e.g. `member_discount: 5` to a role with 10 % gives 5.00 and 0 %), `null` empties it.
-  A booked bus needs its number of seats. The answer has `bus` with `riders`, `cars`, `free`, `over`,
-  `adults_on_bus` and `children_by_car`. The image is set in the admin interface.
+  A bus is booked once it has `bus_seats` (`null`: none). The answer then has `bus` with `seats`, `riders`, `free`, `over` and
+  `not_on_bus`. The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
   `cancellation_fee`, `cancellation_text.de` / `.en`, `reminder_days_before` (list of days), `prices` (prices by
   age or date: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – the list replaces the stored
@@ -442,7 +442,7 @@ Scopes `events:read` / `events:write`.
   out. The answer is the event; the audit log records *event.reinstated*. 422 when the event is not cancelled.
   `PATCH /events/{id}` refuses another status for a cancelled event (422). MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
-- `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
+- `PATCH /participations/{number}` changes `status` or `bus` (`true` or `false`: has a seat on the bus; `422` without a booked bus), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
   recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. On the waitlist:
   `priority` `true` with `priority_reason` puts the person first, `skip_reason` leaves it out of the offers (`null`: no longer). The
@@ -497,7 +497,7 @@ Scopes `events:read` / `events:write`.
 
 - `GET /events/{id}/lists` – the lists the token may read, with titles.
 - `GET /events/{id}/lists/{key}` (`role` optional: the id or exact name of a role of the event) – `headers` and `rows` as on
-  the page *Lists*. `events:read` is enough for `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` and `missing`.
+  the page *Lists*. `events:read` is enough for `participants`, `figures`, `contacts`, `bus`, `not_on_bus`, `groups`, `birthdays`, `answers` and `missing`. A list without a basis in the event is neither offered nor found (`404`): the two of the bus without a booked bus.
 - `fields` (ids or names of custom fields, `fields=Size,Rank` or `fields[]=…`) adds them as columns of `participants`.
   Each needs the scope of its area as well (*People* → `people:read`, *Safety* → `health:read` …): `403` otherwise,
   `422` for an unknown field or another list.
@@ -1146,7 +1146,7 @@ with `422` and the error `too_young` – children are registered by their legal 
 Kasmin has a built-in MCP server (Model Context Protocol, streamable HTTP) at `https://your-kasmin.example/mcp`.
 It offers the REST API as tools with the same token and scopes. A tool calls the REST endpoint, so the same checks
 apply and the audit log shows the change with "mcp". Every endpoint for administrative use has exactly one tool
-(the participation has two, for status and travel); a test walks the routes of the API and fails when one is
+(the participation has several, e.g. for the status and the bus); a test walks the routes of the API and fails when one is
 forgotten (`tests/Feature/Api/McpParityTest.php`). Tools name membership types, roles, forms, mail templates and
 automations by their id or exact name, as the REST API does (`automation`, `template`, `type`, `form`, `role`).
 
@@ -1168,7 +1168,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Documents of events | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
-| Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **and** `finance:write` |
+| Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_bus`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **and** `finance:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `export_event_list` (the file: PDF, XLSX or CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
 | Event folder | `download_event_camp_folder` (at once, up to 30 participants or one participant), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` and `health:read` |
@@ -1534,9 +1534,9 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
 | Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `POST /events/{id}/reinstate`; a `PATCH /events/{id}` of the status to or from `cancelled` is refused) | yes (`cancel_event`, `reinstate_event`) | – |
-| Events: bus booked, seats | yes | yes | yes | – |
+| Events: seats of the bus | yes | yes | yes | – |
 | Events: prices, instalments, documents | yes | yes (image in the interface) | part (documents: list, download and delete) | MCP: uploading documents |
-| Registration, participants, travel | yes | yes | yes | – |
+| Registration, participants, bus | yes | yes | yes | – |
 | Offers, reserve places, priority and skipping on the waitlist | yes | yes (the reasons are only written, not read) | yes (as REST) | – |
 | Groups, rooms, duties of an event | yes | yes | yes | – |
 | Lists of an event (participants, attendance list, bus, kitchen …) | yes | yes (JSON and files; health lists need health:read) | yes (JSON and files; health lists as REST, a token for AI assistants only with "All data") | – |

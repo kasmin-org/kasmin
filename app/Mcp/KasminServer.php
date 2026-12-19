@@ -56,7 +56,7 @@ class KasminServer extends Server
         Tools\GetCalendarAddresses::class, Tools\GetCalendarLink::class, Tools\RevokeCalendarLink::class, // calendar feeds (0.36)
         Tools\ListEventTemplates::class, Tools\CreateEventTemplate::class, Tools\UpdateEventTemplate::class, Tools\DeleteEventTemplate::class,
         Tools\ListEventDocuments::class, Tools\DownloadEventDocument::class, Tools\DeleteEventDocument::class,
-        Tools\ListParticipants::class, Tools\RegisterParticipant::class, Tools\UpdateParticipationStatus::class, Tools\SetReducedPlace::class, Tools\SetParticipationTravel::class,
+        Tools\ListParticipants::class, Tools\RegisterParticipant::class, Tools\UpdateParticipationStatus::class, Tools\SetReducedPlace::class, Tools\SetParticipationBus::class,
         Tools\OfferPlaces::class, Tools\AssignReservePlace::class, Tools\ReleaseReservePlaces::class,
         Tools\ListDivisions::class, Tools\CreateDivision::class, Tools\DeleteDivision::class, Tools\ProposeDivision::class, Tools\MoveDivisionMember::class,
         Tools\AddDivisionUnit::class, Tools\UpdateDivisionUnit::class, Tools\DeleteDivisionUnit::class,

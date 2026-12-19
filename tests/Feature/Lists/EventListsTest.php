@@ -183,6 +183,7 @@ class EventListsTest extends TestCase
     {
         $leader = $this->actAs('camp_leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
+        $this->event->update(['bus_seats' => 20]);
         foreach (EventLists::LISTS as $key => $confidential) {
             $response = $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, $key, 'csv']));
             $confidential ? $response->assertForbidden() : $response->assertOk();

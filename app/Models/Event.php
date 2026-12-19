@@ -40,6 +40,7 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $image_path
  * @property int $cancellation_fee_cents
  * @property string|null $cancellation_text
+ * @property int|null $bus_seats seats of the bus; null: no bus is booked (Bus)
  * @property string $sibling_mode
  * @property int $sibling_amount_cents
  * @property int|null $sibling_cap_position
@@ -142,7 +143,7 @@ class Event extends BaseModel
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reminder_days_before' => 'array', 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reminder_days_before' => 'array', 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */

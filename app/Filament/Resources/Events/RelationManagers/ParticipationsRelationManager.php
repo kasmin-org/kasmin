@@ -41,6 +41,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
+use Filament\Tables\Columns\CheckboxColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\RecordActionsPosition;
 use Filament\Tables\Filters\SelectFilter;
@@ -62,6 +63,13 @@ class ParticipationsRelationManager extends RelationManager
         $event = $this->getOwnerRecord();
 
         return Permissions::currentEvent($event->id, 'edit');
+    }
+
+    private function hasBus(): bool
+    {
+        $event = $this->getOwnerRecord();
+
+        return $event instanceof Event && Bus::booked($event);
     }
 
     /** How many people wait for the role chosen in a form. */
@@ -95,13 +103,14 @@ class ParticipationsRelationManager extends RelationManager
                     ->formatStateUsing(fn (Participation $record) => $record->person?->fullName())->searchable(['first_name', 'last_name']),
                 // G32: on a phone the person and the status; the other columns from a tablet on.
                 TextColumn::make('role_key')->label(__('admin.event.role'))->visibleFrom('md')->formatStateUsing(fn (string $state) => EventRole::nameIn($this->getOwnerRecord() instanceof Event ? $this->getOwnerRecord() : null, $state))->badge(),
-                TextColumn::make('travel')->label(__('events.bus.travel'))->badge()->visibleFrom('md')->visible(fn () => (bool) $this->getOwnerRecord()->getAttribute('bus_booked'))
-                    ->state(fn (Participation $record) => in_array($record->status, Bus::STATUSES, true) ? Bus::travel($record) : null)
-                    ->formatStateUsing(fn (string $state, Participation $record) => $state === 'car' && ! Bus::adult($record) ? __('events.bus.car_child') : __('events.bus.'.$state))->color(fn (string $state) => $state === 'car' ? 'gray' : 'info')->placeholder('–'),
                 TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn (string $state) => __('events.status.'.$state))->badge()
                     ->color(fn (string $state) => match ($state) {
                         'registered', 'confirmed', 'attended' => 'success', 'waitlist', 'requested', 'offered' => 'warning', default => 'gray',
                     }),
+                // 45: everybody who takes part rides along until the tick is taken away; also on a phone, at the bus.
+                CheckboxColumn::make('bus')->label(__('events.bus.rides'))->visible(fn () => $this->hasBus())
+                    ->state(fn (Participation $record) => Bus::rides($record))
+                    ->authorize(fn (Participation $record) => $this->mayEdit() && in_array($record->status, Bus::STATUSES, true)),
                 TextColumn::make('waitlist')->label(__('admin.event.waitlist_position'))->visibleFrom('md')->state(fn (Participation $record) => $record->waitlistPosition()),
                 FlagColumn::make('reserve_place', __('admin.event.reserve'), __('admin.event.reserve'))->visibleFrom('md')->tooltip(fn (Participation $record) => $record->getAttribute('reserve_reason')),
                 TextColumn::make('registered_at')->label(__('admin.event.registered_at'))->dateTime()->sortable()->visibleFrom('md'),
@@ -209,10 +218,6 @@ class ParticipationsRelationManager extends RelationManager
                     Action::make('confirmation')->label(__('events.confirmation.title'))->icon('heroicon-o-document-check')->openUrlInNewTab()
                         ->visible(fn (Participation $record) => ParticipationConfirmation::available($record))
                         ->url(fn (Participation $record) => route('admin.participation.confirmation', $record)),
-                    Action::make('travel')->icon('heroicon-o-truck')
-                        ->label(fn (Participation $record) => __(Bus::travel($record) === 'car' ? 'events.bus.to_bus' : 'events.bus.to_car'))
-                        ->visible(fn (Participation $record) => $this->mayEdit() && (bool) $this->getOwnerRecord()->getAttribute('bus_booked') && in_array($record->status, Bus::STATUSES, true))
-                        ->action(fn (Participation $record) => Bus::set($record, Bus::travel($record) === 'car' ? 'bus' : 'car')),
                     Action::make('cancel')->label(__('admin.event.cancel_participation'))->icon('heroicon-o-x-circle')->color('danger')->requiresConfirmation()
                         ->visible(fn (Participation $record) => $this->mayEdit() && ! in_array($record->status, ['cancelled', 'declined', 'attended', 'no_show'], true))
                         ->schema([Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)])
@@ -239,12 +244,13 @@ class ParticipationsRelationManager extends RelationManager
                         }
                         Notification::make()->title(trans_choice('admin.bulk.status_done', $changed, ['count' => $changed]))->success()->send();
                     })->deselectRecordsAfterCompletion(),
-                ...array_map(fn (string $travel) => BulkAction::make('travel_'.$travel)->label(__('events.bus.bulk_'.$travel))->icon('heroicon-o-truck')
-                    ->visible(fn () => $this->mayEdit() && (bool) $this->getOwnerRecord()->getAttribute('bus_booked'))
-                    ->action(function (Collection $records) use ($travel) {
-                        $done = $records->filter(fn ($record) => $record instanceof Participation && in_array($record->status, Bus::STATUSES, true) && Bus::set($record, $travel))->count();
-                        Notification::make()->title(trans_choice('events.bus.bulk_done_'.$travel, $done, ['count' => $done]))->success()->send();
-                    })->deselectRecordsAfterCompletion(), ['car', 'bus']),
+                ...array_map(fn (bool $rides) => BulkAction::make($rides ? 'bus' : 'no_bus')->label(__($rides ? 'events.bus.rides' : 'events.bus.rides_not'))->icon('heroicon-o-truck')
+                    ->visible(fn () => $this->mayEdit() && $this->hasBus())
+                    ->action(function (Collection $records) use ($rides) {
+                        $changed = $records->filter(fn ($record) => $record instanceof Participation && in_array($record->status, Bus::STATUSES, true) && $record->bus !== $rides)
+                            ->each(fn (Model $record) => $record->update(['bus' => $rides]))->count();
+                        Notification::make()->title(trans_choice($rides ? 'events.bus.bulk_done' : 'events.bus.bulk_done_not', $changed, ['count' => $changed]))->success()->send();
+                    })->deselectRecordsAfterCompletion(), [true, false]),
                 ...PeopleBulkActions::make(PeopleBulkActions::ofParticipations()),
             ])]);
     }

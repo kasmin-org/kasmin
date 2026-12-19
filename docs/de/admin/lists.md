@@ -11,8 +11,8 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 | Anwesenheitsliste (zum Unterschreiben) | Nummer, Name, die Spalten, die Sie wählen (z. B. eine Vollmacht), und eine Spalte zum Unterschreiben – siehe [unten](#anwesenheitsliste-zum-unterschreiben) | ebenso |
 | Kennzahlen für die Teambesprechung | pro Rolle: Anzahl nach Geschlecht, gesamt, schon dabei gewesen, neu, Warteliste – nur Zahlen, keine Namen | dieselben |
 | Kontakte | Erziehungsberechtigte mit Telefon und E-Mail; bei Personen ohne Erziehungsberechtigte ihre eigenen | dieselben |
-| Busliste | alle, die mit dem Bus fahren: erziehungsberechtigte Person mit Telefon, Kästchen zum Abhaken für Hin- und Rückfahrt | dieselben |
-| Anreise mit dem Auto | alle, die nicht mit dem Bus fahren: Erwachsene mit Telefon; Kinder mit der erziehungsberechtigten Person, die sie bringt, und deren Telefon | dieselben |
+| Busliste (mit [gebuchtem Bus](events.md#bus)) | alle, die mit dem Bus fahren: erziehungsberechtigte Person mit Telefon, Kästchen zum Abhaken für Hin- und Rückfahrt | dieselben |
+| Nicht im Bus (mit gebuchtem Bus) | alle, die nicht mit dem Bus fahren: erziehungsberechtigte Person mit Telefon, Erwachsene mit ihrem eigenen | dieselben |
 | Gruppen, Zimmer, Dienste | jede Einteilung der Veranstaltung mit ihren Gruppen oder Zimmern und den Personen darin | dieselben |
 | Geburtstage während der Veranstaltung | Geburtstage während der Veranstaltung | dieselben |
 | Antworten | nicht vertrauliche Antworten anderer Formulare, z. B. die Anreise | dieselben |

@@ -253,7 +253,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('S', $data['rows'][0][9]);
         $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields='.$badge->id)->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Shoe size')->assertUnprocessable();
-        $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/bus?fields=Size')->assertUnprocessable();
+        $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/contacts?fields=Size')->assertUnprocessable();
         $health = $this->token(['events:read', 'people:read', 'health:read']);
         $this->withToken($health)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields[]=Size&fields[]='.$badge->id)->assertOk()->assertJsonPath('data.headers.10', 'Lifeguard badge until');
 

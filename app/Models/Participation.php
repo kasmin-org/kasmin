@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $registered_by_id
  * @property Carbon $registered_at
  * @property bool $reserve_place
+ * @property bool $bus has a seat on the bus, if the event has one (Bus)
  * @property Carbon|null $offer_expires_at
  * @property int|null $price_cents
  * @property string|null $price_reason
@@ -42,7 +43,7 @@ class Participation extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['priority' => false];
+    protected $attributes = ['priority' => false, 'bus' => true];
 
     /** @var list<string> reasons for priority can be about somebody's social situation: the log only says that they changed */
     protected array $auditRedacted = ['waitlist_note'];
@@ -59,7 +60,7 @@ class Participation extends BaseModel
 
     protected function casts(): array
     {
-        return ['membership_consent_at' => 'datetime', 'registered_at' => 'datetime', 'reserve_place' => 'boolean', 'offer_expires_at' => 'datetime', 'cancelled_at' => 'datetime', 'priority' => 'boolean', 'skipped_at' => 'datetime'];
+        return ['membership_consent_at' => 'datetime', 'registered_at' => 'datetime', 'reserve_place' => 'boolean', 'bus' => 'boolean', 'offer_expires_at' => 'datetime', 'cancelled_at' => 'datetime', 'priority' => 'boolean', 'skipped_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Event, $this> */

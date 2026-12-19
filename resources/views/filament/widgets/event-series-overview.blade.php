@@ -33,7 +33,7 @@
                         </p>
                     @endif
                     @if ($b['bus_summary'])
-                        <p class="mt-3 rounded-lg p-2 text-sm" data-bus style="{{ $b['bus']['over'] > 0 ? 'background:#fde2e2;color:#7f1d1d;font-weight:600' : 'background:rgba(128,128,128,.12)' }}">{{ $b['bus_summary'] }}</p>
+                        <p class="mt-3 rounded-lg p-2 text-sm" data-bus style="{{ ($b['bus']['over'] ?? 0) > 0 ? 'background:#fde2e2;color:#7f1d1d;font-weight:600' : 'background:rgba(128,128,128,.12)' }}">{{ $b['bus_summary'] }}</p>
                     @endif
                     <h4 class="mt-4 mb-1 text-sm font-semibold">{{ __('dashboard.latest') }}</h4>
                     <ul class="text-sm">

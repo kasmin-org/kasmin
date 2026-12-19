@@ -189,9 +189,12 @@ class OwnEventsTest extends TestCase
         $this->get('/admin')->assertForbidden();
         $this->get('/portal')->assertOk()->assertSee('My events (team)')->assertSee('My camp')->assertDontSee('Other camp');
         $this->get('/portal/team/'.$this->mine->public_id)->assertOk()->assertSee('Mine');
-        foreach (['contacts', 'bus', 'birthdays'] as $list) {
-            $this->get('/portal/team/'.$this->mine->public_id.'/'.$list)->assertOk();
+        foreach (['contacts', 'birthdays'] as $list) {
+            $this->get('/portal/team/'.$this->mine->public_id.'/'.$list)->assertOk()->assertDontSee('Bus list');
         }
+        $this->get('/portal/team/'.$this->mine->public_id.'/bus')->assertNotFound(); // no bus is booked
+        $this->mine->update(['bus_seats' => 20]);
+        $this->get('/portal/team/'.$this->mine->public_id.'/bus')->assertOk()->assertSee('Bus list');
         foreach (['medical', 'emergency', 'kitchen', 'answers', 'missing', 'unknown'] as $list) {
             $this->get('/portal/team/'.$this->mine->public_id.'/'.$list)->assertNotFound();
         }

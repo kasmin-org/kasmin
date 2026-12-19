@@ -59,13 +59,11 @@ return [
     'season' => ['title' => 'New season', 'step1' => '1. Copy an event', 'step2' => '2. Check and create', 'source' => 'Event to copy', 'preview' => 'Preview', 'nothing_yet' => 'Nothing has been created yet. This is exactly what will happen:', 'copied' => 'Copied', 'prices' => 'prices', 'installments' => 'instalments', 'documents' => 'documents', 'people' => 'Start season: :count people of the last event', 'start' => 'Start the season, too (register the people above)', 'start_hint' => 'The participants or their legal guardians get a registration confirmation. If you may not approve this, the approvers are asked first.', 'confirm' => 'Create the event now?', 'create' => 'Create event'],
     'confirmation' => ['title' => 'Confirmation of participation', 'file' => 'Confirmation', 'text' => ':organisation confirms that the following person took part:', 'name' => 'Name', 'event' => 'Event', 'period' => 'Period', 'role' => 'Took part as', 'paid' => 'Amount paid', 'note' => 'This confirmation was made by the system and is valid without a signature.'],
     'bus' => [
-        'title' => 'Travel by bus', 'booked' => 'A bus is booked for this event', 'booked_hint' => 'Everybody who takes part travels by bus. If the bus is too small, adults can be set to travel by car in the participants below. A child is set to car when the legal guardians bring it themselves.',
-        'seats' => 'Seats on the bus', 'seats_hint' => 'Without the driver.', 'travel' => 'Travel', 'bus' => 'Bus', 'car' => 'Car', 'to_car' => 'Travels by car', 'to_bus' => 'Travels by bus',
-        'bulk_car' => 'Travel by car', 'bulk_bus' => 'Travel by bus', 'car_child' => 'Car (brought)', 'brought' => 'Brought by', 'brought_by' => ':name',
-        'bulk_done_car' => '{0} Nobody was changed.|{1} One person travels by car.|[2,*] :count people travel by car.', 'bulk_done_bus' => '{0} Nobody was changed.|{1} One person travels by bus.|[2,*] :count people travel by bus.',
-        'ok' => 'Bus: :riders of :seats seats taken, :free free. By car: :cars.',
-        'over' => 'Bus overbooked: :riders people for :seats seats – :over too many. :adults adults are on the bus and can be set to travel by car. By car so far: :cars.',
-        'no_seats' => 'Bus: :riders people, number of seats not entered. By car: :cars.',
+        'title' => 'Bus', 'seats' => 'Seats on the bus', 'seats_hint' => 'Without the driver. Everybody is on the bus at first; who comes another way is unticked in the registrations. Empty: no bus.',
+        'rides' => 'Takes the bus', 'rides_not' => 'Does not take the bus',
+        'bulk_done' => '{0} Nobody was changed.|{1} One person takes the bus now.|[2,*] :count people take the bus now.', 'bulk_done_not' => '{0} Nobody was changed.|{1} One person no longer takes the bus.|[2,*] :count people no longer take the bus.',
+        'ok' => 'Bus: :riders of :seats seats taken, :free free. Not on the bus: :not_on_bus.',
+        'over' => 'Bus overbooked: :riders people for :seats seats, :over too many. Not on the bus: :not_on_bus.',
     ],
     'divisions' => [
         'title' => 'Groups, rooms, duties', 'new' => 'New division', 'empty' => 'Nothing is divided yet. Create a division, e.g. "Groups" with 5 groups or "Rooms" with 8 rooms, and let Kasmin propose who goes where.',

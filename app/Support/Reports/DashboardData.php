@@ -117,8 +117,9 @@ class DashboardData
         $events = Event::query()->whereNotIn('status', ['cancelled', 'draft', 'finished', 'archived'])->where('ends_at', '>=', now())
             ->when($only !== null, fn ($q) => $q->whereIn('id', $only))->oldest('starts_at')->limit(20)->get();
         foreach ($events as $event) {
-            if ((bool) $event->getAttribute('bus_booked') && ($bus = Bus::status($event))['over'] > 0) {
-                $warnings[] = ['text' => (string) __('dashboard.warnings.bus', ['event' => $event->title, 'over' => $bus['over']]), 'event' => $event->id];
+            $over = Bus::status($event)['over'] ?? 0;
+            if ($over > 0) {
+                $warnings[] = ['text' => (string) __('dashboard.warnings.bus', ['event' => $event->title, 'over' => $over]), 'event' => $event->id];
             }
             $closes = $event->registration_closes_at;
             if ($closes !== null && $closes->isFuture() && $closes->lte(now()->addDays(self::CLOSING_DAYS))) {

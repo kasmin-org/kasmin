@@ -401,14 +401,14 @@ Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` mit den Feldern des Veranstaltungsformulars: Grunddaten (Titel, Termine,
   Status – auch `cancelled` –, `series_id`, `organiser` = die ID einer Person oder `null`, Anmeldezeitraum, Ort, Kontakt,
-  `bus_booked`, `bus_seats`, `membership_fee`) und `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
+  `bus_seats`, `membership_fee`) und `roles` (`id`, `name`, `kind`, `capacity`, `reserve_places`,
   `waitlist_first`, `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = ID
   oder Name eines Formulars mit Fragen einer Veranstaltung …; siehe [Teilnehmerrollen](participant-roles.md#rest-api-und-mcp)).
   Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der Veranstaltung. Der Mitgliederrabatt ist ein Betrag oder
   ein Prozentsatz: Der gesendete ersetzt den anderen (z. B. `member_discount: 5` an eine Rolle mit 10 % ergibt 5,00 und 0 %),
   `null` leert ihn.
-  Ein gebuchter Bus braucht die Zahl seiner Sitzplätze. Die Antwort hat `bus` mit `riders`, `cars`, `free`, `over`,
-  `adults_on_bus` und `children_by_car`. Das Bild wird in der Verwaltung gesetzt.
+  Ein Bus ist gebucht, sobald `bus_seats` gesetzt ist (`null`: keiner). Die Antwort hat dann `bus` mit `seats`, `riders`, `free`,
+  `over` und `not_on_bus`. Das Bild wird in der Verwaltung gesetzt.
 - Preise und Ratenplan, in denselben Anfragen: `sibling_mode` (`none`, `staggered`, `all`), `sibling_amount`, `sibling_cap_position`, `sibling_min_children`,
   `cancellation_fee`, `cancellation_text.de` / `.en`, `reminder_days_before` (Liste von Tagen), `prices` (Preise nach
   Alter oder Datum: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – die Liste ersetzt die
@@ -463,7 +463,7 @@ ihre Buchungszeilen mit Veranstaltung in offenen Perioden von der Kostenstelle, 
   Protokoll hält *event.reinstated* fest. 422, wenn die Veranstaltung nicht abgesagt ist.
   `PATCH /events/{id}` lehnt einen anderen Status für eine abgesagte Veranstaltung ab (422). MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
-- `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`) oder trägt eine später gegebene Zustimmung zur Mitgliedschaft für die Dauer ein (`membership_consent: true`, RL8; 422 ohne solche Mitgliedschaft oder mit Zustimmung). Mit `status` `cancelled` wird ein
+- `PATCH /participations/{number}` ändert `status` oder `bus` (`true` oder `false`: hat einen Platz im Bus; `422` ohne gebuchten Bus) oder trägt eine später gegebene Zustimmung zur Mitgliedschaft für die Dauer ein (`membership_consent: true`, RL8; 422 ohne solche Mitgliedschaft oder mit Zustimmung). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden
   neu berechnet. Eine Teilnahme mit dem Status Storniert, Abgesagt, Teilgenommen oder Nicht erschienen kann nicht storniert werden.
   Auf der Warteliste: `priority` `true` mit `priority_reason` reiht die Person nach vorne, `skip_reason` nimmt sie von den Angeboten
@@ -521,7 +521,7 @@ Scopes `events:read` / `events:write`.
 
 - `GET /events/{id}/lists` – die Listen, die das Token lesen darf, mit Titeln.
 - `GET /events/{id}/lists/{key}` (`role` optional: die ID oder der genaue Name einer Rolle der Veranstaltung) – `headers` und
-  `rows` wie auf der Seite *Listen*. `events:read` genügt für `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` und `missing`.
+  `rows` wie auf der Seite *Listen*. `events:read` genügt für `participants`, `figures`, `contacts`, `bus`, `not_on_bus`, `groups`, `birthdays`, `answers` und `missing`. Eine Liste ohne Grundlage in der Veranstaltung wird nicht angeboten und nicht gefunden (`404`): die beiden zum Bus ohne gebuchten Bus.
 - `fields` (IDs oder Namen von Stammdatenfeldern, `fields=Größe,Dienstgrad` oder `fields[]=…`) fügt sie als Spalten von
   `participants` hinzu. Jedes braucht zusätzlich den Scope seines Bereichs (*Personen* → `people:read`, *Sicherheit* →
   `health:read` …): sonst `403`, `422` für ein unbekanntes Feld oder eine andere Liste.
@@ -1192,7 +1192,7 @@ und dem Fehler `too_young` abgelehnt – Kinder meldet ihre erziehungsberechtigt
 Kasmin hat einen eingebauten MCP-Server (Model Context Protocol, Streamable HTTP) unter `https://your-kasmin.example/mcp`.
 Er bietet die REST-API als Tools an, mit demselben Token und denselben Scopes. Ein Tool ruft den REST-Endpunkt auf. Es gelten also dieselben
 Prüfungen, und das Audit-Protokoll zeigt die Änderung mit „mcp“. Jeder Endpunkt für die Verwaltung hat genau ein Tool
-(die Teilnahme hat zwei, für Status und Anreise); ein Test geht die Routen der API durch und schlägt fehl, wenn eine
+(die Teilnahme hat mehrere, z. B. für Status und Bus); ein Test geht die Routen der API durch und schlägt fehl, wenn eine
 vergessen wurde (`tests/Feature/Api/McpParityTest.php`). Tools nennen Mitgliedsarten, Rollen, Formulare, Mailvorlagen und
 Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`automation`, `template`, `type`, `form`, `role`).
 
@@ -1214,7 +1214,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Wiederkehrende Termine | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Kalender | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Dokumente der Veranstaltungen | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
-| Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **und** `finance:write` |
+| Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_bus`, `offer_places`, `assign_reserve_place`, `release_reserve_places` / `set_reduced_place` | `events:read` / `events:write` / `events:write` **und** `finance:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Listen und Auswertungen | `list_event_lists`, `get_event_list`, `export_event_list` (die Datei: PDF, XLSX oder CSV), `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
 | Mappe der Veranstaltung | `download_event_camp_folder` (sofort, bis 30 Teilnehmende oder eine Person), `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`, `download_camp_folder` | `events:read` und `health:read` |
@@ -1584,9 +1584,9 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Kalender-Feeds, Terminliste für Websites | ja | ja (Adressen; der persönliche Link: Stand und beenden) | ja (wie REST) | n/a: die persönliche Adresse erstellt nur die Person im Portal |
 | Veranstaltungen: Grunddaten, Rollen | ja | ja | ja | – |
 | Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `POST /events/{id}/reinstate`; ein `PATCH /events/{id}` des Status nach oder von `cancelled` wird abgelehnt) | ja (`cancel_event`, `reinstate_event`) | – |
-| Veranstaltungen: Bus gebucht, Sitzplätze | ja | ja | ja | – |
+| Veranstaltungen: Sitzplätze im Bus | ja | ja | ja | – |
 | Veranstaltungen: Preise, Raten, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen, herunterladen und löschen) | MCP: Dokumente hochladen |
-| Anmeldung, Teilnehmende, Anreise | ja | ja | ja | – |
+| Anmeldung, Teilnehmende, Bus | ja | ja | ja | – |
 | Angebote, Reserveplätze, Vorrang und Überspringen auf der Warteliste | ja | ja (die Gründe werden nur geschrieben, nicht gelesen) | ja (wie REST) | – |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | ja | ja | ja | – |
 | Listen einer Veranstaltung (Teilnehmende, Anwesenheitsliste, Bus, Küche …) | ja | ja (JSON und Dateien; Gesundheitslisten brauchen health:read) | ja (JSON und Dateien; Gesundheitslisten wie REST, ein Token für KI-Assistenten nur mit „Alle Daten“) | – |

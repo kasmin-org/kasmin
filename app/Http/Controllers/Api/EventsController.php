@@ -63,7 +63,7 @@ class EventsController extends ApiController
     }
 
     /**
-     * Creates an event with the fields of the event form: basic data (incl. bus_booked and bus_seats, organiser – the id of a person), roles
+     * Creates an event with the fields of the event form: basic data (incl. bus_seats – a bus is booked once its seats are given –, organiser – the id of a person), roles
      * (capacity, ages, price, registration_form), the sibling discount, cancellation fee and text, reminder days,
      * prices by age or date (prices) and the payment plan (installments). With "template" (id of an event
      * template) or "copy_of" (id of an event), "title" and "starts_at" the event is a copy with everything that is
@@ -326,7 +326,8 @@ class EventsController extends ApiController
     }
 
     /**
-     * Change the status or the travel of a participation, or record a consent given later (membership_consent true, RL8).
+     * Change the status of a participation, or record a consent given later (membership_consent true, RL8). bus says whether the
+     * person has a seat on the bus of the event (everybody has one until it is set to false); without a booked bus it is refused.
      * On the waitlist: priority true (with priority_reason) puts it first, false takes that back; skip_reason leaves it out of the
      * offers until it is sent as null. The reasons are shown in the admin interface only; skip_reason is also in the log: no health data.
      * A price (with price_reason) sets the price of this place by hand, 0 is a free place; null brings the normal price back. It needs
@@ -340,12 +341,18 @@ class EventsController extends ApiController
         $this->scope('events:write');
         $model = Participation::query()->with('event', 'person')->findOrFail($participation);
         $data = $request->validate([
-            'status' => [Rule::requiredIf(! $request->hasAny(['travel', 'membership_consent', 'priority', 'skip_reason', 'price'])), Rule::in(Participation::STATUSES)], 'travel' => ['sometimes', Rule::in(['bus', 'car'])],
+            'status' => [Rule::requiredIf(! $request->hasAny(['bus', 'membership_consent', 'priority', 'skip_reason', 'price'])), Rule::in(Participation::STATUSES)], 'bus' => ['sometimes', 'boolean'],
             'priority' => ['sometimes', 'boolean'], 'priority_reason' => ['required_if_accepted:priority', 'nullable', 'string', 'max:250'], 'skip_reason' => ['sometimes', 'nullable', 'string', 'max:250'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:250', 'prohibited_unless:status,cancelled'],
             'membership_consent' => ['sometimes', 'accepted'],
             'price' => ['sometimes', 'nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'price_reason' => [Rule::requiredIf($request->filled('price')), 'nullable', 'string', 'max:250'],
         ]);
+        if (array_key_exists('bus', $data)) {
+            if (! Bus::booked($model->event)) {
+                throw ValidationException::withMessages(['bus' => ['No bus is booked for this event (bus_seats of the event).']]);
+            }
+            $model->update(['bus' => $request->boolean('bus')]);
+        }
         if ($request->has('price')) {
             ApiContext::require('finance:write');
             $price = $request->filled('price') ? Amount::cents($data['price']) : null;
@@ -360,9 +367,6 @@ class EventsController extends ApiController
             abort_if($type === null, 422, 'This registration has no membership for the duration without a consent.');
             $person = auth()->user();
             EventMemberships::recordConsent($model, $type->consentText(), $person instanceof Person ? $person : null);
-        }
-        if (isset($data['travel'])) {
-            Bus::set($model, (string) $data['travel']);
         }
         if (array_key_exists('priority', $data) || array_key_exists('skip_reason', $data)) {
             abort_unless($model->status === 'waitlist', 422, 'Only somebody on the waitlist can have priority or be skipped.');
@@ -496,7 +500,7 @@ class EventsController extends ApiController
             'contact_name' => $text(150), 'contact_email' => ['sometimes', 'nullable', 'email', 'max:254'], 'contact_phone' => $text(40),
             'description' => $text(20000),
             'registration_binding' => ['sometimes', 'boolean'], 'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'],
-            'bus_booked' => ['sometimes', 'boolean'], 'bus_seats' => ['sometimes', 'nullable', 'integer', 'between:1,1000'],
+            'bus_seats' => ['sometimes', 'nullable', 'integer', 'between:1,1000'],
             'safety_confirm_days' => ['sometimes', 'nullable', 'integer', 'between:1,365'],
             'age_reference_date' => ['sometimes', 'nullable', 'date'], 'answers_until' => ['sometimes', 'nullable', 'date'],
             'announce_at' => ['sometimes', 'nullable', 'date'], 'registration_opens_at' => ['sometimes', 'nullable', 'date'], 'registration_closes_at' => ['sometimes', 'nullable', 'date'],
@@ -602,11 +606,6 @@ class EventsController extends ApiController
         }
         if ($date('registration_opens_at') !== null && $date('registration_closes_at')?->lte($date('registration_opens_at')) === true) {
             $errors['registration_closes_at'][] = 'The registration must close after it opens.';
-        }
-        // As in the form: a booked bus needs its number of seats.
-        $value = fn (string $key) => array_key_exists($key, $data) ? $data[$key] : $event?->getAttribute($key);
-        if ($value('bus_booked') && $value('bus_seats') === null) {
-            $errors['bus_seats'][] = 'A booked bus needs the number of seats.';
         }
         foreach ($roles ?? [] as $i => $role) {
             if (isset($role['min_age'], $role['max_age']) && $role['max_age'] < $role['min_age']) {

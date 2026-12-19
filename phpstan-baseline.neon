@@ -10423,12 +10423,6 @@ parameters:
 			path: tests/Feature/Api/McpGapsTest.php
 
 		-
-			message: '#^Cannot access offset ''travel'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: tests/Feature/Api/McpGapsTest.php
-
-		-
 			message: '#^Cannot access offset ''trigger_config'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -10532,12 +10526,6 @@ parameters:
 
 		-
 			message: '#^Cannot access offset ''bounced_at'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
-			message: '#^Cannot access offset ''bus_booked'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Feature/Api/McpParityTest.php

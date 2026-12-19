@@ -8,11 +8,13 @@ cp .env.example .env
 docker compose -f compose.dev.yaml up -d db mail
 docker compose -f compose.dev.yaml run --rm app composer install
 docker compose -f compose.dev.yaml run --rm app php artisan key:generate
-docker compose -f compose.dev.yaml run --rm app php artisan migrate
+docker compose -f compose.dev.yaml run --rm app php artisan kasmin:install --organisation="Example Camp" \
+  --admin-name="Alex Example" --admin-email=admin@example.org
+docker compose -f compose.dev.yaml run --rm app php artisan kasmin:demo    # optional: people, events, invoices
 docker compose -f compose.dev.yaml up -d app
 ```
 
-- Application: http://127.0.0.1:8000
+- Application: http://127.0.0.1:8000 – log in with `admin@example.org`, the mail with the link is in Mailpit
 - Mailpit (catches all mails): http://127.0.0.1:8025
 - Database: MariaDB 11 (service `db`, database/user/password `kasmin`)
 

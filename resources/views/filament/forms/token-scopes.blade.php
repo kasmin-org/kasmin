@@ -50,13 +50,13 @@
             </div>
         </div>
         <p class="mb-2 text-sm text-gray-600 dark:text-gray-400">{{ __('api.grid.hint') }}</p>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto" style="padding-inline:2px">
             <table class="w-full text-sm" style="border-collapse:collapse">
                 <thead>
                     <tr class="border-b border-gray-200 dark:border-white/10">
                         <th class="py-2 pe-2 text-start font-medium">{{ __('api.grid.area') }}</th>
                         @foreach ($columns as $column)
-                            <th class="px-1 py-2 text-center text-xs font-medium sm:text-sm" style="width:4.25rem">{{ __('api.grid.columns.'.$column) }}</th>
+                            <th class="px-1 py-2 text-center text-xs font-medium sm:text-sm" style="width:clamp(2.75rem,12vw,4.25rem)">{{ __('api.grid.columns.'.$column) }}</th>
                         @endforeach
                     </tr>
                 </thead>
@@ -78,11 +78,11 @@
                         <tr class="align-top">
                             <td class="py-2 pe-2">
                                 <label class="flex items-center gap-2 font-medium">
-                                    <input type="checkbox" class="fi-checkbox-input" :aria-label="@js(__('api.grid.all_of_area', ['area' => '__AREA__'])).replace('__AREA__', area.label)"
+                                    <input type="checkbox" class="fi-checkbox-input shrink-0" :aria-label="@js(__('api.grid.all_of_area', ['area' => '__AREA__'])).replace('__AREA__', area.label)"
                                            x-effect="mark($el, status(areaScopes(area)))" x-on:change="whole(area, $event.target.checked)">
-                                    <span x-text="area.label"></span>
+                                    <span x-text="area.label" style="hyphens:auto"></span>
                                 </label>
-                                <button type="button" class="mt-1 text-xs underline" x-on:click="open[area.key] = ! open[area.key]" :aria-expanded="open[area.key] ? 'true' : 'false'"
+                                <button type="button" class="mt-1 text-start text-xs underline" x-on:click="open[area.key] = ! open[area.key]" :aria-expanded="open[area.key] ? 'true' : 'false'"
                                         x-text="open[area.key] ? @js(__('api.grid.hide')) : @js(__('api.grid.details'))"></button>
                                 <p x-show="area.warning" x-text="area.warning" class="mt-1 text-xs text-amber-700 dark:text-amber-400"></p>
                             </td>

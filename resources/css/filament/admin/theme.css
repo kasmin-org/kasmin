@@ -237,6 +237,14 @@
     color: var(--color-gray-400);
 }
 
+/* The cross that empties a select with a search is 16 px; the area to click is 24 px (WCAG 2.2, 2.5.8), on a phone 44 px. */
+.fi-select-input .fi-select-input-value-remove-btn {
+    width: 1.5rem;
+    height: 1.5rem;
+    inset-inline-end: 1.75rem;
+    mask-size: 1rem;
+}
+
 /*
  * G33: on a phone (below 768 px) everything to tap is at least 44 × 44 px: buttons, icon buttons (menu, bell, user menu, the
  * actions of a row), entries of the menu on the left and of drop-down menus, tabs, pages; check boxes 22 px.
@@ -267,6 +275,12 @@
     .fi-checkbox-input {
         width: 1.375rem;
         height: 1.375rem;
+    }
+
+    .fi-select-input .fi-select-input-value-remove-btn {
+        width: 2.75rem;
+        height: 2.75rem;
+        inset-inline-end: 1.125rem;
     }
 
     /* A link in a cell (a clickable row, the number of an invoice) is at least as high as a finger. */

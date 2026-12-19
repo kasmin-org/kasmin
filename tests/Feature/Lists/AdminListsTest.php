@@ -220,6 +220,9 @@ class AdminListsTest extends TestCase
         $phone = substr($css, (int) strpos($css, '@media (width < 48rem)'));
         $this->assertStringContainsString('min-height: 2.75rem', $phone);
         $this->assertStringContainsString('.kasmin-relation-tabs > .fi-tabs', $phone);
+        // The cross that empties a select: an area of 24 px, on a phone of 44 px, instead of 16 px.
+        $this->assertMatchesRegularExpression('/\.fi-select-input-value-remove-btn \{\s*width: 1\.5rem;\s*height: 1\.5rem;/', $css);
+        $this->assertMatchesRegularExpression('/\.fi-select-input-value-remove-btn \{\s*width: 2\.75rem;\s*height: 2\.75rem;/', $phone);
         // G17 and G18.
         $this->assertStringContainsString("[data-active-filters='0'] .fi-icon-btn-badge-ctn", $css);
         $this->assertStringContainsString('.fi-ta-header-toolbar .fi-dropdown-list-item-label', $css);

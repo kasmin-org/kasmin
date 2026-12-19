@@ -11,6 +11,8 @@ return [
         'counted' => 'Gezählt werden vergangene Veranstaltungen:',
     ],
     'views' => 'Ansichten', 'view' => 'Ansicht', 'save_view' => 'Diese Ansicht speichern', 'share_view' => 'Für alle mit Zugriff auf diese Seite sichtbar', 'delete_view' => 'Ansicht löschen', 'view_saved' => 'Ansicht gespeichert.', 'export' => 'Export', 'too_many' => ':count Einträge sind für diesen Export zu viele (höchstens :limit). Bitte zuerst filtern.', 'age_at' => 'Alter am (leer: heute)', 'age_from' => 'Alter von', 'age_to' => 'Alter bis', 'age_on' => 'Alter am :date', 'event_status' => 'Status bei einer Veranstaltung',
+    // N11: a list that is empty only because of its search or filters (ListTable)
+    'nothing_fits' => 'Kein Eintrag passt zu Suche und Filtern', 'show_all' => 'Suche und Filter zurücksetzen',
     // N9c (G18): the button of the bulk actions names the selection; :count is filled in by the browser.
     'bulk_actions_for' => 'Aktionen für 1 :one|Aktionen für :count :many', 'bulk_record' => 'Eintrag', 'bulk_records' => 'Einträge', 'registration' => 'Anmeldung', 'registrations' => 'Anmeldungen',
     'titles' => [

@@ -85,6 +85,29 @@ class AdminListsTest extends TestCase
         $this->assertSame('Other', Livewire::withQueryParams(['search' => 'Other'])->test(ListPeople::class)->get('tableSearch'));
     }
 
+    /** N11: "No person yet" only when there is none; when the search or a filter leaves nobody over, the list says so and shows everything again. */
+    public function test_an_empty_list_says_whether_there_is_nothing_or_nothing_fits(): void
+    {
+        Livewire::test(ListEvents::class)->assertSee('No event yet')->assertDontSee('No entry matches the search and the filters');
+        $event = $this->event();
+        Livewire::test(ListEvents::class)->assertCanSeeTableRecords([$event])->searchTable('Regatta')
+            ->assertSee('No entry matches the search and the filters')->assertSee('Reset search and filters')->assertDontSee('No event yet')->assertSeeHtml('$wire.removeTableFilters()')
+            ->call('removeTableFilters')->assertCanSeeTableRecords([$event])->assertDontSee('No entry matches the search and the filters');
+
+        // Also where a list has no words of its own, and below a record.
+        Livewire::test(ListInvoices::class)->assertDontSee('No entry matches the search and the filters')->searchTable('R-1')->assertDontSee('No entry matches the search and the filters');
+        app(Registrations::class)->register($this->roleOf($event), $this->admin, 'guest', null, true);
+        $list = Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EventRegistrations::class]);
+        $list->assertDontSee('No entry matches the search and the filters')->searchTable('Nobody')->assertSee('No entry matches the search and the filters');
+    }
+
+    private function roleOf(Event $event): Event
+    {
+        $event->roles()->firstOrCreate(['role_key' => 'guest'], ['name' => 'Guest', 'capacity' => 10, 'registered_by' => 'self']);
+
+        return $event;
+    }
+
     public function test_the_filters_are_named_plainly_reset_neutrally_and_counted_only_when_on(): void
     {
         $table = $this->table(ListPeople::class);

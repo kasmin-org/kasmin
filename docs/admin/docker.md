@@ -45,6 +45,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 | `KASMIN_TEMPLATE` (`camp`/`club`) | the [template](../operations/installation.md#templates) of the standard content: children's and youth camp (default) or club without children |
 | `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | the [accounting](../operations/installation.md#accounting): used (default `true`), with budgets, cost centres and funds (default `false`; funds need cost centres). With `KASMIN_ACCOUNTING=false`, or once the accounting is switched off, the three others are ignored – no warning |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | data on invoices |
+| `KASMIN_CURRENCY` (`EUR`/`CHF`) | the [currency](invoices.md#the-currency) of every amount (default euro) |
 | `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [invoices](invoices.md) |
 | `KASMIN_RETENTION_SAFETY_YEARS`, `KASMIN_RETENTION_INVOICE_YEARS` | [retention](privacy.md) |
 | `KASMIN_AI_PROCESSING` (`none`/`non_confidential`/`all`) | [AI assistants](api.md) |

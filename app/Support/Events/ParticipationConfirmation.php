@@ -5,6 +5,7 @@ namespace App\Support\Events;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
+use App\Support\Finance\Currency;
 use App\Support\Finance\InvoicePdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -57,6 +58,6 @@ class ParticipationConfirmation
 
     private static function currency(Participation $participation): string
     {
-        return (string) (Invoice::query()->where('event_id', $participation->event_id)->value('currency') ?? 'EUR');
+        return (string) (Invoice::query()->where('event_id', $participation->event_id)->value('currency') ?? Currency::code());
     }
 }

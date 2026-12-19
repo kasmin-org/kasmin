@@ -66,6 +66,8 @@ return [
         'fixed' => 'Fester Betrag (z. B. Anzahlung)',
         'rest' => 'Restbetrag (Preis minus feste Raten)',
     ],
+    // N11 (F37): die eine Währung der Installation.
+    'currency' => ['label' => 'Währung', 'names' => ['EUR' => 'Euro (€)', 'CHF' => 'Schweizer Franken (CHF)'], 'hint' => 'Gilt für alle Beträge. Sie lässt sich ändern, bis die erste Rechnung, Zahlung oder Buchung da ist; umgerechnet wird nie.', 'stays' => 'Die Währung ist :currency. Es gibt schon Rechnungen, Zahlungen oder Buchungen, deshalb lässt sie sich nicht mehr ändern.'],
     'archive' => [
         'title' => 'Rechnungsarchiv', 'first_import' => 'Alte Rechnungen importieren', 'singular' => 'Archivierte Rechnung', 'import' => 'Rechnungen importieren', 'empty' => 'Rechnungen aus dem bisherigen System können hier zum Nachschlagen aufbewahrt werden. Sie werden nie geändert, und nichts wird versendet.',
         'import_hint' => 'Eine Tabelle (CSV oder XLSX) mit einer Rechnung pro Zeile. Spalten: Nummer, Datum, Name, E-Mail, Betrag, Status (bezahlt, offen, storniert), Bezahlt (Datum), Notiz. Ein Import kann wiederholt werden: Zeilen mit einer vorhandenen Nummer werden aktualisiert.',

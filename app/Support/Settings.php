@@ -22,6 +22,7 @@ class Settings
         'organisation_website' => '',
         'privacy_policy_url' => '',       // G38: the privacy policy, linked at the consent of the public forms
         'organisation_country' => '',     // G6: the country of the organisation, proposed for a new person (ISO code)
+        'currency' => 'EUR',              // N11 (F37): the currency of every amount, EUR or CHF (Currency)
         'public_logo' => '',              // 247B: the public logo (path in its folder), head of the portal and the public forms
         'organisation_iban' => '',
         'organisation_bic' => '',

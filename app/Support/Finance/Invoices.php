@@ -137,7 +137,7 @@ class Invoices
             }
             $invoice = Invoice::query()->create([
                 'payer_id' => $payer?->id, 'event_id' => $event->id,
-                'installment_id' => $installment->id, 'installment_key' => $installment->key, 'currency' => $event->currency, 'created_by_id' => auth()->id(),
+                'installment_id' => $installment->id, 'installment_key' => $installment->key, 'created_by_id' => auth()->id(),
                 'payer_name' => $payer?->fullName(), 'payer_address' => $payer?->addressLines() ?: null,
             ]);
             $total = 0;

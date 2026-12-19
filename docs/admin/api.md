@@ -140,8 +140,8 @@ Base URL `https://your-kasmin.example/api/v1`, header `Authorization: Bearer kas
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`) come in pages:
   `page` and `per_page` (default 50, at most 200) in the query, and `meta` with `total`, `page` and `last_page` in
   the answer. They are sorted newest first, people by name.
-- **Amounts** are in euro with at most two decimal places, as a JSON number or a string: `120`, `120.5`, `"120.50"` (zeros at
-  the end change nothing: `"120.500"` is 120.50). More decimal places are refused with `422` and the message *"The field … is an amount with at most two decimal places (whole
+- **Amounts** are in the [currency of the installation](invoices.md#the-currency), with at most two decimal places, as a JSON number or a
+  string: `120`, `120.5`, `"120.50"` (zeros at the end change nothing: `"120.500"` is 120.50). More decimal places are refused with `422` and the message *"The field … is an amount with at most two decimal places (whole
   cents); 120.005 is not rounded."* The rule is the same for every field that takes money (prices, discounts, fees, instalments, invoice lines,
   payments, bookings, budgets, allocation keys, expense claims, supplier invoices, fixed assets) and for
   MCP.
@@ -360,7 +360,7 @@ Scopes `events:read` / `events:write`.
   with the `id` of an instalment changes it, an entry without `id` changes the instalment with the same name or
   creates a new one, and the instalments that are not listed are removed. As in the event form, prices can be changed while invoices exist: invoices
   that are issued stay as they are. An instalment that already has invoices cannot
-  be removed (422). The currency is shown but cannot be changed, as in the form.
+  be removed (422). `currency` is the [currency](invoices.md#the-currency) of the installation; an event has none of its own.
 - Accounting: `revenue_account` / `cost_center` of an instalment say what its invoices are booked on (see
   [Invoices – Bookings](invoices.md)). Send the id or the exact name; `null` empties the field. The answer has the name and
   the id (`cost_center_id`, `revenue_account_id`). An unknown name is refused (422). The event itself books on the cost
@@ -589,7 +589,7 @@ Scopes `finance:read` / `finance:write`.
 - Templates of invoices and letters ([Templates](templates.md#10-rest-api-and-mcp)): `GET /document-templates`
   lists them (id, name, kind, design, `used_for`, `standard`), `GET /document-templates/{id}` gives one with `page`,
   `blocks` and `problems` (what the editor notes), `GET /document-templates/{id}/preview` its PDF with sample data
-  (`variant` = `open`, `paid`, `credit_note`; `currency` = `EUR`, `CHF`) or with a real invoice (`invoice` = its id; logged as
+  (`variant` = `open`, `paid`, `credit_note`) or with a real invoice (`invoice` = its id; logged as
   `invoice.pdf_downloaded`). Read only (`finance:read`); templates are changed in the editor. MCP: `list_document_templates`,
   `get_document_template`, `preview_document_template`.
 - Interface only: splitting one payment over several invoices, using a credit for
@@ -1016,7 +1016,8 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   about 3,000 bookings, per PDF): `part` (from 1) chooses one, the header `X-Journal-Parts` says how many. The report pack as
   PDF then lists the parts instead of the journal.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` alone also with `finance:write`). `use_children` (*Use children and legal guardians*) is switched off only
-  while nobody has a running legal guardian, else `422` with the message; `use_letters` (*Use [letters by post](letters.md)*) only while no letter waits.
+  while nobody has a running legal guardian, else `422` with the message; `use_letters` (*Use [letters by post](letters.md)*) only while no letter waits. `currency` (`EUR`, `CHF`) can be changed until
+  something is invoiced, paid or booked.
 - `GET /audit` (`audit:read`; `category` – one or several keys such as `finance` or `security,privacy`, see
   [Data protection](privacy.md#categories-of-the-audit-log) –, `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`).
   Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type

@@ -3,6 +3,8 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
+use App\Support\Documents\SwissQr;
+use App\Support\Finance\Currency;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
 use App\Support\LocalTime;
@@ -15,6 +17,10 @@ use Illuminate\Support\Str;
  * A SEPA credit transfer file (ISO 20022 pain.001.001.09) to upload in online banking: one payment information block
  * from the account of the organisation with one transfer per payee. Names and texts are reduced to the SEPA character
  * set, because banks refuse files with other characters.
+ *
+ * In Swiss francs (N11, F37) it is the same message as a domestic payment of the Swiss Payment Standards (SPS 2026, version 2.3,
+ * payment type D): without the service level SEPA and the charges, the amount in CHF, and only to accounts in Switzerland and
+ * Liechtenstein. A QR-IBAN needs the QR reference of its bill, which Kasmin does not know: such a bill is paid by scanning it.
  */
 class SepaCreditTransfer
 {
@@ -30,6 +36,10 @@ class SepaCreditTransfer
     {
         if ($payments === [] || ! Iban::valid($debtor['iban'])) {
             throw AccountingException::because('sepa_debtor');
+        }
+        $francs = Currency::code() === 'CHF';
+        if ($francs) {
+            self::checkFrancs($debtor['iban'], $payments);
         }
         $messageId ??= self::messageId();
         $total = array_sum(array_column($payments, 'cents'));
@@ -52,15 +62,28 @@ class SepaCreditTransfer
         $this->add($info, 'BtchBookg', 'true');
         $this->add($info, 'NbOfTxs', (string) count($payments));
         $this->add($info, 'CtrlSum', self::amount($total));
-        $this->add($this->add($this->add($info, 'PmtTpInf'), 'SvcLvl'), 'Cd', 'SEPA');
+        if (! $francs) {
+            $this->add($this->add($this->add($info, 'PmtTpInf'), 'SvcLvl'), 'Cd', 'SEPA');
+        }
         $this->add($this->add($info, 'ReqdExctnDt'), 'Dt', $executionDate->toDateString());
         $this->add($this->add($info, 'Dbtr'), 'Nm', self::text($debtor['name'], 70));
         $this->add($this->add($this->add($info, 'DbtrAcct'), 'Id'), 'IBAN', Iban::normalise($debtor['iban']));
         $agent = $this->add($this->add($info, 'DbtrAgt'), 'FinInstnId');
         $bic = strtoupper(trim($debtor['bic']));
-        // Within SEPA the BIC is optional; without one the bank finds the account by the IBAN.
-        $bic !== '' ? $this->add($agent, 'BICFI', $bic) : $this->add($this->add($agent, 'Othr'), 'Id', 'NOTPROVIDED');
-        $this->add($info, 'ChrgBr', 'SLEV');
+        if ($bic !== '') {
+            $this->add($agent, 'BICFI', $bic);
+        } elseif ($francs) {
+            // In Switzerland the bank is named by its BIC or by its number, which is part of the IBAN – never by both.
+            $member = $this->add($agent, 'ClrSysMmbId');
+            $this->add($this->add($member, 'ClrSysId'), 'Cd', 'CHBCC');
+            $this->add($member, 'MmbId', substr(Iban::normalise($debtor['iban']), 4, 5));
+        } else {
+            // Within SEPA the BIC is optional; without one the bank finds the account by the IBAN.
+            $this->add($this->add($agent, 'Othr'), 'Id', 'NOTPROVIDED');
+        }
+        if (! $francs) {
+            $this->add($info, 'ChrgBr', 'SLEV');
+        }
 
         foreach ($payments as $payment) {
             $this->transfer($info, $payment);
@@ -69,13 +92,38 @@ class SepaCreditTransfer
         return (string) $doc->saveXML();
     }
 
+    /**
+     * In Swiss francs: from and to accounts in Switzerland and Liechtenstein, none of them a QR-IBAN.
+     *
+     * @param  list<array{id: string, name: string, iban: string, cents: int, text: string}>  $payments
+     */
+    private static function checkFrancs(string $debtor, array $payments): void
+    {
+        if (! in_array(substr(Iban::normalise($debtor), 0, 2), SwissQr::COUNTRIES, true) || SwissQr::isQrIban($debtor)) {
+            throw AccountingException::because('francs_debtor');
+        }
+        $abroad = $qr = [];
+        foreach ($payments as $payment) {
+            if (! in_array(substr(Iban::normalise($payment['iban']), 0, 2), SwissQr::COUNTRIES, true)) {
+                $abroad[] = $payment['name'];
+            } elseif (SwissQr::isQrIban($payment['iban'])) {
+                $qr[] = $payment['name'];
+            }
+        }
+        foreach (['francs_abroad' => $abroad, 'francs_qr_iban' => $qr] as $reason => $names) {
+            if ($names !== []) {
+                throw AccountingException::because($reason, ['names' => implode(', ', array_unique($names))]);
+            }
+        }
+    }
+
     /** @param  array{id: string, name: string, iban: string, cents: int, text: string}  $payment */
     private function transfer(DOMElement $info, array $payment): void
     {
         $tx = $this->add($info, 'CdtTrfTxInf');
         $this->add($this->add($tx, 'PmtId'), 'EndToEndId', self::id($payment['id']));
         $amount = $this->add($this->add($tx, 'Amt'), 'InstdAmt', self::amount($payment['cents']));
-        $amount->setAttribute('Ccy', 'EUR');
+        $amount->setAttribute('Ccy', Currency::code());
         $this->add($this->add($tx, 'Cdtr'), 'Nm', self::text($payment['name'], 70));
         $this->add($this->add($this->add($tx, 'CdtrAcct'), 'Id'), 'IBAN', Iban::normalise($payment['iban']));
         $this->add($this->add($tx, 'RmtInf'), 'Ustrd', self::text($payment['text'], 140));

@@ -43,8 +43,6 @@ class EditDocumentTemplate extends EditRecord
     /** open, paid, credit_note (invoices) – the sample shown. */
     public string $previewVariant = 'open';
 
-    public string $previewCurrency = 'EUR';
-
     public function template(): DocumentTemplate
     {
         /** @var DocumentTemplate $template */
@@ -87,7 +85,7 @@ class EditDocumentTemplate extends EditRecord
         $renderer = new DocumentRenderer;
         $person = (int) auth()->id();
         try {
-            $pdf = $renderer->one($template, DocumentContext::sample($kind, $variant, null, $this->previewCurrency), $template->name);
+            $pdf = $renderer->one($template, DocumentContext::sample($kind, $variant), $template->name);
             Preview::forget($person, $this->previewToken);
             $this->previewToken = Preview::store($person, $pdf);
             $this->previewUrl = route('admin.document-templates.preview', $this->previewToken);

@@ -35,15 +35,6 @@
                                 </x-filament::input.select>
                             </x-filament::input.wrapper>
                         </label>
-                        <label style="display: flex; flex-direction: column; gap: .25rem; font-size: .875rem;">
-                            {{ __('documents.preview_currency') }}
-                            <x-filament::input.wrapper>
-                                <x-filament::input.select wire:model.live="previewCurrency">
-                                    <option value="EUR">EUR</option>
-                                    <option value="CHF">CHF</option>
-                                </x-filament::input.select>
-                            </x-filament::input.wrapper>
-                        </label>
                     @endif
                     <x-filament::button color="gray" size="sm" icon="heroicon-o-arrow-path" wire:click="refreshPreview" wire:loading.attr="disabled" wire:target="refreshPreview">
                         {{ __('documents.preview_refresh') }}

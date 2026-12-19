@@ -8,6 +8,7 @@ use App\Models\Automation;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
@@ -248,7 +249,7 @@ class Custom implements Action
             'add_group', 'remove_group' => Group::query()->whereKey((int) ($step['group_id'] ?? 0))->value('name'),
             'send_mail' => MailTemplate::query()->where('key', (string) ($step['template'] ?? ''))->first()?->label(),
             'set_status' => __('events.status.'.($step['status'] ?? '')),
-            'invoice' => ($step['description'] ?? '').' '.($step['amount'] ?? '').' €'.$this->bookedOnText($step),
+            'invoice' => ($step['description'] ?? '').' '.(is_numeric($step['amount'] ?? null) ? Invoice::money((int) round((float) $step['amount'] * 100)) : '').$this->bookedOnText($step),
             'notify_team' => $step['text'] ?? '',
             default => $step['name'] ?? '',
         };

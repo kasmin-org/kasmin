@@ -19,6 +19,7 @@ use App\Support\Events\ParticipationConfirmation;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Corrections;
+use App\Support\Finance\Currency;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Lists\EventLists;
@@ -185,7 +186,7 @@ class ParticipationsRelationManager extends RelationManager
                         ->visible(fn () => Money::canManage())
                         ->fillForm(fn (Participation $record) => ['price' => $record->price_cents === null ? null : number_format($record->price_cents / 100, 2, '.', ''), 'reason' => $record->price_reason])
                         ->schema([
-                            TextInput::make('price')->label(__('admin.finance.price'))->numeric()->rule(Amount::rule())->minValue(0)->suffix('€')->helperText(__('admin.finance.reduced_place_hint')),
+                            TextInput::make('price')->label(__('admin.finance.price'))->numeric()->rule(Amount::rule())->minValue(0)->suffix(fn (): string => Currency::symbol())->helperText(__('admin.finance.reduced_place_hint')),
                             TextInput::make('reason')->label(__('admin.finance.reason'))->maxLength(250)->requiredWith('price'),
                         ])
                         ->action(function (Participation $record, array $data) {

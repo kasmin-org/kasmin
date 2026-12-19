@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Finance\Currency;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -27,6 +28,11 @@ class ArchivedInvoice extends BaseModel
     public const DIRECTORY = 'invoice-archive';
 
     protected $guarded = ['id'];
+
+    protected static function booted(): void
+    {
+        static::creating(Currency::stamp(...));
+    }
 
     protected function casts(): array
     {

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\OutgoingMail;
+use App\Support\Finance\Currency;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\LocalTime;
@@ -82,7 +83,7 @@ final class DocumentContext
      *
      * @return Context
      */
-    public static function sample(string $kind, string $variant = 'open', ?string $locale = null, ?string $currency = null): array
+    public static function sample(string $kind, string $variant = 'open', ?string $locale = null): array
     {
         $locale ??= app()->getLocale();
         $address = ['name' => (string) __('documents.sample.name'), 'lines' => [(string) __('documents.sample.street'), (string) __('documents.sample.town')]];
@@ -91,7 +92,7 @@ final class DocumentContext
                 [(string) __('documents.sample.enclosure')], $locale, true);
         }
 
-        return self::invoice(self::sampleInvoice($variant, $address, in_array($currency, ['EUR', 'CHF'], true) ? $currency : self::currency()), $variant === 'paid', $locale, true);
+        return self::invoice(self::sampleInvoice($variant, $address, Currency::code()), $variant === 'paid', $locale, true);
     }
 
     /** @param array{name: string, lines: list<string>} $address */
@@ -124,18 +125,6 @@ final class DocumentContext
         }
 
         return $invoice;
-    }
-
-    /** The currency of the samples: that of the latest invoice, else euro. */
-    private static function currency(): string
-    {
-        try {
-            $currency = Invoice::query()->latest('id')->value('currency');
-
-            return is_string($currency) ? $currency : 'EUR';
-        } catch (\Throwable) {
-            return 'EUR';
-        }
     }
 
     /**

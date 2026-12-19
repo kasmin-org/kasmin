@@ -158,7 +158,7 @@ class InvoiceStepAccountsTest extends TestCase
     {
         $this->participant('Kim');
         $plan = app(Engine::class)->preview($this->own(['revenue_account_id' => $this->shirts->id, 'cost_center_id' => $this->camp->id]), $this->event);
-        $this->assertStringContainsString('T-shirt 15 € (T-shirts · Summer camp)', (string) ($plan[0]['details'] ?? ''));
+        $this->assertStringContainsString('T-shirt 15,00 € (T-shirts · Summer camp)', (string) ($plan[0]['details'] ?? ''));
         Settings::set('use_accounting', '0');
         $plan = app(Engine::class)->preview($this->own(['revenue_account_id' => $this->shirts->id]), $this->event);
         $this->assertStringNotContainsString('T-shirts', (string) ($plan[0]['details'] ?? ''));

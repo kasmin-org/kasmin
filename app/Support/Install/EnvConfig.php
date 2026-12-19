@@ -5,6 +5,7 @@ namespace App\Support\Install;
 use App\Models\MailAccount;
 use App\Models\SenderProfile;
 use App\Support\Audit\Audit;
+use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
 use App\Support\Mail\MailEncryption;
 use App\Support\Settings;
@@ -25,6 +26,7 @@ class EnvConfig
         'KASMIN_ORGANISATION_ADDRESS' => 'organisation_address',
         'KASMIN_ORGANISATION_EMAIL' => 'organisation_email',
         'KASMIN_ORGANISATION_WEBSITE' => 'organisation_website',
+        'KASMIN_CURRENCY' => 'currency',
         'KASMIN_ORGANISATION_IBAN' => 'organisation_iban',
         'KASMIN_ORGANISATION_BIC' => 'organisation_bic',
         'KASMIN_ORGANISATION_BANK' => 'organisation_bank',
@@ -143,6 +145,7 @@ class EnvConfig
         $check('KASMIN_PUBLIC_URL', fn (string $v) => preg_match('#^https?://[A-Za-z0-9.-]+(:\d+)?$#', $v) === 1, 'must be like https://camp.example.org');
         $check('KASMIN_TIMEZONE', fn (string $v) => in_array($v, timezone_identifiers_list(), true), 'must be a time zone such as Europe/Vienna');
         $check('KASMIN_LOCALE', $oneOf(['de', 'en']), 'must be de or en');
+        $check('KASMIN_CURRENCY', $oneOf(Currency::CODES), 'must be EUR or CHF');
         $check('KASMIN_DEFAULTS', $oneOf(['de', 'en', 'none']), 'must be de, en or none');
         $check('KASMIN_TEMPLATE', $oneOf(Defaults::TEMPLATES), 'must be camp or club');
         foreach (array_keys(self::ACCOUNTING) as $name) {

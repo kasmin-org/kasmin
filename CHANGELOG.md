@@ -26,6 +26,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
   ([Groups](docs/admin/groups.md#rules)).
+- **Swiss francs**: an installation has one currency, euro or franc, chosen with the country of the organisation until the first amount is
+  there. Amounts are written as in Switzerland (`CHF 1’234.50`), and the transfer file for online banking follows the Swiss Payment
+  Standards. An event has no currency of its own any more, and the sample of a template is always in the currency of the installation
+  (REST: `currency` in the settings, gone from the preview). `KASMIN_CURRENCY` for Docker
+  ([Invoices](docs/admin/invoices.md#the-currency)).
 - **BREAKING: expense claims, and fixed assets with deferrals, are functions to switch on** – *Use expense claims* and *Fixed assets and
   deferrals (for the balance sheet)* in the accounting settings, both off in a new installation. Off, nothing of them is shown, an
   amount for a later event counts when it is booked, and their endpoints answer `409`. The second one is only needed for a balance

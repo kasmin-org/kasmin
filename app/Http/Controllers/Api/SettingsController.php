@@ -10,6 +10,7 @@ use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Countries;
+use App\Support\Finance\Currency;
 use App\Support\Mail\Letters;
 use App\Support\Organisation\PublicLogo;
 use App\Support\People\Children;
@@ -31,7 +32,7 @@ class SettingsController extends ApiController
     private const array RULES = [
         'organisation_name' => ['required', 'string', 'max:70'], 'organisation_address' => ['nullable', 'string', 'max:500'], 'organisation_email' => ['nullable', 'email'],
         'organisation_website' => ['nullable', 'url'], 'privacy_policy_url' => ['nullable', 'url', 'max:500'], 'organisation_legal_footer' => ['nullable', 'string', 'max:1000'],
-        'organisation_country' => ['nullable', 'string', 'max:2'], 'public_logo' => ['nullable', 'string'],
+        'organisation_country' => ['nullable', 'string', 'max:2'], 'currency' => ['required', 'in:EUR,CHF'], 'public_logo' => ['nullable', 'string'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
         'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'], 'mailing_approval_above' => ['required', 'integer', 'min:0', 'max:100000'],
@@ -101,6 +102,7 @@ class SettingsController extends ApiController
      *
      * @throws AuthorizationException
      */
+    #[BodyParameter('currency', 'The currency of every amount, EUR or CHF (N11): only until something is invoiced, paid or booked (422). Nothing is converted.', type: 'string')]
     #[BodyParameter('use_children', 'Use children and legal guardians (V6, 0.34): off only while nobody has a running legal guardian (422 with the number of links).', type: 'boolean')]
     #[BodyParameter('use_letters', 'Use letters by post for people without e-mail (N11): off only while no letter waits (422 with their number).', type: 'boolean')]
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
@@ -144,6 +146,10 @@ class SettingsController extends ApiController
             }
             $data['organisation_country'] = $country;
         }
+        // N11 (F37): one currency for every amount, until the first one is there.
+        if (array_key_exists(Currency::SETTING, $data) && $data[Currency::SETTING] !== Currency::code() && ($why = Currency::whyStays()) !== null) {
+            throw ValidationException::withMessages([Currency::SETTING => [$why]]);
+        }
         // 247B: the public logo as base64 (PNG, JPEG or WebP, at most 1 MB) or null to remove it; checked like an upload.
         if (array_key_exists(PublicLogo::SETTING, $data)) {
             PublicLogo::setFromBase64(is_string($data[PublicLogo::SETTING]) ? $data[PublicLogo::SETTING] : null);
@@ -163,6 +169,9 @@ class SettingsController extends ApiController
         if (array_key_exists('use_accounting', $data)) {
             Accounting::set((bool) $data['use_accounting'], 'api'); // with the old and the new value in the audit log
         }
+        if (array_key_exists(Currency::SETTING, $data)) {
+            Currency::set(is_string($data[Currency::SETTING]) ? $data[Currency::SETTING] : '', 'api'); // with the old and the new value in the audit log
+        }
         if (array_key_exists(Children::SETTING, $data)) {
             Children::set((bool) $data[Children::SETTING], 'api'); // with the old and the new value in the audit log
         }
@@ -181,7 +190,7 @@ class SettingsController extends ApiController
         if (array_key_exists(Chart::NUMBERS, $data)) {
             Chart::setNumbers((bool) $data[Chart::NUMBERS], 'api'); // with the old and the new value in the audit log
         }
-        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Letters::SETTING => true, Accounting::BUDGETS => true, Accounting::EXPENSES => true, Accounting::BALANCE_SHEET => true, Chart::NUMBERS => true]) as $key => $value) {
+        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Currency::SETTING => true, Children::SETTING => true, Letters::SETTING => true, Accounting::BUDGETS => true, Accounting::EXPENSES => true, Accounting::BALANCE_SHEET => true, Chart::NUMBERS => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {

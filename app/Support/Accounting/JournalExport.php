@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Support\Audit\Audit;
+use App\Support\Finance\Currency;
 use App\Support\Lists\ListExport;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -141,7 +142,7 @@ class JournalExport
             $center = $debit->costCenter->name ?? $credit->costCenter->name ?? '';
             $person = $debit->person_id !== null ? $debit : $credit;
             $rows[] = [
-                number_format($amount / 100, 2, ',', ''), 'S', 'EUR', $this->account($debit->account), $this->account($credit->account), '',
+                number_format($amount / 100, 2, ',', ''), 'S', Currency::code(), $this->account($debit->account), $this->account($credit->account), '',
                 $entry->date->format('d.m.Y'), mb_substr((string) ($entry->receipt ?: $entry->number), 0, self::MAX['receipt']), mb_substr($entry->text, 0, self::MAX['text']),
                 mb_substr((string) $center, 0, self::MAX['cost_center']), (string) $debit->account?->name, (string) $credit->account?->name,
                 (string) ($debit->fund->name ?? $credit->fund->name ?? ''), $this->person($person, $names), (string) $entry->number, (string) ($kinds[$entry->kind] ?? $entry->kind),

@@ -85,6 +85,10 @@ return [
         'budget_overwrite_changes' => 'Taking over the budget would overwrite values of the period :period (:count). Confirm that they are to be overwritten.',
         'budget_overwrite' => 'The period :period already has budget values (:count). Confirm that they are to be overwritten.',
         'sepa_debtor' => 'For a SEPA file the bank account needs a valid IBAN: enter it at the account or in the invoice settings.',
+        // N11 (F37): transfer file in Swiss francs.
+        'francs_debtor' => 'For a transfer file in Swiss francs the bank account needs an IBAN of Switzerland or Liechtenstein that is no QR-IBAN.',
+        'francs_abroad' => 'A transfer in Swiss francs only goes to accounts in Switzerland and Liechtenstein, not to: :names. Transfer the money in online banking and record the payment as already transferred.',
+        'francs_qr_iban' => ':names: a QR-IBAN is stored. It needs the reference of the QR-bill, which Kasmin does not know: scan the bill in online banking and record the payment as already transferred.',
         'expense_person' => 'This person has been anonymised.',
         'expense_date' => 'The date of the receipt cannot be in the future.',
         'expense_amount' => 'Enter an amount of more than 0.',

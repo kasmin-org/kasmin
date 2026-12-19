@@ -198,7 +198,7 @@ return [
     'preview' => 'Vorschau',
     'preview_hint' => 'Das echte PDF mit erfundenen Beispieldaten, so wie es gedruckt würde. Es folgt den Änderungen im Formular nach einem Moment; zum Behalten speichern.',
     'preview_variant' => 'Beispiel',
-    'preview_currency' => 'Währung',
+
     'preview_refresh' => 'Aktualisieren',
     'preview_open' => 'In neuem Tab öffnen',
     'preview_loading' => 'Die Vorschau wird erstellt …',

@@ -8,18 +8,21 @@ use App\Filament\Support\Uploads;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Countries;
+use App\Support\Finance\Currency;
 use App\Support\Language;
 use App\Support\Mail\MailImages;
 use App\Support\Organisation\PublicLogo;
 use App\Support\People\Children;
 use App\Support\Settings;
 use BackedEnum;
+use Closure;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -54,7 +57,7 @@ class OrganisationSettingsPage extends SettingsPage
 
     protected static function keys(): array
     {
-        return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', 'privacy_policy_url', 'organisation_legal_footer', 'public_logo', 'mail_logo', 'mail_color', 'mail_footer',
+        return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', Currency::SETTING, 'privacy_policy_url', 'organisation_legal_footer', 'public_logo', 'mail_logo', 'mail_color', 'mail_footer',
             'own_event_days', 'min_login_age', 'guardian_until_age', 'own_registrations', 'gender_note_female', 'gender_note_male', 'gender_note_diverse',
             'retention_safety_years', 'retention_mail_years', 'retention_invoice_years', 'audit_ip_days', 'retention_audit_years'];
     }
@@ -76,7 +79,16 @@ class OrganisationSettingsPage extends SettingsPage
                 TextInput::make('organisation_website')->label(__('admin.settings.website'))->url(),
                 // G6: proposed as the country of a new person.
                 Select::make('organisation_country')->label(__('admin.settings.country'))->searchable()->placeholder('–')->helperText(__('admin.settings.country_hint'))
-                    ->options(fn () => Countries::options())->rule(Countries::rule())->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state)),
+                    ->options(fn () => Countries::options())->rule(Countries::rule())->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state))
+                    ->live()->afterStateUpdated(fn (?string $state, Set $set) => Currency::whyStays() === null ? $set(Currency::SETTING, Currency::ofCountry(Countries::normalise($state))) : null),
+                // N11 (F37): one currency for every amount, until the first one is there.
+                Select::make(Currency::SETTING)->label(__('finance.currency.label'))->options(__('finance.currency.names'))->required()->selectablePlaceholder(false)
+                    ->disabled(fn (): bool => Currency::whyStays() !== null)->helperText(fn (): string => Currency::whyStays() ?? (string) __('finance.currency.hint'))
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        if ($value !== Currency::code() && ($why = Currency::whyStays()) !== null) {
+                            $fail($why);
+                        }
+                    }),
                 // 247B: the public logo, next to the name in the head of the portal and of the public forms. Only real images (no SVG).
                 Uploads::allowStored(FileUpload::make('public_logo'), fn () => (string) Settings::get('public_logo'))->label(__('admin.settings.public_logo'))->helperText(__('admin.settings.public_logo_hint'))
                     ->image()->disk('local')->directory(PublicLogo::DIRECTORY)->visibility('private')->acceptedFileTypes(array_keys(PublicLogo::TYPES))->maxSize(PublicLogo::MAX_KB)
@@ -131,6 +143,11 @@ class OrganisationSettingsPage extends SettingsPage
             PublicLogo::replace($path);
 
             return $path;
+        }
+        if ($key === Currency::SETTING && is_string($value)) {
+            Currency::set($value, self::section()); // refused when an amount came in meanwhile; with the old and the new value in the audit log
+
+            return Currency::code();
         }
         if (str_starts_with($key, 'gender_note_')) {
             // The unchanged standard text stays "not set", so it keeps following the language of the reader.

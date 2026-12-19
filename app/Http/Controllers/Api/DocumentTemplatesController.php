@@ -44,7 +44,7 @@ class DocumentTemplatesController extends ApiController
     }
 
     /**
-     * The PDF of a template: with made-up sample data (variant open, paid or credit_note; currency EUR or CHF), or with a real
+     * The PDF of a template: with made-up sample data (variant open, paid or credit_note), or with a real
      * invoice (invoice = its id; only for templates of invoices; logged as a download of the invoice).
      */
     public function preview(Request $request, int $id): Response
@@ -53,7 +53,6 @@ class DocumentTemplatesController extends ApiController
         $model = DocumentTemplate::query()->findOrFail($id);
         $data = $request->validate([
             'variant' => ['nullable', Rule::in(['open', 'paid', 'credit_note'])],
-            'currency' => ['nullable', Rule::in(['EUR', 'CHF'])],
             'invoice' => ['nullable', 'integer', Rule::prohibitedIf($model->kind !== 'invoice')],
         ]);
         $data = is_array($data) ? $data : [];
@@ -64,7 +63,7 @@ class DocumentTemplatesController extends ApiController
             $context = DocumentContext::invoice($invoice, Data::str($data, 'variant') === 'paid', $locale);
             $title = app(InvoicePdf::class)->title($invoice);
         } else {
-            $context = DocumentContext::sample($model->kind, Data::str($data, 'variant') !== '' ? Data::str($data, 'variant') : 'open', null, Data::str($data, 'currency') !== '' ? Data::str($data, 'currency') : null);
+            $context = DocumentContext::sample($model->kind, Data::str($data, 'variant') !== '' ? Data::str($data, 'variant') : 'open');
             $title = $model->name;
         }
 

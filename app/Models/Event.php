@@ -38,7 +38,6 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $status_checked_at
  * @property Carbon|null $created_at
  * @property string|null $image_path
- * @property string $currency
  * @property int $cancellation_fee_cents
  * @property string|null $cancellation_text
  * @property string $sibling_mode
@@ -65,7 +64,7 @@ class Event extends BaseModel
     protected $guarded = ['id', 'public_id'];
 
     /** Defaults like in the database, also before the model is reloaded. */
-    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'registration_binding' => true, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'deferrals_held' => false, 'membership_fee' => 'included'];
+    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'registration_binding' => true, 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'deferrals_held' => false, 'membership_fee' => 'included'];
 
     protected static function booted(): void
     {

@@ -64,7 +64,7 @@ class DocumentTemplatesTest extends TestCase
             $template = DocumentTemplates::create('Design '.$design, $design);
             $variants = $template->kind === 'invoice' ? ['open', 'paid', 'credit_note'] : ['open'];
             foreach ($variants as $variant) {
-                $pdf = app(DocumentRenderer::class)->one($template, DocumentContext::sample($template->kind, $variant, 'en', 'EUR'), $design);
+                $pdf = app(DocumentRenderer::class)->one($template, DocumentContext::sample($template->kind, $variant, 'en'), $design);
                 $this->assertStringStartsWith('%PDF', $pdf, $design.' '.$variant);
             }
         }

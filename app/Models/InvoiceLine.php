@@ -61,7 +61,7 @@ class InvoiceLine extends BaseModel
     }
 
     /** The member discount as it is shown: −20,00 € on an invoice, +20,00 € on the credit note that cancels it. */
-    public function memberDiscountText(string $currency = 'EUR'): string
+    public function memberDiscountText(?string $currency = null): string
     {
         return ((int) $this->member_discount_cents > 0 ? '−' : '+').Invoice::money(abs((int) $this->member_discount_cents), $currency);
     }
@@ -73,7 +73,7 @@ class InvoiceLine extends BaseModel
     }
 
     /** The discount as it is shown: −25,00 € on an invoice, +25,00 € on the credit note that cancels it. */
-    public function discountText(string $currency = 'EUR'): string
+    public function discountText(?string $currency = null): string
     {
         return ($this->discount_cents > 0 ? '−' : '+').Invoice::money(abs($this->discount_cents), $currency);
     }

@@ -10,9 +10,9 @@
     @if ($participation === null)
         <section class="my-4 rounded-xl bg-kasmin-page p-4 text-sm">
             <p class="font-medium">{{ $left === null || $left > 0 ? __('events.places_left', ['count' => $left ?? '∞']) : __('events.waitlist_only') }}</p>
-            @if ($price > 0)<p class="mt-1">{{ __('portal.price', ['amount' => \App\Models\Invoice::money($price, $event->currency)]) }}</p>
-                @foreach ($installments as $i)<p>{{ $i['label'] }}: {{ \App\Models\Invoice::money($i['amount'], $event->currency) }}</p>@endforeach
-                @if (($membership ?? null) && ($membershipFee ?? 0) > 0)<p>{{ __('event_memberships.line', ['type' => $membership->label(), 'name' => $child->fullName()]) }}: {{ \App\Models\Invoice::money($membershipFee, $event->currency) }}</p>@endif
+            @if ($price > 0)<p class="mt-1">{{ __('portal.price', ['amount' => \App\Models\Invoice::money($price)]) }}</p>
+                @foreach ($installments as $i)<p>{{ $i['label'] }}: {{ \App\Models\Invoice::money($i['amount']) }}</p>@endforeach
+                @if (($membership ?? null) && ($membershipFee ?? 0) > 0)<p>{{ __('event_memberships.line', ['type' => $membership->label(), 'name' => $child->fullName()]) }}: {{ \App\Models\Invoice::money($membershipFee) }}</p>@endif
                 <p class="mt-1 text-kasmin-muted">{{ __('portal.price_hint') }}</p>@endif
             @if ($terms !== [])<h2 class="mt-3 font-semibold">{{ __('portal.terms') }}</h2>@foreach ($terms as $term)<p>{{ $term }}</p>@endforeach @endif
         </section>

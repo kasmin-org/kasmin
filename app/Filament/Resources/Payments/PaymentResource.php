@@ -16,6 +16,7 @@ use App\Models\Period;
 use App\Support\Accounting\Accounting;
 use App\Support\Api\Amount;
 use App\Support\Finance\Credits;
+use App\Support\Finance\Currency;
 use App\Support\Finance\Payments;
 use App\Support\LocalTime;
 use BackedEnum;
@@ -128,7 +129,7 @@ class PaymentResource extends Resource
                         ->schema([
                             Repeater::make('parts')->label('')->columns(2)->minItems(1)->defaultItems(2)->schema([
                                 Select::make('invoice_id')->label(__('finance.invoice'))->required()->searchable()->distinct()->options(fn () => self::openInvoices()),
-                                TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix('€')->rule(Amount::rule())->required(),
+                                TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule())->required(),
                             ]),
                         ])
                         ->action(function (Payment $record, array $data) {

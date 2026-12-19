@@ -3,7 +3,7 @@
 namespace App\Support\Finance;
 
 /**
- * Follow-up N1 (175B): an amount as people type it or as a file holds it – 1234,50 · 1.234,50 · 1,234.50 · 250 € · -20 – read into
+ * Follow-up N1 (175B): an amount as people type it or as a file holds it – 1234,50 · 1.234,50 · 1,234.50 · 1’234.50 · 250 € · -20 – read into
  * cents. The last point or comma with one or two digits after it separates the cents; three digits after the only kind of separator
  * are a thousands separator only when a digit other than 0 stands before it (1.234 = 1,234 = 1234.00). Everything else is
  * ambiguous or no amount and gives null – the caller refuses it with a clear message instead of guessing:
@@ -14,16 +14,22 @@ namespace App\Support\Finance;
  */
 final class AmountText
 {
+    /** Without spaces, the sign of the euro, and the apostrophe that groups thousands in Switzerland. */
+    private static function plain(string $text): string
+    {
+        return str_replace([' ', "\u{00A0}", "\u{202F}", '€', "'", '’'], '', trim($text));
+    }
+
     /** Whether the text is written like a number (digits, points, commas, a sign) – to tell an ambiguous amount from a heading. */
     public static function looksLikeNumber(string $text): bool
     {
-        return preg_match('/^[+-]?[\d.,]*\d[\d.,]*$/', str_replace([' ', "\u{00A0}", "\u{202F}", '€'], '', trim($text))) === 1;
+        return preg_match('/^[+-]?[\d.,]*\d[\d.,]*$/', self::plain($text)) === 1;
     }
 
     /** Cents, or null when the text is empty, no amount or ambiguous. */
     public static function cents(string $text): ?int
     {
-        $text = str_replace([' ', "\u{00A0}", "\u{202F}", '€'], '', trim($text));
+        $text = self::plain($text);
         if (preg_match('/^([+-]?)([\d.,]+)$/', $text, $m) !== 1) {
             return null;
         }

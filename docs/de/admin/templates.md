@@ -51,7 +51,7 @@ Der Editor hat zwei Spalten (am Handy untereinander):
 
 ```text
 ┌─ links: das Formular ────────────────────┐ ┌─ rechts: Vorschau ───────────────────┐
-│ Name                                      │ │ Beispiel: offene Rechnung ▾  CHF ▾   │
+│ Name                                      │ │ Beispiel: offene Rechnung ▾          │
 │ ▸ Seiteneinstellungen                     │ │ Hinweise: IBAN fehlt, Warnungen …    │
 │ Blöcke                                    │ │ ┌──────────────────────────────────┐ │
 │  1. Briefkopf (Organisation)    ↑ ↓ ⧉ 🗑 │ │ │      das echte PDF               │ │
@@ -198,7 +198,7 @@ Was er braucht (der Editor sagt, was fehlt):
 |---|---|
 | IBAN der Schweiz oder Liechtensteins (`CH…`/`LI…`) | *Einstellungen → Rechnungen* |
 | Adresse der Organisation: Straße und Hausnummer in einer Zeile, Postleitzahl und Ort in der nächsten (z. B. `Seestrasse 12` / `8000 Zürich`) | *Einstellungen → Organisation* |
-| Währung CHF oder EUR | die Veranstaltung (Rechnungen von Veranstaltungen) oder die Rechnung |
+| Währung | die [Währung](invoices.md#die-währung) der Installation, Franken oder Euro |
 | Offener Betrag | nur Rechnungen; bezahlte Rechnungen und Gutschriften bekommen keinen Zahlteil |
 
 - **QR-IBAN** (Institutsidentifikation 30000–31999): Der Zahlteil trägt eine **27-stellige QR-Referenz** aus der Rechnung
@@ -308,12 +308,12 @@ Scope `finance:read` (wie die Rechnungen); geändert werden Vorlagen im Editor.
 |---|---|---|
 | `GET /api/v1/document-templates` | `list_document_templates` | alle Vorlagen: Id, Name, Art, Designvorlage, `used_for`, `standard` |
 | `GET /api/v1/document-templates/{id}` | `get_document_template` | eine Vorlage mit `page`, `blocks` (in ihrer Reihenfolge, je `type` und `data`) und `problems` (Stufe und Text, wie im Editor) |
-| `GET /api/v1/document-templates/{id}/preview` | `preview_document_template` | das PDF: Beispieldaten (`variant` = `open`, `paid`, `credit_note`; `currency` = `EUR`, `CHF`) oder eine echte Rechnung (`invoice` = ihre Id, nur Rechnungsvorlagen; protokolliert wie ein Download der Rechnung) |
+| `GET /api/v1/document-templates/{id}/preview` | `preview_document_template` | das PDF: Beispieldaten (`variant` = `open`, `paid`, `credit_note`) oder eine echte Rechnung (`invoice` = ihre Id, nur Rechnungsvorlagen; protokolliert wie ein Download der Rechnung) |
 
 Beispiel:
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" "https://ferienlager.example.org/api/v1/document-templates/3/preview?variant=open&currency=CHF" -o vorschau.pdf
+curl -H "Authorization: Bearer $TOKEN" "https://ferienlager.example.org/api/v1/document-templates/3/preview?variant=open" -o vorschau.pdf
 ```
 
 ## 11. Grenzen

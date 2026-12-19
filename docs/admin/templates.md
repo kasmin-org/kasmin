@@ -50,7 +50,7 @@ The editor is two columns (on a phone one below the other):
 
 ```text
 ┌─ left: the form ─────────────────────────┐ ┌─ right: preview ─────────────────────┐
-│ Name                                      │ │ Sample: open invoice ▾  Currency ▾  │
+│ Name                                      │ │ Sample: open invoice ▾              │
 │ ▸ Page settings                           │ │ Notes: missing IBAN, warnings …     │
 │ Blocks                                    │ │ ┌─────────────────────────────────┐ │
 │  1. Letterhead (organisation)   ↑ ↓ ⧉ 🗑 │ │ │      the real PDF               │ │
@@ -192,7 +192,7 @@ What it needs (the editor says what is missing):
 |---|---|
 | IBAN of Switzerland or Liechtenstein (`CH…`/`LI…`) | *Settings → Invoices* |
 | Address of the organisation: street and number in one line, postal code and town in the next (e.g. `Lake road 12` / `8000 Zürich`) | *Settings → Organisation* |
-| Currency CHF or EUR | the event (invoices of events) or the invoice |
+| Currency | the [currency](invoices.md#the-currency) of the installation, francs or euro |
 | Open amount | invoices only; paid invoices and credit notes get no payment part |
 
 - **QR-IBAN** (institution identification 30000–31999): the payment part carries a **27-digit QR reference** made from
@@ -301,12 +301,12 @@ Scope `finance:read` (as the invoices); templates are changed in the editor.
 |---|---|---|
 | `GET /api/v1/document-templates` | `list_document_templates` | all templates: id, name, kind, design, `used_for`, `standard` |
 | `GET /api/v1/document-templates/{id}` | `get_document_template` | one template with `page`, `blocks` (in order, each `type` and `data`) and `problems` (level and message, as in the editor) |
-| `GET /api/v1/document-templates/{id}/preview` | `preview_document_template` | the PDF: sample data (`variant` = `open`, `paid`, `credit_note`; `currency` = `EUR`, `CHF`) or a real invoice (`invoice` = its id, only templates of invoices; logged like a download of the invoice) |
+| `GET /api/v1/document-templates/{id}/preview` | `preview_document_template` | the PDF: sample data (`variant` = `open`, `paid`, `credit_note`) or a real invoice (`invoice` = its id, only templates of invoices; logged like a download of the invoice) |
 
 Example:
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" "https://camp.example.org/api/v1/document-templates/3/preview?variant=open&currency=CHF" -o preview.pdf
+curl -H "Authorization: Bearer $TOKEN" "https://camp.example.org/api/v1/document-templates/3/preview?variant=open" -o preview.pdf
 ```
 
 ## 11. Limits

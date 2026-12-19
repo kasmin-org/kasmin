@@ -35,7 +35,7 @@ class CancellationTerms
             };
         }
         if ($event->cancellation_fee_cents > 0) {
-            $terms[] = __('portal.terms_fee', ['amount' => Invoice::money($event->cancellation_fee_cents, $event->currency)]);
+            $terms[] = __('portal.terms_fee', ['amount' => Invoice::money($event->cancellation_fee_cents)]);
         }
 
         return $terms;

@@ -36,6 +36,7 @@ class UpdateSettings extends ApiTool
             'organisation_address' => $schema->string()->description('address'),
             'organisation_email' => $schema->string()->description('e-mail address'),
             'organisation_website' => $schema->string()->description('website (URL)'),
+            'currency' => $schema->string()->enum(['EUR', 'CHF'])->description('currency of every amount; only until something is invoiced, paid or booked'),
             'organisation_country' => $schema->string()->description('country of the organisation (ISO code, e.g. AT), proposed for a new person'),
             'privacy_policy_url' => $schema->string()->description('address (URL) of the privacy policy, linked at the consent of the public forms; empty: the system status warns'),
             'public_logo' => $schema->string()->description('public logo next to the name in the head of the portal and the public forms: base64 of a PNG, JPEG or WebP image (at most 1 MB, also a data URI); visible to everybody. get_settings returns its address'),

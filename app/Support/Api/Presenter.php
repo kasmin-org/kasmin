@@ -19,6 +19,7 @@ use App\Models\Role;
 use App\Support\Automations\Engine;
 use App\Support\Documents\SwissQr;
 use App\Support\Events\Bus;
+use App\Support\Finance\Currency;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleInput;
@@ -103,7 +104,7 @@ class Presenter
                 'role' => EventRole::nameIn($e, $p->role_key), 'role_id' => $e->roles->firstWhere('role_key', $p->role_key)?->id, 'min_age' => $p->min_age, 'max_age' => $p->max_age, 'from_date' => $p->from_date?->toDateString(), 'until_date' => $p->until_date?->toDateString(), 'price' => $p->price_cents / 100,
             ])->values()->all();
             $data += [
-                'currency' => $e->currency, 'sibling_mode' => $e->sibling_mode, 'sibling_amount' => $e->sibling_amount_cents / 100,
+                'currency' => Currency::code(), 'sibling_mode' => $e->sibling_mode, 'sibling_amount' => $e->sibling_amount_cents / 100,
                 'sibling_cap_position' => $e->sibling_cap_position, 'sibling_min_children' => $e->sibling_min_children, 'reminder_days_before' => $e->getAttribute('reminder_days_before'),
                 'cancellation_fee' => ((int) $e->getAttribute('cancellation_fee_cents')) / 100, 'cancellation_text' => $e->getAttribute('cancellation_text'),
                 'membership_fee' => $e->membership_fee, // V3: included or extra

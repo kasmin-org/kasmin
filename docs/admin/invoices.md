@@ -33,6 +33,23 @@ payment information, GiroCode, a Swiss QR-bill or the content of a pre-printed A
 while editing. Details: [Templates of
 invoices and letters](templates.md).
 
+### The currency
+
+*Administration → Organisation → Currency*: **euro** or **Swiss franc**, one for the whole installation. With the country Switzerland or
+Liechtenstein Kasmin proposes francs. It can be changed until the first invoice, payment or booking is there; nothing is ever
+converted, and there are no amounts in a second currency.
+
+| | Euro | Swiss franc |
+|---|---|---|
+| Written as | `1.234,50 €` | `CHF 1’234.50` |
+| To pay an invoice | GiroCode, Swiss QR-bill, Austrian payment slip | Swiss QR-bill – put this block into the [template](templates.md) |
+| Transfer file for online banking | SEPA (pain.001) | domestic payment of the Swiss Payment Standards (pain.001, payment type D) |
+
+**The transfer file in francs** goes only to accounts in Switzerland and Liechtenstein. A supplier with a QR-IBAN needs the reference of
+its QR-bill, which Kasmin does not know: scan the bill in online banking and record the payment as already transferred. Kasmin names
+the payees in both cases and books nothing. The file is made by the guideline of SIX (version 2.3, valid since November 2026) and was not
+tried with a bank yet – upload one small payment first.
+
 ## 2. Prices, payment plan and discounts (per event)
 
 *Events → edit event*:

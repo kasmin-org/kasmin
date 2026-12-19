@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Finance\Currency;
 use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +45,7 @@ class Invoice extends BaseModel
 
     protected static function booted(): void
     {
+        static::creating(Currency::stamp(...));
         static::updating(function (Invoice $invoice): void {
             if ($invoice->getOriginal('status') !== 'draft' && $invoice->isDirty(self::FIXED)) {
                 throw new \RuntimeException('Issued invoices cannot be changed; use a correction.');
@@ -56,7 +58,7 @@ class Invoice extends BaseModel
         });
     }
 
-    protected $attributes = ['status' => 'draft', 'type' => 'invoice', 'currency' => 'EUR', 'total_cents' => 0, 'paid_cents' => 0];
+    protected $attributes = ['status' => 'draft', 'type' => 'invoice', 'total_cents' => 0, 'paid_cents' => 0];
 
     protected function casts(): array
     {
@@ -143,8 +145,9 @@ class Invoice extends BaseModel
         return in_array($this->status, ['issued', 'partially_paid'], true) && $this->due_on !== null && $this->due_on->lte(LocalTime::today());
     }
 
-    public static function money(int $cents, string $currency = 'EUR'): string
+    /** An amount as text, in the currency of the installation or of an invoice. */
+    public static function money(int $cents, ?string $currency = null): string
     {
-        return number_format($cents / 100, 2, ',', '.').' '.($currency === 'EUR' ? '€' : $currency);
+        return Currency::format($cents, $currency);
     }
 }

@@ -33,6 +33,23 @@ Posten, Zahlungshinweis, GiroCode, eine Schweizer QR-Rechnung oder der Inhalt ei
 Zahlscheins, mit Live-Vorschau beim Bearbeiten.
 Einzelheiten: [Vorlagen für Rechnungen und Briefe](templates.md).
 
+### Die Währung
+
+*Administration → Organisation → Währung*: **Euro** oder **Schweizer Franken**, eine für die ganze Installation. Beim Land Schweiz oder
+Liechtenstein schlägt Kasmin Franken vor. Sie lässt sich ändern, bis die erste Rechnung, Zahlung oder Buchung da ist; umgerechnet wird
+nie, und Beträge in einer zweiten Währung gibt es nicht.
+
+| | Euro | Schweizer Franken |
+|---|---|---|
+| Schreibweise | `1.234,50 €` | `CHF 1’234.50` |
+| Rechnung bezahlen | GiroCode, Schweizer QR-Rechnung, österreichischer Zahlschein | Schweizer QR-Rechnung – nehmen Sie diesen Block in die [Vorlage](templates.md) |
+| Überweisungsdatei fürs Online-Banking | SEPA (pain.001) | Inlandszahlung der Swiss Payment Standards (pain.001, Zahlungsart D) |
+
+**Die Überweisungsdatei in Franken** geht nur auf Konten in der Schweiz und in Liechtenstein. Lieferant:innen mit QR-IBAN brauchen die
+Referenz ihrer QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im Online-Banking, und erfassen Sie die Zahlung als bereits
+überwiesen. Kasmin nennt in beiden Fällen, wen es betrifft, und bucht nichts. Die Datei ist nach der Richtlinie der SIX gebaut (Version
+2.3, gültig seit November 2026) und noch mit keiner Bank erprobt – laden Sie zuerst eine einzelne kleine Zahlung hoch.
+
 ## 2. Preise, Ratenplan und Ermäßigungen (pro Veranstaltung)
 
 *Veranstaltungen → Veranstaltung bearbeiten*:

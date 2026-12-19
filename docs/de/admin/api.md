@@ -144,8 +144,8 @@ Basisadresse `https://your-kasmin.example/api/v1`, Header `Authorization: Bearer
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`), kommen in Seiten:
   `page` und `per_page` (Voreinstellung 50, höchstens 200) in der Anfrage und `meta` mit `total`, `page` und `last_page` in
   der Antwort. Sie sind nach dem Neuesten sortiert, Personen nach Namen.
-- **Beträge** sind in Euro mit höchstens zwei Nachkommastellen, als JSON-Zahl oder als Text: `120`, `120.5`, `"120.50"` (Nullen am
-  Ende ändern nichts: `"120.500"` ist 120,50). Mehr
+- **Beträge** sind in der [Währung der Installation](invoices.md#die-währung), mit höchstens zwei Nachkommastellen, als JSON-Zahl oder als
+  Text: `120`, `120.5`, `"120.50"` (Nullen am Ende ändern nichts: `"120.500"` ist 120,50). Mehr
   Nachkommastellen werden mit `422` und der Meldung *„Das Feld … ist ein Betrag mit höchstens zwei Nachkommastellen (ganze
   Cent); 120.005 wird nicht gerundet.“* abgelehnt. Die Regel ist für jedes Feld mit Geld dieselbe (Preise, Ermäßigungen, Gebühren, Raten, Rechnungszeilen,
   Zahlungen, Buchungen, Budgets, Umlageschlüssel, Auslagen, Eingangsrechnungen, Anlagen) und gilt auch
@@ -373,7 +373,7 @@ Scopes `events:read` / `events:write`.
   der `id` einer Rate ändert sie, ein Eintrag ohne `id` ändert die Rate mit demselben Namen oder legt eine neue an, und die Raten,
   die nicht angeführt sind, werden entfernt. Wie im Veranstaltungsformular können Preise geändert werden, während es Rechnungen gibt:
   Ausgestellte Rechnungen bleiben, wie sie sind. Eine Rate, zu der es schon Rechnungen gibt, kann nicht
-  entfernt werden (422). Die Währung wird angezeigt, kann aber nicht geändert werden, wie im Formular.
+  entfernt werden (422). `currency` ist die [Währung](invoices.md#die-währung) der Installation; eine Veranstaltung hat keine eigene.
 - Buchhaltung: `revenue_account` / `cost_center` einer Rate sagen, worauf ihre Rechnungen gebucht werden (siehe
   [Rechnungen – Buchungen](invoices.md)). Senden Sie die ID oder den genauen Namen; `null` leert das Feld. Die Antwort hat den
   Namen und die ID (`cost_center_id`, `revenue_account_id`). Ein unbekannter Name wird abgelehnt (422). Die Veranstaltung selbst
@@ -615,7 +615,7 @@ Scopes `finance:read` / `finance:write`.
 - Vorlagen für Rechnungen und Briefe ([Vorlagen](templates.md#10-rest-api-und-mcp)): `GET /document-templates`
   listet sie (Id, Name, Art, Designvorlage, `used_for`, `standard`), `GET /document-templates/{id}` liefert eine mit `page`,
   `blocks` und `problems` (die Hinweise des Editors), `GET /document-templates/{id}/preview` ihr PDF mit Beispieldaten
-  (`variant` = `open`, `paid`, `credit_note`; `currency` = `EUR`, `CHF`) oder mit einer echten Rechnung (`invoice` = ihre Id;
+  (`variant` = `open`, `paid`, `credit_note`) oder mit einer echten Rechnung (`invoice` = ihre Id;
   protokolliert als `invoice.pdf_downloaded`). Nur lesend (`finance:read`); geändert werden Vorlagen im Editor. MCP:
   `list_document_templates`, `get_document_template`, `preview_document_template`.
 - Nur in der Verwaltung: das Aufteilen einer Zahlung auf mehrere Rechnungen, das Verwenden eines Guthabens für
@@ -1060,7 +1060,8 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   Zeilen, etwa 3.000 Buchungen, je PDF): `part` (ab 1) wählt einen, der Header `X-Journal-Parts` sagt, wie viele. Das
   Berichtspaket als PDF nennt dann die Teile statt des Journals.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` allein auch mit `finance:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
-  ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `use_letters` (*[Briefe per Post](letters.md) verwenden*) nur, solange kein Brief wartet.
+  ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `use_letters` (*[Briefe per Post](letters.md) verwenden*) nur, solange kein Brief wartet. `currency` (`EUR`, `CHF`) lässt sich ändern,
+  bis etwas verrechnet, bezahlt oder gebucht ist.
 - `GET /audit` (`audit:read`; `category` – ein oder mehrere Schlüssel wie `finance` oder `security,privacy`, siehe
   [Datenschutz](privacy.md#kategorien-des-protokolls) –, `action` als Anfang, z. B. `login.`, `actor_type`, `from`, `to`). Jeder
   Eintrag hat seine `category`; nur die Kategorien, die die Person des Tokens sehen darf, werden gezeigt. Personen haben die

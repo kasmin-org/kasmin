@@ -322,7 +322,7 @@ class Payments
             $amount = $this->amount($text);
             if ($amount === null || $amount === 0) {
                 // N1 (175B): a number that is ambiguous (0.125) is counted and named, not guessed; a heading is no number.
-                $result['ambiguous'] += $amount === null && AmountText::looksLikeNumber(str_replace('EUR', '', $text)) ? 1 : 0;
+                $result['ambiguous'] += $amount === null && AmountText::looksLikeNumber(str_replace(Currency::CODES, '', $text)) ? 1 : 0;
 
                 continue;
             }
@@ -506,7 +506,7 @@ class Payments
     /** The amount of a line of the bank file; ambiguous amounts like 0.125 are not guessed (N1, 175B). */
     private function amount(string $value): ?int
     {
-        return AmountText::cents(str_replace('EUR', '', $value));
+        return AmountText::cents(str_replace(Currency::CODES, '', $value));
     }
 
     private function date(mixed $value, string $format): ?Carbon

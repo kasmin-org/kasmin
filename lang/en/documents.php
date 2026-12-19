@@ -198,7 +198,7 @@ return [
     'preview' => 'Preview',
     'preview_hint' => 'The real PDF with made-up sample data, as it would be printed. It follows the changes in the form after a moment; save to keep them.',
     'preview_variant' => 'Sample',
-    'preview_currency' => 'Currency',
+
     'preview_refresh' => 'Refresh',
     'preview_open' => 'Open in a new tab',
     'preview_loading' => 'The preview is being made …',

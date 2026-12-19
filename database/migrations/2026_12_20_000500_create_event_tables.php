@@ -120,7 +120,6 @@ return new class extends Migration
                 $table->string('status', 16)->default('draft'); // draft, announced, open, closed, running, finished, archived
                 $table->boolean('registration_binding')->default(true); // false: registrations are requests to be confirmed
                 $table->date('age_reference_date')->nullable(); // null = event start
-                $table->string('currency', 3)->default('EUR');
                 $table->string('sibling_mode', 12)->default('none'); // none, staggered, all (SD01–SD03)
                 $table->unsignedInteger('sibling_amount_cents')->default(0);
                 $table->unsignedTinyInteger('sibling_cap_position')->nullable(); // staggered: discount stops growing here

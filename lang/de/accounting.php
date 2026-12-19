@@ -85,6 +85,10 @@ return [
         'budget_overwrite_changes' => 'Das Übernehmen würde Budget-Werte der Periode :period überschreiben (:count). Bestätigen Sie, dass sie überschrieben werden sollen.',
         'budget_overwrite' => 'Die Periode :period hat schon Budget-Werte (:count). Bestätigen Sie, dass sie überschrieben werden sollen.',
         'sepa_debtor' => 'Für eine SEPA-Datei braucht das Bankkonto eine gültige IBAN: Tragen Sie sie beim Konto oder in den Rechnungseinstellungen ein.',
+        // N11 (F37): Überweisungsdatei in Schweizer Franken.
+        'francs_debtor' => 'Für eine Überweisungsdatei in Schweizer Franken braucht das Bankkonto eine IBAN aus der Schweiz oder Liechtenstein, keine QR-IBAN.',
+        'francs_abroad' => 'Eine Überweisung in Schweizer Franken geht nur auf Konten in der Schweiz und in Liechtenstein, nicht an: :names. Überweisen Sie im Online-Banking und erfassen Sie die Zahlung als bereits überwiesen.',
+        'francs_qr_iban' => 'Bei :names ist eine QR-IBAN hinterlegt. Sie braucht die Referenz der QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im Online-Banking, und erfassen Sie die Zahlung als bereits überwiesen.',
         'expense_person' => 'Diese Person wurde anonymisiert.',
         'expense_date' => 'Das Datum des Belegs darf nicht in der Zukunft liegen.',
         'expense_amount' => 'Geben Sie einen Betrag über 0 ein.',

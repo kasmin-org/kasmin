@@ -76,7 +76,8 @@ class OwnListDefaults
             array_splice($columns, $at === [] ? count($columns) : max($at) + 1, 0, [$question]);
         }
         if ($columns !== $before) {
-            OwnLists::save($list, ['columns' => $columns]);
+            // Whoever creates the content may not be allowed to open answers of this form to others: then the list is confidential from now on.
+            OwnLists::save($list, ['columns' => $columns] + (OwnLists::mayBeOpen($columns) ? [] : ['confidential' => true]));
         }
     }
 }

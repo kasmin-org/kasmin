@@ -15,6 +15,7 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Models\Role;
+use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Install\AutomationDefaults;
 use App\Support\Install\CampDefaults;
@@ -23,6 +24,7 @@ use App\Support\Install\Defaults;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
 use App\Support\Install\MailTemplateDefaults;
+use App\Support\Lists\OwnLists;
 use App\Support\People\Children;
 use App\Support\People\PersonFields;
 use App\Support\Settings;
@@ -239,6 +241,22 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame('one form, 4 mail templates, one membership type.', GlobalSettingsPage::createdText(['forms' => 1, 'form_fields' => 0, 'mail_templates' => 4, 'membership_types' => 1]));
         $this->assertSame('4 questions of the safety sheet, one event template.', GlobalSettingsPage::createdText(['form_fields' => 4, 'forms' => 0, 'event_templates' => 1]));
         $this->assertNull(GlobalSettingsPage::createdText(['forms' => 0]));
+    }
+
+    /** Who creates the content may not be allowed to open answers of the safety sheet to others: an open list that gets one becomes confidential. */
+    public function test_an_open_list_becomes_confidential_with_a_question_of_the_safety_sheet(): void
+    {
+        $this->install('children');
+        $list = OwnLists::save(null, ['name' => 'Swimmers', 'columns' => ['first_name', 'phone']]);
+        $board = Person::factory()->create();
+        $board->contactPoints()->create(['type' => 'email', 'value' => 'board@example.org', 'verified_at' => now()]);
+        $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
+        $this->actingAs(self::loginAddress($board->id, 'board@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->assertSame([false, true, false], [$list->isConfidential(), OwnLists::mayManage(), Permissions::current('safety')]);
+
+        $this->assertSame(1, app(CampDefaults::class)->install('en')['lists'], 'the list of the insurance');
+        $list = $list->fresh() ?? $list;
+        $this->assertSame([3, true], [$list->columns->count(), $list->isConfidential()]);
     }
 
     public function test_a_member_of_a_club_gets_a_member_number(): void

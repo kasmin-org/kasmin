@@ -68,6 +68,9 @@ class ImportPeoplePage extends Page
     #[Locked]
     public ?int $running = null;
 
+    /** Columns of a file that are recognised by another usual name than that of the field. */
+    private const COMMON_NAMES = ['mobile' => 'phone', 'guardian1_mobile' => 'guardian1_phone', 'guardian2_mobile' => 'guardian2_phone'];
+
     /** How long the page waits before it asks again while another request imports the block (milliseconds). */
     public const WAIT_MS = 5000;
 
@@ -186,7 +189,7 @@ class ImportPeoplePage extends Page
         $mapping = [];
         foreach (self::fields() as $field) {
             $own = CoreFields::fieldOf($field) !== null ? Str::lower(CoreFields::columnLabel($field)) : null;
-            $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || Str::lower($c) === (PeopleImporter::ALIASES[$field] ?? null) || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null)
+            $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || Str::lower($c) === (self::COMMON_NAMES[$field] ?? null) || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null)
                 || ($own !== null && Str::lower(trim($c)) === $own));
             $mapping[$field] = $guess;
         }

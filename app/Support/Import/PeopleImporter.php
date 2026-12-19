@@ -53,7 +53,7 @@ use RuntimeException;
  * export can be imported again without duplicates; every import is a batch that can be rolled back as long as
  * nothing was changed afterwards.
  *
- * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, locale, email,
+ * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, email,
  * mobile (N3: the one e-mail address and mobile number of the person; "phone" is still read as mobile), street, postal_code, city, country, family (rows of one family: recognises the same legal guardians without
  * e-mail address; families are not stored, R2), groups (comma-separated),
  * membership_type, membership_start, membership_end, guardian1_first_name, guardian1_last_name, guardian1_email,
@@ -72,15 +72,12 @@ class PeopleImporter
     private const string FIELD_RECORD = 'person_field_values';
 
     public const FIELDS = [
-        'source_id', 'first_name', 'last_name', 'birth_date', 'gender', 'locale', 'email', 'mobile', 'street', 'postal_code', 'city', 'country',
+        'source_id', 'first_name', 'last_name', 'birth_date', 'gender', 'email', 'mobile', 'street', 'postal_code', 'city', 'country',
         'family', 'groups', 'membership_type', 'membership_start', 'membership_end',
         'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian1_mobile',
         'guardian2_first_name', 'guardian2_last_name', 'guardian2_email', 'guardian2_mobile', 'participations',
         'guardian1_name', 'guardian2_name', 'postal_mail',
     ];
-
-    /** N3: the columns of the versions before, still read (the new name wins when both are given). */
-    public const ALIASES = ['mobile' => 'phone', 'guardian1_mobile' => 'guardian1_phone', 'guardian2_mobile' => 'guardian2_phone'];
 
     /** @var array<string, int> legal guardians created or found during the import (ids), by guardian key – kept between the blocks */
     private array $guardians = [];
@@ -145,12 +142,12 @@ class PeopleImporter
      * @param  list<array<string, mixed>>  $rows
      * @return array{rows: list<array{row: int, action: string, name: string, messages: list<string>}>, summary: array<string, int>, families: list<array<string, mixed>>}
      */
-    public function plan(array $rows, string $source, string $locale = 'de'): array
+    public function plan(array $rows, string $source): array
     {
         $result = [];
         $summary = ['create' => 0, 'update' => 0, 'error' => 0];
         foreach ($rows as $i => $raw) {
-            $row = $this->normalise($raw, $locale);
+            $row = $this->normalise($raw);
             $messages = $this->validate($row);
             if ($messages !== []) {
                 $summary['error']++;
@@ -173,9 +170,9 @@ class PeopleImporter
      *
      * @param  list<array<string, mixed>>  $rows
      */
-    public function import(array $rows, string $source, string $locale = 'de', bool $alone = true): ImportBatch
+    public function import(array $rows, string $source, bool $alone = true): ImportBatch
     {
-        return $this->start($rows, $source, $locale, null, $alone);
+        return $this->start($rows, $source, null, $alone);
     }
 
     /** The import of people that is running (the oldest, if there were ever two), or null (0.48, review 0.45 / 14B). */
@@ -207,7 +204,7 @@ class PeopleImporter
      *
      * @param  list<array<string, mixed>>  $rows
      */
-    public function start(array $rows, string $source, string $locale = 'de', ?TimeBudget $budget = new TimeBudget, bool $alone = true): ImportBatch
+    public function start(array $rows, string $source, ?TimeBudget $budget = new TimeBudget, bool $alone = true): ImportBatch
     {
         // One import at a time (0.48, review 0.45 / 14B): the check and the new batch under one lock, so that two clicks or
         // calls at the same moment do not both start. $alone = false only for POST /people (one person, done at once).
@@ -219,7 +216,7 @@ class PeopleImporter
             if ($alone && ($running = self::running()) !== null) {
                 throw new ImportRunning($running);
             }
-            $batch = $this->newBatch($rows, $source, $locale);
+            $batch = $this->newBatch($rows, $source);
         } finally {
             $lock->release();
         }
@@ -228,14 +225,14 @@ class PeopleImporter
     }
 
     /** @param  list<array<string, mixed>>  $rows */
-    private function newBatch(array $rows, string $source, string $locale): ImportBatch
+    private function newBatch(array $rows, string $source): ImportBatch
     {
         return ImportBatch::query()->create([
             'source' => Str::limit($source, 60, ''), 'kind' => 'people', 'status' => self::RUNNING,
             'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
             'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []],
             // Personal data only until the import is done (MI09): encrypted, removed with the last block.
-            'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'family_guardians' => [], 'without_family' => 0,
+            'pending' => ['rows' => $rows, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'family_guardians' => [], 'without_family' => 0,
                 // for the audit log of the blocks only (the way never decides anything)
                 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api', 'webling' => $this->fromWebling],
         ]);
@@ -410,7 +407,6 @@ class PeopleImporter
         $stats = (array) $batch->stats;
         $rows = (array) ($pending['rows'] ?? []);
         $families = (array) ($pending['families'] ?? []);
-        $locale = (string) ($pending['locale'] ?? 'de');
         $this->batch = $batch;
         $this->guardians = array_map(intval(...), (array) ($pending['guardians'] ?? []));
         $this->familyGuardians = [];
@@ -422,7 +418,7 @@ class PeopleImporter
         $from = (int) ($stats['done'] ?? 0);
         $to = min(count($rows), $from + self::BLOCK);
         for ($i = $from; $i < $to; $i++) {
-            $row = $this->normalise((array) $rows[$i], $locale);
+            $row = $this->normalise((array) $rows[$i]);
             $messages = $this->validate($row);
             if ($messages !== []) {
                 $stats['skipped']++;
@@ -525,7 +521,7 @@ class PeopleImporter
             'country' => Countries::normalise($row['country'] ?? null)], fn ($v) => $v !== null && $v !== '');
         $attributes = array_filter([
             'first_name' => $row['first_name'], 'last_name' => $row['last_name'], 'birth_date' => $row['birth_date'] ?? null,
-            'gender' => $row['gender'] ?? null, 'locale' => $row['locale'] ?? null,
+            'gender' => $row['gender'] ?? null,
         ], fn ($v) => $v !== null && $v !== '') + $address;
         $fieldValues = $this->fieldValues($row);
         // A number from the file is taken as it is: no automatic number is given out for that field first.
@@ -653,7 +649,7 @@ class PeopleImporter
                 ->when($first !== '', fn ($q) => $q->where('first_name', $first))->first();
         }
         if ($person === null) {
-            $person = Person::query()->create(['first_name' => $first !== '' ? $first : '?', 'last_name' => $last, 'locale' => $row['locale'] ?? 'de']);
+            $person = Person::query()->create(['first_name' => $first !== '' ? $first : '?', 'last_name' => $last]);
             $this->recordCreated($person);
         }
         $this->contacts($person, $email ?: null, $row["guardian{$n}_mobile"] ?? null);
@@ -788,10 +784,15 @@ class PeopleImporter
             if ($event === null || Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->exists()) {
                 continue;
             }
-            // The role by its name or (old) key (V4); without one the first role of the kind participant.
-            $known = $role !== null && $role !== '' ? EventRole::findIn($event, $role, 'participations') : $event->roles()->get()->firstWhere('kind', 'participant');
+            // The role by its name or id (V4); without one the first role of the kind participant.
+            $known = $role !== null && $role !== '' ? EventRole::findIn($event, $role, 'participations') : $event->roles()->orderBy('sort')->orderBy('id')->get()->firstWhere('kind', 'participant');
+            if ($known === null) {
+                $this->rowMessages[] = "participations: the event {$event->title} has no role ".($role !== null && $role !== '' ? "\"{$role}\"" : 'for participants').' – not stored';
+
+                continue;
+            }
             $participation = Participation::query()->create([
-                'event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $known->role_key ?? ($role ?: 'child'),
+                'event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $known->role_key,
                 'status' => in_array($status, Participation::STATUSES, true) ? $status : 'attended', 'registered_at' => $event->starts_at,
             ]);
             $this->recordCreated($participation);
@@ -818,11 +819,11 @@ class PeopleImporter
      * @param  array<string, mixed>  $raw
      * @return array<string, mixed>
      */
-    private function normalise(array $raw, string $locale): array
+    private function normalise(array $raw): array
     {
         $row = [];
         foreach (self::FIELDS as $field) {
-            $value = $raw[$field] ?? (isset(self::ALIASES[$field]) ? ($raw[self::ALIASES[$field]] ?? null) : null);
+            $value = $raw[$field] ?? null;
             // Every cell without spaces, line breaks and invisible characters at its ends (package 07: also no-break spaces
             // and the byte order mark of a spreadsheet, which trim() keeps).
             $row[$field] = is_string($value) ? TrimInput::text($value) : $value;
@@ -846,7 +847,6 @@ class PeopleImporter
                 $row[(string) $key] = is_string($value) ? TrimInput::text($value) : $value;
             }
         }
-        $row['locale'] = in_array($row['locale'] ?? null, ['de', 'en'], true) ? $row['locale'] : $locale;
         $row['email'] = ! empty($row['email']) ? EmailAddress::normalise((string) $row['email']) : null;
         $row['postal_mail'] = self::yesNo($row['postal_mail'] ?? null);
 
@@ -1133,8 +1133,7 @@ class PeopleImporter
     }
 
     /**
-     * The membership type of a row: its name (exact, upper and lower case do not matter), its id, or the key of older
-     * versions (B8).
+     * The membership type of a row: its name (exact, upper and lower case do not matter) or its id (B8).
      *
      * @throws ValidationException when several types have the name
      */

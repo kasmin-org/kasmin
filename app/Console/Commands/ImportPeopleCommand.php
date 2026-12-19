@@ -20,7 +20,6 @@ class ImportPeopleCommand extends Command
         {--source= : name of the source system (required for files), e.g. old-list}
         {--webling= : Webling address, e.g. https://example.webling.eu (API key from KASMIN_WEBLING_KEY)}
         {--mapping= : JSON file with the field assignment for Webling (Kasmin field => Webling property)}
-        {--locale=de : language of new people}
         {--import : really import (otherwise dry run)}';
 
     protected $description = 'Imports people and families (dry run unless --import is given)';
@@ -47,17 +46,16 @@ class ImportPeopleCommand extends Command
             }
             $rows = self::readFile($file);
         }
-        $locale = (string) $this->option('locale');
         $importer->fromWebling((bool) $this->option('webling')); // 93B
         if (! $this->option('import')) {
-            $plan = $importer->plan($rows, $source, $locale);
+            $plan = $importer->plan($rows, $source);
             $this->table(['row', 'action', 'name', 'messages'], array_map(fn ($r) => [$r['row'], $r['action'], $r['name'], implode('; ', $r['messages'])], $plan['rows']));
             $this->info('Dry run: '.json_encode($plan['summary']).', families: '.count($plan['families']).'. Add --import to import.');
 
             return self::SUCCESS;
         }
         try {
-            $batch = $importer->import($rows, $source, $locale);
+            $batch = $importer->import($rows, $source);
         } catch (ImportRunning $e) {
             $this->error($e->getMessage()); // one import of people at a time (0.48)
 

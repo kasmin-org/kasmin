@@ -140,7 +140,7 @@ class FamilyBuilder
             }
         }
         foreach (['mobile', 'guardian1_mobile', 'guardian2_mobile'] as $n => $field) {
-            $digits = preg_replace('/\D+/', '', (string) ($row[$field] ?? $row[PeopleImporter::ALIASES[$field]] ?? ''));
+            $digits = preg_replace('/\D+/', '', (string) ($row[$field] ?? ''));
             if (is_string($digits) && strlen($digits) >= 6) {
                 $links['same phone'.($n > 0 ? ' '.$n : '')] = substr($digits, -9);
             }

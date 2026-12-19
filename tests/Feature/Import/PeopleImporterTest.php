@@ -4,8 +4,10 @@ namespace Tests\Feature\Import;
 
 use App\Filament\Pages\ImportPeoplePage;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\ImportBatch;
+use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Import\FamilyBuilder;
@@ -36,15 +38,15 @@ class PeopleImporterTest extends TestCase
     {
         return [
             ['source_id' => '101', 'first_name' => 'Ann', 'last_name' => 'Brook', 'birth_date' => '03.04.2015', 'groups' => 'Camp 2027',
-                'guardian1_first_name' => 'Chris', 'guardian1_last_name' => 'Brook', 'guardian1_email' => 'Chris.Brook@example.org', 'guardian1_phone' => '+43 660 1234567',
-                'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'membership_type' => 'child', 'participations' => 'Summer camp 2026:child:attended'],
+                'guardian1_first_name' => 'Chris', 'guardian1_last_name' => 'Brook', 'guardian1_email' => 'Chris.Brook@example.org', 'guardian1_mobile' => '+43 660 1234567',
+                'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'membership_type' => 'Child (associate member)', 'participations' => 'Summer camp 2026:Child:attended'],
             ['source_id' => '102', 'first_name' => 'Ben', 'last_name' => 'Brook', 'birth_date' => '2017-08-01',
                 'guardian1_first_name' => 'Chris', 'guardian1_last_name' => 'Brook', 'guardian1_email' => 'chris.brook@example.org',
-                'guardian2_first_name' => 'Dana', 'guardian2_last_name' => 'Stone', 'guardian2_email' => 'dana@example.org', 'guardian2_phone' => '+43 660 7654321'],
+                'guardian2_first_name' => 'Dana', 'guardian2_last_name' => 'Stone', 'guardian2_email' => 'dana@example.org', 'guardian2_mobile' => '+43 660 7654321'],
             ['source_id' => '103', 'first_name' => 'Eli', 'last_name' => 'Field', 'birth_date' => '2014-01-01', 'street' => 'Main street 1', 'postal_code' => '1010',
                 'guardian1_first_name' => 'Fran', 'guardian1_email' => 'fran@example.org'],
             ['source_id' => '104', 'first_name' => 'Gil', 'last_name' => '', 'birth_date' => 'yesterday'],
-            ['source_id' => '105', 'first_name' => 'Hana', 'last_name' => 'Ito', 'birth_date' => '1990-02-02', 'email' => 'hana@example.org', 'phone' => '0664 7654321'],
+            ['source_id' => '105', 'first_name' => 'Hana', 'last_name' => 'Ito', 'birth_date' => '1990-02-02', 'email' => 'hana@example.org', 'mobile' => '0664 7654321'],
         ];
     }
 
@@ -52,7 +54,18 @@ class PeopleImporterTest extends TestCase
     {
         parent::setUp();
         app(Defaults::class)->install('en');
-        Event::query()->create(['title' => 'Summer camp 2026', 'starts_at' => '2026-08-15 09:00', 'ends_at' => '2026-08-22 16:00', 'status' => 'finished']);
+        Event::query()->create(['title' => 'Summer camp 2026', 'starts_at' => '2026-08-15 09:00', 'ends_at' => '2026-08-22 16:00', 'status' => 'finished'])
+            ->roles()->createMany([EventRole::template('staff') + ['sort' => 1], EventRole::template('child') + ['sort' => 2]]);
+    }
+
+    /** V4: the role by its exact name; without one the first role for participants; a role the event does not have is named in the row. */
+    public function test_past_participations_take_the_role_of_the_event_by_its_name(): void
+    {
+        $row = fn (string $first, string $participations) => ['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => '2012-01-01', 'participations' => $participations];
+        $batch = app(PeopleImporter::class)->import([$row('Ann', 'Summer camp 2026:child:attended'), $row('Ben', 'Summer camp 2026'), $row('Cleo', 'Summer camp 2026:Cook')], 'test');
+        $role = fn (string $first) => Participation::query()->whereRelation('person', 'first_name', $first)->value('role_key');
+        $this->assertSame(['child', 'child', null], [$role('Ann'), $role('Ben'), $role('Cleo')]);
+        $this->assertSame([['row' => 3, 'messages' => ['participations: the event Summer camp 2026 has no role "Cook" – not stored']]], $batch->stats['errors'] ?? null);
     }
 
     public function test_dry_run_changes_nothing_and_reports_errors_and_families(): void
@@ -222,7 +235,7 @@ class PeopleImporterTest extends TestCase
         // In blocks: the first block (25 rows) in this request, the rest by the cron job – a new importer, the flag is kept with
         // the batch.
         $filler = array_map(fn (int $i) => ['source_id' => (string) (100 + $i), 'first_name' => 'Filler'.$i, 'last_name' => 'Lake'], range(1, PeopleImporter::BLOCK));
-        $batch = app(PeopleImporter::class)->fromWebling()->start([...$filler, ...$rows], 'webling', 'en', new TimeBudget(0));
+        $batch = app(PeopleImporter::class)->fromWebling()->start([...$filler, ...$rows], 'webling', new TimeBudget(0));
         $this->assertSame(PeopleImporter::RUNNING, $batch->status);
         $batch = (new PeopleImporter)->continue($batch);
         Person::query()->where('first_name', 'like', 'Filler%')->delete();
@@ -289,11 +302,11 @@ Ula;Vogt;Juniors
      */
     public function test_swapped_legal_guardians_of_a_family_give_the_children_the_same_one(): void
     {
-        $alex = ['first_name' => 'Alex', 'email' => 'alex@example.org', 'phone' => '+43 1 100'];
-        $sam = ['first_name' => 'Sam', 'email' => 'sam@example.org', 'phone' => '+43 1 200'];
+        $alex = ['first_name' => 'Alex', 'email' => 'alex@example.org', 'mobile' => '+43 1 100'];
+        $sam = ['first_name' => 'Sam', 'email' => 'sam@example.org', 'mobile' => '+43 1 200'];
         $row = fn (string $child, array $one, array $two) => ['first_name' => $child, 'last_name' => 'Lake', 'birth_date' => '2016-01-01',
-            'guardian1_first_name' => $one['first_name'], 'guardian1_email' => $one['email'], 'guardian1_phone' => $one['phone'],
-            'guardian2_first_name' => $two['first_name'], 'guardian2_email' => $two['email'], 'guardian2_phone' => $two['phone']];
+            'guardian1_first_name' => $one['first_name'], 'guardian1_email' => $one['email'], 'guardian1_mobile' => $one['mobile'],
+            'guardian2_first_name' => $two['first_name'], 'guardian2_email' => $two['email'], 'guardian2_mobile' => $two['mobile']];
         app(PeopleImporter::class)->import([$row('Kim', $alex, $sam), $row('Lou', $sam, $alex), $row('Max', $sam, $alex)], 'test');
 
         [$kim, $lou, $max] = array_map(fn (string $name) => Person::query()->where('first_name', $name)->sole(), ['Kim', 'Lou', 'Max']);
@@ -306,9 +319,9 @@ Ula;Vogt;Juniors
 
         // Without e-mail addresses, by name within the column "family"; a guardian of another family keeps the order of its row.
         app(PeopleImporter::class)->import([
-            ['first_name' => 'Ada', 'last_name' => 'Pond', 'family' => 'P', 'guardian1_first_name' => 'Pat', 'guardian2_first_name' => 'Ria', 'guardian2_phone' => '+43 1 300'],
-            ['first_name' => 'Bo', 'last_name' => 'Pond', 'family' => 'P', 'guardian1_first_name' => 'Ria', 'guardian2_first_name' => 'Pat', 'guardian2_phone' => '+43 1 400'],
-            ['first_name' => 'Cy', 'last_name' => 'Pond', 'family' => 'Q', 'guardian1_first_name' => 'Ria', 'guardian2_first_name' => 'Pat', 'guardian2_phone' => '+43 1 500'],
+            ['first_name' => 'Ada', 'last_name' => 'Pond', 'family' => 'P', 'guardian1_first_name' => 'Pat', 'guardian2_first_name' => 'Ria', 'guardian2_mobile' => '+43 1 300'],
+            ['first_name' => 'Bo', 'last_name' => 'Pond', 'family' => 'P', 'guardian1_first_name' => 'Ria', 'guardian2_first_name' => 'Pat', 'guardian2_mobile' => '+43 1 400'],
+            ['first_name' => 'Cy', 'last_name' => 'Pond', 'family' => 'Q', 'guardian1_first_name' => 'Ria', 'guardian2_first_name' => 'Pat', 'guardian2_mobile' => '+43 1 500'],
         ], 'test');
         $guardian = fn (string $child) => Person::query()->where('first_name', $child)->sole()->guardians()->sole();
         $this->assertSame(['Pat', 'Pat', 'Ria'], [$guardian('Ada')->first_name, $guardian('Bo')->first_name, $guardian('Cy')->first_name]);
@@ -359,7 +372,7 @@ Ula;Vogt;Juniors
         $list = UploadedFile::fake()->createWithContent('list.csv', "Vorname;last_name;source_id;guardian1_name\nUla;Vogt;7;Rita Vogt\nUwe;Vogt;8;Rita Vogt\n"); // an upload: a stored path in the state is refused
 
         $page = Livewire::test(ImportPeoplePage::class)
-            ->fillForm(['type' => 'file', 'locale' => 'de', 'source' => 'old-list', 'file' => $list])
+            ->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])
             ->call('read')
             ->assertSet('columns', ['vorname', 'last_name', 'source_id', 'guardian1_name']);
         $this->assertSame([], Storage::disk('local')->allFiles('imports'), 'the file is deleted after reading');
@@ -378,7 +391,7 @@ Ula;Vogt;Juniors
         Storage::fake('local');
         $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;guardian1_email;family\nUla;Vogt;rita@example.org;Vogt\n"); // an upload: a stored path in the state is refused
 
-        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'locale' => 'en', 'source' => 'members', 'file' => $list])->call('read')
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'members', 'file' => $list])->call('read')
             ->assertFormFieldExists('mapping.first_name')->assertFormFieldDoesNotExist('mapping.guardian1_email')->assertFormFieldDoesNotExist('mapping.family')
             ->assertSet('data.mapping.guardian1_email', null);
         $page->call('preview')->assertSet('plan.summary.create', 1)->assertDontSee(__('import.families'));
@@ -398,7 +411,7 @@ Ula;Vogt;Juniors
         Storage::fake('local');
         $list = UploadedFile::fake()->createWithContent('list.csv', "Given name;last_name;birth_date\nUla;Vogt;2015-03-04\n"); // an upload: a stored path in the state is refused
 
-        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'locale' => 'en', 'source' => 'members', 'file' => $list])->call('read')
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'members', 'file' => $list])->call('read')
             ->assertFormFieldExists('mapping.first_name', fn (Field $field) => $field->getLabel() === 'Given name (first_name)')
             ->assertFormFieldDoesNotExist('mapping.birth_date')
             ->assertSet('data.mapping.first_name', 'given name')->assertSet('data.mapping.birth_date', 'birth_date');
@@ -412,8 +425,8 @@ Ula;Vogt;Juniors
             ['first_name' => 'Mia', 'last_name' => 'Huber', 'guardian1_first_name' => 'Anna', 'street' => 'Lane 1', 'postal_code' => '1010'],
             ['first_name' => 'Leo', 'last_name' => 'Huber', 'guardian1_first_name' => 'Anna', 'street' => 'Hill 9', 'postal_code' => '8010'],
             // Siblings whose legal guardian has the same phone number: one family, one person.
-            ['first_name' => 'Ida', 'last_name' => 'Rauch', 'guardian1_first_name' => 'Eva', 'guardian1_phone' => '0664 1112223'],
-            ['first_name' => 'Ole', 'last_name' => 'Rauch', 'guardian1_first_name' => 'Eva', 'guardian1_phone' => '+43 664 1112223'],
+            ['first_name' => 'Ida', 'last_name' => 'Rauch', 'guardian1_first_name' => 'Eva', 'guardian1_mobile' => '0664 1112223'],
+            ['first_name' => 'Ole', 'last_name' => 'Rauch', 'guardian1_first_name' => 'Eva', 'guardian1_mobile' => '+43 664 1112223'],
         ];
         $families = collect(app(PeopleImporter::class)->plan($rows, 'test')['families']);
         $this->assertSame('high', $families->firstWhere('rows', [3, 4])['confidence'] ?? null);

@@ -149,7 +149,7 @@ The logo is shown at most 220 × 80 pixels large. [Technical details →](../ope
 
 ## Mailings
 
-*Communication → Mailings → Create mailing*, from top to bottom (while there is none, the empty list explains it and offers
+*Communication → Mailings → New mailing*, from top to bottom (while there is none, the empty list explains it and offers
 the button):
 
 1. **Template** (those of the group *General*; with an event also *Event*), **Send from** – type a time or pick one of the

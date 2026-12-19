@@ -65,7 +65,7 @@ return [
         'public_logo' => 'Public logo', 'public_logo_hint' => 'Shown in the head of the portal and of the public forms next to the name of the organisation – visible to everybody. PNG, JPG or WebP, at most 1 MB.',
         'public_logo_invalid' => 'Please send an image as PNG, JPG or WebP of at most :size KB (base64).',
         'privacy_policy_url' => 'Address of the privacy policy', 'privacy_policy_url_hint' => 'E.g. https://www.example.org/privacy. Public forms and the sign-up link it at the tick “I have read the privacy policy …”. While it is missing, the system status warns.',
-        'organisation_page' => 'Organisation', 'invoices_page' => 'Invoice settings', 'global_page' => 'Global settings', 'organisation' => 'Organisation and invoices', 'name' => 'Name of the organisation', 'email' => 'E-mail address', 'address' => 'Postal address', 'website' => 'Website',
+        'organisation_page' => 'Organisation', 'invoices_page' => 'Invoice settings', 'global_page' => 'Global settings', 'organisation' => 'Organisation', 'name' => 'Name of the organisation', 'email' => 'E-mail address', 'address' => 'Postal address', 'website' => 'Website',
         'legal_footer' => 'Footer (legal notice)', 'legal_footer_hint' => 'Shown on every invoice, e.g. register number, seat, contact.',
         'bank' => 'Bank account', 'bank_name' => 'Bank', 'bic_hint' => 'Optional; included in the QR code.', 'iban_invalid' => 'The IBAN is not valid.',
         'invoices' => 'Invoices', 'number_format' => 'Number format', 'number_format_hint' => '{number} = sequential number, {year} = year, e.g. R{number} or {year}-{number}.',

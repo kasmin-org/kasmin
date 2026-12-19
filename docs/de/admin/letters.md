@@ -26,10 +26,10 @@ Briefen** entsteht **im Hintergrund** und kommt als eine Datei (Abschnitt 2a). D
 (*Finanzen → Einstellungen → Vorlagen*): Adresse links oder rechts, Briefkopf, Falzmarken, Schrift und Ränder – siehe
 [Vorlagen für Rechnungen und Briefe](templates.md).
 
-Wer es nutzen kann: die Seite *Zu drucken* und das PDF die Rollen mit dem Recht *Aussendungen und Mail-Protokoll* oder
+Wer es nutzen kann: die Seite *Zu drucken* und das PDF die Rollen mit dem Recht *Aussendungen und Mailprotokoll* oder
 *Finanzen* (ansehen) – die Kassierin druckt die Rechnungen, der Vorstand die Einladungen; als gedruckt markieren, wer eines
 davon ändern darf (bearbeiten, z. B. *Administration*, *Vorstand*, *Finanzen*). Wer *Finanzen* hat, aber nicht
-*Aussendungen und Mail-Protokoll* (die Kassierin, die Rechnungsprüfung), sieht nur die Briefe zu Rechnungen – Rechnung,
+*Aussendungen und Mailprotokoll* (die Kassierin, die Rechnungsprüfung), sieht nur die Briefe zu Rechnungen – Rechnung,
 Zahlungserinnerungen, Zahlungsbestätigung – und die an Organisationen; Aussendungen, Einladungen und die Mails von
 Automationen bleiben mit Text und Anschrift bei den Aussendungen. Ebenso über REST: nur mit `finance:*` nur diese Briefe, mit
 `mail:read` oder `mail:write` alle. *Per Post* bei einer Person und die Etiketten
@@ -93,7 +93,7 @@ der wartenden Briefe steht neben dem Menüpunkt.
 | **Adressetiketten** | Etiketten mit den Anschriften der wartenden oder der gewählten Briefe (Abschnitt 4); bei mehr als 40 Briefen ebenfalls im Hintergrund |
 
 Der Filter *Status* zeigt *Zu drucken* (vorbelegt), *Gedruckt*, *Zurückgehalten* (Briefe einer Aussendung, die noch nicht
-gesendet ist) und *Abgebrochen* (eine abgebrochene Aussendung bricht auch ihre noch nicht gedruckten Briefe ab). Im **Mail-Protokoll** (*Kommunikation → Mail-Protokoll*) hat ein Brief die Adresse *per Post*
+gesendet ist) und *Abgebrochen* (eine abgebrochene Aussendung bricht auch ihre noch nicht gedruckten Briefe ab). Im **Mailprotokoll** (*Kommunikation → Mailprotokoll*) hat ein Brief die Adresse *per Post*
 und den Status *Zu drucken* oder *Gedruckt*; der Filter *Weg* trennt E-Mails und Briefe. Die Warteschlange, die Mails sendet,
 rührt keinen Brief an.
 
@@ -343,7 +343,7 @@ die 120 Briefe: fünf Bögen.
 | als gedruckt markieren / zurücklegen | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` oder `finance:write` |
 | Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; `merge` = ein Etikett je Anschrift (B3, Personen und Gruppen); höchstens 200 – mit `letters` die Teile der Briefe, 40 –, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | `download_labels` (die Datei höchstens 8 MB) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
 
-Das Mail-Protokoll (`GET /outgoing-mails`) listet Briefe mit dem Status `print` oder `printed`.
+Das Mailprotokoll (`GET /outgoing-mails`) listet Briefe mit dem Status `print` oder `printed`.
 
 ## 7. Grenzen
 

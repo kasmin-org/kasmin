@@ -53,7 +53,7 @@ The yearly fee is invoiced later by the automation *Membership fees* ([Membershi
 1. **Name**: e.g. `Team`.
 2. **Kind**: *By hand* – you add the members yourself. (*By rules* fills the group by itself, e.g. *Membership* is
    *Regular member*, or *Age* from 8 to 12.)
-3. **Create**. The page of the group opens; below it is the list **Members** with **Add person**.
+3. **Create group**. The page of the group opens; below it is the list **Members** with **Add person**.
 
 You add people to it in step 3. More: [Groups](../admin/groups.md).
 
@@ -65,7 +65,7 @@ You add people to it in step 3. More: [Groups](../admin/groups.md).
 2. **Address**: street, postcode, city, country (searchable list, e.g. *AT – Austria*).
 3. **Contact data**: *E-mail* and *Mobile number* – one of each per person. The address is used for the login to the portal,
    information and invoices.
-4. **Create**. The page of the person opens.
+4. **Create person**. The page of the person opens.
 
 Now give the person the membership: on the person page, list **Memberships** → **Add membership** → *Membership type*
 `Regular member`, *First day* (today is filled in), no *Last day* → save.
@@ -85,7 +85,7 @@ Many members at once come with the import ([Import](../admin/import.md)).
 An **event series** holds the events that repeat, e.g. every year's *Holiday camp*; Kasmin uses it for statistics,
 "took part last time" on the waitlist and groups by rules.
 
-*Events → Event series → New event series*: **Name** `Holiday camp` → **Create**.
+*Events → Event series → New event series*: **Name** `Holiday camp` → **Create event series**.
 
 The event itself comes in step 6, after its registration form – so that you can choose the form right away.
 
@@ -103,13 +103,13 @@ The questions that are asked when somebody registers are a form of the kind *Que
    - **Asked** *per participant* (or *once per family*),
    - **Required** on – a required consent must be answered with *yes*, otherwise the registration is not sent.
 3. Further questions as you like, e.g. *Arrives by bus?* (*Yes / No*).
-4. **Create**.
+4. **Create form**.
 
 The text of a consent is stored with the answer exactly as it was shown, so you can always prove what was accepted.
 
 ## 6. The event: date, price, places
 
-*Events → Events → New event*:
+*Events → Events → Create event → Start empty*:
 
 1. **Event**: **Title** `Holiday camp 2027`, **Series** `Holiday camp`, **Start** and **End**, **Location**.
 2. **Status**: *Registration open* – only open events can be registered for (keep *Draft* while you prepare). With
@@ -124,7 +124,7 @@ The text of a consent is stored with the answer exactly as it was shown, so you 
 4. Tab **Prices and instalments**: a **payment plan** with instalments (deposit and balance) if you want, and under *Add more functions* →
    *Cancellation* the **cancellation fee** and **terms** (the text shown before registering and when cancelling)
    ([Invoices](../admin/invoices.md)).
-5. **Create**.
+5. **Create event**.
 
 ```text
  Holiday camp 2027 · 5–12 Aug 2027 · Registration open
@@ -165,10 +165,10 @@ on **Active**. Then the start page shows *Sign up for the first time*. Families 
 **By mail to your members:**
 
 1. *Communication → Mail templates → New mail template*: **Name** `Registration holiday camp`, **Group** *General*,
-   **Subject** and **Body** with the link – a link alone in a paragraph becomes a button. **Create**.
+   **Subject** and **Body** with the link – a link alone in a paragraph becomes a button. **Create mail template**.
 2. *Communication → Mailings → New mailing*: **Name**, **Mail template** of step 1, **Recipients** → **Groups**: a group
    by rules *Membership is Regular member* (or *Team* of step 2). With children, **Send to** decides whether the legal
-   guardians, the person or both get it. **Create**.
+   guardians, the person or both get it. **Save as draft**.
 3. In the list of mailings: **Prepare** makes all mails and holds them, **Review** shows them one by one and who is left
    out, **Send** sends them. Large mailings (by default more than 50 mails) wait for an approval first
    ([Mail → Approval of large mailings](../admin/mail.md#approval-of-large-mailings)).
@@ -177,9 +177,8 @@ Instead of a group you can filter *People → People* (e.g. by membership type),
 selected**: it makes a draft mailing for them.
 
 **On your website:** put the address of the public form (or of the start page) as a link or button on your website. A
-public form can also be shown inside a page of your website (add your website under *Administration → Global settings →
-Websites that may embed public pages*, then use the address with `?embed=1`, see
-[Event planning → Public page and embedding](../admin/event-planning.md#public-page-and-embedding)).
+public form can also be shown inside a page of your website: add `?embed=1` to the address; nothing has to be set up in
+Kasmin ([Event planning → Public page and embedding](../admin/event-planning.md#public-page-and-embedding)).
 
 ## What next
 

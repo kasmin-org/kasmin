@@ -65,7 +65,7 @@ return [
         'public_logo' => 'Öffentliches Logo', 'public_logo_hint' => 'Steht im Kopf des Portals und der öffentlichen Formulare neben dem Namen der Organisation – für alle sichtbar. PNG, JPG oder WebP, höchstens 1 MB.',
         'public_logo_invalid' => 'Bitte ein Bild als PNG, JPG oder WebP mit höchstens :size KB senden (Base64).',
         'privacy_policy_url' => 'Adresse der Datenschutzerklärung', 'privacy_policy_url_hint' => 'Z. B. https://www.example.org/datenschutz. Öffentliche Formulare und die Registrierung verlinken sie beim Häkchen „Ich habe die Datenschutzerklärung gelesen …“. Fehlt sie, warnt der Systemstatus.',
-        'organisation_page' => 'Organisation', 'invoices_page' => 'Rechnungseinstellungen', 'global_page' => 'Globale Einstellungen', 'organisation' => 'Organisation und Rechnungen', 'name' => 'Name der Organisation', 'email' => 'E-Mail-Adresse', 'address' => 'Anschrift', 'website' => 'Website',
+        'organisation_page' => 'Organisation', 'invoices_page' => 'Rechnungseinstellungen', 'global_page' => 'Globale Einstellungen', 'organisation' => 'Organisation', 'name' => 'Name der Organisation', 'email' => 'E-Mail-Adresse', 'address' => 'Anschrift', 'website' => 'Website',
         'legal_footer' => 'Fußzeile (Impressum)', 'legal_footer_hint' => 'Erscheint auf jeder Rechnung, z. B. Vereinsregisternummer, Sitz, Kontakt.',
         'bank' => 'Bankverbindung', 'bank_name' => 'Bank', 'bic_hint' => 'Optional; wird im QR-Code mitgegeben.', 'iban_invalid' => 'Die IBAN ist ungültig.',
         'invoices' => 'Rechnungen', 'number_format' => 'Nummernformat', 'number_format_hint' => '{number} = laufende Nummer, {year} = Jahr, z. B. R{number} oder {year}-{number}.',

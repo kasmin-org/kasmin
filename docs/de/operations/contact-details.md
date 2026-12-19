@@ -94,7 +94,7 @@ Unicode: `mb_strtolower` schreibt `Ä` als `ä` und das große `ẞ` als `ß`; `
 mit `utf8mb4_unicode_ci` vergleichen `ß` und `ss` als gleich – eine Person mit `straße@…` und eine mit `strasse@…` lassen sich
 dort nicht beide speichern, auf SQLite schon.
 
-Nicht geändert: das Mail-Protokoll (`to_address` gesendeter, `from_address` empfangener Mails) – es hält fest, was gesendet und
+Nicht geändert: das Mailprotokoll (`to_address` gesendeter, `from_address` empfangener Mails) – es hält fest, was gesendet und
 empfangen wurde.
 
 ## Land

@@ -36,7 +36,7 @@ Mitgliedschaft einer Art in die Gruppe auf, und sie bleibt von selbst aktuell.
 
 ## 1. Die erste Mitgliedsart
 
-*Personen → Mitgliedsarten → Erstellen* (ein Fenster öffnet sich):
+*Personen → Mitgliedsarten → Mitgliedsart anlegen* (ein Fenster öffnet sich):
 
 1. **Name**: z. B. `Ordentliches Mitglied`.
 2. **Dauer**: *unbefristet* (der übliche Fall: Die Mitgliedschaft läuft, bis sie beendet wird). *Für die Dauer einer
@@ -45,31 +45,31 @@ Mitgliedschaft einer Art in die Gruppe auf, und sie bleibt von selbst aktuell.
 3. **Mitgliedsbeitrag**: ein, dann **Jahresbeitrag**, z. B. `30,00`. Das **Ertragskonto** ist
    Pflicht; lassen Sie das vorausgewählte *Mitgliedsbeiträge*. *Beitrag im Eintrittsjahr* lassen Sie vorerst auf
    *voller Beitrag*.
-4. **Erstellen**.
+4. **Anlegen**.
 
 Den Jahresbeitrag verrechnet später die Automatisierung *Mitgliedsbeiträge*
 ([Mitgliedschaften](../admin/memberships.md#mitgliedsarten-und-beiträge)).
 
 ## 2. Die erste Gruppe
 
-*Personen → Gruppen → Erstellen*:
+*Personen → Gruppen → Gruppe anlegen*:
 
 1. **Name**: z. B. `Team`.
 2. **Art**: *Von Hand* – Sie fügen die Mitglieder selbst hinzu. (*Nach Regeln* füllt die Gruppe von selbst, z. B.
    *Mitgliedschaft* ist *Ordentliches Mitglied*, oder *Alter* von 8 bis 12.)
-3. **Erstellen**. Die Seite der Gruppe öffnet sich; darunter steht die Liste **Mitglieder** mit **Person hinzufügen**.
+3. **Gruppe anlegen**. Die Seite der Gruppe öffnet sich; darunter steht die Liste **Mitglieder** mit **Person hinzufügen**.
 
 Personen fügen Sie in Schritt 3 hinzu. Mehr: [Gruppen](../admin/groups.md).
 
 ## 3. Das erste Mitglied
 
-*Personen → Personen → Erstellen*:
+*Personen → Personen → Person anlegen*:
 
 1. **Person**: *Vorname*, *Nachname*, *Geburtsdatum*, *Geschlecht*.
 2. **Adresse**: Straße, PLZ, Ort, Land (durchsuchbare Liste, z. B. *AT – Österreich*).
 3. **Kontaktdaten**: *E-Mail* und *Mobilnummer* – je Person eine. Die Adresse dient für die Anmeldung im Portal, für
    Informationen und Rechnungen.
-4. **Erstellen**. Die Seite der Person öffnet sich.
+4. **Person anlegen**. Die Seite der Person öffnet sich.
 
 Jetzt bekommt die Person die Mitgliedschaft: auf der Seite der Person, Liste **Mitgliedschaften** → **Mitgliedschaft
 hinzufügen** → *Mitgliedsart* `Ordentliches Mitglied`, *Erster Tag* (heute ist eingetragen), kein *Letzter Tag* →
@@ -90,7 +90,7 @@ Viele Mitglieder auf einmal kommen mit dem Import ([Import](../admin/import.md))
 Eine **Veranstaltungsreihe** fasst die Veranstaltungen zusammen, die sich wiederholen, z. B. das *Ferienlager* jedes
 Jahres; Kasmin verwendet sie für Statistiken, „zuletzt dabei“ auf der Warteliste und Gruppen nach Regeln.
 
-*Veranstaltungen → Veranstaltungsreihen → Erstellen*: **Name** `Ferienlager` → **Erstellen**.
+*Veranstaltungen → Veranstaltungsreihen → Veranstaltungsreihe anlegen*: **Name** `Ferienlager` → **Veranstaltungsreihe anlegen**.
 
 Die Veranstaltung selbst kommt in Schritt 6, nach ihrem Anmeldeformular – damit Sie das Formular gleich auswählen
 können.
@@ -99,7 +99,7 @@ können.
 
 Die Fragen, die bei einer Anmeldung gestellt werden, sind ein Formular der Art *Fragen einer Veranstaltung*.
 
-*Personen → Formulare → Formulare → Erstellen*:
+*Personen → Formulare → Formulare → Formular anlegen*:
 
 1. **Art**: *Fragen einer Veranstaltung* (später nicht änderbar). **Name**: z. B. `Fragen Ferienlager`.
 2. **Felder → Feld hinzufügen** für jede Frage. Für die Stornobedingungen:
@@ -111,14 +111,14 @@ Die Fragen, die bei einer Anmeldung gestellt werden, sind ein Formular der Art *
    - **Pflichtfeld** ein – eine Pflicht-Einwilligung muss mit *Ja* beantwortet werden, sonst wird die Anmeldung nicht
      abgeschickt.
 3. Weitere Fragen nach Wunsch, z. B. *Anreise mit dem Bus?* (*Ja / Nein*).
-4. **Erstellen**.
+4. **Formular anlegen**.
 
 Der Text einer Einwilligung wird mit der Antwort genau so gespeichert, wie er angezeigt wurde – Sie können also immer
 nachweisen, was akzeptiert wurde.
 
 ## 6. Die Veranstaltung: Termin, Preis, Plätze
 
-*Veranstaltungen → Veranstaltungen → Erstellen*:
+*Veranstaltungen → Veranstaltungen → Veranstaltung anlegen → Leer beginnen*:
 
 1. **Veranstaltung**: **Titel** `Ferienlager 2027`, **Reihe** `Ferienlager`, **Beginn** und **Ende**, **Ort**.
 2. **Status**: *Anmeldung offen* – nur zu offenen Veranstaltungen kann man sich anmelden (lassen Sie *Entwurf*, solange
@@ -133,7 +133,7 @@ nachweisen, was akzeptiert wurde.
 4. Reiter **Preise und Raten**: ein **Ratenplan** mit Raten (Anzahlung und Rest), wenn Sie wollen, und unter *Weitere Funktionen
    hinzufügen* → *Storno* die **Stornogebühr** und die **Stornobedingungen** (der Text, der vor der Anmeldung und beim Stornieren
    angezeigt wird) ([Rechnungen](../admin/invoices.md)).
-5. **Erstellen**.
+5. **Veranstaltung anlegen**.
 
 ```text
  Ferienlager 2027 · 5.–12. Aug. 2027 · Anmeldung offen
@@ -152,14 +152,14 @@ Wie angemeldet wird, hängt davon ab, wer anmeldet:
 | **Erwachsene selbst** (Mitglieder, Team, ein Verein ohne Kinder) | ein **öffentliches Formular** *Anmeldung zu einer Veranstaltung* – ohne Anmeldung im Portal | `https://ferienlager.example.org/f/sommerlager-2027` |
 | **Kinder, durch ihre erziehungsberechtigte Person** | das **Portal**: Die erziehungsberechtigte Person meldet sich an, fügt das Kind hinzu und meldet es an (öffentliche Formulare nehmen keine Kinder) | `https://ferienlager.example.org/` (Startseite mit *Anmelden* und *Zum ersten Mal registrieren*) |
 
-**Öffentliches Formular** – *Personen → Formulare → Öffentliche Formulare → Erstellen*:
+**Öffentliches Formular** – *Personen → Formulare → Öffentliche Formulare → Öffentliches Formular anlegen*:
 
 1. **Art** *Anmeldung zu einer Veranstaltung*, **Titel** `Ferienlager 2027`.
 2. **Adresse**: aus dem Titel vorgeschlagen; darunter zeigt *Adresse des Formulars:* die ganze Adresse mit **Kopieren**.
 3. **Veranstaltung** `Ferienlager 2027`, **Rolle** die Rolle aus Schritt 6. Die Fragen der Rolle (Schritt 5, mit der
    Zustimmung zu den Stornobedingungen) werden im Formular gestellt.
 4. **Mindestalter**: 18 ist voreingestellt; **Öffnet** / **Schließt** nach Wunsch.
-5. **Aktiv** einschalten – ein neues Formular beginnt ausgeschaltet – und **Erstellen**.
+5. **Aktiv** einschalten – ein neues Formular beginnt ausgeschaltet – und **Anlegen**.
 
 Wer das Formular absendet, bestätigt die Adresse mit einem Link in einer Mail; erst dann wird die Anmeldung gespeichert
 ([Anmeldung → Öffentliche Formulare](../admin/registration.md#öffentliche-formulare)).
@@ -174,11 +174,11 @@ registrieren*. Familien, die Sie importiert oder eingetragen haben, melden sich 
 
 **Per Mail an Ihre Mitglieder:**
 
-1. *Kommunikation → Mailvorlagen → Erstellen*: **Name** `Anmeldung Ferienlager`, **Gruppe** *Allgemein*, **Betreff** und
-   **Text** mit dem Link – ein Link allein in einem Absatz wird zu einer Schaltfläche. **Erstellen**.
-2. *Kommunikation → Aussendungen → Erstellen*: **Name**, **Mailvorlage** aus Schritt 1, **Empfängerkreis** → **Gruppen**:
+1. *Kommunikation → Mailvorlagen → Mailvorlage anlegen*: **Name** `Anmeldung Ferienlager`, **Gruppe** *Allgemein*, **Betreff** und
+   **Text** mit dem Link – ein Link allein in einem Absatz wird zu einer Schaltfläche. **Mailvorlage anlegen**.
+2. *Kommunikation → Aussendungen → Aussendung anlegen*: **Name**, **Mailvorlage** aus Schritt 1, **Empfängerkreis** → **Gruppen**:
    eine Gruppe nach Regeln *Mitgliedschaft ist Ordentliches Mitglied* (oder *Team* aus Schritt 2). Mit Kindern entscheidet
-   **Senden an**, ob die Erziehungsberechtigten, die Person selbst oder beide sie bekommen. **Erstellen**.
+   **Senden an**, ob die Erziehungsberechtigten, die Person selbst oder beide sie bekommen. **Als Entwurf speichern**.
 3. In der Liste der Aussendungen: **Vorbereiten** erzeugt alle Mails und hält sie zurück, **Durchsehen** zeigt sie
    einzeln und wer ausgelassen wird, **Senden** verschickt sie. Große Aussendungen (standardmäßig mehr als 50 Mails)
    warten zuerst auf eine Freigabe ([Mail → Freigabe großer Aussendungen](../admin/mail.md#freigabe-großer-aussendungen)).
@@ -187,10 +187,9 @@ Statt einer Gruppe können Sie *Personen → Personen* filtern (z. B. nach Mitgl
 die Auswahl schreiben** verwenden: Das legt einen Entwurf einer Aussendung für sie an.
 
 **Auf Ihrer Website:** Setzen Sie die Adresse des öffentlichen Formulars (oder der Startseite) als Link oder Schaltfläche
-auf Ihre Website. Ein öffentliches Formular lässt sich auch in eine Seite Ihrer Website einbetten (Ihre Website unter
-*Administration → Globale Einstellungen → Websites, die öffentliche Seiten einbetten dürfen* eintragen, dann die Adresse
-mit `?embed=1` verwenden, siehe
-[Planung → Öffentliche Seite und Einbettung](../admin/event-planning.md#öffentliche-seite-und-einbettung)).
+auf Ihre Website. Ein öffentliches Formular lässt sich auch in eine Seite Ihrer Website einbetten: Hängen Sie `?embed=1` an
+die Adresse; in Kasmin ist nichts einzurichten
+([Planung → Öffentliche Seite und Einbettung](../admin/event-planning.md#öffentliche-seite-und-einbettung)).
 
 ## Wie es weitergeht
 

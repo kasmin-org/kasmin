@@ -345,7 +345,7 @@ Korporal*.
 
 **Felder anderer Bereiche stehen nie in Mails** (z. B. *Gesundheitsdaten*, *Finanzen*), ebenso wenig Antworten auf Fragen, die ein
 solches Feld sind. Eine Mail sehen mehr Personen als ihre Empfänger:in – die Vorschau im Editor, die Durchsicht einer vorbereiteten
-Aussendung, das Mail-Protokoll und REST/MCP –, und der Bereich begrenzt überall, wer ein Feld sieht. Ein Abzeichen des Bereichs
+Aussendung, das Mailprotokoll und REST/MCP –, und der Bereich begrenzt überall, wer ein Feld sieht. Ein Abzeichen des Bereichs
 *Gesundheitsdaten* in einer Mail des Vorstands würde es dem Vorstand zeigen.
 
 Werte in Mails: Datum als `01.03.2027` (Deutsch) oder `1 March 2027` (Englisch), Zahlen mit dem Dezimalzeichen der

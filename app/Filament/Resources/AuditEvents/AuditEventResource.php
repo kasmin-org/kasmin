@@ -120,7 +120,7 @@ class AuditEventResource extends Resource
             TextEntry::make('actor_type')->label(__('privacy.actor'))->state(fn (AuditEvent $r) => $r->actor_type.($r->actor_id ? ' #'.$r->actor_id : '')),
             TextEntry::make('subject_type')->label(__('privacy.object'))->state(fn (AuditEvent $r) => $r->subject_type ? class_basename($r->subject_type).' #'.$r->subject_id : '–'),
             TextEntry::make('ip')->label('IP')->placeholder('–'),
-            TextEntry::make('request_id')->label('Request')->placeholder('–'),
+            TextEntry::make('request_id')->label(__('privacy.request'))->placeholder('–'),
             TextEntry::make('changes')->label(__('privacy.changes'))->columnSpanFull()->state(fn (AuditEvent $r) => $r->changes ? json_encode($r->changes, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : '–')->extraAttributes(['style' => 'white-space:pre-wrap;font-family:monospace']),
             TextEntry::make('meta')->label(__('privacy.details'))->columnSpanFull()->state(fn (AuditEvent $r) => $r->meta ? json_encode($r->meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : '–')->extraAttributes(['style' => 'white-space:pre-wrap;font-family:monospace']),
         ]);

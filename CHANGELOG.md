@@ -263,6 +263,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **A development build shows the date of its package** in the set-up script, no longer the day the branch was offered for the first time.
 - **The lists of requirements are in the language of the page**, in the installer and before an update: *PHP-Erweiterung intl* instead of
   *PHP extension intl* on German pages.
+- **Hints name the page where a setting really is**, e.g. *Administration → Global settings → Backup outside the server*. The guide *First steps* names
+  the buttons as they are called now.
 - **The preview of a mail template speaks one language.** Its example data and the examples next to the placeholders are in the language of the page:
   *Guten Tag Alex Muster … Sommerlager* on German pages, no longer *Guten Tag Alex Example … Summer camp*; dates look as in a real mail.
 - **Confidential questions of an event stay confidential once there are answers.** With the right for forms alone they could be made less

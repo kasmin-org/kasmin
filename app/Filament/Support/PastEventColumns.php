@@ -58,13 +58,20 @@ final class PastEventColumns
                 if ([$min, $max, ...array_values(self::which($data))] === [null, null, null, null]) {
                     return null;
                 }
-                $limits = array_filter([$min !== null ? __('lists.past_events.at_least', ['count' => $min]) : null, $max !== null ? __('lists.past_events.at_most', ['count' => $max]) : null]);
+                $limits = $min !== null ? [(string) __('lists.past_events.at_least', ['count' => $min])] : [];
+                if ($max !== null) {
+                    $limits[] = (string) __('lists.past_events.at_most', ['count' => $max]);
+                }
 
                 return __('lists.past_events.label').' ('.self::counted($data).')'.($limits !== [] ? ': '.implode(', ', $limits) : '');
             });
     }
 
-    /** Which events are counted, in words: "Summer camp, as a participant". @param array<string, mixed>|null $data */
+    /**
+     * Which events are counted, in words: "Summer camp, as a participant".
+     *
+     * @param  array<array-key, mixed>|null  $data  the state of the filter
+     */
     private static function counted(?array $data): string
     {
         ['series' => $series, 'kind' => $kind] = self::which($data);
@@ -74,7 +81,7 @@ final class PastEventColumns
     }
 
     /**
-     * @param  array<string, mixed>|null  $data  the state of the filter
+     * @param  array<array-key, mixed>|null  $data  the state of the filter
      * @return array{series: int|null, kind: string|null}
      */
     private static function which(?array $data): array

@@ -39,6 +39,9 @@ class WaitlistFirstTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<string> the first statement of each transaction that is listened to */
+    private array $firstReads = [];
+
     private Event $event;
 
     protected function setUp(): void
@@ -256,15 +259,14 @@ class WaitlistFirstTest extends TestCase
         $waits = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $this->child('Waits')->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
         $this->role()->update(['capacity' => 4, 'reserve_places' => 1]);
 
-        $first = [];
         $outermost = DB::transactionLevel() + 1; // the test itself runs in a transaction
         $open = false;
         Events::listen(TransactionBeginning::class, function () use (&$open, $outermost): void {
             $open = $open || DB::transactionLevel() === $outermost;
         });
-        DB::listen(function (QueryExecuted $query) use (&$first, &$open): void {
+        DB::listen(function (QueryExecuted $query) use (&$open): void {
             if ($open && ! str_starts_with(strtolower($query->sql), 'savepoint')) {
-                $first[] = strtolower($query->sql);
+                $this->firstReads[] = strtolower($query->sql);
                 $open = false;
             }
         });
@@ -276,11 +278,11 @@ class WaitlistFirstTest extends TestCase
             'reserve place' => fn () => app(Registrations::class)->assignReservePlace(Participation::query()->where('person_id', $child->id)->sole(), 'Special needs'),
         ];
         foreach ($ways as $way => $run) {
-            $first = [];
+            $this->firstReads = [];
             $open = false;
             $run();
-            $locks = array_values(array_filter($first, fn (string $sql) => str_contains($sql, 'event_roles')));
-            $this->assertNotSame([], $locks, $way.': no transaction begins with the roles; first reads: '.implode(' | ', $first));
+            $locks = array_values(array_filter($this->firstReads, fn (string $sql) => str_contains($sql, 'event_roles')));
+            $this->assertNotSame([], $locks, $way.': no transaction begins with the roles; first reads: '.implode(' | ', $this->firstReads));
             if (DB::getDriverName() !== 'sqlite') {
                 $this->assertStringContainsString('for update', $locks[0], $way);
             }

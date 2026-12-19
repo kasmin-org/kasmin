@@ -168,7 +168,7 @@ class SiblingDiscountTest extends TestCase
         $this->assertSame(['sibling discount (child no. 2)', 'sibling discount (child no. 3)'], $balance->lines()->whereNotNull('discount_label')->orderBy('discount_position')->pluck('discount_label')->all());
 
         // The books: income with its full amount, the discount on its own account.
-        $sum = fn (string $account, Invoice $of) => (int) JournalLine::query()->where('account_id', Account::system($account)->id)
+        $sum = fn (string $account, Invoice $of) => JournalLine::query()->where('account_id', Account::system($account)->id)
             ->whereHas('entry', fn ($q) => $q->where('source_type', $of->getMorphClass())->where('source_id', $of->id))->get()->sum(fn (JournalLine $l) => $l->debit_cents - $l->credit_cents);
         $this->assertSame([82500, -90000, 7500], [$sum('receivables', $balance), $sum('event_income', $balance), $sum('discounts', $balance)]);
         $this->assertSame([2 => ['count' => 1, 'cents' => 2500], 3 => ['count' => 1, 'cents' => 5000]], app(Statistics::class)->discounts($this->event())['sibling']);

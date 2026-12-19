@@ -21,7 +21,7 @@ class MailRetention
         $invoices = max($years, Settings::int('retention_invoice_years'));
         $finished = ['sent', 'failed', 'bounced', 'cancelled'];
         $deleted = OutgoingMail::query()->whereIn('status', $finished)->where('created_at', '<', now()->subYears($years))
-            ->where(fn ($q) => $q->whereNull('attachments')->orWhere('attachments', 'not like', '%invoice_id%')->orWhere('created_at', '<', now()->subYears($invoices)))->delete();
+            ->where(fn ($q) => $q->whereNull('attachments')->orWhere('attachments', 'not like', '%invoice_id%')->orWhere('created_at', '<', now()->subYears($invoices)))->toBase()->delete();
         if ($deleted > 0) {
             Audit::record('mail.retention_deleted', null, null, ['mails' => $deleted, 'years' => $years], 'system');
         }

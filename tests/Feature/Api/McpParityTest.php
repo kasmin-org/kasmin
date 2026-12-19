@@ -623,7 +623,7 @@ class McpParityTest extends TestCase
         $event->roles()->where('role_key', 'child')->update(['capacity' => 5]);
         $cleo = $this->person('Cleo', 'Cedar');
         $offer = $this->tool($token, 'offer_places', ['id' => $id, 'people' => [$cleo->public_id], 'role' => 'child', 'until' => now()->addWeek()->toDateString(), 'reason' => 'Helps in the kitchen']);
-        $this->assertSame('offered', $offer['data']['people'][0]['result'] ?? null);
+        $this->assertSame('offered', data_get($offer, 'data.people.0.result'));
         $this->assertNotEmpty($this->tool($token, 'get_event_schedule', ['id' => $id])['data'] ?? []);
 
         $this->assertNotContains('list_event_costs', $this->listed($this->token(['events:read', 'events:write', 'finance:read', 'finance:write'])));

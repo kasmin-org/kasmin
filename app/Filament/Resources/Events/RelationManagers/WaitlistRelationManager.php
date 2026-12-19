@@ -85,14 +85,25 @@ class WaitlistRelationManager extends RelationManager
     /** @return list<int> who of the people waiting has a brother or sister with a place (person ids) */
     private function withSiblings(): array
     {
-        return $this->siblings ??= app(Waitlist::class)->withSiblings($this->event(), array_map(fn (array $place) => (int) $place['entry']->person_id, $this->places()));
+        return $this->siblings ??= app(Waitlist::class)->withSiblings($this->event(), array_map(fn (array $place) => $place['entry']->person_id, $this->places()));
+    }
+
+    /** "Priority · Sibling takes part". */
+    private function hints(Participation $record): string
+    {
+        $hints = $record->priority ? [(string) __('events.waitlist_priority')] : [];
+        if (in_array($record->person_id, $this->withSiblings(), true)) {
+            $hints[] = (string) __('events.waitlist_sibling');
+        }
+
+        return implode(' · ', $hints);
     }
 
     public function table(Table $table): Table
     {
         return $table
-            ->description(fn () => $this->event()->roles()->get()->filter(fn (EventRole $r) => $r->waitlistLength() > 0)
-                ->map(fn (EventRole $r) => $r->label().': '.__('events.reserve_places_left', ['count' => $r->reserveLeft()]))->prepend((string) __('events.waitlist_rule'))->implode(' '))
+            ->description(fn () => trim(__('events.waitlist_rule').' '.$this->event()->roles()->get()->filter(fn (EventRole $r) => $r->waitlistLength() > 0)
+                ->map(fn (EventRole $r) => $r->label().': '.__('events.reserve_places_left', ['count' => $r->reserveLeft()]))->implode(' ')))
             ->modifyQueryUsing(function (Builder $query) {
                 $query->whereIn('status', ['waitlist', 'offered']);
                 $bindings = [];
@@ -115,7 +126,7 @@ class WaitlistRelationManager extends RelationManager
                     ->color(fn (Participation $record) => $record->status === 'offered' ? 'success' : ($record->skipped_at !== null ? 'gray' : 'warning'))
                     ->tooltip(fn (Participation $record) => $record->skip_reason),
                 // Siblings are shown, not counted: whether they mean priority is decided by the team.
-                TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (Participation $record) => implode(' · ', array_filter([$record->priority ? __('events.waitlist_priority') : null, in_array($record->person_id, $this->withSiblings(), true) ? __('events.waitlist_sibling') : null])))->description(fn (Participation $record) => $record->waitlist_note)->wrap()->visibleFrom('md'),
+                TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (Participation $record) => $this->hints($record))->description(fn (Participation $record) => $record->waitlist_note)->wrap()->visibleFrom('md'),
                 TextColumn::make('registered_at')->label(__('admin.event.registered_at'))->dateTime()->visibleFrom('md'),
             ])
             ->filters([SelectFilter::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf($this->event()->id))])

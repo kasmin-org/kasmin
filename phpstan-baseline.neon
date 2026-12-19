@@ -397,48 +397,6 @@ parameters:
 			path: app/Filament/Pages/StatisticsPage.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 5
-			path: app/Filament/Resources/Advances/AdvanceResource.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Filament/Resources/Advances/AdvanceResource.php
-
-		-
-			message: '#^Parameter \#6 \$reference of method App\\Support\\Accounting\\Advances\:\:giveBack\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Advances/AdvanceResource.php
-
-		-
-			message: '#^Parameter \#6 \$writeOff of method App\\Support\\Accounting\\Advances\:\:settle\(\) expects array\{reason\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null\}\|null, array\{reason\: string, account_id\: mixed, cost_center_id\: mixed\}\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Advances/AdvanceResource.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
-			message: '#^Parameter \#5 \$purpose of method App\\Support\\Accounting\\Advances\:\:handOut\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Advances/Pages/ManageAdvances.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
@@ -691,12 +649,6 @@ parameters:
 			path: app/Filament/Resources/Events/Pages/EventDivisions.php
 
 		-
-			message: '#^Parameter \#2 \$kind of static method App\\Models\\EventDivision\:\:defaultRoles\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Filament/Resources/Events/Pages/EventDivisions.php
-
-		-
 			message: '#^Possibly invalid array key type mixed\.$#'
 			identifier: offsetAccess.invalidOffset
 			count: 2
@@ -705,13 +657,13 @@ parameters:
 		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
 			identifier: ternary.shortNotAllowed
-			count: 4
+			count: 2
 			path: app/Filament/Resources/Events/Pages/EventDivisions.php
 
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 4
+			count: 3
 			path: app/Filament/Resources/Events/Pages/EventDivisions.php
 
 		-
@@ -749,42 +701,6 @@ parameters:
 			identifier: callable.nonCallable
 			count: 2
 			path: app/Filament/Resources/Events/Pages/ListEvents.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: app/Filament/Resources/Events/RelationManagers/FlatRatesRelationManager.php
-
-		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\FlatRates\:\:create\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Events/RelationManagers/FlatRatesRelationManager.php
-
-		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\FlatRates\:\:update\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Events/RelationManagers/FlatRatesRelationManager.php
-
-		-
-			message: '#^Parameter \#5 \$note of method App\\Support\\Accounting\\FlatRates\:\:assign\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Events/RelationManagers/FlatRatesRelationManager.php
-
-		-
-			message: '#^Parameter \#6 \$date of method App\\Support\\Accounting\\FlatRates\:\:assign\(\) expects DateTimeInterface\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/Events/RelationManagers/FlatRatesRelationManager.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Filament/Resources/Events/RelationManagers/FlatRatesRelationManager.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -849,13 +765,13 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 6
+			count: 5
 			path: app/Filament/Resources/Events/Schemas/EventForm.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 11
+			count: 10
 			path: app/Filament/Resources/Events/Schemas/EventForm.php
 
 		-
@@ -873,19 +789,13 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$get of static method App\\Filament\\Resources\\Events\\Schemas\\EventForm\:\:formRoles\(\) expects Filament\\Schemas\\Components\\Utilities\\Get, mixed given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Filament/Resources/Events/Schemas/EventForm.php
 
 		-
 			message: '#^Parameter \#1 \$key of method Filament\\Forms\\Components\\Repeater\:\:getRawItemState\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Filament/Resources/Events/Schemas/EventForm.php
-
-		-
-			message: '#^Parameter \#1 \$options of method Filament\\Forms\\Components\\Select\:\:options\(\) expects array\<array\<string\>\|string\>\|Closure\|Illuminate\\Contracts\\Support\\Arrayable\|string\|null, array given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Filament/Resources/Events/Schemas/EventForm.php
 
 		-
@@ -897,7 +807,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 19
+			count: 18
 			path: app/Filament/Resources/Events/Schemas/EventForm.php
 
 		-
@@ -957,7 +867,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 4
+			count: 2
 			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
 
 		-
@@ -967,13 +877,7 @@ parameters:
 			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
 
 		-
-			message: '#^Only booleans are allowed in a ternary operator condition, string\|null given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
-
-		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: string, amount_cents\: int\|null, purpose\: mixed, account_id\: mixed, event_id\: mixed, cost_center_id\: mixed, advance_id\: mixed, waived\: bool, \.\.\.\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, waived\?\: bool\|null, receipt\?\: Illuminate\\Http\\UploadedFile\|string\|null\}, array\{date\: string, amount_cents\: int\|null, purpose\: mixed, account_id\: mixed, event_id\: mixed, cost_center_id\: mixed, waived\: bool, receipt\: string\|null\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/ExpenseClaims/Pages/ManageExpenseClaims.php
@@ -1149,19 +1053,13 @@ parameters:
 		-
 			message: '#^Only booleans are allowed in &&, mixed given on the right side\.$#'
 			identifier: booleanAnd.rightNotBoolean
-			count: 2
-			path: app/Filament/Resources/Groups/Schemas/GroupForm.php
-
-		-
-			message: '#^Parameter \#1 \$options of method Filament\\Forms\\Components\\Select\:\:options\(\) expects array\<array\<string\>\|string\>\|Closure\|Illuminate\\Contracts\\Support\\Arrayable\|string\|null, array given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/Groups/Schemas/GroupForm.php
 
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 20
+			count: 18
 			path: app/Filament/Resources/Groups/Schemas/GroupForm.php
 
 		-
@@ -1681,7 +1579,7 @@ parameters:
 			path: app/Filament/Resources/OutgoingPayments/OutgoingPaymentResource.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, person_id\?\: int\|string\|null, \.\.\.\}, array\{kind\: string, account_id\: mixed, cost_center_id\: mixed, text\: mixed, supplier_invoice_id\: mixed, expense_claim_ids\: list, refund_id\: mixed, person_id\: mixed, \.\.\.\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, entry_ids\?\: list\<int\|string\>\|null\}, array\{kind\: string, account_id\: mixed, cost_center_id\: mixed, text\: mixed, supplier_invoice_id\: mixed, expense_claim_ids\: list, refund_id\: mixed, entry_ids\: list\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/OutgoingPayments/OutgoingPaymentResource.php
@@ -1894,12 +1792,6 @@ parameters:
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 2
-			path: app/Filament/Resources/People/Tables/PeopleTable.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
 			path: app/Filament/Resources/People/Tables/PeopleTable.php
 
 		-
@@ -2533,18 +2425,6 @@ parameters:
 			path: app/Filament/Support/SettingsSearch.php
 
 		-
-			message: '#^Parameter \#2 \$arrays of function array_intersect expects an array of values castable to string, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Support/WaitlistActions.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Filament/Support/WaitlistActions.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Api\\AccountingController\:\:find\(\) should return T of Illuminate\\Database\\Eloquent\\Model but returns mixed\.$#'
 			identifier: return.type
 			count: 1
@@ -2827,12 +2707,6 @@ parameters:
 			path: app/Http/Controllers/Api/DivisionsController.php
 
 		-
-			message: '#^Parameter \#2 \$kind of static method App\\Models\\EventDivision\:\:defaultRoles\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/DivisionsController.php
-
-		-
 			message: '#^Parameter \#2 \$name of method App\\Support\\Events\\Divisions\:\:create\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -2905,21 +2779,9 @@ parameters:
 			path: app/Http/Controllers/Api/EventListsController.php
 
 		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: app/Http/Controllers/Api/EventPartsController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 4
-			path: app/Http/Controllers/Api/EventPartsController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/EventPartsController.php
 
 		-
@@ -3003,7 +2865,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 12
+			count: 11
 			path: app/Http/Controllers/Api/EventsController.php
 
 		-
@@ -3045,7 +2907,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$id of method App\\Http\\Controllers\\Api\\ApiController\:\:person\(\) expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/EventsController.php
 
 		-
@@ -3097,12 +2959,6 @@ parameters:
 			path: app/Http/Controllers/Api/EventsController.php
 
 		-
-			message: '#^Parameter \#5 \$reason of method App\\Support\\Events\\Offers\:\:offer\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/EventsController.php
-
-		-
 			message: '#^Cannot call method refresh\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -3117,13 +2973,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 15
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
+			count: 10
 			path: app/Http/Controllers/Api/ExpensesController.php
 
 		-
@@ -3139,7 +2989,7 @@ parameters:
 			path: app/Http/Controllers/Api/ExpensesController.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: string, amount_cents\: int, purpose\: string, account_id\: mixed, cost_center_id\: mixed, event_id\: int\|null, advance_id\: mixed, waived\: bool\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, waived\?\: bool\|null, receipt\?\: Illuminate\\Http\\UploadedFile\|string\|null\}, array\{date\: string, amount_cents\: int, purpose\: string, account_id\: mixed, cost_center_id\: mixed, event_id\: int\|null, waived\: bool\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/ExpensesController.php
@@ -3152,18 +3002,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#5 \$date of method App\\Support\\Accounting\\ExpenseClaims\:\:approve\(\) expects DateTimeInterface\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Parameter \#5 \$purpose of method App\\Support\\Accounting\\Advances\:\:handOut\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/ExpensesController.php
-
-		-
-			message: '#^Parameter \#6 \$reference of method App\\Support\\Accounting\\Advances\:\:giveBack\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/ExpensesController.php
@@ -3287,66 +3125,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/FixedAssetsController.php
-
-		-
-			message: '#^Cannot access offset ''account'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''amount'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot access offset ''unit'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_values expects array\<mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Parameter \#5 \$note of method App\\Support\\Accounting\\FlatRates\:\:assign\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
-
-		-
-			message: '#^Parameter \#6 \$date of method App\\Support\\Accounting\\FlatRates\:\:assign\(\) expects DateTimeInterface\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/FlatRatesController.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -3747,7 +3525,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
+			count: 3
 			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
 
 		-
@@ -3769,7 +3547,7 @@ parameters:
 			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, person_id\?\: int\|string\|null, \.\.\.\}, array\{kind\: string, account_id\: int\|null, cost_center_id\: int\|null, text\: string\|null, supplier_invoice_id\: mixed, expense_claim_ids\: list\<int\>, refund_id\: mixed, person_id\: int\|null, \.\.\.\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, entry_ids\?\: list\<int\|string\>\|null\}, array\{kind\: string, account_id\: int\|null, cost_center_id\: int\|null, text\: string\|null, supplier_invoice_id\: mixed, expense_claim_ids\: list\<int\>, refund_id\: mixed, entry_ids\: list\<int\>\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/OutgoingPaymentsController.php
@@ -4375,7 +4153,7 @@ parameters:
 			path: app/Http/Controllers/PortalExpensesController.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: string, amount_cents\: int, purpose\: mixed, account_id\: mixed, event_id\: mixed, cost_center_id\: mixed, advance_id\: mixed, waived\: bool, \.\.\.\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, waived\?\: bool\|null, receipt\?\: Illuminate\\Http\\UploadedFile\|string\|null\}, array\{date\: string, amount_cents\: int, purpose\: mixed, account_id\: mixed, event_id\: mixed, cost_center_id\: mixed, waived\: bool, receipt\: \(array\<int, Illuminate\\Http\\UploadedFile\>\|Illuminate\\Http\\UploadedFile\|null\)\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/PortalExpensesController.php
@@ -4843,12 +4621,6 @@ parameters:
 			path: app/Mcp/Tools/UpdateMembershipType.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Models/Advance.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
@@ -4888,18 +4660,6 @@ parameters:
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
-			path: app/Models/EventDivision.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Models/EventFlatRate.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
 			path: app/Models/EventInstallment.php
 
 		-
@@ -4907,24 +4667,6 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: app/Models/EventInstallment.php
-
-		-
-			message: '#^Cannot call method from\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/EventRole.php
-
-		-
-			message: '#^Cannot call method whereColumn\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: app/Models/EventRole.php
-
-		-
-			message: '#^Cannot call method whereIn\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/EventRole.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -5311,24 +5053,6 @@ parameters:
 			path: app/Support/Accounting/AccountingException.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 5
-			path: app/Support/Accounting/Advances.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 4
-			path: app/Support/Accounting/Advances.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/Accounting/Advances.php
-
-		-
 			message: '#^Casting to int something that''s already int\.$#'
 			identifier: cast.useless
 			count: 1
@@ -5409,13 +5133,13 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 15
+			count: 14
 			path: app/Support/Accounting/BankReconciliation.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 9
+			count: 8
 			path: app/Support/Accounting/BankReconciliation.php
 
 		-
@@ -5769,7 +5493,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 5
+			count: 4
 			path: app/Support/Accounting/ExpenseClaims.php
 
 		-
@@ -5825,24 +5549,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: app/Support/Accounting/FixedAssets.php
-
-		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: app/Support/Accounting/FlatRates.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 10
-			path: app/Support/Accounting/FlatRates.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: app/Support/Accounting/FlatRates.php
 
 		-
 			message: '#^Casting to string something that''s already string\.$#'
@@ -5941,12 +5647,6 @@ parameters:
 			path: app/Support/Accounting/Periods.php
 
 		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: app/Support/Accounting/Reports.php
-
-		-
 			message: '#^Cannot call method where\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -5955,13 +5655,13 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 5
+			count: 3
 			path: app/Support/Accounting/Reports.php
 
 		-
 			message: '#^Casting to int something that''s already int\.$#'
 			identifier: cast.useless
-			count: 6
+			count: 4
 			path: app/Support/Accounting/Reports.php
 
 		-
@@ -6565,12 +6265,6 @@ parameters:
 			path: app/Support/Auth/Sessions.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: app/Support/Automations/Actions/AgeNotice.php
-
-		-
 			message: '#^Binary operation "\." between ''automations\.steps\.'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
@@ -6701,24 +6395,6 @@ parameters:
 			identifier: cast.int
 			count: 1
 			path: app/Support/Automations/Actions/PaymentFollowup.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/Automations/Actions/RegistrationRounds.php
-
-		-
-			message: '#^Parameter \#1 \$personIds of static method App\\Support\\People\\Families\:\:keys\(\) expects iterable\<int\|string\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Automations/Actions/RegistrationRounds.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Support/Automations/Actions/RegistrationRounds.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -7075,87 +6751,15 @@ parameters:
 			path: app/Support/Events/PublicForms.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Support/Events/Rounds.php
-
-		-
-			message: '#^Method App\\Support\\Events\\Rounds\:\:candidates\(\) should return Illuminate\\Support\\Collection\<int, App\\Models\\Person\> but returns Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/Events/Rounds.php
-
-		-
-			message: '#^Cannot access property \$id on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
-			message: '#^Cannot call method contains\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
-			message: '#^Cannot call method count\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
-			message: '#^Cannot call method getTimestamp\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
-			message: '#^Cannot call method unique\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
-			message: '#^Method App\\Support\\Events\\Waitlist\:\:sort\(\) should return list\<array\{entry\: App\\Models\\GroupWaitlistEntry\|App\\Models\\Participation, position\: int, flags\: list\<string\>, previous\: bool, camps\: int, since\: Illuminate\\Support\\Carbon\}\> but returns list\<array\{entry\: T of App\\Models\\GroupWaitlistEntry\|App\\Models\\Participation, position\: int\<1, max\>, flags\: list\<''other''\|''sibling''\|''social''\>, previous\: mixed, camps\: mixed, since\: Illuminate\\Support\\Carbon\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
 			message: '#^Parameter \#1 \$personIds of static method App\\Support\\People\\Families\:\:keys\(\) expects iterable\<int\|string\>, array\<mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Support/Events/Waitlist.php
 
 		-
-			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
-			message: '#^Unary operation "\-" on mixed results in an error\.$#'
-			identifier: unaryOp.invalid
-			count: 1
-			path: app/Support/Events/Waitlist.php
-
-		-
 			message: '#^Casting to int something that''s already int\.$#'
 			identifier: cast.useless
-			count: 2
+			count: 1
 			path: app/Support/Finance/Billing.php
 
 		-
@@ -8029,18 +7633,6 @@ parameters:
 			path: app/Support/Mail/Inbox.php
 
 		-
-			message: '#^Only booleans are allowed in &&, int\|false given on the right side\.$#'
-			identifier: booleanAnd.rightNotBoolean
-			count: 1
-			path: app/Support/Mail/Inbox.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 2
-			path: app/Support/Mail/Inbox.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -8129,12 +7721,6 @@ parameters:
 			identifier: cast.useless
 			count: 1
 			path: app/Support/Mail/MailLinks.php
-
-		-
-			message: '#^Binary operation "\+\=" between mixed and mixed results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 1
-			path: app/Support/Mail/MailRetention.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -9039,7 +8625,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 5
+			count: 4
 			path: app/Support/Reports/Statistics.php
 
 		-
@@ -9601,36 +9187,6 @@ parameters:
 			path: tests/Feature/Accounting/AccountGroupsTest.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: tests/Feature/Accounting/AdvanceCorrectionsTest.php
-
-		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, person_id\?\: int\|string\|null, \.\.\.\}, array\{kind\: ''overpaid'', person_id\: 0\}\|array\{kind\: ''overpaid'', person_id\: int, entry_ids\: array\{mixed\}\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Accounting/AdvanceCorrectionsTest.php
-
-		-
-			message: '#^Part \$entry \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 2
-			path: tests/Feature/Accounting/AdvanceCorrectionsTest.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: tests/Feature/Accounting/AdvancesTest.php
-
-		-
-			message: '#^Part \$id \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
-			count: 2
-			path: tests/Feature/Accounting/AdvancesTest.php
-
-		-
 			message: '#^Cannot access offset ''data'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -9649,43 +9205,19 @@ parameters:
 			path: tests/Feature/Accounting/AnnualReportsTest.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: ''2027\-06\-09'', amount_cents\: 1830, purpose\: ''Postage'', account_id\: mixed, cost_center_id\: int\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, waived\?\: bool\|null, receipt\?\: Illuminate\\Http\\UploadedFile\|string\|null\}, array\{date\: ''2027\-06\-09'', amount_cents\: 1830, purpose\: ''Postage'', account_id\: mixed, cost_center_id\: int\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/AnnualReportsTest.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: ''2027\-06\-09'', amount_cents\: 6170, purpose\: ''Craft material'', account_id\: mixed, cost_center_id\: int\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, waived\?\: bool\|null, receipt\?\: Illuminate\\Http\\UploadedFile\|string\|null\}, array\{date\: ''2027\-06\-09'', amount_cents\: 6170, purpose\: ''Craft material'', account_id\: mixed, cost_center_id\: int\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/AnnualReportsTest.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: ''2027\-06\-10'', amount_cents\: 4300\|18450, purpose\: ''Food''\|''Travel'', account_id\: mixed, cost_center_id\: int, advance_id\: int\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Accounting/AnnualReportsTest.php
-
-		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: ''2027\-07\-08'', amount_cents\: 4300\|18450, purpose\: ''Food''\|''Travel'', account_id\: mixed, cost_center_id\: int, advance_id\: int\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Accounting/AnnualReportsTest.php
-
-		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: ''2027\-08\-18'', amount_cents\: 25000, purpose\: ''Food'', account_id\: mixed, advance_id\: int\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Accounting/AnnualReportsTest.php
-
-		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: ''2027\-12\-01'', amount_cents\: 8000, purpose\: ''Material'', account_id\: mixed\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Accounting/AnnualReportsTest.php
-
-		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, array\{date\: ''2028\-01\-08'', amount_cents\: 28000, purpose\: ''Food'', account_id\: mixed, advance_id\: int\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, waived\?\: bool\|null, receipt\?\: Illuminate\\Http\\UploadedFile\|string\|null\}, array\{date\: ''2027\-12\-01'', amount_cents\: 8000, purpose\: ''Material'', account_id\: mixed\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/AnnualReportsTest.php
@@ -9769,7 +9301,7 @@ parameters:
 			path: tests/Feature/Accounting/BankAndPayoutsTest.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, person_id\?\: int\|string\|null, \.\.\.\}, array\{account_id\: mixed\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, entry_ids\?\: list\<int\|string\>\|null\}, array\{account_id\: mixed\} given\.$#'
 			identifier: argument.type
 			count: 4
 			path: tests/Feature/Accounting/BankAndPayoutsTest.php
@@ -9811,13 +9343,13 @@ parameters:
 			path: tests/Feature/Accounting/BankReconciliationTest.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, person_id\?\: int\|string\|null, \.\.\.\}, array\{account_id\: mixed, cost_center_id\: int\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, entry_ids\?\: list\<int\|string\>\|null\}, array\{account_id\: mixed, cost_center_id\: int\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/BankReconciliationTest.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, person_id\?\: int\|string\|null, \.\.\.\}, array\{account_id\: mixed\} given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\BankReconciliation\:\:book\(\) expects array\{kind\?\: string\|null, account_id\?\: int\|string\|null, cost_center_id\?\: int\|string\|null, text\?\: string\|null, supplier_invoice_id\?\: int\|string\|null, expense_claim_ids\?\: list\<int\|string\>\|null, refund_id\?\: int\|string\|null, entry_ids\?\: list\<int\|string\>\|null\}, array\{account_id\: mixed\} given\.$#'
 			identifier: argument.type
 			count: 2
 			path: tests/Feature/Accounting/BankReconciliationTest.php
@@ -10135,12 +9667,6 @@ parameters:
 			path: tests/Feature/Accounting/EventSeriesCostCentersTest.php
 
 		-
-			message: '#^Binary operation "\." between ''/api/v1/advances/'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 2
-			path: tests/Feature/Accounting/ExpenseClaimsAdminTest.php
-
-		-
 			message: '#^Binary operation "\." between ''/api/v1/expense…'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 5
@@ -10149,7 +9675,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''amount'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
+			count: 1
 			path: tests/Feature/Accounting/ExpenseClaimsAdminTest.php
 
 		-
@@ -10167,19 +9693,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''id'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 11
-			path: tests/Feature/Accounting/ExpenseClaimsAdminTest.php
-
-		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/ExpenseClaimsAdminTest.php
-
-		-
-			message: '#^Cannot access offset ''open'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
+			count: 9
 			path: tests/Feature/Accounting/ExpenseClaimsAdminTest.php
 
 		-
@@ -10219,7 +9733,7 @@ parameters:
 			path: tests/Feature/Accounting/ExpenseClaimsTest.php
 
 		-
-			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, advance_id\?\: int\|null, waived\?\: bool\|null, \.\.\.\}, non\-empty\-array\<string, mixed\> given\.$#'
+			message: '#^Parameter \#2 \$data of method App\\Support\\Accounting\\ExpenseClaims\:\:submit\(\) expects array\{date\: DateTimeInterface\|string, amount_cents\?\: int\|null, purpose\?\: string\|null, account_id\?\: int\|null, cost_center_id\?\: int\|null, event_id\?\: int\|null, waived\?\: bool\|null, receipt\?\: Illuminate\\Http\\UploadedFile\|string\|null\}, non\-empty\-array\<string, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/ExpenseClaimsTest.php
@@ -10241,54 +9755,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/FixedAssetsTest.php
-
-		-
-			message: '#^Cannot access offset ''amount'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/FlatRatesTest.php
-
-		-
-			message: '#^Cannot access offset ''flat_rate'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/FlatRatesTest.php
-
-		-
-			message: '#^Cannot access offset ''flat_rate_id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/FlatRatesTest.php
-
-		-
-			message: '#^Cannot access offset ''quantity'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/FlatRatesTest.php
-
-		-
-			message: '#^Cannot access offset ''status'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/FlatRatesTest.php
-
-		-
-			message: '#^Cannot cast mixed to float\.$#'
-			identifier: cast.double
-			count: 1
-			path: tests/Feature/Accounting/FlatRatesTest.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: tests/Feature/Accounting/FlatRatesTest.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: tests/Feature/Accounting/FlatRatesTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -10409,12 +9875,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/OpeningCashBasisTest.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: tests/Feature/Accounting/OutgoingPaymentsAdminTest.php
 
 		-
 			message: '#^Parameter \#2 \$lines of method App\\Support\\Accounting\\Journal\:\:post\(\) expects list\<array\{account\: App\\Models\\Account\|int\|string, debit\?\: int, credit\?\: int, cost_center\?\: App\\Models\\CostCenter\|int\|null, fund\?\: App\\Models\\Fund\|int\|null, person_id\?\: int\|null, supplier_id\?\: int\|null, organisation_id\?\: int\|null, \.\.\.\}\>, array\{array\{account\: mixed, debit\: 900\}, array\{account\: ''bank'', credit\: 900\}\} given\.$#'
@@ -10839,7 +10299,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''id'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 15
+			count: 12
 			path: tests/Feature/Api/ApiParityTest.php
 
 		-
@@ -10911,7 +10371,7 @@ parameters:
 		-
 			message: '#^Cannot access offset 1 on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 1
 			path: tests/Feature/Api/ApiParityTest.php
 
 		-
@@ -11019,7 +10479,7 @@ parameters:
 		-
 			message: '#^Part \$next\[''id''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 3
+			count: 2
 			path: tests/Feature/Api/ApiParityTest.php
 
 		-
@@ -11617,12 +11077,6 @@ parameters:
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
-			message: '#^Cannot access offset ''kind'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
 			message: '#^Cannot access offset ''legal_guardian'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -11769,7 +11223,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''status'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 12
+			count: 11
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
@@ -11823,7 +11277,7 @@ parameters:
 		-
 			message: '#^Cannot access offset 0 on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 24
+			count: 23
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
@@ -11889,7 +11343,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
 			identifier: argument.type
-			count: 10
+			count: 9
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
@@ -12911,12 +12365,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Events/RecurrencesTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Events\\RoundsTest\:\:statusOf\(\) should return string\|null but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: tests/Feature/Events/RoundsTest.php
 
 		-
 			message: '#^Cannot access offset ''method'' on mixed\.$#'

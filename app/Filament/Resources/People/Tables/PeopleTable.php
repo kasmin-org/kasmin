@@ -83,9 +83,9 @@ class PeopleTable
                     TextInput::make('min')->label(__('lists.age_from'))->numeric()->minValue(0)->maxValue(120),
                     TextInput::make('max')->label(__('lists.age_to'))->numeric()->minValue(0)->maxValue(120),
                 ])->query(fn (Builder $query, array $data) => Person::limitToAges($query, filled($data['min'] ?? null) ? (int) $data['min'] : null, filled($data['max'] ?? null) ? (int) $data['max'] : null,
-                    filled($data['at'] ?? null) ? Carbon::parse((string) $data['at']) : null))
+                    self::day($data['at'] ?? null)))
                     ->indicateUsing(fn (array $data) => filled($data['min'] ?? null) || filled($data['max'] ?? null)
-                        ? (filled($data['at'] ?? null) ? __('lists.age_on', ['date' => Carbon::parse((string) $data['at'])->isoFormat('L')]) : __('admin.person.age')).': '.($data['min'] ?? '').'–'.($data['max'] ?? '') : null),
+                        ? (($at = self::day($data['at'] ?? null)) !== null ? __('lists.age_on', ['date' => $at->isoFormat('L')]) : __('admin.person.age')).': '.($data['min'] ?? '').'–'.($data['max'] ?? '') : null),
                 // Any combination with AND, OR and NOT (AD11).
                 QueryBuilder::make()->constraints(array_values(array_filter([
                     TextConstraint::make('last_name')->label(CoreFields::label('last_name')),
@@ -111,5 +111,11 @@ class PeopleTable
             // G32: on a phone the row itself opens the person; the two buttons would push the list sideways.
             ->recordActions([ViewAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden']), EditAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden'])])
             ->toolbarActions([BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction(), ...PostalActions::bulk()])]);
+    }
+
+    /** A day chosen in a filter. */
+    private static function day(mixed $value): ?Carbon
+    {
+        return is_string($value) && $value !== '' ? Carbon::parse($value) : null;
     }
 }

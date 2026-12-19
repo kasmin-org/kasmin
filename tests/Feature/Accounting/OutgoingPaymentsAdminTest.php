@@ -186,7 +186,7 @@ class OutgoingPaymentsAdminTest extends TestCase
         $mcp = ApiToken::issue($admin, 'assistant', ['finance:read', 'finance:write', 'approvals:decide'], true)['plain'];
         $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1,
             'method' => 'tools/call', 'params' => ['name' => 'book_outgoing_payment', 'arguments' => ['line' => $this->line(4000)->id, 'kind' => 'overpaid']]])->assertOk();
-        $this->assertFalse((bool) $answer->json('result.isError'), (string) $answer->json('result.content.0.text'));
+        $this->assertNotTrue($answer->json('result.isError'));
         $this->assertSame(10000, app(Balances::class)->account(Account::system('other_receivables'), now()));
     }
 

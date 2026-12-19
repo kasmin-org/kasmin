@@ -182,7 +182,7 @@ class WaitlistRulesTest extends TestCase
         $page()->assertSee('Order: priority first, then the date of registration.');
         $page()->callTableAction('priority', $second, ['priority' => true, 'note' => ''])->assertHasTableActionErrors(['note' => 'required']);
         $page()->callTableAction('priority', $second, ['priority' => true, 'note' => 'Please talk to us'])->assertHasNoTableActionErrors();
-        $this->assertStringNotContainsString('talk to us', (string) AuditEvent::query()->where('action', 'Participation.updated')->get()->toJson(), 'the reason is not in the log');
+        $this->assertStringNotContainsString('talk to us', AuditEvent::query()->where('action', 'Participation.updated')->get()->toJson(), 'the reason is not in the log');
         $this->assertSame(1, $second->fresh()?->waitlistPosition());
         $page()->assertCanSeeTableRecords([$second, $first], inOrder: true);
         $page()->callTableAction('skip', $second, ['reason' => 'On holiday'])->assertHasNoTableActionErrors();

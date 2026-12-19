@@ -66,7 +66,7 @@ class Waitlist
         $taking = Participation::query()->where('event_id', $event->id)->whereIn('status', EventRole::OCCUPYING)->get()->reject(fn (Participation $p) => $p->isOwn())->pluck('person_id');
         $families = array_unique(Families::keys($taking->all()));
 
-        return array_values(array_keys(array_filter(Families::keys($people), fn (int $family) => in_array($family, $families, true))));
+        return array_keys(array_filter(Families::keys($people), fn (int $family) => in_array($family, $families, true)));
     }
 
     /**

@@ -15,7 +15,6 @@ use App\Support\People\PersonFields;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -46,12 +45,13 @@ class PeopleController extends ApiController
             PersonFields::apiMayView($field) ?: throw new AuthorizationException('The token lacks the scope '.PersonFields::apiScope($field->view_area).' for this field.');
             app(PersonFields::class)->filter($query, $field, $data['field_value'] ?? null, $data['field_from'] ?? null, $data['field_to'] ?? null);
         }
-        $number = fn (string $key): ?int => isset($data[$key]) ? (int) $data[$key] : null;
-        Person::limitToAges($query, $number('age_from'), $number('age_to'), isset($data['age_on']) ? Carbon::parse((string) $data['age_on']) : null);
+        $number = fn (string $key): ?int => $request->filled($key) ? $request->integer($key) : null;
+        Person::limitToAges($query, $number('age_from'), $number('age_to'), $request->date('age_on'));
         $counted = array_filter($data, fn ($value, string $key) => str_starts_with($key, 'events_') && $value !== null, ARRAY_FILTER_USE_BOTH) !== [];
         if ($counted) {
-            $which = ['series' => $number('events_series'), 'kind' => $data['events_kind'] ?? null];
-            PastEvents::between($query->select('people.*')->selectSub(PastEvents::count(...$which), 'past_events'), $number('events_min'), $number('events_max'), ...$which);
+            $which = ['series' => $number('events_series'), 'kind' => $request->filled('events_kind') ? $request->string('events_kind')->toString() : null];
+            $query->select('people.*')->selectSub(PastEvents::count(...$which), 'past_events')->withCasts(['past_events' => 'integer']);
+            PastEvents::between($query, $number('events_min'), $number('events_max'), ...$which);
         }
         $page = $query->whereNull('anonymised_at')
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('first_name', 'like', "%{$s}%")->orWhere('last_name', 'like', "%{$s}%")))
@@ -59,7 +59,7 @@ class PeopleController extends ApiController
             ->when(LocalTime::parse($data['updated_since'] ?? null), fn ($q, $d) => $q->where('updated_at', '>=', $d)) // package 11: local input, UTC stored
             ->orderBy('last_name')->orderBy('first_name')->paginate($this->perPage());
 
-        return response()->json(['data' => $page->getCollection()->map(fn (Person $p) => Presenter::person($p) + ($counted ? ['past_events' => (int) $p->getAttribute('past_events')] : []))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
+        return response()->json(['data' => $page->getCollection()->map(fn (Person $p) => Presenter::person($p) + ($counted ? ['past_events' => $p->getAttribute('past_events')] : []))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
     /** One person with address, contacts, legal guardian (legal_guardian, null for none), children, groups and participations (no health data). */

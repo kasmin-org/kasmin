@@ -8,6 +8,7 @@ use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -89,7 +90,9 @@ class EventRole extends BaseModel
             }
         });
         static::creating(function (EventRole $role) {
-            $role->registered_by = $role->getAttributes()['registered_by'] ?? self::usuallyRegisteredBy($role->kind);
+            if (($role->getAttributes()['registered_by'] ?? null) === null) {
+                $role->registered_by = self::usuallyRegisteredBy($role->kind);
+            }
             // The internal key comes from the name, unless a copy of a role brings its own.
             if ((string) $role->getAttribute('role_key') === '') {
                 $role->role_key = self::keyFor($role->name, (int) $role->event_id);
@@ -268,7 +271,7 @@ class EventRole extends BaseModel
      */
     public static function whereKind(Builder $query, string $kind): Builder
     {
-        return $query->whereExists(fn ($role) => $role->from('event_roles')->whereColumn('event_roles.event_id', 'participations.event_id')
+        return $query->whereExists(fn (QueryBuilder $role) => $role->from('event_roles')->whereColumn('event_roles.event_id', 'participations.event_id')
             ->whereColumn('event_roles.role_key', 'participations.role_key')->where('event_roles.kind', $kind));
     }
 
@@ -295,7 +298,7 @@ class EventRole extends BaseModel
         $rows = Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)->whereIn('status', [...self::OCCUPYING, 'waitlist'])
             ->toBase()->select('status', 'reserve_place')->selectRaw('count(*) as people')->groupBy('status', 'reserve_place')->get();
         foreach ($rows as $row) {
-            $counts[$row->status === 'waitlist' ? 'waiting' : ((bool) $row->reserve_place ? 'reserve' : 'regular')] += (int) $row->people;
+            $counts[$row->status === 'waitlist' ? 'waiting' : ((bool) $row->reserve_place ? 'reserve' : 'regular')] += is_numeric($row->people) ? (int) $row->people : 0;
         }
 
         return $counts;

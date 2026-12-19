@@ -156,11 +156,12 @@ class OffersTest extends TestCase
     {
         $offer = $this->offer($this->child('Ann'));
         $automation = Automation::query()->where('action', 'offer_expiry')->firstOrFail();
-        $this->assertSame([], app(Engine::class)->preview($automation, $this->event));
+        $plan = fn () => app(Engine::class)->preview($automation, $this->event);
+        $this->assertCount(0, $plan());
         $this->travelTo(Carbon::parse('2027-01-18 08:00'));
-        $plan = app(Engine::class)->preview($automation, $this->event);
-        $this->assertCount(1, $plan);
-        $this->assertSame('expired', app(Engine::class)->action($automation)->execute($automation, $plan[0], $this->event));
+        $items = $plan();
+        $this->assertCount(1, $items);
+        $this->assertSame('expired', app(Engine::class)->action($automation)->execute($automation, $items[0], $this->event));
         $this->assertSame('declined', $offer->refresh()->status);
     }
 
@@ -273,7 +274,7 @@ class OffersTest extends TestCase
         $this->assertSame([1, 1, 1], [$this->mails('ann@example.org'), $this->mails('ben@example.org'), $this->mails('cay@example.org')]);
         $log = AuditEvent::query()->where('action', 'participation.offered')->get();
         $this->assertCount(3, $log);
-        $this->assertStringNotContainsString('Ash', (string) $log->toJson());
+        $this->assertStringNotContainsString('Ash', $log->toJson());
 
         $this->event->update(['status' => 'draft']);
         $this->withToken($token)->postJson($url, $body)->assertUnprocessable()->assertJsonValidationErrors('event');

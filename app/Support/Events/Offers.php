@@ -37,15 +37,15 @@ class Offers
     /**
      * What an offer to these people would do now, without doing it.
      *
-     * @param  iterable<Person>  $people
+     * @param  iterable<array-key, Person>  $people
      * @return array{free: int|null, waiting: int, people: list<array{person: Person, reason: string|null}>, offers: int} reason: why somebody is left out (events.offer_skipped), null = gets an offer
      */
     public function plan(Event $event, EventRole $role, iterable $people): array
     {
         $people = collect($people)->unique('id')->values();
-        $registrations = Participation::query()->where('event_id', $event->id)->whereIn('person_id', $people->pluck('id'))->get()->groupBy('person_id');
+        $registrations = Participation::query()->where('event_id', $event->id)->whereIn('person_id', $people->pluck('id'))->get()->toBase();
         $result = array_values($people->map(fn (Person $person) => [
-            'person' => $person, 'reason' => $this->refusal($event, $role, $person, $registrations->get($person->id) ?? collect(), true),
+            'person' => $person, 'reason' => $this->refusal($event, $role, $person, $registrations->where('person_id', $person->id), true),
         ])->all());
 
         return ['free' => $role->bookableLeft(), 'waiting' => $role->waitlistLength(), 'people' => $result, 'offers' => count(array_filter($result, fn (array $r) => $r['reason'] === null))];
@@ -65,7 +65,7 @@ class Offers
      * Offers each of these people a place, in their order. Somebody who declined or cancelled before is left out: a second offer is
      * made to one person on purpose, with offer().
      *
-     * @param  iterable<Person>  $people
+     * @param  iterable<array-key, Person>  $people
      * @param  bool  $moreThanFree  the team confirmed that there may be more offers than free places
      * @return list<Result>
      */

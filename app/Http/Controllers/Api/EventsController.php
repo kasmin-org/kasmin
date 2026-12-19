@@ -399,7 +399,7 @@ class EventsController extends ApiController
         if (! in_array($model->status, Offers::STATUSES, true)) {
             throw ValidationException::withMessages(['event' => ['Places are offered only for events that are announced, open, closed or running, not for this one (status '.$model->status.').']]);
         }
-        $ids = array_values($data['people']);
+        $ids = array_values(array_filter((array) $request->input('people'), is_string(...)));
         $known = Person::query()->whereIn('public_id', $ids)->get()->keyBy('public_id');
         $unknown = array_keys(array_diff($ids, $known->keys()->all()));
         if ($unknown !== []) {
@@ -417,7 +417,7 @@ class EventsController extends ApiController
         if (Offers::tooMany($plan) && ! $request->boolean('more_than_free')) {
             throw ValidationException::withMessages(['more_than_free' => [sprintf('%d people would get an offer, but %d place(s) are free. Send fewer people, or more_than_free: true after the human has agreed.', $plan['offers'], $plan['free'])]]);
         }
-        $done = $offers->offerAll($model, $role->role_key, $people, Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay(), $data['reason'], $request->boolean('more_than_free'));
+        $done = $offers->offerAll($model, $role->role_key, $people, Carbon::parse($request->string('until')->toString(), LocalTime::timezone())->endOfDay(), $request->string('reason')->toString(), $request->boolean('more_than_free'));
         $made = count(array_filter($done, fn (array $r) => $r['reason'] === null));
 
         return response()->json(['data' => ['offers' => $made] + $summary + ['people' => array_map(fn (array $r) => $result($r['person'], $r['reason'], 'offered')

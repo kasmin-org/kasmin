@@ -14,6 +14,8 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -46,7 +48,7 @@ class PastEventsTest extends TestCase
             $start = $key === 'weekend' ? '2026-05-01' : ($key === 'next' ? '2027-08-01' : $key.'-08-01');
             $event = Event::query()->create(['title' => 'Event '.$key, 'event_series_id' => $series->id, 'starts_at' => $start, 'ends_at' => Carbon::parse($start)->addWeek(), 'status' => $key === 'next' ? 'open' : 'finished']);
             $event->roles()->createMany([['role_key' => 'child', 'name' => 'Child'], ['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team']]);
-            $this->events[(string) $key] = $event;
+            $this->events['event-'.$key] = $event;
         }
         $this->person('Thrice', '2013-07-15', ['2024' => 'child', '2025' => 'child', '2026' => 'child', 'next' => 'child']);
         $this->person('Twice', '2012-09-01', ['2025' => 'child', '2026' => 'child', 'weekend' => 'child']);
@@ -73,7 +75,7 @@ class PastEventsTest extends TestCase
 
     private function join(string $name, string $event, string $role, string $status = 'attended'): void
     {
-        Participation::query()->create(['event_id' => $this->events[$event]->id, 'person_id' => $this->people[$name]->id, 'role_key' => $role, 'status' => $status, 'registered_at' => now()->subYear()]);
+        Participation::query()->create(['event_id' => $this->events['event-'.$event]->id, 'person_id' => $this->people[$name]->id, 'role_key' => $role, 'status' => $status, 'registered_at' => now()->subYear()]);
     }
 
     /**
@@ -86,15 +88,30 @@ class PastEventsTest extends TestCase
     private function names(array $events, array $age = []): array
     {
         $this->actingAs($this->admin);
-        $page = Livewire::test(ListPeople::class)->filterTable('past_events', $events)->filterTable('age', $age);
-        $shown = $page->instance()->getTableRecords()->pluck('first_name')->sort()->values()->all();
+        $shown = $this->shown(Livewire::test(ListPeople::class)->filterTable('past_events', $events)->filterTable('age', $age));
+        sort($shown);
         $query = array_filter(['events_min' => $events['min'] ?? null, 'events_max' => $events['max'] ?? null, 'events_series' => $events['series'] ?? null, 'events_kind' => $events['kind'] ?? null,
             'age_from' => $age['min'] ?? null, 'age_to' => $age['max'] ?? null, 'age_on' => $age['at'] ?? null, 'per_page' => 100], fn ($v) => $v !== null);
         $token = ApiToken::issue($this->admin, 'test', ['people:read'])['plain'];
         $rest = collect((array) $this->withToken($token)->getJson('/api/v1/people?'.http_build_query($query))->assertOk()->json('data'))->pluck('first_name')->sort()->values()->all();
         $this->assertSame($shown, $rest, 'REST finds the same people');
 
-        return array_values(array_map(strval(...), $shown));
+        return $shown;
+    }
+
+    /**
+     * The first names in the list, in its order.
+     *
+     * @param  Testable<ListPeople>  $page
+     * @return list<string>
+     */
+    private function shown(Testable $page): array
+    {
+        $list = $page->instance();
+        $this->assertInstanceOf(ListPeople::class, $list);
+        $records = $list->getTableRecords();
+
+        return array_values(array_map(fn (mixed $person) => $person instanceof Person ? $person->first_name : '', $records instanceof Collection ? $records->all() : $records->items()));
     }
 
     public function test_people_by_the_number_of_their_past_events(): void
@@ -117,8 +134,10 @@ class PastEventsTest extends TestCase
     {
         $this->actingAs($this->admin);
         $page = Livewire::test(ListPeople::class)->assertTableColumnExists('past_events');
-        $this->assertTrue($page->instance()->isTableColumnToggledHidden('past_events'), 'switched on when needed');
-        $page->set('tableColumns', array_map(fn (array $c) => ['isToggled' => true] + $c, $page->get('tableColumns')));
+        $list = $page->instance();
+        $this->assertInstanceOf(ListPeople::class, $list);
+        $this->assertTrue($list->isTableColumnToggledHidden('past_events'), 'switched on when needed');
+        $page->set('tableColumns', array_map(fn (mixed $column) => ['isToggled' => true] + (array) $column, (array) $page->get('tableColumns')));
         $state = fn (string $name, int $count) => $page->assertTableColumnStateSet('past_events', $count, $this->people[$name]);
         $state('Twice', 3);
         $state('Both', 1);
@@ -131,8 +150,7 @@ class PastEventsTest extends TestCase
         $state('Team', 0);
         $page->assertSee('Participations (Holiday camp, as a participant): at least 0, at most 2');
         $page->sortTable('past_events', 'desc');
-        $first = $page->instance()->getTableRecords()->first();
-        $this->assertSame('Twice', $first?->getAttribute('first_name'));
+        $this->assertSame('Twice', $this->shown($page)[0] ?? null);
         $page->filterTable('age', ['min' => 14, 'max' => 15, 'at' => '2027-08-01'])->assertSee('Age on '.Carbon::parse('2027-08-01')->isoFormat('L').': 14–15');
     }
 
@@ -146,15 +164,16 @@ class PastEventsTest extends TestCase
 
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue($this->admin, 'assistant', ['people:read'], true)['plain'];
-        $text = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+        $text = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'search_people', 'arguments' => ['events_min' => 3, 'events_series' => $this->camps->id, 'age_from' => 14, 'age_on' => '2027-08-01']]])
             ->assertOk()->json('result.content.0.text');
-        $this->assertSame(['Thrice'], array_column((array) json_decode($text, true)['data'], 'first_name'));
+        $this->assertIsString($text);
+        $this->assertSame(['Thrice'], data_get(json_decode($text, true), 'data.*.first_name'));
     }
 
     public function test_a_template_is_no_past_event(): void
     {
-        $template = app(EventCopier::class)->copy($this->events['2024'], 'Template', Carbon::parse('2020-08-01'), asTemplate: true);
+        $template = app(EventCopier::class)->copy($this->events['event-2024'], 'Template', Carbon::parse('2020-08-01'), asTemplate: true);
         Participation::query()->create(['event_id' => $template->id, 'person_id' => $this->people['Never']->id, 'role_key' => 'child', 'status' => 'attended', 'registered_at' => now()]);
         $this->assertNotContains('Never', $this->names(['min' => 1]));
     }

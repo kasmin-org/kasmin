@@ -39,7 +39,8 @@ final class PastEvents
      */
     public static function between(Builder $people, ?int $min, ?int $max, ?int $series = null, ?string $kind = null): Builder
     {
-        return $people->when($min !== null, fn (Builder $q) => $q->where(self::count($series, $kind), '>=', $min))
-            ->when($max !== null, fn (Builder $q) => $q->where(self::count($series, $kind), '<=', $max));
+        // A query as the column of where(): a subquery for Laravel, missing in its type.
+        return $people->when($min !== null, fn (Builder $q) => $q->where(self::count($series, $kind), '>=', $min)) // @phpstan-ignore argument.type
+            ->when($max !== null, fn (Builder $q) => $q->where(self::count($series, $kind), '<=', $max)); // @phpstan-ignore argument.type
     }
 }

@@ -9,12 +9,15 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\Offers;
 use App\Support\LocalTime;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as Records;
@@ -39,7 +42,9 @@ final class OfferPlacesAction
         $action = BulkAction::make('offer_places');
         $people = null; // loaded once per request: every change in the dialog draws the preview again
         $selected = function () use ($action, $ids, &$people): Collection {
-            return $people ??= Person::query()->whereKey($ids($action->getSelectedRecords()))->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get()->toBase();
+            $rows = $action->getSelectedRecords();
+
+            return $people ??= Person::query()->whereKey($rows instanceof Records ? $ids($rows) : [])->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get()->toBase();
         };
         $plan = fn (): ?array => self::plan($action->getRawData(), $selected());
 
@@ -52,15 +57,15 @@ final class OfferPlacesAction
             ->schema([
                 Select::make('event_id')->label(__('admin.event.singular'))->placeholder(__('events.offer_many.choose_event'))->options(fn () => self::events())->searchable()->required()->live()
                     ->helperText(fn () => self::events() === [] ? __('events.offer_many.no_event') : null)
-                    ->afterStateUpdated(fn ($state, $set) => $set('role_key', self::onlyRole($state))),
-                Select::make('role_key')->label(__('admin.event.role'))->placeholder(__('events.offer_many.choose_role'))->options(fn ($get) => EventRole::optionsOf(self::event($get('event_id'))?->id))->required()->live(),
+                    ->afterStateUpdated(fn (mixed $state, Set $set) => $set('role_key', self::onlyRole($state))),
+                Select::make('role_key')->label(__('admin.event.role'))->placeholder(__('events.offer_many.choose_role'))->options(fn (Get $get) => EventRole::optionsOf(self::event($get('event_id'))?->id))->required()->live(),
                 DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(LocalTime::today()),
                 Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)->helperText(__('events.offer_many.reason_hint')),
                 View::make('filament.offer-preview')->viewData(fn () => ['plan' => $plan(), 'count' => $selected()->count()]),
                 Checkbox::make('more_than_free')->label(fn () => ($p = $plan()) !== null ? __('events.offer_many.more_than_free', ['offers' => $p['offers'], 'free' => $p['free']]) : '')
                     ->helperText(__('events.offer_many.more_than_free_hint'))->visible(fn () => ($p = $plan()) !== null && Offers::tooMany($p))->accepted()->validationMessages(['accepted' => __('events.offer_many.more_than_free_needed')]),
             ])
-            ->modalSubmitAction(fn ($action) => $action->label(fn () => trans_choice('events.offer_many.submit', $n = $plan()['offers'] ?? 0, ['count' => $n]))->disabled(fn () => ($plan()['offers'] ?? 0) === 0))
+            ->modalSubmitAction(fn (Action $action) => $action->label(fn () => trans_choice('events.offer_many.submit', $n = $plan()['offers'] ?? 0, ['count' => $n]))->disabled(fn () => ($plan()['offers'] ?? 0) === 0))
             ->action(function (array $data) use ($selected): void {
                 $event = self::event($data['event_id'] ?? null);
                 abort_if($event === null || Permissions::restriction('people') === [], 403);
@@ -69,8 +74,8 @@ final class OfferPlacesAction
 
                     return;
                 }
-                $until = Carbon::parse((string) $data['until'], LocalTime::timezone())->endOfDay();
-                self::report(app(Offers::class)->offerAll($event, (string) $data['role_key'], $selected(), $until, (string) $data['reason'], (bool) ($data['more_than_free'] ?? false)));
+                [$role, $until, $reason] = array_map(fn (string $key) => is_string($data[$key] ?? null) ? $data[$key] : '', ['role_key', 'until', 'reason']);
+                self::report(app(Offers::class)->offerAll($event, $role, $selected(), Carbon::parse($until, LocalTime::timezone())->endOfDay(), $reason, (bool) ($data['more_than_free'] ?? false)));
             })->deselectRecordsAfterCompletion();
     }
 
@@ -81,7 +86,7 @@ final class OfferPlacesAction
      */
     private static function events(): array
     {
-        return self::open()->orderBy('starts_at')->get()->mapWithKeys(fn (Event $e) => [$e->id => $e->title.' ('.$e->starts_at->isoFormat('L').')'])->all();
+        return self::open()->oldest('starts_at')->get()->mapWithKeys(fn (Event $e) => [$e->id => $e->title.' ('.$e->starts_at->isoFormat('L').')'])->all();
     }
 
     /** The event chosen, while places can be offered for it and the person may edit it. */
@@ -103,7 +108,7 @@ final class OfferPlacesAction
     {
         $roles = EventRole::optionsOf(self::event($event)?->id);
 
-        return count($roles) === 1 ? (string) array_key_first($roles) : null;
+        return count($roles) === 1 ? array_key_first($roles) : null;
     }
 
     /**

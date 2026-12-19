@@ -20,6 +20,7 @@ use DirectoryTree\ImapEngine\Testing\FakeMailbox;
 use DirectoryTree\ImapEngine\Testing\FakeMessage;
 use DirectoryTree\ImapEngine\Testing\FakeMessageQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -112,7 +113,10 @@ class InboxTest extends TestCase
         }) extends FakeFolder
         {
 
-            /** @param  array<int, FakeMessage>  $messages */
+            /**
+             * @param  list<string>  $flags
+             * @param  array<int, FakeMessage>  $messages
+             */
             public function __construct(string $path, array $flags, array $messages, private readonly \Closure $loaded)
             {
                 parent::__construct($path, $flags, $messages);
@@ -207,8 +211,9 @@ class InboxTest extends TestCase
         $this->assertSame([2], $this->loaded, 'only the text of the notice is loaded');
         $this->assertSame('sent', $mail->refresh()->status);
         foreach (Schema::getTableListing(schemaQualified: false) as $table) {
-            $this->assertStringNotContainsString('peanut', (string) DB::table($table)->get()->toJson(), $table);
-            $this->assertStringNotContainsString('reply-1@example.org', (string) DB::table($table)->get()->toJson(), $table);
+            $rows = DB::table($table)->get()->toJson();
+            $this->assertStringNotContainsString('peanut', $rows, $table);
+            $this->assertStringNotContainsString('reply-1@example.org', $rows, $table);
         }
     }
 
@@ -224,7 +229,7 @@ class InboxTest extends TestCase
         $this->account->update(['imap_host' => null]);
         $this->assertSame(0, app(Inbox::class)->fetch($this->account));
         $this->assertNull($this->account->refresh()->last_imap_check_at);
-        $this->artisan('kasmin:mail:fetch')->assertSuccessful();
+        $this->assertSame(0, Artisan::call('kasmin:mail:fetch'));
     }
 
     /** The message id that Kasmin gives its mails is the one a notice quotes. */

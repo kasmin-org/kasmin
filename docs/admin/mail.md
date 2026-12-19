@@ -144,8 +144,8 @@ exhausted*) or run for minutes – on a web host for every mail made with it.
 
 *Administration → Organisation → Look of the e-mails*: logo, colour and footer of all mails.
 
-The **colour** is the one of the buttons and of the line on top. Their text is white, so the colour must be dark enough:
-WCAG 2.2 AA asks for a contrast of at least **4.5:1**. The standard is **#187f22** (5.1:1). Examples: #0055aa (dark blue) 7.3:1, #2a9df4 (light blue) 2.9:1 – too light.
+The **colour** is the one of the buttons and of the line on top. The text on it is black or white, whichever is easier to read.
+The logo is shown at most 220 × 80 pixels large. [Technical details →](../operations/mailings.md#the-frame-of-a-mail)
 
 ## Mailings
 

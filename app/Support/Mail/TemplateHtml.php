@@ -10,9 +10,15 @@ use Filament\Forms\Components\RichEditor\RichContentRenderer;
  */
 class TemplateHtml
 {
-    /** The editor takes a link with an inline style for bold text and drops the link; buttons get their style later. */
+    /**
+     * The editor takes a link with an inline style for bold text and drops the link; buttons get their style later. A button of a
+     * finished mail (MailHtml) goes back to the link alone in its paragraph that it was.
+     */
     public static function toEditor(string $html): string
     {
+        $html = (string) preg_replace_callback('#<table\s[^>]*\bdata-buttons\b[^>]*>(.*?)</table>#is', fn (array $m): string => (string) preg_replace(
+            ['#<a\s[^>]*?(href="[^"]*")[^>]*>(.*?)</a>#is', '#</?(?:tr|td|span|tbody)\b[^>]*>|&nbsp;#i'], ['<p><a $1>$2</a></p>', ''], $m[1]), $html);
+
         return (string) preg_replace('/(<a\s[^>]*?)\sstyle="[^"]*"/i', '$1', $html);
     }
 
@@ -33,7 +39,7 @@ class TemplateHtml
                 return $m[0];
             }
 
-            return '<p style="margin:16px 0"><a href="'.$href[1].'" style="display:inline-block;background:'.$colour.';color:'.self::textOn($colour).';padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">'.strip_tags($m[2]).'</a></p>';
+            return MailHtml::button($href[1], strip_tags($m[2]), $colour)->toHtml();
         }, $html);
     }
 

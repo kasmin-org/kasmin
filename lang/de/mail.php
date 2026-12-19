@@ -73,6 +73,7 @@ return [
         'too_many_loops' => 'Die Schleifen der Vorlage laufen zu oft (höchstens :max Durchläufe zusammen, z. B. durch Schleifen in Schleifen).',
         'spread' => 'Der Operator „...“ steht in Vorlagen nicht zur Verfügung.',
     ],
+    'button_hint' => 'Falls der Knopf nicht geht, öffnen Sie diese Adresse:',
     'link_valid_until' => 'Der persönliche Link in dieser E-Mail gilt bis :date.',
     'link_valid_until_preview' => '(Datum wird beim Versand eingesetzt)',
 ];

@@ -74,14 +74,23 @@ class LoginLinkElsewhereTest extends TestCase
         $this->assertSame('Anmelde-Code '.$mail->code.' und Anmelde-Link für demo-de.example.org', $mail->envelope()->subject);
     }
 
+    /** The plain text part of a login mail. */
+    private static function text(LoginLinkMail $mail): string
+    {
+        /** @var array<string, mixed> $data */
+        $data = $mail->content()->with;
+
+        return view('mail.simple-text', $data)->render();
+    }
+
     public function test_the_body_shows_the_code_in_a_block_with_a_hint_where_to_enter_it(): void
     {
         $this->person('Robin', 'robin@example.org');
         $mail = $this->requestMail('robin@example.org');
         $html = $mail->render();
-        $this->assertMatchesRegularExpression('/data-login-code[^>]*>.*monospace.*letter-spacing: 6px.*>'.preg_quote((string) $mail->code, '/').'</s', $html);
+        $this->assertMatchesRegularExpression('/data-login-code[^>]*>.*monospace.*letter-spacing:4px.*>'.preg_quote((string) $mail->code, '/').'</s', $html);
         $this->assertStringContainsString('in the same browser in which you requested the login', $html);
-        $text = view('mail.login-link-text', ['name' => 'Robin', 'url' => $mail->url, 'code' => $mail->code, 'minutes' => 30])->render();
+        $text = self::text($mail);
         $this->assertStringContainsString('Your login code:', $text);
         $this->assertStringContainsString('    '.$mail->code, $text);
     }
@@ -124,7 +133,7 @@ class LoginLinkElsewhereTest extends TestCase
         $mail = new LoginLinkMail('Robin', route('login.link', $token), null, 30);
         $this->assertSame('Login link for localhost', $mail->envelope()->subject);
         $this->assertStringNotContainsString('data-login-code', $mail->render());
-        $this->assertStringNotContainsString('Your login code', view('mail.login-link-text', ['name' => 'Robin', 'url' => $mail->url, 'code' => null, 'minutes' => 30])->render());
+        $this->assertStringNotContainsString('Your login code', self::text($mail));
     }
 
     public function test_a_link_where_somebody_else_is_logged_in_shows_the_page_and_uses_nothing(): void

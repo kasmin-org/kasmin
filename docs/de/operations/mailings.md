@@ -115,3 +115,19 @@ Empfänger mit `channel` (`mail` oder `post`), `excluded` mit `reason` (`opt_out
 
 Die Rechte bleiben, wie sie waren: Wer Aussendungen sehen und erstellen darf, legt die Rolle fest (*Aussendungen*); in den
 Protokollen steht nicht, wer eine Aussendung bekommt.
+
+## Der Rahmen einer Mail
+
+Jede Mail – zur Anmeldung oder zu einer Adresse, aus einer Vorlage, ein Newsletter, eine Freigabe – hat denselben Rahmen: oben Farbe
+und Logo der Organisation (*Administration → Organisation*), dunkle Schrift auf Weiß, darunter die Fußzeile.
+
+- **Knöpfe** haben die Farbe der Organisation, mit schwarzer oder weißer Schrift, je nachdem, was darauf besser lesbar ist. Ein Link
+  allein in seinem Absatz wird ein Knopf. Mails zur Anmeldung oder zu einer Adresse zeigen die Adresse des Knopfs auch als Text.
+- **Das Logo** ist Teil der Mail (nichts wird aus dem Internet geladen), höchstens 220 × 80 Pixel.
+- **Warum Tabellen:** Das klassische Outlook stellt Mails mit Word dar und beachtet Abstände, Hintergründe und Breiten von modernem
+  HTML nicht. Ein damit gebauter Knopf war dort grüne Schrift auf Grün. Rahmen und Knöpfe sind daher Tabellen mit den alten
+  Attributen; nur die runden Ecken fehlen im klassischen Outlook.
+- **Dunkelmodus:** Mailprogramme, die der Mail Bescheid geben (z. B. Apple Mail), bekommen eigene dunkle Farben.
+
+Für die Entwicklung: `<x-mail.frame>` und `App\Support\Mail\MailHtml` (Knopf, Code, Hinweis). Keine eigenen Formatierungen für
+einen Knopf an anderer Stelle.

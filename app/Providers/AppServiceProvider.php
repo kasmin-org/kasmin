@@ -24,6 +24,7 @@ use App\Support\Database\SQLiteConnection;
 use App\Support\Input\TrimInput;
 use App\Support\Language;
 use App\Support\LocalTime;
+use App\Support\Mail\MailImages;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
 use App\Support\Proxy\Proxy;
@@ -53,6 +54,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
@@ -171,6 +173,12 @@ class AppServiceProvider extends ServiceProvider
         // English dates day first ("8 December 2026"), never the ambiguous American order.
         $dates = fn (string $locale) => Date::setLocale($locale === 'en' ? 'en_GB' : $locale);
         $dates(app()->getLocale());
+        // N11 (30): the logo in a mail about a login or an address is part of the mail, as in all others (Sender embeds theirs itself).
+        Event::listen(MessageSending::class, function (MessageSending $event): void {
+            if (is_string($html = $event->message->getHtmlBody())) {
+                $event->message->html(MailImages::embed($event->message, $html));
+            }
+        });
         Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $dates($event->locale));
 
         // Admin interface: dates in the format of the language, labels as written (no title case).

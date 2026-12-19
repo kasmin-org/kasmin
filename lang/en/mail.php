@@ -73,6 +73,7 @@ return [
         'too_many_loops' => 'The loops of the template run too often (at most :max passes together, e.g. through loops inside loops).',
         'spread' => 'The operator "..." is not available in templates.',
     ],
+    'button_hint' => 'If the button does not work, open this address:',
     'link_valid_until' => 'The personal link in this e-mail is valid until :date.',
     'link_valid_until_preview' => '(date set when sending)',
 ];

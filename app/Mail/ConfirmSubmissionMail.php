@@ -22,6 +22,9 @@ class ConfirmSubmissionMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'mail.public-confirm', text: 'mail.public-confirm-text');
+        return new Content(view: 'mail.simple', text: 'mail.simple-text', with: [
+            'text' => __('public.mail_confirm_text', ['name' => $this->name, 'form' => $this->form]), 'button' => __('public.mail_confirm_button'), 'url' => $this->url,
+            'note' => __('public.mail_confirm_validity', ['days' => $this->days]),
+        ]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Support\Mail;
 
+use App\Support\Settings;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -41,6 +42,24 @@ class MailImages
     public static function url(string $file): string
     {
         return route('mail.image', basename($file));
+    }
+
+    /**
+     * The logo of the organisation for the frame of a mail, with its size in pixels (at most 220 × 80): Outlook ignores
+     * max-width and would show a large file in its full size. Null without a logo, or when the file is no image.
+     *
+     * @return array{url: string, width: int, height: int}|null
+     */
+    public static function logo(): ?array
+    {
+        $file = basename((string) Settings::get('mail_logo'));
+        $size = self::exists($file) ? @getimagesizefromstring((string) Storage::disk('local')->get(self::path($file))) : false;
+        if ($size === false || $size[0] < 1 || $size[1] < 1) {
+            return null;
+        }
+        $scale = min(1, 220 / $size[0], 80 / $size[1]);
+
+        return ['url' => self::url($file), 'width' => max(1, (int) round($size[0] * $scale)), 'height' => max(1, (int) round($size[1] * $scale))];
     }
 
     /** Replaces the addresses of the images by embedded images. */

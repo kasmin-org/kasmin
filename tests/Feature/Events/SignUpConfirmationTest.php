@@ -68,7 +68,7 @@ class SignUpConfirmationTest extends TestCase
         app()->setLocale('de');
         $this->assertSame('Bestätigungs-Code '.$mail->code.' und Bestätigungs-Link für demo-en.example.org', $mail->envelope()->subject);
         app()->setLocale('en');
-        $this->assertMatchesRegularExpression('/data-login-code[^>]*>.*monospace.*letter-spacing: 6px.*>'.preg_quote((string) $mail->code, '/').'</s', $mail->render());
+        $this->assertMatchesRegularExpression('/data-login-code[^>]*>.*monospace.*letter-spacing:4px.*>'.preg_quote((string) $mail->code, '/').'</s', $mail->render());
         $this->assertStringNotContainsString((string) $mail->code, (string) SignUp::query()->sole()->getRawOriginal('data'), 'encrypted, and only its hash');
     }
 

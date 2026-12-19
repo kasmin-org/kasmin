@@ -8,5 +8,4 @@ return [
     'time' => 'Uhrzeit: :field',
     'invalid' => 'Das ist kein gültiges Datum. Beispiel: :example',
     'invalid_time' => 'Das ist keine gültige Uhrzeit. Beispiel: 14:30',
-    'future' => 'Das Datum darf nicht in der Zukunft liegen.',
 ];

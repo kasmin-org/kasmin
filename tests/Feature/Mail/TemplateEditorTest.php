@@ -77,7 +77,9 @@ class TemplateEditorTest extends TestCase
     {
         $html = TemplateHtml::buttons('<p>Text with <a href="https://example.org/a">link</a>.</p><p><a href="https://example.org/b" style="x">Go</a></p>', '#ffdd00');
         $this->assertStringContainsString('<p>Text with <a href="https://example.org/a">link</a>.</p>', $html);
-        $this->assertStringContainsString('background:#ffdd00;color:#000000', $html);
+        $this->assertStringContainsString('<td align="center" bgcolor="#ffdd00"', $html); // a table cell: the classic Outlook draws no background on a link
+        $this->assertStringContainsString('<span style="color:#000000;">Go</span>', $html);
+        $this->assertSame('<p>Text with <a href="https://example.org/a">link</a>.</p><p><a href="https://example.org/b">Go</a></p>', TemplateHtml::toEditor($html), 'the editor sees the link again');
         $this->assertSame('#ffffff', TemplateHtml::textOn('#123456'));
     }
 
@@ -164,7 +166,7 @@ class TemplateEditorTest extends TestCase
         Settings::set('mail_color', '#0055aa');
         Settings::set('mail_footer', "Example Camp\n<b>Street 1</b>");
         $html = app(Composer::class)->layout('S', '<p><a href="https://example.org">Go</a></p>', 'en', null);
-        $this->assertStringContainsString('background:#0055aa', $html);
+        $this->assertStringContainsString('background-color:#0055aa', $html);
         $this->assertStringContainsString('&lt;b&gt;Street 1&lt;/b&gt;', $html);
         Settings::set('mail_color', 'red;} body{display:none');
         $this->assertSame('#187f22', Composer::colour());
@@ -176,7 +178,7 @@ class TemplateEditorTest extends TestCase
         $this->assertGreaterThanOrEqual(4.5, self::contrast(Composer::COLOUR, '#ffffff'));
         $this->assertSame(Composer::COLOUR, Composer::colour());
         $html = app(Composer::class)->layout('S', '<p><a href="https://example.org">Go</a></p>', 'en', null);
-        $this->assertStringContainsString('background:'.Composer::COLOUR, $html);
+        $this->assertStringContainsString('background-color:'.Composer::COLOUR, $html);
     }
 
     /** The contrast ratio of two colours as WCAG 2.2 defines it. */

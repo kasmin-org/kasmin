@@ -112,3 +112,19 @@ people left out with their reason. `GET /mailings/{number}` (MCP `get_mailing`) 
 
 Rights stay as they were: who may see and create mailings is set by the role (*Mailings*); nothing in the logs names the
 recipients.
+
+## The frame of a mail
+
+Every mail – about a login or an address, made of a template, a newsletter, an approval – has the same frame: the colour and the
+logo of the organisation on top (*Administration → Organisation*), dark text on white, the footer below.
+
+- **Buttons** are in the colour of the organisation, with black or white text, whichever is easier to read on it. A link alone in its
+  paragraph becomes a button. Mails about a login or an address also show the address of the button as text.
+- **The logo** is part of the mail (nothing is loaded from the internet), at most 220 × 80 pixels.
+- **Why tables:** the classic Outlook draws mails with Word and ignores padding, backgrounds and widths of modern HTML. A button made
+  of them was green text on green there. The frame and the buttons are tables with the old attributes; rounded corners are the only
+  thing missing in the classic Outlook.
+- **Dark mode:** mail programs that tell the mail about it (e.g. Apple Mail) get dark colours of their own.
+
+For developers: `<x-mail.frame>` and `App\Support\Mail\MailHtml` (button, code, note). Do not write inline styles for a button
+elsewhere.

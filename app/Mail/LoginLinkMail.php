@@ -36,6 +36,10 @@ class LoginLinkMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'mail.login-link', text: 'mail.login-link-text');
+        return new Content(view: 'mail.simple', text: 'mail.simple-text', with: [
+            'text' => [__('auth_link.mail_greeting', ['name' => $this->name]), __('auth_link.mail_intro')], 'button' => __('auth_link.mail_button'), 'url' => $this->url,
+            'code' => $this->code, 'codeLabel' => __('auth_link.mail_code_label'), 'codeWhere' => __('auth_link.mail_code_where'),
+            'note' => __('auth_link.mail_validity', ['minutes' => $this->minutes]),
+        ]);
     }
 }

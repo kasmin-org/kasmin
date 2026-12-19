@@ -144,8 +144,8 @@ exhausted*) oder minutenlang laufen – beim Webhoster für jede Mail, die mit i
 
 *Administration → Organisation → Aussehen der E-Mails*: Logo, Farbe und Fußzeile aller Mails.
 
-Die **Farbe** ist die der Schaltflächen und der Linie oben. Ihre Schrift ist weiß, die Farbe muss also dunkel genug sein:
-WCAG 2.2 AA verlangt einen Kontrast von mindestens **4,5:1**. Standard ist **#187f22** (5,1:1). Beispiele: #0055aa (Dunkelblau) 7,3:1, #2a9df4 (Hellblau) 2,9:1 – zu hell.
+Die **Farbe** ist die der Schaltflächen und der Linie oben. Die Schrift darauf ist schwarz oder weiß, je nachdem, was besser lesbar ist.
+Das Logo wird höchstens 220 × 80 Pixel groß gezeigt. [Technische Details →](../operations/mailings.md#der-rahmen-einer-mail)
 
 ## Aussendungen
 

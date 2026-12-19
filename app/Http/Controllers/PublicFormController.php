@@ -17,6 +17,7 @@ use App\Support\Mail\Newsletter;
 use App\Support\People\ContactDetails;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -125,7 +126,11 @@ class PublicFormController extends Controller
         if ($submission === null) {
             return view('public.confirm', ['token' => $token, 'form' => null]);
         }
-        $result = $this->forms->confirm($submission);
+        try {
+            $result = $this->forms->confirm($submission);
+        } catch (ModelNotFoundException) {
+            return view('public.confirm', ['token' => $token, 'form' => null]); // clicked twice: the first click was faster
+        }
 
         return view('public.done', ['status' => $result->status, 'note' => $result->note, 'title' => $result->publicForm?->titleText()]);
     }

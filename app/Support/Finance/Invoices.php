@@ -228,20 +228,43 @@ class Invoices
         return $account->default_cost_center_id ?? CostCenter::default()->id;
     }
 
-    /** Assigns number, reference, dates; status issued. */
-    public function issue(Invoice $invoice): Invoice
+    /** @throws NoDraft */
+    private static function lockDraft(Invoice $invoice): Invoice
     {
-        if ($invoice->status !== 'draft') {
-            throw new RuntimeException('Only drafts can be issued.');
+        $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->first();
+
+        return $locked !== null && $locked->status === 'draft' ? $locked : throw new NoDraft;
+    }
+
+    /** Deletes a draft, unless somebody issues it at this moment. */
+    public function deleteDraft(Invoice $invoice): void
+    {
+        DB::transaction(fn () => self::lockDraft($invoice)->delete());
+    }
+
+    /** Issues a draft and sends it: whether it could be sent; null when it is no draft (any more). */
+    public function issueAndSend(Invoice $invoice): ?bool
+    {
+        try {
+            $this->issue($invoice);
+        } catch (NoDraft) {
+            return null;
         }
 
+        return $this->send($invoice);
+    }
+
+    /**
+     * Assigns number, reference, dates; status issued. The draft is locked and read again: issued twice at the same moment (two
+     * people, a double click) it gets one number, and the second request is refused.
+     *
+     * @throws NoDraft
+     */
+    public function issue(Invoice $invoice): Invoice
+    {
         return DB::transaction(function () use ($invoice) {
-            // One number range, or one per year (IN03); the row is locked, so numbers have no gaps.
-            $range = Settings::bool('invoice_number_per_year') ? 'invoice_next_number_'.LocalTime::now()->format('Y') : 'invoice_next_number';
-            DB::table('system_meta')->insertOrIgnore(['key' => $range, 'value' => $range === 'invoice_next_number' ? Settings::get($range) : '1', 'created_at' => now(), 'updated_at' => now()]);
-            $next = max(1, (int) DB::table('system_meta')->where('key', $range)->lockForUpdate()->value('value'));
-            Settings::set($range, (string) ($next + 1));
-            $number = str_replace(['{number}', '{year}'], [(string) $next, LocalTime::now()->format('Y')], (string) Settings::get('invoice_number_format'));
+            $invoice->setRawAttributes(self::lockDraft($invoice)->getAttributes(), true);
+            $number = str_replace(['{number}', '{year}'], [(string) self::takeNumber(), LocalTime::now()->format('Y')], (string) Settings::get('invoice_number_format'));
 
             $installment = $invoice->installment;
             // Package 17: membership fees and joining fees by the days of their types (else the setting of the invoices).
@@ -255,7 +278,27 @@ class Invoices
             $this->bookings->invoiceIssued($invoice);
 
             return $invoice;
-        });
+        }, 3); // the first invoice of a range, twice at the same moment: one of them begins again
+    }
+
+    /**
+     * The next invoice number: one range, or one per year (IN03). Its row stays locked until the invoice is saved, so the numbers have
+     * no gaps. The row is only inserted while it is missing, for the same reason as in Journal::lockNumbering(): two requests at
+     * once waited for each other, and one failed.
+     */
+    private static function takeNumber(): int
+    {
+        $range = Settings::bool('invoice_number_per_year') ? 'invoice_next_number_'.LocalTime::now()->format('Y') : 'invoice_next_number';
+        $row = fn () => DB::table('system_meta')->where('key', $range);
+        $stored = $row()->lockForUpdate()->value('value');
+        if ($stored === null) {
+            DB::table('system_meta')->insertOrIgnore(['key' => $range, 'value' => $range === 'invoice_next_number' ? Settings::get($range) : '1', 'created_at' => now(), 'updated_at' => now()]);
+            $stored = $row()->lockForUpdate()->value('value');
+        }
+        $next = max(1, is_numeric($stored) ? (int) $stored : 1);
+        Settings::set($range, (string) ($next + 1));
+
+        return $next;
     }
 
     /** Queues the invoice mail with the PDF to the payer (IN06) or the organisation it is to (V11). */

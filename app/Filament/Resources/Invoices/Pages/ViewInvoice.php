@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Support\Api\Amount;
 use App\Support\Finance\Currency;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\NoDraft;
 use App\Support\Finance\Payments;
 use App\Support\LocalTime;
 use Filament\Actions\Action;
@@ -48,10 +49,14 @@ class ViewInvoice extends ViewRecord
             Action::make('issue')->label(__('admin.finance.issue_and_send'))->icon('heroicon-o-paper-airplane')
                 ->visible(fn () => Money::canManage() && $this->invoice()->status === 'draft')->requiresConfirmation()
                 ->action(function () {
-                    $service = app(Invoices::class);
-                    $sent = $service->send($service->issue($this->invoice()));
-                    Notification::make()->title(__('admin.finance.issued_count', ['count' => 1]))->success()->send();
-                    if (! $sent) {
+                    $sent = app(Invoices::class)->issueAndSend($this->invoice());
+                    if ($sent === null) {
+                        Notification::make()->title(__('finance.no_draft'))->danger()->send();
+                        $this->invoice()->refresh();
+                    } else {
+                        Notification::make()->title(__('admin.finance.issued_count', ['count' => 1]))->success()->send();
+                    }
+                    if ($sent === false) {
                         self::notSent($this->invoice());
                     }
                     $this->refreshFormData(['number', 'status', 'reference', 'issued_on', 'due_on']);
@@ -115,7 +120,14 @@ class ViewInvoice extends ViewRecord
             Action::make('delete')->label(__('admin.finance.delete_draft'))->icon('heroicon-o-trash')->color('danger')
                 ->visible(fn () => Money::canManage() && $this->invoice()->status === 'draft')->requiresConfirmation()
                 ->action(function () {
-                    $this->invoice()->delete();
+                    try {
+                        app(Invoices::class)->deleteDraft($this->invoice());
+                    } catch (NoDraft $e) {
+                        Notification::make()->title($e->getMessage())->danger()->send();
+                        $this->invoice()->refresh();
+
+                        return;
+                    }
                     $this->redirect(InvoiceResource::getUrl('index'));
                 }),
         ];

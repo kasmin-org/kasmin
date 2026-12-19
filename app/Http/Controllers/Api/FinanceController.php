@@ -15,6 +15,7 @@ use App\Support\Audit\Audit;
 use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\NoDraft;
 use App\Support\Finance\Payments;
 use App\Support\LocalTime;
 use Illuminate\Database\QueryException;
@@ -145,9 +146,7 @@ class FinanceController extends ApiController
         $service = app(Invoices::class);
         try {
             $service->issue($model);
-        } catch (QueryException $e) {
-            throw $e; // a failure of the database is not a refusal, and its message is not for the client
-        } catch (RuntimeException $e) {
+        } catch (NoDraft $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
         $sent = $send && $service->send($model);

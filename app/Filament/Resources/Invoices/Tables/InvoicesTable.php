@@ -64,13 +64,11 @@ class InvoicesTable
                         $unreached = [];
                         foreach ($records as $invoice) {
                             /** @var Invoice $invoice */
-                            if ($invoice->status !== 'draft') {
-                                continue;
-                            }
-                            if (! $service->send($service->issue($invoice))) {
+                            $sent = $service->issueAndSend($invoice);
+                            if ($sent === false) {
                                 $unreached[] = $invoice->payer_name;
                             }
-                            $count++;
+                            $count += $sent !== null ? 1 : 0; // no draft (any more): left out
                         }
                         Notification::make()->title(__('admin.finance.issued_count', ['count' => $count]))->success()->send();
                         if ($unreached !== []) {

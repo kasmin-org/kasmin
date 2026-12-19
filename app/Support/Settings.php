@@ -136,7 +136,8 @@ class Settings
         if (in_array($key, self::EMAILS, true) && $value !== null) {
             $value = EmailAddress::normalise($value);
         }
-        DB::table('system_meta')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
+        // In one statement: looking for the row first would miss one that somebody else has just added.
+        DB::table('system_meta')->upsert([['key' => $key, 'value' => $value, 'created_at' => now(), 'updated_at' => now()]], ['key'], ['value', 'updated_at']);
         self::$cache[$key] = $value;
     }
 

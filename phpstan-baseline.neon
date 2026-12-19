@@ -6657,7 +6657,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 4
+			count: 3
 			path: app/Support/Finance/Invoices.php
 
 		-

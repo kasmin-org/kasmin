@@ -100,19 +100,24 @@ class Corrections
                 if ($this->signature($lines) === $this->signature($invoice->lines->map(fn (InvoiceLine $l) => $l->getAttributes())->all())) {
                     continue;
                 }
-                DB::transaction(function () use ($invoice, $lines) {
+                $changed += DB::transaction(function () use ($invoice, $lines): int {
+                    // Read again under the lock: an invoice that somebody issues at this moment stays as it was sent.
+                    if (Invoice::query()->whereKey($invoice->id)->lockForUpdate()->value('status') !== 'draft') {
+                        return 0;
+                    }
                     $invoice->lines()->get()->each(fn (InvoiceLine $l) => $l->delete());
                     if ($lines === []) {
                         $invoice->delete();
 
-                        return;
+                        return 1;
                     }
                     foreach ($lines as $sort => $line) {
                         $invoice->lines()->create($line + ['sort' => $sort]);
                     }
                     $invoice->forceFill(['total_cents' => array_sum(array_column($lines, 'amount_cents'))])->save();
+
+                    return 1;
                 });
-                $changed++;
             }
         } finally {
             $this->participations = [];

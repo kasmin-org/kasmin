@@ -12,7 +12,7 @@
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
             <thead><tr>@foreach ($table->headers as $h)<th class="whitespace-nowrap border-b border-kasmin-line px-2 py-2">{{ $h }}</th>@endforeach</tr></thead>
-            <tbody>@forelse ($table->rows as $row)<tr>@foreach ($row as $cell)<td class="whitespace-pre-line border-b border-kasmin-line px-2 py-2 align-top">{{ $cell }}</td>@endforeach</tr>@empty<tr><td class="px-2 py-2">{{ __('lists.empty') }}</td></tr>@endforelse</tbody>
+            <tbody>@forelse ($table->rows as $row)<tr>@foreach ($row as $cell)<td class="whitespace-pre-line border-b border-kasmin-line px-2 py-2 align-top">{{ $cell }}</td>@endforeach</tr>@empty<tr><td class="px-2 py-2">{{ $table->emptyText() }}</td></tr>@endforelse</tbody>
         </table>
     </div>
 @endsection

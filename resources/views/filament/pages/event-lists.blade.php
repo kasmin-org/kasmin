@@ -32,7 +32,7 @@
     </div>
 
     @if ($table === null)
-        <x-filament::section><p class="text-sm">{{ __('lists.none') }}</p></x-filament::section>
+        <x-filament::section :heading="$why !== null ? __('lists.titles.'.$key) : null"><p class="text-sm" data-why-not>{{ $why ?? __('lists.none') }}</p></x-filament::section>
     @else
         <x-filament::section :heading="$table->title.' ('.count($table->rows).')'" :description="$table->confidential ? __('lists.confidential_hint') : null">
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
@@ -51,11 +51,11 @@
             @endif
             @if ($families !== [])
                 <fieldset style="margin-bottom:1rem">
-                    <legend class="text-sm font-medium">{{ __('lists.remind_families') }}</legend>
+                    <legend class="text-sm font-medium">{{ \App\Support\People\Children::text('lists.remind_families') }}</legend>
                     @foreach ($families as $familyKey => $label)
                         <label class="text-sm" style="display:flex;gap:.5rem;align-items:center;padding:.3rem 0"><input type="checkbox" wire:model="selected" value="{{ $familyKey }}"> {{ $label }}</label>
                     @endforeach
-                    <x-filament::button size="sm" icon="heroicon-o-envelope" wire:click="remind" wire:confirm="{{ __('lists.remind_confirm') }}" style="margin-top:.5rem">{{ __('lists.remind') }}</x-filament::button>
+                    <x-filament::button size="sm" icon="heroicon-o-envelope" wire:click="remind" wire:confirm="{{ \App\Support\People\Children::text('lists.remind_confirm') }}" style="margin-top:.5rem">{{ __('lists.remind') }}</x-filament::button>
                 </fieldset>
             @endif
             <div style="overflow-x:auto" tabindex="0" role="region" aria-label="{{ $table->title }}">
@@ -65,7 +65,7 @@
                     @forelse ($table->rows as $r => $row)
                         <tr>@foreach ($row as $c => $cell)<td style="padding:.4rem .6rem;border-bottom:1px solid #e5e7eb;vertical-align:top;white-space:pre-line;{{ $table->marked($r, $c) ? 'background:#fff2b3;color:#222;font-weight:600' : '' }}">{{ $cell }}</td>@endforeach</tr>
                     @empty
-                        <tr><td colspan="{{ max(1, count($table->headers)) }}" style="padding:.6rem">{{ __('lists.empty') }}</td></tr>
+                        <tr><td colspan="{{ max(1, count($table->headers)) }}" style="padding:.6rem">{{ $table->emptyText() }}</td></tr>
                     @endforelse
                     </tbody>
                 </table>

@@ -37,6 +37,9 @@ class FormField extends BaseModel
 
     public const TYPES = ['text', 'choice', 'number', 'date', YearSinceBirth::TYPE, 'phone', 'email', 'person', 'consent', 'repeater', 'person_field'];
 
+    /** What makes a field confidential: health data, identity and insurance numbers (FB08). */
+    public const array CONFIDENTIAL = ['health', 'identity'];
+
     protected $guarded = ['id'];
 
     protected $attributes = ['sensitivity' => 'normal', 'carry_over' => true, 'required' => false, 'scope' => 'participant'];
@@ -61,7 +64,7 @@ class FormField extends BaseModel
     /** Confidential fields never appear in mails, notifications or logs (FB08). */
     public function isConfidential(): bool
     {
-        return in_array($this->sensitivity, ['health', 'identity'], true);
+        return in_array($this->sensitivity, self::CONFIDENTIAL, true);
     }
 
     /** The key of a field is made from its label once; answers and placeholders refer to it. */

@@ -31,7 +31,7 @@
     @forelse ($block as $r => $row)
         <tr>@foreach ($row as $c => $cell)<td @class(['changed' => $list->marked($r, $c)])>{{ $cell }}</td>@endforeach</tr>
     @empty
-        <tr><td colspan="{{ max(1, count($list->headers)) }}">{{ __('lists.empty') }}</td></tr>
+        <tr><td colspan="{{ max(1, count($list->headers)) }}">{{ $list->emptyText() }}</td></tr>
     @endforelse
     </tbody>
 </table>

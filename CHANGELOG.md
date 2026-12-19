@@ -26,6 +26,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   the list of events, or at the top of an event, opens them. Who may see only the health data of an event finds it in the list of events as well,
   with its lists and nothing else. The dashboard leads from the number of missing forms to the names. The actions of a row in the list of
   events are no longer cut off on a laptop, and a tap on the row always opens a page you may see ([Lists](docs/admin/lists.md)).
+- **Lists appear only where there is something to show**: the bus lists with a booked bus, *Groups, rooms, duties* once the event is divided, *Answers*
+  with questions, *Forms still missing* with a form that is asked for for events, *Emergency contacts* when they are asked for or somebody has some,
+  *Changes since the last event* when somebody was at an earlier one. Who opens another one all the same – an old link, REST, MCP – is told why it is
+  not there, and a list without rows says why it is empty (REST: `empty`). Without children and legal guardians, no list speaks of them.
 - **The lists of an event read everything at once**: a list, the event folder and the dashboard ask the database as often for 400 people as for
   five. The list *Answers* says *Still missing* where a question expects an answer, instead of "–".
 - **BREAKING: the participants of an event come along into its copy.** *Copy* and *Create event → Use an existing event as the template* ask in a second step

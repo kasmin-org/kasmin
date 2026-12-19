@@ -9,6 +9,9 @@ confirmed, attended).
 Who may see only the health data of an event finds it in the list of events as well, with **Lists** as the only action; this person sees
 nothing else of the event.
 
+A list is offered only **where there is something to show**: the bus lists with a booked bus, the divisions once there is one. Open another one
+by an old address, and it says why it is not there. An empty list says why it is empty as well, e.g. *Everybody takes the bus*.
+
 | List | Content | Visible for |
 |---|---|---|
 | Participants | name, gender, date of birth, age, role, status, legal guardians – and the [custom fields](person-fields.md) you choose | administrator, board, leader, safety officer |
@@ -17,13 +20,13 @@ nothing else of the event.
 | Contacts | legal guardians with phone and e-mail; for people without legal guardians their own | same |
 | Bus list (with a [booked bus](events.md#bus)) | everybody who takes the bus: legal guardian with phone, boxes to tick for outward and return journey | same |
 | Not on the bus (with a booked bus) | everybody who does not take the bus: legal guardian with phone, adults with their own | same |
-| Groups, rooms, duties | every division of the event with its groups or rooms and the people in them | same |
+| Groups, rooms, duties (once there is a [division](events.md#groups-rooms-and-duties)) | every division of the event with its groups or rooms and the people in them | same |
 | Birthdays | birthdays during the event | same |
-| Answers | non-confidential answers of other forms, e.g. how people travel | same |
-| Forms still missing | status and phone number, no health data | same |
-| Members for the duration of the event | everybody in a role that makes non-members members for the duration: the membership (or *member already*), when and by whom the consent was given and its text ([Membership for the duration of an event](event-memberships.md)) | same |
+| Answers (with questions) | non-confidential answers to the questions of the event and of the forms without health data, e.g. how people travel; *Still missing* where an answer is expected | same |
+| Forms still missing (with a form that is asked for for events) | status and phone number, no health data | same |
+| Members for the duration of the event (with such a role) | everybody in a role that makes non-members members for the duration: the membership (or *member already*), when and by whom the consent was given and its text ([Membership for the duration of an event](event-memberships.md)) | same |
 | Emergency contacts, kitchen, medical needs, medication, insurance, swimmers, consents | from the safety sheet (and the other forms with emergency contacts); kitchen, medical needs, insurance and swimmers also from the questions of the event | **administrator and safety officer only** |
-| Changes since the last event | field and new value | **administrator and safety officer only** |
+| Changes since the last event (when somebody was at an earlier one) | field and new value | **administrator and safety officer only** |
 
 - Which field appears on which list is set per field in the form builder (*list use*).
 - *Emergency contacts* shows per person its legal guardian first, then the further contacts of the person (e.g. the other

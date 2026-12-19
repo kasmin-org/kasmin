@@ -133,12 +133,14 @@ class EventListsPage extends Page
         $person = auth()->user();
         $event = $this->event();
         $keys = EventLists::keysFor($person, $event);
-        $key = $this->list = in_array($this->list, $keys, true) ? $this->list : ($keys[0] ?? '');
-        $table = $key === '' ? null : $this->table($event, $key);
+        // A list without a basis in this event, opened by its address, says why there is none; any other that is not there leads to the first one.
+        $why = ! in_array($this->list, $keys, true) && EventLists::mayView($person, $this->list, $event->id) ? EventLists::whyNot($this->list, $event) : null;
+        $key = $this->list = $why !== null || in_array($this->list, $keys, true) ? $this->list : ($keys[0] ?? '');
+        $table = $key === '' || $why !== null ? null : $this->table($event, $key);
         $safety = EventLists::mayViewSafety($person, $event->id);
 
         return [
-            'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => EventRole::optionsOf($event->id), 'table' => $table,
+            'model' => $event, 'keys' => $why === null ? $keys : [$key, ...$keys], 'key' => $key, 'why' => $why, 'roleOptions' => EventRole::optionsOf($event->id), 'table' => $table,
             'attendance' => $key === 'attendance' ? ['columns' => app(AttendanceList::class)->columns($event),
                 'groups' => Permissions::current('people') ? GroupTree::options() : [], 'query' => $this->attendanceQuery()] : null,
             'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],

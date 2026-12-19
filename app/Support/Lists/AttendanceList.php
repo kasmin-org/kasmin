@@ -13,6 +13,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\Organisers;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
 use Illuminate\Support\Collection;
@@ -46,7 +47,7 @@ final readonly class AttendanceList
         // 243A: a fixed field hidden in the administration is no column (the age follows the date of birth), as in the list of people.
         $fixed = ['birth_date' => 'birth_date', 'age' => 'birth_date', 'gender' => 'gender', 'phone' => 'mobile', 'address' => 'address'];
         foreach (self::STANDARD as $key) {
-            if (isset($fixed[$key]) && ! CoreFields::shownInAdmin($fixed[$key])) {
+            if ((isset($fixed[$key]) && ! CoreFields::shownInAdmin($fixed[$key])) || ($key === 'guardians' && ! Children::used())) {
                 continue;
             }
             // The address is on the person page, not on the lists of an event: only with the area People for this event.

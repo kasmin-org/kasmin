@@ -22,7 +22,12 @@ return [
         'insurance' => 'Insurance', 'swimmers' => 'Swimmers', 'consents' => 'Consents', 'changes' => 'Changes since the last event',
         'event_members' => 'Members for the duration of the event', // V3: who became a member for the duration and who consented when
     ],
-    'remind' => 'Send reminder', 'remind_families' => 'Remind the selected (or their legal guardians)', 'remind_confirm' => 'Send a reminder to the selected or their legal guardians?', 'reminded' => ':sent reminders sent, :skipped skipped (already reminded today or no e-mail address).',
+    // N11: a list without a basis in the event, and one without rows, say why.
+    'not_here' => ['bus' => 'No bus is booked for this event.', 'groups' => 'This event is not divided into groups, rooms or duties.', 'answers' => 'Nobody is asked anything: the registration has no questions, and there is no form without health data.', 'missing' => 'No form is asked for for events.', 'emergency' => 'Nobody is asked for emergency contacts, and nobody has any.', 'changes' => 'Nobody was at an earlier event, or there is no form with health data.', 'event_members' => 'No role of this event makes anybody a member for its duration.'],
+    'nothing' => ['bus' => 'Nobody takes the bus.', 'not_on_bus' => 'Everybody takes the bus.', 'groups' => 'Nobody has a place yet.', 'birthdays' => 'Nobody has a birthday during the event, as far as the date of birth is known.', 'missing' => 'No form is missing.', 'changes' => 'No answer has changed since the last event.', 'event_members' => 'Nobody takes part in such a role.'],
+    'nobody' => 'Nobody takes part yet. Listed is who is registered or confirmed, or took part.', 'nobody_in_role' => 'Nobody takes part in this role.',
+    'remind' => 'Send reminder', 'remind_families' => 'Remind the selected (or their legal guardians)', 'remind_families_without_children' => 'Remind the selected',
+    'remind_confirm' => 'Send a reminder to the selected or their legal guardians?', 'remind_confirm_without_children' => 'Send a reminder to the selected?', 'reminded' => ':sent reminders sent, :skipped skipped (already reminded today or no e-mail address).',
     'total' => 'Total', 'returning' => 'Were there before', 'new' => 'New',
     'custom_fields' => 'Custom fields as columns',
     // 0.49: the event folder of a larger camp in the background (review 0.48 / 1A)

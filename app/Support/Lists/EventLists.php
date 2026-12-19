@@ -2,6 +2,7 @@
 
 namespace App\Support\Lists;
 
+use App\Models\EmergencyContact;
 use App\Models\Event;
 use App\Models\EventDivision;
 use App\Models\EventRole;
@@ -15,7 +16,9 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Forms\FormValue;
+use App\Support\People\Children;
 use App\Support\People\CoreFields;
+use App\Support\People\EmergencyContacts;
 use App\Support\People\EventMemberships;
 use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,17 +83,42 @@ class EventLists
         return Event::query()->when($events !== null && $safety !== null, fn (Builder $query) => $query->whereIn('events.id', [...$events ?? [], ...$safety ?? []]));
     }
 
-    /**
-     * Whether the list has a basis in the event; one that has none is not offered and cannot be opened: the bus only where one is booked, the
-     * members for the duration only where a role makes people members.
-     */
+    /** Whether the list has a basis in the event: one that has none is not offered and cannot be opened. */
     public static function applies(string $key, Event $event): bool
     {
-        return match ($key) {
+        return self::whyNot($key, $event) === null;
+    }
+
+    /** Why the event has no such list, for who asks for it all the same (an old link, REST, MCP); null when it has one. */
+    public static function whyNot(string $key, Event $event): ?string
+    {
+        $has = match ($key) {
             'bus', 'not_on_bus' => Bus::booked($event),
+            'groups' => EventDivision::query()->where('event_id', $event->id)->exists(),
+            'answers' => self::asks($event),
+            'missing' => Form::withSetting('track_missing')->exists(),
+            'emergency' => EmergencyContacts::asked() || EmergencyContact::query()->whereIn('person_id', self::participating($event)->select('person_id'))->exists(),
+            'changes' => Form::withSetting('health_data')->exists() && Participation::query()->whereIn('person_id', self::participating($event)->select('person_id'))
+                ->whereIn('status', self::STATUSES)->whereHas('event', fn (Builder $query) => $query->where('ends_at', '<', $event->starts_at))->exists(),
             'event_members' => $event->roles->contains(fn (EventRole $role) => $role->event_membership_type_id !== null),
             default => true,
         };
+
+        return $has ? null : (string) __('lists.not_here.'.($key === 'not_on_bus' ? 'bus' : $key));
+    }
+
+    /** @return Builder<Participation> who takes part */
+    private static function participating(Event $event): Builder
+    {
+        return Participation::query()->where('event_id', $event->id)->whereIn('status', self::STATUSES);
+    }
+
+    /** Whether anybody is asked something that is on the list of answers: with the registration, or in a form without health data. */
+    private static function asks(Event $event): bool
+    {
+        return FormField::query()->whereNotIn('sensitivity', FormField::CONFIDENTIAL)->whereHas('form', fn (Builder $form) => $form->where('active', true)
+            ->where(fn (Builder $either) => $either->where(fn (Builder $person) => $person->where('kind', 'person')->where('health_data', false))
+                ->orWhereIn('id', $event->roles->pluck('registration_form_id')->filter()->all())))->exists();
     }
 
     /** @return list<string> the lists the person may see; of one event only those that apply to it */
@@ -107,8 +135,7 @@ class EventLists
     {
         $participants = $this->participants($event, $role);
         $people = new ListPeople($event, $participants);
-
-        return match ($key) {
+        $list = match ($key) {
             'participants' => $this->participantList($event, $people, $this->customFields($fields, $event->id)),
             'attendance' => app(AttendanceList::class)->build($event, $role), // with chosen columns: AttendanceList::build() (V12)
             'figures' => $this->figures($event, $participants),
@@ -129,6 +156,8 @@ class EventLists
             'event_members' => $this->eventMembers($event, $participants),
             default => throw new InvalidArgumentException('Unknown list '.$key),
         };
+
+        return $participants->isEmpty() ? $list->because((string) __($role === null || $role === '' ? 'lists.nobody' : 'lists.nobody_in_role')) : $list;
     }
 
     /**
@@ -188,7 +217,7 @@ class EventLists
         }
 
         return $this->table('participants', [__('lists.no'), CoreFields::label('last_name'), CoreFields::label('first_name'), CoreFields::label('gender'), CoreFields::label('birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('people.guardianship.title'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows,
-            fixed: [3 => 'gender', 4 => 'birth_date', 5 => 'birth_date']);
+            fixed: [3 => 'gender', 4 => 'birth_date', 5 => 'birth_date', 8 => 'guardian']);
     }
 
     /**
@@ -262,7 +291,7 @@ class EventLists
             }
         }
 
-        return $this->table('contacts', [__('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.email')], $rows, fixed: [2 => 'mobile']);
+        return $this->table('contacts', [__('lists.name'), __('forms.legal_guardian'), __('lists.phone'), __('lists.email')], $rows, fixed: [1 => 'guardian', 2 => 'mobile']);
     }
 
     /** Groups, rooms and duties of the event with their people (EC04). */
@@ -299,7 +328,7 @@ class EventLists
             $rows[] = [(string) ($i + 1), $person->fullName(), $guardian?->fullName() ?? '–', $this->points($guardian ?? $person, 'phone'), ...($rides ? ['☐', '☐'] : [])];
         }
 
-        return $this->table($rides ? 'bus' : 'not_on_bus', [__('lists.no'), __('lists.name'), __('forms.legal_guardian'), __('lists.phone'), ...($rides ? [__('lists.outward'), __('lists.return')] : [])], $rows, fixed: [3 => 'mobile']);
+        return $this->table($rides ? 'bus' : 'not_on_bus', [__('lists.no'), __('lists.name'), __('forms.legal_guardian'), __('lists.phone'), ...($rides ? [__('lists.outward'), __('lists.return')] : [])], $rows, fixed: [2 => 'guardian', 3 => 'mobile']);
     }
 
     /** @param  Collection<int, Participation>  $participants */
@@ -366,7 +395,7 @@ class EventLists
             }
         }
 
-        return $this->table('missing', [__('lists.name'), __('lists.form'), __('admin.event.status'), __('forms.legal_guardian'), __('lists.phone')], $rows, fixed: [4 => 'mobile']);
+        return $this->table('missing', [__('lists.name'), __('lists.form'), __('admin.event.status'), __('forms.legal_guardian'), __('lists.phone')], $rows, fixed: [3 => 'guardian', 4 => 'mobile']);
     }
 
     private function emergency(ListPeople $people): ListTable
@@ -570,16 +599,17 @@ class EventLists
     }
 
     /**
-     * 243A: the columns of fixed fields that are hidden in the administration are left out, as in the list of people (N8).
+     * 243A: the columns of fixed fields that are hidden in the administration are left out, as in the list of people (N8), and so are legal guardians
+     * while they are not used (N11, S7). An empty list says why.
      *
      * @param  array<int, mixed>  $headers
      * @param  list<list<string>>  $rows
      * @param  array<string, true>  $marks  "row:column"
-     * @param  array<int, string>  $fixed  the fixed field (CoreFields) of a column, by its index; the age follows the date of birth
+     * @param  array<int, string>  $fixed  the fixed field (CoreFields) of a column, by its index, or "guardian"; the age follows the date of birth
      */
     private function table(string $key, array $headers, array $rows, array $marks = [], array $fixed = []): ListTable
     {
-        $hidden = array_keys(array_filter($fixed, fn (string $field) => ! CoreFields::shownInAdmin($field)));
+        $hidden = array_keys(array_filter($fixed, fn (string $field) => ! ($field === 'guardian' ? Children::used() : CoreFields::shownInAdmin($field))));
         if ($hidden !== []) {
             $keep = array_values(array_diff(array_keys($headers), $hidden));
             $headers = array_map(fn (int $i) => $headers[$i], $keep);
@@ -595,6 +625,6 @@ class EventLists
             $marks = $moved;
         }
 
-        return new ListTable((string) __('lists.titles.'.$key), array_values(array_map(fn ($h) => (string) $h, $headers)), $rows, self::LISTS[$key], $marks);
+        return new ListTable((string) __('lists.titles.'.$key), array_values(array_map(fn ($h) => (string) $h, $headers)), $rows, self::LISTS[$key], $marks, trans()->has('lists.nothing.'.$key) ? (string) __('lists.nothing.'.$key) : null);
     }
 }

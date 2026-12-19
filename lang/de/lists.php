@@ -22,7 +22,12 @@ return [
         'insurance' => 'Versicherung', 'swimmers' => 'Schwimmen', 'consents' => 'Einwilligungen', 'changes' => 'Änderungen seit der letzten Veranstaltung',
         'event_members' => 'Mitglieder für die Dauer der Veranstaltung', // V3: who became a member for the duration and who consented when
     ],
-    'remind' => 'Erinnerung senden', 'remind_families' => 'Ausgewählte erinnern (bzw. ihre Erziehungsberechtigten)', 'remind_confirm' => 'Den Ausgewählten bzw. ihren Erziehungsberechtigten eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
+    // N11: a list without a basis in the event, and one without rows, say why.
+    'not_here' => ['bus' => 'Für diese Veranstaltung ist kein Bus gebucht.', 'groups' => 'Diese Veranstaltung ist nicht in Gruppen, Zimmer oder Dienste eingeteilt.', 'answers' => 'Niemand wird etwas gefragt: Die Anmeldung hat keine Fragen, und es gibt kein Formular ohne Gesundheitsdaten.', 'missing' => 'Für Veranstaltungen wird kein Formular verlangt.', 'emergency' => 'Niemand wird nach Notfallkontakten gefragt, und niemand hat welche.', 'changes' => 'Niemand war schon bei einer früheren Veranstaltung dabei, oder es gibt kein Formular mit Gesundheitsdaten.', 'event_members' => 'Keine Rolle dieser Veranstaltung macht jemanden für die Dauer zum Mitglied.'],
+    'nothing' => ['bus' => 'Niemand fährt mit dem Bus.', 'not_on_bus' => 'Alle fahren mit dem Bus.', 'groups' => 'Noch ist niemand eingeteilt.', 'birthdays' => 'Niemand hat während der Veranstaltung Geburtstag, soweit das Geburtsdatum bekannt ist.', 'missing' => 'Kein Formular fehlt.', 'changes' => 'Keine Antwort hat sich seit der letzten Veranstaltung geändert.', 'event_members' => 'Niemand nimmt in so einer Rolle teil.'],
+    'nobody' => 'Noch nimmt niemand teil. Angeführt wird, wer angemeldet oder bestätigt ist oder teilgenommen hat.', 'nobody_in_role' => 'In dieser Rolle nimmt niemand teil.',
+    'remind' => 'Erinnerung senden', 'remind_families' => 'Ausgewählte erinnern (bzw. ihre Erziehungsberechtigten)', 'remind_families_without_children' => 'Ausgewählte erinnern',
+    'remind_confirm' => 'Den Ausgewählten bzw. ihren Erziehungsberechtigten eine Erinnerung senden?', 'remind_confirm_without_children' => 'Den Ausgewählten eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
     'total' => 'Gesamt', 'returning' => 'Schon dabei gewesen', 'new' => 'Neu',
     'custom_fields' => 'Stammdatenfelder als Spalten',
     // 0.49: the camp folder of a larger camp in the background (review 0.48 / 1A)

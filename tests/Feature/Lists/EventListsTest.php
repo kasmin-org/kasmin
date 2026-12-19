@@ -11,6 +11,7 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Events\Divisions;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
@@ -184,8 +185,12 @@ class EventListsTest extends TestCase
     {
         $leader = $this->actAs('camp_leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
-        // With a basis for every list: a bus, and a role that makes people members for the duration.
+        // With a basis for every list: a bus, a division, a question, an event before, and a role that makes people members for the duration.
         $this->event->update(['bus_seats' => 20]);
+        app(Divisions::class)->create($this->event, 'Rooms', 'rooms', 2);
+        Form::query()->create(['name' => 'Journey'])->fields()->create(['label' => 'How', 'type' => 'text', 'sort' => 1]);
+        $before = Event::query()->create(['title' => 'Camp 2026', 'starts_at' => '2026-08-01 09:00', 'ends_at' => '2026-08-08 16:00', 'status' => 'finished']);
+        Participation::query()->create(['event_id' => $before->id, 'person_id' => $this->ann->id, 'role_key' => 'child', 'status' => 'attended', 'registered_at' => now()]);
         $this->event->roles()->update(['event_membership_type_id' => MembershipType::query()->create(['name' => 'Guest member', 'validity' => 'event', 'pays_fee' => false])->id]);
         foreach (EventLists::LISTS as $key => $confidential) {
             $response = $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, $key, 'csv']));

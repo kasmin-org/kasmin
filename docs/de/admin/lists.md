@@ -9,6 +9,10 @@ werden nur Personen, die teilnehmen (angemeldet, bestätigt, teilgenommen).
 Wer nur die Gesundheitsdaten einer Veranstaltung sehen darf, findet sie ebenfalls in der Veranstaltungsliste, mit **Listen** als einziger
 Aktion; von der Veranstaltung selbst sieht diese Person nichts weiter.
 
+Angeboten wird eine Liste nur, **wenn es etwas zu zeigen gibt**: die Buslisten mit gebuchtem Bus, die Einteilungen, sobald es eine gibt. Öffnen
+Sie eine andere über eine alte Adresse, steht dort, warum es sie nicht gibt. Auch eine leere Liste sagt, warum sie leer ist, z. B. *Alle fahren
+mit dem Bus*.
+
 | Liste | Inhalt | Sichtbar für |
 |---|---|---|
 | Teilnehmende | Name, Geschlecht, Geburtsdatum, Alter, Rolle, Status, Erziehungsberechtigte – und die [Stammdatenfelder](person-fields.md), die Sie wählen | Administration, Vorstand, Leitung, Sicherheitsdaten |
@@ -17,13 +21,13 @@ Aktion; von der Veranstaltung selbst sieht diese Person nichts weiter.
 | Kontakte | Erziehungsberechtigte mit Telefon und E-Mail; bei Personen ohne Erziehungsberechtigte ihre eigenen | dieselben |
 | Busliste (mit [gebuchtem Bus](events.md#bus)) | alle, die mit dem Bus fahren: erziehungsberechtigte Person mit Telefon, Kästchen zum Abhaken für Hin- und Rückfahrt | dieselben |
 | Nicht im Bus (mit gebuchtem Bus) | alle, die nicht mit dem Bus fahren: erziehungsberechtigte Person mit Telefon, Erwachsene mit ihrem eigenen | dieselben |
-| Gruppen, Zimmer, Dienste | jede Einteilung der Veranstaltung mit ihren Gruppen oder Zimmern und den Personen darin | dieselben |
+| Gruppen, Zimmer, Dienste (sobald es eine [Einteilung](events.md#gruppen-zimmer-und-dienste) gibt) | jede Einteilung der Veranstaltung mit ihren Gruppen oder Zimmern und den Personen darin | dieselben |
 | Geburtstage während der Veranstaltung | Geburtstage während der Veranstaltung | dieselben |
-| Antworten | nicht vertrauliche Antworten anderer Formulare, z. B. die Anreise | dieselben |
-| Fehlende Formulare | Status und Telefonnummer, keine Gesundheitsdaten | dieselben |
-| Mitglieder für die Dauer der Veranstaltung | alle in einer Rolle, die Nicht-Mitglieder für die Dauer zu Mitgliedern macht: die Mitgliedschaft (oder *schon Mitglied*), wann und von wem zugestimmt wurde, und der Text ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)) | dieselben |
+| Antworten (mit Fragen) | nicht vertrauliche Antworten auf die Fragen der Veranstaltung und der Formulare ohne Gesundheitsdaten, z. B. die Anreise; *Fehlt noch*, wo eine Antwort erwartet wird | dieselben |
+| Fehlende Formulare (mit einem Formular, das für Veranstaltungen verlangt wird) | Status und Telefonnummer, keine Gesundheitsdaten | dieselben |
+| Mitglieder für die Dauer der Veranstaltung (mit so einer Rolle) | alle in einer Rolle, die Nicht-Mitglieder für die Dauer zu Mitgliedern macht: die Mitgliedschaft (oder *schon Mitglied*), wann und von wem zugestimmt wurde, und der Text ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)) | dieselben |
 | Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen, Einwilligungen | aus dem Sicherheitsblatt (und den anderen Formularen mit Notfallkontakten); Küche, Medizinisches, Versicherung und Schwimmen auch aus den Fragen der Veranstaltung | **nur Administration und Sicherheitsdaten** |
-| Änderungen seit der letzten Veranstaltung | Feld und neuer Wert | **nur Administration und Sicherheitsdaten** |
+| Änderungen seit der letzten Veranstaltung (wenn jemand schon bei einer früheren dabei war) | Feld und neuer Wert | **nur Administration und Sicherheitsdaten** |
 
 - Welches Feld auf welcher Liste erscheint, wird pro Feld im Formular eingestellt (*Verwendung in Listen*).
 - *Notfallkontakte* zeigt pro Person zuerst ihre erziehungsberechtigte Person, dann die weiteren Kontakte der Person (z. B. die

@@ -18,7 +18,7 @@ class SensitivityGuard
 {
     public static function field(FormField $field, bool $deleting = false): void
     {
-        $was = in_array($field->getOriginal('sensitivity'), ['health', 'identity'], true);
+        $was = in_array($field->getOriginal('sensitivity'), FormField::CONFIDENTIAL, true);
         if ($was && ($deleting || ! $field->isConfidential() || $field->isDirty(['key', 'form_id']))) {
             self::check((int) $field->getOriginal('form_id'));
         }

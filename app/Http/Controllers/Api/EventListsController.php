@@ -61,7 +61,22 @@ class EventListsController extends ApiController
         return filled($ref) ? EventRole::requireIn($event, $ref)->role_key : null;
     }
 
-    /** The lists of the event this token may read, with their titles: those of the bus only with a booked bus. */
+    /** The event, when it has the list and the token may read it; a list without a basis answers 404 with the reason. */
+    private function list(string $event, string $key): Event
+    {
+        $this->scope('events:read');
+        $model = $this->event($event);
+        abort_unless(array_key_exists($key, EventLists::LISTS), 404);
+        if (EventLists::LISTS[$key]) {
+            $this->scope('health:read');
+        }
+        $why = EventLists::whyNot($key, $model);
+        abort_if($why !== null, 404, (string) $why);
+
+        return $model;
+    }
+
+    /** The lists of the event this token may read, with their titles: only those with a basis, e.g. the bus list only with a booked bus. */
     public function index(string $event): JsonResponse
     {
         $this->scope('events:read');
@@ -88,12 +103,7 @@ class EventListsController extends ApiController
     #[QueryParameter('blank', description: 'attendance list: empty rows for people who come unannounced, 0 to 50', type: 'integer')]
     public function show(Request $request, string $event, string $key): JsonResponse
     {
-        $this->scope('events:read');
-        $model = $this->event($event);
-        abort_unless(array_key_exists($key, EventLists::LISTS) && EventLists::applies($key, $model), 404);
-        if (EventLists::LISTS[$key]) {
-            $this->scope('health:read');
-        }
+        $model = $this->list($event, $key);
         $data = $request->validate(['role' => ['sometimes', 'nullable', 'string', 'max:100'], 'fields' => ['sometimes', 'nullable']]);
         $role = $this->role($model, $data['role'] ?? null);
         $fields = $this->fields($request, $key);
@@ -106,7 +116,7 @@ class EventListsController extends ApiController
         return response()->json(['data' => [
             'key' => $key, 'title' => $list->title, 'confidential' => $list->confidential, 'headers' => $list->headers, 'rows' => $list->rows,
             'marks' => array_map(fn (array $m) => ['row' => $m[0], 'column' => $m[1] ?? 0], $marks),
-        ] + ($list instanceof AttendanceTable ? ['columns' => app(AttendanceList::class)->columns($model), 'sections' => $list->sections] : [])]);
+        ] + ($list->rows === [] ? ['empty' => $list->emptyText()] : []) + ($list instanceof AttendanceTable ? ['columns' => app(AttendanceList::class)->columns($model), 'sections' => $list->sections] : [])]);
     }
 
     /**
@@ -119,12 +129,7 @@ class EventListsController extends ApiController
     #[QueryParameter('blank', description: 'attendance list: empty rows for people who come unannounced, 0 to 50', type: 'integer')]
     public function export(Request $request, string $event, string $key): Response
     {
-        $this->scope('events:read');
-        $model = $this->event($event);
-        abort_unless(array_key_exists($key, EventLists::LISTS) && EventLists::applies($key, $model), 404);
-        if (EventLists::LISTS[$key]) {
-            $this->scope('health:read');
-        }
+        $model = $this->list($event, $key);
         $data = $request->validate(['format' => ['required', Rule::in(ListExport::FORMATS)], 'role' => ['sometimes', 'nullable', 'string', 'max:100']]);
         $role = $this->role($model, $data['role'] ?? null);
         $list = $this->build($request, $model, $key, $role, $key === 'participants' ? $this->fields($request, $key) : []);

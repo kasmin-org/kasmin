@@ -2,19 +2,23 @@
 
 namespace Tests\Feature\People;
 
+use App\Filament\Resources\Events\EventResource;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\Group;
 use App\Models\MailTemplate;
 use App\Models\MembershipType;
+use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
 use App\Support\Accounting\Periods;
+use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
+use App\Support\Lists\EventLists;
 use App\Support\Mail\Letters;
 use App\Support\Mail\Newsletter;
 use App\Support\People\Children;
@@ -91,9 +95,6 @@ class WithoutChildrenTest extends TestCase
      */
     private const array ALLOWED = ['/admin/settings/global' => '/^(Kinder und Erziehungsberechtigte verwenden|Aus ist Kasmin eine normale Vereinsverwaltung: .*)$/u'];
 
-    /** Pages whose words change with the package N11-6b (lists): to be taken out with it. */
-    private const string LATER = '#^/admin/events/\d+/lists$#';
-
     public function test_every_page_of_the_administration(): void
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
@@ -126,12 +127,37 @@ class WithoutChildrenTest extends TestCase
             $response->assertOk();
             $seen++;
             $traces = array_filter(self::traces((string) $response->getContent()), fn (string $line): bool => ! isset(self::ALLOWED[$path]) || preg_match(self::ALLOWED[$path], $line) !== 1);
-            if ($traces !== [] && preg_match(self::LATER, $path) !== 1) {
+            if ($traces !== []) {
                 $found[$path] = array_values($traces);
             }
         }
         $this->assertSame([], $found);
         $this->assertGreaterThan(75, $seen);
+    }
+
+    /** Every list of an event, with a basis for each: its columns, what stands in them, what an empty one says, and the choices beside it. */
+    public function test_the_lists_of_an_event(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $this->event->update(['bus_seats' => 20]);
+        $type = MembershipType::query()->create(['name' => 'Gast', 'validity' => 'event', 'pays_fee' => false]);
+        $this->event->roles()->update(['event_membership_type_id' => $type->id]);
+        app(Divisions::class)->create($this->event, 'Zimmer', 'rooms', 2);
+        Form::query()->update(['track_missing' => true]);
+        Form::query()->create(['name' => 'Gesundheit', 'health_data' => true, 'family_emergency_contacts' => true])->fields()->create(['label' => 'Allergien', 'type' => 'text', 'sensitivity' => 'health', 'sort' => 1]);
+        $earlier = Event::query()->create(['title' => 'Voriges Jahr', 'starts_at' => '2026-06-01 09:00', 'ends_at' => '2026-06-03 16:00', 'status' => 'finished']);
+        Participation::query()->create(['event_id' => $earlier->id, 'person_id' => $this->admin->id, 'role_key' => 'participant', 'status' => 'attended', 'registered_at' => now()]);
+        $found = [];
+        foreach (array_keys(EventLists::LISTS) as $key) {
+            $this->assertTrue(EventLists::applies($key, $this->event->refresh()), $key);
+            $url = EventResource::getUrl('lists', ['record' => $this->event, 'list' => $key], panel: 'admin');
+            $found[$key] = self::traces((string) $this->get($url)->assertOk()->assertSee('Admin')->getContent());
+        }
+        $this->event->participations()->delete();
+        foreach (array_keys(EventLists::LISTS) as $key) {
+            $found['empty '.$key] = self::traces(EventLists::whyNot($key, $this->event).' '.app(EventLists::class)->build($this->event, $key)->emptyText());
+        }
+        $this->assertSame([], array_filter($found, fn (array $traces): bool => $traces !== []));
     }
 
     public function test_the_portal_and_the_public_pages(): void

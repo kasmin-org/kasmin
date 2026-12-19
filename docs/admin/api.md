@@ -542,8 +542,8 @@ Scopes `events:read` / `events:write`.
   (`list.viewed`), as in the admin interface.
 - The attendance list (`attendance`, V12, [details](lists.md#attendance-list-to-sign)) takes `columns` (the keys are in
   `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
-- **Own lists** – how they are made up: `GET /own-lists` (`events:read`) gives them with their columns, and in `columns` everything that can
-  be chosen as one, with its key: `first_name`, `phone`, `role` …, `field:<id>` for a custom field, `question:<form>:<key>` for a question of a form.
+- **Own lists** – how they are made up: `GET /own-lists` (`events:read`) gives them with their columns, and with `settings:write` or `people:read`
+  also, in `columns`, everything that can be chosen as one, with its key: `first_name`, `phone`, `role` …, `field:<id>` for a custom field, `question:<form>:<key>` for a question of a form.
   `POST /own-lists`, `PATCH|DELETE /own-lists/{id}` (`settings:write`): `name`, `columns` (always the whole list, in its order), `kind` (`all`,
   `participant`, `team`), `only_filled`, `confidential`. With a confidential column a list is confidential in any case (`confidential_because`
   names it): then it needs `health:read` with the switch *Health data* of the token, and every read is logged. Answers of a form with
@@ -1533,7 +1533,7 @@ $valid = hash_equals($expected, $_SERVER['HTTP_X_KASMIN_SIGNATURE'])
 ```
 
 Answer with a 2xx status. Failed deliveries are retried after 1, 5, 30, 120 and 720 minutes; the delivery log
-shows every attempt and allows sending again. Payloads contain no health or health data.
+shows every attempt and allows sending again. Payloads contain no health data.
 
 ## Templates and automations as files
 
@@ -1620,7 +1620,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Statistics, dashboard figures | yes | yes | yes | – |
 | Settings | yes | yes (mailing_approval_above: a token for AI assistants also needs approvals:decide; settings that delete something or redirect money or data only in the interface) | yes (as REST) | – |
 | Audit log (with the categories and their filter) | yes | yes | yes | – |
-| Consents, deletion requests, data export, anonymise | yes | yes (retention run in the interface) | yes (export with health or health data as REST; a token for AI assistants only with "All data") | – |
+| Consents, deletion requests, data export, anonymise | yes | yes (retention run in the interface) | yes (export with health data as REST; a token for AI assistants only with "All data") | – |
 | Notifications (own subscriptions) | yes | n/a (interface only) | no | personal to the person who is logged in |
 | Webhooks | yes | yes | part (list, rename, events, switch, delete) | n/a for MCP: creating, address and signing secret (deliberately not for an assistant) |
 | API tokens, system status, backups, update, upgrade | yes | no | no | n/a (deliberately interface only) |

@@ -181,6 +181,17 @@ class OwnListsApiTest extends TestCase
         $this->withToken($this->token(['settings:write', 'health:read']))->patchJson('/api/v1/own-lists/Licences', ['confidential' => false])->assertOk()->assertJsonPath('data.confidential', false);
     }
 
+    /** The names of all questions and custom fields are only for who may read forms and fields; two questions with one name are told apart. */
+    public function test_what_can_be_chosen_is_named_only_with_the_right_to_it(): void
+    {
+        $same = Form::query()->findOrFail($this->licence->form_id)->fields()->create(['key' => 'other', 'label' => 'Allergies', 'type' => 'text', 'sort' => 3]);
+        $this->withToken($this->token(['events:read']))->getJson('/api/v1/own-lists')->assertOk()->assertJsonMissingPath('columns');
+        foreach (['settings:write', 'people:read'] as $scope) {
+            $columns = collect((array) $this->withToken($this->token(['events:read', $scope]))->getJson('/api/v1/own-lists')->assertOk()->json('columns'))->pluck('confidential', 'key');
+            $this->assertSame([true, false], [$columns[self::key($this->allergies)], $columns[self::key($same)]], $scope);
+        }
+    }
+
     public function test_the_tools_for_ai_assistants_do_the_same(): void
     {
         $token = $this->token(['settings:write', 'events:read', 'health:read'], mcp: true);

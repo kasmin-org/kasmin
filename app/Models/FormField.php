@@ -7,6 +7,7 @@ use App\Models\Concerns\HasChoices;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Forms\SensitivityGuard;
 use App\Support\Forms\YearSinceBirth;
+use App\Support\Lists\OwnLists;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -51,6 +52,7 @@ class FormField extends BaseModel
     protected static function booted(): void
     {
         static::updating(fn (FormField $field) => SensitivityGuard::field($field));
+        static::updated(fn (FormField $field) => $field->wasChanged('sensitivity') && ! $field->isConfidential() && $field->form?->health_data === true ? OwnLists::close([$field->id]) : null);
         static::deleting(fn (FormField $field) => SensitivityGuard::field($field, deleting: true));
     }
 

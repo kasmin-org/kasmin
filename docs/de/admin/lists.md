@@ -44,7 +44,11 @@ Aktionen*) stehen dort, solange die Liste gewählt ist. Dafür braucht es das Re
 
 **Vorbereitet** sind mit den Inhalten für Vereine mit Kindern *Küche*, *Medizinisches*, *Medikamente* und *Einwilligungen*, mit jenen für Ferienlager auch
 *Versicherung* und *Schwimmen*, alle aus dem Sicherheitsblatt. Sie sind Listen wie alle anderen: Nehmen Sie Spalten dazu, benennen Sie sie um oder löschen Sie
-sie. *Kinder-Inhalte anlegen* und *Ferienlager-Inhalte anlegen* (*Administration → Globale Einstellungen*) legen nur an, was mit diesem Namen fehlt.
+sie. *Kinder-Inhalte anlegen* und *Ferienlager-Inhalte anlegen* (*Administration → Globale Einstellungen*) legen an, was mit diesem Namen fehlt, und nehmen neue
+Fragen des Sicherheitsblatts in die vorbereiteten Listen auf; eine selbst angelegte Liste mit demselben Namen bleibt, wie sie ist.
+
+Eine Liste, die bei einer Veranstaltung nichts zeigt, z. B. weil ihr Formular ausgeschaltet ist, steht nur für jene in der Auswahl, die Listen verwalten: hinter dem Namen mit
+*(hier ohne Inhalt)*. Dort lässt sie sich ändern oder löschen.
 
 - **Spalten** in Ihrer Reihenfolge (ziehen oder mit den Pfeilen verschieben): Angaben der Person und ihrer erziehungsberechtigten Person, Rolle, Status,
   Gruppe oder Zimmer, Notfallkontakte, [Stammdatenfelder](person-fields.md) und die Fragen Ihrer Formulare. Eine Frage der Anmeldung erscheint nur bei
@@ -55,11 +59,12 @@ sie. *Kinder-Inhalte anlegen* und *Ferienlager-Inhalte anlegen* (*Administration
 - **Vertraulich** ist eine Liste von selbst, sobald eine Spalte vertraulich ist (Gesundheit, Ausweis- oder Versicherungsnummern, Notfallkontakte); der Dialog nennt
   den Grund. Sonst entscheidet das Häkchen. Eine vertrauliche Liste sieht nur, wer Gesundheitsdaten sehen darf, und jede Ansicht steht im Protokoll. Wird eine
   Frage später vertraulich, gilt das sofort auch für die Liste. Antworten aus einem Formular mit Gesundheitsdaten – auch gewöhnliche, z. B. zum Schwimmen –
-  gibt nur frei, wer Gesundheitsdaten sehen darf.
+  gibt nur frei, wer Gesundheitsdaten sehen darf; eine Liste damit geht nie von selbst auf, auch nicht, wenn eine Frage aus dem Formular entfernt wird.
 - **Geändertes** seit der letzten Veranstaltung der Person ist hervorgehoben und bleibt auf der Liste, auch wenn jetzt *Keine* dort steht.
 - Einträge einer wiederholbaren Gruppe, z. B. Medikamente mit Dosis und Uhrzeit, stehen in der Zelle untereinander.
 
-Unter der Liste steht, bei wie vielen Personen noch Angaben fehlen und wie viele nicht auf der Liste stehen, weil keine der Fragen sie betrifft:
+Unter der Liste steht, bei wie vielen Personen noch Angaben fehlen und wie viele nicht auf der Liste stehen, weil keine der Fragen sie betrifft (auch in PDF und XLSX;
+eine CSV-Datei enthält nur die Tabelle):
 
 ```text
  Küche (nur Personen mit Angabe)

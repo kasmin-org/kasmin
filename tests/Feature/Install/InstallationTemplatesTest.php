@@ -24,6 +24,7 @@ use App\Support\Install\Defaults;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
 use App\Support\Install\MailTemplateDefaults;
+use App\Support\Lists\ListColumns;
 use App\Support\Lists\OwnLists;
 use App\Support\People\Children;
 use App\Support\People\PersonFields;
@@ -243,20 +244,25 @@ class InstallationTemplatesTest extends TestCase
         $this->assertNull(GlobalSettingsPage::createdText(['forms' => 0]));
     }
 
-    /** Who creates the content may not be allowed to open answers of the safety sheet to others: an open list that gets one becomes confidential. */
-    public function test_an_open_list_becomes_confidential_with_a_question_of_the_safety_sheet(): void
+    /**
+     * The new questions of a camp come onto lists that show others of the safety sheet. Who creates the content may not be allowed to open such answers to
+     * others: an open list becomes confidential with them. A list of your own that only has the same name stays as it is.
+     */
+    public function test_a_list_gets_the_questions_of_a_camp_only_when_it_is_made_from_the_safety_sheet(): void
     {
         $this->install('children');
-        $list = OwnLists::save(null, ['name' => 'Swimmers', 'columns' => ['first_name', 'phone']]);
+        $photos = ListColumns::question(Form::query()->sole()->fields()->where('key', 'photos_public')->sole());
+        $list = OwnLists::save(null, ['name' => 'swimmers', 'columns' => ['first_name', $photos]]); // a name in small letters is the same name
+        $own = OwnLists::save(null, ['name' => 'Insurance', 'columns' => ['first_name', 'phone']]);
         $board = Person::factory()->create();
         $board->contactPoints()->create(['type' => 'email', 'value' => 'board@example.org', 'verified_at' => now()]);
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
         $this->actingAs(self::loginAddress($board->id, 'board@example.org'))->withSession(['two_factor_passed' => true]);
         $this->assertSame([false, true, false], [$list->isConfidential(), OwnLists::mayManage(), Permissions::current('health')]);
 
-        $this->assertSame(1, app(CampDefaults::class)->install('en')['lists'], 'the list of the insurance');
-        $list = $list->fresh() ?? $list;
-        $this->assertSame([3, true], [$list->columns->count(), $list->isConfidential()]);
+        $this->assertSame(0, app(CampDefaults::class)->install('en')['lists'], 'both names are taken');
+        $now = fn (OwnList $list): array => [OwnList::query()->findOrFail($list->id)->columns()->count(), OwnList::query()->findOrFail($list->id)->isConfidential()];
+        $this->assertSame([[3, true], [2, false]], [$now($list), $now($own)]);
     }
 
     public function test_a_member_of_a_club_gets_a_member_number(): void

@@ -17,6 +17,7 @@ use App\Models\RegistrationAnswer;
 use App\Models\Role;
 use App\Support\Events\Divisions;
 use App\Support\Forms\Forms;
+use App\Support\Forms\RegistrationAnswers;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListColumns;
@@ -36,6 +37,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\Support\AnswersChoices;
 use Tests\TestCase;
+use ZipArchive;
 
 /**
  * Own lists (N11, S1): put together from what every person has, own fields and questions; for every event. "Still missing" is never "nothing to report", a
@@ -369,6 +371,107 @@ class OwnListsTest extends TestCase
         $list = OwnLists::save(null, $data + ['confidential' => true]);
         $this->expectExceptionObject(ValidationException::withMessages(['confidential' => (string) __('lists.own.must_be_confidential')]));
         OwnLists::save($list, ['confidential' => false]);
+    }
+
+    /** Ordinary answers of a form with health data are open only because somebody who may see them decided so – never because something else has changed. */
+    public function test_a_list_never_opens_by_itself(): void
+    {
+        $this->form->update(['health_data' => true]);
+        $allergies = $this->form->fields()->create(['key' => 'allergies', 'label' => 'Allergies', 'type' => 'text', 'sensitivity' => 'health', 'sort' => 9]);
+        $helper = Form::query()->create(['name' => 'Helper'])->fields()->create(['key' => 'x', 'label' => 'x', 'type' => 'text', 'sensitivity' => 'health', 'sort' => 1]);
+
+        // The board may not open them, also not with a confidential column of its own that goes again.
+        $this->actAs('board');
+        $board = $this->list('Board', ['first_name', $this->field('licence'), $helper]);
+        $this->actAs('administrator');
+        $safety = $this->list('Safety', ['first_name', $this->field('licence'), $allergies]);
+        $alone = $this->list('Allergies', ['first_name', $allergies]);
+        $this->assertSame([true, true, false], [$board->confidential, $safety->confidential, $alone->confidential], 'ticked where an ordinary answer stands beside a confidential one');
+        $helper->delete();
+        $allergies->update(['sensitivity' => 'normal']); // no longer confidential itself, but an answer of a form with health data
+        $closed = fn (OwnList $list): bool => OwnList::query()->findOrFail($list->id)->isConfidential();
+        $this->assertSame([true, true, true], [$closed($board), $closed($safety), $closed($alone)]);
+
+        // A form that gets health data later closes the lists with its questions; who may see health data opens them again.
+        $this->form->update(['health_data' => false]);
+        $open = $this->list('Open', ['first_name', $this->field('licence')]);
+        $other = $this->list('Phones', ['first_name', 'phone']);
+        $this->assertFalse($closed($open));
+        $this->form->update(['health_data' => true]);
+        $this->assertSame([true, false], [$closed($open), $closed($other)]);
+        $this->assertFalse(OwnLists::save($open, ['confidential' => false])->isConfidential());
+        $allergies->delete();
+        $this->assertFalse($closed($open), 'opened on purpose: it stays open');
+
+        // What is open may be renamed and lose columns without the right to health data; more of these answers may not come onto it.
+        $tools = $this->field('tools');
+        $this->actAs('board');
+        $this->assertSame('Licences', OwnLists::save($open, ['name' => 'Licences'])->name);
+        $this->assertFalse(OwnLists::save($open, ['columns' => [ListColumns::question($this->field('licence')), 'last_name']])->isConfidential());
+        $this->expectExceptionObject(ValidationException::withMessages(['confidential' => (string) __('lists.own.must_be_confidential')]));
+        OwnLists::save($open, ['columns' => ['first_name', ListColumns::question($this->field('licence')), ListColumns::question($tools)]]);
+    }
+
+    /** Somebody the team has registered, or who came along from an earlier event: nobody has put the questions of the registration to them yet. */
+    public function test_who_was_never_asked_at_the_registration_is_still_missing(): void
+    {
+        $food = $this->questions->fields()->create(['key' => 'food', 'label' => 'Allergies', 'type' => 'text', 'sort' => 2]);
+        $seats = $this->questions->fields()->create(['key' => 'seats', 'label' => 'Seats in the car', 'type' => 'text', 'scope' => 'family', 'sort' => 3]);
+        $list = $this->list('Food and seats', ['first_name', $food, $seats], ['only_filled' => true]);
+        $this->assertEqualsCanonicalizing([['Änne', 'Still missing', 'Still missing'], ['Ben', 'Still missing', 'Still missing'], ['Cem', 'Still missing', 'Still missing']], $this->build($list)->rows);
+
+        // Answered with nothing: nothing to report.
+        $ben = Participation::query()->where('person_id', $this->people['Ben']->id)->sole();
+        app(RegistrationAnswers::class)->save($ben, $this->questions->load('fields'), ['how' => 'By train'], null);
+        $this->assertEqualsCanonicalizing(['Änne', 'Cem'], array_column($this->build($list)->rows, 0));
+    }
+
+    /** A list whose form is switched off shows nothing at any event – who manages lists finds it all the same, to change or delete it: its name is taken. */
+    public function test_who_manages_lists_finds_those_without_anything_to_show(): void
+    {
+        $list = $this->list('Licences', ['first_name', $this->field('licence')]);
+        $this->form->update(['active' => false]);
+        $this->assertNotContains('Licences', EventLists::offered($this->actAs('leader', own: true), $this->event->refresh()));
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertOk()->assertDontSee('Licences');
+        $this->actAs('administrator');
+        Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertSet('list', 'participants')->assertSee('Licences (nothing to show here)')
+            ->set('list', (string) $list->id)->assertSeeHtml('data-why-not')->assertActionVisible('editOwnList')->callAction('deleteOwnList')->assertSet('list', 'participants')->assertDontSee('Licences');
+        $this->assertFalse(OwnList::query()->whereKey($list->id)->exists());
+    }
+
+    /** MariaDB takes "Bar" and "Bär" for one name, and somebody else may create the same list at this moment: a message at the field, no error page. */
+    public function test_a_name_that_only_the_database_refuses_is_said_at_the_field(): void
+    {
+        $done = false;
+        OwnList::creating(function () use (&$done): void {
+            if (! $done) {
+                $done = true;
+                OwnList::query()->create(['name' => 'Bar']);
+            }
+        });
+        try {
+            $this->list('Bar', ['first_name', 'phone']);
+            $this->fail('two lists with one name');
+        } catch (ValidationException $e) {
+            $this->assertSame(['name' => [(string) __('admin.form.name_taken')]], $e->errors());
+        }
+        OwnList::flushEventListeners();
+    }
+
+    /** What stands below a list is in the spreadsheet as well; a CSV file has only the table. */
+    public function test_the_spreadsheet_says_how_many_have_not_answered(): void
+    {
+        $table = $this->build($this->list('Licences', ['first_name', $this->field('licence')]));
+        $note = trans_choice('lists.own.open', 3, ['count' => 3]);
+        $this->assertContains($note, $table->notes);
+        $path = (string) tempnam(sys_get_temp_dir(), 'own-list');
+        file_put_contents($path, app(ListExport::class)->render($table, 'xlsx', 'Work weekend'));
+        $zip = new ZipArchive;
+        $zip->open($path);
+        $this->assertStringContainsString(e($note), $zip->getFromName('xl/worksheets/sheet1.xml').$zip->getFromName('xl/sharedStrings.xml'));
+        $zip->close();
+        unlink($path);
+        $this->assertStringNotContainsString($note, app(ListExport::class)->render($table, 'csv', 'Work weekend'));
     }
 
     public function test_own_lists_are_made_changed_and_deleted_in_the_tab(): void

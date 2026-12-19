@@ -158,9 +158,10 @@ class EventLists
     /**
      * The lists the person may see, the built-in ones first, then the own ones by name; of one event only those that apply to it.
      *
+     * @param  bool  $idle  also the own lists that show nothing in this event: who manages own lists has to find them, to change or delete them
      * @return array<array-key, string> key => name
      */
-    public static function offered(Person $user, ?Event $event = null): array
+    public static function offered(Person $user, ?Event $event = null, bool $idle = false): array
     {
         $may = [];
         foreach (['events' => false, 'health' => true] as $area => $confidential) {
@@ -172,13 +173,19 @@ class EventLists
                 $lists[$key] = (string) __('lists.titles.'.$key);
             }
         }
+        $without = [];
         foreach ($may === [false, false] ? [] : OwnLists::all() as $own) {
-            if ($may[(int) $own->isConfidential()] && ($event === null || OwnLists::whyNot($own, $event) === null)) {
+            if (! $may[(int) $own->isConfidential()]) {
+                continue;
+            }
+            if ($event === null || OwnLists::whyNot($own, $event) === null) {
                 $lists[$own->id] = $own->name;
+            } elseif ($idle) {
+                $without[$own->id] = (string) __('lists.own.idle', ['name' => $own->name]);
             }
         }
 
-        return $lists;
+        return $lists + $without;
     }
 
     /**

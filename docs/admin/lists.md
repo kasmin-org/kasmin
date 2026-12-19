@@ -43,7 +43,11 @@ chosen. It needs the right *Settings: edit*.
 
 **Prepared** are, with the content for clubs with children, *Kitchen*, *Medical needs*, *Medication* and *Consents*, with the content for camps also *Insurance*
 and *Swimmers*, all from the safety sheet. They are lists like any other: add columns, rename or delete them. *Create children content* and *Create camp content*
-(*Administration → Global settings*) create only what is missing by its name.
+(*Administration → Global settings*) create what is missing by its name, and put new questions of the safety sheet onto the prepared lists; a list of your own with
+the same name stays as it is.
+
+A list that shows nothing in an event, e.g. because its form is switched off, is in the choice only for who manages lists: *(nothing to show here)* stands behind its
+name, and you can change or delete it there.
 
 - **Columns** in your order (drag them, or move them with the arrows): details of the person and its legal guardian, role, status, group or room, emergency
   contacts, [custom fields](person-fields.md) and the questions of your forms. A question of a registration appears only at events that ask it; a custom field with a
@@ -53,11 +57,13 @@ and *Swimmers*, all from the safety sheet. They are lists like any other: add co
   answered yet** stays on the list with *Still missing* (["None" is not "no answer"](forms.md#none-is-not-no-answer)).
 - A list is **confidential** by itself as soon as a column is (health, identity or insurance numbers, emergency contacts); the dialog names the reason. Otherwise the
   tick decides. Only who may see health data sees a confidential list, and every view is in the audit log. When a question becomes confidential later, this counts for
-  the list at once. Answers from a form with health data – also ordinary ones, e.g. about swimming – are opened to others only by who may see health data.
+  the list at once. Answers from a form with health data – also ordinary ones, e.g. about swimming – are opened to others only by who may see health data; a
+  list with them never opens by itself, also not when a question is taken out of the form.
 - What **changed** since the last event of the person is highlighted and stays on the list, also when it says *None* now.
 - The entries of a repeatable group, e.g. medicines with dose and time, stand one below the other in the cell.
 
-Below the list it says how many people have not answered everything yet, and how many are not on the list because none of the questions is for them:
+Below the list it says how many people have not answered everything yet, and how many are not on the list because none of the questions is for them (also in the PDF and
+XLSX; a CSV file has only the table):
 
 ```text
  Kitchen (only people with something to report)

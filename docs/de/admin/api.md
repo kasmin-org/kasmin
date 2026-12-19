@@ -567,8 +567,8 @@ Scopes `events:read` / `events:write`.
 - Die Anwesenheitsliste (`attendance`, V12, [Einzelheiten](lists.md#anwesenheitsliste-zum-unterschreiben)) nimmt `columns` (die
   Schlüssel stehen in `columns` der Antwort), `groups` und `members` (mit `people:read`, sonst 403) und `blank`; ihre Teile stehen
   in `sections`.
-- **Eigene Listen** – woraus sie bestehen: `GET /own-lists` (`events:read`) gibt sie mit ihren Spalten und in `columns` alles, was als Spalte wählbar
-  ist, mit seinem Schlüssel: `first_name`, `phone`, `role` …, `field:<id>` für ein Stammdatenfeld, `question:<form>:<key>` für eine Frage eines
+- **Eigene Listen** – woraus sie bestehen: `GET /own-lists` (`events:read`) gibt sie mit ihren Spalten, mit `settings:write` oder `people:read` auch in `columns`
+  alles, was als Spalte wählbar ist, mit seinem Schlüssel: `first_name`, `phone`, `role` …, `field:<id>` für ein Stammdatenfeld, `question:<form>:<key>` für eine Frage eines
   Formulars. `POST /own-lists`, `PATCH|DELETE /own-lists/{id}` (`settings:write`): `name`, `columns` (immer die ganze Liste in ihrer Reihenfolge), `kind`
   (`all`, `participant`, `team`), `only_filled`, `confidential`. Mit einer vertraulichen Spalte ist eine Liste in jedem Fall vertraulich
   (`confidential_because` nennt sie): Dann braucht sie `health:read` mit dem Schalter *Gesundheitsdaten* des Tokens, und jeder

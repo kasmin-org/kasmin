@@ -48,7 +48,9 @@ class ListExport
         try {
             $writer = new Writer;
             $writer->openToFile($path);
-            foreach ([$list->headers, ...$list->rows] as $row) {
+            // What stands below the list, e.g. how many have not answered yet, after an empty row. A CSV file has only the table: programs read it.
+            $notes = $list->notes === [] ? [] : [[''], ...array_map(fn (string $note): array => [$note], $list->notes)];
+            foreach ([$list->headers, ...$list->rows, ...$notes] as $row) {
                 // StringCell: a text starting with "=" must not become a formula.
                 $writer->addRow(new Row(array_map(fn (string $value) => new StringCell($value, null), $row)));
             }

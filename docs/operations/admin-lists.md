@@ -108,11 +108,15 @@ see, `whyNot()` the reason why one is missing, `build()` the content as a `ListT
   too. In addresses, REST and MCP an own list is its id, a built-in one its name.
 - **Confidential** is never stored but worked out from the columns at every access (`OwnList::isConfidential()`): the tick can only make a list confidential in
   addition. When a question becomes confidential later, it counts from the next request on.
+- **Ordinary answers of a form with health data** (*My child can swim*) are opened to others only by who may see health data (`OwnLists::save()`). A list is ticked by itself
+  when such a question stands beside a confidential one, when its form gets *Contains health data* and when a question on it is no longer confidential (`OwnLists::close()`): it never
+  opens because something else has changed.
 - **A cell** (`ListCell`) knows whether the person is asked, whether the answer is missing and whether it reports something – by `FormValue::missing()` and `reports()`,
   as everywhere.
 - **Everything at once:** `ListPeople` reads forms, answers, custom fields, groups and the division for all participants together. A list asks the database as often
   for 50 people as for 5 (`ListQueriesTest`).
-- **Prepared lists** are created by `OwnListDefaults` with the content for clubs with children and for camps; those that are there – by their name – stay as they are.
+- **Prepared lists** are created by `OwnListDefaults` with the content for clubs with children and for camps; those that are there – by their name – get only
+  the new questions of the sheet, and only when they show others of it already.
 
 ## Tests
 

@@ -107,7 +107,8 @@ class RegistrationAnswers
      *
      * @param  Collection<int, Participation>  $participations
      * @param  array<string, Form|null>  $forms  role => the form of its questions
-     * @return array<int, array<string, mixed>> id of the participation => its answers
+     * @return array<int, array{values: array<string, mixed>, own: bool, family: bool}> id of the participation => its answers, and whether the questions for itself
+     *                                                                                  and those for the whole family have been answered at all; only roles with questions
      */
     public function valuesOfMany(Event $event, Collection $participations, array $forms): array
     {
@@ -119,23 +120,23 @@ class RegistrationAnswers
         $own = $answers->whereNotNull('participation_id')->groupBy(fn (RegistrationAnswer $answer): string => $answer->form_id.':'.$answer->participation_id);
         $family = $ofFamily->filter(fn (RegistrationAnswer $answer): bool => $families[(int) $answer->person_id] !== $answer->person_id)
             ->keyBy(fn (RegistrationAnswer $answer): string => $answer->form_id.':'.$families[(int) $answer->person_id]); // the newest counts
-        $values = [];
+        $all = [];
         foreach ($participations as $participation) {
             $form = $forms[$participation->role_key] ?? null;
-            $values[$participation->id] = [];
             if ($form === null) {
                 continue;
             }
-            foreach ($own->get($form->id.':'.$participation->id, []) as $answer) {
-                $values[$participation->id] += $answer->allValues();
-            }
+            $mine = $own->get($form->id.':'.$participation->id);
             $guardian = $families[$participation->person_id] ?? $participation->person_id;
-            if ($guardian !== $participation->person_id) {
-                $values[$participation->id] += $family->get($form->id.':'.$guardian)?->allValues() ?? [];
+            $shared = $guardian !== $participation->person_id ? $family->get($form->id.':'.$guardian) : null;
+            $values = [];
+            foreach ($mine ?? [] as $answer) {
+                $values += $answer->allValues();
             }
+            $all[$participation->id] = ['values' => $values + ($shared?->allValues() ?? []), 'own' => $mine !== null, 'family' => $shared !== null];
         }
 
-        return $values;
+        return $all;
     }
 
     public function editable(Event $event): bool

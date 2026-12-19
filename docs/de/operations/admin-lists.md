@@ -112,10 +112,14 @@ Veranstaltung hat und die jemand sehen darf, `whyNot()` den Grund, warum eine fe
   und MCP ist eine eigene Liste ihre ID, eine eingebaute ihr Name.
 - **Vertraulich** wird nie gespeichert, sondern bei jedem Zugriff aus den Spalten berechnet (`OwnList::isConfidential()`): Das Häkchen kann eine Liste nur
   zusätzlich vertraulich machen. Wird eine Frage später vertraulich, gilt es beim nächsten Aufruf.
+- **Gewöhnliche Antworten eines Formulars mit Gesundheitsdaten** (*Mein Kind kann schwimmen*) öffnet für andere nur, wer Gesundheitsdaten sehen darf (`OwnLists::save()`). Von selbst
+  angehakt wird eine Liste, wenn so eine Frage neben einer vertraulichen steht, wenn ihr Formular *Enthält Gesundheitsdaten* bekommt und wenn eine Frage darauf nicht mehr vertraulich ist
+  (`OwnLists::close()`): Sie geht nie auf, weil sich anderswo etwas geändert hat.
 - **Eine Zelle** (`ListCell`) weiß, ob die Person gefragt ist, ob ihre Antwort fehlt und ob sie etwas meldet – nach `FormValue::missing()` und `reports()`, wie überall.
 - **Alles auf einmal:** `ListPeople` liest Formulare, Antworten, Stammdatenfelder, Gruppen und Aufteilung für alle Teilnehmenden zusammen. Eine Liste fragt die
   Datenbank für 50 Personen so oft wie für 5 (`ListQueriesTest`).
-- **Vorbereitete Listen** legt `OwnListDefaults` mit den Kinder- und Ferienlager-Inhalten an; vorhandene – nach ihrem Namen – bleiben, wie sie sind.
+- **Vorbereitete Listen** legt `OwnListDefaults` mit den Kinder- und Ferienlager-Inhalten an; vorhandene – nach ihrem Namen –
+  bekommen nur die neuen Fragen des Blatts, und nur, wenn sie schon andere davon zeigen.
 
 ## Tests
 

@@ -23,7 +23,7 @@ return [
     ],
     // N11 (S1): lists an organisation puts together itself, for every event
     'own' => [
-        'create' => 'Eigene Liste anlegen', 'edit' => 'Liste bearbeiten', 'edit_heading' => '„:name“ bearbeiten', 'delete' => 'Liste löschen', 'delete_heading' => '„:name“ löschen',
+        'idle' => ':name (hier ohne Inhalt)', 'create' => 'Eigene Liste anlegen', 'edit' => 'Liste bearbeiten', 'edit_heading' => '„:name“ bearbeiten', 'delete' => 'Liste löschen', 'delete_heading' => '„:name“ löschen',
         'delete_hint' => 'Die Liste verschwindet bei allen Veranstaltungen. Felder und Antworten bleiben.',
         'intro' => 'Die Liste gibt es danach bei jeder Veranstaltung, jeweils mit deren Teilnehmenden.',
         'name' => 'Name der Liste', 'name_example' => 'z. B. Führerschein, Instrumente, Küche',

@@ -34,7 +34,7 @@ final class ListPeople
     /** @var array<string, Form|null> role => the form of its questions */
     private array $questions = [];
 
-    /** @var array<int, array<string, mixed>>|null id of the participation => answers to the questions of the event */
+    /** @var array<int, array{values: array<string, mixed>, own: bool, family: bool}>|null id of the participation => answers to the questions of the event */
     private ?array $answers = null;
 
     /** @var array<int, array<int, mixed>> field id => person id => value */
@@ -80,6 +80,23 @@ final class ListPeople
     /** @return array<string, mixed> the answers of the participant to the questions of its role, those of the family included */
     public function answers(Participation $participation): array
     {
+        return $this->answer($participation)['values'] ?? [];
+    }
+
+    /**
+     * Whether anybody has answered this question for the participant at all, also with nothing – not for who was registered by the team or came along from an
+     * earlier event: nobody has asked them yet. A question for the family counts as answered with the brother or sister.
+     */
+    public function answered(Participation $participation, FormField $question): bool
+    {
+        $answer = $this->answer($participation);
+
+        return $answer !== null && ($answer['own'] || ($question->scope === 'family' && $answer['family']));
+    }
+
+    /** @return array{values: array<string, mixed>, own: bool, family: bool}|null */
+    private function answer(Participation $participation): ?array
+    {
         if ($this->answers === null) {
             foreach ($this->roles() as $role) {
                 $this->questions($role);
@@ -87,7 +104,7 @@ final class ListPeople
             $this->answers = app(RegistrationAnswers::class)->valuesOfMany($this->event, $this->participations, $this->questions);
         }
 
-        return $this->answers[$participation->id] ?? [];
+        return $this->answers[$participation->id] ?? null;
     }
 
     /** @return list<int> ids of the groups the person is a member of today */

@@ -23,7 +23,7 @@ return [
     ],
     // N11 (S1): lists an organisation puts together itself, for every event
     'own' => [
-        'create' => 'New own list', 'edit' => 'Edit list', 'edit_heading' => 'Edit “:name”', 'delete' => 'Delete list', 'delete_heading' => 'Delete “:name”',
+        'idle' => ':name (nothing to show here)', 'create' => 'New own list', 'edit' => 'Edit list', 'edit_heading' => 'Edit “:name”', 'delete' => 'Delete list', 'delete_heading' => 'Delete “:name”',
         'delete_hint' => 'The list disappears from all events. Fields and answers stay.',
         'intro' => 'Every event has the list from then on, each with its own participants.',
         'name' => 'Name of the list', 'name_example' => 'e.g. Driving licence, Instruments, Kitchen',

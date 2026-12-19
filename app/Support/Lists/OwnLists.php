@@ -17,7 +17,9 @@ use App\Support\Auth\Permissions;
 use App\Support\Forms\FormValue;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -137,8 +139,12 @@ final class OwnLists
         $form = $question?->form;
         if ($question !== null && $form !== null) {
             if ($form->kind !== 'person') {
-                return $people->questions($participation->role_key)?->id !== $form->id ? ListCell::notAsked()
-                    : ListCell::answer($question, $people->answers($participation)[$question->key] ?? null, $people->questionCell($question, $participation));
+                if ($people->questions($participation->role_key)?->id !== $form->id) {
+                    return ListCell::notAsked();
+                }
+                $none = ! $people->answered($participation, $question); // then also a question that may stay empty is still missing: nobody has asked yet
+
+                return ListCell::answer($question, $people->answers($participation)[$question->key] ?? null, $none ? (string) __('forms.status.missing') : $people->questionCell($question, $participation), $none);
             }
             if (! $people->forms->applies($form, $person)) {
                 return ListCell::notAsked();
@@ -196,11 +202,31 @@ final class OwnLists
      * The confidential columns among the chosen ones: why a list is confidential whatever is ticked.
      *
      * @param  array<array-key, mixed>  $keys
-     * @return list<string> their names
+     * @return array<string, string> key => name
      */
     public static function confidential(array $keys): array
     {
-        return array_values(array_map(fn (OwnListColumn $column): string => $column->label(), array_filter(self::columns($keys), fn (OwnListColumn $column): bool => $column->isConfidential())));
+        return self::named(array_filter(self::columns($keys), fn (OwnListColumn $column): bool => $column->isConfidential()));
+    }
+
+    /**
+     * The ordinary questions of forms with health data among the chosen columns, e.g. whether a child can swim.
+     *
+     * @param  array<array-key, mixed>  $keys
+     * @return array<string, string> key => name
+     */
+    private static function besideHealthData(array $keys): array
+    {
+        return self::named(array_filter(self::columns($keys), fn (OwnListColumn $column): bool => ! $column->isConfidential() && $column->formField?->form?->health_data === true));
+    }
+
+    /**
+     * @param  array<array-key, OwnListColumn>  $columns
+     * @return array<string, string>
+     */
+    private static function named(array $columns): array
+    {
+        return array_combine(array_map(fn (OwnListColumn $column): string => $column->key(), $columns), array_map(fn (OwnListColumn $column): string => $column->label(), $columns));
     }
 
     /**
@@ -217,7 +243,19 @@ final class OwnLists
             default => true, // console and installation
         };
 
-        return $allowed || collect(self::columns($keys))->doesntContain(fn (OwnListColumn $column): bool => $column->formField?->form?->health_data === true);
+        return $allowed || self::besideHealthData($keys) === [];
+    }
+
+    /**
+     * These questions may be seen only by who may see health data from now on, or their answers stand beside such ones: the form contains health data now, or
+     * a question is no longer confidential itself. Open lists with them are ticked; who may see health data can open them again.
+     *
+     * @param  array<array-key, mixed>  $questions  ids
+     */
+    public static function close(array $questions): void
+    {
+        $lists = OwnList::query()->where('confidential', false)->whereHas('columns', fn (Builder $columns): Builder => $columns->whereIn('form_field_id', $questions))->get();
+        $lists->each(fn (OwnList $list): bool => $list->forceFill(['confidential' => true])->save()); // one by one: each is in the audit log
     }
 
     /**
@@ -238,26 +276,45 @@ final class OwnLists
         $given = is_array($data['columns'] ?? null) ? array_values($data['columns']) : null;
         unset($data['columns']);
 
-        return DB::transaction(function () use ($list, $data, $given): OwnList {
-            $list = $list === null ? new OwnList : OwnList::query()->whereKey($list->id)->lockForUpdate()->firstOrFail();
-            $columns = self::columns($given ?? $list->columns->map(fn (OwnListColumn $column): string => $column->key())->all());
-            foreach ($given ?? [] as $i => $key) {
-                if (! isset($columns[$i])) {
-                    throw ValidationException::withMessages(['columns.'.$i => (string) __('lists.own.unknown', ['column' => is_scalar($key) ? (string) $key : ''])]);
-                }
+        try {
+            return DB::transaction(fn (): OwnList => self::store($list, $data, $given));
+        } catch (UniqueConstraintViolationException) { // somebody else has just created it, or the database takes "Bar" and "Bär" for one name
+            throw ValidationException::withMessages(['name' => (string) __('admin.form.name_taken')]);
+        }
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $data
+     * @param  list<mixed>|null  $given  the keys of the columns; null: they stay
+     */
+    private static function store(?OwnList $list, array $data, ?array $given): OwnList
+    {
+        $list = $list === null ? new OwnList : OwnList::query()->whereKey($list->id)->lockForUpdate()->firstOrFail();
+        $had = $list->columns->map(fn (OwnListColumn $column): string => $column->key())->all();
+        $open = $list->exists && ! $list->isConfidential();
+        $columns = self::columns($given ?? $had);
+        foreach ($given ?? [] as $i => $key) {
+            if (! isset($columns[$i])) {
+                throw ValidationException::withMessages(['columns.'.$i => (string) __('lists.own.unknown', ['column' => is_scalar($key) ? (string) $key : ''])]);
             }
-            $list->fill(array_intersect_key($data, ['name' => true, 'kind' => true, 'only_filled' => true, 'confidential' => true]));
-            $keys = array_map(fn (OwnListColumn $column): string => $column->key(), $columns);
-            if (! $list->confidential && self::confidential($keys) === [] && ! self::mayBeOpen($keys)) {
+        }
+        $list->fill(array_intersect_key($data, ['name' => true, 'kind' => true, 'only_filled' => true, 'confidential' => true]));
+        $keys = array_map(fn (OwnListColumn $column): string => $column->key(), $columns);
+        $beside = self::besideHealthData($keys);
+        if (! $list->confidential && $beside !== []) {
+            if (self::confidential($keys) !== []) {
+                // Confidential by itself – and it stays so when the column that makes it so is gone, e.g. with a question taken out of its form.
+                $list->confidential = true;
+            } elseif (! self::mayBeOpen($keys) && (! $open || array_diff(array_keys($beside), $had) !== [])) { // what is open already may be renamed
                 throw ValidationException::withMessages(['confidential' => (string) __('lists.own.must_be_confidential')]);
             }
-            $list->save();
-            if ($given !== null) {
-                self::replaceColumns($list, array_values($columns));
-            }
+        }
+        $list->save();
+        if ($given !== null) {
+            self::replaceColumns($list, array_values($columns));
+        }
 
-            return $list->load('columns.formField.form', 'columns.personField');
-        });
+        return $list->load('columns.formField.form', 'columns.personField');
     }
 
     /** @param  list<OwnListColumn>  $columns */

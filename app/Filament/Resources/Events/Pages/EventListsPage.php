@@ -157,9 +157,10 @@ class EventListsPage extends Page
         /** @var Person $person */
         $person = auth()->user();
         $event = $this->event();
-        $lists = EventLists::offered($person, $event);
-        // A list without a basis in this event, opened by its address, says why there is none; any other that is not there leads to the first one.
-        $why = ! isset($lists[$this->list]) && EventLists::mayView($person, $this->list, $event->id) ? EventLists::whyNot($this->list, $event) : null;
+        $lists = EventLists::offered($person, $event, idle: OwnLists::mayManage());
+        // A list without a basis in this event, opened by its address or to change it, says why there is none; any other that is not there leads to the first one.
+        $this->list = $this->list === '' ? (string) array_key_first($lists) : $this->list;
+        $why = EventLists::mayView($person, $this->list, $event->id) ? EventLists::whyNot($this->list, $event) : null;
         $key = $this->list = $why !== null || isset($lists[$this->list]) ? $this->list : (string) array_key_first($lists);
         $table = $key === '' || $why !== null ? null : $this->table($event, $key);
         $health = EventLists::mayViewHealth($person, $event->id);

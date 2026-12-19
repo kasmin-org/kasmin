@@ -35,7 +35,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   and for camps, with the same columns and answers, and can be changed, renamed and deleted; an installation without that content does not have them. *Used in
   lists* of a question is gone (`list_use` in REST, MCP and the file of a form, which is still read): choose the question as a column instead, also on the
   attendance list, which has only the role without a choice. REST and MCP: an id instead of `kitchen`, `medical`, `medication`, `consents`, `insurance` and
-  `swimmers`, and 404 for the old names ([Own lists](docs/admin/lists.md#own-lists)).
+  `swimmers`, or the name of the list ([Own lists](docs/admin/lists.md#own-lists)).
 - **Lists appear only where there is something to show**: the bus lists with a booked bus, *Groups, rooms, duties* once the event is divided, *Answers*
   with questions, *Forms still missing* with a form that is asked for for events, *Emergency contacts* when they are asked for or somebody has some,
   *Changes since the last event* when somebody was at an earlier one. Who opens another one all the same – an old link, REST, MCP – is told why it is
@@ -230,6 +230,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   15 seconds at most for each answer, and the mails about notices of the system go out after the page.
 - **A bank statement does not come in twice**: the same file with other columns is refused, also when its bank account was named only once, and two
   imports at the same moment no longer end with an error. Read with the wrong columns, it can be read again once its payments are gone.
+- **Who was registered by the team does not disappear from the kitchen list.** Nobody had asked them the questions of the registration yet, e.g. about allergies, and the list
+  took that for "nothing to report". Now it says *Still missing*.
 - **The link *Help for this page* stays.** It was gone as soon as somebody sorted a table or opened a dialog.
 - **Names of downloaded files keep umlauts readable**: `Kueche-….pdf` instead of `Kuche-….pdf`.
 - **In francs an expense claim has no payment code.** The code is always in euro: a banking app would have paid CHF 50 as EUR 50.

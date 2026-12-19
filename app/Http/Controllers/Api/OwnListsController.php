@@ -18,22 +18,25 @@ use Illuminate\Http\Request;
 class OwnListsController extends ApiController
 {
     /**
-     * The own lists with their columns, and everything that can be chosen as a column ("columns": key, name, from where, confidential). A list is
-     * confidential with a confidential column ("confidential_because") or when it is ticked; those are only named with health:read or settings:write.
+     * The own lists with their columns. With settings:write or people:read also everything that can be chosen as a column ("columns": key, name, from where,
+     * confidential). A list is confidential with a confidential column ("confidential_because") or when it is ticked; those are only named with health:read
+     * or settings:write.
      */
     public function index(): JsonResponse
     {
         $this->scope('events:read');
         $all = ApiContext::allows('health:read') || ApiContext::allows('settings:write');
         $columns = [];
-        foreach (OwnLists::choices() as $from => $choices) {
+        // The names of all questions and custom fields, as GET /forms and GET /person-fields give them.
+        $choose = ApiContext::allows('settings:write') || ApiContext::allows('people:read');
+        foreach ($choose ? OwnLists::choices() : [] as $from => $choices) {
             $confidential = OwnLists::confidential(array_keys($choices));
             foreach ($choices as $key => $name) {
-                $columns[] = ['key' => $key, 'name' => $name, 'from' => $from, 'confidential' => in_array($name, $confidential, true)];
+                $columns[] = ['key' => $key, 'name' => $name, 'from' => $from, 'confidential' => isset($confidential[$key])];
             }
         }
 
-        return response()->json(['data' => OwnLists::all()->filter(fn (OwnList $list): bool => $all || ! $list->isConfidential())->map(fn (OwnList $list): array => $this->present($list))->values(), 'columns' => $columns]);
+        return response()->json(['data' => OwnLists::all()->filter(fn (OwnList $list): bool => $all || ! $list->isConfidential())->map(fn (OwnList $list): array => $this->present($list))->values()] + ($choose ? ['columns' => $columns] : []));
     }
 
     /** Creates an own list; every event has it from then on. */

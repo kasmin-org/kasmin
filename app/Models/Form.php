@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Forms\SensitivityGuard;
+use App\Support\Lists\OwnLists;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -51,6 +52,7 @@ class Form extends BaseModel
     protected static function booted(): void
     {
         static::updating(fn (Form $form) => SensitivityGuard::form($form));
+        static::updated(fn (Form $form) => $form->wasChanged('health_data') && $form->health_data ? OwnLists::close($form->fields()->pluck('id')->all()) : null);
         static::deleting(fn (Form $form) => SensitivityGuard::form($form, deleting: true));
     }
 

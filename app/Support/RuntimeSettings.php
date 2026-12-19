@@ -15,6 +15,9 @@ use Illuminate\Database\QueryException;
  */
 class RuntimeSettings
 {
+    /** How long a page waits for each answer of the mail server when it sends a mail itself, e.g. a login link. */
+    public const int WEB_MAIL_SECONDS = 15;
+
     public static function apply(): void
     {
         try {
@@ -56,6 +59,8 @@ class RuntimeSettings
                     'mail.mailers.smtp' => [
                         'transport' => 'smtp', 'scheme' => MailEncryption::scheme($account->smtp_encryption), ...MailEncryption::mailerOptions($account->smtp_encryption),
                         'host' => $account->smtp_host, 'port' => $account->smtp_port, 'username' => $account->smtp_username, 'password' => $account->smtp_password,
+                        // Somebody waits for the page: a server that says nothing is given up after some seconds, not after the 60 of PHP.
+                        'timeout' => app()->runningInConsole() ? null : self::WEB_MAIL_SECONDS,
                     ],
                 ]);
                 if ($from !== null) {

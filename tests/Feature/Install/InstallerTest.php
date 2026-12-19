@@ -48,7 +48,7 @@ class InstallerTest extends TestCase
         $this->assertSame('admin@example.org', Person::query()->mayLogIn()->first()?->loginEmail());
         $this->assertSame('camp', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
         $this->get('/')->assertOk();
-        $this->get('/install')->assertRedirect('/');
+        $this->flushSession()->get('/install')->assertRedirect('/'); // closed for every other browser
     }
 
     public function test_web_installer_validates_input(): void

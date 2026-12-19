@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Mail\LoginLinkMail;
 use App\Models\LoginToken;
+use App\Models\MailAccount;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\AdminLoginNotice;
@@ -13,6 +14,7 @@ use App\Support\Auth\Logins;
 use App\Support\Input\EmailAddress;
 use App\Support\Language;
 use App\Support\Mail\MailLinks;
+use App\Support\Mail\SmtpCheckFailed;
 use App\Support\People\SignUps;
 use App\Support\Proxy\ProxyMonitor;
 use App\Support\Schema\SchemaGuard;
@@ -23,6 +25,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+
+use function Illuminate\Support\defer;
 
 /**
  * Passwordless login: e-mail → link and code. Opening a link never logs in by itself (mail scanners open links);
@@ -211,26 +216,39 @@ class LoginController extends Controller
         return $this->login($request, $used, 'installation');
     }
 
-    /** Sends the person that is logged in a login mail to its own address, which is not confirmed yet. */
+    /**
+     * Sends the person that is logged in a login mail to its own address, which is not confirmed yet – and says what is wrong when the mail server
+     * does not take it: that is what the reminder is there for.
+     */
     public function sendConfirmation(Request $request): RedirectResponse
     {
         $person = $request->user();
         $address = $person instanceof Person ? Logins::unconfirmed($person) : null;
         if ($person instanceof Person && $address !== null) {
-            $this->askForConfirmation($person, $address);
-            Notification::make()->title(__('auth_link.unconfirmed_sent', ['address' => $address]))->success()->send();
+            try {
+                $sent = $this->askForConfirmation($person, $address);
+                Notification::make()->title(__($sent ? 'auth_link.unconfirmed_sent' : 'auth_link.unconfirmed_wait', ['address' => $address]))->status($sent ? 'success' : 'warning')->send();
+            } catch (TransportExceptionInterface $e) {
+                $account = MailAccount::main();
+                $why = new SmtpCheckFailed('login', $e->getMessage(), ['host' => (string) $account?->smtp_host, 'port' => (int) $account?->smtp_port, 'encryption' => (string) $account?->smtp_encryption, 'username' => $account?->smtp_username], $address);
+                Notification::make()->title(__('auth_link.unconfirmed_failed', ['address' => $address]))->body($why->sentence())->danger()->persistent()->send();
+            }
         }
 
         return back();
     }
 
-    private function askForConfirmation(Person $person, string $address): void
+    /** Whether a mail went out: not more than a few to one address within a quarter of an hour. */
+    private function askForConfirmation(Person $person, string $address): bool
     {
-        if ($this->links->mayMail($address)) {
-            ['token' => $token] = $this->links->issue($person, sentTo: $address);
-            Mail::to($address)->locale(Language::current())
-                ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), null, LoginLinks::LINK_MINUTES, __('auth_link.unconfirmed_mail')));
+        if (! $this->links->mayMail($address)) {
+            return false;
         }
+        ['token' => $token] = $this->links->issue($person, sentTo: $address);
+        Mail::to($address)->locale(Language::current())
+            ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), null, LoginLinks::LINK_MINUTES, __('auth_link.unconfirmed_mail')));
+
+        return true;
     }
 
     private function method(LoginToken $token): string
@@ -332,8 +350,9 @@ class LoginController extends Controller
         ], 'person', $person->id);
 
         if ($token->purpose === self::INSTALLATION) {
-            // Nobody needs to be told about this login; a mail server that does not work must not stop it.
-            rescue(fn () => ($address = Logins::unconfirmed($person)) !== null ? $this->askForConfirmation($person, $address) : null);
+            // Nobody needs to be told about this login. The mail goes out after the answer: a mail server that does not work or says nothing must
+            // neither stop nor hold it.
+            defer(fn () => rescue(fn () => ($address = Logins::unconfirmed($person)) !== null && $this->askForConfirmation($person, $address)));
 
             return $person->requiresSecondFactor() ? to_route('two-factor') : redirect('/admin');
         }

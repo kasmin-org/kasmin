@@ -64,6 +64,8 @@ return [
     'unconfirmed_title' => 'Ihre E-Mail-Adresse ist noch nicht bestätigt',
     'unconfirmed_text' => 'Öffnen Sie den Link in der Mail an :address. Kommt dort keine Mail an, können Sie sich nach dem Abmelden nicht mehr anmelden.',
     'unconfirmed_send' => 'Mail noch einmal senden', 'unconfirmed_mail_accounts' => 'E-Mail-Versand prüfen', 'unconfirmed_sent' => 'Die Mail an :address ist unterwegs.',
+    'unconfirmed_wait' => 'Das wurde gerade schon mehrmals versucht. Bitte warten Sie eine Viertelstunde, und sehen Sie inzwischen auch im Spam-Ordner nach.',
+    'unconfirmed_failed' => 'Die Mail an :address konnte nicht verschickt werden.',
     'unconfirmed_mail' => 'Kasmin ist eingerichtet. Mit diesem Link bestätigen Sie Ihre E-Mail-Adresse: Über sie melden Sie sich künftig an.',
     'methods' => ['installation' => 'Abschluss der Installation', 'magic_link' => 'Anmeldelink', 'code' => 'Code aus der E-Mail', 'mail_link' => 'Link in einer E-Mail (eingeschränkter Zugang)', 'cli_link' => 'Link vom Server', 'sign_up_link' => 'Bestätigungslink der Registrierung', 'sign_up_code' => 'Code der Registrierung'],
 ];

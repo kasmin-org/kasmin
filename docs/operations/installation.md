@@ -161,8 +161,9 @@ request that was stopped go on where it was; a lock file lets only one stage run
 itself on with a button.
 
 **Logged in at once.** *Open Kasmin* on the last page leads into the administration as the first administrator – only in the browser that
-installed, once and for an hour. A second step of the login is not skipped, the device is not remembered. The address does not count
-as confirmed by that: Kasmin sends a mail there and reminds of it on every page until its link was opened. `kasmin:install` and a
+installed, once and for an hour; until then the page comes back when it is loaded again. A second step of the login is not skipped,
+the device is not remembered. The address does not count as confirmed by that: Kasmin sends a mail there – after the login, so that a
+mail server that does not answer holds up nobody – and reminds of it on every page until its link was opened. `kasmin:install` and a
 container log nobody in.
 
 **One installation service:** the web installer, `php artisan kasmin:install` and the start of a container only collect the

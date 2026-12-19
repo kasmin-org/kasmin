@@ -169,9 +169,10 @@ abgebrochener Aufruf gehen dort weiter, wo es stand; eine Sperrdatei lässt nur 
 JavaScript schickt sich die Seite per Knopf selbst weiter.
 
 **Gleich angemeldet.** Die letzte Seite führt mit *Kasmin öffnen* als erste Person mit Administrationsrechten in die Verwaltung – nur
-in dem Browser, der installiert hat, einmal und eine Stunde lang. Eine zweite Stufe der Anmeldung wird dabei nicht übersprungen, das
-Gerät nicht gemerkt. Die Adresse gilt damit noch nicht als bestätigt: Kasmin schickt eine Mail dorthin und erinnert auf jeder Seite
-daran, bis ihr Link geöffnet wurde. `kasmin:install` und ein Container melden niemanden an.
+in dem Browser, der installiert hat, einmal und eine Stunde lang; bis dahin kommt die Seite beim Neuladen wieder. Eine zweite Stufe
+der Anmeldung wird dabei nicht übersprungen, das Gerät nicht gemerkt. Die Adresse gilt damit noch nicht als bestätigt: Kasmin schickt
+eine Mail dorthin – erst nach der Anmeldung, damit ein Mailserver, der nicht antwortet, niemanden aufhält – und erinnert auf jeder
+Seite daran, bis ihr Link geöffnet wurde. `kasmin:install` und ein Container melden niemanden an.
 
 **Ein Installations-Dienst:** Der Web-Installer, `php artisan kasmin:install` und der Start eines Containers sammeln nur die
 Angaben; `App\Support\Install\Installer::complete()` prüft Voraussetzungen und Datenbankserver und Tabellen, die im Weg sind,

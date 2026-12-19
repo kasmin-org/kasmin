@@ -20,7 +20,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -82,7 +84,41 @@ class StagedInstallationTest extends TestCase
         $this->assertSame(SchemaStatus::Ok, app(SchemaGuard::class)->status(true));
         $this->assertSame(1, Person::query()->count());
         $this->assertSame('admin@example.org', Person::query()->firstOrFail()->loginEmail());
-        $this->postJson('/install/run')->assertJson(['phase' => 'done']);
+        $this->flushSession();
+        $this->postJson('/install/run')->assertExactJson(['phase' => 'done', 'redirect' => url('/')]);
+        $this->post('/install/run')->assertRedirect('/');
+        $this->get('/install')->assertRedirect('/');
+    }
+
+    /** N11: the last page has the only login. It comes again when its answer was lost, and without JavaScript – for this browser, until it was used. */
+    public function test_the_last_page_is_shown_again_until_its_login_was_used(): void
+    {
+        Mail::fake();
+        $link = fn (TestResponse $page): string => preg_match('#/install/open/[A-Za-z0-9]+#', str_replace('\\/', '/', (string) $page->getContent()), $found) === 1 ? $found[0] : 'none';
+        $this->begin('club');
+        $lost = $link($this->runInstallation());
+        $again = $this->postJson('/install/run')->assertOk()->assertJsonPath('phase', 'done')->assertJsonPath('percent', 100);
+        $this->assertStringContainsString('No mail server is set up', self::str($again->json('html')));
+        $page = $this->followingRedirects()->post('/install/run')->assertOk()->assertSee('Kasmin is installed')->assertSeeHtml('data-open-kasmin'); // without JavaScript
+        $this->assertCount(3, array_unique([$lost, $link($again), $link($page)]));
+        $this->assertNotContains('none', [$lost, $link($again), $link($page)]);
+
+        $this->get($lost)->assertRedirect('/login'); // only the newest one counts
+        $this->assertGuest();
+        $this->get($link($page))->assertRedirect('/admin');
+        $this->assertAuthenticated();
+        // Used once, there is no other one, also not with what the browser knows.
+        $this->get('/install')->assertRedirect('/');
+        $this->postJson('/install/run')->assertExactJson(['phase' => 'done', 'redirect' => url('/')]);
+    }
+
+    public function test_the_last_page_ends_after_an_hour(): void
+    {
+        $this->begin('club');
+        $this->runInstallation();
+        $this->travel(59)->minutes();
+        $this->get('/install')->assertOk()->assertSeeHtml('data-open-kasmin');
+        $this->travel(2)->minutes();
         $this->get('/install')->assertRedirect('/');
     }
 

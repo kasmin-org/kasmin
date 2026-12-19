@@ -93,8 +93,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Installer: the mail server is checked without loading the page again.** The password stays in its field, one plain sentence next to the
   buttons says what is wrong (the answer of the server under *Technical details*), and the check ends after 25 seconds at the latest.
   *Continue* without a check asks: *Check now* or *Continue without a check*. The test mail in the settings makes the same check.
-- **Installer: logged in at once.** *Open Kasmin* on the last page leads into the administration, once. Until a mail has arrived at the
-  address of the first administrator, Kasmin reminds of it on every page.
+- **Installer: logged in at once.** *Open Kasmin* on the last page leads into the administration, once; until then the page comes back when
+  it is loaded again. Until a mail has arrived at the address of the first administrator, Kasmin reminds of it on every page.
 - **Installer: country and currency** of the organisation are asked in step 4 (`--country`, `--currency`; `KASMIN_ORGANISATION_COUNTRY` for
   Docker). The Enter key goes on to the next step instead of back.
 - **BREAKING: one question instead of two – what an installation begins with**: *Club*, *Club with children*, *Camp* or *No standard content*,
@@ -194,7 +194,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   people had the same place; a double click sent two confirmations.
 - **Rules of groups and automations tell nobody what a hidden field says.** REST and MCP showed the value of a rule on health data also to
   tokens without that right, and so did the form and the audit log. Whoever may not see the field now sees that there is such a rule,
-  cannot change it, and gets no number of people who fit.
+  cannot change it, and gets no number of people who fit. The same holds for a field in the trash.
+- **A mail server that says nothing no longer holds up a page for a minute.** Mails that a page sends itself, a login link for example, wait
+  15 seconds at most for each answer.
 - **A bank statement does not come in twice**: the same file with other columns is refused, also when its bank account was named only once, and two
   imports at the same moment no longer end with an error. Read with the wrong columns, it can be read again once its payments are gone.
 - **In francs an expense claim has no payment code.** The code is always in euro: a banking app would have paid CHF 50 as EUR 50.

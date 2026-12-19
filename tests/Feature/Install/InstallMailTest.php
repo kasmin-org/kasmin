@@ -18,10 +18,14 @@ use App\Support\Mail\SmtpCheck;
 use App\Support\Mail\SmtpCheckFailed;
 use App\Support\RuntimeSettings;
 use App\Support\System\EnvFile;
+use Filament\Notifications\Notification;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Mail\MailManager;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
@@ -193,7 +197,12 @@ class InstallMailTest extends TestCase
         $this->assertGuest();
 
         $session = session()->getId();
+        $before = null;
+        Event::listen(RequestHandled::class, function () use (&$before): void {
+            $before ??= Mail::sent(LoginLinkMail::class)->count();
+        });
         $this->get($open)->assertRedirect('/admin');
+        $this->assertSame(0, $before, 'the mail goes out after the answer: a silent mail server does not hold the login');
         $admin = Person::query()->sole();
         $this->assertAuthenticatedAs($admin);
         $this->assertNotSame($session, session()->getId(), 'a new session');
@@ -222,6 +231,26 @@ class InstallMailTest extends TestCase
         Auth::logout();
         $this->flushSession()->get($open)->assertRedirect('/login');
         $this->assertGuest();
+    }
+
+    /** The reminder is there because no mail arrives: sending it again says what is wrong, and when there were too many. */
+    public function test_sending_the_mail_again_says_what_happened(): void
+    {
+        Mail::fake();
+        $this->get(self::openLink($this->installInSteps()))->assertRedirect('/admin');
+        $sent = 'The mail to admin@example.org is on its way.';
+        foreach ([$sent, $sent, 'That was tried several times just now. Please wait a quarter of an hour, and meanwhile look into the spam folder as well.'] as $title) {
+            $this->post('/login/confirm-address')->assertRedirect();
+            Notification::assertNotified($title);
+        }
+        Mail::assertSentCount(3); // with the one after the login
+
+        $this->travel(16)->minutes();
+        Mail::swap(new MailManager($this->app));
+        MailAccount::query()->update(['smtp_host' => 'smtp.example.org', 'smtp_port' => 465]);
+        config(['mail.default' => 'broken', 'mail.mailers.broken' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 9, 'timeout' => 2]]);
+        $this->post('/login/confirm-address')->assertRedirect();
+        Notification::assertNotified('The mail to admin@example.org could not be sent.');
     }
 
     public function test_the_login_after_the_installation_ends_after_an_hour_and_skips_no_second_factor(): void

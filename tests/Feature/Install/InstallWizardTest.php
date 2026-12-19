@@ -149,7 +149,7 @@ class InstallWizardTest extends TestCase
         $this->assertStringNotContainsString('KASMIN_HOOK_TOKEN', (string) file_get_contents($env.'/.env'));
         @unlink($env.'/.env');
         @rmdir($env);
-        $this->get('/install')->assertRedirect('/');
+        $this->flushSession()->get('/install')->assertRedirect('/'); // closed for every other browser
     }
 
     public function test_the_disclaimer_of_the_set_up_script_is_not_asked_again_also_without_putenv(): void

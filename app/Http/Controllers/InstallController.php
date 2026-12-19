@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Models\LoginToken;
+use App\Models\Person;
 use App\Support\Auth\LoginLinks;
 use App\Support\Countries;
 use App\Support\Finance\Currency;
@@ -52,12 +54,15 @@ class InstallController extends Controller
 
     private const string WIZARD = 'install_wizard';
 
+    /** In the session of the browser that installed: what its last page needs (lastPage()). */
+    private const string FINISHED = 'install_finished';
+
     public function __construct(private readonly Installer $installer, private readonly Requirements $requirements) {}
 
     public function show(Request $request): View|RedirectResponse|Response
     {
         if ($this->installer->isInstalled()) {
-            return redirect('/');
+            return $this->lastPage($request) ?? redirect('/');
         }
         $wizard = $this->wizard($request);
         $lang = $request->query('lang', $wizard['data']['locale'] ?? EnvConfig::value('KASMIN_LOCALE')); // a container may give the language
@@ -173,7 +178,15 @@ class InstallController extends Controller
     public function run(Request $request): JsonResponse|RedirectResponse
     {
         if (! StagedInstallation::running()) {
-            return $this->installer->isInstalled() ? response()->json(['phase' => 'done', 'redirect' => url('/')]) : response()->json(['phase' => 'none', 'redirect' => url('/install')]);
+            $installed = $this->installer->isInstalled();
+            $last = $installed ? $this->lastPage($request) : null;
+            if (! $request->expectsJson()) {
+                return redirect($installed && $last === null ? '/' : '/install');
+            }
+
+            // The answer of the last stage was lost on its way: the page asks again and gets the last page all the same.
+            return response()->json($last !== null ? ['phase' => 'done', 'percent' => 100, 'text' => __('install.run.done'), 'html' => $last->render()]
+                : ['phase' => $installed ? 'done' : 'none', 'redirect' => url($installed ? '/' : '/install')]);
         }
         $data = StagedInstallation::data();
         app()->setLocale(($data['locale'] ?? 'de') === 'en' ? 'en' : 'de');
@@ -196,16 +209,41 @@ class InstallController extends Controller
             'percent' => $result['total'] === 0 ? 100 : (int) floor(90 * $result['done'] / $result['total'])];
         if ($result['phase'] === 'done' && isset($result['person'])) {
             $request->session()->forget([self::WIZARD, InstallToken::SESSION_KEY]);
+            $request->session()->put(self::FINISHED, ['person' => $result['person']->id, 'until' => now()->addHour()->getTimestamp(), 'locale' => app()->getLocale(), 'page' => self::donePage($data)]);
             $answer['percent'] = 100;
-            // N11 (29): only the browser that installed gets this page, and with it one login as the first administrator.
-            $open = app(LoginLinks::class)->issue($result['person'], LoginController::INSTALLATION, minutes: 60)['token'];
-            $answer['html'] = view('install.done', ['open' => route('install.open', $open, false)] + self::donePage($data))->render();
+            $answer['html'] = $request->expectsJson() ? $this->lastPage($request)?->render() : null;
         }
-        if (! $request->expectsJson()) { // without JavaScript: the form of the page sends itself again
+        if (! $request->expectsJson()) { // without JavaScript: the form of the page sends itself again, at the end comes the last page
             return redirect('/install');
         }
 
         return response()->json($answer);
+    }
+
+    /**
+     * The last page, with one login as the first administrator (N11, 29): only for the browser that installed, for an hour, until that login was used.
+     * Until then it can be shown again – its first answer may be lost, and without JavaScript there is none –, each time with a new link in place of
+     * the one before.
+     */
+    private function lastPage(Request $request): ?View
+    {
+        $finished = $request->session()->get(self::FINISHED);
+        $left = is_array($finished) && is_int($finished['until'] ?? null) ? $finished['until'] - now()->getTimestamp() : 0;
+        $person = $left > 0 && is_int($finished['person'] ?? null) ? Person::query()->find($finished['person']) : null;
+        $links = LoginToken::query()->where('person_id', $person?->id)->where('purpose', LoginController::INSTALLATION);
+        if (! $person instanceof Person || (clone $links)->whereNotNull('used_at')->exists()) {
+            $request->session()->forget(self::FINISHED);
+
+            return null;
+        }
+        app()->setLocale(($finished['locale'] ?? 'de') === 'en' ? 'en' : 'de');
+        $links->update(['expires_at' => now()]);
+        $open = app(LoginLinks::class)->issue($person, LoginController::INSTALLATION, minutes: (int) ceil($left / 60))['token'];
+
+        /** @var array<string, mixed> $page as donePage() made it */
+        $page = is_array($finished['page'] ?? null) ? $finished['page'] : [];
+
+        return view('install.done', ['open' => route('install.open', $open, false)] + $page);
     }
 
     /**

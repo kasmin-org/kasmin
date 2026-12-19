@@ -14,6 +14,7 @@ use App\Support\Files\StoredFiles;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
 use Closure;
+use Illuminate\Cache\Lock;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -268,10 +269,10 @@ class Mailings
             throw new MailException((string) __('newsletter.off'));
         }
 
-        return $this->alone($mailing, function () use ($mailing): int {
+        return $this->alone($mailing, function (Closure $still) use ($mailing): int {
             self::refuseUnless($mailing, ['draft', 'prepared']);
             $mailing->forceFill(['status' => 'draft'])->save();
-            $count = $this->render($mailing);
+            $count = $this->render($mailing, $still);
             // The mails are for the mailing as it was when they were written: would it be another one now?
             if ($mailing->fresh()?->fill($mailing->only(Mailing::CONTENT))->contentChanged(...Mailing::CONTENT) !== false) {
                 $mailing->mails()->where('status', 'held')->delete();
@@ -284,11 +285,11 @@ class Mailings
     }
 
     /**
-     * Runs $work while no other request prepares or sends this mailing.
+     * Runs $work while no other request prepares or sends this mailing. $work calls what it is given again and again when it takes long.
      *
      * @template T
      *
-     * @param  Closure(): T  $work
+     * @param  Closure(Closure(): void): T  $work
      * @return T
      *
      * @throws MailException while another one is at it
@@ -297,12 +298,14 @@ class Mailings
     {
         // A request that the server has ended leaves its lock behind: it runs out soon after the longest time a request can take.
         $limit = (int) ini_get('max_execution_time');
-        $lock = Cache::lock('mailing-'.$mailing->id, $limit > 0 ? min(600, max(120, 3 * $limit)) : 600);
+        $seconds = $limit > 0 ? min(600, max(120, 3 * $limit)) : 600;
+        $lock = Cache::lock('mailing-'.$mailing->id, $seconds);
         if ($lock->get() !== true) {
             throw new MailException((string) __('admin.mail.prepare_running'));
         }
         try {
-            return $work();
+            // The limit of PHP does not count the time the database takes: hundreds of mails can need longer than the lock lives.
+            return $work(fn () => $lock instanceof Lock && ! $lock->refresh($seconds) ? throw new MailException((string) __('admin.mail.changed_meanwhile')) : null);
         } finally {
             $lock->release();
         }
@@ -322,7 +325,8 @@ class Mailings
         }
     }
 
-    private function render(Mailing $mailing): int
+    /** @param  Closure(): void  $still  keeps the mailing for this request (alone()) */
+    private function render(Mailing $mailing, Closure $still): int
     {
         $mailing->mails()->where('status', 'held')->delete();
         $template = $mailing->template;
@@ -334,7 +338,10 @@ class Mailings
         $eventId = $mailing->recipients['event_id'] ?? null;
         $event = $eventId === null ? null : Event::query()->whereKey($eventId)->first();
         $registrations = $event === null ? [] : $this->registrations($event, $mailing, $template);
-        foreach ($this->plan($mailing)['mails'] as $mail) {
+        foreach ($this->plan($mailing)['mails'] as $i => $mail) {
+            if ($i % 50 === 49) {
+                $still();
+            }
             $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children'], 'event' => $event, 'participations' => array_values(array_intersect_key($registrations, array_flip($mail['subjects'])))],
                 $mailing->is_newsletter ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null, $mail['channel'] === 'post');
             if ($created !== null && $mailing->sender_profile_id !== null) {

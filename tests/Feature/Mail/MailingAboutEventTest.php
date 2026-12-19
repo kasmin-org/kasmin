@@ -14,6 +14,7 @@ use App\Support\Mail\Mailings;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /** N11 (B3): a mailing to an event knows the event and the registrations of its recipients. */
@@ -115,6 +116,20 @@ class MailingAboutEventTest extends TestCase
         $this->child('Anna', $this->guardian('Paula'), 'confirmed');
         $this->template->update(['group' => 'general', 'subject' => 'Hallo', 'html' => '<p>{{ children[0].first_name }}</p>']);
         $this->assertSame(['paula@example.org' => ['Hallo', 'Anna']], $this->mails(['event_id' => $this->event->id]));
+    }
+
+    /** Hundreds of mails can take longer than the lock lives: it is renewed on the way, and who has lost it stops instead of writing beside somebody else. */
+    public function test_preparing_many_mails_keeps_the_mailing(): void
+    {
+        $people = Person::factory()->count(51)->create(['birth_date' => '1980-01-01']);
+        $people->each(fn (Person $person) => $person->contactPoints()->create(['type' => 'email', 'value' => 'p'.$person->id.'@example.org']));
+        $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>x</p>']);
+        $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['combine' => 'or', 'group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => $people->modelKeys()]]);
+        $this->assertSame(51, app(Mailings::class)->prepare($mailing));
+        $mailing->refresh()->forceFill(['status' => 'draft'])->save();
+        OutgoingMail::created(fn () => Cache::lock('mailing-'.$mailing->id)->forceRelease()); // it has run out
+        $this->expectExceptionObject(new MailException((string) __('admin.mail.changed_meanwhile')));
+        app(Mailings::class)->prepare($mailing);
     }
 
     public function test_a_mailing_is_prepared_by_one_request_at_a_time(): void

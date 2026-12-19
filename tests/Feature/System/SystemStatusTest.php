@@ -12,6 +12,7 @@ use App\Support\Backup\DatabaseRestore;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
 use App\Support\Mail\MailDns;
+use App\Support\Mail\Sender;
 use App\Support\System\DatabaseServer;
 use App\Support\System\Docs;
 use App\Support\System\PhpSupport;
@@ -70,6 +71,20 @@ class SystemStatusTest extends TestCase
         app(DeferredCallbackCollection::class)->invoke();
         $console->setValue(app(), true);
         $this->assertSame(['sent'], $sent('From a page'));
+    }
+
+    /** The cron job may take the mail out of the queue before the page gets to it: one of both sends it. */
+    public function test_the_mail_about_a_notice_goes_out_once_also_when_the_cron_job_is_faster(): void
+    {
+        $this->user('administrator', 'admin@example.org');
+        $console = new ReflectionProperty(Application::class, 'isRunningInConsole');
+        $console->setValue(app(), false);
+        app(SystemNotifications::class)->raise('faster', 'warning', ['de' => 'Faster', 'en' => 'Faster'], ['de' => 'x', 'en' => 'x']);
+        $console->setValue(app(), true);
+        $mail = OutgoingMail::query()->where('subject', 'Kasmin: Faster')->sole();
+        $this->assertSame(1, app(Sender::class)->process()['sent']);
+        app(DeferredCallbackCollection::class)->invoke();
+        $this->assertSame(['sent', 1], [$mail->refresh()->status, $mail->attempts], 'sent once');
     }
 
     private function user(string $role, string $email): Person

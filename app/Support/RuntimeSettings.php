@@ -18,6 +18,9 @@ class RuntimeSettings
     /** How long a page waits for each answer of the mail server when it sends a mail itself, e.g. a login link. */
     public const int WEB_MAIL_SECONDS = 15;
 
+    /** The same for the web cron: nobody waits, but the request has a limit; some servers keep a sender waiting on purpose. */
+    public const int CRON_MAIL_SECONDS = 30;
+
     public static function apply(): void
     {
         try {
@@ -60,7 +63,11 @@ class RuntimeSettings
                         'transport' => 'smtp', 'scheme' => MailEncryption::scheme($account->smtp_encryption), ...MailEncryption::mailerOptions($account->smtp_encryption),
                         'host' => $account->smtp_host, 'port' => $account->smtp_port, 'username' => $account->smtp_username, 'password' => $account->smtp_password,
                         // Somebody waits for the page: a server that says nothing is given up after some seconds, not after the 60 of PHP.
-                        'timeout' => app()->runningInConsole() ? null : self::WEB_MAIL_SECONDS,
+                        'timeout' => match (true) {
+                            app()->runningInConsole() => null,
+                            request()->is('system/cron', 'system/hooks/*') => self::CRON_MAIL_SECONDS,
+                            default => self::WEB_MAIL_SECONDS,
+                        },
                     ],
                 ]);
                 if ($from !== null) {

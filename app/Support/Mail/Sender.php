@@ -67,7 +67,10 @@ class Sender
 
                 continue;
             }
-            $this->send($mail, $account) ? $result['sent']++ : $result['failed']++;
+            if (! self::take($mail)) {
+                continue;
+            }
+            $this->deliver($mail, $account) ? $result['sent']++ : $result['failed']++;
             gc_collect_cycles(); // the PDF of an invoice leaves cycles of objects behind: 100 of them took over 60 MB (0.45)
         }
 
@@ -92,9 +95,26 @@ class Sender
         return true;
     }
 
+    /** Sends one mail at once. False when it could not be sent – or when another sender has it already. */
     public function send(OutgoingMail $mail, ?MailAccount $account): bool
     {
-        $mail->forceFill(['status' => 'sending', 'attempts' => $mail->attempts + 1])->save();
+        return self::take($mail) && $this->deliver($mail, $account);
+    }
+
+    /** Takes the mail for this sender: the cron job and a page that sends its mail itself after the answer may both have read it as waiting. */
+    private static function take(OutgoingMail $mail): bool
+    {
+        $mine = ['status' => 'sending', 'attempts' => $mail->attempts + 1];
+        if (OutgoingMail::query()->whereKey($mail->id)->where('status', $mail->status)->where('attempts', $mail->attempts)->update($mine) !== 1) {
+            return false;
+        }
+        $mail->forceFill($mine)->syncOriginal();
+
+        return true;
+    }
+
+    private function deliver(OutgoingMail $mail, ?MailAccount $account): bool
+    {
         try {
             $profile = SenderProfile::main();
             $email = $this->build($mail, $profile, $account);

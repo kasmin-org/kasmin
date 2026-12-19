@@ -20,7 +20,7 @@ class MailTemplateDefaults
      * N10 (17): the mail templates of the form with the safety information of a child – part of the children content
      * (ChildrenDefaults), not of the base for adults.
      */
-    public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_thanks', 'safety_sheet_reminder'];
+    public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_thanks', 'safety_sheet_reminder', 'guardianship_ended'];
 
     /**
      * @param  list<string>|null  $only  only these templates (N10: the children content)
@@ -105,10 +105,10 @@ class MailTemplateDefaults
         return [
             'registration_confirmation' => ['guardians', ['de' => 'Anmeldebestätigung', 'en' => 'Registration confirmation'], [
                 'Anmeldung für {{ event.title }}: {{ registration.child }}',
-                '<p>{{ salutation }}</p><p>vielen Dank! {{ registration.child }} ist für <strong>{{ event.title }}</strong> ({{ event.starts_at }} – {{ event.ends_at }}) angemeldet. Status: <strong>{{ registration.status }}</strong>.</p>{% if registration.waitlist_position %}<p>Ihr Kind steht auf der Warteliste auf <strong>Platz {{ registration.waitlist_position }} von {{ registration.waitlist_total }}</strong>. Wir melden uns, sobald ein Platz frei wird.</p>{% endif %}<p>Alle Angaben und den aktuellen Stand sehen Sie im Portal.</p>'.$button('Zum Portal').'<p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
+                '<p>{{ salutation }}</p><p>vielen Dank! {{ registration.child }} ist für <strong>{{ event.title }}</strong> ({{ event.starts_at }} – {{ event.ends_at }}) angemeldet. Status: <strong>{{ registration.status }}</strong>.</p>{% if registration.waitlist_position %}<p>Auf der Warteliste ist das <strong>Platz {{ registration.waitlist_position }} von {{ registration.waitlist_total }}</strong>. Wir melden uns, sobald ein Platz frei wird.</p>{% endif %}<p>Alle Angaben und den aktuellen Stand sehen Sie im Portal.</p>'.$button('Zum Portal').'<p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
             ], [
                 'Registration for {{ event.title }}: {{ registration.child }}',
-                '<p>{{ salutation }}</p><p>thank you! {{ registration.child }} is registered for <strong>{{ event.title }}</strong> ({{ event.starts_at }} – {{ event.ends_at }}). Status: <strong>{{ registration.status }}</strong>.</p>{% if registration.waitlist_position %}<p>Your child is on the waitlist at <strong>position {{ registration.waitlist_position }} of {{ registration.waitlist_total }}</strong>. We will contact you as soon as a place becomes free.</p>{% endif %}<p>You can see all details and the current status in the portal.</p>'.$button('Open the portal').'<p>Kind regards<br>{{ organisation.name }}</p>',
+                '<p>{{ salutation }}</p><p>thank you! {{ registration.child }} is registered for <strong>{{ event.title }}</strong> ({{ event.starts_at }} – {{ event.ends_at }}). Status: <strong>{{ registration.status }}</strong>.</p>{% if registration.waitlist_position %}<p>On the waitlist this is <strong>position {{ registration.waitlist_position }} of {{ registration.waitlist_total }}</strong>. We will contact you as soon as a place becomes free.</p>{% endif %}<p>You can see all details and the current status in the portal.</p>'.$button('Open the portal').'<p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
             'application_welcome' => ['both', ['de' => 'Willkommen (Bewerbung angenommen)', 'en' => 'Welcome (application accepted)'], [
                 'Willkommen bei {{ organisation.name }}',

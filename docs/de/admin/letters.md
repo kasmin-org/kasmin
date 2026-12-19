@@ -33,7 +33,7 @@ davon ändern darf (bearbeiten, z. B. *Administration*, *Vorstand*, *Finanzen*).
 Zahlungserinnerungen, Zahlungsbestätigung – und die an Organisationen; Aussendungen, Einladungen und die Mails von
 Automationen bleiben mit Text und Anschrift bei den Aussendungen. Ebenso über REST: nur mit `finance:*` nur diese Briefe, mit
 `mail:read` oder `mail:write` alle. *Per Post* bei einer Person und die Etiketten
-in der Personenliste die Rollen mit dem Recht *Personen, Erziehungsberechtigte, Gruppen* (ansehen für Etiketten, bearbeiten für
+in der Personenliste die Rollen mit dem Recht *Personen und Gruppen* (ansehen für Etiketten, bearbeiten für
 *per Post*).
 
 ## 1. Per Post

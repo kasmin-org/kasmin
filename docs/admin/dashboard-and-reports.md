@@ -59,10 +59,10 @@ The start page of the admin interface shows:
 invoices (by number, payment reference or payer). On screens narrower than 1440 px the field is a magnifier button
 next to the bell (see [Navigation](#navigation)).
 
-## View as legal guardian
+## View the portal of this person
 
-On a person's page, administrators (only this role, because safety sheets are visible) can use **View as legal
-guardian**. It opens the portal exactly as this person sees it – read only; nothing
+On a person's page, administrators (only this role, because safety sheets are visible) can use **View the portal
+of this person**. It opens the portal exactly as this person sees it – read only; nothing
 can be changed in the preview. A banner shows the preview and ends it. Start and end are recorded in the audit log.
 
 ## Statistics

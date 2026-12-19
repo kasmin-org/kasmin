@@ -23,6 +23,17 @@ final class Children
         return Settings::bool(self::SETTING);
     }
 
+    /**
+     * A text that mentions children or legal guardians, or its variant without them ("…_without_children") while they are not used
+     * (N11, S7; as Letters::text()).
+     *
+     * @param  array<string, int|string>  $with
+     */
+    public static function text(string $key, array $with = []): string
+    {
+        return (string) __($key.(! self::used() && trans()->has($key.'_without_children') ? '_without_children' : ''), $with);
+    }
+
     /** Running links child ↔ legal guardian. */
     public static function links(): int
     {

@@ -11,7 +11,7 @@ return [
     'mail_confirm_subject' => 'Please confirm – :organisation', 'mail_confirm_text' => 'Hello :name, please confirm your entry in the form ":form".', 'mail_confirm_button' => 'Confirm',
     'mail_confirm_validity' => 'The link is valid for :days days. If this was not you, simply ignore this mail.',
     'own' => 'My registrations',
-    'form' => 'Public form', 'forms' => 'Public forms', 'kind' => 'Kind', 'kinds' => ['event' => 'Register for an event', 'application' => 'Application (team, membership)', 'newsletter' => 'Newsletter', 'signup' => 'Sign-up (legal guardians)'],
+    'form' => 'Public form', 'forms' => 'Public forms', 'kind' => 'Kind', 'kinds' => ['event' => 'Register for an event', 'application' => 'Application (team, membership)', 'newsletter' => 'Newsletter', 'signup' => 'Sign-up for the portal'],
     'slug' => 'Address', 'slug_hint' => 'Part of the address: /f/…', 'title' => 'Title', 'intro' => 'Text', 'needs_approval' => 'Needs approval', 'opens_at' => 'Opens', 'closes_at' => 'Closes', 'open_page' => 'Open',
     'slug_preview' => 'Address of the form:', 'slug_empty' => 'Please enter an address made of letters or digits.',
     'slug_taken' => 'Another form already has the address “:slug”.',

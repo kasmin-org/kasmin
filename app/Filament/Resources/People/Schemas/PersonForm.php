@@ -11,6 +11,7 @@ use App\Support\Countries;
 use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
 use App\Support\Mail\Letters;
+use App\Support\People\Children;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
 use App\Support\Settings;
@@ -109,7 +110,7 @@ class PersonForm
                 CheckOnBlur::apply(TextInput::make('email'))->label($label)->email()->maxLength(254)->required($required)
                     ->formatStateUsing(fn (?Person $record) => $record?->email)
                     ->disabled($locked)
-                    ->helperText(__('admin.person.email_hint'))
+                    ->helperText(Children::text('admin.person.email_hint'))
                     // "By post" follows the address of a new person until it is saved: on without one, off with one (V10).
                     ->live(onBlur: true)->afterStateUpdated(fn (mixed $state, Set $set, string $operation) => $operation === 'create' && Letters::used() ? $set('postal_mail', blank($state)) : null)
                     ->rule(fn (?Person $record) => ContactDetails::emailRule($record))->rule(new EmailWithDomain),

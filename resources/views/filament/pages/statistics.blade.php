@@ -87,11 +87,10 @@
             @if ($discounts)
                 <x-filament::section :heading="__('reports.discounts')">
                     <ul class="text-sm">
-                        @forelse ($discounts['sibling'] as $position => $d)
+                        @foreach ($discounts['sibling'] as $position => $d)
                             <li>{{ __('reports.sibling_position', ['position' => $position]) }}: {{ $d['count'] }} × ({{ $money($d['cents']) }})</li>
-                        @empty
-                            <li>{{ __('reports.no_sibling') }}</li>
-                        @endforelse
+                        @endforeach
+                        @if ($discounts['sibling'] === [] && \App\Support\People\Children::used())<li>{{ __('reports.no_sibling') }}</li>@endif
                         <li>{{ __('event_memberships.member_discount') }}: {{ $discounts['member']['count'] }} × ({{ $money($discounts['member']['cents']) }})</li>
                     </ul>
                 </x-filament::section>

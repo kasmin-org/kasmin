@@ -1,7 +1,7 @@
 {{-- The personal calendar feed (V14): a secret link for calendar programs, shown once when it is made. --}}
 @php($link = app(\App\Support\Calendar\CalendarLinks::class)->of($person))
 <h2 class="mb-2 text-lg font-semibold">{{ __('calendar.portal.title') }}</h2>
-<p class="mb-2 text-sm">{{ __('calendar.portal.hint') }}</p>
+<p class="mb-2 text-sm">{{ \App\Support\People\Children::text('calendar.portal.hint') }}</p>
 @if (session('calendar_link'))
     <div class="mb-2 rounded-xl border border-kasmin-line p-4 text-sm" data-calendar-link>
         <p class="mb-1 font-medium">{{ __('calendar.portal.once') }}</p>

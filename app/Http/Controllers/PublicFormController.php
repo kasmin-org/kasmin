@@ -14,6 +14,7 @@ use App\Support\Input\DateText;
 use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
+use App\Support\People\Children;
 use App\Support\People\ContactDetails;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
@@ -50,7 +51,7 @@ class PublicFormController extends Controller
     {
         if ($form->kind === 'signup') {
             return view('register', [
-                'title' => $form->titleText(), 'intro' => $form->introText() ?? __('portal.register_intro'), 'state' => $form->state(), 'form' => $form,
+                'title' => $form->titleText(), 'intro' => $form->introText() ?? Children::text('portal.register_intro'), 'state' => $form->state(), 'form' => $form,
                 // 02e: a sign-up goes on with the page of the code in the whole window (target _top in the view), not embedded.
                 'action' => route('public.form.store', [$form->slug]),
                 'askNewsletter' => Newsletter::asks($form),

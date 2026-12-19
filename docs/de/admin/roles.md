@@ -91,7 +91,7 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 
 | Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Leitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll | Veranstalter:in |
 |---|---|---|---|---|---|---|---|---|
-| Personen, Erziehungsberechtigte, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | – | ansehen (nur eigene) |
+| Personen und Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | – | ansehen (nur eigene) |
 | Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | ansehen | bearbeiten (nur eigene, darf sie anlegen) |
 | Formulare | bearbeiten | bearbeiten | – | – | – | – | – | – |
 | Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen | ansehen | – |

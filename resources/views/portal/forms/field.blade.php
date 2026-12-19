@@ -40,6 +40,7 @@
                 @foreach ($persons[$field->key] ?? [] as $option)<option value="{{ $option['id'] }}" data-number="{{ $option['number'] }}" @selected(($ref['person'] ?? null) === $option['id'])>{{ $option['name'] }}</option>@endforeach
                 <option value="{{ \App\Support\Forms\Forms::OTHER_PERSON }}" @selected($free)>{{ __('forms.other_person') }}</option>
             </select>
+            <noscript><style>#{{ $id }}_other { display: block !important; margin-top: .5rem }</style></noscript>
             <input id="{{ $id }}_other" @unless ($free) hidden @endunless name="other[{{ $field->key }}]" value="{{ $free ? $ref['name'] : '' }}" maxlength="200" placeholder="{{ __('forms.other_person_name') }}" aria-label="{{ $field->labelText() }}: {{ __('forms.other_person_name') }}" class="mt-2 w-full rounded-lg border border-kasmin-field px-3 py-3">
             @if ($field->options['number'] ?? false)<input id="{{ $id }}_number" name="{{ $name }}[number]" value="{{ $ref['number'] ?? '' }}" maxlength="60" placeholder="{{ __('forms.person_number') }}" aria-label="{{ $field->labelText() }}: {{ __('forms.person_number') }}" class="mt-2 w-full rounded-lg border border-kasmin-field px-3 py-3">@error('values.'.$field->key.'.number')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror @endif
             @break

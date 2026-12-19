@@ -142,8 +142,8 @@ Block bleibt weit unter den Grenzen (3 s, 49 MB von 128); siehe [Listen → Mapp
 
 Die Verwaltung (`/admin`) braucht **JavaScript** im Browser: Sie ist mit Filament und Livewire gebaut, ihre Knöpfe, Formulare
 und Listen funktionieren darüber. Ohne JavaScript ist jede Seite der Verwaltung – und die Anmeldung, wenn sie von dort kommt –
-von einem Hinweis „Bitte schalten Sie JavaScript ein“ bedeckt statt von Knöpfen, die nichts tun. Das **Portal** für
-Erziehungsberechtigte und Teilnehmende und die **öffentlichen Formulare** funktionieren größtenteils ohne JavaScript; auf der
+von einem Hinweis „Bitte schalten Sie JavaScript ein“ bedeckt statt von Knöpfen, die nichts tun. Das **Portal**
+und die **öffentlichen Formulare** funktionieren größtenteils ohne JavaScript; auf der
 Anmeldeseite bekommen sie nur einen Hinweis.
 
 **Ausnahmen – diese Teile von Portal und öffentlichen Formularen brauchen JavaScript**:
@@ -151,8 +151,6 @@ Anmeldeseite bekommen sie nur einen Hinweis.
 | Was | Warum | Ohne JavaScript |
 |---|---|---|
 | **Selbstregistrierung** und jedes öffentliche oder Portal-Formular mit **E-Mail-Feld** | eine kleine Rechnung im Browser gegen Spam (Proof of Work, [Registrierung](../admin/registration.md)) | das Formular lässt sich nicht absenden, solange der Schutz eingeschaltet ist (`KASMIN_PROOF_OF_WORK=false` schaltet ihn ab) |
-| Felder der Art **Keine / Text** (z. B. Allergien: „Keine“ oder eine Beschreibung) | das Textfeld erscheint erst, wenn der Text gewählt ist | der eingegebene Text geht verloren |
-| Felder der Art **Person** mit der Wahl **Andere Person** | das Feld für den Namen der anderen Person erscheint erst mit dieser Wahl | das Namensfeld bleibt verborgen; der Name lässt sich nicht angeben |
 
 Alles andere – Anmelden mit Code, die Übersicht, Rechnungen, die anderen Formulare – geht ohne JavaScript.
 

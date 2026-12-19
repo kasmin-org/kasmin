@@ -83,7 +83,7 @@ its own (two roles cannot have the same name). Defaults:
 
 | Area | Administrator | Board | Treasurer | Safety officer | Leader | Auditor | Auditor with audit log | Event organiser |
 |---|---|---|---|---|---|---|---|---|
-| People, legal guardians, groups | edit | edit | view | view | view | – | – | view (own events) |
+| People and groups | edit | edit | view | view | view | – | – | view (own events) |
 | Events and participants | edit | edit | prices only | view | edit | view | view | edit (own events, may create them) |
 | Forms | edit | edit | – | – | – | – | – | – |
 | Finance | edit | edit | edit | – | – | view | view | – |

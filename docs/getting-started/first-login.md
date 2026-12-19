@@ -82,7 +82,7 @@ by mail (*Send the code by mail*), and keep the file **apart from the backups**,
 
 Open `https://camp.example.org/portal`. As the first administrator you have no children, so the portal says that your
 account is for the administration and offers **To the admin interface**. To see the portal as a family sees it, open a
-person in the administration (*People → People*) and press **View as legal guardian**: the portal opens read-only,
+person in the administration (*People → People*) and press **View the portal of this person**: the portal opens read-only,
 exactly as this person sees it, and the preview is recorded in the audit log.
 
 ## Next step

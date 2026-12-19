@@ -71,7 +71,7 @@
     </form>
 
     <h2 class="mb-2 text-lg font-semibold">{{ __('portal.my_data') }}</h2>
-    <p class="mb-2 text-sm">{{ __('portal.export_hint') }}</p>
+    <p class="mb-2 text-sm">{{ \App\Support\People\Children::text('portal.export_hint') }}</p>
     <a class="inline-block rounded-lg bg-white px-4 py-2 text-sm font-semibold ring-1 ring-kasmin-field" href="{{ route('portal.profile.export') }}">{{ __('portal.export') }}</a>
 
     {{-- Asking for the deletion of the own data (V17), also possible by the link in every mail and by mail or letter. --}}

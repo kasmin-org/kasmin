@@ -273,7 +273,7 @@ An address is **confirmed** when Kasmin knows that the person reads the mails of
 
 | Where the address comes from | Confirmed |
 |---|---|
-| Sign-up form (*Sign-up (legal guardians)*) | by the link in the confirmation mail, before the person is created |
+| Sign-up form (*Sign-up for the portal*) | by the link in the confirmation mail, before the person is created |
 | Public forms (register for an event, also as a guest; application; newsletter) | by the link in the confirmation mail, before anything is stored |
 | Change of the own address in the portal | by the link to the new address (valid 24 hours) |
 | Person form of the admin interface | with the first login with a code or the link of a login mail |

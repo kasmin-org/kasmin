@@ -31,7 +31,7 @@ one of them (edit, e.g. *Administrator*, *Board*, *Treasurer*). Who has *Finance
 treasurer, the auditor) sees only the letters about invoices – invoice, payment reminders, payment confirmation – and those
 to organisations; mailings, invitations and the mails of automations stay with the mailings, with their texts and addresses.
 The same for REST: with `finance:*` alone only those letters, with `mail:read` or `mail:write` all. *By post* on a person and the labels in the list of people
-for the roles with the permission *People, legal guardians, groups* (view for labels, edit for *by post*).
+for the roles with the permission *People and groups* (view for labels, edit for *by post*).
 
 ## 1. By post
 

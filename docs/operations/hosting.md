@@ -139,16 +139,14 @@ below the limits (3 s, 49 MB of 128); see [Lists → Event folder](../admin/list
 
 The administration (`/admin`) needs **JavaScript** in the browser: it is built with Filament and Livewire, its buttons,
 forms and lists work through it. Without JavaScript every page of the administration – and the login when it comes from
-there – is covered by a notice "Please switch on JavaScript" instead of buttons that do nothing. The **portal** for legal
-guardians and participants and the **public forms** work mostly without JavaScript; on the login page they only get a hint.
+there – is covered by a notice "Please switch on JavaScript" instead of buttons that do nothing. The **portal**
+and the **public forms** work mostly without JavaScript; on the login page they only get a hint.
 
 **Exceptions – these parts of the portal and the public forms need JavaScript**:
 
 | What | Why | Without JavaScript |
 |---|---|---|
 | **self-registration** and every public form or portal form with an **e-mail field** | a small calculation in the browser against spam (proof of work, [Registration](../admin/registration.md)) | the form cannot be sent while the protection is switched on (`KASMIN_PROOF_OF_WORK=false` switches it off) |
-| fields of the kind **None / text** (e.g. allergies: "None" or a description) | the text box appears only when the text is chosen | the text that was typed is lost |
-| fields of the kind **Person** with the choice **Another person** | the field for the name of the other person appears only with this choice | the name field stays hidden; the name cannot be given |
 
 Everything else – logging in with a code, the overview, invoices, the other forms – works without JavaScript.
 

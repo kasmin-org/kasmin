@@ -185,7 +185,9 @@ final class CoreFields
 
     public static function purpose(string $key): string
     {
-        return Letters::text('person_fields.core.purpose.'.$key);
+        $text = 'person_fields.core.purpose.'.$key;
+
+        return trans()->has($text.'_without_children') ? Children::text($text) : Letters::text($text);
     }
 
     /** What stops working when the field is hidden; empty for the fields that are always shown. */

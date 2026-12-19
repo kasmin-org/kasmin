@@ -176,6 +176,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The pages with the description of the REST API no longer keep the server busy.** Every call of `/docs/api` made it read the whole
   program for many seconds, and the pages are public. The Docker image now brings the finished description, as the release package
   does, and the address in it is the one from the settings, not the one of the request.
+- **Without children, nothing speaks of children**: with *Use children and legal guardians* off, no page, hint, mail or automation of the standard
+  content names legal guardians, siblings or families any more. Some words are simpler for everybody: *View the portal of this person*,
+  *Sign-up for the portal*, the right *People and groups*.
+- **The name of another person can be given without JavaScript** in forms that ask for a person.
 - **An empty list says why it is empty**: *No person yet* only when there is none. When the search or a filter leaves nobody over, the list says
   that nothing matches, and *Reset search and filters* shows everything again.
 - **The steps of the installer fit on a phone**: all seven numbers are visible on a narrow screen, and no name is broken in pieces.

@@ -286,7 +286,7 @@ Wegen:
 
 | Woher die Adresse kommt | Bestätigt |
 |---|---|
-| Registrierungsformular (*Registrierung (Erziehungsberechtigte)*) | mit dem Link in der Bestätigungsmail, bevor die Person angelegt wird |
+| Registrierungsformular (*Registrierung im Portal*) | mit dem Link in der Bestätigungsmail, bevor die Person angelegt wird |
 | Öffentliche Formulare (Anmeldung zu einer Veranstaltung, auch als Gast; Bewerbung; Newsletter) | mit dem Link in der Bestätigungsmail, bevor etwas gespeichert wird |
 | Änderung der eigenen Adresse im Portal | mit dem Link an die neue Adresse (24 Stunden gültig) |
 | Formular der Person in der Verwaltung | mit der ersten Anmeldung mit einem Code oder dem Link einer Anmeldemail |

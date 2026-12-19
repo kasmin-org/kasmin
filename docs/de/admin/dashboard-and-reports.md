@@ -58,10 +58,10 @@ Die Startseite der Verwaltung zeigt:
 Rechnungen (nach Nummer, Zahlungsreferenz oder zahlungspflichtiger Person). Auf Bildschirmen schmaler als 1440 px ist das Feld eine
 Lupen-Schaltfläche neben der Glocke (siehe [Navigation](#navigation)).
 
-## Als Erziehungsberechtigte anzeigen
+## Portal dieser Person ansehen
 
-Auf der Seite einer Person können Administratorinnen und Administratoren (nur diese Rolle, weil Sicherheitsblätter sichtbar sind) **Als
-Erziehungsberechtigte anzeigen** verwenden. Das öffnet das Portal genau so, wie diese Person es sieht – nur zum Lesen; in der Vorschau
+Auf der Seite einer Person können Administratorinnen und Administratoren (nur diese Rolle, weil Sicherheitsblätter sichtbar sind)
+**Portal dieser Person ansehen** verwenden. Das öffnet das Portal genau so, wie diese Person es sieht – nur zum Lesen; in der Vorschau
 kann nichts geändert werden. Ein Balken zeigt die Vorschau an und beendet sie. Beginn und Ende stehen im Audit-Protokoll.
 
 ## Statistik

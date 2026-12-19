@@ -229,7 +229,7 @@ class WebhosterLimitsTest extends TestCase
             $this->assertStringContainsString('data-needs-javascript', $html, $url);
             $this->assertStringContainsString('The administration of Kasmin needs JavaScript', $html, $url);
             // 0.48 (review 0.45 / 2B): not "the portal works without": some of its forms need JavaScript.
-            $this->assertStringContainsString('self-registration, forms with an e-mail field and fields such as', $html, $url);
+            $this->assertStringContainsString('only the self-registration and forms with an e-mail field need it', $html, $url);
         }
         auth()->logout();
         // The login page on the way to the admin interface: blocking; otherwise (portal) only a hint.

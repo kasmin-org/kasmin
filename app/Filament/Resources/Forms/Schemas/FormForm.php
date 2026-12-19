@@ -44,7 +44,7 @@ class FormForm
 {
     public static function configure(Schema $schema): Schema
     {
-        $hint = fn (string $key) => ['heroicon-m-question-mark-circle', __('admin.form.hints.'.$key)];
+        $hint = fn (string $key) => ['heroicon-m-question-mark-circle', Children::text('admin.form.hints.'.$key)];
 
         return $schema->components([
             Section::make(__('admin.form.singular'))->columnSpanFull()->columns(['md' => 2])->schema([

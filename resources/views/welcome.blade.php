@@ -4,7 +4,7 @@
 
 @section('content')
     <h1 class="mb-2 text-2xl font-semibold">{{ $organisation }}</h1>
-    <p class="mb-6 text-kasmin-muted">{{ __('start.text') }}</p>
+    <p class="mb-6 text-kasmin-muted">{{ \App\Support\People\Children::text('start.text') }}</p>
     <div class="grid gap-3 @if ($signUp) sm:grid-cols-2 @endif" data-start>
         <a href="{{ route('login') }}" class="block rounded-lg bg-kasmin-600 px-4 py-3 text-center font-semibold text-white hover:bg-kasmin-700">{{ __('start.login') }}</a>
         @if ($signUp)

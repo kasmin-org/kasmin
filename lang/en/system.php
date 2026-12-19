@@ -267,7 +267,7 @@ return [
         'none' => 'The PHP for the command line that the server finds (:path) does not answer. The tasks therefore run one after the other in the call itself (slower: they share the time and memory of the call). Ask your hoster for the path of PHP :expected for the command line and enter it in the file .env as PHP_BINARY=<path>.',
     ],
     'javascript_48' => [
-        'portal' => 'The portal for legal guardians and participants and the public forms work mostly without JavaScript; self-registration, forms with an e-mail field and fields such as "None / text" or "Another person" need it.',
+        'portal' => 'The portal and the public forms work mostly without JavaScript; only the self-registration and forms with an e-mail field need it.',
     ],
     'requirements_48' => [
         'proc_open' => 'the cron job starts every task as its own PHP command with it, with fresh memory for each; without it all tasks run one after the other in the call itself, within the shared time budget',

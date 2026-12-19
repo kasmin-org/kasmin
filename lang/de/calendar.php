@@ -89,6 +89,7 @@ return [
     'portal' => [
         'title' => 'Kalender-Abo',
         'hint' => 'Eine persönliche Adresse für Ihr Kalenderprogramm (Handy, Outlook, Google, Apple): Ihre Anmeldungen, die Ihrer Kinder und die Veranstaltungen, die Sie veranstalten oder leiten. Wer die Adresse hat, sieht diese Termine ohne Anmeldung – behalten Sie sie für sich.',
+        'hint_without_children' => 'Eine persönliche Adresse für Ihr Kalenderprogramm (Handy, Outlook, Google, Apple): Ihre Anmeldungen und die Veranstaltungen, die Sie veranstalten oder leiten. Wer die Adresse hat, sieht diese Termine ohne Anmeldung – behalten Sie sie für sich.',
         'create' => 'Kalender-Adresse erstellen', 'renew' => 'Neue Adresse erstellen', 'renew_confirm' => 'Die bisherige Adresse funktioniert dann nicht mehr. Neue erstellen?', 'revoke' => 'Kalender-Adresse beenden',
         'once' => 'Ihre Kalender-Adresse – sie wird nur jetzt angezeigt. Kopieren Sie sie in Ihr Kalenderprogramm:', 'active' => 'Sie haben seit :date eine Kalender-Adresse.', 'used' => 'Zuletzt von einem Kalenderprogramm abgerufen: :date.',
         'created' => 'Die Kalender-Adresse wurde erstellt.', 'revoked' => 'Die Kalender-Adresse funktioniert nicht mehr.',
@@ -99,6 +100,7 @@ return [
         'all' => 'Alle öffentlichen Veranstaltungen', 'feed' => 'Kalender-Feed (iCal)', 'list' => 'Terminliste',
         'embed_any' => 'Jede Website kann die Liste mit dem Code unten einbetten – keine Einstellung nötig. Eingebettet zeigt Kasmin sie immer wie für Gäste, ohne Anmeldung.',
         'personal' => 'Wer sich anmeldet, erstellt im Portal (Profil) eine persönliche Kalender-Adresse: eigene Anmeldungen, die der eigenen Kinder und die Veranstaltungen, die die Person veranstaltet oder leitet.',
+        'personal_without_children' => 'Wer sich anmeldet, erstellt im Portal (Profil) eine persönliche Kalender-Adresse: eigene Anmeldungen und die Veranstaltungen, die die Person veranstaltet oder leitet.',
         'revoke' => 'Kalender-Adresse beenden', 'revoke_hint' => 'Die persönliche Kalender-Adresse der Person funktioniert sofort nicht mehr (zuletzt abgerufen: :date). Die Person kann im Portal eine neue erstellen.', 'revoked' => 'Die Kalender-Adresse von :name funktioniert nicht mehr.',
     ],
     'public' => ['cancelled' => 'Diese Veranstaltung ist abgesagt.'],

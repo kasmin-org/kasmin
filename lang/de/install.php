@@ -8,9 +8,15 @@ return [
     'locale_hint' => 'Kasmin arbeitet in einer Sprache: Oberfläche, Mails und Dokumente. In den Einstellungen kann die Administration sie später ändern; was bis dahin eingegeben wurde, bleibt, wie es ist.',
     'public_url' => 'Öffentliche Adresse dieser Installation',
     'public_url_hint' => 'Jeder Link in einer E-Mail (Anmeldung, Portal, Freigaben) führt hierher. Ausgefüllt mit der Adresse dieser Seite – prüfen Sie sie und ändern Sie sie nur, wenn Kasmin unter einer anderen Adresse erreichbar ist (z. B. https://ferienlager.example.org). Später: Globale Einstellungen → System.',
-    'defaults' => 'Standardinhalte',
-    'defaults_yes' => 'Standardinhalte in der gewählten Sprache einrichten',
-    'defaults_none' => 'Keine Standardinhalte (nicht empfohlen)',
+    // N11 (S20): what the installation begins with
+    'templates' => [
+        'title' => 'Womit möchten Sie beginnen?',
+        'hint' => 'Alles sind normale Einträge, die Sie später ändern oder löschen können. Immer angelegt werden die Rollen (z. B. Administration, Vorstand, Finanzen, Leitung), der Kontenplan und die Vorlagen für Rechnungen und Briefe.',
+        'club' => 'Verein', 'club_hint' => 'Mitgliedsarten (z. B. ordentliches Mitglied, Ehrenmitglied), Mitgliedsnummer und Eintrittsdatum, Mailvorlagen, Automationen (ausgeschaltet) und Veranstaltungsvorlagen.',
+        'children' => 'Verein mit Kindern', 'children_hint' => 'Zusätzlich: Erziehungsberechtigte melden ihre Kinder an und füllen ein kurzes Sicherheitsblatt aus (Krankenversicherung, Ernährung, Allergien, Medikamente, Fotos); dazu die Mitgliedsart „Kind“ und eine Vorlage für Veranstaltungen mit Kindern.',
+        'camp' => 'Ferienlager', 'camp_hint' => 'Zusätzlich: das ausführliche Sicherheitsblatt (auch Impfungen, Mitversicherung, Schwimmen), Nachwuchs-Betreuung und die Vorlage „Ferienlager“ mit Rollen nach Alter, Anzahlung und Geschwisterrabatt.',
+        'none' => 'Ohne Standardinhalte', 'none_hint' => 'Nur das, was immer angelegt wird. Alles Weitere legen Sie selbst an (nicht empfohlen).',
+    ],
     'admin_name' => 'Name der ersten Person mit Administrationsrechten',
     'admin_email' => 'E-Mail-Adresse der ersten Person mit Administrationsrechten',
     'done_title' => 'Kasmin ist installiert',
@@ -145,7 +151,7 @@ Die Sprache gilt für die ganze Installation: Oberfläche, Mails und Dokumente.'
 
 „Prüfen“ meldet sich am Server an (mit einer Adresse unten schickt es auch eine Testmail) und zeigt das Ergebnis; danach geht es mit „Weiter“ zum nächsten Schritt.',
         'explain6' => 'Diese Person verwaltet Kasmin und bekommt gleich nach der Installation den Anmeldelink per E-Mail. Weitere Personen mit Administrationsrechten legen Sie später in Kasmin an.',
-        'explain7' => 'Standardinhalte sind Mitgliedsarten, Mailvorlagen, Automationen und Veranstaltungsvorlagen für den Start. Alles sind normale Datensätze, die Sie später ändern oder löschen können.
+        'explain7' => 'Was für Kinder und Ferienlager dazukommt, lässt sich auch später mit einem Klick anlegen: Administration → Globale Einstellungen.
 
 Die Buchhaltung brauchen Sie nur, wenn Sie die Buchhaltung in Kasmin führen wollen. Ohne sie stellt Kasmin Rechnungen und verbucht Zahlungen; einschalten lässt sie sich jederzeit.',
         'checked' => 'Server geprüft: PHP :php, :database',
@@ -155,11 +161,6 @@ Die Buchhaltung brauchen Sie nur, wenn Sie die Buchhaltung in Kasmin führen wol
         'install' => 'Installieren',
         'disclaimer_done' => 'Haftungsausschluss im Setup-Skript bestätigt.',
         'disclaimer_done_at' => 'Haftungsausschluss bestätigt am :date (Setup-Skript).',
-        'with_children' => 'Mit Kindern', 'children_title' => 'Kinder und Erziehungsberechtigte',
-        'children_hint' => 'Schaltet „Kinder und Erziehungsberechtigte verwenden“ ein. Mit Standardinhalten kommen dazu: ein Formular für Sicherheitsangaben zum Kind (z. B. Versicherungsnummer, Allergien, Impfungen), Mitgliedsarten für Kinder und Nachwuchs-Betreuung, eine Veranstaltungsvorlage mit Rollen nach Alter (z. B. Kinder 8–13, Nachwuchs 14–15) und Rabatt für Geschwister sowie die Automationen für Kinder. Später nachholen: Globale Einstellungen → „Kinder-Inhalte anlegen“.',
-        'always' => 'Immer angelegt, auch ohne Standardinhalte: die Rollen (z. B. Administration, Vorstand, Finanzen, Leitung), der Kontenplan und die Vorlagen für Rechnungen und Briefe.',
-        'defaults_base' => 'Mitgliedsarten (z. B. ordentliches Mitglied, Ehrenmitglied), Mitgliedsnummer und Eintrittsdatum als Stammdatenfelder, Mailvorlagen, Automationen (ausgeschaltet) und Veranstaltungsvorlagen.',
-        'defaults_none_hint' => 'Nur das, was immer angelegt wird. Alles Weitere legen Sie selbst an.',
         'accounting_parts' => 'Welche Teile der Buchhaltung? (lassen sich später unter Finanzen → Einstellungen → Buchhaltung ein- und ausschalten)',
     ],
 ];

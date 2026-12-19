@@ -64,9 +64,7 @@ class SafetySheetTest extends TestCase
         $this->assertSame(['text', ['multiline' => true]], [$this->sheet->fields->firstWhere('key', 'medication')?->type, $this->sheet->fields->firstWhere('key', 'medication')?->options]);
         $this->assertSame(['year_since_birth', 'year_since_birth'], [$this->sheet->fields->firstWhere('key', 'tetanus')?->type, $this->sheet->fields->firstWhere('key', 'tbe')?->type]);
         $this->assertTrue($this->sheet->fields->every(fn (FormField $f) => $f->helpText() !== null));
-        $general = Form::query()->where('key', 'general_information')->firstOrFail();
-        $this->assertTrue($general->fields()->where('key', 'tshirt_size')->exists());
-        $this->assertTrue($general->fields()->where('key', 'needs_new_tshirts')->exists());
+        $this->assertSame(1, Form::query()->count(), 'N11 (46): no second form');
     }
 
     public function test_validation_rejects_invalid_vaccination_years(): void

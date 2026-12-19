@@ -402,7 +402,7 @@ jobs:
           step '?step=5' -d step=4 -d locale=en --data-urlencode "organisation=Example Camp" --data-urlencode "public_url=http://127.0.0.1:8090"
           step '?step=6' -d step=5 -d mail=later
           step '?step=7' -d step=6 --data-urlencode "admin_name=Alex Example" -d admin_email=admin@example.org
-          step '' -d step=7 -d children=1 -d defaults=yes -d accounting=yes -d disclaimer=1
+          step '' -d step=7 -d template=camp -d accounting=yes -d disclaimer=1
           # … then the stages of the installation, which the page asks for one after the other.
           phase=migrate
           for _ in $(seq 1 50); do
@@ -504,7 +504,7 @@ jobs:
         run: |
           new=$(git rev-parse HEAD); git checkout -q "$FROM"
           composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
-          php artisan kasmin:install --organisation="Old Camp" --locale=de --defaults=de --admin-name="Alex Admin" --admin-email=admin@example.org
+          php artisan kasmin:install --organisation="Old Camp" --locale=de --admin-name="Alex Admin" --admin-email=admin@example.org
           php artisan kasmin:demo --locale=de --families=8 --staff=4 --force
           git checkout -q -f "$new"
       - name: A database of a version before 0.66 is refused and stays as it is
@@ -573,7 +573,7 @@ jobs:
           composer install --no-interaction --no-progress --prefer-dist --no-scripts -q && php artisan package:discover -q
           npm ci --ignore-scripts --no-audit --no-fund && npm run build
           php artisan filament:assets
-          php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Demo" --admin-email=admin@example.org --template=camp --accept-disclaimer
+          php artisan kasmin:install --organisation="Demo Camp" --locale=en --admin-name="Alex Demo" --admin-email=admin@example.org --template=camp --accept-disclaimer
           php artisan kasmin:demo --locale=en --families=10 --staff=4 --force
           php artisan scramble:export # /docs/api is scanned too; a release package brings the file along
       - name: Start Kasmin
@@ -724,7 +724,7 @@ jobs:
             -e DB_CONNECTION=mariadb -e DB_HOST=db -e DB_DATABASE=kasmin -e DB_USERNAME=kasmin -e DB_PASSWORD=kasmin \
             -e DB_PREFIX=kasmin_ -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
           for _ in $(seq 1 60); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
-          docker exec -u www-data kasmin sh -c 'php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
+          docker exec -u www-data kasmin sh -c 'php artisan kasmin:install --organisation="Demo Camp" --locale=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
       - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - run: npm ci --ignore-scripts --no-audit --no-fund

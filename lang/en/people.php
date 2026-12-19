@@ -13,14 +13,23 @@ return [
         'has_links' => '{1} One person still has a legal guardian. End this guardianship first.|[2,*] :count links child – legal guardian still exist. End them first (person page or REST/MCP).',
         'off' => 'Children and legal guardians are not used (global settings).',
     ],
-    // N10 (18): create the children content later (the same as "With children" in the installer).
+    // N10 (18), N11 (S20): create content later (the same as "Club with children" and "Camp" in the installer).
     'children_content' => [
         'action' => 'Create children content',
-        'confirm' => 'Creates what Kasmin creates when it is installed with children and is still missing here: the form with the safety information of the child (e.g. insurance number, allergies, vaccinations) and its mail templates, the form "General information", the membership types for children and junior counsellors, the automations for children (start the season, notice about the age) and an event template with roles by age and a discount for siblings. What exists stays as it is; nothing is created twice.',
-        'submit' => 'Create',
-        'done_title' => 'Children content created',
-        'done' => 'New: :forms forms, :mail_templates mail templates, :membership_types membership types, :automations automations, :event_templates event templates. Automations are switched off – please review and switch them on.',
-        'nothing' => 'The children content is complete already; nothing was created.',
+        'confirm' => 'For clubs with children. Creates what is missing of it: the safety sheet (health insurance, food, allergies, medication, photos) with its mail templates, the membership type "Child" and the event template "Event for children". What exists stays as it is.',
+    ],
+    'camp_content' => [
+        'action' => 'Create camp content',
+        'confirm' => 'For camps. Creates what is missing of it: the children content, the questions of the safety sheet about vaccinations, co-insurance and swimming, the membership type "Junior counsellor" and the event template "Camp" with roles by age, a deposit and the discount for siblings. What exists stays as it is, all answers as well.',
+    ],
+    'content' => [
+        'submit' => 'Create', 'done' => 'Created', 'nothing' => 'Everything is there already; nothing was created.',
+        'created' => [
+            'forms' => '{1} one form|[2,*] :count forms', 'form_fields' => '{1} one question of the safety sheet|[2,*] :count questions of the safety sheet',
+            'mail_templates' => '{1} one mail template|[2,*] :count mail templates', 'membership_types' => '{1} one membership type|[2,*] :count membership types',
+            'automations' => '{1} one automation|[2,*] :count automations', 'event_templates' => '{1} one event template|[2,*] :count event templates',
+        ],
+        'automations_off' => 'Automations are switched off – please review and switch them on.',
     ],
     'guardianship' => [
         'title' => 'Legal guardian', 'since' => 'since',

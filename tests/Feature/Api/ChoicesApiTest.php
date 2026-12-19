@@ -22,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\Support\AnswersChoices;
+use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
@@ -30,6 +31,7 @@ use Tests\TestCase;
 class ChoicesApiTest extends TestCase
 {
     use AnswersChoices;
+    use MakesForms;
     use RefreshDatabase;
 
     private Form $sheet;
@@ -229,14 +231,14 @@ class ChoicesApiTest extends TestCase
         $shown = $tool('get_person_form', ['id' => $this->kim->public_id, 'form' => 'Safety sheet']);
         $this->assertSame(['Vegan', 'Nuts'], [data_get($shown, 'data.values.diet.label'), data_get($shown, 'data.values.allergies.text')]);
 
+        $travel = $this->generalForm()->fields->firstOrFail();
         $definition = (array) $tool('get_form_definition', ['form' => 'General information'])['data'];
-        $size = FormField::query()->where('key', 'tshirt_size')->sole();
-        $first = 'fields.'.array_search('tshirt_size', (array) data_get($definition, 'fields.*.key'), true).'.choices.0.';
-        $this->assertSame([self::chosen($size, '116')['option'], '116'], [data_get($definition, $first.'id'), data_get($definition, $first.'label')]);
-        $id = self::chosen($size, '116');
-        data_set($definition, $first.'label', '110/116');
+        $first = 'fields.0.choices.0.';
+        $this->assertSame([self::chosen($travel, 'Car')['option'], 'Car'], [data_get($definition, $first.'id'), data_get($definition, $first.'label')]);
+        $id = self::chosen($travel, 'Car');
+        data_set($definition, $first.'label', 'By car');
         $tool('save_form_definition', ['form' => 'General information', 'definition' => $definition]);
-        $this->assertSame($id, self::chosen($size, '110/116'));
+        $this->assertSame($id, self::chosen($travel, 'By car'));
         $this->assertStringNotContainsString('"id"', (string) json_encode($tool('get_form_definition', ['form' => 'General information', 'ids' => false])['data']));
 
         $tool('create_person_field', ['name' => 'Duties', 'type' => 'choice', 'multiple' => true, 'choices' => ['Kitchen', ['label' => 'Other:', 'with_text' => true]]]);

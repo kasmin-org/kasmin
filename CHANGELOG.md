@@ -72,6 +72,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   address of the first administrator, Kasmin reminds of it on every page.
 - **Installer: country and currency** of the organisation are asked in step 4 (`--country`, `--currency`; `KASMIN_ORGANISATION_COUNTRY` for
   Docker). The Enter key goes on to the next step instead of back.
+- **BREAKING: one question instead of two – what an installation begins with**: *Club*, *Club with children*, *Camp* or *No standard content*,
+  each with everything of the one before it. *Club with children* is slim now: a short safety sheet, the membership type *Child* and an
+  *Event for children* without limits of age; vaccinations, co-insurance, swimming, junior counsellors and the camp belong to *Camp*.
+  *Create camp content* in the global settings adds that later; a safety sheet that is filled in already keeps its answers. The form
+  *General information* is gone. `--template` and `KASMIN_TEMPLATE` take `club`, `children`, `camp` or `none`; `--defaults` and
+  `KASMIN_DEFAULTS` are gone ([Installation](docs/operations/installation.md#templates)).
+- **The health insurances of the safety sheet follow the country of the organisation**, no longer the time zone.
 - **BREAKING: a help text for every fixed field instead of notes about the gender of a child.** The notes of the organisation settings are
   gone, with their text about rooms; *Help text* in the dialog of a fixed field (REST and MCP: `help`) stands with it in the portal, in public
   forms and in the administration ([Custom fields](docs/admin/person-fields.md#fixed-fields-of-kasmin)).

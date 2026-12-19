@@ -154,8 +154,8 @@ dem nächsten Update. Um den Ordner ganz von vorn einzurichten, löschen Sie `.e
   geprüfte Daten, ungeprüfte erst nach einer Rückfrage (*Jetzt prüfen* / *Ohne Prüfung weiter*). Einen Mailserver, den das Setup-Skript oder ein Container schon mitgebracht
   hat, zeigt der Schritt nur (*So übernehmen* / *Ändern*) – er wird nie ein zweites Mal gefragt.
 - **6 Administrator:in:** Name und E-Mail-Adresse der ersten Person mit Administrationsrechten – einmal gefragt.
-- **7 Standardinhalte und Buchhaltung:** Standardinhalte ja/nein, das Häkchen **Mit Kindern** (siehe [Vorlagen](#vorlagen))
-  und die Buchhaltung: **„Nein, nur Rechnungen“ ist vorausgewählt**; Budgets, Kostenstellen und Fonds klappen erst bei *Ja*
+- **7 Standardinhalte und Buchhaltung:** womit Sie beginnen – *Verein*, *Verein mit Kindern*, *Ferienlager* oder *Ohne
+  Standardinhalte* (siehe [Vorlagen](#vorlagen)) – und die Buchhaltung: **„Nein, nur Rechnungen“ ist vorausgewählt**; Budgets, Kostenstellen und Fonds klappen erst bei *Ja*
   auf. Das Tabellen-Präfix zeigt der Schritt nur, wenn es nicht schon das Setup-Skript gesetzt hat; der schon bestätigte
   Haftungsausschluss steht nur noch klein mit Datum da. Dann *Installieren*.
 
@@ -500,7 +500,7 @@ nötig: Wer sie ausführen kann, hat den Webspace ohnehin. `--db-host` nimmt auc
 Tabellen wird trotzdem verwendet, mit einem Hinweis, der sie auflistet. `kasmin:install` listet sie ebenfalls auf und
 bricht ab, wenn eine Tabelle, die es anlegen will, schon besteht.
 
-`kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=camp` oder `--template=club` ohne Frage; ein Skript ohne
+`kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=club`, `children`, `camp` oder `none` ohne Frage; ein Skript ohne
 Terminal bekommt das Ferienlager), nach der [Buchhaltung](#buchhaltung) (`--accounting`, `--budgets`, `--cost-centers`, `--funds` mit
 `yes` oder `no` ohne Fragen), nach dem [Mailserver](#mailserver) (`--smtp-host`, `--smtp-port`, `--smtp-encryption=ssl|tls`,
 `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; geprüft wie in `/install` – eine fehlgeschlagene
@@ -585,34 +585,34 @@ Upgrades: siehe [upgrading.md](../admin/upgrading.md).
 
 ## Vorlagen
 
-Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Ferienlager für Kinder und Jugendliche sind seine Stärke.
-Die Standardinhalte legen immer eine **Grundausstattung für Erwachsene** an; das Häkchen **Mit Kindern** fügt die Inhalte für
-Kinder hinzu:
+Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Ferienlager für Kinder und Jugendliche sind seine Stärke. Schritt 7
+fragt, **womit Sie beginnen möchten**. Jede Vorlage enthält alles der vorigen:
 
-| | Grundausstattung (immer) | dazu mit Kindern |
-|---|---|---|
-| Kinder und Erziehungsberechtigte | **aus** ([Schalter](../admin/families.md#schalter-kinder-und-erziehungsberechtigte-verwenden)) | an |
-| Personenformulare | – | *Sicherheitsblatt* (für alle bis 16, von den Erziehungsberechtigten ausgefüllt, mit seinen vier Mailvorlagen) und *Allgemeine Angaben* |
-| Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* ([trägt sich mit dieser Mitgliedschaft ein](../admin/person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum); bei der Person, die Kasmin installiert, der Tag der Installation) | – |
-| Mitgliedsarten | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied | Kind (außerordentliches Mitglied), Nachwuchs-Betreuung |
-| Veranstaltungsarten | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen gratis; Generalversammlung (Rolle *Mitglied*) | Ferienlager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt |
-| Automationen (alle ausgeschaltet) | alle Standard-Automationen ohne die für Kinder | *Saison starten* |
-| Rollen der Verwaltung | immer angelegt, auch ohne Standardinhalte: *Administration*, *Vorstand*, *Finanzen*, *Leitung*, *Team* … | – |
-| Mailvorlagen, Kontenplan, Registrierungsformular | ja | die Mailvorlagen des Sicherheitsblatts |
+| | Verein (`club`) | dazu: Verein mit Kindern (`children`) | dazu: Ferienlager (`camp`) |
+|---|---|---|---|
+| Kinder und Erziehungsberechtigte | **aus** ([Schalter](../admin/families.md#schalter-kinder-und-erziehungsberechtigte-verwenden)) | an | an |
+| Personenformulare | – | *Sicherheitsblatt*, kurz: Krankenversicherung, Ernährung, Unverträglichkeiten, Allergien, Medikamente, medizinische Bedürfnisse, Fotos, Sonstiges – für Kinder, mit seinen vier Mailvorlagen | darin auch Impfungen, Mitversicherung und Schwimmen; für alle bis 15 |
+| Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* ([trägt sich mit dieser Mitgliedschaft ein](../admin/person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum); bei der Person, die Kasmin installiert, der Tag der Installation) | – | – |
+| Mitgliedsarten | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied | Kind (außerordentliches Mitglied) | Nachwuchs-Betreuung |
+| Veranstaltungsvorlagen | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen (gratis); Generalversammlung (Rolle *Mitglied*) | Veranstaltung für Kinder (Rollen *Kind* und *Team*, ohne Altersgrenzen, ein Preis) | Ferienlager (Rollen *Kind* 8–13, *Nachwuchs-Betreuung* 14–15 und *Team* ab 16, Anzahlung und Restbetrag, gestaffelter Geschwisterrabatt) |
+| Automationen (alle ausgeschaltet) | die Standard-Automationen | – | *Saison starten* |
 
-Mit *Keine Standardinhalte* setzt das Häkchen nur den Schalter für Kinder; die Rollen entstehen trotzdem. Die Demo-Daten sind
-immer ein Ferienlager.
+**Immer** angelegt, auch *Ohne Standardinhalte* (`none`): die Rollen der Verwaltung (*Administration*, *Vorstand*, *Finanzen*, *Leitung*,
+*Team* …), der Kontenplan, die Vorlagen für Rechnungen und Briefe und das Registrierungsformular. Die Demo-Daten sind immer ein
+Ferienlager.
 
-**Beides lässt sich später ändern** – die Vorlage ist kein Modus, alles, was sie anlegt, ist eine normale Einstellung oder
-ein normaler Datensatz:
+Die **Krankenversicherungen** zur Auswahl und das Format der Versicherungsnummer richten sich nach dem Land der Organisation (Österreich,
+Deutschland, Schweiz); bei jedem anderen Land sind es Textfelder.
 
-- *Kinder-Inhalte nachträglich anlegen:* Kinder und Erziehungsberechtigte einschalten (*Administration → Globale
-  Einstellungen*, geht immer), dann darunter **Kinder-Inhalte anlegen**: legt an, was mit Kindern installiert worden wäre und
-  noch fehlt (Sicherheitsblatt mit Mailvorlagen, *Allgemeine Angaben*, Mitgliedsarten, Automationen, Ferienlager mit
-  Geschwisterrabatt) – nie doppelt, Bestehendes bleibt, wie es ist; die Automationen bleiben ausgeschaltet.
+**Alles lässt sich später ändern** – die Vorlage ist kein Modus, alles, was sie anlegt, ist eine normale Einstellung oder ein normaler
+Datensatz:
+
+- *Nachträglich anlegen:* *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte verwenden* einschalten, dann darunter
+  **Kinder-Inhalte anlegen** oder **Ferienlager-Inhalte anlegen**. Beide legen nur an, was noch fehlt, nie doppelt. Bestehendes bleibt, wie
+  es ist: Ein Sicherheitsblatt, das schon ausgefüllt wurde, bekommt die fehlenden Fragen dazu und behält alle Antworten; gefragt
+  wird danach bei der nächsten Bestätigung.
 - *Ohne Kinder weiter:* *Kinder und Erziehungsberechtigte verwenden* aus (nur, solange niemand eine laufende
-  erziehungsberechtigte Person hat); die Automationen für Kinder ausschalten; Veranstaltungsarten, Formulare und Mitgliedsarten
-  lassen sich umbenennen oder löschen.
+  erziehungsberechtigte Person hat); Veranstaltungsvorlagen, Formulare und Mitgliedsarten lassen sich umbenennen oder löschen.
 
 Die Vorlage wird mit der Installation gespeichert (`installed_template`, `KASMIN_TEMPLATE` in einem [Container](../admin/docker.md)).
 

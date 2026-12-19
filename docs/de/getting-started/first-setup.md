@@ -6,7 +6,7 @@ auf Ihre Website stellen. Jeder Schritt nennt den genauen Ort in der Verwaltung 
 → Schaltfläche). Das dauert etwa eine halbe Stunde.
 
 Haben Sie die **Standardinhalte** installiert, gibt es manches schon – z. B. Mitgliedsarten wie *Ordentliches Mitglied*
-und die Formulare *Sicherheitsblatt* und *Allgemeine Angaben*. Verwenden Sie sie, ändern Sie sie oder legen Sie eigene
+und mit Kindern das Formular *Sicherheitsblatt*. Verwenden Sie sie, ändern Sie sie oder legen Sie eigene
 an, wie hier gezeigt.
 
 ## Mitgliedsart oder Gruppe?

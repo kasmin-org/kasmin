@@ -27,7 +27,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
   its one-time token: the log shows the address, `docker logs kasmin` →
   `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, or set `KASMIN_INSTALL_TOKEN` yourself
   (see [Installation → The one-time token](../operations/installation.md#the-one-time-token-of-install)). There the
-  variables of the set-up (organisation, language, template, standard content, administrator, accounting) fill the form; what
+  variables of the set-up (organisation, language, template, administrator, accounting) fill the form; what
   you change in the form counts.
 - **Afterwards only the database counts.** A new container with an existing database never overwrites anything.
 - If a variable **differs from the database**, every start writes a warning to the log (`docker logs kasmin`), e.g.
@@ -41,8 +41,8 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 |---|---|
 | `KASMIN_PUBLIC_URL` | address of the installation, e.g. `https://camp.example.org`: links in mails, redirect, certificate |
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | name of the organisation, first administrator |
-| `KASMIN_LOCALE` (`de`/`en`), `KASMIN_DEFAULTS` | the language of the installation; `KASMIN_DEFAULTS=none` installs no standard content, any other value installs it in this language |
-| `KASMIN_TEMPLATE` (`camp`/`club`) | the [template](../operations/installation.md#templates) of the standard content: children's and youth camp (default) or club without children |
+| `KASMIN_LOCALE` (`de`/`en`) | the language of the installation and of the standard content |
+| `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | the [template](../operations/installation.md#templates) the installation begins with: club, club with children, camp (default) or no standard content |
 | `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | the [accounting](../operations/installation.md#accounting): used (default `true`), with budgets, cost centres and funds (default `false`; funds need cost centres). With `KASMIN_ACCOUNTING=false`, or once the accounting is switched off, the three others are ignored – no warning |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | data on invoices |
 | `KASMIN_ORGANISATION_COUNTRY` | the country of the organisation, e.g. `AT`: proposed for new people |

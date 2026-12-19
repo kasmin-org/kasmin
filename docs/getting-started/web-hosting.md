@@ -64,8 +64,7 @@ Your name and e-mail address – you log in with it later. **Continue.**
 
 ## 7. Standard content and accounting
 
-Standard content (recommended), the box **With children** (for children's and youth camps: safety sheet, roles for children,
-sibling discount …) and the accounting (*No, invoices only* is chosen; *Yes* shows budgets, cost centres and funds). Click
+What you begin with – **Club**, **Club with children** or **Camp** (safety sheet, roles by age, sibling discount …) – and the accounting (*No, invoices only* is chosen; *Yes* shows budgets, cost centres and funds). Click
 **Install**: the page sets up the database in stages (*Setting up the database 4/9*, then *Creating the content*) – please
 keep it open until *Kasmin is installed* appears. If something stops, reloading the page goes on where it was.
 

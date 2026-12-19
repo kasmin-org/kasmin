@@ -5,7 +5,7 @@ event, and a registration form whose link you send to your members and put on yo
 place in the administration (area in the top bar → page on the left → button). It takes about half an hour.
 
 If you installed the **standard content**, some things exist already – e.g. membership types such as *Regular member*
-and the forms *Safety sheet* and *General information*. Use them, change them or make your own as shown here.
+and, with children, the form *Safety sheet*. Use them, change them or make your own as shown here.
 
 ## Membership type or group?
 

@@ -13,14 +13,23 @@ return [
         'has_links' => '{1} Eine Person hat noch eine erziehungsberechtigte Person. Beenden Sie diese Erziehungsberechtigung zuerst.|[2,*] Es gibt noch :count Verknüpfungen Kind – Erziehungsberechtigte. Beenden Sie sie zuerst (Personenseite oder REST/MCP).',
         'off' => 'Kinder und Erziehungsberechtigte werden nicht verwendet (globale Einstellungen).',
     ],
-    // N10 (18): die Kinder-Inhalte nachträglich anlegen (dasselbe wie „Mit Kindern“ in der Installation).
+    // N10 (18), N11 (S20): Inhalte nachträglich anlegen (dasselbe wie „Verein mit Kindern“ und „Ferienlager“ in der Installation).
     'children_content' => [
         'action' => 'Kinder-Inhalte anlegen',
-        'confirm' => 'Legt an, was Kasmin bei der Installation mit Kindern anlegt und hier noch fehlt: das Formular mit Sicherheitsangaben zum Kind (z. B. Versicherungsnummer, Allergien, Impfungen) und seine Mailvorlagen, das Formular „Allgemeine Angaben“, die Mitgliedsarten für Kinder und Nachwuchs-Betreuung, die Automationen für Kinder (Saison starten, Hinweis zum Alter) und eine Veranstaltungsvorlage mit Rollen nach Alter und Rabatt für Geschwister. Was schon da ist, bleibt unverändert; nichts wird doppelt angelegt.',
-        'submit' => 'Anlegen',
-        'done_title' => 'Kinder-Inhalte angelegt',
-        'done' => 'Neu: :forms Formulare, :mail_templates Mailvorlagen, :membership_types Mitgliedsarten, :automations Automationen, :event_templates Veranstaltungsvorlagen. Automationen sind ausgeschaltet – bitte prüfen und einschalten.',
-        'nothing' => 'Die Kinder-Inhalte sind schon vollständig da; es wurde nichts angelegt.',
+        'confirm' => 'Für Vereine mit Kindern. Legt an, was davon noch fehlt: das Sicherheitsblatt (Krankenversicherung, Ernährung, Allergien, Medikamente, Fotos) mit seinen Mailvorlagen, die Mitgliedsart „Kind“ und die Veranstaltungsvorlage „Veranstaltung für Kinder“. Was schon da ist, bleibt unverändert.',
+    ],
+    'camp_content' => [
+        'action' => 'Ferienlager-Inhalte anlegen',
+        'confirm' => 'Für Ferienlager. Legt an, was davon noch fehlt: die Kinder-Inhalte, im Sicherheitsblatt die Fragen nach Impfungen, Mitversicherung und Schwimmen, die Mitgliedsart „Nachwuchs-Betreuung“ und die Veranstaltungsvorlage „Ferienlager“ mit Rollen nach Alter, Anzahlung und Geschwisterrabatt. Was schon da ist, bleibt unverändert, auch alle Antworten.',
+    ],
+    'content' => [
+        'submit' => 'Anlegen', 'done' => 'Angelegt', 'nothing' => 'Es ist schon alles da; nichts wurde angelegt.',
+        'created' => [
+            'forms' => '{1} ein Formular|[2,*] :count Formulare', 'form_fields' => '{1} eine Frage im Sicherheitsblatt|[2,*] :count Fragen im Sicherheitsblatt',
+            'mail_templates' => '{1} eine Mailvorlage|[2,*] :count Mailvorlagen', 'membership_types' => '{1} eine Mitgliedsart|[2,*] :count Mitgliedsarten',
+            'automations' => '{1} eine Automation|[2,*] :count Automationen', 'event_templates' => '{1} eine Veranstaltungsvorlage|[2,*] :count Veranstaltungsvorlagen',
+        ],
+        'automations_off' => 'Automationen sind ausgeschaltet – bitte prüfen und einschalten.',
     ],
     'guardianship' => [
         'title' => 'Erziehungsberechtigte Person', 'since' => 'seit',

@@ -61,7 +61,7 @@ trait OpensWizardSteps
             }
         }
         $this->wizardStep(7, 'en', $answers, $token)->assertOk();
-        $response = $this->post('/install', ['step' => 7, 'action' => 'next', ...$answers] + ['children' => '1', 'defaults' => 'none', 'accounting' => 'no', 'disclaimer' => '1']);
+        $response = $this->post('/install', ['step' => 7, 'action' => 'next', ...$answers] + ['template' => 'none', 'accounting' => 'no', 'disclaimer' => '1']);
 
         return StagedInstallation::running() ? $this->runInstallation() : $response;
     }

@@ -2,7 +2,7 @@
 
 Ihre Organisation kann Angaben, die von Jahr zu Jahr bleiben, in **Formularen** erfragen: zum Beispiel ein
 **Sicherheitsblatt** (Versicherung, Allergien, Medikamente, Schwimmen, Einwilligungen zu Fotos) oder allgemeine Angaben
-wie eine T-Shirt-Größe. Sie füllen sie einmal aus und bestätigen sie, wenn Ihre Organisation darum bittet – meist einmal
+wie die Anreise. Sie füllen sie einmal aus und bestätigen sie, wenn Ihre Organisation darum bittet – meist einmal
 im Jahr.
 
 ## Wo die Formulare sind

@@ -8,9 +8,15 @@ return [
     'locale_hint' => 'Kasmin works in one language: interface, mails and documents. Administrators can change it later in the settings; what was entered until then stays as it is.',
     'public_url' => 'Public URL of this installation',
     'public_url_hint' => 'Every link in a mail (login, portal, approvals) leads here. Filled in with the address of this page – check it and change it only if people reach Kasmin at another address (e.g. https://camp.example.org). Later: Global settings → System.',
-    'defaults' => 'Default content',
-    'defaults_yes' => 'Install the standard content in the chosen language',
-    'defaults_none' => 'No defaults (not recommended)',
+    // N11 (S20): what the installation begins with
+    'templates' => [
+        'title' => 'What would you like to begin with?',
+        'hint' => 'Everything is an ordinary record that you can change or delete later. Always created: the roles (e.g. administrator, board, treasurer, leader), the chart of accounts and the templates of invoices and letters.',
+        'club' => 'Club', 'club_hint' => 'Membership types (e.g. regular member, honorary member), member number and date of joining, mail templates, automations (switched off) and event templates.',
+        'children' => 'Club with children', 'children_hint' => 'In addition: legal guardians register their children and fill in a short safety sheet (health insurance, food, allergies, medication, photos); also the membership type "Child" and a template for events with children.',
+        'camp' => 'Camp', 'camp_hint' => 'In addition: the full safety sheet (also vaccinations, co-insurance, swimming), junior counsellors and the template "Camp" with roles by age, a deposit and the discount for siblings.',
+        'none' => 'No standard content', 'none_hint' => 'Only what is always created. You create everything else yourself (not recommended).',
+    ],
     'admin_name' => 'Name of the first administrator',
     'admin_email' => 'E-mail address of the first administrator',
     'done_title' => 'Kasmin is installed',
@@ -145,7 +151,7 @@ The language applies to the whole installation: interface, mails and documents.'
 
 "Check" logs in to the server (with an address below it also sends a test mail) and shows the result; then "Continue" goes to the next step.',
         'explain6' => 'This person administers Kasmin and gets the login link by e-mail right after the installation. Further people with administration rights are added later in Kasmin.',
-        'explain7' => 'Standard content means membership types, mail templates, automations and event templates to start with. Everything is an ordinary record you can change or delete later.
+        'explain7' => 'What children and camps need can also be created later with one click: Administration → Global settings.
 
 You only need the accounting if you want to keep the books in Kasmin. Without it Kasmin issues invoices and records payments; it can be switched on at any time.',
         'checked' => 'Server checked: PHP :php, :database',
@@ -155,11 +161,6 @@ You only need the accounting if you want to keep the books in Kasmin. Without it
         'install' => 'Install',
         'disclaimer_done' => 'Disclaimer confirmed in the set-up script.',
         'disclaimer_done_at' => 'Disclaimer confirmed on :date (set-up script).',
-        'with_children' => 'With children', 'children_title' => 'Children and legal guardians',
-        'children_hint' => 'Switches "Use children and legal guardians" on. With standard content it adds: a form for safety information about the child (e.g. insurance number, allergies, vaccinations), membership types for children and junior counsellors, an event template with roles by age (e.g. children 8–13, juniors 14–15) and a discount for siblings, and the automations for children. To add it later: Global settings → "Create children content".',
-        'always' => 'Always created, also without standard content: the roles (e.g. administrator, board, treasurer, leader), the chart of accounts and the templates of invoices and letters.',
-        'defaults_base' => 'Membership types (e.g. regular member, honorary member), member number and date of joining as custom fields, mail templates, automations (switched off) and event templates.',
-        'defaults_none_hint' => 'Only what is always created. You create everything else yourself.',
         'accounting_parts' => 'Which parts of the accounting? (can be switched on and off later under Finance → Settings → Accounting)',
     ],
 ];

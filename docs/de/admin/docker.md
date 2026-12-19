@@ -27,7 +27,7 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
   Einmal-Token: Das Protokoll zeigt die Adresse, `docker logs kasmin` →
   `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, oder setzen Sie `KASMIN_INSTALL_TOKEN` selbst
   (siehe [Installation → Das Einmal-Token](../operations/installation.md#das-einmal-token-von-install)).
-  Dort füllen die Variablen der Einrichtung (Organisation, Sprache, Vorlage, Standardinhalte, Administration, Buchhaltung) das
+  Dort füllen die Variablen der Einrichtung (Organisation, Sprache, Vorlage, Administration, Buchhaltung) das
   Formular vor; was Sie im Formular ändern, gilt.
 - **Danach zählt nur die Datenbank.** Ein neuer Container mit einer bestehenden Datenbank überschreibt nie etwas.
 - Wenn eine Variable **von der Datenbank abweicht**, schreibt jeder Start eine Warnung ins Protokoll (`docker logs kasmin`), z. B.
@@ -41,8 +41,8 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 |---|---|
 | `KASMIN_PUBLIC_URL` | Adresse der Installation, z. B. `https://camp.example.org`: Links in Mails, Weiterleitung, Zertifikat |
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | Name der Organisation, erste Person mit Administrationsrechten |
-| `KASMIN_LOCALE` (`de`/`en`), `KASMIN_DEFAULTS` | die Sprache der Installation; `KASMIN_DEFAULTS=none` legt keine Standardinhalte an, jeder andere Wert legt sie in dieser Sprache an |
-| `KASMIN_TEMPLATE` (`camp`/`club`) | die [Vorlage](../operations/installation.md#vorlagen) der Standardinhalte: Ferienlager für Kinder und Jugendliche (Voreinstellung) oder Verein ohne Kinder |
+| `KASMIN_LOCALE` (`de`/`en`) | die Sprache der Installation und der Standardinhalte |
+| `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | die [Vorlage](../operations/installation.md#vorlagen), mit der die Installation beginnt: Verein, Verein mit Kindern, Ferienlager (Voreinstellung) oder ohne Standardinhalte |
 | `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | die [Buchhaltung](../operations/installation.md#buchhaltung): verwendet (Voreinstellung `true`), mit Budgets, Kostenstellen und Fonds (Voreinstellung `false`; Fonds brauchen Kostenstellen). Mit `KASMIN_ACCOUNTING=false` oder sobald die Buchhaltung ausgeschaltet ist, werden die drei anderen ignoriert – ohne Warnung |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | Daten auf Rechnungen |
 | `KASMIN_ORGANISATION_COUNTRY` | das Land der Organisation, z. B. `AT`: Vorschlag bei neuen Personen |

@@ -36,17 +36,17 @@ class InstallerTest extends TestCase
     {
         $this->get('/')->assertRedirect('/install');
         $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Kasmin installieren');
-        $this->wizardStep(7)->assertOk()->assertSee('No defaults (not recommended)');
+        $this->wizardStep(7)->assertOk()->assertSee('No standard content');
     }
 
     public function test_web_installer_installs_kasmin(): void
     {
         // Like a real installation: no cache table yet, database cache store configured.
         config(['cache.default' => 'database']);
-        $this->assertInstalled($this->installInSteps(['organisation' => 'Example Camp Association', 'defaults' => 'yes', 'admin_email' => 'Admin@Example.org']));
+        $this->assertInstalled($this->installInSteps(['organisation' => 'Example Camp Association', 'template' => 'camp', 'admin_email' => 'Admin@Example.org']));
 
         $this->assertSame('admin@example.org', Person::query()->mayLogIn()->first()?->loginEmail());
-        $this->assertSame('en', DB::table('system_meta')->where('key', 'installed_defaults')->value('value'));
+        $this->assertSame('camp', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
         $this->get('/')->assertOk();
         $this->get('/install')->assertRedirect('/');
     }
@@ -58,14 +58,14 @@ class InstallerTest extends TestCase
         $this->wizardStep(6);
         $this->post('/install', ['step' => 6, 'admin_email' => 'no'])->assertSessionHasErrors(['admin_name', 'admin_email']);
         $this->wizardStep(7);
-        $this->post('/install', ['step' => 7, 'defaults' => 'all', 'accounting' => 'maybe'])->assertSessionHasErrors(['defaults', 'accounting', 'disclaimer']);
+        $this->post('/install', ['step' => 7, 'template' => 'all', 'accounting' => 'maybe'])->assertSessionHasErrors(['template', 'accounting', 'disclaimer']);
         $this->assertFalse(Schema::hasTable('migrations'));
     }
 
     public function test_one_request_with_every_field_installs_nothing(): void
     {
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp', 'locale' => 'en', 'public_url' => 'https://camp.example.org', 'mail' => 'later',
-            'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'defaults' => 'yes', 'accounting' => 'no', 'disclaimer' => '1'])->assertRedirect('/install?step=4');
+            'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'template' => 'camp', 'accounting' => 'no', 'disclaimer' => '1'])->assertRedirect('/install?step=4');
         $this->assertFalse(Schema::hasTable('migrations'));
     }
 
@@ -74,11 +74,10 @@ class InstallerTest extends TestCase
         $this->artisan('kasmin:install', [
             '--organisation' => 'Example Camp Association',
             '--locale' => 'de',
-            '--defaults' => 'none',
             '--admin-name' => 'Alex Example',
             '--admin-email' => 'admin@example.org',
             '--accept-disclaimer' => true,
-            '--template' => 'camp',
+            '--template' => 'none',
             '--accounting' => 'yes', '--budgets' => 'no', '--cost-centers' => 'no', '--no-mail' => true,
         ])->assertSuccessful(); // @phpstan-ignore method.nonObject
 

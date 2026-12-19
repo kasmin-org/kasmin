@@ -247,15 +247,16 @@ Geburtstag spielt die Ausnahme keine Rolle mehr.
 ## Schalter „Kinder und Erziehungsberechtigte verwenden“
 
 *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte* (nur Administrator:innen), Standard **an**. Für einen
-Verein ohne Kinder (z. B. historische Nachstellung, Kleingartenverein) ist Kasmin damit eine normale Vereinsverwaltung. Die
-Installation ohne das Häkchen *Mit Kindern* ([Vorlagen](../operations/installation.md#vorlagen)) schaltet ihn aus. Ist er an,
-steht darunter **Kinder-Inhalte anlegen**: legt das Sicherheitsblatt, die Mitgliedsarten, Automationen und das Ferienlager mit
-Geschwisterrabatt an, die eine Installation mit Kindern hätte – nur, was noch fehlt.
+Verein ohne Kinder (z. B. historische Nachstellung, Kleingartenverein) ist Kasmin damit eine normale Vereinsverwaltung. Eine
+Installation als *Verein* ([Vorlagen](../operations/installation.md#vorlagen)) schaltet ihn aus. Ist er an, stehen darunter zwei Knöpfe, die
+anlegen, was noch fehlt: **Kinder-Inhalte anlegen** (kurzes Sicherheitsblatt, Mitgliedsart *Kind*, *Veranstaltung für Kinder*) und
+**Ferienlager-Inhalte anlegen** (dazu Impfungen, Mitversicherung und Schwimmen im Sicherheitsblatt, Nachwuchs-Betreuung und die Vorlage
+*Ferienlager* mit Geschwisterrabatt).
 
 | Bereich | Solange der Schalter aus ist |
 |---|---|
 | Personen | keine Abschnitte *Erziehungsberechtigte Person* und *Kinder* auf der Personenseite, keine Filter dafür |
-| Einstellungen | *Eigener Zugang ab Alter*, *Erziehungsberechtigung endet mit Alter* und die Hinweise zum Geschlecht eines Kindes sind ausgeblendet (die Werte bleiben) |
+| Einstellungen | *Eigener Zugang ab Alter* und *Erziehungsberechtigung endet mit Alter* sind ausgeblendet (die Werte bleiben) |
 | Portal | keine Kinder, kein *Kind hinzufügen*; die Startseite zeigt die eigenen Anmeldungen, Daten, Rechnungen und Auslagen; die eigenen Notfallkontakte bleiben |
 | Veranstaltungen | „Wer meldet an“ bietet nur *die Person* und *nur das Team*; kein Geschwisterrabatt; Einteilungen ohne Geschwister-Option |
 | Automationen | *Saison starten (wiederkehrende Kinder übernehmen)* schlägt keinen Wechsel in die nächste Rolle vor (z. B. Nachwuchs-Betreuung) |

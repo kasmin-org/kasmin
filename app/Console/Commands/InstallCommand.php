@@ -24,8 +24,7 @@ class InstallCommand extends Command
     protected $signature = 'kasmin:install
         {--organisation= : Name of the organisation}
         {--locale=de : Default language (de, en)}
-        {--defaults=de : Default content to install: de, en or none (not recommended)}
-        {--template= : Template of the default content: camp (children\'s and youth camp) or club (club without children); asked if not given}
+        {--template= : What to begin with: club, children (a club with children), camp (children\'s and youth camp) or none (no standard content); asked if not given, camp without a terminal}
         {--country= : Country of the organisation, e.g. AT, DE or CH; proposed for new people and says which currency is used}
         {--currency= : Currency of every amount: EUR or CHF (default: the one of the country)}
         {--admin-name= : Name of the first administrator}
@@ -96,13 +95,12 @@ class InstallCommand extends Command
         $adminName = (string) ($this->option('admin-name') ?: $this->ask('Name of the first administrator'));
         $adminEmail = (string) ($this->option('admin-email') ?: $this->ask('E-mail address of the first administrator'));
         $locale = (string) $this->option('locale');
-        $defaults = (string) $this->option('defaults');
-        // V8: the installation template; a script without a terminal gets the camp, as before.
+        // V8: what the installation begins with; a script without a terminal gets the camp, as before.
         $chosen = $this->option('template') ?: ($this->input->isInteractive()
-            ? $this->choice('Template (camp: children\'s and youth camp; club: club without children)', Defaults::TEMPLATES, 0) : 'camp');
+            ? $this->choice('What to begin with (club; children: a club with children; camp: children\'s and youth camp; none: no standard content)', Defaults::TEMPLATES, 'camp') : 'camp');
         $template = is_string($chosen) ? $chosen : 'camp';
         if (! in_array($template, Defaults::TEMPLATES, true)) {
-            $this->error('The template is camp or club.');
+            $this->error('The template is club, children, camp or none.');
 
             return self::FAILURE;
         }
@@ -148,7 +146,7 @@ class InstallCommand extends Command
 
         // N2 (B): the same service as the web installer and the start of a container.
         try {
-            $installer->complete(new InstallationRequest($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
+            $installer->complete(new InstallationRequest($organisation, $locale, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
                 disclaimer: $accepted ? 'cli' : null, country: $country, currency: $currency));
         } catch (InstallationRefused $e) {
             $this->error($e->getMessage());

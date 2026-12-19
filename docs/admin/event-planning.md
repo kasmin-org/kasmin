@@ -3,7 +3,7 @@
 ## Templates and copies
 
 - *Events → Event templates*: everything a new event starts with (roles, ages, prices, payment plan, cancellation rules,
-  questions, documents). Three types are installed with the defaults.
+  questions, documents). Which ones there are to begin with: [templates of the installation](../operations/installation.md#templates).
 - *Events → Create event* (one button with a choice): *Start empty*, *From a template …* or *Use an existing event as
   the template …* (as *Copy*). The empty form also has *Template (optional)* on top: it fills the form, and roles, prices,
   payment plan and documents come with the new event. *Copy* at an event makes the next one; *Save as template* keeps

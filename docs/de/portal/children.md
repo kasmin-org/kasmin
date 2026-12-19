@@ -39,7 +39,7 @@ Tippen Sie auf der Übersicht auf die Karte des Kindes. Seine Seite zeigt von ob
 |---|---|
 | Name, Geburtsdatum, Alter | – |
 | **Adresse** (aufklappen) | die Adresse des Kindes: ändern und **Speichern** |
-| weitere Felder | Felder, die Ihre Organisation zeigt, z. B. eine T-Shirt-Größe (manche nur zum Lesen) |
+| weitere Felder | Felder, die Ihre Organisation zeigt, z. B. die Schulklasse (manche nur zum Lesen) |
 | **Angaben** | die Formulare des Kindes mit ihrem Stand, z. B. das Sicherheitsblatt – siehe [Formulare und Sicherheitsblatt](forms.md) |
 | **Anmeldungen** | seine Anmeldungen mit ihrem Stand – siehe [Anmeldungen](registrations.md) |
 | **Wartelisten** | Plätze auf Wartelisten von Gruppen, falls es welche gibt |

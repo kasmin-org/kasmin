@@ -147,8 +147,8 @@ To set up the folder again from the start, delete `.env` and the mark via FTP.
   data, unchecked data only after a question (*Check now* / *Continue without a check*). A mail server that the set-up script or a container already gave is only shown
   (*Take it like this* / *Change*), never asked again.
 - **6 Administrator:** name and e-mail address of the first person with administration rights – asked once.
-- **7 Standard content and accounting:** the standard content yes/no, the box **With children** (see [Templates](#templates))
-  and the accounting: **"No, invoices only" is chosen to begin with**; budgets, cost centres and funds only open under *Yes*.
+- **7 Standard content and accounting:** what you begin with – *Club*, *Club with children*, *Camp* or *No standard content* (see
+  [Templates](#templates)) – and the accounting: **"No, invoices only" is chosen to begin with**; budgets, cost centres and funds only open under *Yes*.
   The step shows the table prefix only when the set-up script has not set it already; the disclaimer confirmed before is only
   shown small with its date. Then *Install*.
 
@@ -487,7 +487,7 @@ line no access code is needed: whoever can run it has the web space anyway. `--d
 used all the same, with a note that lists them. `kasmin:install` lists them too and stops if a table it is about to create
 exists already.
 
-`kasmin:install` asks for the [template](#templates) (`--template=camp` or `--template=club` without the question; a
+`kasmin:install` asks for the [template](#templates) (`--template=club`, `children`, `camp` or `none` without the question; a
 script without a terminal gets the camp), for the [accounting](#accounting) (`--accounting`, `--budgets`, `--cost-centers`,
 `--funds` with `yes` or `no` without the questions), for the [mail server](#mail-server) (`--smtp-host`, `--smtp-port`,
 `--smtp-encryption=ssl|tls`, `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; tested like in
@@ -569,30 +569,31 @@ Upgrades: see [upgrading.md](../admin/upgrading.md).
 
 ## Templates
 
-Kasmin is an association management for organisations with events; children's and youth camps are its strength. The standard content always creates a **base set for adults**; the box **With children** adds the content for children:
+Kasmin is an association management for organisations with events; children's and youth camps are its strength. Step 7 asks **what you
+would like to begin with**. Each template has everything of the one before it:
 
-| | Base set (always) | added with children |
-|---|---|---|
-| Children and legal guardians | **off** ([switch](../admin/families.md#switch-use-children-and-legal-guardians)) | on |
-| Person forms | – | *Safety sheet* (for everybody until 16, filled in by the legal guardians, with its four mail templates) and *General information* |
-| Custom fields | *Member number* (`M-0001`, with the first open-ended membership, shown in the portal) and *Member since* ([fills itself in with this membership](../admin/person-fields.md#a-date-from-the-first-membership-member-since); for the person who installs Kasmin the day of the installation) | – |
-| Membership types | Regular member, Supporting member, Honorary member, Former member | Child (associate member), Junior counsellor |
-| Event types | event with registration (roles *Participant* and *Team*, price); free meeting; general meeting (role *Member*) | camp with the roles child, junior counsellor and staff and the staggered sibling discount |
-| Automations (all switched off) | all standard automations except those for children | *Start season* |
-| Roles of the admin interface | always created, also without standard content: *Administrator*, *Board*, *Treasurer*, *Leader*, *Team* … | – |
-| Mail templates, chart of accounts, sign-up form | yes | the mail templates of the safety sheet |
+| | Club (`club`) | and: Club with children (`children`) | and: Camp (`camp`) |
+|---|---|---|---|
+| Children and legal guardians | **off** ([switch](../admin/families.md#switch-use-children-and-legal-guardians)) | on | on |
+| Person forms | – | *Safety sheet*, short: health insurance, diet, intolerances, allergies, medication, medical needs, photos, other information – for children, with its four mail templates | in it also vaccinations, co-insurance and swimming; for everybody up to 15 |
+| Custom fields | *Member number* (`M-0001`, with the first open-ended membership, shown in the portal) and *Member since* ([fills itself in with this membership](../admin/person-fields.md#a-date-from-the-first-membership-member-since); for the person who installs Kasmin the day of the installation) | – | – |
+| Membership types | Regular member, Supporting member, Honorary member, Former member | Child (associate member) | Junior counsellor |
+| Event templates | Event with registration (roles *Participant* and *Team*, price); Meeting (free); General meeting (role *Member*) | Event for children (roles *Child* and *Team*, no limits of age, one price) | Camp (roles *Child* 8–13, *Junior counsellor* 14–15 and *Team* from 16, deposit and balance, staggered sibling discount) |
+| Automations (all switched off) | the standard automations | – | *Start season* |
 
-With *No defaults* the box only sets the switch for children; the roles are created all the same. The demo data are always a
-camp.
+**Always** created, also with *No standard content* (`none`): the roles of the administration (*Administrator*, *Board*, *Treasurer*, *Leader*,
+*Team* …), the chart of accounts, the templates of invoices and letters and the sign-up form. The demo data are always a camp.
 
-**Both can be changed later** – the template is not a mode, everything it makes is an ordinary setting or record:
+The **health insurances** to choose from and the format of the insurance number follow the country of the organisation (Austria, Germany,
+Switzerland); for every other country they are text fields.
 
-- *Add the children content later:* switch children and legal guardians on (*Administration → Global settings*, always
-  possible), then below it **Create children content**: creates what an installation with children would have and is still
-  missing (safety sheet with mail templates, *General information*, membership types, automations, camp with sibling
-  discount) – never twice, what exists stays as it is; the automations stay switched off.
-- *Go on without children:* *Use children and legal guardians* off (only while nobody has a running legal guardian); switch
-  off the automations for children; event types, forms and membership types can be renamed or deleted.
+**Everything can be changed later** – the template is not a mode, everything it makes is an ordinary setting or record:
+
+- *Create it later:* switch *Administration → Global settings → Use children and legal guardians* on, then below it **Create children
+  content** or **Create camp content**. Both only create what is missing, never twice. What exists stays as it is: a safety sheet that has
+  been filled in gets the missing questions and keeps all answers; they are asked at the next confirmation.
+- *Go on without children:* *Use children and legal guardians* off (only while nobody has a running legal guardian); event templates,
+  forms and membership types can be renamed or deleted.
 
 The template is stored with the installation (`installed_template`, `KASMIN_TEMPLATE` in a [container](../admin/docker.md)).
 

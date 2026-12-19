@@ -46,7 +46,7 @@ class AutomationsTest extends TestCase
         $this->travelTo(now()->setTime(12, 0));
         app(Defaults::class)->installRoles();
         app(MailTemplateDefaults::class)->install();
-        app(FormDefaults::class)->install();
+        app(FormDefaults::class)->install(camp: true);
         app(AutomationDefaults::class)->install();
         app()->setLocale('en');
         Settings::set('organisation_name', 'Example Camp');

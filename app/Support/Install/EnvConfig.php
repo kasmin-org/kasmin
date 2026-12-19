@@ -34,7 +34,6 @@ class EnvConfig
         'KASMIN_ORGANISATION_BANK' => 'organisation_bank',
         'KASMIN_ORGANISATION_LEGAL_FOOTER' => 'organisation_legal_footer',
         'KASMIN_LOCALE' => 'default_locale',
-        'KASMIN_DEFAULTS' => 'installed_defaults',
         'KASMIN_TEMPLATE' => 'installed_template',
         'KASMIN_ACCOUNTING' => 'use_accounting', // 0.39 (Q3b): chosen at the set-up like in the installers
         'KASMIN_BUDGETS' => 'use_budgets',
@@ -149,8 +148,7 @@ class EnvConfig
         $check('KASMIN_LOCALE', $oneOf(['de', 'en']), 'must be de or en');
         $check('KASMIN_ORGANISATION_COUNTRY', fn (string $v) => Countries::valid(Countries::normalise($v)), 'must be the code of a country such as AT');
         $check('KASMIN_CURRENCY', $oneOf(Currency::CODES), 'must be EUR or CHF');
-        $check('KASMIN_DEFAULTS', $oneOf(['de', 'en', 'none']), 'must be de, en or none');
-        $check('KASMIN_TEMPLATE', $oneOf(Defaults::TEMPLATES), 'must be camp or club');
+        $check('KASMIN_TEMPLATE', $oneOf(Defaults::TEMPLATES), 'must be none, club, children or camp');
         foreach (array_keys(self::ACCOUNTING) as $name) {
             if (in_array($name, self::PARTS, true) && self::withoutAccounting()) {
                 continue; // ignored without the accounting
@@ -218,9 +216,6 @@ class EnvConfig
     public static function form(): array
     {
         $fields = ['organisation' => self::value('KASMIN_ORGANISATION'), 'country' => Countries::normalise(self::value('KASMIN_ORGANISATION_COUNTRY')), 'currency' => self::value('KASMIN_CURRENCY'), 'locale' => self::value('KASMIN_LOCALE'), 'template' => self::value('KASMIN_TEMPLATE'),
-            'defaults' => match (self::value('KASMIN_DEFAULTS')) {
-                null => null, 'none' => 'none', default => 'yes',
-            },
             'admin_name' => self::value('KASMIN_ADMIN_NAME'), 'admin_email' => self::value('KASMIN_ADMIN_EMAIL')];
         foreach (self::accounting() as $answer => $on) {
             $fields[$answer] = $answer === 'accounting' ? ($on ? 'yes' : 'no') : ($on ? '1' : '');
@@ -235,7 +230,7 @@ class EnvConfig
         if (($problems = self::problems()) !== []) {
             throw new RuntimeException(implode('; ', $problems));
         }
-        $given = ['organisation_name', 'organisation_country', 'currency', 'default_locale', 'installed_defaults', 'installed_template', ...array_values(array_intersect_key(self::SETTINGS, self::ACCOUNTING))]; // chosen in the installer
+        $given = ['organisation_name', 'organisation_country', 'currency', 'default_locale', 'installed_template', ...array_values(array_intersect_key(self::SETTINGS, self::ACCOUNTING))]; // chosen in the installer
         foreach (self::SETTINGS as $name => $key) {
             $value = self::value($name);
             if ($value !== null && ! in_array($key, $given, true)) {

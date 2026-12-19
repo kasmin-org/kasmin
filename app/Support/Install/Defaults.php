@@ -6,18 +6,17 @@ use App\Models\Role;
 use App\Support\Language;
 use App\Support\People\Children;
 use App\Support\Settings;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Default content chosen in the installer (H01). Built-in roles are always created, because at least one
- * administrator must exist; everything else only with "German defaults" or "English defaults".
+ * The content an installation begins with (H01). Always created, whatever is chosen: the built-in roles – at least one administrator
+ * must exist – and BaseContent (the chart of accounts, the templates of invoices and letters, the fixed fields, the sign-up form for
+ * legal guardians …). The rest by the template (N11, S15 and S20), each with everything of the one before it:
  *
- * N10 (17, 18): what is always created (also without standard content): the roles and BaseContent (the chart of accounts, the
- * templates of invoices and letters, the fixed fields, the sign-up form for legal guardians …); "with children" switches children and legal
- * guardians on, without them off. The standard content is a base for adults (ClubDefaults: membership types, fields, mail
- * templates, automations, event types) and, with children, the children content on top of it (ChildrenDefaults: the form with
- * the safety information of the child, the membership types and event roles of children, the sibling discount, the automations
- * of a camp) – which "Create children content" in the global settings adds later as well.
+ * - club: for adults (ClubDefaults: membership types, fields, mail templates, automations, event types);
+ * - children: switches children and legal guardians on and adds what every club with children needs (ChildrenDefaults);
+ * - camp: what a camp needs on top of it (CampDefaults).
+ *
+ * The content of children and camps can be created later as well, with one button each in the global settings.
  */
 class Defaults
 {
@@ -39,28 +38,6 @@ class Defaults
         'event_organiser' => ['de' => 'Veranstalter:in', 'en' => 'Event organiser', 'admin' => true, 'own' => true, 'create' => true],
     ];
 
-    /**
-     * Language of the standard content (forms, mail templates, automations, event types) if the organisation chose it at
-     * the installation; null if it chose none. Installations from before this was recorded: by what is there.
-     */
-    public static function wanted(): ?string
-    {
-        try {
-            $chosen = DB::table('system_meta')->where('key', 'installed_defaults')->value('value');
-            if (in_array($chosen, ['de', 'en'], true)) {
-                return $chosen;
-            }
-            if ($chosen !== null) {
-                return null;
-            }
-            $some = DB::table('mail_templates')->where('is_standard', true)->exists() || DB::table('forms')->where('key', 'safety_sheet')->exists();
-
-            return $some ? (DB::table('system_meta')->where('key', 'default_locale')->value('value') === 'en' ? 'en' : 'de') : null;
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
     public function installRoles(): void
     {
         foreach (self::ROLES as $key => $role) {
@@ -75,50 +52,57 @@ class Defaults
         }
     }
 
-    /**
-     * Installation templates (V8): "camp" is with children (N10: the base and the children content), "club" without children
-     * (the base only). The web installer asks with one box "With children"; KASMIN_TEMPLATE and kasmin:install keep the names.
-     */
-    public const TEMPLATES = ['camp', 'club'];
+    /** The templates, as the web installer, kasmin:install and KASMIN_TEMPLATE name them; none: only what is always created. */
+    public const array TEMPLATES = ['none', 'club', 'children', 'camp'];
+
+    /** The templates that switch children and legal guardians on. */
+    private const array WITH_CHILDREN = ['children', 'camp'];
 
     /**
-     * @param  string  $defaults  'de' or 'en': the standard content in this language (an installation has one language,
-     *                            so each text is stored once); 'none': the roles only
-     * @param  string  $template  'camp' (children's and youth camp) or 'club' (club without children, V8): what the
-     *                            standard content is; "club" also switches children and legal guardians off
+     * @param  string  $locale  'de' or 'en': the standard content in this language (an installation has one language, so each text is
+     *                          stored once); 'none': no standard content, whatever the template
      */
-    public function install(string $defaults, string $template = 'camp'): void
+    public function install(string $locale, string $template = 'camp'): void
+    {
+        self::inLanguage($locale, fn () => $this->create($locale === 'none' ? 'none' : $template, $locale !== 'none' && in_array($template, self::WITH_CHILDREN, true)));
+    }
+
+    /**
+     * The texts are written in the language in use: that of the standard content, unless the installation has another one. 136A: the
+     * installers have just stored the language of the installation – the same – so it counts as well.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $create
+     * @return T
+     */
+    public static function inLanguage(string $locale, callable $create): mixed
     {
         $previous = app()->getLocale();
-        // The texts are written in the language in use: that of the standard content, unless the installation has another
-        // one. 136A: the installers have just stored the language of the installation – the same as that of the standard
-        // content – so it counts as well (before, this relied on the setting still being unknown to this process).
         $installation = Settings::get('default_locale');
-        if (in_array($defaults, Language::SUPPORTED, true) && ($installation === null || $installation === $defaults)) {
-            app()->setLocale($defaults);
+        if (in_array($locale, Language::SUPPORTED, true) && ($installation === null || $installation === $locale)) {
+            app()->setLocale($locale);
         }
         try {
-            $this->installAll($defaults, in_array($template, self::TEMPLATES, true) ? $template : 'camp');
+            return $create();
         } finally {
             app()->setLocale($previous);
         }
     }
 
-    private function installAll(string $defaults, string $template): void
+    private function create(string $template, bool $children): void
     {
-        $children = $template === 'camp';
         $this->installRoles();
         BaseContent::install();
         Settings::set(Children::SETTING, $children ? '1' : '0'); // a normal setting: it can be switched later
-        if ($defaults === 'none') {
+        if ($template === 'none') {
             return;
         }
         $locale = app()->getLocale() === 'en' ? 'en' : 'de';
-        // N10 (17): the base for adults, then with children what children need on top of it.
         app(ClubDefaults::class)->install($locale, $children);
         app(MailTemplateDefaults::class)->install(except: $children ? [] : MailTemplateDefaults::CHILDREN);
         if ($children) {
-            app(ChildrenDefaults::class)->install($locale);
+            $template === 'camp' ? app(CampDefaults::class)->install($locale) : app(ChildrenDefaults::class)->install($locale);
         }
     }
 }

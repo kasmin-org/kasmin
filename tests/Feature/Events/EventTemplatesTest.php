@@ -73,7 +73,7 @@ class EventTemplatesTest extends TestCase
 
     public function test_templates_are_never_events(): void
     {
-        $this->assertSame(4, EventTemplate::query()->count(), 'default types (N10: the base set and the camp)');
+        $this->assertSame(5, EventTemplate::query()->count(), 'the ones of a club, of children and of a camp (N11, S20)');
         $this->assertSame(1, Event::query()->count());
         $template = EventTemplate::query()->where('title', 'like', 'Camp%')->sole();
         $this->assertSame(3, $template->roles()->count());
@@ -83,7 +83,7 @@ class EventTemplatesTest extends TestCase
         $this->assertFalse($event->refresh()->is_template);
         $this->assertSame(3, $event->roles()->count());
         app(Defaults::class)->install('en');
-        $this->assertSame(4, EventTemplate::query()->count(), 'installed once');
+        $this->assertSame(5, EventTemplate::query()->count(), 'installed once');
     }
 
     public function test_admin_interface_copy_template_and_create(): void

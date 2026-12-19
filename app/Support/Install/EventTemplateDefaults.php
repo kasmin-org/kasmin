@@ -5,28 +5,17 @@ namespace App\Support\Install;
 use App\Models\EventRole;
 use App\Models\EventTemplate;
 
-/**
- * Event types installed with the defaults (ET02). N10 (17): the camp with the event roles of children and the sibling discount
- * is part of the children content (ChildrenDefaults::install() → installCamp()).
- */
+/** Event types with the event roles of children: the simple one of every club with children (ChildrenDefaults), and the camp (CampDefaults). */
 class EventTemplateDefaults
 {
-    public function install(string $locale = 'de'): void
+    /** A day with children: no limits of age, one price (N11, S20). */
+    public function installChildren(bool $de): EventTemplate
     {
-        if (EventTemplate::query()->exists()) {
-            return;
-        }
-        $de = $locale !== 'en';
-        $make = self::maker();
-        $this->installCamp($de);
-        $alumni = $make($de ? 'Ehemaligen-/Team-Veranstaltung' : 'Alumni / team event', ['ends_at' => '2027-07-05 14:00']);
-        $alumni->roles()->createMany([
-            ['min_age' => 15, 'registered_by' => 'self'] + EventRole::template('staff'),
-            ['min_age' => 15] + EventRole::template('guest'),
-        ]);
-        $alumni->installments()->create(['key' => 'price', 'label' => $de ? 'Teilnahmebeitrag' : 'Price', 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
-        $make($de ? 'Treffen / Infoabend (gratis)' : 'Meeting / information evening (free)', ['starts_at' => '2027-07-03 18:00', 'ends_at' => '2027-07-03 20:00'])
-            ->roles()->create(EventRole::template('guest'));
+        $event = self::maker()($de ? 'Veranstaltung für Kinder' : 'Event for children', ['ends_at' => '2027-07-03 16:00']);
+        $event->roles()->createMany([['capacity' => 30, 'sort' => 1] + EventRole::template('child'), ['sort' => 2] + EventRole::template('staff')]);
+        $event->installments()->create(['key' => 'price', 'label' => $de ? 'Teilnahmebeitrag' : 'Price', 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
+
+        return $event;
     }
 
     /** The camp: children, junior counsellors and staff by age, a deposit and the balance, the sibling discount. */

@@ -341,26 +341,18 @@
             </label>
         @else
             @php
-                $children = (bool) old('children', ($data['template'] ?? $given['template'] ?? 'club') === 'camp');
                 $accounting = $old('accounting', $given['accounting'] ?? 'no');
             @endphp
-            {{-- N10 (17, 18): the base for adults first (what is always there), then "With children" with what it adds. --}}
-            <fieldset data-defaults>
-                <legend class="mb-1 text-sm font-semibold">{{ __('install.defaults') }}</legend>
-                <p class="ki-hint mb-2 text-sm" data-always>{{ __('install.wizard.always') }}</p>
-                @foreach (['yes' => [__('install.defaults_yes'), __('install.wizard.defaults_base')], 'none' => [__('install.defaults_none'), __('install.wizard.defaults_none_hint')]] as $value => [$label, $hint])
+            {{-- N11 (S15, S20): one question – each answer brings everything of the one before it. --}}
+            <fieldset data-templates>
+                <legend class="mb-1 text-sm font-semibold">{{ __('install.templates.title') }}</legend>
+                <p class="ki-hint mb-2 text-sm">{{ __('install.templates.hint') }}</p>
+                @foreach (['club', 'children', 'camp', 'none'] as $value)
                     <label class="flex items-start gap-2 py-1">
-                        <input type="radio" name="defaults" value="{{ $value }}" @checked($old('defaults', $given['defaults'] ?? 'yes') === $value) required class="mt-1">
-                        <span><span class="font-medium">{{ $label }}</span><br><span class="ki-hint text-sm">{{ $hint }}</span></span>
+                        <input type="radio" name="template" value="{{ $value }}" @checked($old('template', $given['template'] ?? 'club') === $value) required class="mt-1">
+                        <span><span class="font-medium">{{ __('install.templates.'.$value) }}</span><br><span class="ki-hint text-sm">{{ __('install.templates.'.$value.'_hint') }}</span></span>
                     </label>
                 @endforeach
-            </fieldset>
-            <fieldset data-children>
-                <legend class="mb-1 text-sm font-semibold">{{ __('install.wizard.children_title') }}</legend>
-                <label class="flex items-start gap-2 py-1">
-                    <input type="checkbox" name="children" value="1" @checked($children) class="mt-1" data-children-choice>
-                    <span><span class="font-medium">{{ __('install.wizard.with_children') }}</span><br><span class="ki-hint text-sm">{{ __('install.wizard.children_hint') }}</span></span>
-                </label>
             </fieldset>
             <fieldset data-accounting>
                 <legend class="mb-1 text-sm font-semibold">{{ __('install.accounting') }}</legend>

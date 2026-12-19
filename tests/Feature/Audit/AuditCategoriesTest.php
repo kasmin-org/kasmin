@@ -183,7 +183,7 @@ class AuditCategoriesTest extends TestCase
         $child = Person::factory()->create(['birth_date' => now()->subYears(10)->toDateString()]);
         app(Forms::class)->save($sheet, $child, [], null);
         $this->assertSame('safety', AuditEvent::query()->whereIn('action', ['form.saved', 'form.confirmed_unchanged'])->latest('id')->firstOrFail()->category);
-        $plain = Form::query()->create(['key' => 'tshirt', 'name' => 'T-shirt size', 'kind' => 'person']);
+        $plain = Form::query()->create(['key' => 'travel', 'name' => 'How people travel', 'kind' => 'person']);
         $plain->fields()->create(['key' => 'size', 'label' => 'Size', 'type' => 'text', 'sort' => 1]);
         app(Forms::class)->save($plain->load('fields'), $child, ['size' => 'M'], null);
         $this->assertSame('forms', AuditEvent::query()->where('action', 'form.saved')->latest('id')->firstOrFail()->category);

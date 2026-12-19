@@ -37,7 +37,7 @@ Aufgabe *Bitte Adresse ergänzen*, bis sie da ist. Die Adresse eines Kindes änd
 
 ## Weitere Felder
 
-Ihre Organisation kann hier weitere Felder zeigen, zum Beispiel eine **Mitgliedsnummer** oder eine **T-Shirt-Größe**,
+Ihre Organisation kann hier weitere Felder zeigen, zum Beispiel eine **Mitgliedsnummer** oder einen **Führerschein**,
 unter eigenen Überschriften. Manche können Sie nur lesen; die mit einem Eingabefeld ändern Sie und tippen auf
 **Speichern**. Ein Feld mit `*` ist Pflicht.
 

@@ -13453,12 +13453,6 @@ parameters:
 			path: tests/Feature/People/TimelineAndBackupTest.php
 
 		-
-			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 2
-			path: tests/Feature/Portal/AdultSelfServiceTest.php
-
-		-
 			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
 			identifier: arrayFilter.strict
 			count: 1

@@ -1,14 +1,15 @@
 # Formulare und Sicherheitsblatt
 
 Kasmin hat frei einstellbare **Personenformulare**. Jede Bezeichnung und jeder Text wird einmal eingegeben, in der Sprache Ihrer Installation.
-Mit den Standardinhalten werden zwei Formulare angelegt:
+Mit [Kindern](../operations/installation.md#vorlagen) wird ein Formular angelegt, das **Sicherheitsblatt**:
 
-- **Sicherheitsblatt** – Notfallkontakte, Versicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein
-  Freitext), besondere medizinische Bedürfnisse, Impfungen gegen Tetanus und FSME (ein [Jahr seit Geburt](#jahr-seit-geburt), „Nein“
-  oder „Unbekannt“), Schwimmen, Einwilligungen zu Fotos (intern und Veröffentlichung getrennt) und *Sonstige wichtige Informationen,
-  die Sie uns mitteilen möchten* (wird übernommen). Gilt **bis zum Alter von 15 Jahren** (*Höchstalter*, einstellbar) und muss **jedes Jahr
-  bestätigt** werden.
-- **Allgemeine Angaben** – T-Shirt-Größe und „Ich brauche neue T-Shirts“.
+- **Verein mit Kindern:** Notfallkontakte, Krankenversicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein
+  Freitext), besondere medizinische Bedürfnisse, Einwilligungen zu Fotos (intern und Veröffentlichung getrennt) und *Sonstige wichtige
+  Informationen, die Sie uns mitteilen möchten* (wird übernommen). Gilt für Kinder.
+- **Ferienlager:** dazu Mitversicherung, Impfungen gegen Tetanus und FSME (ein [Jahr seit Geburt](#jahr-seit-geburt), „Nein“ oder
+  „Unbekannt“) und Schwimmen. Gilt für alle **bis zum Alter von 15 Jahren** (*Höchstalter*, einstellbar).
+
+Es muss **jedes Jahr bestätigt** werden. Weitere Formulare legen Sie selbst an, für alles, was Sie wissen möchten.
 
 ## Für Kinder, für Erwachsene oder für alle
 

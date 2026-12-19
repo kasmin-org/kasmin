@@ -13,7 +13,7 @@ Kasmin has two ways to store more about a person, side by side:
 
 | | Custom field | Form (e.g. safety sheet) |
 |---|---|---|
-| For | plain details that are used a lot: member number, date of joining, T-shirt size, car, "valid until" | confidential details: health, medication, allergies, emergency contacts, consents for an emergency |
+| For | plain details that are used a lot: member number, date of joining, driving licence, car, "valid until" | confidential details: health, medication, allergies, emergency contacts, consents for an emergency |
 | Stored | **unencrypted** | encrypted with the key of the installation |
 | Versions | one value; the audit log only names the changed field | **every saved version is kept**: who changed what and when |
 | Confirmation and status | none – a value is simply there or not | **confirmed** once a year or before an event; status *missing*, *expired*, *confirmed*, reminders and tasks in the portal |
@@ -28,7 +28,7 @@ form, not into a custom field. Health data never go into a custom field.
 |---|---|---|
 | Member number | **custom field** (automatic number) | given out by Kasmin, unique, needed in lists, mails, invoices and the export |
 | Date of joining (*Member since*) | **custom field** (date) | a plain date that [fills itself in](#a-date-from-the-first-membership-member-since) with the first membership; filter "members for 25 years", rules of groups |
-| T-shirt size | **custom field** (choice) | one value, needed as a column of the list of the camp and to order shirts |
+| Driving licence | **custom field** (choice) | one value, needed as a column of the list of the team and to plan the trips |
 | Car (number plate, seats) | **custom field** (text), only for the team | needed for the plan of the drives; not confidential |
 | First aid course valid until | **custom field** (date with reminder) | Kasmin reminds before it expires; filter and group "course runs out" |
 | Allergies | **form** (safety sheet) | health data: encrypted, confirmed before each camp, every version kept – who said what, when |
@@ -46,7 +46,7 @@ the portal and in the lists:
 | Field / form | For whom | Section |
 |---|---|---|
 | Member number (automatic, with the first open-ended membership) | all people | – (*More details*) |
-| T-shirt size | all people | *For the camp* |
+| Sleeps in | all people | *For the camp* |
 | School class | group *Children* | *For the camp* |
 | Car, First aid course until (reminder 60 days) | group *Counsellors* | *For the camp* |
 | Safety sheet (allergies, medication, consents) | form *For: children*, filled in by the legal guardians | – |
@@ -58,7 +58,7 @@ the portal and in the lists:
   │ Member number   M-0107              │        │ Member number   M-0012              │
   └─────────────────────────────────────┘        └─────────────────────────────────────┘
   ┌ For the camp ───────────────────────┐        ┌ For the camp ───────────────────────┐
-  │ T-shirt size    S                   │        │ T-shirt size    L                   │
+  │ Sleeps in       tent                │        │ Sleeps in       room                │
   │ School class    4b                  │        │ Car             VW Touran, 7 seats  │
   └─────────────────────────────────────┘        │ First aid until 31.05.2028          │
   Safety sheet: confirmed (legal guardian)       └─────────────────────────────────────┘
@@ -79,6 +79,8 @@ order** with the custom fields. Under each name it says what Kasmin needs the fi
 - **Order:** drag the rows. The order is the order of the person form and of the portal; fields without a section come
   first under *Person*, then each [section](#16-sections-headings). A fixed field can be put into a section as well.
 - **Rename:** *Edit* → *Name*; empty gives the standard name back.
+- **Help text:** *Edit* → *Help text*; it stands with the field where somebody fills it in, e.g. with the *Gender* of a child: "We plan the
+  rooms with it. Please write to us if you have questions." Empty to begin with.
 - **Show or hide:** *Active* (in the list) or *Shown in the administration*, and *In the portal* (in the dialog) – apart.
   Hiding a field Kasmin uses asks first and names what stops working, for example *date of birth → age limits*.
 - **Required:** the switch *Required* – it counts wherever the field is shown (person form, portal); REST and MCP refuse to
@@ -492,7 +494,7 @@ order, each with its fields in their order; the portal does the same. A section 
   Sections:  1. For the camp   2. Board
 
   More details        Member number, Date of joining          (fields without a section)
-  For the camp        T-shirt size, Car, First aid until
+  For the camp        Sleeps in, Car, First aid until
   Board               Board function                          (area Settings: only who may see it)
 ```
 

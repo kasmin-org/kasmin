@@ -15,7 +15,7 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 | Travel by car | everybody who does not take the bus: adults with phone; children with the legal guardian who brings them and that person's phone | same |
 | Groups, rooms, duties | every division of the event with its groups or rooms and the people in them | same |
 | Birthdays | birthdays during the event | same |
-| Answers | non-confidential answers of other forms, e.g. T-shirt sizes | same |
+| Answers | non-confidential answers of other forms, e.g. how people travel | same |
 | Forms still missing | status and phone number, no health data | same |
 | Members for the duration of the event | everybody in a role that makes non-members members for the duration: the membership (or *member already*), when and by whom the consent was given and its text ([Membership for the duration of an event](event-memberships.md)) | same |
 | Emergency contacts, kitchen, medical needs, medication, insurance, swimmers, consents | from the safety sheet (and the other forms with emergency contacts); kitchen, medical needs, insurance and swimmers also from the questions of the event | **administrator and safety officer only** |
@@ -78,8 +78,8 @@ appears only for people who may see the field.
 
 On the list *Participants* choose custom fields under *Custom fields as columns* (several at once); they become further
 columns, also in the PDF, XLSX and CSV. Only fields the user may see are offered and exported – a field of the area
-*Safety* is missing for the board. Example: *Size* and *Member number* for the T-shirt order of a meeting. REST:
-`GET /api/v1/events/{id}/lists/participants?fields=Size,Member number` (with the scopes of the fields), MCP
+*Safety* is missing for the board. Example: *Sleeps in* and *Member number* for the list of rooms of a meeting. REST:
+`GET /api/v1/events/{id}/lists/participants?fields=Sleeps in,Member number` (with the scopes of the fields), MCP
 `get_event_list` with `fields`.
 
 ## Attendance list (to sign)

@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Mockery;
+use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
@@ -43,6 +44,7 @@ use Tests\TestCase;
  */
 class FormSettingsTest extends TestCase
 {
+    use MakesForms;
     use RefreshDatabase;
 
     private Event $event;
@@ -94,7 +96,7 @@ class FormSettingsTest extends TestCase
         foreach (['request', 'confirm', 'reminder', 'thanks'] as $kind) {
             $this->assertSame('safety_sheet_'.$kind, $sheet->mailTemplate($kind)?->key, $kind);
         }
-        $general = Form::query()->where('key', 'general_information')->firstOrFail();
+        $general = $this->generalForm()->refresh();
         $this->assertSame([false, false, false], [$general->health_data, $general->send_reminders, $general->track_missing]);
         $this->assertSame('form_reminder', $general->mailTemplate('reminder')?->key, 'the general template');
         $this->assertNull($general->mailTemplate('thanks'), 'a thank-you mail only with a template of the form');
@@ -119,6 +121,7 @@ class FormSettingsTest extends TestCase
      */
     public function test_the_person_page_shows_only_forms_that_apply(): void
     {
+        $this->generalForm();
         $admin = $this->admin();
         $this->actingAs($admin);
         Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertSee('Safety sheet')->assertDontSee('Earlier forms');

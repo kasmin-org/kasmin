@@ -9,6 +9,7 @@ use App\Filament\Support\Switches\InstantSwitch;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Backup\RemoteBackup;
+use App\Support\Install\CampDefaults;
 use App\Support\Install\ChildrenDefaults;
 use App\Support\Language;
 use App\Support\Mail\Letters;
@@ -99,21 +100,32 @@ class GlobalSettingsPage extends SettingsPage
     }
 
     /**
-     * N10 (18): "Create children content" – what the installer adds with "With children" (ChildrenDefaults): only what is
-     * missing, nothing is changed or created twice.
+     * N10 (18), N11 (S20): "Create children content" and "Create camp content" – what the installer adds with "Club with children"
+     * (ChildrenDefaults) and "Camp" (CampDefaults): only what is missing, nothing is changed or created twice.
      */
-    public static function childrenContentAction(): Action
+    private static function contentAction(string $name): Action
     {
-        return Action::make('children_content')->label(__('people.children_content.action'))->icon('heroicon-o-plus-circle')->color('gray')
-            ->requiresConfirmation()->modalHeading(__('people.children_content.action'))->modalDescription(__('people.children_content.confirm'))
-            ->modalSubmitActionLabel(__('people.children_content.submit'))
+        return Action::make($name)->label(__('people.'.$name.'.action'))->icon('heroicon-o-plus-circle')->color('gray')
+            ->requiresConfirmation()->modalDescription(__('people.'.$name.'.confirm'))->modalSubmitActionLabel(__('people.content.submit'))
             ->visible(fn () => Permissions::administrator() && Children::used())
-            ->action(function (): void {
-                $created = app(ChildrenDefaults::class)->install(Settings::get('default_locale') === 'en' ? 'en' : 'de');
-                $total = array_sum($created);
-                Notification::make()->success()->title(__('people.children_content.done_title'))
-                    ->body($total === 0 ? __('people.children_content.nothing') : __('people.children_content.done', $created))->send();
+            ->action(function () use ($name): void {
+                $locale = Settings::get('default_locale') === 'en' ? 'en' : 'de';
+                $text = self::createdText($name === 'camp_content' ? app(CampDefaults::class)->install($locale) : app(ChildrenDefaults::class)->install($locale));
+                Notification::make()->success()->title(__('people.content.'.($text === null ? 'nothing' : 'done')))->body($text)->send();
             });
+    }
+
+    /**
+     * What was created, in words: "one form, 4 mail templates."; null for nothing.
+     *
+     * @param  array<string, int>  $created
+     */
+    public static function createdText(array $created): ?string
+    {
+        $created = array_filter($created, fn (int $count): bool => $count > 0);
+        $parts = array_map(fn (int $count, string $what): string => trans_choice('people.content.created.'.$what, $count, ['count' => $count]), $created, array_keys($created));
+
+        return $parts === [] ? null : implode(', ', $parts).'.'.(isset($created['automations']) ? ' '.__('people.content.automations_off') : '');
     }
 
     protected function sections(): array
@@ -124,7 +136,7 @@ class GlobalSettingsPage extends SettingsPage
             $this->switchesSection([
                 Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint')),
                 // N10 (18): switched on after an installation without children – the children content can be added at any time.
-                Actions::make([self::childrenContentAction()])->key('children-content')->visible(fn () => Children::used()),
+                Actions::make([self::contentAction('children_content'), self::contentAction('camp_content')])->key('children-content')->visible(fn () => Children::used()),
                 Toggle::make(Letters::SETTING)->label(__('letters.switch.use'))->helperText(__('letters.switch.use_hint')),
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))
                     ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),

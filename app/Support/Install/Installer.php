@@ -26,8 +26,6 @@ use RuntimeException;
  */
 class Installer
 {
-    public const DEFAULTS = ['de', 'en', 'none'];
-
     public function __construct(private readonly SchemaGuard $guard, private readonly Defaults $defaults) {}
 
     public function isInstalled(): bool
@@ -48,14 +46,12 @@ class Installer
     public const ACCOUNTING = ['accounting' => true, 'budgets' => false, 'cost_centers' => false, 'funds' => false];
 
     /**
-     * @param  string  $defaults  'none' for no standard content (forms, templates, automations …); anything else installs
-     *                            it in the language of the installation
-     * @param  string  $template  'camp' (children's and youth camp) or 'club' (club without children), see Defaults
+     * @param  string  $template  the content to begin with, in the language of the installation (Defaults::TEMPLATES)
      * @param  array<string, bool>  $accounting  "use accounting" and, only with it, "use budgets", "use cost centres" and
      *                                           "use funds" (keys of ACCOUNTING; what is left out has its default)
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail  the mail server the installer tested (InstallMail), stored as the mail account of the installation; null: none yet (02b)
      */
-    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+    public function install(string $organisation, string $locale, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
     {
         if (! $this->databaseAnswers()) {
             throw new RuntimeException((string) __('system.schema.text.unreachable'));
@@ -63,10 +59,10 @@ class Installer
         if ($this->isInstalled()) {
             throw new RuntimeException('Kasmin is already installed.');
         }
-        self::validate($locale, $defaults, $template, $accounting);
+        self::validate($locale, $template, $accounting);
         $this->migrate();
 
-        return $this->setUp($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail, $country, $currency);
+        return $this->setUp($organisation, $locale, $adminName, $adminEmail, $template, $accounting, $mail, $country, $currency);
     }
 
     /**
@@ -76,10 +72,10 @@ class Installer
      *
      * @throws RuntimeException
      */
-    public static function validate(string $locale, string $defaults, string $template, array $accounting = []): void
+    public static function validate(string $locale, string $template, array $accounting = []): void
     {
-        if (! in_array($defaults, self::DEFAULTS, true) || ! in_array($locale, ['de', 'en'], true) || ! in_array($template, Defaults::TEMPLATES, true)) {
-            throw new RuntimeException('Invalid language, defaults or template.');
+        if (! in_array($locale, ['de', 'en'], true) || ! in_array($template, Defaults::TEMPLATES, true)) {
+            throw new RuntimeException('Invalid language or template.');
         }
         self::accountingSwitches($accounting);
     }
@@ -97,13 +93,10 @@ class Installer
      * @param  array<string, bool>  $accounting
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail
      */
-    public function setUp(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+    public function setUp(string $organisation, string $locale, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
     {
-        self::validate($locale, $defaults, $template, $accounting);
+        self::validate($locale, $template, $accounting);
         $switches = self::accountingSwitches($accounting);
-
-        // One language: the standard content comes in the language of the installation.
-        $defaults = $defaults === 'none' ? 'none' : $locale;
 
         $this->guard->recordCodeVersion();
         $zone = $locale === 'de' ? 'Europe/Vienna' : 'Europe/London'; // can be changed in the settings
@@ -111,7 +104,6 @@ class Installer
         foreach ([
             'organisation_name' => $organisation,
             'default_locale' => $locale,
-            'installed_defaults' => $defaults,
             'installed_template' => $template,
             'timezone' => $zone,
             'installed_at' => now()->toIso8601String(),
@@ -124,7 +116,7 @@ class Installer
         }
 
         config(['kasmin.timezone' => $zone]); // "today" is from here on the day of the installation, not the one of UTC
-        $this->defaults->install($defaults, $template);
+        $this->defaults->install($locale, $template); // one language: the standard content comes in the one of the installation
 
         $email = EmailAddress::normalise($adminEmail);
         [$first, $last] = array_pad(explode(' ', trim($adminName), 2), 2, '');
@@ -158,7 +150,7 @@ class Installer
     public function complete(InstallationRequest $request): Person
     {
         $this->prepare($request);
-        $person = $this->install($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail, $request->template, $request->accounting, $request->mail, $request->country, $request->currency);
+        $person = $this->install($request->organisation, $request->locale, $request->adminName, $request->adminEmail, $request->template, $request->accounting, $request->mail, $request->country, $request->currency);
         $this->conclude($request);
 
         return $person;
@@ -190,7 +182,7 @@ class Installer
             throw new InstallationRefused('requirements', (string) __('install.requirements_failed'));
         }
         try {
-            self::validate($request->locale, $request->defaults, $request->template, $request->accounting);
+            self::validate($request->locale, $request->template, $request->accounting);
         } catch (RuntimeException $e) {
             throw new InstallationRefused('defaults', $e->getMessage());
         }

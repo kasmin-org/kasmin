@@ -1,7 +1,7 @@
 # Forms and safety sheet
 
 Your organisation can ask for information that is kept from year to year, in **forms**: for example a **safety sheet**
-(insurance, allergies, medication, swimming, consents to photos) or general information such as a T-shirt size. You fill
+(insurance, allergies, medication, swimming, consents to photos) or general information such as how you travel. You fill
 them in once and confirm them when your organisation asks for it – usually once a year.
 
 ## Where the forms are

@@ -190,7 +190,7 @@ IBAN, amount and reference automatically. Its place (or a Swiss QR-bill instead)
 
 ### Single invoices
 
-For anything that is not an instalment of an event – a camp T-shirt, a lost key, tents lent to another group –
+For anything that is not an instalment of an event – a songbook, a lost key, tents lent to another group –
 *Finance → Invoices → Single invoice* writes a **draft** for one person – or, with *Invoice to: an organisation*, for a
 firm, an organiser or a municipality of the [address book](organisations.md) –: the recipient and any number
 of lines, each with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same
@@ -219,12 +219,12 @@ Line of a single invoice
                                   └── it has none ──────► the standard cost centre
 ```
 
-Example (invented numbers): Alex Ash buys a camp T-shirt and pays for a lost key. *Sales* is an own income account
+Example (invented numbers): Alex Ash buys a songbook and pays for a lost key. *Sales* is an own income account
 whose standard cost centre is *Holiday camp*.
 
 | Line | Amount | Income account | Cost centre |
 |---|---|---|---|
-| Camp T-shirt | 15.00 | Sales | Holiday camp (the one of the account) |
+| Songbook | 15.00 | Sales | Holiday camp (the one of the account) |
 | Replacement for a lost key | 20.00 | Other income (suggested) | General (the standard cost centre) |
 
 Issued, the invoice is booked:
@@ -242,7 +242,7 @@ credit note then takes the accounts from the lines of the invoice.
 Good to know:
 
 - **Why:** the income goes where it belongs, without a booking typed in by hand, so the income statement and the report
-  *Cost centres* show that the T-shirts belong to the holiday camp.
+  *Cost centres* show that the sale belongs to the holiday camp.
 - Invoices of events and membership fees are booked by the rules of section 7 (instalment, membership type, event, event
   series); their lines have no account of their own.
 - When a cost centre is deleted, the lines of single invoices move with its bookings to the cost centre you choose there

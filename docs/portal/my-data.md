@@ -36,7 +36,7 @@ the overview until it is there. The address of a child is changed on the page of
 
 ## Further fields
 
-Your organisation can show further fields here, for example a **member number** or a **T-shirt size**, under their own
+Your organisation can show further fields here, for example a **member number** or a **driving licence**, under their own
 headings. Some can only be read; those with a field to type in you can change and **Save**. A field marked `*` is
 required.
 

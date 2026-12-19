@@ -105,14 +105,14 @@ ein **Ertragskonto** und eine **Kostenstelle** des Schritts gebucht:
 
 Wählbar sind nur aktive Ertragskonten, nicht *Gewährte Ermäßigungen*. Was das Formular nicht zeigt, gilt nicht: Ohne Buchhaltung wird der
 Entwurf auf *Sonstige Einnahmen* gebucht, ohne Kostenstellen auf die Standard-Kostenstelle des Kontos. Der Probelauf nennt beides, z. B.
-`Rechnungsentwurf erstellen: T-Shirt 15 € (T-Shirts · Ferienlager)`.
+`Rechnungsentwurf erstellen: Liederbuch 15 € (Vereinsartikel · Ferienlager)`.
 
-Beispiel: Die Automatisierung *T-Shirts* (Teilnehmende einer Veranstaltung, per Knopf) erstellt für 12 Teilnehmende je einen Entwurf über
-15,00 auf das eigene Ertragskonto *T-Shirts* und die Kostenstelle *Ferienlager*. Nach der Freigabe gibt es 12 Entwürfe, zusammen 180,00;
-jeder wird wie gewohnt geprüft und ausgestellt, danach zeigt das Ferienlager 180,00 Ertrag auf *T-Shirts*:
+Beispiel: Die Automatisierung *Liederbücher* (Teilnehmende einer Veranstaltung, per Knopf) erstellt für 12 Teilnehmende je einen Entwurf über
+15,00 auf das eigene Ertragskonto *Vereinsartikel* und die Kostenstelle *Ferienlager*. Nach der Freigabe gibt es 12 Entwürfe, zusammen 180,00;
+jeder wird wie gewohnt geprüft und ausgestellt, danach zeigt das Ferienlager 180,00 Ertrag auf *Vereinsartikel*:
 
 ```text
-Automatisierung „T-Shirts“ ──► 12 × Entwurf „T-Shirt 15,00“ ──► prüfen, ausstellen ──► Buchung: Forderungen 15,00 / T-Shirts 15,00 [Ferienlager]
+Automatisierung „Liederbücher“ ──► 12 × Entwurf „Liederbuch 15,00“ ──► prüfen, ausstellen ──► Buchung: Forderungen 15,00 / Vereinsartikel 15,00 [Ferienlager]
 ```
 
 Der Entwurf entsteht, wenn der Schritt läuft: Ein inzwischen ausgeschaltetes Konto oder eine gelöschte Kostenstelle **hält den Schritt mit

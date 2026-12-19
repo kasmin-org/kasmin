@@ -22,7 +22,7 @@ class AccountingChoiceTest extends TestCase
     use OpensWizardSteps;
 
     private const array VARIABLES = ['KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS', 'KASMIN_ORGANISATION', 'KASMIN_LOCALE',
-        'KASMIN_TEMPLATE', 'KASMIN_DEFAULTS', 'KASMIN_ADMIN_NAME', 'KASMIN_ADMIN_EMAIL'];
+        'KASMIN_TEMPLATE', 'KASMIN_ADMIN_NAME', 'KASMIN_ADMIN_EMAIL'];
 
     private const array QUESTIONS = [
         'accounting' => 'Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices',
@@ -31,8 +31,8 @@ class AccountingChoiceTest extends TestCase
         'funds' => 'Use funds (results of projects kept over the years; needs cost centres)?',
     ];
 
-    private const array OPTIONS = ['--organisation' => 'Example Camp', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example',
-        '--admin-email' => 'admin@example.org', '--template' => 'camp', '--accept-disclaimer' => true, '--no-mail' => true];
+    private const array OPTIONS = ['--organisation' => 'Example Camp', '--locale' => 'en', '--template' => 'none', '--admin-name' => 'Alex Example',
+        '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--no-mail' => true];
 
     protected function setUp(): void
     {
@@ -135,7 +135,7 @@ class AccountingChoiceTest extends TestCase
         $this->assertSame([], EnvConfig::problems());
         $this->assertSame(['accounting' => true, 'budgets' => true, 'cost_centers' => true, 'funds' => true], EnvConfig::accounting());
 
-        app(Installer::class)->install('Example Camp', 'en', 'none', 'Alex Example', 'admin@example.org', 'camp', EnvConfig::accounting());
+        app(Installer::class)->install('Example Camp', 'en', 'Alex Example', 'admin@example.org', 'none', EnvConfig::accounting());
         $this->assertSame(['accounting' => '1', 'budgets' => '1', 'cost_centers' => '1', 'funds' => '1'], $this->switches());
         // Afterwards only the database counts: a variable that differs is reported, never applied.
         DB::table('system_meta')->where('key', 'use_budgets')->update(['value' => '0']);
@@ -164,7 +164,7 @@ class AccountingChoiceTest extends TestCase
         putenv('KASMIN_FUNDS=true');
         $this->assertSame([], EnvConfig::problems());
         $this->assertSame(['accounting' => false], EnvConfig::accounting());
-        app(Installer::class)->install('Example Camp', 'en', 'none', 'Alex Example', 'admin@example.org', 'camp', EnvConfig::accounting());
+        app(Installer::class)->install('Example Camp', 'en', 'Alex Example', 'admin@example.org', 'none', EnvConfig::accounting());
         Settings::flush();
         $this->assertSame(['accounting' => '0', 'budgets' => '0', 'cost_centers' => '0', 'funds' => '0'], $this->switches());
         $this->assertSame([], app(EnvConfig::class)->differences());
@@ -178,18 +178,16 @@ class AccountingChoiceTest extends TestCase
 
     public function test_the_variables_fill_the_web_installer(): void
     {
-        foreach (['KASMIN_ORGANISATION=Example Club', 'KASMIN_LOCALE=en', 'KASMIN_TEMPLATE=club', 'KASMIN_DEFAULTS=none', 'KASMIN_ADMIN_NAME=Alex Example',
+        foreach (['KASMIN_ORGANISATION=Example Club', 'KASMIN_LOCALE=en', 'KASMIN_TEMPLATE=none', 'KASMIN_ADMIN_NAME=Alex Example',
             'KASMIN_ADMIN_EMAIL=alex@example.org', 'KASMIN_ACCOUNTING=yes', 'KASMIN_BUDGETS=true', 'KASMIN_COST_CENTERS=false'] as $variable) {
             putenv($variable);
         }
-        $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'club', 'defaults' => 'none', 'admin_name' => 'Alex Example',
+        $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'none', 'admin_name' => 'Alex Example',
             'admin_email' => 'alex@example.org', 'accounting' => 'yes', 'budgets' => '1', 'cost_centers' => ''], EnvConfig::form());
         $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin')->assertSeeHtml('value="Example Club"'); // the language of the variable
         $this->wizardStep(6)->assertSeeHtml('value="Alex Example"')->assertSeeHtml('value="alex@example.org"');
         $page = $this->wizardStep(7);
-        // N10 (17): "club" is without children – the box "With children" is not ticked.
-        $this->assertMatchesRegularExpression('/name="children" value="1"\s+class/', (string) $page->getContent());
-        $this->assertMatchesRegularExpression('/name="defaults" value="none" checked/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/name="template" value="none" checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/name="budgets" value="1" checked/', (string) $page->getContent());
         $this->assertDoesNotMatchRegularExpression('/name="cost_centers" value="1" checked/', (string) $page->getContent());
 

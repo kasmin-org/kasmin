@@ -49,10 +49,10 @@ class StagedInstallationTest extends TestCase
     }
 
     /** Steps 4 to 7 of the wizard, then "Install": the installation in stages begins. */
-    private function begin(string $defaults = 'yes'): void
+    private function begin(string $template = 'camp'): void
     {
         $this->wizardStep(7)->assertOk();
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'defaults' => $defaults, 'accounting' => 'no', 'disclaimer' => '1'])
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'template' => $template, 'accounting' => 'no', 'disclaimer' => '1'])
             ->assertRedirect('/install');
         $this->assertTrue(StagedInstallation::running());
     }
@@ -128,9 +128,9 @@ class StagedInstallationTest extends TestCase
         {
             public static bool $fail = true;
 
-            public function setUp(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
+            public function setUp(string $organisation, string $locale, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
             {
-                $person = parent::setUp($organisation, $locale, $defaults, $adminName, $adminEmail, $template, $accounting, $mail);
+                $person = parent::setUp($organisation, $locale, $adminName, $adminEmail, $template, $accounting, $mail);
                 if (self::$fail) {
                     throw new RuntimeException('The database went away.');
                 }

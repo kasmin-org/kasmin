@@ -18,6 +18,7 @@ use App\Support\Settings;
 use App\Support\System\SystemStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,7 @@ use Tests\TestCase;
  */
 class PortalStartPageTest extends TestCase
 {
+    use MakesForms;
     use RefreshDatabase;
 
     private Person $guardian;
@@ -52,7 +54,7 @@ class PortalStartPageTest extends TestCase
 
     public function test_please_do_names_every_missing_form_and_the_card_of_the_child_shows_them(): void
     {
-        $general = Form::query()->where('key', 'general_information')->firstOrFail();
+        $general = $this->generalForm();
         $this->assertFalse($general->track_missing, 'asked for always, not only for an event');
 
         $page = $this->actingAs($this->guardian)->get('/portal')->assertOk();
@@ -61,7 +63,7 @@ class PortalStartPageTest extends TestCase
         // The card: a link that says so, with the missing form.
         $page->assertSee('Details →')->assertSeeHtml('data-child-form')->assertSeeHtml('General information: <strong>Still missing</strong>');
 
-        app(Forms::class)->save($general->load('fields'), $this->child, ['tshirt_size' => '140'], $this->guardian);
+        app(Forms::class)->save($general->load('fields'), $this->child, ['travel' => 'Train'], $this->guardian);
         $page = $this->get('/portal')->assertOk();
         $page->assertDontSee('General information of Kim')->assertDontSeeHtml('data-child-form');
     }

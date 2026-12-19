@@ -1,13 +1,15 @@
 # Forms and safety sheet
 
 Kasmin has configurable **person forms**. Every label and text is entered once, in the language of your installation.
-With the standard content two forms are installed:
+With [children](../operations/installation.md#templates) one form is created, the **safety sheet**:
 
-- **Safety sheet** – emergency contacts, insurance, diet, intolerances, allergies, permanent medication (one free text),
-  special medical needs, vaccinations against tetanus and TBE (a [year since birth](#year-since-birth), "No" or
-  "Unknown"), swimming, photo consents (internal and publication separately) and *Other important information you would
-  like to tell us* (carried over). Applies **up to the age of 15** (*maximum age*, configurable) and has to be **confirmed every year**.
-- **General information** – T-shirt size and "I need new T-shirts".
+- **Club with children:** emergency contacts, health insurance, diet, intolerances, allergies, permanent medication (one free text),
+  special medical needs, photo consents (internal and publication separately) and *Other important information you would like to tell us*
+  (carried over). It is for children.
+- **Camp:** also co-insurance, vaccinations against tetanus and TBE (a [year since birth](#year-since-birth), "No" or "Unknown") and
+  swimming. It is for everybody **up to the age of 15** (*maximum age*, configurable).
+
+It has to be **confirmed every year**. Make further forms yourself for whatever you would like to know.
 
 ## For children, for adults or for everybody
 

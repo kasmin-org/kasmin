@@ -38,7 +38,7 @@ Tap the card of the child on the overview. Its page shows, from top to bottom:
 |---|---|
 | name, date of birth, age | – |
 | **Address** (fold out) | the address of the child: change it and **Save** |
-| further fields | fields your organisation shows, e.g. a T-shirt size (some only to read) |
+| further fields | fields your organisation shows, e.g. the school class (some only to read) |
 | **Information** | the forms of the child with their state, e.g. the safety sheet – see [Forms and safety sheet](forms.md) |
 | **Registrations** | its registrations with their state – see [Registrations](registrations.md) |
 | **Waitlists** | places on waitlists of groups, if there are any |

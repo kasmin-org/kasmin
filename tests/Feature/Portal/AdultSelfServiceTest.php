@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\Support\AnswersChoices;
+use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
@@ -37,6 +38,7 @@ use Tests\TestCase;
 class AdultSelfServiceTest extends TestCase
 {
     use AnswersChoices;
+    use MakesForms;
     use RefreshDatabase;
 
     private Form $sheet;
@@ -180,9 +182,10 @@ class AdultSelfServiceTest extends TestCase
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2012-01-01']);
         app(Guardianships::class)->add($child, $guardian, 'test');
         $childUser = self::loginAddress($child->id, 'kim@example.org');
+        $general = $this->generalForm();
 
-        $this->actingAs($childUser)->get('/portal/children/'.$child->public_id.'/forms/'.Form::query()->where('key', 'general_information')->value('id'))->assertOk()->assertSee(__('portal.read_only'));
-        $this->post('/portal/children/'.$child->public_id.'/forms/'.Form::query()->where('key', 'general_information')->value('id'), ['values' => ['tshirt_size' => 'M']])->assertForbidden();
+        $this->actingAs($childUser)->get('/portal/children/'.$child->public_id.'/forms/'.$general->id)->assertOk()->assertSee(__('portal.read_only'));
+        $this->post('/portal/children/'.$child->public_id.'/forms/'.$general->id, ['values' => ['travel' => 'Train']])->assertForbidden();
         $this->post('/portal/children/'.$child->public_id.'/forms/'.$this->sheet->id, ['values' => $this->answers()])->assertForbidden();
         // A missing safety sheet is not offered to the child itself.
         $this->get('/portal/children/'.$child->public_id)->assertOk()->assertDontSeeHtml(route('portal.form.edit', [$child->public_id, $this->sheet->id]));

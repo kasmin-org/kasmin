@@ -13,7 +13,7 @@ Kasmin hat zwei Arten, mehr über eine Person zu speichern, nebeneinander:
 
 | | Stammdatenfeld | Formular (z. B. Sicherheitsblatt) |
 |---|---|---|
-| Für | einfache Angaben, die oft gebraucht werden: Mitgliedsnummer, Eintrittsdatum, T-Shirt-Größe, Auto, „gültig bis“ | vertrauliche Angaben: Gesundheit, Medikamente, Allergien, Notfallkontakte, Zustimmungen für den Notfall |
+| Für | einfache Angaben, die oft gebraucht werden: Mitgliedsnummer, Eintrittsdatum, Führerschein, Auto, „gültig bis“ | vertrauliche Angaben: Gesundheit, Medikamente, Allergien, Notfallkontakte, Zustimmungen für den Notfall |
 | Gespeichert | **unverschlüsselt** | verschlüsselt mit dem Schlüssel der Installation |
 | Versionen | ein Wert; das Protokoll nennt nur das geänderte Feld | **jede gespeicherte Version bleibt**: wer wann was geändert hat |
 | Bestätigung und Status | keine – ein Wert ist einfach da oder nicht | einmal im Jahr oder vor einer Veranstaltung **bestätigt**; Status *fehlt*, *abgelaufen*, *bestätigt*, Erinnerungen und Aufgaben im Portal |
@@ -28,7 +28,7 @@ Formular, nicht in ein Stammdatenfeld. Gesundheitsdaten kommen nie in ein Stammd
 |---|---|---|
 | Mitgliedsnummer | **Stammdatenfeld** (automatische Nummer) | von Kasmin vergeben, eindeutig, gebraucht in Listen, Mails, Rechnungen und im Export |
 | Eintrittsdatum | **Stammdatenfeld** (Datum) | ein einfaches Datum, das sich mit der ersten Mitgliedschaft [selbst einträgt](#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum); Filter „seit 25 Jahren Mitglied“, Regeln von Gruppen |
-| T-Shirt-Größe | **Stammdatenfeld** (Auswahl) | ein Wert, gebraucht als Spalte der Teilnehmerliste und zum Bestellen der Shirts |
+| Führerschein | **Stammdatenfeld** (Auswahl) | ein Wert, gebraucht als Spalte der Teamliste und für den Fahrtenplan |
 | Auto (Kennzeichen, Sitzplätze) | **Stammdatenfeld** (Text), nur für das Team | gebraucht für den Fahrtenplan; nicht vertraulich |
 | Erste-Hilfe-Kurs gültig bis | **Stammdatenfeld** (Datum mit Erinnerung) | Kasmin erinnert vor Ablauf; Filter und Gruppe „Kurs läuft ab“ |
 | Allergien | **Formular** (Sicherheitsblatt) | Gesundheitsdaten: verschlüsselt, vor jedem Ferienlager bestätigt, jede Version bleibt – wer hat wann was angegeben |
@@ -46,7 +46,7 @@ im Portal und in den Listen:
 | Feld / Formular | Gilt für | Feldgruppe |
 |---|---|---|
 | Mitgliedsnummer (automatisch, bei erster unbefristeter Mitgliedschaft) | alle Personen | – (*Weitere Angaben*) |
-| T-Shirt-Größe | alle Personen | *Für das Ferienlager* |
+| Schlafplatz | alle Personen | *Für das Ferienlager* |
 | Schulklasse | Gruppe *Kinder* | *Für das Ferienlager* |
 | Auto, Erste-Hilfe-Kurs bis (Erinnerung 60 Tage) | Gruppe *Betreuer:innen* | *Für das Ferienlager* |
 | Sicherheitsblatt (Allergien, Medikamente, Zustimmungen) | Formular *Für: Kinder*, ausgefüllt von den Erziehungsberechtigten | – |
@@ -58,7 +58,7 @@ im Portal und in den Listen:
   │ Mitgliedsnummer  M-0107             │        │ Mitgliedsnummer  M-0012             │
   └─────────────────────────────────────┘        └─────────────────────────────────────┘
   ┌ Für das Ferienlager ──────────────────────┐        ┌ Für das Ferienlager ──────────────────────┐
-  │ T-Shirt-Größe    S                  │        │ T-Shirt-Größe    L                  │
+  │ Schlafplatz      Zelt               │        │ Schlafplatz      Zimmer             │
   │ Schulklasse      4b                 │        │ Auto             VW Touran, 7 Plätze│
   └─────────────────────────────────────┘        │ Erste Hilfe bis  31.05.2028         │
   Sicherheitsblatt: bestätigt                    └─────────────────────────────────────┘
@@ -80,6 +80,8 @@ Reihenfolge** mit den eigenen Feldern. Unter jedem Namen steht, wofür Kasmin da
   stehen zuerst unter *Person*, dann jede [Feldgruppe](#16-feldgruppen-überschriften). Auch ein festes Feld kann in eine
   Feldgruppe.
 - **Umbenennen:** *Bearbeiten* → *Name*; leer gibt den Standardnamen zurück.
+- **Hilfetext:** *Bearbeiten* → *Hilfetext*; steht beim Feld, wo jemand es ausfüllt, z. B. beim *Geschlecht* eines Kindes: „Wir planen damit
+  die Zimmer. Bei Fragen schreiben Sie uns bitte.“ Am Anfang leer.
 - **Ein- und ausblenden:** *Aktiv* (in der Liste) bzw. *In der Verwaltung angezeigt* und *Im Portal* (im Dialog) – getrennt.
   Ein Feld auszublenden, das Kasmin verwendet, fragt zuerst und nennt, was dann nicht mehr geht, z. B. *Geburtsdatum →
   Altersgrenzen*.
@@ -513,7 +515,7 @@ ebenso. Eine Feldgruppe ohne ein Feld, das die Person sieht, wird nicht gezeigt.
   Feldgruppen:  1. Für das Ferienlager   2. Vorstand
 
   Weitere Angaben     Mitgliedsnummer, Eintrittsdatum         (Felder ohne Feldgruppe)
-  Für das Ferienlager       T-Shirt-Größe, Auto, Erste Hilfe bis
+  Für das Ferienlager       Schlafplatz, Auto, Erste Hilfe bis
   Vorstand            Funktion im Vorstand                    (Bereich Einstellungen: nur wer ihn sehen darf)
 ```
 

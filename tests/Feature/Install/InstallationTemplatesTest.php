@@ -4,6 +4,7 @@ namespace Tests\Feature\Install;
 
 use App\Filament\Pages\GlobalSettingsPage;
 use App\Models\Automation;
+use App\Models\EventRole;
 use App\Models\EventTemplate;
 use App\Models\Form;
 use App\Models\MailTemplate;
@@ -12,6 +13,8 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Models\Role;
+use App\Support\Forms\Forms;
+use App\Support\Install\CampDefaults;
 use App\Support\Install\ChildrenDefaults;
 use App\Support\Install\ClubDefaults;
 use App\Support\Install\Defaults;
@@ -53,38 +56,66 @@ class InstallationTemplatesTest extends TestCase
         parent::tearDown();
     }
 
-    private function install(string $template, string $locale = 'en', string $defaults = 'en'): void
+    private function install(string $template, string $locale = 'en', ?string $country = null): void
     {
-        app(Installer::class)->install('Example Club', $locale, $defaults, 'Alex Example', 'admin@example.org', $template);
+        app(Installer::class)->install('Example Club', $locale, 'Alex Example', 'admin@example.org', $template, country: $country);
         Settings::flush();
     }
 
-    public function test_with_children_the_base_and_the_children_content(): void
+    public function test_a_camp_has_everything(): void
     {
         $this->install('camp');
         $this->assertTrue(Children::used());
         $this->assertSame('camp', Settings::get('installed_template'));
-        $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
-        $this->assertSame(['all', 15], [$sheet->applies_to, $sheet->max_age]);
+        $sheet = Form::query()->sole();
+        $this->assertSame(['safety_sheet', 'all', 15], [$sheet->key, $sheet->applies_to, $sheet->max_age]);
+        $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields()->orderBy('sort')->pluck('key')->all());
         $this->assertNotNull($sheet->reminder_template_id, 'the mails of the safety sheet are chosen in the form');
-        $this->assertTrue(Form::query()->where('key', 'general_information')->exists());
         $this->assertTrue(Automation::query()->where('key', 'start_season')->exists());
         $this->assertSame('guardians', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null, 'the texts of a camp');
-        // N10 (17): the base for adults and on top of it the children content.
+        // N10 (17), N11 (S20): the base for adults, what every club with children has, and the camp.
         $this->assertSame(['regular', 'supporting', 'honorary', 'former', 'child', 'junior_counsellor'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
-        $this->assertTrue(ChildrenDefaults::hasCampTemplate());
-        $camp = EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'child'))->firstOrFail();
+        $this->assertSame(['Event with registration', 'Meeting (free)', 'General meeting', 'Event for children', 'Camp (children, overnight)'], EventTemplate::query()->orderBy('id')->pluck('title')->all());
+        $camp = EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->sole();
         $this->assertSame('staggered', $camp->getAttribute('sibling_mode'), 'the discount for siblings');
-        $this->assertSame(4, EventTemplate::query()->count(), 'three of the base and the camp');
         $this->assertSame(2, PersonField::query()->count());
         $this->assertSame('Leader', Role::query()->where('key', 'camp_leader')->firstOrFail()->label(), 'N10: a generic name');
         $this->assertSame('Team', Role::query()->where('key', 'counsellor')->firstOrFail()->label(), 'N10 (17): as without children');
         $this->assertTrue(MailTemplate::query()->where('key', 'safety_sheet_request')->exists());
     }
 
+    /** N11 (S15, S20): what every club with children needs, without the vaccinations, the ages and the juniors of a camp. */
+    public function test_a_club_with_children_is_slim(): void
+    {
+        $this->install('children');
+        $this->assertTrue(Children::used());
+        $sheet = Form::query()->sole();
+        $this->assertSame(['safety_sheet', 'children', null, true], [$sheet->key, $sheet->applies_to, $sheet->max_age, $sheet->health_data]);
+        $this->assertSame(['insurance_carrier', 'insurance_number', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'photos_internal', 'photos_public', 'notes'], $sheet->fields()->orderBy('sort')->pluck('key')->all());
+        $this->assertSame(['regular', 'supporting', 'honorary', 'former', 'child'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
+        $event = EventTemplate::query()->where('title', 'Event for children')->with('roles')->sole();
+        $this->assertSame([['child', null, null], ['staff', null, null]], $event->roles->sortBy('sort')->map(fn (EventRole $r): array => [$r->role_key, $r->min_age, $r->max_age])->values()->all());
+        $this->assertFalse(EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->exists());
+        $this->assertFalse(Automation::query()->where('key', 'start_season')->exists());
+        $this->assertTrue(MailTemplate::query()->where('key', 'safety_sheet_request')->exists());
+    }
+
+    /** N11 (S15): the health insurances follow the country of the organisation, not the language or the time zone. */
+    public function test_the_safety_sheet_offers_the_health_insurances_of_the_country(): void
+    {
+        $this->install('children', 'de', 'CH');
+        $fields = Form::query()->sole()->fields()->with('choices')->get()->keyBy('key');
+        $this->assertSame(['choice', 'CSS', 'Andere, und zwar:'], [$fields['insurance_carrier']->type, $fields['insurance_carrier']->choices->first()?->label, $fields['insurance_carrier']->choices->last()?->label]);
+        $this->assertSame('ch_ahv', $fields['insurance_number']->options['format'] ?? null);
+        Schema::dropAllTables();
+        $this->install('camp', 'de', 'IT');
+        $fields = Form::query()->sole()->fields()->get()->keyBy('key');
+        $this->assertSame(['text', null, ['number' => true]], [$fields['insurance_carrier']->type, $fields['insurance_number']->options, $fields['co_insured_with']->options]);
+    }
+
     public function test_without_children_the_base_for_adults(): void
     {
-        $this->install('club', 'de', 'de');
+        $this->install('club', 'de');
         $this->assertFalse(Children::used());
         $this->assertSame('club', Settings::get('installed_template'));
         $this->assertSame(0, Form::query()->count(), 'N10 (16): no form for adults');
@@ -123,7 +154,7 @@ class InstallationTemplatesTest extends TestCase
     public function test_the_first_administrator_joins_on_the_day_of_the_installation(): void
     {
         $this->travelTo('2027-06-30 22:30:00');
-        $this->install('club', 'de', 'de');
+        $this->install('club', 'de');
         $alex = Person::query()->sole();
         $since = PersonField::query()->where('name', 'Eintrittsdatum')->sole();
         $this->assertSame([$since->id => '2027-07-01'], app(PersonFields::class)->values($alex), 'the next day in Vienna, and no member number without a membership');
@@ -132,43 +163,70 @@ class InstallationTemplatesTest extends TestCase
 
     public function test_without_standard_content_there_is_no_date_of_joining(): void
     {
-        $this->install('club', 'de', 'none');
+        $this->install('none', 'de');
         $this->assertSame([0, 0], [PersonField::query()->count(), PersonFieldValue::query()->count()]);
     }
 
-    public function test_the_children_content_can_be_created_later_once(): void
+    public function test_the_content_of_children_and_of_a_camp_can_be_created_later_once(): void
     {
-        $this->install('club', 'de', 'de');
-        $created = app(ChildrenDefaults::class)->install('de');
-        $this->assertSame(['forms' => 2, 'mail_templates' => 4, 'membership_types' => 2, 'automations' => 1, 'event_templates' => 1], $created);
-        $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
+        $nothing = ['forms' => 0, 'form_fields' => 0, 'mail_templates' => 0, 'membership_types' => 0, 'automations' => 0, 'event_templates' => 0];
+        $this->install('club', 'de');
+        $this->assertEquals(['forms' => 1, 'mail_templates' => 5, 'membership_types' => 1, 'event_templates' => 1] + $nothing, app(ChildrenDefaults::class)->install('de'));
+        $sheet = Form::query()->sole();
         $this->assertStringContainsString('Sicherheitsblatt', (string) $sheet->name);
         $this->assertNotNull($sheet->request_template_id);
         $this->assertSame('Kind (außerordentliches Mitglied)', self::str(MembershipType::query()->where('key', 'child')->value('name')));
-        $this->assertTrue(ChildrenDefaults::hasCampTemplate());
 
-        // Idempotent: nothing twice, and what was changed or deleted on purpose stays so.
+        // Idempotent: nothing twice, and what was changed on purpose stays so.
         MembershipType::query()->where('key', 'child')->firstOrFail()->update(['name' => 'Kind']);
-        EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'child'))->firstOrFail()->forceFill(['title' => 'Unser Lager'])->save();
-        $this->assertSame(['forms' => 0, 'mail_templates' => 0, 'membership_types' => 0, 'automations' => 0, 'event_templates' => 0], app(ChildrenDefaults::class)->install('de'));
-        $this->assertSame('Kind', MembershipType::query()->where('key', 'child')->firstOrFail()->name);
-        $this->assertSame(1, EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'child'))->count());
-        $this->assertSame(2, Form::query()->count());
+        EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'child'))->sole()->forceFill(['title' => 'Unser Ausflug'])->save();
+        $sheet->update(['applies_to' => 'all', 'name' => 'Unser Blatt']);
+        $sheet->fields()->where('key', 'allergies')->update(['label' => 'Allergien aller Art']);
+        $this->assertEquals($nothing, app(ChildrenDefaults::class)->install('de'));
+
+        // A child whose sheet is confirmed: the questions of a camp come into their places, and every answer stays. As with a question added
+        // by hand, the new ones are asked at the next confirmation.
+        $child = Person::factory()->create(['birth_date' => now()->subYears(9)->toDateString()]);
+        $forms = app(Forms::class);
+        $none = $sheet->fields()->where('key', 'allergies')->sole()->choices->firstWhere('means_none', true)?->id;
+        $answers = [];
+        foreach (['diet', 'intolerances', 'allergies', 'medical_needs'] as $key) {
+            $answers[$key] = ['option' => $sheet->fields()->where('key', $key)->sole()->choices->firstWhere('means_none', true)?->id];
+        }
+        $forms->save($sheet->load('fields'), $child, $answers + ['photos_internal' => true, 'photos_public' => false, 'notes' => 'Schläft gern lang.'], null);
+        $this->assertSame('confirmed', $forms->status($sheet, $child));
+        $this->assertEquals(['form_fields' => 4, 'membership_types' => 1, 'automations' => 1, 'event_templates' => 1] + $nothing, app(CampDefaults::class)->install('de'));
+        $sheet = Form::query()->with('fields')->sole();
+        $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields->sortBy('sort')->pluck('key')->values()->all());
+        $this->assertSame(['Unser Blatt', 'all', null, 'Allergien aller Art'], [$sheet->name, $sheet->applies_to, $sheet->max_age, $sheet->fields->firstWhere('key', 'allergies')?->label]);
+        $kept = $forms->current($sheet, $child)->values ?? [];
+        $this->assertSame([['option' => $none], 'Schläft gern lang.'], [$kept['allergies'] ?? null, $kept['notes'] ?? null]);
+        $this->assertSame(['confirmed', 2], [$forms->status($sheet, $child), $sheet->version]);
+        $this->assertTrue(validator(['values' => $kept], $forms->rules($sheet, $child))->errors()->has('values.tetanus'));
+
+        $this->assertEquals($nothing, app(CampDefaults::class)->install('de'));
+        $this->assertSame(['Kind', 1, 1], [MembershipType::query()->where('key', 'child')->firstOrFail()->name, Form::query()->count(), EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->count()]);
     }
 
-    public function test_the_global_settings_offer_the_children_content_while_children_are_used(): void
+    public function test_the_global_settings_offer_both_while_children_are_used(): void
     {
-        $this->install('club', 'en', 'en');
+        $this->install('club');
         $admin = Person::query()->firstOrFail();
         $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
-        $this->get('/admin/settings/global')->assertOk()->assertDontSee('Create children content');
+        $this->get('/admin/settings/global')->assertOk()->assertDontSee('Create children content')->assertDontSee('Create camp content');
         Children::set(true, 'test');
-        $this->get('/admin/settings/global')->assertOk()->assertSee('Create children content');
-        Livewire::test(GlobalSettingsPage::class)
-            ->callAction(TestAction::make('children_content')->schemaComponent('children-content'))
-            ->assertNotified('Children content created');
-        $this->assertTrue(Form::query()->where('key', 'safety_sheet')->exists());
+        $this->get('/admin/settings/global')->assertOk()->assertSee('Create children content')->assertSee('Create camp content');
+        $press = fn (string $button) => Livewire::test(GlobalSettingsPage::class)->callAction(TestAction::make($button)->schemaComponent('children-content'));
+        $press('children_content')->assertNotified('Created');
+        $this->assertSame(10, Form::query()->sole()->fields()->count());
+        $press('camp_content')->assertNotified('Created');
+        $this->assertSame(14, Form::query()->sole()->fields()->count());
+        $press('camp_content')->assertNotified('Everything is there already; nothing was created.');
+
+        $this->assertSame('one form, 4 mail templates, one membership type.', GlobalSettingsPage::createdText(['forms' => 1, 'form_fields' => 0, 'mail_templates' => 4, 'membership_types' => 1]));
+        $this->assertSame('4 questions of the safety sheet, one automation. Automations are switched off – please review and switch them on.', GlobalSettingsPage::createdText(['form_fields' => 4, 'automations' => 1]));
+        $this->assertNull(GlobalSettingsPage::createdText(['forms' => 0]));
     }
 
     public function test_a_member_of_a_club_gets_a_member_number(): void
@@ -180,51 +238,47 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame('M-0001', app(PersonFields::class)->values($person)[$number->id] ?? null);
     }
 
-    public function test_without_standard_content_only_the_switch_of_children(): void
+    public function test_without_standard_content_only_what_is_always_there(): void
     {
-        $this->install('club', 'en', 'none');
+        $this->install('none');
         $this->assertFalse(Children::used());
         $this->assertSame(0, Form::query()->count());
         $this->assertSame(0, PersonField::query()->count());
         $this->assertSame(9, Role::query()->count(), 'the roles are always created');
-        Schema::dropAllTables();
-        $this->install('camp', 'en', 'none');
-        $this->assertTrue(Children::used());
-        $this->assertSame(0, Form::query()->count());
     }
 
-    public function test_the_web_installer_asks_with_one_box_for_children(): void
+    public function test_the_web_installer_asks_one_question(): void
     {
         $this->withoutMiddleware(ThrottleRequests::class); // the limit of the installer is kept in a file before installing
-        $this->wizardStep(7)->assertOk()->assertSee('With children')->assertSeeHtml('name="children" value="1"')
-            ->assertSee('Always created, also without standard content: the roles')
-            ->assertSee('a form for safety information about the child (e.g. insurance number, allergies, vaccinations)')
-            ->assertSee('You only need the accounting if you want to keep the books in Kasmin.')
-            ->assertDontSee('Emergency contact and health');
-        $this->assertInstalled($this->installInSteps(['children' => '1', 'defaults' => 'yes']));
-        $this->assertSame('camp', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
-        $this->assertSame('1', DB::table('system_meta')->where('key', 'use_children')->value('value'));
-        $this->assertTrue(Form::query()->where('key', 'safety_sheet')->exists());
+        $this->wizardStep(7)->assertOk()->assertSee('What would you like to begin with?')->assertSeeInOrder(['Club', 'Club with children', 'Camp', 'No standard content'])
+            ->assertSeeHtml('name="template" value="club" checked')->assertSee('Always created: the roles')
+            ->assertSee('legal guardians register their children and fill in a short safety sheet')
+            ->assertSee('You only need the accounting if you want to keep the books in Kasmin.');
+        $this->post('/install', ['step' => 7, 'action' => 'next', 'template' => 'school', 'accounting' => 'no', 'disclaimer' => '1'])->assertSessionHasErrors('template');
+        $this->assertInstalled($this->installInSteps(['template' => 'children', 'country' => 'AT']));
+        $this->assertSame(['children', '1'], [DB::table('system_meta')->where('key', 'installed_template')->value('value'), DB::table('system_meta')->where('key', 'use_children')->value('value')]);
+        $this->assertSame('ÖGK', Form::query()->sole()->fields()->where('key', 'insurance_carrier')->sole()->choices->first()?->label);
     }
 
-    public function test_without_the_box_the_web_installer_installs_a_club(): void
+    public function test_the_web_installer_installs_a_club(): void
     {
-        $this->assertInstalled($this->installInSteps(['children' => '0', 'defaults' => 'yes']));
+        $this->assertInstalled($this->installInSteps(['template' => 'club']));
         $this->assertSame('club', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
         $this->assertSame('0', DB::table('system_meta')->where('key', 'use_children')->value('value'));
+        $this->assertTrue(MembershipType::query()->where('key', 'regular')->exists());
     }
 
     public function test_the_command_line_and_the_container_ask_for_the_template(): void
     {
-        $options = ['--organisation' => 'Example Club', '--locale' => 'en', '--defaults' => 'en', '--admin-name' => 'Alex', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--accounting' => 'yes', '--budgets' => 'no', '--cost-centers' => 'no', '--no-mail' => true];
+        $options = ['--organisation' => 'Example Club', '--locale' => 'en', '--admin-name' => 'Alex', '--admin-email' => 'admin@example.org', '--accept-disclaimer' => true, '--accounting' => 'yes', '--budgets' => 'no', '--cost-centers' => 'no', '--no-mail' => true];
         $this->artisan('kasmin:install', $options + ['--template' => 'school'])->assertFailed(); // @phpstan-ignore method.nonObject
-        $this->artisan('kasmin:install', $options)->expectsChoice('Template (camp: children\'s and youth camp; club: club without children)', 'club', Defaults::TEMPLATES)->assertSuccessful(); // @phpstan-ignore method.nonObject
-        $this->assertSame('club', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
+        $this->artisan('kasmin:install', $options)->expectsChoice('What to begin with (club; children: a club with children; camp: children\'s and youth camp; none: no standard content)', 'children', Defaults::TEMPLATES)->assertSuccessful(); // @phpstan-ignore method.nonObject
+        $this->assertSame('children', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
 
         putenv('KASMIN_TEMPLATE=school');
-        $this->assertContains('KASMIN_TEMPLATE: must be camp or club', EnvConfig::problems());
-        putenv('KASMIN_TEMPLATE=club');
-        $this->assertNotContains('KASMIN_TEMPLATE: must be camp or club', EnvConfig::problems());
+        $this->assertContains('KASMIN_TEMPLATE: must be none, club, children or camp', EnvConfig::problems());
+        putenv('KASMIN_TEMPLATE=children');
+        $this->assertSame([], EnvConfig::problems());
     }
 
     /** A value of the database or of a JSON answer as text (PHPStan: no cast of mixed). */

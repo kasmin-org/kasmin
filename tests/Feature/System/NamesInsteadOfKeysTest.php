@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
@@ -43,6 +44,7 @@ use Tests\TestCase;
  */
 class NamesInsteadOfKeysTest extends TestCase
 {
+    use MakesForms;
     use RefreshDatabase;
 
     private Person $admin;
@@ -178,6 +180,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertStringNotContainsString('"key"', (string) json_encode($list));
 
         // Forms by id or name; their fields keep the key the answers refer to, and can also be named by their id.
+        $this->generalForm();
         /** @var list<array<string, mixed>> $forms */
         $forms = (array) $this->withToken($token)->getJson('/api/v1/forms')->assertOk()->json('data');
         $sheet = collect($forms)->firstWhere('name', 'General information');
@@ -185,9 +188,9 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertArrayNotHasKey('key', $sheet);
         $field = $sheet['fields'][0];
         $this->assertSame(['id', 'key', 'type', 'label'], array_slice(array_keys($field), 0, 4));
-        $this->withToken($token)->patchJson("/api/v1/people/{$ann->public_id}/forms/".rawurlencode('general INFORMATION'), ['values' => [(string) $field['id'] => 'M']])->assertOk()
+        $this->withToken($token)->patchJson("/api/v1/people/{$ann->public_id}/forms/".rawurlencode('general INFORMATION'), ['values' => [(string) $field['id'] => 'Train']])->assertOk()
             ->assertJsonPath('data.form', $sheet['id'])->assertJsonPath('data.name', 'General information');
-        $this->withToken($token)->getJson("/api/v1/people/{$ann->public_id}/forms/{$sheet['id']}")->assertOk()->assertJsonPath('data.values.'.$field['key'].'.label', 'M');
+        $this->withToken($token)->getJson("/api/v1/people/{$ann->public_id}/forms/{$sheet['id']}")->assertOk()->assertJsonPath('data.values.'.$field['key'].'.label', 'Train');
     }
 
     public function test_a_number_is_a_name_when_no_record_has_that_id_and_accents_make_another_name(): void

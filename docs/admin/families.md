@@ -231,16 +231,16 @@ longer matters.
 
 ## Switch "Use children and legal guardians"
 
-*Administration → Global settings → Children and legal guardians* (administrators only), **on** by default. The installation
-installation without the box *With children* ([templates](../operations/installation.md#templates)) switches it off. For a
-club without children (e.g. historical re-enactment, allotment garden) Kasmin then is a plain club management. While it is
-on, **Create children content** below it creates the safety sheet, membership types, automations and the camp with sibling
-discount that an installation with children would have – only what is still missing.
+*Administration → Global settings → Children and legal guardians* (administrators only), **on** by default. For a club without
+children (e.g. historical re-enactment, allotment garden) Kasmin is a plain club management with it off; an installation as *Club*
+([templates](../operations/installation.md#templates)) switches it off. While it is on, two buttons below it create what is still missing:
+**Create children content** (short safety sheet, membership type *Child*, *Event for children*) and **Create camp content** (also
+vaccinations, co-insurance and swimming in the safety sheet, junior counsellors and the template *Camp* with the sibling discount).
 
 | Area | While the switch is off |
 |---|---|
 | People | no sections *Legal guardian* and *Children* on the person page, no filters for them |
-| Settings | *Own login from age*, *Guardianship ends at age* and the notes on the gender of a child are hidden (their values are kept) |
+| Settings | *Own login from age* and *Guardianship ends at age* are hidden (their values are kept) |
 | Portal | no children, no *Add a child*; the start page shows the own registrations, data, invoices and expense claims; the own emergency contacts stay |
 | Events | "registered by" offers only *the person* and *team only*; no sibling discount; group divisions have no sibling option |
 | Automations | *Start season* proposes no move to the next role (e.g. junior counsellor) |

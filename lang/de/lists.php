@@ -14,7 +14,7 @@ return [
     // N9c (G18): the button of the bulk actions names the selection; :count is filled in by the browser.
     'bulk_actions_for' => 'Aktionen für 1 :one|Aktionen für :count :many', 'bulk_record' => 'Eintrag', 'bulk_records' => 'Einträge', 'registration' => 'Anmeldung', 'registrations' => 'Anmeldungen',
     'titles' => [
-        'groups' => 'Gruppen, Zimmer, Dienste', 'cars' => 'Anreise mit dem Auto', 'figures' => 'Kennzahlen für die Teambesprechung', 'participants' => 'Teilnehmende', 'attendance' => 'Anwesenheitsliste (zum Unterschreiben)', 'contacts' => 'Kontakte', 'bus' => 'Busliste', 'birthdays' => 'Geburtstage während der Veranstaltung', 'answers' => 'Antworten (z. B. T-Shirt-Größen)',
+        'groups' => 'Gruppen, Zimmer, Dienste', 'cars' => 'Anreise mit dem Auto', 'figures' => 'Kennzahlen für die Teambesprechung', 'participants' => 'Teilnehmende', 'attendance' => 'Anwesenheitsliste (zum Unterschreiben)', 'contacts' => 'Kontakte', 'bus' => 'Busliste', 'birthdays' => 'Geburtstage während der Veranstaltung', 'answers' => 'Antworten (z. B. Anreise)',
         'missing' => 'Fehlende Formulare', 'emergency' => 'Notfallkontakte', 'kitchen' => 'Küche', 'medical' => 'Medizinisches', 'medication' => 'Medikamente',
         'insurance' => 'Versicherung', 'swimmers' => 'Schwimmen', 'consents' => 'Einwilligungen', 'changes' => 'Änderungen seit der letzten Veranstaltung',
         'event_members' => 'Mitglieder für die Dauer der Veranstaltung', // V3: who became a member for the duration and who consented when

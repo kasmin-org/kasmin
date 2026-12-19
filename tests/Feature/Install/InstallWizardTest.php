@@ -79,7 +79,7 @@ class InstallWizardTest extends TestCase
             ->assertSeeHtml('<li class="current" aria-current="step" data-step="4">')
             ->assertDontSeeHtml('href="'.url('/install').'?step=5"'); // a locked step is no link
         // A step that is not unlocked is not taken either.
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'children' => '1', 'defaults' => 'yes', 'accounting' => 'no'])->assertRedirect('/install?step=4');
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'template' => 'camp', 'accounting' => 'no'])->assertRedirect('/install?step=4');
         $this->assertFalse(Schema::hasTable('people'));
         // Forward only with valid fields.
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 4, 'action' => 'next', 'locale' => 'en', 'organisation' => '', 'public_url' => 'ftp://x'])
@@ -127,7 +127,7 @@ class InstallWizardTest extends TestCase
         $this->app->useEnvironmentPath($env);
         config(['kasmin.hook_token' => null, 'kasmin.cron_token' => null]);
         // N10 (22): "Install" begins the installation in stages; the page shows the progress.
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'defaults' => 'yes', 'accounting' => 'no', 'budgets' => '1', 'disclaimer' => '1'])
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'template' => 'camp', 'accounting' => 'no', 'budgets' => '1', 'disclaimer' => '1'])
             ->assertRedirect('/install');
         $this->get('/install?lang=en')->assertOk()->assertSeeHtml('data-install-progress')->assertSee('Please keep this page open');
         $done = $this->runInstallation();

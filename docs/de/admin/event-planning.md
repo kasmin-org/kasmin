@@ -3,7 +3,7 @@
 ## Vorlagen und Kopien
 
 - *Veranstaltungen → Veranstaltungsvorlagen*: alles, womit eine neue Veranstaltung beginnt (Rollen, Altersgrenzen, Preise, Ratenplan,
-  Stornobedingungen, Fragen, Dokumente). Mit den Standardinhalten werden drei Arten angelegt.
+  Stornobedingungen, Fragen, Dokumente). Welche es am Anfang gibt, sagt die [Vorlage der Installation](../operations/installation.md#vorlagen).
 - *Veranstaltungen → Veranstaltung anlegen* (ein Knopf mit Auswahl): *Leer beginnen*, *Aus Vorlage …* oder *Bestehende
   Veranstaltung als Vorlage verwenden …* (wie *Kopieren*). Das leere Formular hat oben auch *Vorlage (optional)*: Sie füllt das
   Formular vor, und Rollen, Preise, Ratenplan und Dokumente kommen mit der neuen Veranstaltung. *Kopieren* bei einer

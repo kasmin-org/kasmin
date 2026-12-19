@@ -195,7 +195,7 @@ steht (oder ob stattdessen eine Schweizer QR-Rechnung gedruckt wird).
 
 ### Einzelrechnungen
 
-Für alles, was keine Rate einer Veranstaltung ist – ein Ferienlager-T-Shirt, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
+Für alles, was keine Rate einer Veranstaltung ist – ein Liederbuch, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
 ausborgt –, schreibt *Finanzen → Rechnungen → Einzelrechnung* einen **Entwurf** für eine Person – oder, mit *Rechnung an: eine
 Organisation*, für eine Firma, einen Veranstalter oder eine Gemeinde aus dem [Adressbuch](organisations.md) –: die
 Empfängerin bzw. den Empfänger und beliebig viele Positionen mit Beschreibung und Betrag. Prüfen Sie ihn und verwenden Sie dann
@@ -224,12 +224,12 @@ Position einer Einzelrechnung
                                    └── es hat keine ────► die Standard-Kostenstelle
 ```
 
-Beispiel (erfundene Zahlen): Alex Ash kauft ein Ferienlager-T-Shirt und bezahlt einen verlorenen Schlüssel. *Verkauf* ist ein eigenes
+Beispiel (erfundene Zahlen): Alex Ash kauft ein Liederbuch und bezahlt einen verlorenen Schlüssel. *Verkauf* ist ein eigenes
 Ertragskonto mit der Standard-Kostenstelle *Ferienlager*.
 
 | Position | Betrag | Ertragskonto | Kostenstelle |
 |---|---|---|---|
-| Ferienlager-T-Shirt | 15,00 | Verkauf | Ferienlager (die des Kontos) |
+| Liederbuch | 15,00 | Verkauf | Ferienlager (die des Kontos) |
 | Ersatz für einen verlorenen Schlüssel | 20,00 | Sonstige Einnahmen (vorgeschlagen) | Allgemein (die Standard-Kostenstelle) |
 
 Ausgestellt wird die Rechnung so gebucht:
@@ -247,7 +247,7 @@ Konten dann aus den Positionen der Rechnung.
 Gut zu wissen:
 
 - **Warum:** Der Ertrag landet dort, wo er hingehört, ohne händische Umbuchung; so zeigen die Erfolgsrechnung und der Bericht
-  *Kostenstellen*, dass die T-Shirts zum Ferienlager gehören.
+  *Kostenstellen*, dass der Verkauf zum Ferienlager gehört.
 - Rechnungen von Veranstaltungen und Mitgliedsbeiträgen werden nach den Regeln in Abschnitt 7 gebucht (Rate, Mitgliedsart,
   Veranstaltung, Veranstaltungsreihe); ihre Positionen haben kein eigenes Konto.
 - Wird eine Kostenstelle gelöscht, wandern die Positionen von Einzelrechnungen mit ihren Buchungen zu der Kostenstelle, die Sie dort

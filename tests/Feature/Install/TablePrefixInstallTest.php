@@ -50,7 +50,7 @@ class TablePrefixInstallTest extends TestCase
     private function install(): PendingCommand
     {
         $command = $this->artisan('kasmin:install', ['--organisation' => 'Example', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org',
-            '--template' => 'camp', '--locale' => 'en', '--defaults' => 'en', '--no-mail' => true, '--accept-disclaimer' => true, '--no-interaction' => true]);
+            '--template' => 'camp', '--locale' => 'en', '--no-mail' => true, '--accept-disclaimer' => true, '--no-interaction' => true]);
         $this->assertInstanceOf(PendingCommand::class, $command);
 
         return $command;
@@ -79,7 +79,7 @@ class TablePrefixInstallTest extends TestCase
             $page->assertSee($this->prefix === '' && ! TablePrefix::choosable() ? 'recommended: the prefix kasmin_' : 'Kasmin creates its own tables with the prefix');
         }
 
-        $this->assertInstalled($this->installInSteps(['defaults' => 'yes']));
+        $this->assertInstalled($this->installInSteps(['template' => 'camp']));
         $this->assertContains('wp_posts', Tables::foreign());
         $this->assertContains('wp_users', Tables::foreign());
         $this->assertContains('people', Tables::own());

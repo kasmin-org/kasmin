@@ -8,16 +8,18 @@ use App\Support\Language;
 use App\Support\Settings;
 
 /**
- * Default forms installed with "German/English defaults", in the language of the installation: safety sheet and general
- * information. Every field has a help text (H02).
+ * The form with what one has to know of a child, in the language of the installation (N11, S15): short for every club with children
+ * (ChildrenDefaults), with the rest of the safety sheet for a camp (CampDefaults). Every field has a help text (H02).
  */
 class FormDefaults
 {
-    /** Country-specific parts of the default form (SF04, SF12), by the time zone of the installation: the health insurances and the format of the number. */
-    private const array COUNTRIES = [
-        'Europe/Vienna' => ['AT', 'at_social_insurance'], 'Europe/Berlin' => ['DE', 'de_health_insurance'],
-        'Europe/Zurich' => ['CH', 'ch_ahv'],
-    ];
+    public const string KEY = 'safety_sheet';
+
+    /** The format of the insurance number by the country of the organisation (SF12); its health insurances are offered as well (SF04). */
+    private const array NUMBERS = ['AT' => 'at_social_insurance', 'DE' => 'de_health_insurance', 'CH' => 'ch_ahv'];
+
+    /** What only a camp asks for: the fields keep their places, so that they can be added later. */
+    private const array CAMP_ONLY = ['co_insured_with', 'tetanus', 'tbe', 'swimmer'];
 
     /** "None" has nothing to report, "Yes" asks what it is (N11, 47). */
     private const array NONE_OR_WHICH = [
@@ -27,15 +29,47 @@ class FormDefaults
 
     private const array YES_NO = [['de' => 'Ja', 'en' => 'Yes'], ['de' => 'Nein', 'en' => 'No']];
 
-    public function install(): void
+    /**
+     * Creates the form; with $camp the whole safety sheet, or the fields a form that is there already lacks for it.
+     *
+     * @return array{forms: int, fields: int} how many forms, and how many fields of a form that was there, were created
+     */
+    public function install(bool $camp = false): array
     {
-        [$country, $format] = self::COUNTRIES[Settings::get('timezone') ?? ''] ?? [null, null];
+        $form = Form::query()->where('key', self::KEY)->first();
+        $fields = $this->fields();
+        if ($form !== null) {
+            $have = $form->fields()->pluck('key')->all();
+            $missing = $camp ? array_filter($fields, fn (array $f): bool => in_array($f['key'], self::CAMP_ONLY, true) && ! in_array($f['key'], $have, true)) : [];
+            if ($missing !== []) {
+                $form->fields()->createMany($missing);
+                $form->increment('version'); // as a question added by hand: asked for at the next confirmation
+            }
+
+            return ['forms' => 0, 'fields' => count($missing)];
+        }
+        // N4: it contains health data, is asked for for events and reminded of, with its own mails. A camp asks it of everybody up to
+        // 15, also of somebody without a legal guardian in Kasmin.
+        $form = Form::query()->create([
+            'key' => self::KEY, 'name' => Language::text(['de' => 'Sicherheitsblatt', 'en' => 'Safety sheet']), 'description' => Language::text([
+                'de' => 'Diese Angaben brauchen wir, damit wir gut auf Ihr Kind aufpassen können. Sie sind vertraulich und nur für wenige Personen sichtbar.',
+                'en' => 'We need this information to take good care of your child. It is confidential and visible only to a few people.',
+            ]), 'applies_to' => $camp ? 'all' : 'children', 'max_age' => $camp ? 15 : null, 'confirm_every_days' => 365, 'family_emergency_contacts' => true, 'sort' => 10,
+            'health_data' => true, 'send_reminders' => true, 'track_missing' => true,
+        ] + MailTemplateDefaults::safetySheetTemplates());
+        $form->fields()->createMany($camp ? $fields : array_filter($fields, fn (array $f): bool => ! in_array($f['key'], self::CAMP_ONLY, true)));
+
+        return ['forms' => 1, 'fields' => 0];
+    }
+
+    /** @return list<array<string, mixed>> the fields of the whole sheet, in their order */
+    private function fields(): array
+    {
+        $country = Settings::get('organisation_country') ?? '';
+        $format = self::NUMBERS[$country] ?? null;
         $other = ['de' => 'Andere, und zwar:', 'en' => 'Other, namely:', 'with_text' => true];
-        $this->create('safety_sheet', ['de' => 'Sicherheitsblatt', 'en' => 'Safety sheet'], [
-            'de' => 'Diese Angaben brauchen wir, damit wir gut auf Ihr Kind aufpassen können. Sie sind vertraulich und nur für wenige Personen sichtbar.',
-            'en' => 'We need this information to take good care of your child. It is confidential and visible only to a few people.',
-        ], maxAge: 15, confirmEveryDays: 365, emergency: true, sort: 10, fields: [
-            ['insurance_carrier', $country === null ? 'text' : 'choice', ['de' => 'Krankenversicherung', 'en' => 'Health insurance'], ['de' => 'Name der Krankenkasse oder Versicherung.', 'en' => 'Name of the health insurance.'], 'health', ['insurance'], $country === null ? null : ['choices' => [...ReadyChoices::insurances($country), $other]]],
+        $fields = [
+            ['insurance_carrier', $format === null ? 'text' : 'choice', ['de' => 'Krankenversicherung', 'en' => 'Health insurance'], ['de' => 'Name der Krankenkasse oder Versicherung.', 'en' => 'Name of the health insurance.'], 'health', ['insurance'], $format === null ? null : ['choices' => [...ReadyChoices::insurances($country), $other]]],
             ['insurance_number', 'text', ['de' => 'Versicherungsnummer des Kindes', 'en' => 'Insurance number of the child'], ['de' => 'Wird nur im Notfall für Ärztin oder Arzt bzw. Krankenhaus verwendet.', 'en' => 'Only used in an emergency for a doctor or hospital.'], 'identity', ['insurance'], $format === null ? null : ['format' => $format]],
             ['co_insured_with', 'person', ['de' => 'Mitversichert bei', 'en' => 'Co-insured with'], ['de' => 'Eine erziehungsberechtigte oder andere Person und ihre Versicherungsnummer.', 'en' => 'A legal guardian or another person, and their insurance number.'], 'identity', ['insurance'], ['number' => true] + ($format === null ? [] : ['format' => $format])],
             ['diet', 'choice', ['de' => 'Ernährung', 'en' => 'Diet'], ['de' => 'Für die Küche.', 'en' => 'For the kitchen.'], 'health', ['kitchen'], ['choices' => [
@@ -59,40 +93,16 @@ class FormDefaults
             ['photos_public', 'consent', ['de' => 'Veröffentlichung von Fotos', 'en' => 'Publishing photos'], ['de' => 'Auf der Website und in sozialen Medien.', 'en' => 'On the website and in social media.'], 'normal', [], null, true],
             // Carried over and prefilled next time (package 02c); before, a note "for this year only".
             ['notes', 'text', ['de' => 'Sonstige wichtige Informationen, die Sie uns mitteilen möchten', 'en' => 'Other important information you would like to tell us'], ['de' => 'Wird beim nächsten Mal wieder vorausgefüllt – bitte dann prüfen, ob es noch stimmt.', 'en' => 'Prefilled again next time – please check then whether it is still right.'], 'health', ['medical'], ['multiline' => true]],
-        ]);
+        ];
 
-        $this->create('general_information', ['de' => 'Allgemeine Angaben', 'en' => 'General information'], [
-            'de' => 'Nicht vertrauliche Angaben, die wir für Veranstaltungen brauchen.',
-            'en' => 'Non-confidential information we need for events.',
-        ], maxAge: null, confirmEveryDays: 365, emergency: false, sort: 20, fields: [
-            ['tshirt_size', 'choice', ['de' => 'T-Shirt-Größe', 'en' => 'T-shirt size'], ['de' => 'Kinder wachsen – bitte jedes Jahr prüfen.', 'en' => 'Children grow – please check every year.'], 'normal', [], ['choices' => ['116', '128', '140', '152', '164', 'XS', 'S', 'M', 'L', 'XL', 'XXL']]],
-            ['needs_new_tshirts', 'choice', ['de' => 'Ich brauche neue T-Shirts (keine vorhanden oder abgetragen)', 'en' => 'I need new T-shirts (I have none or they are worn out)'], ['de' => 'Damit wir genug bestellen.', 'en' => 'So we order enough.'], 'normal', [], ['choices' => ReadyChoices::yesNo()]],
-        ]);
-    }
+        return array_map(function (array $f, int $i): array {
+            $options = array_diff_key($f[6] ?? [], ['choices' => true]);
 
-    /**
-     * @param  array{de: string, en: string}  $name
-     * @param  array{de: string, en: string}  $description
-     * @param  list<array{0: string, 1: string, 2: array{de: string, en: string}, 3: array{de: string, en: string}, 4: string, 5: list<string>, 6?: array<string, mixed>|null, 7?: bool}>  $fields  [key, type, label, help, sensitivity, list_use, options? with the choices, required?]
-     */
-    private function create(string $key, array $name, array $description, ?int $maxAge, ?int $confirmEveryDays, bool $emergency, int $sort, array $fields): void
-    {
-        if (Form::query()->where('key', $key)->exists()) {
-            return;
-        }
-        // N4: the safety sheet contains health data, is asked for for events and reminded of, with its own mails.
-        $form = Form::query()->create([
-            'key' => $key, 'name' => Language::text($name), 'description' => Language::text($description), 'max_age' => $maxAge,
-            'confirm_every_days' => $confirmEveryDays, 'family_emergency_contacts' => $emergency, 'sort' => $sort,
-        ] + ($emergency ? ['health_data' => true, 'send_reminders' => true, 'track_missing' => true] + MailTemplateDefaults::safetySheetTemplates() : []));
-        foreach ($fields as $i => $f) {
-            $options = $f[6] ?? [];
-            $settings = array_diff_key($options, ['choices' => true]);
-            $form->fields()->create([
+            return [
                 'key' => $f[0], 'type' => $f[1], 'label' => Language::text($f[2]), 'help' => Language::text($f[3]), 'sensitivity' => $f[4], 'list_use' => $f[5],
-                'options' => $settings === [] ? null : $settings, 'required' => $f[7] ?? false, 'sort' => ($i + 1) * 10,
-            ] + (is_array($options['choices'] ?? null) ? ['choices' => array_map(self::choice(...), $options['choices'])] : []));
-        }
+                'options' => $options === [] ? null : $options, 'required' => $f[7] ?? false, 'sort' => ($i + 1) * 10,
+            ] + (isset($f[6]['choices']) ? ['choices' => array_map(self::choice(...), $f[6]['choices'])] : []);
+        }, $fields, array_keys($fields));
     }
 
     /** A choice with its label in the language of the installation. */

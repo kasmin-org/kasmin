@@ -169,7 +169,7 @@ final class StagedInstallation
     /** The last stage: the content, in one transaction; the file goes. */
     private function content(InstallationRequest $request): Person
     {
-        $person = DB::transaction(fn (): Person => $this->installer->setUp($request->organisation, $request->locale, $request->defaults, $request->adminName, $request->adminEmail,
+        $person = DB::transaction(fn (): Person => $this->installer->setUp($request->organisation, $request->locale, $request->adminName, $request->adminEmail,
             $request->template, $request->accounting, $request->mail, $request->country, $request->currency));
         $this->installer->conclude($request);
         self::forget();

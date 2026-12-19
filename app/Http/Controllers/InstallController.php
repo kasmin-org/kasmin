@@ -7,6 +7,7 @@ use App\Support\Auth\LoginLinks;
 use App\Support\Countries;
 use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
+use App\Support\Install\Defaults;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\InstallationRefused;
 use App\Support\Install\InstallationRequest;
@@ -379,9 +380,9 @@ class InstallController extends Controller
     }
 
     /**
-     * Step 7: with or without children (N10: the box "With children"), the standard content, the accounting (N2: "No, invoices
-     * only" is the answer to begin with; budgets, cost centres and funds only with "Yes"), the prefix of the tables and – where
-     * the set-up script did not ask – the disclaimer.
+     * Step 7: what the installation begins with (N11: one question – club, club with children, camp or nothing), the accounting (N2:
+     * "No, invoices only" is the answer to begin with; budgets, cost centres and funds only with "Yes"), the prefix of the tables
+     * and – where the set-up script did not ask – the disclaimer.
      *
      * @return array<string, mixed>
      */
@@ -389,14 +390,11 @@ class InstallController extends Controller
     {
         /** @var array<string, mixed> $data */
         $data = $request->validate([
-            'children' => ['sometimes', 'boolean'],
-            'defaults' => ['required', 'in:yes,none'],
+            'template' => ['required', Rule::in(Defaults::TEMPLATES)],
             'accounting' => ['required', 'in:yes,no'],
             ...self::accountingRules($request),
             'disclaimer' => [EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'nullable' : 'accepted'],
         ], ['disclaimer.accepted' => __('install.disclaimer_required')]);
-        $data['template'] = $request->boolean('children') ? 'camp' : 'club';
-        unset($data['children']);
 
         return $data + ['has_db_prefix' => $request->exists('db_prefix')];
     }
@@ -429,7 +427,7 @@ class InstallController extends Controller
         $prefix = ! TablePrefix::choosable() ? null : (($data['has_db_prefix'] ?? false) === true ? trim(self::text($data['db_prefix'] ?? '')) : Tables::PROPOSED_PREFIX);
 
         return new InstallationRequest(
-            organisation: self::text($data['organisation'] ?? null), locale: self::text($data['locale'] ?? null), defaults: ($data['defaults'] ?? null) === 'none' ? 'none' : self::text($data['locale'] ?? null),
+            organisation: self::text($data['organisation'] ?? null), locale: self::text($data['locale'] ?? null),
             adminName: self::text($data['admin_name'] ?? null), adminEmail: self::text($data['admin_email'] ?? null), template: self::text($data['template'] ?? 'club'),
             accounting: self::accounting($data), mail: self::unsealed($data['smtp'] ?? null), publicUrl: self::text($data['public_url'] ?? null), prefix: $prefix,
             disclaimer: EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED') !== null ? 'setup' : 'web',

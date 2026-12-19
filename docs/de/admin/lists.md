@@ -15,7 +15,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 | Anreise mit dem Auto | alle, die nicht mit dem Bus fahren: Erwachsene mit Telefon; Kinder mit der erziehungsberechtigten Person, die sie bringt, und deren Telefon | dieselben |
 | Gruppen, Zimmer, Dienste | jede Einteilung der Veranstaltung mit ihren Gruppen oder Zimmern und den Personen darin | dieselben |
 | Geburtstage während der Veranstaltung | Geburtstage während der Veranstaltung | dieselben |
-| Antworten | nicht vertrauliche Antworten anderer Formulare, z. B. T-Shirt-Größen | dieselben |
+| Antworten | nicht vertrauliche Antworten anderer Formulare, z. B. die Anreise | dieselben |
 | Fehlende Formulare | Status und Telefonnummer, keine Gesundheitsdaten | dieselben |
 | Mitglieder für die Dauer der Veranstaltung | alle in einer Rolle, die Nicht-Mitglieder für die Dauer zu Mitgliedern macht: die Mitgliedschaft (oder *schon Mitglied*), wann und von wem zugestimmt wurde, und der Text ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)) | dieselben |
 | Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen, Einwilligungen | aus dem Sicherheitsblatt (und den anderen Formularen mit Notfallkontakten); Küche, Medizinisches, Versicherung und Schwimmen auch aus den Fragen der Veranstaltung | **nur Administration und Sicherheitsdaten** |
@@ -80,8 +80,8 @@ erscheint nur für Personen, die das Feld sehen dürfen.
 
 In der Liste *Teilnehmende* wählen Sie unter *Stammdatenfelder als Spalten* Felder aus (mehrere auf einmal); sie werden
 weitere Spalten, auch im PDF, XLSX und CSV. Angeboten und exportiert werden nur Felder, die der Benutzer sehen darf – ein
-Feld des Bereichs *Sicherheit* fehlt für den Vorstand. Beispiel: *Größe* und *Mitgliedsnummer* für die T-Shirt-Bestellung
-eines Treffens. REST: `GET /api/v1/events/{id}/lists/participants?fields=Größe,Mitgliedsnummer` (mit den Scopes der
+Feld des Bereichs *Sicherheit* fehlt für den Vorstand. Beispiel: *Schlafplatz* und *Mitgliedsnummer* für die Zimmerliste
+eines Treffens. REST: `GET /api/v1/events/{id}/lists/participants?fields=Schlafplatz,Mitgliedsnummer` (mit den Scopes der
 Felder), MCP `get_event_list` mit `fields`.
 
 ## Anwesenheitsliste zum Unterschreiben

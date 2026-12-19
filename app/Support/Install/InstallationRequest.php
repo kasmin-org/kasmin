@@ -9,7 +9,7 @@ namespace App\Support\Install;
 final readonly class InstallationRequest
 {
     /**
-     * @param  string  $defaults  'none' for no standard content, anything else installs it in the language of the installation
+     * @param  string  $template  the content to begin with, in the language of the installation (Defaults::TEMPLATES)
      * @param  array<string, bool>  $accounting  keys of Installer::ACCOUNTING
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail
      * @param  ?string  $publicUrl  the public address to confirm (null: none – a container sets it with KASMIN_PUBLIC_URL)
@@ -21,7 +21,6 @@ final readonly class InstallationRequest
     public function __construct(
         public string $organisation,
         public string $locale,
-        public string $defaults,
         public string $adminName,
         public string $adminEmail,
         public string $template = 'camp',

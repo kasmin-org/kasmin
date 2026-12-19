@@ -380,7 +380,7 @@ return [
         'series_new_cost_center' => 'New cost centre with the name of the series',
         'type_revenue_help' => 'The fees of this type are booked on this account (required). Membership fees is preselected.', 'type_revenue_required' => 'The income account is required: the id or the exact name of an income account (e.g. Membership fees).',
         'type_cost_center_hint' => 'What membership fees of this type are booked for, also when they are an instalment of an event – e.g. the tournament, if the fee is a fixed part of its costs. Empty: the cost centre of the series of the event, otherwise the standard cost centre.',
-        'line_revenue_hint' => 'The income account this line is booked on, e.g. Donations or an own account for the sale of T-shirts. Suggested and when empty: Other income.',
+        'line_revenue_hint' => 'The income account this line is booked on, e.g. Donations or an own account for what the club sells. Suggested and when empty: Other income.',
         'line_cost_center_hint' => 'What this line is booked for. Suggested and when empty: the standard cost centre of the income account, otherwise the standard cost centre.',
     ],
     'settings' => ['page' => 'Accounting settings'],

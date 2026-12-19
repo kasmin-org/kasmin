@@ -209,8 +209,8 @@ class SafetySheetCompleteTest extends TestCase
     {
         $this->assertSame('text', $this->sheet->fields->firstWhere('key', 'insurance_carrier')?->type);
         $this->sheet->delete();
-        Settings::set('timezone', 'Europe/Vienna');
-        app(FormDefaults::class)->install();
+        Settings::set('organisation_country', 'AT');
+        app(FormDefaults::class)->install(camp: true);
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
         $carriers = $sheet->fields->firstWhere('key', 'insurance_carrier')?->choices;
         $this->assertSame(['ÖGK', 'Other, namely:', true], [$carriers?->first()?->label, $carriers?->last()?->label, $carriers?->last()?->with_text]);

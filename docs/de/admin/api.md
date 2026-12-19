@@ -668,7 +668,7 @@ Scopes `finance:read` / `finance:write`.
 - Nur in der Verwaltung: das Aufteilen einer Zahlung auf mehrere Rechnungen und das Verwenden eines Guthabens für eine andere Rechnung.
 
 Beispiel: `POST /invoices/{number}/cancel` mit `{"reason": "Ferienlager abgesagt"}`. Eine Einzelrechnung: `POST /invoices` mit
-`{"payer": "<öffentliche ID>", "lines": [{"description": "Ferienlager-T-Shirt", "amount": 15, "revenue_account": "Verkauf"},
+`{"payer": "<öffentliche ID>", "lines": [{"description": "Liederbuch", "amount": 15, "revenue_account": "Verkauf"},
 {"description": "Ersatz für einen verlorenen Schlüssel", "amount": 20}]}`.
 
 ### Buchhaltung

@@ -639,7 +639,7 @@ Scopes `finance:read` / `finance:write`.
 - Interface only: splitting one payment over several invoices, and using a credit for another invoice.
 
 Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`. A single invoice: `POST /invoices` with
-`{"payer": "<public id>", "lines": [{"description": "Camp T-shirt", "amount": 15, "revenue_account": "Sales"},
+`{"payer": "<public id>", "lines": [{"description": "Songbook", "amount": 15, "revenue_account": "Sales"},
 {"description": "Replacement for a lost key", "amount": 20}]}`.
 
 ### Accounting

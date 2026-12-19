@@ -504,9 +504,25 @@ everybody afterwards. Sent again with `confirm=true`, the group is deleted, drop
           "documentation": "https://www.kasmin.org/docs/…/admin/groups/#deleting-a-group"}}
 ```
 
-A rule on a custom field (also as a condition of an own automation): `{"field": "person_field", "person_field": "Rank",
-"op": "equals", "field_value": "Corporal"}` – `op` is `filled`, `equals`, `contains` or `range` (with `from` / `to`;
-dates also as `today`, `today+30`, `today-7`). The token must see the field (`403` otherwise); an unknown field is `422`.
+The **rules** of a group (`kind` `dynamic`) stand in `filter`, those of an own automation in `config.conditions`
+([Rules](groups.md#rules)). A block has `match` (`all` = AND, the default, or `any` = OR) and `rules`; an entry of `rules` is a rule
+or again a block, which can also have `not` – at most three levels and 50 rules. Over 17, and in the team or in the kitchen:
+
+```json
+{"match": "all", "rules": [
+   {"field": "age", "min": 18},
+   {"match": "any", "rules": [{"field": "role", "value": "Team"}, {"field": "group", "value": "Kitchen"}]}]}
+```
+
+| `field` | Values |
+|---|---|
+| `age` | `min`, `max` or both |
+| `events` (number of past events) | `min`, `max` or both; `value` = the exact name of a participant role |
+| `membership`, `role`, `group` | `value` = the id or the exact name; the answer shows the id |
+| `person_field` (a [custom field](person-fields.md)) | `person_field` = its id or exact name; `op` = `filled`, `equals` or `contains` (with `field_value`), or `range` (numbers and dates, with `from`, `to` or both; dates also as `today`, `today+30`, `today-7`) |
+
+Every rule can have `not`. Whatever does not fit – an unknown key, a value of another field, a name that does not exist – is refused
+with `422` and its place (`filter.rules.1.rules.0.value`). The token must see a custom field (`403` otherwise).
 
 ### Invoices, payments and refunds
 

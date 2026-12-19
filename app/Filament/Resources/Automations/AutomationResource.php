@@ -6,10 +6,10 @@ use App\Filament\Resources\AutomationRuns\AutomationRunResource;
 use App\Filament\Resources\Automations\Pages\CreateAutomation;
 use App\Filament\Resources\Automations\Pages\EditAutomation;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
-use App\Filament\Resources\Groups\Schemas\GroupForm;
 use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Filament\Support\RuleEditor;
 use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Account;
 use App\Models\Automation;
@@ -44,6 +44,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -139,9 +140,9 @@ class AutomationResource extends Resource
                 Select::make('config.target.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->visible(fn (Get $get) => $get('config.target.source') === 'event'),
                 Select::make('config.target.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('config.target.source') === 'event'),
                 Select::make('config.target.group_id')->searchable()->label(__('admin.group.singular'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('config.target.source') === 'group')->required(fn (Get $get) => $get('config.target.source') === 'group'),
-                Select::make('config.conditions.match')->label(__('admin.group.match'))->options(__('admin.group.matches'))->default('all'),
                 Checkbox::make('config.once')->label(__('automations.once'))->inline(false),
-                GroupForm::rules('config.conditions.rules')->label(__('automations.conditions'))->hiddenLabel(false)->defaultItems(0)->columnSpanFull()->minItems(fn (Get $get) => $get('config.target.source') === 'people' ? 1 : 0),
+                Fieldset::make(__('automations.conditions'))->columnSpanFull()->columns(['md' => 2])
+                    ->schema(RuleEditor::fields('config.conditions', fn (Get $get): bool => $get('config.target.source') === 'people', rules: 0)),
             ]),
             Section::make(__('automations.steps_title'))->columnSpanFull()->visible($is('custom'))->schema([self::steps()]),
             Section::make(__('automations.settings'))->columnSpanFull()->columns(['md' => 2, 'xl' => 3])->visible(fn (Get $get) => $get('action') !== 'custom')->schema([

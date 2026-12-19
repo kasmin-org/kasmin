@@ -64,7 +64,7 @@ Visionssuche 2027             Kopie / Vorlage             Visionssuche 2028
 ```
 
 Das verwenden die Automation
-*Saison starten* (Rolle und nächste Rolle), die Gruppenregel *Anzahl bisheriger Veranstaltungen* (in einer Rolle) und eigene
+*Saison starten* (Rolle und nächste Rolle), die Gruppenregel *Bisherige Veranstaltungen* (in einer Rolle) und eigene
 Automationen (*Rollen*). Eine **neue** Rolle übernimmt die Kennung einer Rolle mit **gleichem Namen** in einer anderen
 Veranstaltung oder Vorlage – oder einer Vorlage (*Kind*, *Team*, …) –, so sind Rollen mit gleichem Namen dieselbe Rolle, auch
 wenn sie von Hand angelegt wurden.

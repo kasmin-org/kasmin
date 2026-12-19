@@ -22,6 +22,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Rules in blocks** for groups *By rules* and the conditions of automations: all rules (AND) or at least one (OR), and blocks inside
+  each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
+  them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
+  ([Groups](docs/admin/groups.md#rules)).
+- **BREAKING: REST API and MCP check the rules of groups and automations** completely: an unknown key, a value that does not belong to
+  the field or a limit that is missing is refused with its place, and membership types, roles, groups and custom fields can be given by
+  their exact name ([API](docs/admin/api.md#groups)).
 - **All mails of Kasmin in one clean frame**: logo and colour of the organisation on top, dark text on white, a real button that the
   classic Outlook shows as well, the address below it as text, and readable colours in dark mode. The logo is part of the mail, also in
   login mails ([Mail](docs/operations/mailings.md)).

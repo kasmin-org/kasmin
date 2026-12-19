@@ -80,7 +80,7 @@ The scheduler (cron job, see [Hosting](hosting.md)) checks the automations every
 1. **Trigger** (see above).
 2. **For whom**: the person of the trigger (for changes), participants of the event, members of a group, or all people that fit
    the conditions. Without conditions, *all people* means nobody.
-3. **Conditions**: the same rules as for groups (age, membership, role, group, number of events), and *only once per person*.
+3. **Conditions**: the same [rules and blocks](groups.md#rules) as for groups, and *only once per person*.
 4. **What happens**, step by step: send a mail, add to or remove from a group, change the status of the registration (confirmed,
    attended, not shown up, cancelled – never past the waitlist), a task for the team (notification topic *Tasks from automations*),
    call webhooks (`automation.custom`), create an invoice draft on an income account and a cost centre of its own (only people with the right to make invoices can add this

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_group')]
-#[Description('Creates a group: manual, dynamic (filter with match and rules: age, membership, role, group, events, or person_field – a custom field with op filled, equals, contains or range) or event.')]
+#[Description('Creates a group: manual, dynamic (members by the rules of filter, in blocks of AND and OR) or event (the participants of an event).')]
 class CreateGroup extends ApiTool
 {
     public const ENDPOINT = ['POST', '/groups'];
@@ -33,7 +33,7 @@ class CreateGroup extends ApiTool
             'name' => $schema->string()->description('name')->required(),
             'kind' => $schema->string()->description('manual, dynamic or event')->required(),
             'event' => $schema->string()->description('event id'),
-            'filter' => $schema->object()->description('rules: {match: all or any, rules: [{field, value, min, max, not}]}; a custom field: {field: person_field, person_field: id or name, op: filled|equals|contains|range, field_value, from, to}'),
+            'filter' => $schema->object()->description('dynamic: {match: all (AND) or any (OR), rules: [rule or block]}; a block is again {match, not, rules}, at most 3 levels. A rule: {field, not} with age: min, max; events (past events): min, max, value = name of a participant role; membership, role, group: value = id or exact name; person_field (custom field): person_field = id or name, op = filled, equals or contains (field_value) or range (from, to – numbers or dates, also today, today+30). Example: {"match": "all", "rules": [{"field": "age", "min": 18}, {"match": "any", "rules": [{"field": "role", "value": "Team"}, {"field": "group", "value": "Kitchen"}]}]}. event: {statuses, roles}'),
         ];
     }
 }

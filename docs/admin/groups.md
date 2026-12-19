@@ -6,7 +6,7 @@ subgroups.
 | Kind | Members |
 |---|---|
 | By hand | added and removed on the page of the group, by imports, public forms or after payments. A group by hand can also give its members **roles** (see [Roles](roles.md#roles-through-groups)); its members are then changed only by administrators |
-| By rules | people who fit all rules (or at least one): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role (also through a group), member of another group, number of past events, a [custom field](person-fields.md); every rule can be turned around with *Not*. With an event, the age counts at that event and only events of its series are counted |
+| By rules | people who fit the [rules](#rules): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role (also through a group), member of another group, number of past events, a [custom field](person-fields.md). With an event, the age counts at that event and only events of its series are counted |
 | Participants of an event | by status and role |
 
 Groups by rules and of events follow every change of their people **at once** (see
@@ -15,6 +15,28 @@ hour, when they are saved, with *Recalculate*, and before every mailing. A group
 ended and not deleted, so the history shows who was in a group, when and why.
 
 The list shows how many people joined and left in the last 30 days.
+
+### Rules
+
+*People must fit* says whether **all** rules have to be met (AND) or **at least one** (OR); *Not* turns a rule round: whoever does
+not meet it fits. Another field empties the values of the rule, so nothing of the old one is left.
+
+**Blocks** put several rules together, like brackets. *Add block* adds one with its own *all* or *at least one* and its own *Not*;
+a block can hold further blocks, at most three levels in all.
+
+```
+ People must fit: all rules (AND)
+   Age                from 18
+   Block: at least one rule (OR)
+     Role             Team
+     Member of group  Kitchen
+
+ In words:  Age from 18 AND (Role Team OR Group Kitchen)
+ 23 people fit at the moment.
+```
+
+Below the rules stand the same rules **in words**, and how many people they fit **before you save**. A block without rules says
+nothing and is not saved.
 
 ### Rules on custom fields
 
@@ -30,7 +52,8 @@ A rule *Custom field* checks a [custom field](person-fields.md) of the person:
 **Example:** the group "First aid course runs out" with the rule *First aid course until* from `today` to `today+60`
 always holds who has to renew within two months – recalculated every hour, so a mailing to the group goes to the right
 people. Combined with *Not* and *Member number has a value* it finds members without a number. Only fields the user may
-see can be chosen (a group would otherwise tell who has which value); a field that is switched off fits nobody. The
+see can be chosen (a group would otherwise tell who has which value). A field that is deleted or switched off fits nobody, also
+with *Not* and inside a block with *Not*: otherwise switching a field off would put everybody into the group. The
 same rules are the conditions of own automations. REST and MCP: see [API](api.md#groups).
 
 ## When groups with rules are recalculated
@@ -44,7 +67,7 @@ custom field, REST and MCP, the import, payments and automations.
 | data of the person | birth date (rule *Age*), the person is anonymised (leaves every group) |
 | values of [custom fields](person-fields.md) | changed on the person page, in the portal, through a form, REST/MCP or the import |
 | memberships | added, changed, ended or deleted (rule *Membership*) |
-| registrations | registered, status changed, cancelled (groups of events, rule *Number of past events*) |
+| registrations | registered, status changed, cancelled (groups of events, rule *Past events*) |
 | roles | a role of the person; a role given to or taken from a group kept by hand (all its members) |
 | groups | joining or leaving a group – by hand, mass action, import, public form, payment, waitlist or automation; deleting a group (rule *Member of group*) |
 | merging duplicates | the kept person, with everything it took over |

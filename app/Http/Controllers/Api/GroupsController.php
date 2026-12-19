@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Support\Auth\GroupRoles;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
+use App\Support\People\RuleInput;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $model = Group::query()->findOrFail($group);
-        $model->update($this->data($request, false));
+        $model->update($this->data($request, false, $model));
         app(GroupMembers::class)->updateWithDependents($model);
 
         return response()->json(['data' => $this->present($model->loadCount('people')->load('event'))]);
@@ -117,7 +118,7 @@ class GroupsController extends ApiController
     }
 
     /** @return array<string, mixed> */
-    private function data(Request $request, bool $new): array
+    private function data(Request $request, bool $new, ?Group $group = null): array
     {
         $need = $new ? 'required' : 'sometimes';
         $data = $request->validate([
@@ -127,20 +128,17 @@ class GroupsController extends ApiController
             'event' => ['nullable', 'string'],
             'parent' => ['nullable', 'integer', 'exists:groups,id'],
             'filter' => ['nullable', 'array'],
-            'filter.match' => ['nullable', Rule::in(['all', 'any'])],
-            'filter.rules' => ['nullable', 'array', 'max:20'],
-            'filter.rules.*.field' => ['required', Rule::in(GroupMembers::FIELDS)],
-            'filter.rules.*.value' => ['nullable'],
-            'filter.rules.*.min' => ['nullable', 'integer'],
-            'filter.rules.*.max' => ['nullable', 'integer'],
-            'filter.rules.*.not' => ['nullable', 'boolean'],
-            ...GroupMembers::fieldRuleValidation('filter.rules'),
             'filter.statuses' => ['nullable', 'array'],
             'filter.statuses.*' => ['string', 'max:20'],
             'filter.roles' => ['nullable', 'array'],
             'filter.roles.*' => ['max:100'], // id or exact name of a role of the event (V4)
         ]);
-        app(GroupMembers::class)->checkFieldRules((array) ($data['filter']['rules'] ?? []), 'filter.rules');
+        // The rules in blocks (N11, 37); the statuses and roles of a group of an event are checked here.
+        $filter = $request->input('filter');
+        if (is_array($filter)) {
+            $data['filter'] = array_intersect_key((array) ($data['filter'] ?? []), ['statuses' => true, 'roles' => true])
+                + (($rules = array_diff_key($filter, ['statuses' => true, 'roles' => true])) === [] ? [] : RuleInput::check($rules, 'filter', $group));
+        }
         if (array_key_exists('event', $data)) {
             $data['event_id'] = $data['event'] !== null ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null;
         }
@@ -149,11 +147,6 @@ class GroupsController extends ApiController
         foreach ((array) ($data['filter']['roles'] ?? []) as $i => $ref) {
             $data['filter']['roles'][$i] = $event !== null ? EventRole::requireIn($event, $ref, "filter.roles.{$i}")->role_key
                 : EventRole::catalogueKey($ref) ?? throw ValidationException::withMessages(["filter.roles.{$i}" => 'Unknown role: give its exact name.']);
-        }
-        foreach ((array) ($data['filter']['rules'] ?? []) as $i => $rule) {
-            if (is_array($rule) && ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null) && $rule['value'] !== '') {
-                $data['filter']['rules'][$i]['value'] = EventRole::catalogueKey($rule['value']) ?? throw ValidationException::withMessages(["filter.rules.{$i}.value" => 'Unknown role: give its exact name.']);
-            }
         }
         if (array_key_exists('parent', $data)) {
             $data['parent_id'] = $data['parent'];
@@ -165,7 +158,7 @@ class GroupsController extends ApiController
     /**
      * The filter with the names of participant roles instead of their internal keys (V4).
      *
-     * @return array<string, mixed>|null
+     * @return array<array-key, mixed>|null
      */
     private static function filterWithNames(Group $g): ?array
     {
@@ -173,18 +166,12 @@ class GroupsController extends ApiController
         if (! is_array($filter)) {
             return $filter;
         }
-        $catalogue = EventRole::catalogue();
         $event = is_array($filter['roles'] ?? null) && $g->event_id !== null ? Event::query()->with('roles')->find($g->event_id) : null;
         if (is_array($filter['roles'] ?? null)) {
             $filter['roles'] = array_map(fn ($k) => is_string($k) ? EventRole::nameIn($event, $k) : $k, $filter['roles']);
         }
-        foreach ((array) ($filter['rules'] ?? []) as $i => $rule) {
-            if (is_array($rule) && ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null)) {
-                $filter['rules'][$i]['value'] = $catalogue[$rule['value']] ?? $rule['value'];
-            }
-        }
 
-        return $filter;
+        return isset($filter['rules']) ? RuleInput::withNames($filter) : $filter;
     }
 
     /** @return array<string, mixed> */

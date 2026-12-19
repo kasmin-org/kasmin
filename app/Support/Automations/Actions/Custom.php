@@ -22,6 +22,7 @@ use App\Support\Mail\Notifier;
 use App\Support\Mail\Routing;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
+use App\Support\People\RuleBlocks;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Collection;
 use RuntimeException;
@@ -29,7 +30,7 @@ use RuntimeException;
 /**
  * Automations of the organisation (AT01, X09): a target (the person of the trigger, participants of an event, members of
  * a group, or people by rules), conditions, and steps one after the other. Config: target {source, statuses, roles,
- * group_id}, conditions {match, rules}, steps [{type, …}], once.
+ * group_id}, conditions (rules in blocks, RuleBlocks), steps [{type, …}], once.
  */
 class Custom implements Action
 {
@@ -231,7 +232,7 @@ class Custom implements Action
     /** @return list<array<string, mixed>> */
     private function rules(Automation $automation): array
     {
-        return array_values(array_filter((array) (((array) $automation->setting('conditions', []))['rules'] ?? []), fn ($r) => is_array($r) && filled($r['field'] ?? null)));
+        return RuleBlocks::rules((array) $automation->setting('conditions', []));
     }
 
     /** @return list<array<string, mixed>> */

@@ -381,3 +381,30 @@
     opacity: 0;
     pointer-events: none;
 }
+
+/* Rules in blocks (RuleEditor, N11): a rule is one row with the bin at its end; only a block has a heading. */
+.kasmin-rules .fi-fo-repeater-item:not(:has(> .fi-fo-repeater-item-header > .fi-fo-repeater-item-header-label)) {
+    position: relative;
+}
+
+.kasmin-rules .fi-fo-repeater-item-header:not(:has(> .fi-fo-repeater-item-header-label)) {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 0;
+    z-index: 1;
+    border: 0;
+    background: none;
+}
+
+.kasmin-rules .fi-fo-repeater-item:not(:has(> .fi-fo-repeater-item-header > .fi-fo-repeater-item-header-label)) > .fi-fo-repeater-item-content {
+    border-top: 0;
+    padding-inline-end: 3rem;
+}
+
+.kasmin-rules .kasmin-rules .fi-fo-repeater-item {
+    background: var(--gray-50);
+}
+
+.dark .kasmin-rules .kasmin-rules .fi-fo-repeater-item {
+    background: transparent;
+}

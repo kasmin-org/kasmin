@@ -61,7 +61,7 @@ Vision quest 2027             copy / template            Vision quest 2028
 ```
 
 This is what the automation
-*Start season* (role and next role), the group rule *Number of past events* (in a role) and own automations (*roles*) use.
+*Start season* (role and next role), the group rule *Past events* (in a role) and own automations (*roles*) use.
 A **new** role takes the key of a role with the **same name** in another event or template – or of a template (*Child*,
 *Team*, …) – so roles of the same name are the same role, also when they were added by hand.
 

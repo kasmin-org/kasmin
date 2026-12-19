@@ -21,6 +21,7 @@ use App\Support\Documents\SwissQr;
 use App\Support\Events\Bus;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
+use App\Support\People\RuleInput;
 
 /**
  * Plain arrays for the REST API and MCP. Confidential data (safety sheets, health) is never included here; it has
@@ -183,6 +184,9 @@ class Presenter
         $config = self::roleNames($config, ['role', 'next_role', 'roles']) ?? [];
         if (is_array($config['target'] ?? null)) {
             $config['target'] = self::roleNames($config['target'], ['roles']);
+        }
+        if (is_array($config['conditions'] ?? null)) {
+            $config['conditions'] = RuleInput::withNames($config['conditions']);
         }
         $templates = MailTemplate::query()->pluck('id', 'key');
         if (is_string($config['template'] ?? null)) {

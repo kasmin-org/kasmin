@@ -6,7 +6,7 @@ an eine Gruppe gehen auch an ihre Untergruppen.
 | Art | Mitglieder |
 |---|---|
 | Von Hand | werden auf der Seite der Gruppe hinzugefügt und entfernt, durch Importe, öffentliche Formulare oder nach Zahlungen. Eine Gruppe von Hand kann ihren Mitgliedern auch **Rollen** geben (siehe [Rollen](roles.md#rollen-über-gruppen)); ihre Mitglieder ändern dann nur Administrator:innen |
-| Nach Regeln | Personen, die zu allen Regeln passen (oder zu mindestens einer): Alter, Mitgliedschaft (läuft heute: begonnen und nicht beendet, siehe [Mitgliedschaften](memberships.md)), Rolle (auch über eine Gruppe), Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen, ein [Stammdatenfeld](person-fields.md); jede Regel lässt sich mit *Nicht* umkehren. Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
+| Nach Regeln | Personen, die zu den [Regeln](#regeln) passen: Alter, Mitgliedschaft (läuft heute: begonnen und nicht beendet, siehe [Mitgliedschaften](memberships.md)), Rolle (auch über eine Gruppe), Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen, ein [Stammdatenfeld](person-fields.md). Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
 | Teilnehmende einer Veranstaltung | nach Status und Rolle |
 
 Gruppen nach Regeln und von Veranstaltungen folgen jeder Änderung ihrer Personen **sofort** (siehe
@@ -15,6 +15,28 @@ Speichern, mit *Neu berechnen* und vor jeder Aussendung neu berechnet. Eine Grup
 wer wann und warum in einer Gruppe war.
 
 Die Liste zeigt, wie viele Personen in den letzten 30 Tagen dazugekommen und ausgeschieden sind.
+
+### Regeln
+
+*Personen müssen passen zu* legt fest, ob **alle** Regeln erfüllt sein müssen (UND) oder **mindestens eine** (ODER). *Nicht* kehrt
+eine Regel um: Es passt, wer sie nicht erfüllt. Ein anderes Feld leert die Werte der Regel, vom alten bleibt nichts stehen.
+
+**Blöcke** fassen mehrere Regeln zusammen, wie eine Klammer. *Block hinzufügen* legt einen an, mit eigenem *allen* oder *mindestens
+einer* und eigenem *Nicht*. Ein Block kann weitere Blöcke enthalten, insgesamt höchstens drei Ebenen.
+
+```
+ Personen müssen passen zu: allen Regeln (UND)
+   Alter                 von 18
+   Block: mindestens einer Regel (ODER)
+     Rolle               Team
+     Mitglied der Gruppe Küche
+
+ In Worten:  Alter ab 18 UND (Rolle Team ODER Gruppe Küche)
+ Zurzeit passen 23 Personen.
+```
+
+Unter den Regeln stehen dieselben Regeln **in Worten** und wie viele Personen zurzeit passen, **bevor Sie speichern**. Ein Block
+ohne Regeln sagt nichts aus und wird nicht gespeichert.
 
 ### Regeln auf Stammdatenfelder
 
@@ -30,8 +52,8 @@ Eine Regel *Stammdatenfeld* prüft ein [Stammdatenfeld](person-fields.md) der Pe
 **Beispiel:** Die Gruppe „Erste-Hilfe-Kurs läuft ab“ mit der Regel *Erste-Hilfe-Kurs bis* von `today` bis `today+60`
 enthält immer, wer in den nächsten zwei Monaten erneuern muss – stündlich neu berechnet, eine Aussendung an die Gruppe geht
 also an die Richtigen. Mit *Nicht* und *Mitgliedsnummer hat einen Wert* findet sie Mitglieder ohne Nummer. Wählbar sind nur
-Felder, die der Benutzer sehen darf (sonst verriete eine Gruppe, wer welchen Wert hat); ein ausgeschaltetes Feld passt auf
-niemanden. Dieselben Regeln sind die Bedingungen eigener Automationen. REST und MCP: siehe [API](api.md#gruppen).
+Felder, die der Benutzer sehen darf (sonst verriete eine Gruppe, wer welchen Wert hat). Ein gelöschtes oder ausgeschaltetes Feld
+passt auf niemanden, auch mit *Nicht* und in einem Block mit *Nicht*: Sonst kämen beim Ausschalten eines Feldes alle in die Gruppe. Dieselben Regeln sind die Bedingungen eigener Automationen. REST und MCP: siehe [API](api.md#gruppen).
 
 ## Wann Regelgruppen neu berechnet werden
 
@@ -44,7 +66,7 @@ Formular, das in ein Stammdatenfeld schreibt, REST und MCP, Import, Zahlungen un
 | Daten der Person | Geburtsdatum (Regel *Alter*), die Person wird anonymisiert (verlässt jede Gruppe) |
 | Werte von [Stammdatenfeldern](person-fields.md) | geändert auf der Personenseite, im Portal, über ein Formular, REST/MCP oder den Import |
 | Mitgliedschaften | angelegt, geändert, beendet oder gelöscht (Regel *Mitgliedschaft*) |
-| Anmeldungen | angemeldet, Status geändert, storniert (Gruppen von Veranstaltungen, Regel *Anzahl bisheriger Veranstaltungen*) |
+| Anmeldungen | angemeldet, Status geändert, storniert (Gruppen von Veranstaltungen, Regel *Bisherige Veranstaltungen*) |
 | Rollen | eine Rolle der Person; eine Rolle, die eine von Hand gepflegte Gruppe bekommt oder verliert (alle ihre Mitglieder) |
 | Gruppen | eine Gruppe betreten oder verlassen – von Hand, Massenaktion, Import, öffentliches Formular, Zahlung, Warteliste oder Automation; eine Gruppe löschen (Regel *Mitglied der Gruppe*) |
 | Duplikate zusammenführen | die behaltene Person mit allem, was sie übernommen hat |
@@ -118,7 +140,7 @@ Grob 1–2,5 ms je Person und drei Regelgruppen; mehr Gruppen dauern entsprechen
 
 **Was der stündliche Lauf weiterhin macht.** Manches ändert sich, ohne dass jemand etwas ändert: ein Geburtstag (Regel *Alter*), eine
 Mitgliedschaft oder Rolle, die an einem Datum beginnt oder endet, eine Datumsregel wie `today+30`, eine Veranstaltung, die endet
-(Regel *Anzahl bisheriger Veranstaltungen*). Geänderte Regeln einer Gruppe, ausgeschaltete oder gelöschte Stammdatenfelder und
+(Regel *Bisherige Veranstaltungen*). Geänderte Regeln einer Gruppe, ausgeschaltete oder gelöschte Stammdatenfelder und
 geänderte Termine von Veranstaltungen warten ebenfalls auf ihn (eine Gruppe wird beim Speichern neu berechnet). Und er ist das
 Sicherheitsnetz für alles andere – jede Stunde werden alle Regelgruppen für alle neu berechnet, wie bisher.
 

@@ -83,7 +83,7 @@ Der Scheduler (Cronjob, siehe [Hosting](hosting.md)) prüft die Automatisierunge
 1. **Auslöser** (siehe oben).
 2. **Für wen**: die Person des Auslösers (bei Änderungen), Teilnehmende der Veranstaltung, Mitglieder einer Gruppe oder alle Personen, auf die
    die Bedingungen zutreffen. Ohne Bedingungen bedeutet *alle Personen* niemanden.
-3. **Bedingungen**: dieselben Regeln wie bei Gruppen (Alter, Mitgliedschaft, Rolle, Gruppe, Anzahl der Veranstaltungen) und *Nur einmal pro Person*.
+3. **Bedingungen**: dieselben [Regeln und Blöcke](groups.md#regeln) wie bei Gruppen und *Nur einmal pro Person*.
 4. **Was passiert**, Schritt für Schritt: E-Mail senden, in eine Gruppe aufnehmen oder aus einer Gruppe entfernen, den Status der Anmeldung ändern (bestätigt,
    teilgenommen, nicht erschienen, storniert – nie an der Warteliste vorbei), eine Aufgabe für das Team (Benachrichtigungsthema *Aufgaben aus Automatisierungen*),
    Webhooks aufrufen (`automation.custom`), einen Rechnungsentwurf auf ein eigenes Ertragskonto und eine eigene Kostenstelle erstellen (diesen Schritt kann nur ergänzen, wer

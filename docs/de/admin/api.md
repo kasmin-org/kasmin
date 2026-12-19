@@ -527,10 +527,27 @@ und die Antwort (`200`) nennt sie genauso ([Gruppe löschen](groups.md#gruppe-l�
           "documentation": "https://www.kasmin.org/de/docs/…/admin/groups/#gruppe-löschen"}}
 ```
 
-Eine Regel auf ein Stammdatenfeld (auch als Bedingung einer eigenen Automation): `{"field": "person_field",
-"person_field": "Dienstgrad", "op": "equals", "field_value": "Korporal"}` – `op` ist `filled`, `equals`, `contains` oder
-`range` (mit `from` / `to`; Datumswerte auch als `today`, `today+30`, `today-7`). Das Token muss das Feld sehen (sonst
-`403`); ein unbekanntes Feld ist `422`.
+Die **Regeln** einer Gruppe (`kind` `dynamic`) stehen in `filter`, die einer eigenen Automation in `config.conditions`
+([Regeln](groups.md#regeln)). Ein Block hat `match` (`all` = UND, der Standard, oder `any` = ODER) und `rules`; ein Eintrag von
+`rules` ist eine Regel oder wieder ein Block, der auch `not` haben kann – höchstens drei Ebenen und 50 Regeln. Ab 18, und im Team
+oder in der Küche:
+
+```json
+{"match": "all", "rules": [
+   {"field": "age", "min": 18},
+   {"match": "any", "rules": [{"field": "role", "value": "Team"}, {"field": "group", "value": "Küche"}]}]}
+```
+
+| `field` | Werte |
+|---|---|
+| `age` (Alter) | `min`, `max` oder beides |
+| `events` (Anzahl bisheriger Veranstaltungen) | `min`, `max` oder beides; `value` = der genaue Name einer Rolle der Teilnehmenden |
+| `membership`, `role`, `group` | `value` = die ID oder der genaue Name; die Antwort zeigt die ID |
+| `person_field` (ein [Stammdatenfeld](person-fields.md)) | `person_field` = seine ID oder sein genauer Name; `op` = `filled`, `equals` oder `contains` (mit `field_value`), oder `range` (Zahlen und Datumswerte, mit `from`, `to` oder beidem; Datumswerte auch als `today`, `today+30`, `today-7`) |
+
+Jede Regel kann `not` haben. Was nicht passt – ein unbekannter Schlüssel, ein Wert eines anderen Feldes, ein Name, den es nicht
+gibt –, wird mit `422` und seiner Stelle abgelehnt (`filter.rules.1.rules.0.value`). Ein Stammdatenfeld muss das Token sehen (sonst
+`403`).
 
 ### Rechnungen, Zahlungen und Rückzahlungen
 

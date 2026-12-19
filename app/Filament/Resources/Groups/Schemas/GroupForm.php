@@ -2,21 +2,17 @@
 
 namespace App\Filament\Resources\Groups\Schemas;
 
+use App\Filament\Support\RuleEditor;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Group;
-use App\Models\MembershipType;
-use App\Models\Person;
-use App\Models\PersonField;
-use App\Models\Role;
 use App\Support\Auth\GroupRoles;
-use App\Support\People\PersonFields;
 use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 /**
@@ -44,47 +40,8 @@ class GroupForm
                 TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist'))
                     ->helperText(__('events.waitlist_rule')),
             ]),
-            Section::make(__('admin.group.rules'))->visible($kind('dynamic'))->columnSpanFull()->schema([
-                Select::make('filter.match')->label(__('admin.group.match'))->options(__('admin.group.matches'))->default('all')->required(),
-                self::rules('filter.rules')->minItems(1),
-            ]),
+            Section::make(__('rules.title'))->visible($kind('dynamic'))->columnSpanFull()->columns(['md' => 2])
+                ->schema(RuleEditor::fields('filter', fn (): bool => true, fn (Get $get): mixed => $get('event_id'))),
         ]);
-    }
-
-    /** Rules about people, also used as conditions of automations. */
-    public static function rules(string $name): Repeater
-    {
-        $number = fn ($get) => in_array($get('field'), ['age', 'events'], true);
-        $custom = fn ($get) => $get('field') === 'person_field';
-
-        return Repeater::make($name)->label(__('admin.group.rules'))->hiddenLabel()->columns(['md' => 4])->addActionLabel(__('admin.group.add_rule'))
-            ->schema([
-                Select::make('field')->label(__('admin.group.field'))->options(fn () => (array) __('admin.group.fields') + (self::customFields() !== [] ? ['person_field' => (string) __('person_fields.rule')] : []))->required()->live(),
-                Select::make('value')->searchable()->label(__('admin.group.value'))->visible(fn ($get) => filled($get('field')) && ! in_array($get('field'), ['age', 'person_field'], true))->required(fn ($get) => ! in_array($get('field'), ['age', 'events', 'person_field'], true))
-                    ->options(fn ($get) => match ($get('field')) {
-                        'membership' => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all(),
-                        'role' => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all(),
-                        'group' => Group::query()->orderBy('name')->pluck('name', 'id')->all(),
-                        'events' => EventRole::catalogue(), // the role across the events of a series (V4)
-                        default => [],
-                    }),
-                // A custom field (V8): only fields the user may see, so a group never tells more than the person page.
-                Select::make('person_field')->label(__('person_fields.singular'))->options(fn () => self::customFields())->required()->visible($custom),
-                Select::make('op')->label(__('person_fields.rule_op'))->options(__('person_fields.rule_ops'))->default('filled')->required()->live()->visible($custom),
-                TextInput::make('field_value')->label(__('admin.group.value'))->maxLength(255)->required()->visible(fn ($get) => $get('field') === 'person_field' && in_array($get('op'), ['equals', 'contains'], true)),
-                TextInput::make('from')->label(__('admin.group.min'))->maxLength(32)->helperText(__('person_fields.rule_range_hint'))->visible(fn ($get) => $get('field') === 'person_field' && $get('op') === 'range'),
-                TextInput::make('to')->label(__('admin.group.max'))->maxLength(32)->visible(fn ($get) => $get('field') === 'person_field' && $get('op') === 'range'),
-                TextInput::make('min')->label(__('admin.group.min'))->numeric()->visible($number),
-                TextInput::make('max')->label(__('admin.group.max'))->numeric()->visible($number),
-                Checkbox::make('not')->label(__('admin.group.not'))->inline(false),
-            ]);
-    }
-
-    /** @return array<int, string> the custom fields the user may see, id => name */
-    private static function customFields(): array
-    {
-        $person = auth()->user();
-
-        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person instanceof Person ? $person : null, $f))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all();
     }
 }

@@ -14,13 +14,11 @@ use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Lists\EventLists;
 use App\Support\LocalTime;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Members of groups (GR02–GR04). Dynamic and event groups are recalculated; memberships are ended, never deleted, so the
@@ -28,11 +26,6 @@ use Illuminate\Validation\ValidationException;
  */
 class GroupMembers
 {
-    public const FIELDS = ['age', 'role', 'membership', 'group', 'events', 'person_field'];
-
-    /** Conditions on a custom field (V8): has a value, equals, contains (text), or lies within from–to (number, date). */
-    public const FIELD_OPS = ['filled', 'equals', 'contains', 'range'];
-
     /** @var array<int, array<int, list<string|float>>> custom field id => person id => values, while rules are checked */
     private array $fieldValues = [];
 
@@ -120,13 +113,10 @@ class GroupMembers
             return [];
         }
         $ids = [];
-        foreach ((array) (($group->filter ?? [])['rules'] ?? []) as $rule) {
-            if (! is_array($rule)) {
-                continue;
-            }
-            if (($rule['field'] ?? null) === 'group') {
+        foreach (RuleBlocks::rules($group->filter ?? []) as $rule) {
+            if ($rule['field'] === 'group') {
                 $ids[] = (int) ($rule['value'] ?? 0);
-            } elseif (($rule['field'] ?? null) === 'person_field' && ($field = app(self::class)->ruleField($rule)) !== null) {
+            } elseif ($rule['field'] === 'person_field' && ($field = app(self::class)->ruleField($rule)) !== null) {
                 array_push($ids, ...PersonFields::groupIds($field));
             }
         }
@@ -259,11 +249,10 @@ class GroupMembers
                 ->unless(empty($filter['roles']), fn ($q) => $q->whereIn('role_key', $filter['roles']))
                 ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->pluck('person_id')->unique()->map(fn ($id) => (int) $id)->values();
         }
-        $rules = array_values(array_filter((array) ($filter['rules'] ?? []), fn ($r) => is_array($r) && in_array($r['field'] ?? null, self::FIELDS, true)));
+        $rules = RuleBlocks::rules($filter);
         if ($rules === []) {
             return collect(); // an empty filter must not mean everybody
         }
-        $any = ($filter['match'] ?? 'all') === 'any';
         $event = $group->event_id !== null ? Event::query()->find($group->event_id) : null;
         // For one person (refreshPerson) only its values and roles are read, not those of everybody (review 0.43, F3).
         $this->loadFieldValues($rules, $only);
@@ -280,10 +269,10 @@ class GroupMembers
         ]));
         $ids = [];
         Person::query()->whereNull('anonymised_at')->when($only !== null, fn ($q) => $q->whereKey((array) $only))->with($relations)
-            ->chunkById(500, function (EloquentCollection $people) use ($rules, $any, $event, $group, &$ids): void {
+            ->chunkById(500, function (EloquentCollection $people) use ($filter, $event, $group, &$ids): void {
                 foreach ($people as $person) {
                     /** @var Person $person */
-                    if ($this->fitsAll($person, $rules, $any, $event, $group)) {
+                    if (RuleBlocks::fits($filter, fn (array $rule): ?bool => $this->fits($person, $rule, $event, $group))) {
                         $ids[] = (int) $person->id;
                     }
                 }
@@ -292,43 +281,28 @@ class GroupMembers
         return collect($ids);
     }
 
-    /** @param  list<array<string, mixed>>  $rules */
-    private function fitsAll(Person $person, array $rules, bool $any, ?Event $event, Group $group): bool
+    /**
+     * Whether a person meets one rule, without its "not"; null when nobody can say: the custom field is deleted or switched off.
+     *
+     * @param  array<string, mixed>  $rule
+     */
+    private function fits(Person $person, array $rule, ?Event $event, Group $group): ?bool
     {
-        foreach ($rules as $rule) {
-            $fits = $this->fits($person, $rule, $event, $group);
-            if ($any === $fits) {
-                return $any;
-            }
-        }
-
-        return ! $any;
-    }
-
-    /** @param  array<string, mixed>  $rule */
-    private function fits(Person $person, array $rule, ?Event $event, Group $group): bool
-    {
-        // A rule on a custom field that is deleted or switched off fits nobody – also as "not": otherwise switching a field
-        // off would put everybody into the group (and into the steps of automations with this condition).
-        if ($rule['field'] === 'person_field' && $this->ruleField($rule) === null) {
-            return false;
-        }
         $value = $rule['value'] ?? null;
-        $fits = match ($rule['field']) {
+
+        return match ($rule['field']) {
             'age' => $this->between($person->ageAt($event?->ageReferenceDate()), $rule),
             // Running today: begun and not ended (V2).
             'membership' => $person->memberships->contains(fn ($m) => (int) $m->membership_type_id === (int) $value && self::today($m->starts_on, $m->ends_on)),
             'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && self::today($a->starts_on, $a->ends_on))
                 || in_array((int) $value, $this->groupRoles[$person->id] ?? [], true),
             'group' => (int) $value !== $group->id && $person->groups->contains('id', (int) $value),
-            'person_field' => $this->fieldFits($person, $rule),
+            'person_field' => $this->ruleField($rule) === null ? null : $this->fieldFits($person, $rule),
             'events' => $this->between($person->participations->filter(fn (Participation $p) => in_array($p->status, EventLists::STATUSES, true) && $p->event !== null && $p->event->ends_at->isPast()
                 && (blank($value) || $p->role_key === $value)
                 && ($event?->event_series_id === null || $p->event->event_series_id === $event->event_series_id))->unique('event_id')->count(), $rule),
-            default => false,
+            default => null,
         };
-
-        return ($rule['not'] ?? false) ? ! $fits : $fits;
     }
 
     /** Whether a period with these first and last days (null = open) includes today. */
@@ -352,7 +326,12 @@ class GroupMembers
             return null;
         }
 
-        return $this->ruleFields[(string) $ref] ??= app(PersonFields::class)->findActive(is_int($ref) ? $ref : trim((string) $ref));
+        $key = trim((string) $ref);
+        if (! array_key_exists($key, $this->ruleFields)) { // also remembered when it is gone: this is asked for every person
+            $this->ruleFields[$key] = app(PersonFields::class)->findActive(is_int($ref) ? $ref : $key);
+        }
+
+        return $this->ruleFields[$key];
     }
 
     /**
@@ -420,46 +399,6 @@ class GroupMembers
         [$lower, $upper] = [$bound($from), $bound($to)];
 
         return ($lower === null || $value >= $lower) && ($upper === null || $value <= $upper);
-    }
-
-    /**
-     * Rules on custom fields, checked when a group or an automation is saved through the API: the field must exist and
-     * the token must see it – a rule would otherwise tell who has which value.
-     *
-     * @param  array<int, mixed>  $rules
-     *
-     * @throws ValidationException|AuthorizationException
-     */
-    public function checkFieldRules(array $rules, string $prefix): void
-    {
-        foreach ($rules as $i => $rule) {
-            if (! is_array($rule) || ($rule['field'] ?? null) !== 'person_field') {
-                continue;
-            }
-            $field = $this->ruleField($rule);
-            if ($field === null) {
-                throw ValidationException::withMessages([$prefix.'.'.$i.'.person_field' => 'Unknown custom field: give its id or its exact name.']);
-            }
-            if (! PersonFields::visibleNow($field)) {
-                throw new AuthorizationException('A rule on the custom field '.$field->name.' needs the scope '.PersonFields::apiScope($field->view_area).'.');
-            }
-        }
-    }
-
-    /**
-     * Validation of the parts of a rule on a custom field, for the API of groups and automations.
-     *
-     * @return array<string, mixed>
-     */
-    public static function fieldRuleValidation(string $prefix): array
-    {
-        return [
-            $prefix.'.*.person_field' => ['nullable'],
-            $prefix.'.*.op' => ['nullable', Rule::in(self::FIELD_OPS)],
-            $prefix.'.*.field_value' => ['nullable', 'string', 'max:255'],
-            $prefix.'.*.from' => ['nullable', 'string', 'max:32'],
-            $prefix.'.*.to' => ['nullable', 'string', 'max:32'],
-        ];
     }
 
     /** @param  array<string, mixed>  $rule */

@@ -13,7 +13,7 @@ use App\Models\Role;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
-use App\Support\People\GroupMembers;
+use App\Support\People\RuleInput;
 use App\Support\Records\Records;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
@@ -263,15 +263,6 @@ class AutomationInput
             'target.roles' => ['nullable', 'array'],
             'target.roles.*' => ['string', 'distinct', Rule::in(array_keys(EventRole::catalogue()))],
             'target.group_id' => ['nullable', 'required_if:config.target.source,group', 'integer', 'exists:groups,id'],
-            'conditions' => ['nullable', 'array:match,rules'],
-            'conditions.match' => ['nullable', Rule::in(['all', 'any'])],
-            'conditions.rules' => ['nullable', 'array', 'max:20'],
-            'conditions.rules.*.field' => ['required', Rule::in(GroupMembers::FIELDS)],
-            'conditions.rules.*.value' => ['nullable'],
-            'conditions.rules.*.min' => ['nullable', 'integer'],
-            'conditions.rules.*.max' => ['nullable', 'integer'],
-            'conditions.rules.*.not' => ['nullable', 'boolean'],
-            ...GroupMembers::fieldRuleValidation('conditions.rules'),
             'once' => ['nullable', 'boolean'],
             'steps' => ['required', 'array', 'min:1', 'max:20'],
             'steps.*.type' => ['required', Rule::in(array_keys(self::STEP_KEYS))],
@@ -294,15 +285,10 @@ class AutomationInput
         if ($source === 'event' && ! in_array($trigger, self::EVENT_TRIGGERS, true)) {
             $errors['config.target.source'][] = 'This trigger has no event.';
         }
-        $rules = array_values((array) ($valid['conditions']['rules'] ?? []));
-        if ($source === 'people' && $rules === []) {
+        // The same rules in blocks as for groups (N11, 37); stored ones have the internal keys of participant roles.
+        $conditions = RuleInput::check($given ? ($config['conditions'] ?? []) : RuleInput::withNames((array) ($config['conditions'] ?? [])), 'config.conditions');
+        if ($source === 'people' && $conditions['rules'] === []) {
             $errors['config.conditions.rules'][] = 'All people need at least one condition.';
-        }
-        app(GroupMembers::class)->checkFieldRules($rules, 'config.conditions.rules');
-        foreach ($rules as $i => $rule) {
-            if (! in_array($rule['field'], ['age', 'events', 'person_field'], true) && ($rule['value'] ?? null) === null) {
-                $errors["config.conditions.rules.{$i}.value"][] = 'The value is missing.';
-            }
         }
         $steps = [];
         foreach (array_values((array) $valid['steps']) as $i => $step) {
@@ -334,7 +320,7 @@ class AutomationInput
             default => [],
         };
 
-        return ['target' => $target, 'conditions' => ['match' => $valid['conditions']['match'] ?? 'all', 'rules' => $rules], 'once' => (bool) ($valid['once'] ?? false), 'steps' => $steps];
+        return ['target' => $target, 'conditions' => $conditions, 'once' => (bool) ($valid['once'] ?? false), 'steps' => $steps];
     }
 
     /**

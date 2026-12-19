@@ -118,6 +118,18 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 - **Registrations at the same moment no longer take more places than there are.** On MariaDB and MySQL, several registrations in
   the portal or through public forms within the same moment could all take the last place.
+- **An offered place can be accepted once, and only in time.** An offer that had just run out could still be accepted, and then two
+  people had the same place; a double click sent two confirmations.
+- **Rules of groups and automations tell nobody what a hidden field says.** REST and MCP showed the value of a rule on health data also to
+  tokens without that right, and so did the form and the audit log. Whoever may not see the field now sees that there is such a rule,
+  cannot change it, and gets no number of people who fit.
+- **A bank statement does not come in twice**: the same file with other columns is refused, and two imports at the same moment no longer end
+  with an error.
+- **In francs an expense claim has no payment code.** The code is always in euro: a banking app would have paid CHF 50 as EUR 50.
+- **A mailing that is prepared twice at the same moment writes to everybody once**, and files taken off a mailing are deleted.
+- **A mail that waits for an approval also says that its invoice was corrected or that the address has changed.**
+- **An `Idempotency-Key` also covers the files of a request**: the same key with another file is refused instead of answered as the first one.
+- **Dates copied from other programs** are read the same way in the browser and on the server, also with no-break spaces.
 - **Notices of undeliverable mails are recognised more often**: also when a mail server quotes the mail only as an attachment.
 - **Date fields of the administration show the date as the language writes it** (*31.12.2026*, *31 Dec 2026*), no longer *Dez. 31, 2026*.
 - **The summary of a collapsed role in the event form showed a hundred times the price** (the price itself was right).

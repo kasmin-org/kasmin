@@ -9,6 +9,7 @@ use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Mail\MailException;
 use App\Support\Mail\Mailings;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
@@ -23,6 +24,9 @@ class MailingAboutEventTest extends TestCase
     private Event $event;
 
     private MailTemplate $template;
+
+    /** What another request does while the mails of a mailing are written. */
+    private ?\Closure $during = null;
 
     protected function setUp(): void
     {
@@ -111,5 +115,40 @@ class MailingAboutEventTest extends TestCase
         $this->child('Anna', $this->guardian('Paula'), 'confirmed');
         $this->template->update(['group' => 'general', 'subject' => 'Hallo', 'html' => '<p>{{ children[0].first_name }}</p>']);
         $this->assertSame(['paula@example.org' => ['Hallo', 'Anna']], $this->mails(['event_id' => $this->event->id]));
+    }
+
+    public function test_a_mailing_is_prepared_by_one_request_at_a_time(): void
+    {
+        [$kim, $lee] = [$this->guardian('Kim'), $this->guardian('Lee')];
+        $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>{{ salutation }}</p>']);
+        $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['combine' => 'or', 'group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => [$kim->id, $lee->id]]]);
+        $refused = [];
+        OutgoingMail::created(function () use (&$refused): void {
+            [$work, $this->during] = [$this->during, null];
+            try {
+                if ($work !== null) {
+                    $work();
+                }
+            } catch (MailException $e) {
+                $refused[] = $e->getMessage();
+            }
+        });
+        $prepare = fn (): int => app(Mailings::class)->prepare(Mailing::query()->findOrFail($mailing->id));
+        $this->during = $prepare;
+        $this->assertSame(2, $prepare());
+        $this->assertSame([__('admin.mail.prepare_running')], $refused);
+        $this->assertSame(['kim@example.org', 'lee@example.org'], OutgoingMail::query()->where('mailing_id', $mailing->id)->orderBy('to_address')->pluck('to_address')->all());
+
+        // Other recipients while the mails are written: they would be for the mailing as it was.
+        $mailing->refresh()->forceFill(['status' => 'draft'])->save();
+        $this->during = fn () => Mailing::query()->findOrFail($mailing->id)->update(['recipients' => ['person_ids' => [$kim->id]] + $mailing->recipients]);
+        try {
+            $prepare();
+            $this->fail('The mails are for other recipients than the mailing says.');
+        } catch (MailException $e) {
+            $this->assertSame((string) __('admin.mail.prepare_changed'), $e->getMessage());
+        }
+        $this->assertSame(0, $mailing->mails()->count());
+        $this->assertSame(1, $prepare());
     }
 }

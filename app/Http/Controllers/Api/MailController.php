@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\LocalTime;
 use App\Support\Mail\Letters;
+use App\Support\Mail\MailException;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Placeholders;
@@ -204,7 +205,8 @@ class MailController extends ApiController
     }
 
     /**
-     * Changes a mailing that was not sent; nobody prepares, sends or changes it at the same time.
+     * Changes a mailing that was not sent; nobody else changes it at the same time, and mails that are being prepared meanwhile are
+     * dropped (Mailings::prepare()).
      *
      * @param  Closure(Mailing): mixed  $change
      */
@@ -301,7 +303,11 @@ class MailController extends ApiController
         $model = Mailing::query()->findOrFail($mailing);
         abort_unless(in_array($model->status, ['draft', 'prepared'], true), 422, 'Only drafts can be prepared.');
         abort_if($model->is_newsletter && ! Newsletter::enabled(), 422, 'The newsletter is switched off in the settings.');
-        app(Mailings::class)->prepare($model);
+        try {
+            app(Mailings::class)->prepare($model);
+        } catch (MailException $e) { // prepared or changed by somebody else at this moment
+            abort(409, $e->getMessage());
+        }
 
         return response()->json(['data' => $this->presentMailing($model->refresh()->load('template')->loadCount('mails'))]);
     }

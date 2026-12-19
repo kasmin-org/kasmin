@@ -19,6 +19,7 @@ use App\Support\Finance\BankStatement;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\LocalTime;
+use App\Support\Mail\Mailings;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
@@ -209,6 +210,57 @@ class AssistantToolsTest extends TestCase
         $this->assertSame('march.csv', BankImport::query()->latest('id')->value('file_name'));
         $this->withToken($token)->postJson('/api/v1/bank-statements', ['content' => $csv, 'date_format' => 'Y'])->assertUnprocessable()->assertJsonValidationErrors('date_format');
         $this->withToken($this->token('finance:read'))->postJson('/api/v1/bank-statements', ['content' => $csv])->assertForbidden();
+    }
+
+    public function test_the_same_statement_is_not_read_with_other_columns(): void
+    {
+        $token = $this->token('finance:read', 'finance:write');
+        $csv = "Date;Amount;Reference;Name;IBAN\n01.03.2027;50,00;Donation;Kim Berg;AT611904300234573201\n02.03.2027;70,00;Thanks;Lee Stone;AT021100000012345678\n";
+        $send = fn (array $more = []) => $this->withToken($token)->postJson('/api/v1/bank-statements', ['content' => $csv] + $more);
+        $send()->assertOk()->assertJsonPath('data.imported', 2);
+        $send()->assertOk()->assertJsonPath('data.duplicates', 2);
+        $send(['skip_rows' => 0])->assertOk()->assertJsonPath('data.duplicates', 2);
+        $send(['columns' => ['iban' => null]])->assertUnprocessable()->assertJsonPath('message', 'This file was taken in on 01/03/2027 already, with these columns: Date 1, Amount 2, Reference 3, Name 4, IBAN 5, Date format 31.12.2027. With other columns its payments would come in a second time. Please give the same columns.');
+        $this->assertSame([2, 12000], [Payment::query()->count(), (int) Payment::query()->sum('amount_cents')]);
+    }
+
+    public function test_a_statement_taken_in_twice_at_the_same_moment_counts_known_lines(): void
+    {
+        Payment::creating(function (Payment $payment): void { // the other request stores the same line first
+            if (DB::table('payments')->count() === 0) {
+                DB::table('payments')->insert(['amount_cents' => 5000, 'paid_on' => '2027-03-01', 'hash' => $payment->hash, 'match' => 'unmatched']);
+            }
+        });
+        $this->withToken($this->token('finance:read', 'finance:write'))->postJson('/api/v1/bank-statements', ['content' => "Date;Amount;Reference\n01.03.2027;50,00;A\n02.03.2027;70,00;B\n"])
+            ->assertOk()->assertJsonPath('data.imported', 1)->assertJsonPath('data.duplicates', 1);
+        $this->assertSame(2, Payment::query()->count());
+    }
+
+    public function test_the_files_of_a_request_belong_to_its_idempotency_key(): void
+    {
+        $headers = ['Authorization' => 'Bearer '.$this->token('finance:read', 'finance:write'), 'Idempotency-Key' => 'statement', 'Accept' => 'application/json'];
+        $send = fn (string $line) => $this->post('/api/v1/bank-statements', ['file' => UploadedFile::fake()->createWithContent('a.csv', "Date;Amount;Reference\n".$line."\n")], $headers);
+        $send('01.03.2027;50,00;A')->assertOk()->assertHeaderMissing('Idempotent-Replayed');
+        $send('01.03.2027;50,00;A')->assertOk()->assertHeader('Idempotent-Replayed', 'true');
+        $send('02.03.2027;70,00;B')->assertUnprocessable()->assertJsonPath('message', 'This Idempotency-Key was used for another request.');
+    }
+
+    public function test_files_taken_off_a_mailing_are_deleted(): void
+    {
+        $token = $this->token('mail:read', 'mail:write');
+        $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>{{ salutation }}</p>']);
+        $kim = Person::factory()->create();
+        $id = $this->withToken($token)->postJson('/api/v1/mailings', ['name' => 'News', 'template' => $template->id, 'people' => [$kim->public_id]])->assertCreated()->json('data.id');
+        $this->assertIsInt($id);
+        $attach = fn (string $name) => $this->withToken($token)->postJson("/api/v1/mailings/{$id}/files", ['content' => base64_encode("%PDF-1.4\n%%EOF"), 'file_name' => $name])->assertCreated()->json('data.files');
+        $kept = fn (): int => count(Storage::disk('local')->allFiles(Mailings::ATTACHMENTS));
+        $first = data_get($attach('One.pdf'), 0);
+        $attach('Two.pdf');
+        $this->assertIsString($first);
+        $this->withToken($token)->deleteJson("/api/v1/mailings/{$id}/files/{$first}")->assertOk();
+        $this->assertSame(1, $kept());
+        $this->withToken($token)->deleteJson("/api/v1/mailings/{$id}")->assertNoContent();
+        $this->assertSame(0, $kept());
     }
 
     public function test_with_several_bank_accounts_the_statement_names_its_account(): void

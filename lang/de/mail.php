@@ -29,6 +29,7 @@ return [
         'empty' => 'Keine Mail wartet auf Freigabe', 'empty_hint' => 'Hier erscheinen Mails und Briefe, die ein Zugang mit „Mails erst nach Freigabe senden“ auslöst, bevor sie hinausgehen.',
         'notify' => 'Mails, die der Zugang „:token“ ausgelöst hat, warten auf Freigabe.',
         'registration_changed' => 'Seither geändert: Anmeldung von :name – :status.', 'invoice_changed' => 'Seither geändert: Rechnung :number – :status.',
+        'address_changed' => 'Seither geändert: die E-Mail-Adresse. Diese Mail geht noch an die alte; jetzt eingetragen ist :address.', 'address_gone' => 'Seither geändert: Die E-Mail-Adresse ist nicht mehr eingetragen.',
         'api' => '{1} Eine Mail wartet in Kasmin auf Freigabe (Kommunikation → Mails zur Freigabe) und wird vorher nicht gesendet.|[2,*] :count Mails warten in Kasmin auf Freigabe (Kommunikation → Mails zur Freigabe) und werden vorher nicht gesendet.',
     ],
     'topics' => [

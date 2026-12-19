@@ -533,7 +533,8 @@ or again a block, which can also have `not` – at most three levels and 50 rule
 | `person_field` (a [custom field](person-fields.md)) | `person_field` = its id or exact name; `op` = `filled`, `equals` or `contains` (with `field_value`), or `range` (numbers and dates, with `from`, `to` or both; dates also as `today`, `today+30`, `today-7`) |
 
 Every rule can have `not`. Whatever does not fit – an unknown key, a value of another field, a name that does not exist – is refused
-with `422` and its place (`filter.rules.1.rules.0.value`). The token must see a custom field (`403` otherwise).
+with `422` and its place (`filter.rules.1.rules.0.value`). The token must see a custom field (`403` otherwise). Of a stored rule on a
+field it may not see, the answer only has `{"field": "person_field", "hidden": true}`; leave the rules out of a change to keep them.
 
 ### Invoices, payments and refunds
 
@@ -567,7 +568,8 @@ Scopes `finance:read` / `finance:write`.
   `multipart/form-data` with `file` (CSV or XLSX, at most 10 MB), or the text of a CSV file in `content`. `columns` (`date`, `amount`,
   `reference`, `name`, `iban`, each counted from 1), `skip_rows`, `delimiter` (`;`, `,` or `tab`) and `date_format` (`d.m.Y`, `Y-m-d`,
   `d/m/Y`, `m/d/Y`) say how the file is made; without them it counts as the last file of the interface. With several bank accounts,
-  `account` (id, name or IBAN) is needed. The answer counts the lines: `imported`, of them `matched` and `suggested`, `duplicates`
+  `account` (id, name or IBAN) is needed. The same file with other columns or another date format is refused (`422`): its payments would
+  come in a second time. The answer counts the lines: `imported`, of them `matched` and `suggested`, `duplicates`
   (known already), `outgoing`, `outgoing_matched`, `ambiguous` (an amount like 0.125, not taken in) and `remaining` – not reached in time:
   send the same file again. MCP: `import_bank_statement` (CSV). **Bank data then goes to the provider of the assistant.**
 - `POST /payments/{number}/book-elsewhere` books a payment that is no invoice payment – a donation, a grant, a transfer
@@ -592,8 +594,7 @@ Scopes `finance:read` / `finance:write`.
   (`variant` = `open`, `paid`, `credit_note`) or with a real invoice (`invoice` = its id; logged as
   `invoice.pdf_downloaded`). Read only (`finance:read`); templates are changed in the editor. MCP: `list_document_templates`,
   `get_document_template`, `preview_document_template`.
-- Interface only: splitting one payment over several invoices, using a credit for
-  another invoice and the reduced price of a place.
+- Interface only: splitting one payment over several invoices, and using a credit for another invoice.
 
 Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`. A single invoice: `POST /invoices` with
 `{"payer": "<public id>", "lines": [{"description": "Camp T-shirt", "amount": 15, "revenue_account": "Sales"},

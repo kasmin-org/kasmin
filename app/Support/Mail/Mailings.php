@@ -10,9 +10,12 @@ use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Automations\Engine;
+use App\Support\Files\StoredFiles;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -252,12 +255,37 @@ class Mailings
         return array_values($own->diff($other)->all());
     }
 
-    /** Renders all mails and holds them for review (MM05, MM06). */
+    /**
+     * Renders all mails and holds them for review (MM05, MM06). Only one request does it at a time: two would write to everybody twice.
+     *
+     * @throws MailException while the mailing is being prepared already, or when it was changed meanwhile
+     */
     public function prepare(Mailing $mailing): int
     {
         if ($mailing->is_newsletter && ! Newsletter::enabled()) {
             throw new MailException((string) __('newsletter.off'));
         }
+        $lock = Cache::lock('mailing-'.$mailing->id, 600);
+        if ($lock->get() !== true) {
+            throw new MailException((string) __('admin.mail.prepare_running'));
+        }
+        try {
+            $count = $this->render($mailing);
+            // The mails are for the mailing as it was when they were written: would it be another one now?
+            if ($mailing->fresh()?->fill($mailing->only(Mailing::CONTENT))->contentChanged(...Mailing::CONTENT) !== false) {
+                $mailing->mails()->where('status', 'held')->delete();
+                throw new MailException((string) __('admin.mail.prepare_changed'));
+            }
+            $mailing->forceFill(['status' => 'prepared', 'prepared_at' => now()])->save();
+
+            return $count;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function render(Mailing $mailing): int
+    {
         $mailing->mails()->where('status', 'held')->delete();
         $template = $mailing->template;
         if ($template === null) {
@@ -276,9 +304,22 @@ class Mailings
             }
             $count += $created !== null ? 1 : 0;
         }
-        $mailing->forceFill(['status' => 'prepared', 'prepared_at' => now()])->save();
 
         return $count;
+    }
+
+    /**
+     * Deletes files that were taken off a mailing, or of a mailing that is deleted. A mailing that was sent keeps them: its mails can be
+     * sent again.
+     *
+     * @param  array<array-key, mixed>  $paths
+     */
+    public static function dropFiles(Mailing $mailing, array $paths): void
+    {
+        if ($paths === [] || $mailing->mails()->where('status', '!=', 'held')->exists()) {
+            return;
+        }
+        DB::afterCommit(fn () => array_map(fn (mixed $path): bool => StoredFiles::delete($path, self::ATTACHMENTS), $paths));
     }
 
     /**

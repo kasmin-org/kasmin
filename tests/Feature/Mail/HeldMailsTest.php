@@ -126,6 +126,20 @@ class HeldMailsTest extends TestCase
         $this->assertNull(HeldMailResource::getNavigationBadge());
     }
 
+    public function test_a_corrected_invoice_and_another_address_are_named(): void
+    {
+        $invoice = $this->invoice('Kim');
+        $this->withToken($this->token())->postJson('/api/v1/invoices/'.$invoice->id.'/send')->assertStatus(202);
+        $mail = HeldMails::waiting()->sole();
+        $this->assertSame([], HeldMails::changed($mail));
+        $this->travel(1)->days();
+        $invoice->refresh()->forceFill(['status' => 'corrected'])->save();
+        $invoice->payer?->contactPoints()->where('type', 'email')->update(['value' => 'neu@example.org']);
+        $this->assertSame(['Seither geändert: Rechnung '.$invoice->number.' – Korrigiert.', 'Seither geändert: die E-Mail-Adresse. Diese Mail geht noch an die alte; jetzt eingetragen ist neu@example.org.'], HeldMails::changed($mail->refresh()));
+        $invoice->payer?->contactPoints()->delete();
+        $this->assertContains('Seither geändert: Die E-Mail-Adresse ist nicht mehr eingetragen.', HeldMails::changed($mail->refresh()));
+    }
+
     public function test_the_registration_changed_since(): void
     {
         $event = Event::query()->create(['title' => 'Lager', 'status' => 'open', 'starts_at' => '2027-07-01', 'ends_at' => '2027-07-08']);

@@ -27,7 +27,7 @@ return [
     ],
     'balance_sheet' => ['on' => 'Was in offenen Perioden schon für spätere Veranstaltungen gebucht ist, wird in der nächsten Nacht abgegrenzt: Es zählt dann erst in der Periode der Veranstaltung. Abgeschlossene Perioden bleiben, wie sie sind.'],
     'four_eyes' => [
-        'off' => 'Auslagen kann dann wieder eine einzelne Person genehmigen; Abschreibungen und Stornos von Rückzahlungen brauchen keine zweite Person mehr.',
+        'off' => 'Auslagen kann dann wieder eine einzelne Person genehmigen, und eine Auszahlung aus der Kasse kann sie allein zurücknehmen.',
     ],
     'children' => [
         'on' => 'Kinder und Erziehungsberechtigte werden dann verwendet: Personen können Erziehungsberechtigte haben, das Portal zeigt die Kinder, die Einstellungen dazu erscheinen.',

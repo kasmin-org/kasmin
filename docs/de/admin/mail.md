@@ -293,7 +293,7 @@ zur Freigabe*: eine Rechnung, ein Platzangebot, eine Bestätigung, eine Erinneru
 ```
 
 - **Lesen** zeigt die Mail so, wie sie ankommt, und was sich geändert hat, seit sie geschrieben wurde, z. B. *Seither geändert:
-  Anmeldung von Anna Berger – storniert*. Mehrere Mails lassen sich ankreuzen und gemeinsam freigeben oder verwerfen.
+  Anmeldung von Anna Berger – storniert*: Anmeldungen, Rechnungen (bezahlt, storniert, korrigiert) und die Adresse. Mehrere Mails lassen sich ankreuzen und gemeinsam freigeben oder verwerfen.
 - Es entscheidet, wer Aussendungen bearbeiten darf. Administrator:innen bekommen mit der ersten wartenden Mail eine Benachrichtigung
   (Thema *Mails zur Freigabe*), und das Dashboard zählt die wartenden Mails unter *Heute zu tun*. Die Seite steht nur im Menü, solange
   ein Token Mails zurückhält oder eine Mail wartet.

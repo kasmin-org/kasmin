@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Mail\Mailings;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -45,6 +46,13 @@ class Mailing extends BaseModel
                 $mailing->forceFill(['status' => 'draft', 'prepared_at' => null]);
             }
         });
+        static::updated(function (Mailing $mailing): void {
+            if ($mailing->wasChanged('attachments')) {
+                $before = array_filter((array) $mailing->getOriginal('attachments'), is_string(...));
+                Mailings::dropFiles($mailing, array_diff($before, $mailing->attachments ?? []));
+            }
+        });
+        static::deleting(fn (Mailing $mailing) => Mailings::dropFiles($mailing, $mailing->attachments ?? []));
     }
 
     protected function casts(): array

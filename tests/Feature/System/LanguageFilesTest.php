@@ -129,6 +129,25 @@ class LanguageFilesTest extends TestCase
      * 0.34.1: validation messages in German. Laravel brings them only in English, so a German installation showed "The name
      * field is required." in every form; lang/de/validation.php has every rule of the framework's file.
      */
+    /** The other way round: a key that stands in the code as a whole has a text, in both languages. Otherwise people read the key. */
+    public function test_every_key_in_the_code_has_a_text(): void
+    {
+        $missing = [];
+        foreach ([app_path(), resource_path('views'), base_path('routes')] as $folder) {
+            foreach (File::allFiles($folder) as $file) {
+                preg_match_all("/\\b(?:__|trans|trans_choice|Letters::text)\\(\\s*'([a-z_]+\\.[A-Za-z0-9_.-]*[A-Za-z0-9_])'\\s*[,)]/", $file->getContents(), $keys);
+                foreach (array_unique($keys[1]) as $key) {
+                    foreach (['de', 'en'] as $locale) {
+                        if (! trans()->hasForLocale($key, $locale)) {
+                            $missing[] = $locale.' '.$key.' ('.$file->getRelativePathname().')';
+                        }
+                    }
+                }
+            }
+        }
+        $this->assertSame([], $missing);
+    }
+
     public function test_validation_messages_are_german_for_every_rule(): void
     {
         /** @var array<string, mixed> $english */

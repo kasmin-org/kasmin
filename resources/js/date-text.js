@@ -11,9 +11,12 @@ const pad = (n) => String(n).padStart(2, '0');
 
 const iso = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
+/** Copied texts bring other spaces (no-break, narrow) and characters nobody sees (zero width): spaces are spaces, the rest goes. */
+const plain = (text) => String(text ?? '').replace(/[\u200B-\u200F\u2060\uFEFF]+/g, '').replace(/\s/g, ' ').trim();
+
 /** "2026-12-18", or null when the text is no date. */
 export function parseDate(text, { past = false, today = iso(new Date()) } = {}) {
-    const value = String(text ?? '').trim().replace(/\.$/, '');
+    const value = plain(text).replace(/\.$/, '');
     let year, month, day;
     let match = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     if (match) {
@@ -40,7 +43,7 @@ export function parseDate(text, { past = false, today = iso(new Date()) } = {}) 
 
 /** "14:30" from 14:30, 14.30, 1430, 930 or 14; null when the text is no time. */
 export function parseTime(text) {
-    const match = String(text ?? '').trim().match(/^(\d{1,2})(?:\s*[:. ]?\s*(\d{2}))?$/);
+    const match = plain(text).match(/^(\d{1,2})(?:\s*[:. ]?\s*(\d{2}))?$/);
     const hours = Number(match?.[1]);
     const minutes = Number(match?.[2] ?? 0);
 

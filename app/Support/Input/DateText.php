@@ -20,7 +20,7 @@ final class DateText
     /** "2026-12-18", or null when the text is no date. */
     public static function parse(?string $text, bool $past = false, ?string $today = null): ?string
     {
-        $value = (string) preg_replace('/\.$/D', '', trim((string) $text));
+        $value = (string) preg_replace('/\.$/D', '', self::plain($text));
         if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/D', $value, $match) === 1) {
             [, $year, $month, $day] = $match;
         } elseif (preg_match('#^(\d{1,2})\s*[./ -]\s*(\d{1,2})\s*[./ -]\s*(\d{4}|\d{2})$#D', $value, $match) === 1
@@ -43,12 +43,18 @@ final class DateText
     /** "14:30" from 14:30, 14.30, 1430, 930 or 14; null when the text is no time. */
     public static function time(?string $text): ?string
     {
-        if (preg_match('/^(\d{1,2})(?:\s*[:. ]?\s*(\d{2}))?$/D', trim((string) $text), $match) !== 1) {
+        if (preg_match('/^(\d{1,2})(?:\s*[:. ]?\s*(\d{2}))?$/D', self::plain($text), $match) !== 1) {
             return null;
         }
         [$hours, $minutes] = [(int) $match[1], (int) ($match[2] ?? 0)];
 
         return $hours < 24 && $minutes < 60 ? sprintf('%02d:%02d', $hours, $minutes) : null;
+    }
+
+    /** Copied texts bring other spaces (no-break, narrow) and characters nobody sees (zero width): spaces are spaces, the rest goes. */
+    private static function plain(?string $text): string
+    {
+        return trim((string) preg_replace(['/[\x{200B}-\x{200F}\x{2060}\x{FEFF}]+/u', '/\s/u'], ['', ' '], (string) $text));
     }
 
     /** "2026-12-18" as the field shows it: 18.12.2026, in English 18/12/2026; any other text stays as it is. */

@@ -286,7 +286,7 @@ approve*: an invoice, a place offered, a confirmation, a reminder, the mail of a
 ```
 
 - **Read** shows the mail as the recipient will get it, and what has changed since it was written, e.g. *Changed since:
-  registration of Anna Berger – cancelled*. Several mails are ticked and approved or discarded together.
+  registration of Anna Berger – cancelled*: registrations, invoices (paid, cancelled, corrected) and the address. Several mails are ticked and approved or discarded together.
 - Who may edit mailings decides. Administrators get a notification with the first mail that waits (topic *Mails to approve*), and the
   dashboard counts the waiting mails under *To do today*. The page is in the menu only while a token holds mails or a mail waits.
 - The assistant is told in the answer that the mail waits (`mails_held`), so that it does not report it as sent.

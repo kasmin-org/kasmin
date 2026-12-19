@@ -27,7 +27,7 @@ return [
     ],
     'balance_sheet' => ['on' => 'What is booked for later events in open periods already is deferred in the coming night: it then counts only in the period of the event. Closed periods stay as they are.'],
     'four_eyes' => [
-        'off' => 'A single person can then approve expense claims again; write-offs and cancelled returns no longer need a second person.',
+        'off' => 'A single person can then approve expense claims again, and take back a payout from the cash box alone.',
     ],
     'children' => [
         'on' => 'Children and legal guardians are then used: people can have legal guardians, the portal shows the children, their settings appear.',

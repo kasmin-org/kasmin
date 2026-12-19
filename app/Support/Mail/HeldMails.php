@@ -7,11 +7,13 @@ use App\Models\ApiToken;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
+use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Mails that wait for an approval (N11, F43). Whatever a request with a token "Send mails only after approval" would send – an invoice,
@@ -114,7 +116,7 @@ final class HeldMails
 
     /**
      * What has changed since the mail was written, so that nobody approves one that is no longer right: the registrations it is
-     * about, and its invoices.
+     * about, its invoices, and the address it goes to.
      *
      * @return list<string>
      */
@@ -129,8 +131,14 @@ final class HeldMails
             }
         }
         $invoices = array_filter(array_column($mail->attachments ?? [], 'invoice_id'), is_int(...));
-        foreach (Invoice::query()->whereKey($invoices)->whereIn('status', ['paid', 'cancelled'])->where('updated_at', '>', $since)->get() as $invoice) {
+        // Paid (in part), cancelled or replaced by a corrected one: an open invoice that was only touched says nothing.
+        foreach (Invoice::query()->whereKey($invoices)->whereNotIn('status', ['draft', 'issued'])->where('updated_at', '>', $since)->get() as $invoice) {
             $notes[] = (string) __('mail.held.invoice_changed', ['number' => $invoice->number, 'status' => __('finance.status.'.$invoice->status)]);
+        }
+        $recipient = $mail->person ?? $mail->organisation;
+        $address = $recipient instanceof Person ? $recipient->primaryEmail() : $recipient?->email;
+        if ($recipient !== null && ! $mail->isLetter() && Str::lower((string) $address) !== Str::lower($mail->to_address)) {
+            $notes[] = filled($address) ? (string) __('mail.held.address_changed', ['address' => $address]) : (string) __('mail.held.address_gone');
         }
 
         return $notes;

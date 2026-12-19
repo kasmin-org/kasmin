@@ -222,6 +222,7 @@ return [
         'event_documents' => 'Dokumente einer Veranstaltung anhängen', 'event_documents_hint' => 'Dokumente werden bei der Veranstaltung hochgeladen (Feld Dokumente); die der gewählten Veranstaltung stehen zuerst. Anhänge oben sind eigene Dateien nur für diese Aussendung.', 'event_documents_link' => 'Veranstaltung öffnen',
         'mails' => 'Mails', 'sent_at' => 'Gesendet', 'created_at' => 'Erstellt', 'to' => 'An', 'kind' => 'Art', 'edited' => 'Bearbeitet', 'error' => 'Fehler',
         'prepare' => 'Vorbereiten', 'prepare_hint' => ':mails Mails und :letters Briefe werden erstellt (:excluded Personen ausgeschlossen, z. B. wegen Abmeldung oder ohne Adresse). Danach können Sie jede Mail anzeigen und bearbeiten.',
+        'prepare_running' => 'Diese Aussendung wird gerade vorbereitet. Bitte warten Sie, bis es fertig ist.', 'prepare_changed' => 'Die Aussendung wurde inzwischen geändert. Bitte noch einmal vorbereiten.',
         'prepared' => ':count Mails vorbereitet.', 'send' => 'Senden', 'released' => ':count Mails zum Versand freigegeben.', 'cancel' => 'Abbrechen',
         'resend' => 'Erneut senden',
         'audiences' => ['guardians' => 'Erziehungsberechtigte', 'person' => 'Die Person selbst', 'both' => 'Beide'],

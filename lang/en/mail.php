@@ -29,6 +29,7 @@ return [
         'empty' => 'No mail waits for an approval', 'empty_hint' => 'Mails and letters set off by a token with "Send mails only after approval" appear here before they go out.',
         'notify' => 'Mails set off by the token ":token" wait for an approval.',
         'registration_changed' => 'Changed since: registration of :name – :status.', 'invoice_changed' => 'Changed since: invoice :number – :status.',
+        'address_changed' => 'Changed since: the e-mail address. This mail still goes to the old one; the address is now :address.', 'address_gone' => 'Changed since: the e-mail address is no longer there.',
         'api' => '{1} 1 mail waits for an approval in Kasmin (Communication → Mails to approve) and is not sent before.|[2,*] :count mails wait for an approval in Kasmin (Communication → Mails to approve) and are not sent before.',
     ],
     'topics' => [

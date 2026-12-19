@@ -129,7 +129,7 @@ class MembershipTypesController extends ApiController
             throw ValidationException::withMessages(['fee_interval' => [(string) __('memberships.interval_event_instalment', ['event' => $event])]]);
         }
         if ($model !== null && isset($data['validity']) && $data['validity'] !== $model->validity && Membership::query()->where('membership_type_id', $model->id)->exists()) {
-            throw ValidationException::withMessages(['validity' => [(string) __('event_memberships.validity_locked')]]);
+            throw ValidationException::withMessages(['validity' => [(string) __('event_memberships.duration_locked')]]);
         }
         if (array_key_exists('fee', $data)) {
             $data['fee_cents'] = Amount::cents($data['fee']);

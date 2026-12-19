@@ -559,7 +559,8 @@ oder in der Küche:
 
 Jede Regel kann `not` haben. Was nicht passt – ein unbekannter Schlüssel, ein Wert eines anderen Feldes, ein Name, den es nicht
 gibt –, wird mit `422` und seiner Stelle abgelehnt (`filter.rules.1.rules.0.value`). Ein Stammdatenfeld muss das Token sehen (sonst
-`403`).
+`403`). Von einer gespeicherten Regel auf ein Feld, das es nicht sehen darf, steht in der Antwort nur `{"field": "person_field",
+"hidden": true}`; lassen Sie die Regeln bei einer Änderung weg, dann bleiben sie.
 
 ### Rechnungen, Zahlungen und Rückzahlungen
 
@@ -592,7 +593,8 @@ Scopes `finance:read` / `finance:write`.
   `multipart/form-data` mit `file` (CSV oder XLSX, höchstens 10 MB) oder der Text einer CSV-Datei in `content`. `columns` (`date`,
   `amount`, `reference`, `name`, `iban`, je ab 1 gezählt), `skip_rows`, `delimiter` (`;`, `,` oder `tab`) und `date_format` (`d.m.Y`,
   `Y-m-d`, `d/m/Y`, `m/d/Y`) sagen, wie die Datei aufgebaut ist; ohne sie gilt der Aufbau der letzten Datei der Verwaltung. Bei
-  mehreren Bankkonten ist `account` (ID, Name oder IBAN) nötig. Die Antwort zählt die Zeilen: `imported`, davon `matched` und
+  mehreren Bankkonten ist `account` (ID, Name oder IBAN) nötig. Dieselbe Datei mit anderen Spalten oder einem anderen Datumsformat wird
+  abgelehnt (`422`): Ihre Zahlungen kämen ein zweites Mal herein. Die Antwort zählt die Zeilen: `imported`, davon `matched` und
   `suggested`, `duplicates` (schon bekannt), `outgoing`, `outgoing_matched`, `ambiguous` (ein Betrag wie 0.125, nicht übernommen) und
   `remaining` – nicht rechtzeitig erreicht: dieselbe Datei noch einmal senden. MCP: `import_bank_statement` (CSV). **Bankdaten gehen
   dann an den Anbieter des Assistenten.**
@@ -618,8 +620,7 @@ Scopes `finance:read` / `finance:write`.
   (`variant` = `open`, `paid`, `credit_note`) oder mit einer echten Rechnung (`invoice` = ihre Id;
   protokolliert als `invoice.pdf_downloaded`). Nur lesend (`finance:read`); geändert werden Vorlagen im Editor. MCP:
   `list_document_templates`, `get_document_template`, `preview_document_template`.
-- Nur in der Verwaltung: das Aufteilen einer Zahlung auf mehrere Rechnungen, das Verwenden eines Guthabens für
-  eine andere Rechnung und der ermäßigte Preis eines Platzes.
+- Nur in der Verwaltung: das Aufteilen einer Zahlung auf mehrere Rechnungen und das Verwenden eines Guthabens für eine andere Rechnung.
 
 Beispiel: `POST /invoices/{number}/cancel` mit `{"reason": "Ferienlager abgesagt"}`. Eine Einzelrechnung: `POST /invoices` mit
 `{"payer": "<öffentliche ID>", "lines": [{"description": "Ferienlager-T-Shirt", "amount": 15, "revenue_account": "Verkauf"},

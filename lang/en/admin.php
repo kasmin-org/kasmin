@@ -222,6 +222,7 @@ return [
         'event_documents' => 'Attach documents of an event', 'event_documents_hint' => 'Documents are uploaded with the event (field Documents); those of the chosen event come first. Attachments above are your own files for this mailing only.', 'event_documents_link' => 'Open the event',
         'mails' => 'Mails', 'sent_at' => 'Sent', 'created_at' => 'Created', 'to' => 'To', 'kind' => 'Kind', 'edited' => 'Edited', 'error' => 'Error',
         'prepare' => 'Prepare', 'prepare_hint' => ':mails mails and :letters letters will be created (:excluded people excluded, e.g. because they opted out or have no address). Then you can view and edit every mail.',
+        'prepare_running' => 'This mailing is being prepared right now. Please wait until it is done.', 'prepare_changed' => 'The mailing was changed meanwhile. Please prepare it once more.',
         'prepared' => ':count mails prepared.', 'send' => 'Send', 'released' => ':count mails released for sending.', 'cancel' => 'Cancel',
         'resend' => 'Resend',
         'audiences' => ['guardians' => 'Legal guardians', 'person' => 'The person', 'both' => 'Both'],

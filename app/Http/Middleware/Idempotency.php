@@ -6,6 +6,8 @@ use App\Support\Api\ApiContext;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,7 +29,7 @@ class Idempotency
         if (strlen($key) > 200) {
             return response()->json(['message' => 'The Idempotency-Key is too long.'], 422);
         }
-        $hash = hash('sha256', $request->method().'|'.$request->getPathInfo().'|'.$request->getContent());
+        $hash = self::fingerprint($request);
         $where = ['api_token_id' => $token->id, 'key_hash' => hash('sha256', $key)];
         DB::table('api_idempotency_keys')->where($where)->where('created_at', '<', now()->subHours(self::HOURS))->delete();
         try {
@@ -51,6 +53,21 @@ class Idempotency
         }
 
         return $response;
+    }
+
+    /** What makes two requests the same. PHP does not keep the body of a form with files: its fields and the files themselves count. */
+    private static function fingerprint(Request $request): string
+    {
+        $parts = [$request->method(), $request->getRequestUri(), $request->getContent()];
+        $files = Arr::dot($request->allFiles());
+        if ($files !== []) {
+            $parts[] = (string) json_encode($request->request->all());
+            foreach ($files as $name => $file) {
+                $parts[] = $name.'='.($file instanceof UploadedFile && $file->isValid() ? hash_file('sha256', $file->getPathname()) : '');
+            }
+        }
+
+        return hash('sha256', implode('|', $parts));
     }
 
     /** @param  array<string, mixed>|null  $row */

@@ -14,6 +14,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Livewire\Attributes\Locked;
 
 /**
  * A page of settings (S01): fields stored in system_meta and a search over the fields. Since B11 the settings are on
@@ -37,6 +38,15 @@ abstract class SettingsPage extends Page
 
     /** @var array<string, mixed> */
     public array $data = [];
+
+    /**
+     * What was stored when the page was opened or last saved, as a check sum: a value that somebody else – or Kasmin itself, as the next number of an
+     * invoice – has changed since is only written over when it was changed on this page as well.
+     *
+     * @var array<string, string>
+     */
+    #[Locked]
+    public array $opened = [];
 
     /** @var list<int> the sections of switches built for this request (spl_object_id) – they have no "Save" */
     private array $switchSections = [];
@@ -83,6 +93,23 @@ abstract class SettingsPage extends Page
         $this->filling($data);
         $this->form->fill($data);
         $this->rememberSavedData();
+        $this->opened = self::stored([...static::keys(), ...static::switches()]);
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return array<string, string>
+     */
+    private static function stored(array $keys): array
+    {
+        return array_combine($keys, array_map(fn (string $key): string => hash('xxh128', (string) Settings::get($key)), $keys));
+    }
+
+    /** Whether the value was changed elsewhere since this page was opened, and not on this page. */
+    private function changedElsewhere(string $key): bool
+    {
+        return array_key_exists($key, $this->savedData) && ($this->data[$key] ?? null) === $this->savedData[$key]
+            && isset($this->opened[$key]) && $this->opened[$key] !== self::stored([$key])[$key];
     }
 
     protected function maySwitch(): bool
@@ -174,7 +201,7 @@ abstract class SettingsPage extends Page
     protected function persist(array $data): void
     {
         foreach (array_unique([...static::keys(), ...static::switches()]) as $key) {
-            if (! array_key_exists($key, $data)) {
+            if (! array_key_exists($key, $data) || $this->changedElsewhere($key)) {
                 continue; // sections this person may not change, or not saved now
             }
             $value = $data[$key];

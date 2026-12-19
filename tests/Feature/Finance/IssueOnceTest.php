@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Finance;
 
+use App\Filament\Pages\InvoiceSettingsPage;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Models\Event;
@@ -14,7 +15,9 @@ use App\Support\Finance\Corrections;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\NoDraft;
 use App\Support\Install\Defaults;
+use App\Support\LocalTime;
 use App\Support\Settings;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -105,6 +108,55 @@ class IssueOnceTest extends TestCase
         $this->assertSame(1, app(Corrections::class)->refreshDrafts($event->refresh()));
         $this->assertSame([10000, 12000], [$ann->refresh()->total_cents, $ben->refresh()->total_cents]);
         $this->assertSame([10000, 12000], [(int) $ann->lines()->sum('amount_cents'), (int) $ben->lines()->sum('amount_cents')]);
+    }
+
+    /** The settings are open while somebody issues an invoice: saving another field does not set the next number back. */
+    public function test_saving_the_settings_keeps_the_next_number_of_meanwhile(): void
+    {
+        $page = Livewire::test(InvoiceSettingsPage::class);
+        $this->invoices->issue($this->draft());
+        $page->set('data.invoice_due_days', 30)->call('save', 'section-1')->assertHasNoErrors();
+        $this->assertSame(['30', '2'], [Settings::get('invoice_due_days'), Settings::get('invoice_next_number')]);
+        $page->call('save')->assertHasNoErrors();
+        $this->assertSame('2', Settings::get('invoice_next_number'), 'the whole page');
+        // Changed here: that is meant.
+        $page->set('data.invoice_next_number', 10)->call('save', 'section-1')->assertHasNoErrors();
+        $this->invoices->issue($this->draft('Ben'));
+        $this->assertSame('11', Settings::get('invoice_next_number'));
+    }
+
+    public function test_a_number_is_never_given_twice_whatever_the_settings_say(): void
+    {
+        Settings::set('invoice_number_format', 'R_{year}/{number}-A');
+        $year = LocalTime::now()->format('Y');
+        $issue = fn (string $name): ?string => $this->invoices->issue($this->draft($name))->number;
+        $this->assertSame(["R_{$year}/1-A", "R_{$year}/2-A", "R_{$year}/3-A"], array_map($issue, ['Ann', 'Ben', 'Cem']));
+        Settings::set('invoice_next_number', '1'); // set back by hand
+        $this->assertSame(["R_{$year}/4-A", '5'], [$issue('Dan'), Settings::get('invoice_next_number')]);
+        // Numbers per year in the middle of the year: a range of its own, for numbers that have the year already.
+        Settings::setSwitch('invoice_number_per_year', true, 'invoices');
+        $this->assertSame(["R_{$year}/5-A", "R_{$year}/6-A"], array_map($issue, ['Eva', 'Fee']));
+        // Another format has numbers of its own.
+        Settings::set('invoice_number_format', '{number}/{year}');
+        $this->assertSame("7/{$year}", $issue('Gil'));
+    }
+
+    /** The year ends while the request waits for its turn: range, year and day of the invoice stay together. */
+    public function test_an_invoice_issued_at_midnight_on_new_years_eve_belongs_to_one_year(): void
+    {
+        Settings::set('invoice_number_format', '{year}-{number}');
+        Settings::setSwitch('invoice_number_per_year', true, 'invoices');
+        $this->travelTo(LocalTime::parse('2026-12-31 23:59:58'));
+        $waited = false;
+        DB::listen(function (QueryExecuted $query) use (&$waited): void {
+            if (! $waited && in_array('invoice_next_number_2026', $query->bindings, true)) {
+                $waited = true;
+                $this->travelTo(LocalTime::parse('2027-01-01 00:00:03'));
+            }
+        });
+        [$last, $first] = [$this->invoices->issue($this->draft()), $this->invoices->issue($this->draft('Ben'))];
+        $this->assertTrue($waited);
+        $this->assertSame([['2026-1', '2026-12-31'], ['2027-1', '2027-01-01']], array_map(fn (Invoice $invoice): array => [$invoice->number, $invoice->issued_on?->toDateString()], [$last, $first]));
     }
 
     /** Something happens right after the invoice is read for the first time. */

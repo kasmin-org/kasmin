@@ -264,15 +264,17 @@ class Invoices
     {
         return DB::transaction(function () use ($invoice) {
             $invoice->setRawAttributes(self::lockDraft($invoice)->getAttributes(), true);
-            $number = str_replace(['{number}', '{year}'], [(string) self::takeNumber(), LocalTime::now()->format('Y')], (string) Settings::get('invoice_number_format'));
+            $now = LocalTime::now(); // read once: whoever waits for a number over midnight on New Year's Eve gets number, year and day of the same year
+            $today = LocalTime::date($now);
+            $number = self::takeNumber($now->format('Y'));
 
             $installment = $invoice->installment;
             // Package 17: membership fees and joining fees by the days of their types (else the setting of the invoices).
             $fees = $invoice->event_id === null && ($invoice->installment_key === 'joining-fee' || str_starts_with((string) $invoice->installment_key, 'membership-')) ? MembershipFees::dueDays($invoice) : null;
-            $due = $installment->due_date ?? LocalTime::today()->addDays($installment->due_days ?? $fees ?? Settings::int('invoice_due_days'));
+            $due = $installment->due_date ?? $today->copy()->addDays($installment->due_days ?? $fees ?? Settings::int('invoice_due_days'));
             $invoice->forceFill([
                 'number' => $number, 'reference' => self::creditorReference($number), 'status' => $invoice->total_cents > 0 ? 'issued' : 'paid',
-                'issued_on' => LocalTime::today()->toDateString(), 'due_on' => $due->toDateString() < LocalTime::today()->toDateString() ? LocalTime::today()->addDays(14)->toDateString() : $due->toDateString(),
+                'issued_on' => $today->toDateString(), 'due_on' => $due->toDateString() < $today->toDateString() ? $today->copy()->addDays(14)->toDateString() : $due->toDateString(),
             ])->save();
             app(Webhooks::class)->emit('invoice.issued', Presenter::invoice($invoice));
             $this->bookings->invoiceIssued($invoice);
@@ -285,10 +287,13 @@ class Invoices
      * The next invoice number: one range, or one per year (IN03). Its row stays locked until the invoice is saved, so the numbers have
      * no gaps. The row is only inserted while it is missing, for the same reason as in Journal::lockNumbering(): two requests at
      * once waited for each other, and one failed.
+     *
+     * A number an invoice has already is never given again, whatever the settings say by now: the next number was set back, or numbers per year
+     * were switched on in the middle of a year whose numbers have the year already. Then it goes on after the highest one of this format.
      */
-    private static function takeNumber(): int
+    private static function takeNumber(string $year): string
     {
-        $range = Settings::bool('invoice_number_per_year') ? 'invoice_next_number_'.LocalTime::now()->format('Y') : 'invoice_next_number';
+        $range = Settings::bool('invoice_number_per_year') ? 'invoice_next_number_'.$year : 'invoice_next_number';
         $row = fn () => DB::table('system_meta')->where('key', $range);
         $stored = $row()->lockForUpdate()->value('value');
         if ($stored === null) {
@@ -296,9 +301,24 @@ class Invoices
             $stored = $row()->lockForUpdate()->value('value');
         }
         $next = max(1, is_numeric($stored) ? (int) $stored : 1);
+        $format = str_replace('{year}', $year, (string) Settings::get('invoice_number_format'));
+        $number = fn (int $next): string => str_replace('{number}', (string) $next, $format);
+        // Read as it is now, also when this request has waited.
+        while (str_contains($format, '{number}') && Invoice::query()->where('number', $number($next))->lockForUpdate()->value('id') !== null) {
+            $next = max($next, self::highestNumber($format)) + 1;
+        }
         Settings::set($range, (string) ($next + 1));
 
-        return $next;
+        return $number($next);
+    }
+
+    /** The highest number given out in this format: 12 for "2027-{number}" after 2027-1 … 2027-12. */
+    private static function highestNumber(string $format): int
+    {
+        $pattern = '/^'.str_replace(preg_quote('{number}', '/'), '(\d{1,15})', preg_quote($format, '/')).'$/D';
+
+        return (int) Invoice::query()->whereNotNull('number')->pluck('number')
+            ->max(fn (mixed $number): int => is_string($number) && preg_match($pattern, $number, $found) === 1 ? (int) $found[1] : 0);
     }
 
     /** Queues the invoice mail with the PDF to the payer (IN06) or the organisation it is to (V11). */

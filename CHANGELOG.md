@@ -176,6 +176,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The pages with the description of the REST API no longer keep the server busy.** Every call of `/docs/api` made it read the whole
   program for many seconds, and the pages are public. The Docker image now brings the finished description, as the release package
   does, and the address in it is the one from the settings, not the one of the request.
+- **The steps of the installer fit on a phone**: all seven numbers are visible on a narrow screen, and no name is broken in pieces.
 - **The cross that empties a select with a search is easier to hit:** 24 px, on a phone 44 px, instead of 16 px.
 - **Confidential questions of an event stay confidential once there are answers.** With the right for forms alone they could be made less
   confidential, because only answers to person forms counted; answers to registrations and to public forms that still wait count now, too.

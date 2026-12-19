@@ -2000,7 +2000,8 @@ function ks_step_bar_css(): string
         .'.steps li.done .n,.steps li.reached .n{background:var(--ks-step-done);border-color:var(--ks-step-done);color:var(--ks-on-primary)}'
         .'.steps li.current>*{color:var(--ks-text);background:var(--ks-step-current-bg);font-weight:700;border-bottom-color:var(--ks-step-current)}'
         .'.steps li.current .n{background:var(--ks-step-current);border-color:var(--ks-step-current);color:var(--ks-on-primary);box-shadow:0 0 0 2px var(--ks-surface),0 0 0 4px var(--ks-step-current)}'
-        .'@media (max-width:40rem){.steps .l{display:none}.steps li.current .l{display:block}}';
+        // On a phone only the numbers: the heading below names the step, and the names stay for screen readers.
+        .'@media (max-width:40rem){.steps li{position:relative;min-width:1.6rem}.steps li>*{padding-left:0;padding-right:0}.steps .l{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}';
 }
 
 /**

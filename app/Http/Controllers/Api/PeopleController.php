@@ -8,6 +8,7 @@ use App\Support\Api\Presenter;
 use App\Support\Countries;
 use App\Support\Import\PeopleImporter;
 use App\Support\LocalTime;
+use App\Support\Mail\Newsletter;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
 use App\Support\People\PastEvents;
@@ -27,7 +28,7 @@ class PeopleController extends ApiController
     /**
      * List people; filter by search text, group id or changes since a date, by the age on a day (age_from, age_to, age_on: default
      * today) and by the number of past events (events_min, events_max; events_series: id of one series, events_kind: participant or
-     * team) – as the filters of the list of people. With one of the filters of events the answer has past_events, counted the same way.
+     * team), and by the newsletter (subscribed, not, or only: subscribed and nothing else) – as the filters of the list of people. With one of the filters of events the answer has past_events, counted the same way.
      */
     public function index(Request $request): JsonResponse
     {
@@ -37,6 +38,7 @@ class PeopleController extends ApiController
             'age_from' => ['nullable', 'integer', 'between:0,120'], 'age_to' => ['nullable', 'integer', 'between:0,120'], 'age_on' => ['nullable', 'date'],
             'events_min' => ['nullable', 'integer', 'between:0,999'], 'events_max' => ['nullable', 'integer', 'between:0,999'],
             'events_series' => ['nullable', 'integer', 'exists:event_series,id'], 'events_kind' => ['nullable', Rule::in(EventRole::KINDS)],
+            'newsletter' => ['nullable', Rule::in(Newsletter::STATES)],
             'field' => ['nullable', 'string', 'max:150'], 'field_value' => ['nullable', 'string', 'max:255'], 'field_from' => ['nullable', 'string', 'max:40'], 'field_to' => ['nullable', 'string', 'max:40'],
         ]);
         $query = Person::query();
@@ -53,7 +55,7 @@ class PeopleController extends ApiController
             $query->select('people.*')->selectSub(PastEvents::count(...$which), 'past_events')->withCasts(['past_events' => 'integer']);
             PastEvents::between($query, $number('events_min'), $number('events_max'), ...$which);
         }
-        $page = $query->whereNull('anonymised_at')
+        $page = Newsletter::limit($query, is_string($data['newsletter'] ?? null) ? $data['newsletter'] : '')->whereNull('anonymised_at')
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('first_name', 'like', "%{$s}%")->orWhere('last_name', 'like', "%{$s}%")))
             ->when($data['group'] ?? null, fn ($q, $g) => $q->whereHas('groups', fn ($q) => $q->where('groups.id', $g)))
             ->when(LocalTime::parse($data['updated_since'] ?? null), fn ($q, $d) => $q->where('updated_at', '>=', $d)) // package 11: local input, UTC stored

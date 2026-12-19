@@ -24,7 +24,7 @@ as groups of their own.
 | Kind | Members |
 |---|---|
 | By hand | added and removed on the page of the group, by imports, public forms or after payments. A group by hand can also give its members **roles** (see [Roles](roles.md#roles-through-groups)); its members are then changed only by administrators |
-| By rules | people who fit the [rules](#rules): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role (also through a group), member of another group, number of past events, a [custom field](person-fields.md). With an event, the age counts at that event and only events of its series are counted |
+| By rules | people who fit the [rules](#rules): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role (also through a group), member of another group, number of past events, the [newsletter](newsletter.md#people-who-only-get-the-newsletter) (subscribed, or newsletter only), a [custom field](person-fields.md). With an event, the age counts at that event and only events of its series are counted |
 | Participants of an event | by status and role |
 
 Groups by rules and of events follow every change of their people **at once** (see
@@ -86,6 +86,7 @@ custom field, REST and MCP, the import, payments and automations.
 | values of [custom fields](person-fields.md) | changed on the person page, in the portal, through a form, REST/MCP or the import |
 | memberships | added, changed, ended or deleted (rule *Membership*) |
 | registrations | registered, status changed, cancelled (groups of events, rule *Past events*) |
+| newsletter | subscribed or unsubscribed |
 | roles | a role of the person; a role given to or taken from a group kept by hand (all its members) |
 | groups | joining or leaving a group – by hand, mass action, import, public form, payment, waitlist or automation; deleting a group (rule *Member of group*) |
 | merging duplicates | the kept person, with everything it took over |

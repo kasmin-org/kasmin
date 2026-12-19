@@ -282,7 +282,8 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   numbers to `people` (ids) or to everybody without one. `GET /people` filters with `field` (id or name) and
   `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`;
   with `age_from`, `age_to` and `age_on` (default today); and with `events_min`, `events_max`, `events_series` (id) and
-  `events_kind` (`participant`, `team`) by the number of past events – the answer then has `past_events`.
+  `events_kind` (`participant`, `team`) by the number of past events – the answer then has `past_events`;
+  and with `newsletter` (`subscribed`, `not`, or `only` for people who get [nothing but the newsletter](newsletter.md#people-who-only-get-the-newsletter)).
   `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
   portal; an automatic number is never `editable` (it becomes `visible`). `auto_assign` of an automatic number is `new`,
   `year_membership` (the default; *with the first open-ended membership*), `any_membership` or `manual`. `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
@@ -521,6 +522,7 @@ or again a block, which can also have `not` – at most three levels and 50 rule
 | `age` | `min`, `max` or both |
 | `events` (number of past events) | `min`, `max` or both; `value` = the exact name of a participant role |
 | `membership`, `role`, `group` | `value` = the id or the exact name; the answer shows the id |
+| `newsletter` | `value` = `subscribed`, or `only` (gets [nothing but the newsletter](newsletter.md#people-who-only-get-the-newsletter)) |
 | `person_field` (a [custom field](person-fields.md)) | `person_field` = its id or exact name; `op` = `filled`, `equals` or `contains` (with `field_value`), or `range` (numbers and dates, with `from`, `to` or both; dates also as `today`, `today+30`, `today-7`) |
 
 Every rule can have `not`. Whatever does not fit – an unknown key, a value of another field, a name that does not exist – is refused

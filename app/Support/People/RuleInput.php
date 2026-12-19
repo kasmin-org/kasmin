@@ -25,7 +25,7 @@ final class RuleInput
 
     /** What a rule on a field has besides "field" and "not". */
     private const array KEYS = [
-        'age' => ['min', 'max'], 'events' => ['value', 'min', 'max'], 'membership' => ['value'], 'role' => ['value'], 'group' => ['value'],
+        'age' => ['min', 'max'], 'events' => ['value', 'min', 'max'], 'membership' => ['value'], 'role' => ['value'], 'group' => ['value'], 'newsletter' => ['value'],
         'person_field' => ['person_field', 'op', 'field_value', 'from', 'to'],
     ];
 
@@ -198,6 +198,7 @@ final class RuleInput
                 'membership' => Records::require(MembershipType::query(), $value, $at.'.value')->id,
                 'role' => Records::require(Role::query(), $value, $at.'.value')->id,
                 'group' => Records::require(Group::query(), $value, $at.'.value')->id,
+                'newsletter' => in_array($value, ['subscribed', 'only'], true) ? $value : $fail('value', 'Give subscribed or only.'),
                 default => EventRole::catalogueKey($value) ?? $fail('value', 'Unknown role: give its exact name.'),
             };
         }
@@ -275,7 +276,7 @@ final class RuleInput
                 continue;
             }
             $text = trim((string) $value);
-            $values[$key] = in_array($key, ['op', 'field_value', 'from', 'to'], true) || ($field === 'events' && $key === 'value') ? $text : (int) $text;
+            $values[$key] = in_array($key, ['op', 'field_value', 'from', 'to'], true) || ($key === 'value' && in_array($field, ['events', 'newsletter'], true)) ? $text : (int) $text;
         }
 
         return $values;

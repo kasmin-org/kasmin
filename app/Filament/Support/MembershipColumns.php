@@ -70,7 +70,7 @@ final class MembershipColumns
     {
         $m = self::shown($person);
         if ($m === null) {
-            return null;
+            return NewsletterColumns::only($person) ? (string) __('newsletter.states.only') : null; // N11
         }
         $status = Memberships::status($m);
 

@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Support\Audit\Audit;
 use App\Support\Settings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,9 @@ final class Newsletter
     public const string ENABLED = 'newsletter_enabled';
 
     public const string FORM = 'newsletter_form_id';
+
+    /** By what limit() narrows people down; a rule of a group knows the first and the last (and "not"). */
+    public const array STATES = ['subscribed', 'not', 'only'];
 
     public static function enabled(): bool
     {
@@ -93,6 +97,52 @@ final class Newsletter
     public static function subscribed(Person $person): bool
     {
         return Optouts::latest($person->id, 'newsletter') === true;
+    }
+
+    /**
+     * Narrows people down by the newsletter (N11, 43): subscribed, not, or "only" – subscribed and nothing else: never a member, never
+     * registered for an event, no role and no family. These are people from outside who only want to read the newsletter.
+     *
+     * @param  Builder<Person>  $people
+     * @return Builder<Person>
+     */
+    public static function limit(Builder $people, string $state): Builder
+    {
+        $latest = DB::table('consents')->selectRaw('max(id)')->where('kind', 'newsletter')->whereNull('subject_id')->groupBy('person_id');
+        $subscribed = DB::table('consents')->select('person_id')->where('granted', true)->whereIn('id', $latest);
+
+        return match ($state) {
+            'subscribed' => $people->whereIn($people->qualifyColumn('id'), $subscribed),
+            'not' => $people->whereNotIn($people->qualifyColumn('id'), $subscribed),
+            'only' => $people->whereIn($people->qualifyColumn('id'), $subscribed)
+                ->whereDoesntHave('memberships')->whereDoesntHave('participations')->whereDoesntHave('guardians')->whereDoesntHave('wards')
+                ->whereDoesntHave('roleAssignments')->whereDoesntHave('groups', fn (Builder $group) => $group->whereHas('roleAssignments')),
+            default => $people,
+        };
+    }
+
+    /**
+     * The ids of the people limit() leaves, of everybody or among some.
+     *
+     * @param  int|list<int>|null  $among
+     * @return list<int>
+     */
+    public static function ids(string $state, int|array|null $among = null): array
+    {
+        $people = self::limit(Person::query(), $state)->when($among !== null, fn (Builder $query) => $query->whereKey((array) $among));
+
+        return array_values($people->toBase()->pluck('people.id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->all());
+    }
+
+    /**
+     * Everybody but the people who only get the newsletter.
+     *
+     * @param  Builder<Person>  $people
+     * @return Builder<Person>
+     */
+    public static function without(Builder $people): Builder
+    {
+        return $people->whereNot(fn (Builder $query) => self::limit($query, 'only'));
     }
 
     /**

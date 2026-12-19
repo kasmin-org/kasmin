@@ -156,6 +156,7 @@ class Guardianships
         DB::table('guardianships')->where($pair)->exists()
             ? DB::table('guardianships')->where($pair)->update(['starts_on' => $startsOn, 'ends_on' => null, 'updated_at' => now()])
             : DB::table('guardianships')->insert($pair + ['starts_on' => $startsOn, 'created_at' => now(), 'updated_at' => now()]);
+        app(RuleGroupRefresh::class)->mark([$child->id, $guardian->id]); // the rule "newsletter only" reads the family (N11)
     }
 
     private static function endRunning(int $childId): void

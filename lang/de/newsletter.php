@@ -21,4 +21,7 @@ return [
     'page_title' => 'Newsletter', 'page_subscribed' => ':name, Sie sind für unseren Newsletter eingetragen.', 'page_not_subscribed' => ':name, Sie sind nicht für unseren Newsletter eingetragen.',
     'page_note' => 'Mails zu Ihren eigenen Anmeldungen und Rechnungen bekommen Sie immer.',
     'portal_title' => 'Newsletter', 'portal_on' => 'Sie bekommen den Newsletter.', 'portal_off' => 'Sie bekommen den Newsletter nicht.',
+    'states' => ['subscribed' => 'eingetragen', 'not' => 'nicht eingetragen', 'only' => 'Nur Newsletter'],
+    'only_shown' => '{1} Eine Person bekommt nur den Newsletter.|[2,*] :count Personen bekommen nur den Newsletter.',
+    'only_hidden' => '{1} Eine Person bekommt nur den Newsletter und ist hier ausgeblendet.|[2,*] :count Personen bekommen nur den Newsletter und sind hier ausgeblendet.', 'show_only' => 'Anzeigen', 'hide_only' => 'Ausblenden',
 ];

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\Tables;
 
 use App\Filament\Resources\People\PersonResource;
 use App\Filament\Support\MembershipColumns;
+use App\Filament\Support\NewsletterColumns;
 use App\Filament\Support\PastEventColumns;
 use App\Filament\Support\PeopleBulkActions;
 use App\Filament\Support\PostalActions;
@@ -44,7 +45,8 @@ class PeopleTable
             ->emptyStateHeading(__('admin.person.empty_heading'))->emptyStateDescription(__('admin.person.empty_description'))
             ->emptyStateActions([CreateAction::make()->visible(fn () => PersonResource::canCreate())])
             ->defaultSort('last_name')
-            ->modifyQueryUsing(fn (Builder $query, HasTable $livewire) => PastEventColumns::select(MembershipColumns::eagerLoad($query), $livewire))
+            ->modifyQueryUsing(fn (Builder $query, HasTable $livewire) => PastEventColumns::select(MembershipColumns::eagerLoad(NewsletterColumns::hide($query, $livewire)), $livewire))
+            ->description(fn (HasTable $livewire) => NewsletterColumns::notice($livewire)) // N11
             ->columns([
                 // N8 (241B): the fixed fields by their own names; a field hidden in the administration has no column (and no
                 // column in the export, which takes the columns of the list), no filter.
@@ -79,6 +81,7 @@ class PeopleTable
                     ->query(fn (Builder $query) => $query->whereIn('id', MembershipOverlaps::personIds())),
                 PostalActions::filter(), // V10
                 PastEventColumns::filter(), // N11
+                NewsletterColumns::filter(), // N11
                 // Age at a date (AD11), e.g. "14 to 15 at the start of the camp".
                 Filter::make('age')->visible(fn () => CoreFields::shownInAdmin('birth_date'))->schema([
                     DatePicker::make('at')->label(__('lists.age_at')),

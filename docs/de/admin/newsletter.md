@@ -22,6 +22,22 @@ Wie jedes öffentliche Formular hat es ein Mindestalter (Standard 18): Da es kei
 
 Jede Änderung dieser Einstellungen steht im Protokoll (*newsletter.settings_changed*, mit altem und neuem Wert).
 
+## Personen, die nur den Newsletter bekommen
+
+Wer sich von außen einträgt, wird in Kasmin eine Person, aber kein Mitglied: Es gibt dafür keine Mitgliedsart. Niemand zählt also nur
+wegen des Newsletters als Mitglied, bekommt einen Beitrag oder eine Mitgliedsnummer. *Nur Newsletter* ist, wer eingetragen ist und
+**sonst nichts** – nie eine Mitgliedschaft hatte, nie bei einer Veranstaltung angemeldet war und in Kasmin weder Rolle noch Familie hat.
+
+Die Liste *Personen* lässt sie weg und sagt das über der Liste:
+
+```
+ 12 Personen bekommen nur den Newsletter und sind hier ausgeblendet.  Anzeigen
+```
+
+*Anzeigen* holt sie für die Sitzung dazu, mit dem Kennzeichen *Nur Newsletter*. Eine Suche findet sie ebenfalls, damit niemand doppelt
+eingetragen wird. Der Filter *Newsletter* zeigt, wer *eingetragen*, *nicht eingetragen* oder *Nur Newsletter* ist; die
+[Regeln einer Gruppe](groups.md#regeln) kennen dasselbe.
+
 ## Wer eingetragen ist
 
 Eine Person ist eingetragen, wenn ihre **letzte Newsletter-Einwilligung** *ja* sagt. Jedes Ein- und jedes Austragen ist eine neue

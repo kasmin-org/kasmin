@@ -14,6 +14,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Lists\EventLists;
 use App\Support\LocalTime;
+use App\Support\Mail\Newsletter;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -34,6 +35,9 @@ class GroupMembers
 
     /** @var array<int, list<int>> role ids through groups by person, while the rules of a group are checked */
     private array $groupRoles = [];
+
+    /** @var array<string, array<int, int>> who is subscribed to the newsletter or only gets it, by person, while rules are checked */
+    private array $newsletter = [];
 
     /** The kinds of groups whose members come from rules (G3). */
     public const RULE_KINDS = ['dynamic', 'event'];
@@ -257,6 +261,13 @@ class GroupMembers
         // For one person (refreshPerson) only its values and roles are read, not those of everybody (review 0.43, F3).
         $this->loadFieldValues($rules, $only);
 
+        $this->newsletter = [];
+        foreach ($rules as $rule) {
+            if ($rule['field'] === 'newsletter' && is_string($state = $rule['value'] ?? null)) {
+                $this->newsletter[$state] ??= array_flip(Newsletter::ids($state, $only));
+            }
+        }
+
         // Roles through groups count as well (V17), read once for everybody.
         $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson($only) : [];
 
@@ -297,6 +308,7 @@ class GroupMembers
             'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && self::today($a->starts_on, $a->ends_on))
                 || in_array((int) $value, $this->groupRoles[$person->id] ?? [], true),
             'group' => (int) $value !== $group->id && $person->groups->contains('id', (int) $value),
+            'newsletter' => is_string($value) && isset($this->newsletter[$value][$person->id]),
             'person_field' => $this->ruleField($rule) === null ? null : $this->fieldFits($person, $rule),
             'events' => $this->between($person->participations->filter(fn (Participation $p) => in_array($p->status, EventLists::STATUSES, true) && $p->event !== null && $p->event->ends_at->isPast()
                 && (blank($value) || $p->role_key === $value)

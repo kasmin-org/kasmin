@@ -22,6 +22,22 @@ as it asks no date of birth, it asks for a tick *I am at least 18 years old.* (s
 
 Each change of these settings is in the audit log (*newsletter.settings_changed*, with the old and the new values).
 
+## People who only get the newsletter
+
+Somebody from outside who subscribes becomes a person in Kasmin, but no member: there is no membership type for it, so nobody counts as
+a member, gets a fee or a member number only because of the newsletter. *Newsletter only* is whoever is subscribed and **nothing
+else** – never had a membership, never registered for an event, has no role and no family in Kasmin.
+
+The list *People* leaves them out, and says so above the list:
+
+```
+ 12 people only get the newsletter and are not shown here.  Show
+```
+
+*Show* brings them in for the session, with the badge *Newsletter only*. A search finds them as well, so nobody is entered twice. The
+filter *Newsletter* shows who is *subscribed*, *not subscribed* or *Newsletter only*; the [rules of a group](groups.md#rules) know the
+same.
+
 ## Who is subscribed
 
 A person is subscribed when its **latest newsletter consent** says *yes*. Every subscription and every unsubscription is a new

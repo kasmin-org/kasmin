@@ -26,6 +26,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   each other like brackets, each of which can be turned round with *Not* – e.g. *Age from 18 AND (Role Team OR Group Kitchen)*. Below
   them stand the rules in words and how many people they fit, before anything is saved. Another field empties the values of a rule
   ([Groups](docs/admin/groups.md#rules)).
+- **People who only get the newsletter** – subscribed, but never a member, never registered, without a role or family – are left out of
+  the list of people, which says how many they are and shows them with a click. A search still finds them. New filter *Newsletter* in
+  the list, in REST and MCP, and a rule for groups ([Newsletter](docs/admin/newsletter.md)).
 - **Groups are shown as a tree**, with branches to open and close; a search shows the groups above each hit, and so does every field
   in which a group is chosen. *Belongs to* is now called *Subgroup of* and says what it does: only mailings and address labels go to
   subgroups as well. A group can no longer end up below itself ([Groups](docs/admin/groups.md)).

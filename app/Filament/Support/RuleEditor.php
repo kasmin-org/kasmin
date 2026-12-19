@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
 use App\Support\Auth\Permissions;
+use App\Support\Mail\Newsletter;
 use App\Support\People\GroupMembers;
 use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
@@ -123,7 +124,7 @@ final class RuleEditor
 
         return [
             // Another field, another value (38): an id of a role must never be taken for that of a group.
-            Select::make('field')->label(__('rules.field'))->placeholder(__('rules.choose'))->options(fn (): array => self::fieldOptions())->required()->live()->columnSpan(['md' => 4])
+            Select::make('field')->label(__('rules.field'))->placeholder(__('rules.choose'))->options(fn (mixed $state): array => self::fieldOptions($state))->required()->live()->columnSpan(['md' => 4])
                 ->visible(fn (Get $get): bool => ! self::isBlock($get))
                 ->afterStateUpdated(function (Set $set) use ($empty): void {
                     $empty($set, 'value', 'min', 'max', 'person_field', 'field_value', 'from', 'to');
@@ -131,8 +132,8 @@ final class RuleEditor
                 }),
             Select::make('value')->label(fn (Get $get): string => (string) __($get('field') === 'events' ? 'rules.as_role' : 'rules.value'))
                 ->placeholder(fn (Get $get): string => (string) __($get('field') === 'events' ? 'rules.any_role' : 'rules.choose'))
-                ->searchable()->live()->visible($on('membership', 'role', 'group', 'events'))->columnSpan(fn (Get $get): array => ['md' => $get('field') === 'events' ? 3 : 5])
-                ->required($on('membership', 'role', 'group'))->options(fn (Get $get): array => self::valueOptions($get('field'))),
+                ->searchable()->live()->visible($on('membership', 'role', 'group', 'events', 'newsletter'))->columnSpan(fn (Get $get): array => ['md' => $get('field') === 'events' ? 3 : 5])
+                ->required($on('membership', 'role', 'group', 'newsletter'))->options(fn (Get $get): array => self::valueOptions($get('field'))),
             // A custom field (V8): only fields the user may see, so a group never tells more than the person page.
             Select::make('person_field')->label(__('person_fields.singular'))->placeholder(__('rules.choose'))->options(fn (): array => self::customFields()->pluck('name', 'id')->all())
                 ->required()->live()->visible($on('person_field'))->columnSpan(['md' => 4])
@@ -214,12 +215,18 @@ final class RuleEditor
         return app(GroupMembers::class)->matching($group)->count();
     }
 
-    /** @return array<array-key, string> */
-    private static function fieldOptions(): array
+    /**
+     * The fields there is something to choose from; the one that is chosen already stays.
+     *
+     * @return array<array-key, string>
+     */
+    private static function fieldOptions(mixed $chosen): array
     {
         $fields = array_filter((array) __('rules.fields'), is_string(...));
 
-        return self::customFields()->isEmpty() ? array_diff_key($fields, ['person_field' => true]) : $fields;
+        $without = array_filter(['person_field' => self::customFields()->isEmpty(), 'newsletter' => ! Newsletter::enabled() && $chosen !== 'newsletter']);
+
+        return array_diff_key($fields, $without);
     }
 
     /** @return array<int|string, string> */
@@ -230,6 +237,7 @@ final class RuleEditor
             'role' => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all(),
             'group' => GroupTree::options(),
             'events' => EventRole::catalogue(), // the role across the events of a series (V4)
+            'newsletter' => array_filter((array) __('rules.newsletter'), is_string(...)),
             default => [],
         };
     }

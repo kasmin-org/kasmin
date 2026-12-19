@@ -293,7 +293,8 @@ Scopes `people:read` / `people:write`.
   oder an alle ohne Nummer. `GET /people` filtert mit `field` (ID oder Name) und `field_value`, oder `field_from` /
   `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`;
   mit `age_from`, `age_to` und `age_on` (Voreinstellung heute); und mit `events_min`, `events_max`, `events_series` (ID) und
-  `events_kind` (`participant`, `team`) nach der Zahl vergangener Veranstaltungen – die Antwort hat dann `past_events`. `portal` (`hidden` – die
+  `events_kind` (`participant`, `team`) nach der Zahl vergangener Veranstaltungen – die Antwort hat dann `past_events`; und mit `newsletter` (`subscribed`, `not`, oder `only` für Personen, die
+  [nur den Newsletter bekommen](newsletter.md#personen-die-nur-den-newsletter-bekommen)). `portal` (`hidden` – die
   Voreinstellung –, `visible`, `editable`) sagt, ob die Person das Feld im Portal sieht und ändert; eine automatische
   Nummer ist nie `editable` (sie wird `visible`). `auto_assign` einer automatischen Nummer ist `new`, `year_membership`
   (Voreinstellung; *erster unbefristeter Mitgliedschaft*), `any_membership` oder `manual`.
@@ -545,6 +546,7 @@ oder in der Küche:
 | `age` (Alter) | `min`, `max` oder beides |
 | `events` (Anzahl bisheriger Veranstaltungen) | `min`, `max` oder beides; `value` = der genaue Name einer Rolle der Teilnehmenden |
 | `membership`, `role`, `group` | `value` = die ID oder der genaue Name; die Antwort zeigt die ID |
+| `newsletter` | `value` = `subscribed` (eingetragen) oder `only` ([nur Newsletter](newsletter.md#personen-die-nur-den-newsletter-bekommen)) |
 | `person_field` (ein [Stammdatenfeld](person-fields.md)) | `person_field` = seine ID oder sein genauer Name; `op` = `filled`, `equals` oder `contains` (mit `field_value`), oder `range` (Zahlen und Datumswerte, mit `from`, `to` oder beidem; Datumswerte auch als `today`, `today+30`, `today-7`) |
 
 Jede Regel kann `not` haben. Was nicht passt – ein unbekannter Schlüssel, ein Wert eines anderen Feldes, ein Name, den es nicht

@@ -2,6 +2,7 @@
 
 namespace App\Support\People;
 
+use App\Models\Consent;
 use App\Models\Group;
 use App\Models\GroupRoleAssignment;
 use App\Models\Membership;
@@ -221,6 +222,11 @@ class RuleGroupRefresh
             $class::saved($mark);
             $class::deleted($mark);
         }
+        Consent::created(function (Consent $consent) use ($mark): void { // subscribed to the newsletter or unsubscribed (N11)
+            if ($consent->getAttribute('kind') === 'newsletter') {
+                $mark($consent);
+            }
+        });
         Person::created(function (Person $person): void {
             app(self::class)->mark((int) $person->id);
         });

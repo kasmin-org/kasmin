@@ -21,4 +21,7 @@ return [
     'page_title' => 'Newsletter', 'page_subscribed' => ':name, you are subscribed to our newsletter.', 'page_not_subscribed' => ':name, you are not subscribed to our newsletter.',
     'page_note' => 'Mails about your own registrations and invoices are always sent.',
     'portal_title' => 'Newsletter', 'portal_on' => 'You get the newsletter.', 'portal_off' => 'You do not get the newsletter.',
+    'states' => ['subscribed' => 'subscribed', 'not' => 'not subscribed', 'only' => 'Newsletter only'],
+    'only_shown' => '{1} One person only gets the newsletter.|[2,*] :count people only get the newsletter.',
+    'only_hidden' => '{1} One person only gets the newsletter and is not shown here.|[2,*] :count people only get the newsletter and are not shown here.', 'show_only' => 'Show', 'hide_only' => 'Hide',
 ];

@@ -8,7 +8,7 @@ use Symfony\Component\Mailer\Transport\Smtp\Stream\AbstractStream;
 
 /**
  * The connection to a mail server that is being checked (N11, 28): some seconds to connect, some for every line the server sends, and
- * never longer than all of it together – also when the server answers slowly line by line, as many do on purpose against spam. The
+ * never longer than all of it together – also when the server answers slowly line by line or byte by byte, as many do on purpose against spam. The
  * person who installs gets an answer before the web server ends the request (usually after 30 seconds).
  */
 final class TimedSmtpStream extends AbstractStream
@@ -18,6 +18,12 @@ final class TimedSmtpStream extends AbstractStream
     private int $port = 465;
 
     private bool $tls = true;
+
+    /** What the server has sent of its next lines. */
+    private string $received = '';
+
+    /** No answer of a mail server is longer than this. */
+    private const int LONGEST = 65536;
 
     private readonly float $until;
 
@@ -69,19 +75,34 @@ final class TimedSmtpStream extends AbstractStream
     public function startTLS(): bool
     {
         $this->waitAtMost($this->connect);
+        $this->received = ''; // what came unencrypted does not count as said under encryption
 
         return self::orFail('Unable to connect with STARTTLS: ', fn () => stream_socket_enable_crypto($this->open(), true)) === true;
     }
 
+    /** Not with fgets() as Symfony: with every byte that arrives its time would begin anew. */
     public function readLine(): string
     {
-        $this->waitAtMost($this->line);
+        $until = microtime(true) + $this->line;
+        while (! str_contains($this->received, "\n")) {
+            $this->waitAtMost($until - microtime(true));
+            $part = (string) fread($this->open(), 8192);
+            if ($part === '' && stream_get_meta_data($this->open())['timed_out']) {
+                throw new TransportException('Connection to "'.$this->getReadConnectionDescription().'" timed out.');
+            }
+            if ($part === '' || strlen($this->received) > self::LONGEST) {
+                throw new TransportException('Connection to "'.$this->getReadConnectionDescription().'" has been closed unexpectedly.');
+            }
+            $this->received .= $part;
+        }
+        [$line, $this->received] = explode("\n", $this->received, 2);
 
-        return parent::readLine();
+        return $line."\n";
     }
 
     public function terminate(): void
     {
+        $this->received = '';
         if (is_resource($this->stream)) {
             fclose($this->stream);
         }

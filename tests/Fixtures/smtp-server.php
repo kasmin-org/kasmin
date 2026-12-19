@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 // A mail server for SmtpCheckTest: php smtp-server.php '<json>'. Prints its port, then talks to one client:
 // {"greeting": ["220 hi"], "ehlo": ["250-x", "250 AUTH LOGIN PLAIN"], "auth": "235 ok", "mail": "250 ok", "rcpt": "250 ok", "data": "250 ok",
-//  "wait": milliseconds before every line, "silent": seconds to say nothing after taking the connection}
+//  "wait": milliseconds before every line, "byte": milliseconds before every byte, "silent": seconds to say nothing after taking the connection}
 
 /** @var list<string> $argv */
 $argv = $_SERVER['argv'];
 /** @var array<string, int|string|list<string>> $given */
 $given = json_decode($argv[1] ?? '{}', true, 8, JSON_THROW_ON_ERROR);
 $says = $given + ['greeting' => '220 mail.example.org ESMTP', 'ehlo' => ['250-mail.example.org', '250 AUTH LOGIN PLAIN'], 'auth' => '235 2.7.0 ok', 'mail' => '250 ok', 'rcpt' => '250 ok', 'data' => '250 queued',
-    'quit' => '221 bye', 'start' => '354 go on', 'other' => '250 ok', 'wait' => 0, 'silent' => 0];
+    'quit' => '221 bye', 'start' => '354 go on', 'other' => '250 ok', 'wait' => 0, 'byte' => 0, 'silent' => 0];
 $server = stream_socket_server('tcp://127.0.0.1:0');
 if ($server === false) {
     throw new RuntimeException('No port for the mail server of the test.');
@@ -23,7 +23,10 @@ if ($client !== false) {
     $say = function (string $what) use ($client, $says): void {
         foreach ((array) $says[$what] as $line) {
             usleep((int) $says['wait'] * 1000);
-            @fwrite($client, $line."\r\n"); // the check may have gone meanwhile
+            foreach ($says['byte'] > 0 ? str_split($line."\r\n") : [$line."\r\n"] as $part) {
+                usleep((int) $says['byte'] * 1000);
+                @fwrite($client, $part); // the check may have gone meanwhile
+            }
         }
     };
     $say('greeting');

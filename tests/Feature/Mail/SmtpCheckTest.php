@@ -92,6 +92,19 @@ class SmtpCheckTest extends TestCase
         $this->assertLessThan(3, microtime(true) - $started, 'no line is late, but all of them together');
     }
 
+    /** A trap for senders of spam: its greeting comes one byte after the other, none of them late. */
+    public function test_a_server_that_sends_byte_by_byte_does_not_hold_the_request(): void
+    {
+        $port = $this->server(['greeting' => '220 '.str_repeat('x', 40), 'byte' => 200]);
+        $started = microtime(true);
+        $this->assertSame('no_answer', $this->failure($this->smtp('none', $port), new SmtpCheck(connect: 1, answer: 1, total: 1.5))->kind);
+        $this->assertLessThan(3, microtime(true) - $started, 'one line has one second, whatever comes of it');
+        // One that is only slow is heard to its end.
+        $port = $this->server(['byte' => 2]);
+        (new SmtpCheck)->check($this->smtp('none', $port), 'admin@example.org', 'Test', 'Test');
+        $this->assertSame(0, $this->server->wait());
+    }
+
     public function test_a_server_that_says_nothing_is_given_up_after_one_answer(): void
     {
         $port = $this->server(['silent' => 3]);

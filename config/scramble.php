@@ -1,6 +1,5 @@
 <?php
 
-use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Dedoc\Scramble\OpenApiVersion;
 
 return [
@@ -171,10 +170,7 @@ return [
      */
     'flatten_deep_query_parameters' => true,
 
-    'middleware' => [
-        'web',
-        RestrictedDocsAccess::class,
-    ],
+    'middleware' => ['web'],
 
     'extensions' => [],
 

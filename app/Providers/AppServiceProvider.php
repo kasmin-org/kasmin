@@ -59,7 +59,6 @@ use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -90,6 +89,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(Notification::class, TimedNotification::class);
         // N10 (colours): filled primary buttons dark green with white text, darker on hover (PrimaryButtons).
         $this->app->bind(ButtonComponent::class, PrimaryButtons::class);
+        // The pages of the API description are our own (ApiDescription): those of the package work it out anew for every visitor.
+        Scramble::ignoreDefaultRoutes();
         // Package 11: points in time go to the database in UTC, whatever time zone the Carbon has (BindsTimesInUtc).
         Connection::resolverFor('mysql', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MySqlConnection($pdo, $database, $prefix, $config));
         Connection::resolverFor('mariadb', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MariaDbConnection($pdo, $database, $prefix, $config));
@@ -209,8 +210,7 @@ class AppServiceProvider extends ServiceProvider
         TextColumn::configureUsing(fn (TextColumn $column) => $column->placeholder('–')->timezone($ownZone));
         TextEntry::configureUsing(fn (TextEntry $entry) => $entry->timezone($ownZone));
 
-        // OpenAPI documentation of the REST API (X02): public, contains no data.
-        Gate::define('viewApiDocs', fn (?Person $person = null) => true);
+        // OpenAPI description of the REST API (X02): what it says beyond the code. ApiDescription hands it out.
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
             // The endpoints of the accounting and of its parts (0.33, N11), and those of the letters, answer 409 while they are switched off.
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {

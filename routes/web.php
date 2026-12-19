@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApiDescriptionController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\StepUpController;
@@ -72,6 +73,10 @@ Route::post('/install/handover', [InstallController::class, 'handover'])->middle
 Route::post('/install/run', [InstallController::class, 'run'])->middleware('throttle:install-run')->name('install.run');
 // N10 (10): whether a mail server typed into step 5 is this server (no warning without encryption then).
 Route::get('/install/mail-host', [InstallController::class, 'mailHost'])->middleware('throttle:install-run')->name('install.mail_host');
+
+// What the REST API offers, for people and for programs (X02).
+Route::get('/docs/api', [ApiDescriptionController::class, 'page'])->name('api.description');
+Route::get('/docs/api.json', [ApiDescriptionController::class, 'json'])->name('api.description.json');
 
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
 // 247B: the public logo of the organisation (head of the portal and of the public forms), without login.

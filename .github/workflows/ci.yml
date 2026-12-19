@@ -585,6 +585,7 @@ jobs:
           php artisan filament:assets
           php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Demo" --admin-email=admin@example.org --template=camp --accept-disclaimer
           php artisan kasmin:demo --locale=en --families=10 --staff=4 --force
+          php artisan scramble:export # /docs/api is scanned too; a release package brings the file along
       - name: Start Kasmin
         run: |
           php artisan serve --no-reload --host=127.0.0.1 --port=8000 > /tmp/kasmin-serve.log 2>&1 &

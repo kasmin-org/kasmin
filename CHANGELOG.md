@@ -122,6 +122,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The summary of a collapsed role in the event form showed a hundred times the price** (the price itself was right).
 - **Anonymising a person also deletes the reason of an offer and of a reserve place.** They stayed with the anonymised registration. All
   fields for such reasons now say that they are in the log and ask for no health data.
+- **The pages with the description of the REST API no longer keep the server busy.** Every call of `/docs/api` made it read the whole
+  program for many seconds, and the pages are public. The Docker image now brings the finished description, as the release package
+  does, and the address in it is the one from the settings, not the one of the request.
 - **The cross that empties a select with a search is easier to hit:** 24 px, on a phone 44 px, instead of 16 px.
 
 ### Removed (N11)

@@ -1,6 +1,5 @@
 {{-- API reference rendered on the server from the OpenAPI document – no external scripts or fonts (privacy). --}}
 @php
-    $doc = is_array($spec) ? $spec : json_decode(json_encode($spec), true);
     $type = function (?array $schema): string {
         if ($schema === null) { return ''; }
         $t = $schema['type'] ?? ($schema['$ref'] ?? '');
@@ -31,7 +30,7 @@
 <main>
     <img src="/brand/kasmin-logo-horizontal.svg" alt="Kasmin" style="height:36px">
     <h1>{{ $doc['info']['title'] ?? 'Kasmin' }} – REST API v1</h1>
-    <p class="muted">Version {{ $doc['info']['version'] ?? '' }} · Base URL <code>{{ url('/api/v1') }}</code> · OpenAPI document: <a href="{{ url('/docs/api.json') }}">/docs/api.json</a></p>
+    <p class="muted">Version {{ $doc['info']['version'] ?? '' }} · Base URL <code>{{ $doc['servers'][0]['url'] ?? '' }}</code> · OpenAPI document: <a href="{{ route('api.description.json') }}">/docs/api.json</a></p>
     <p>{{ $doc['info']['description'] ?? '' }}</p>
     @foreach (collect($doc['paths'] ?? [])->groupBy(fn ($ops, $path) => explode('/', trim($path, '/'))[0], true) as $group => $paths)
         <h2>{{ $group }}</h2>

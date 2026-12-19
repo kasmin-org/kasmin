@@ -39,9 +39,12 @@ RUN apk upgrade --no-cache \
 WORKDIR /var/www/html
 COPY --from=vendor /app /var/www/html
 COPY --from=assets /app/public/build /var/www/html/public/build
-# JavaScript, styles and fonts of the admin interface (created by a Composer script that the build skips).
+# JavaScript, styles and fonts of the admin interface (created by a Composer script that the build skips) and the
+# description of the REST API (public/api/openapi.json, read from the code and an empty database).
 RUN php artisan package:discover --ansi && php artisan filament:assets \
  && test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js \
+ && touch /tmp/spec.sqlite && export DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite \
+ && php artisan migrate --force -q && php artisan scramble:export && test -s public/api/openapi.json && rm /tmp/spec.sqlite \
  && chown -R www-data:www-data storage bootstrap/cache
 ARG KASMIN_VERSION=dev
 ENV KASMIN_VERSION=${KASMIN_VERSION} \

@@ -85,7 +85,15 @@ class PersonFieldsSchema
                     }
                 });
 
-            return ['field' => $f, 'input' => ($f->takesChoices() ? Group::make([$input, ...self::texts($f)]) : $input)
+            $more = match (true) {
+                $f->takesChoices() => self::texts($f),
+                // Whether the date was empty when the page was opened (save()).
+                $f->type === 'date' && $f->fillsItself() => [Hidden::make('person_fields.o'.$f->id)->dehydrated(false)
+                    ->afterStateHydrated(fn (Hidden $component, ?Person $record) => $component->state(self::stored($record, $f) !== null))],
+                default => [],
+            };
+
+            return ['field' => $f, 'input' => ($more !== [] ? Group::make([$input, ...$more]) : $input)
                 ->visible(fn (?Person $record) => self::applies($f, $record))];
         })->all());
     }
@@ -170,7 +178,8 @@ class PersonFieldsSchema
 
     /**
      * Saves what the user may edit. An empty automatic number is left alone: a new person got one already (or gets it
-     * with the button), and a number is not taken away by emptying the field by mistake.
+     * with the button), and a number is not taken away by emptying the field by mistake. A date that fills itself in is only emptied when it was there
+     * when the page was opened: else it came with a membership that was added meanwhile, on the same page.
      *
      * @param  array<string, mixed>  $state
      * @param  Collection<int, PersonField>  $fields
@@ -186,7 +195,7 @@ class PersonFieldsSchema
                 continue;
             }
             $value = $state['f'.$field->id];
-            if ($field->type === 'auto_number' && blank($value)) {
+            if (blank($value) && $field->fillsItself() && ($field->type === 'auto_number' || ($state['o'.$field->id] ?? null) !== true)) {
                 continue;
             }
             $values[$field->id] = $field->takesChoices() ? self::answer($field, $value, $state['t'.$field->id] ?? null, $person) : $value;

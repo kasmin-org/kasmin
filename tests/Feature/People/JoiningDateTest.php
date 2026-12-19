@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\People;
 
+use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Mail\ConfirmSubmissionMail;
 use App\Models\ApiToken;
@@ -20,6 +21,7 @@ use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use App\Support\People\Memberships;
 use App\Support\People\PersonFields;
+use App\Support\People\PortalFields;
 use App\Support\System\TimeBudget;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -245,6 +247,30 @@ class JoiningDateTest extends TestCase
         PersonFields::setAppliesTo($this->since, 'groups', [$team->id]);
         app(PeopleImporter::class)->import([$this->row('Dan', ['groups' => 'Team', 'field:Member since' => '2003-03-03']), $this->row('Eve', ['groups' => 'Team'])], 'list');
         $this->assertSame(['2003-03-03', '2027-01-01'], [$this->date($of('Dan')), $this->date($of('Eve'))]);
+    }
+
+    /** The memberships are on the page of the person: one that is added while the form is open fills in a date the form does not know. */
+    public function test_a_page_that_was_opened_before_does_not_take_the_date_away(): void
+    {
+        $this->actingAs($this->administrator())->withSession(['two_factor_passed' => true]);
+        $ann = Person::factory()->create(['first_name' => 'Ann']);
+        $page = Livewire::test(EditPerson::class, ['record' => $ann->getRouteKey()]);
+        Memberships::add($ann, $this->member, '2027-03-01');
+        $page->fillForm(['city' => 'Graz'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(['Graz', '2027-03-01'], [$ann->refresh()->city, $this->date($ann)]);
+
+        // Emptied on purpose, and typed.
+        $empty = fn (?string $date) => Livewire::test(EditPerson::class, ['record' => $ann->getRouteKey()])->set('data.person_fields.f'.$this->since->id, $date)->call('save')->assertHasNoFormErrors();
+        $empty(null);
+        $this->assertNull($this->date($ann));
+        $empty('2020-01-01');
+        $this->assertSame('2020-01-01', $this->date($ann));
+
+        // In the portal a date that fills itself in can be changed, but an empty field leaves it alone.
+        $this->since->update(['portal' => 'editable']);
+        $save = fn (string $date): array => app(PortalFields::class)->save($ann, [$this->since->id => $date]);
+        $this->assertSame([[], '2020-01-01'], [$save(''), $this->date($ann)]);
+        $this->assertSame([[$this->since->key], '2021-02-03'], [$save('03.02.2021'), $this->date($ann)]);
     }
 
     public function test_what_somebody_writes_in_a_membership_application_counts(): void

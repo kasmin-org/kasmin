@@ -64,6 +64,9 @@ class PortalFields
         foreach ($this->fields->applyingTo($person, $this->fields->fields()) as $field) {
             if (self::editable($field) && array_key_exists((string) $field->id, $values)) {
                 $value = $values[(string) $field->id];
+                if (blank($value) && $field->fillsItself()) {
+                    continue; // what Kasmin fills in is not taken away by a page that was opened before
+                }
                 $allowed[$field->id] = match (true) {
                     $field->takesChoices() => Choices::fromPage($field->choices, $value, $texts[(string) $field->id] ?? null),
                     $field->type === 'date' && is_string($value) => DateText::parse($value) ?? $value, // as it is typed (N11, 33)

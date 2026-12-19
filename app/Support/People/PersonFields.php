@@ -597,6 +597,7 @@ class PersonFields
 
         try {
             $changed = DB::transaction(function () use ($person, $plan) {
+                self::lockFor($person, array_column($plan, 0));
                 $changed = [];
                 foreach ($plan as [$field, $value]) {
                     if ($this->store($person, $field, $value)) {
@@ -605,7 +606,7 @@ class PersonFields
                 }
 
                 return $changed;
-            });
+            }, 3);
         } catch (QueryException $e) {
             if ((string) $e->getCode() !== '23000') {
                 throw $e;
@@ -618,6 +619,21 @@ class PersonFields
         }
 
         return $changed;
+    }
+
+    /**
+     * The person first, then the fields that fill themselves in, by their id: the order of fillDates() and assignNumber(). Who types in a value at the
+     * moment Kasmin fills in the same one waits for it – else both would wait for each other, or the person would have two values.
+     *
+     * @param  array<array-key, PersonField>  $fields
+     */
+    private static function lockFor(Person $person, array $fields): void
+    {
+        Person::query()->whereKey($person->id)->lockForUpdate()->value('id');
+        $filled = array_filter($fields, fn (PersonField $field): bool => $field->fillsItself());
+        if ($filled !== []) {
+            PersonField::query()->whereKey(array_map(fn (PersonField $field): int => $field->id, $filled))->orderBy('id')->lockForUpdate()->pluck('id');
+        }
     }
 
     /** @param  list<string>  $keys  the internal keys of the fields that have another value now */
@@ -651,7 +667,9 @@ class PersonFields
      */
     private function store(Person $person, PersonField $field, string|int|float|array|null $value): bool
     {
-        $rows = PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->orderBy('id')->get();
+        // A value Kasmin may have filled in just now is read as it is, not as it was when an outer transaction began; the locks are there (lockFor()).
+        $rows = PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->orderBy('id')
+            ->when($field->fillsItself(), fn (Builder $q) => $q->lockForUpdate())->get();
         if ($field->takesChoices()) {
             $wanted = array_column(Choices::entries($value), null, 'option');
             $gone = $rows->reject(fn (PersonFieldValue $row): bool => isset($wanted[$row->choice_id]));

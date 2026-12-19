@@ -53,11 +53,12 @@ class RegistrationAnswers
 
     /**
      * @param  Collection<int, FormField>|null  $fields
+     * @param  array<string, mixed>  $before  the answers so far
      * @return array<string, mixed>
      */
-    public function rules(Form $form, ?Collection $fields = null, ?Person $person = null): array
+    public function rules(Form $form, ?Collection $fields = null, ?Person $person = null, array $before = []): array
     {
-        $rules = $this->forms->rules($form, $person);
+        $rules = $this->forms->rules($form, $person, $before);
         foreach ($form->fields as $field) {
             $base = 'values.'.$field->key;
             if ($fields !== null && $fields->doesntContain('key', $field->key)) {
@@ -73,10 +74,16 @@ class RegistrationAnswers
         return $rules;
     }
 
-    /** Moves the free texts of choices with "other" into the values (SF02). */
-    public function normalise(Request $request, Form $form): void
+    /**
+     * The answers of a request as they are stored; what does not fit is left to rules(). What a page sends goes through Forms::fromPage() before.
+     *
+     * @param  array<string, mixed>  $before  the answers so far
+     */
+    public function normalise(Request $request, Form $form, ?Person $person = null, array $before = []): void
     {
-        $request->merge(['values' => $this->forms->normalise($form, (array) $request->input('values', []), (array) $request->input('other', []))]);
+        /** @var array<string, mixed> $values */
+        $values = (array) $request->input('values', []);
+        $request->merge(['values' => $this->forms->normalise($form, $values, $person, $before)]);
     }
 
     /**
@@ -106,6 +113,7 @@ class RegistrationAnswers
     public function save(Participation $participation, Form $form, array $values, ?Person $by): void
     {
         DB::transaction(function () use ($participation, $form, $values, $by) {
+            $this->forms->holdChoices($form, $values, $this->values($participation, $form));
             $person = $participation->person;
             $inFamily = $person !== null && Guardianships::guardianId($person->id) !== null;
             $family = $form->fields->where('scope', 'family');
@@ -138,7 +146,7 @@ class RegistrationAnswers
         $normal = $confidential = $consents = [];
         foreach ($fields as $field) {
             $value = $values[$field->key] ?? null;
-            if (in_array($value, [null, '', []], true)) {
+            if (! FormValue::given($value)) {
                 continue;
             }
             $field->isConfidential() ? $confidential[$field->key] = $value : $normal[$field->key] = $value;
@@ -149,6 +157,6 @@ class RegistrationAnswers
         $after = $normal + $confidential;
         $answer->fill(['values' => $normal, 'confidential' => $confidential === [] ? null : $confidential, 'consents' => $consents === [] ? null : $consents, 'form_version' => $form->version, 'answered_by_id' => $by?->id])->save();
 
-        return array_values(array_filter($fields->pluck('key')->map('strval')->all(), fn (string $key) => ($before[$key] ?? null) != ($after[$key] ?? null)));
+        return array_values(array_filter($fields->pluck('key')->map('strval')->all(), fn (string $key) => ! FormValue::same($before[$key] ?? null, $after[$key] ?? null)));
     }
 }

@@ -7,6 +7,7 @@ use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Models\ApiToken;
 use App\Models\Event;
+use App\Models\FieldChoice;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
@@ -17,6 +18,7 @@ use App\Models\Role;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Support\Api\ApiContext;
+use App\Support\Fields\ReadyChoices;
 use App\Support\Forms\Formats;
 use App\Support\Forms\FormDefinitions;
 use App\Support\Forms\Forms;
@@ -31,6 +33,7 @@ use App\Support\Webhooks\Webhooks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -38,6 +41,7 @@ use Tests\TestCase;
  */
 class SafetySheetCompleteTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Form $sheet;
@@ -74,7 +78,7 @@ class SafetySheetCompleteTest extends TestCase
     /** @return array<string, mixed> */
     private function answers(): array
     {
-        return ['diet' => 'vegan', 'intolerances' => FormField::NONE, 'allergies' => 'Peanuts', 'medical_needs' => FormField::NONE, 'tetanus' => '2024', 'tbe' => 'no', 'swimmer' => 'yes', 'photos_internal' => 'yes', 'photos_public' => 'no', 'insurance_number' => '1237010180'];
+        return ['diet' => 'Vegan', 'intolerances' => 'None', 'allergies' => self::yes('Peanuts'), 'medical_needs' => 'None', 'tetanus' => '2024', 'tbe' => 'No', 'swimmer' => 'Yes', 'photos_internal' => 'yes', 'photos_public' => 'no', 'insurance_number' => '1237010180'];
     }
 
     private function event(Person $child, ?int $days, int $startsIn = 90): Event
@@ -114,25 +118,29 @@ class SafetySheetCompleteTest extends TestCase
         [$user, , $child] = $this->family();
         $form = Form::query()->create(['key' => 'extra', 'name' => 'Extra']);
         $form->fields()->createMany([
-            ['key' => 'carrier', 'type' => 'select', 'label' => 'Carrier', 'options' => ['list' => 'carriers_at', 'other' => true], 'required' => true, 'sort' => 1],
-            ['key' => 'sports', 'type' => 'multiselect', 'label' => 'Sports', 'options' => ['choices' => ['run' => 'Running'], 'other' => true], 'sort' => 2],
+            ['key' => 'carrier', 'type' => 'choice', 'label' => 'Carrier', 'choices' => [...ReadyChoices::insurances('AT'), ['label' => 'Other, namely:', 'with_text' => true]], 'required' => true, 'sort' => 1],
+            ['key' => 'sports', 'type' => 'choice', 'label' => 'Sports', 'options' => ['multiple' => true], 'choices' => ['Running', ['label' => 'Other, namely:', 'with_text' => true]], 'sort' => 2],
             ['key' => 'height', 'type' => 'number', 'label' => 'Height', 'options' => ['min' => 50, 'max' => 230], 'sort' => 3],
             ['key' => 'since', 'type' => 'date', 'label' => 'Since', 'options' => ['min' => '2020-01-01'], 'sort' => 4],
             ['key' => 'number', 'type' => 'text', 'label' => 'Number', 'options' => ['format' => 'at_social_insurance'], 'sort' => 5],
         ]);
         $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('extra');
-        $this->actingAs($user)->get($url)->assertOk()->assertSee('ÖGK')->assertSee('Other');
+        $this->actingAs($user)->get($url)->assertOk()->assertSee('ÖGK')->assertSee('Other, namely:');
+        [$carrier, $sports] = [$form->fields()->where('key', 'carrier')->sole(), $form->fields()->where('key', 'sports')->sole()];
+        $id = fn (FormField $field, string $label): string => (string) self::chosen($field, $label)['option']; // as the page sends it
+        [$other, $running, $more] = [$id($carrier, 'Other, namely:'), $id($sports, 'Running'), $id($sports, 'Other, namely:')];
 
-        $this->post($url, ['values' => ['carrier' => FormField::OTHER, 'height' => '20', 'since' => '2019-12-31', 'number' => '1238010180']])
+        $this->post($url, ['values' => ['carrier' => $other, 'height' => '20', 'since' => '2019-12-31', 'number' => '1238010180']])
             ->assertSessionHasErrors(['values.carrier', 'values.height', 'values.since', 'values.number']);
         $this->post($url, ['values' => ['carrier' => 'unknown']])->assertSessionHasErrors('values.carrier');
-        $this->post($url, ['values' => ['carrier' => FormField::OTHER, 'sports' => ['run', FormField::OTHER], 'height' => '140', 'since' => '2020-01-01', 'number' => '1237010180'], 'other' => ['carrier' => 'World Health', 'sports' => 'Chess']])->assertSessionHasNoErrors();
+        $this->post($url, ['values' => ['carrier' => $other, 'sports' => [$more, $running], 'height' => '140', 'since' => '2020-01-01', 'number' => '1237010180'], 'texts' => ['carrier' => [$other => 'World Health'], 'sports' => [$more => 'Chess']]])->assertSessionHasNoErrors();
 
         $values = app(Forms::class)->current($form, $child)->values ?? [];
-        $this->assertSame(FormField::OTHER.'World Health', $values['carrier']);
+        $this->assertSame(self::chosen($carrier, 'Other, namely:', 'World Health'), $values['carrier']);
+        $this->assertSame([self::chosen($sports, 'Running'), self::chosen($sports, 'Other, namely:', 'Chess')], $values['sports'], 'in the order of the ids, whatever was ticked first');
         $texts = $form->fields()->get()->mapWithKeys(fn (FormField $f) => [$f->key => FormValue::text($f, $values[$f->key])]);
-        $this->assertSame('World Health', $texts['carrier']);
-        $this->assertSame('Running; Chess', $texts['sports']);
+        $this->assertSame('Other, namely: World Health', $texts['carrier']);
+        $this->assertSame('Running; Other, namely: Chess', $texts['sports']);
         $this->get($url)->assertSee('World Health')->assertSee('Chess');
     }
 
@@ -153,7 +161,7 @@ class SafetySheetCompleteTest extends TestCase
         // The number already given for a sibling is offered.
         $this->get($url($sibling))->assertSeeHtml('data-number="1237010180"');
 
-        $this->post($url($sibling), ['values' => ['co_insured_with' => ['person' => FormField::OTHER]] + $this->answers(), 'other' => ['co_insured_with' => 'Alex Aunt']])->assertSessionHasNoErrors();
+        $this->post($url($sibling), ['values' => ['co_insured_with' => ['person' => Forms::OTHER_PERSON]] + $this->answers(), 'other' => ['co_insured_with' => 'Alex Aunt']])->assertSessionHasNoErrors();
         $this->assertSame(['name' => 'Alex Aunt'], app(Forms::class)->current($this->sheet, $sibling)->values['co_insured_with'] ?? null);
 
         // A new legal guardian of the sibling (changed by the administration) does not get the number given for the child.
@@ -179,21 +187,22 @@ class SafetySheetCompleteTest extends TestCase
         $this->actingAs(self::loginAddress($alex->id, 'alex@example.org'));
         $this->get($url)->assertOk()->assertSeeHtml('value="Robin Example"');
         // Confirmed as the browser sends the prefilled form (package 02c: no one-click confirmation any more).
-        $values = ['co_insured_with' => ['person' => FormField::OTHER, 'number' => '1237010180']] + app(Forms::class)->prefill($this->sheet, $child);
+        $values = ['co_insured_with' => ['person' => Forms::OTHER_PERSON, 'number' => '1237010180']] + app(Forms::class)->prefill($this->sheet, $child);
         $this->post($url, ['values' => $values, 'other' => ['co_insured_with' => 'Robin Example']])->assertSessionHasNoErrors();
         $this->assertSame(['name' => 'Robin Example', 'number' => '1237010180'], app(Forms::class)->current($this->sheet, $child)->values['co_insured_with'] ?? null);
     }
 
-    public function test_vaccination_years_accept_the_words_of_the_language(): void
+    public function test_vaccinations_offer_the_choices_of_the_field_before_the_years(): void
     {
-        [$user, $guardian, $child] = $this->family();
-        Settings::set('default_locale', 'de'); // the language of the installation, not of the person
+        [$user, , $child] = $this->family();
         $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
-        // A choice of years since package 02c; the words of the language are still understood (API, older pages).
-        $this->actingAs($user)->get($url)->assertSeeHtml('<option value="unknown" >unbekannt</option>');
-        $this->post($url, ['values' => ['tetanus' => 'Nein', 'tbe' => 'unbekannt'] + $this->answers()])->assertSessionHasNoErrors();
+        $tbe = $this->sheet->fields->firstWhere('key', 'tbe') ?? $this->fail('no field');
+        $unknown = self::chosen($tbe, 'Unknown');
+        $this->actingAs($user)->get($url)->assertSeeHtml('<option value="choice-'.$unknown['option'].'" >Unknown</option>');
+        $this->post($url, ['values' => ['tetanus' => '2024', 'tbe' => 'choice-'.$unknown['option']] + $this->answers()])->assertSessionHasNoErrors();
         $values = app(Forms::class)->current($this->sheet, $child)->values ?? [];
-        $this->assertSame(['no', 'unknown'], [$values['tetanus'], $values['tbe']]);
+        $this->assertSame([['year' => 2024], $unknown], [$values['tetanus'], $values['tbe']]);
+        $this->get($url)->assertSeeHtml('<option value="choice-'.$unknown['option'].'" selected>Unknown</option>');
     }
 
     public function test_default_form_has_carriers_and_number_format_of_the_country(): void
@@ -203,7 +212,8 @@ class SafetySheetCompleteTest extends TestCase
         Settings::set('timezone', 'Europe/Vienna');
         app(FormDefaults::class)->install();
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        $this->assertContains('ÖGK', $sheet->fields->firstWhere('key', 'insurance_carrier')?->choices() ?? []);
+        $carriers = $sheet->fields->firstWhere('key', 'insurance_carrier')?->choices;
+        $this->assertSame(['ÖGK', 'Other, namely:', true], [$carriers?->first()?->label, $carriers?->last()?->label, $carriers?->last()?->with_text]);
         $this->assertSame('at_social_insurance', $sheet->fields->firstWhere('key', 'insurance_number')->options['format'] ?? null);
     }
 
@@ -331,7 +341,10 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertNotSame($this->sheet->id, $copy->id);
         $this->assertSame('copy', $copy->key);
         $this->assertSame($this->sheet->fields->pluck('key')->all(), $copy->fields->pluck('key')->all());
-        $this->assertSame($this->sheet->fields->firstWhere('key', 'diet')?->options, $copy->fields->firstWhere('key', 'diet')?->options);
+        $labels = fn (?Form $form): array => $form?->fields->firstWhere('key', 'diet')?->choices->map(fn (FieldChoice $c): array => $c->only(['label', 'with_text', 'means_none']))->all() ?? [];
+        $this->assertCount(5, $labels($copy));
+        $this->assertSame($labels($this->sheet), $labels($copy));
+        $this->assertStringNotContainsString('"id"', (string) json_encode($export), 'a file has no ids: they are others in each installation');
 
         // Matched by the internal key of the file (ids differ between installations) …
         $version = $this->sheet->version;
@@ -349,7 +362,7 @@ class SafetySheetCompleteTest extends TestCase
             $this->assertArrayHasKey('name', $e->errors());
         }
 
-        $this->assertSame('Peanuts', app(Forms::class)->current($this->sheet, $child)->values['allergies'] ?? null);
+        $this->assertSame('Yes, namely: Peanuts', FormValue::text($this->sheet->fields()->where('key', 'allergies')->sole(), app(Forms::class)->current($this->sheet, $child)->values['allergies'] ?? null));
 
         $this->expectException(ValidationException::class);
         $definitions->import(['fields' => [['key' => 'x', 'type' => 'script', 'label' => 'x', 'sensitivity' => 'normal']]] + $export);
@@ -386,10 +399,11 @@ class SafetySheetCompleteTest extends TestCase
     {
         $this->login('administrator');
         $before = $this->sheet->fields->mapWithKeys(fn (FormField $f) => [$f->key => $f->options])->all();
+        $choices = FieldChoice::query()->orderBy('id')->get()->toArray();
         Livewire::test(EditForm::class, ['record' => $this->sheet->id])->assertOk()->call('save')->assertHasNoFormErrors();
         $after = FormField::query()->where('form_id', $this->sheet->id)->get()->keyBy('key');
-        $this->assertEquals($before['diet']['choices'] ?? null, $after['diet']->options['choices'] ?? null);
-        $this->assertEquals($before['medication']['fields'] ?? null, $after['medication']->options['fields'] ?? null);
+        $this->assertEquals($before, $after->map(fn (FormField $f) => $f->options)->all(), 'saved without a change');
+        $this->assertEquals($choices, FieldChoice::query()->orderBy('id')->get()->toArray(), 'the same choices with the same ids');
         $this->assertTrue((bool) ($after['co_insured_with']->options['number'] ?? false));
         Livewire::test(ListForms::class)->assertOk()->assertActionVisible('import')->assertTableActionVisible('export', $this->sheet);
     }

@@ -3,12 +3,14 @@
 namespace App\Support\Forms;
 
 use App\Models\Event;
+use App\Models\FieldChoice;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Fields\Choices;
 use App\Support\Input\DateText;
 use App\Support\Input\EmailAddress;
 use App\Support\Mail\Notifier;
@@ -17,9 +19,11 @@ use App\Support\People\PersonFields;
 use App\Support\Webhooks\Webhooks;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -142,51 +146,85 @@ class Forms
         return $this->periods ??= Event::query()->whereNotNull('safety_confirm_days')->where('ends_at', '>', now())->whereNotIn('status', ['draft', 'cancelled'])->get()->keyBy('id')->toBase();
     }
 
+    /** The entry "another person" in the list of a question for a person; its name is in the text field beside it. */
+    public const string OTHER_PERSON = 'other';
+
     /**
-     * Values as sent by the form in the portal: the free text of a choice with "other" and of a person reference moves
-     * into the value.
-     *
-     * @param  array<string, mixed>  $values
-     * @param  array<string, mixed>  $other
-     * @return array<string, mixed>
+     * What the page of a form sent (portal, public form) as answers in the request: the texts of choices and the name of another person stand
+     * beside the values there, and the ids of choices arrive as text.
      */
-    public function normalise(Form $form, array $values, array $other): array
+    public function fromPage(Form $form, Request $request): void
     {
-        foreach ($form->fields as $field) {
-            $text = trim((string) (is_scalar($other[$field->key] ?? null) ? $other[$field->key] : ''));
+        $values = (array) $request->input('values', []);
+        $texts = (array) $request->input('texts', []);
+        $other = (array) $request->input('other', []);
+        foreach ($form->fields as $question) {
+            $field = $question->asAsked();
             $value = $values[$field->key] ?? null;
-            if ($field->type === 'person_field' && ($custom = $field->personField()) !== null) {
-                $value = $custom->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed (N11, 33)
-                // Stored as the custom field stores it (choices as written there, dates as YYYY-MM-DD); a wrong value
-                // stays as it is and is refused by the rules.
-                try {
-                    $values[$field->key] = app(PersonFields::class)->normalise($custom, is_array($value) ? array_values(array_filter($value, fn ($v) => $v !== null && $v !== '')) : $value);
-                } catch (InvalidArgumentException) {
-                }
-            } elseif ($field->type === 'date' && is_string($value)) {
-                $values[$field->key] = DateText::parse($value) ?? $value;
-            } elseif (in_array($field->type, ['year_or_no', YearSinceBirth::TYPE], true) && is_string($value)) {
-                $values[$field->key] = match (mb_strtolower(trim($value))) {
-                    'no', mb_strtolower((string) __('forms.no')) => 'no',
-                    'unknown', mb_strtolower((string) __('forms.unknown')) => 'unknown',
-                    default => trim($value),
-                };
-            } elseif ($field->type === YearSinceBirth::TYPE && is_int($value)) {
-                $values[$field->key] = (string) $value; // the API may send a year as a number
-            } elseif ($field->type === 'select' && $value === FormField::OTHER) {
-                $values[$field->key] = FormField::OTHER.$text;
-            } elseif ($field->type === 'multiselect' && is_array($value) && in_array(FormField::OTHER, $value, true)) {
-                $values[$field->key] = [...array_values(array_diff($value, [FormField::OTHER])), FormField::OTHER.$text];
+            if (is_array($value) && array_key_exists('option', $value)) {
+                continue; // an answer as it is stored
+            }
+            if ($field->type === 'choice') {
+                $values[$field->key] = Choices::fromPage($field->choices, $value, $texts[$field->key] ?? null);
+            } elseif ($field->type === YearSinceBirth::TYPE) {
+                $values[$field->key] = YearSinceBirth::fromPage($field->choices, $value, $texts[$field->key] ?? null);
             } elseif ($field->type === 'person' && is_array($value) && ($value['person'] ?? '') !== '') {
                 // A free name belongs to "another person" only.
                 unset($values[$field->key]['name']);
-                if ($value['person'] === FormField::OTHER) {
-                    $values[$field->key] = ['name' => $text] + (isset($value['number']) ? ['number' => $value['number']] : []);
+                if ($value['person'] === self::OTHER_PERSON) {
+                    $name = $other[$field->key] ?? '';
+                    $values[$field->key] = ['name' => is_scalar($name) ? trim((string) $name) : ''] + (isset($value['number']) ? ['number' => $value['number']] : []);
                 }
+            }
+        }
+        $request->merge(['values' => $values]);
+    }
+
+    /**
+     * The answers as they are stored: a choice by its id, a year as a number, a date as YYYY-MM-DD. What does not fit a question stays as it is and is
+     * refused by the rules, with a message at the question.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $before  the answers of the person so far
+     * @return array<string, mixed>
+     */
+    public function normalise(Form $form, array $values, ?Person $person = null, array $before = []): array
+    {
+        foreach ($form->fields as $field) {
+            if (! array_key_exists($field->key, $values)) {
+                continue;
+            }
+            try {
+                $values[$field->key] = $this->read($field, $values[$field->key], $person, $before[$field->key] ?? null);
+            } catch (InvalidArgumentException) {
             }
         }
 
         return $values;
+    }
+
+    /** @throws InvalidArgumentException with a message for people, for an answer that does not fit a choice or a custom field */
+    private function read(FormField $field, mixed $value, ?Person $person, mixed $before): mixed
+    {
+        $custom = $field->personField();
+        if ($custom !== null) {
+            $value = $custom->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed (N11, 33)
+            // A choice the person has already – in the field or as an answer – stays possible when it is no longer offered.
+            $current = $person?->exists === true && $custom->takesChoices() ? app(PersonFields::class)->values($person, all: true)[$custom->id] ?? null : null;
+
+            return app(PersonFields::class)->normalise($custom, $value, [...Choices::entries($before), ...Choices::entries($current)]);
+        }
+
+        if ($field->type === 'person_field' && ! is_scalar($value) && $value !== null) {
+            throw new InvalidArgumentException((string) __('person_fields.errors.text')); // the field is gone: the answer is a text
+        }
+
+        return match (true) {
+            $field->type === 'choice' => Choices::read($field->choices, $value, $field->isMultiple(), $before),
+            $field->type === YearSinceBirth::TYPE => YearSinceBirth::read($field->choices, $value, $person, $before),
+            $field->type === 'date' && is_string($value) => DateText::parse($value) ?? $value,
+            default => $value,
+        };
     }
 
     /**
@@ -223,6 +261,8 @@ class Forms
      *   notes: Broken arm             allergies: Pollen, notes unchanged   notes: –        allergies: Pollen
      *   notes: Broken arm             notes: Afraid of the dark            notes: Afraid of the dark
      *
+     * A question that takes only one choice since is asked again when there are several: which one counts is not for Kasmin to say.
+     *
      * @return array<string, mixed>
      */
     public function prefill(Form $form, Person $person): array
@@ -238,7 +278,9 @@ class Forms
         $over = $confirmed?->confirmed_at !== null && $this->periodOver($form, $person, $confirmed->confirmed_at);
         $guardian = null;
         foreach ($form->fields as $field) {
-            if ($over && ! $field->carry_over && ($values[$field->key] ?? null) === ($confirmedValues[$field->key] ?? null)) {
+            if ($over && ! $field->carry_over && FormValue::same($values[$field->key] ?? null, $confirmedValues[$field->key] ?? null)) {
+                unset($values[$field->key]);
+            } elseif ($field->takesChoices() && ! $field->isMultiple() && count(Choices::entries($values[$field->key] ?? null)) > 1) {
                 unset($values[$field->key]);
             } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
                 $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;
@@ -251,37 +293,30 @@ class Forms
         return $values;
     }
 
-    /** @return array<string, mixed> Laravel validation rules for the submitted "values" array; person references: only legal guardians of $person */
-    public function rules(Form $form, ?Person $person = null): array
+    /**
+     * The rules for the "values" of a request; a reference to a person: only the legal guardians of $person.
+     *
+     * @param  array<string, mixed>  $before  the answers of the person so far: a choice that is no longer offered stays possible
+     * @return array<string, mixed>
+     */
+    public function rules(Form $form, ?Person $person = null, array $before = []): array
     {
         $rules = [];
         foreach ($form->fields as $field) {
             $base = 'values.'.$field->key;
             $presence = $field->required ? 'required' : 'nullable';
-            if ($field->type === 'person_field') {
-                $rules[$base] = [$presence, $this->customField($field)];
-
-                continue;
-            }
             $rules[$base] = match ($field->type) {
-                'text', 'phone' => [$presence, 'string', 'max:500', ...$this->format($field)],
-                'textarea' => [$presence, 'string', 'max:5000'],
+                'text' => [$presence, 'string', 'max:'.($field->isMultiline() ? 5000 : 500), ...$this->format($field)],
+                'phone' => [$presence, 'string', 'max:500'],
                 'email' => [$presence, 'email', 'max:254'],
                 'number' => [$presence, 'numeric', ...$this->range($field, 'min', 'max')],
                 'date' => [$presence, 'date', ...$this->range($field, 'after_or_equal', 'before_or_equal')],
-                'select' => [$presence, $this->choice($field)],
-                'multiselect' => [$presence, 'array'],
-                'yes_no', 'consent' => [$field->required ? 'required' : 'nullable', 'in:yes,no'],
-                'year_or_no' => [$presence, 'regex:/^((19|20)\d{2}|no|unknown)$/'],
-                YearSinceBirth::TYPE => [$presence, YearSinceBirth::rule($person)],
-                'none_or_text' => [$presence, 'string', 'max:2000'],
+                'choice', YearSinceBirth::TYPE, 'person_field' => [$presence, $this->readable($field, $person, $before[$field->key] ?? null)],
+                'consent' => [$presence, 'in:yes,no'],
                 'repeater' => [$presence, 'array', 'max:20'],
                 'person' => [$presence, 'array:person,name,number', $this->personRule($field)],
                 default => [$presence],
             };
-            if ($field->type === 'multiselect') {
-                $rules[$base.'.*'] = [$this->choice($field)];
-            }
             if ($field->type === 'person') {
                 $rules[$base.'.person'] = ['nullable', 'string', Rule::in($person?->guardians()->pluck('people.public_id')->all() ?? [])];
                 $rules[$base.'.name'] = ['nullable', 'string', 'max:200'];
@@ -297,32 +332,24 @@ class Forms
         return $rules;
     }
 
-    private function choice(FormField $field): Closure
+    /**
+     * The names of the questions for the messages of rules(), as the form shows them.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(Form $form): array
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($field): void {
-            $value = is_scalar($value) ? (string) $value : '';
-            if (isset($field->choices()[$value])) {
-                return;
-            }
-            $text = $field->allowsOther() && str_starts_with($value, FormField::OTHER) ? trim(substr($value, strlen(FormField::OTHER))) : '';
-            if ($text === '' || mb_strlen($text) > 200) {
-                $fail(__($field->allowsOther() ? 'forms.other_required' : 'validation.in', ['attribute' => $field->labelText()]));
-            }
-        };
+        return $form->fields->mapWithKeys(fn (FormField $field): array => ['values.'.$field->key => $field->labelText()])->all();
     }
 
-    /** A question on a custom field takes what the field takes (V8). */
-    private function customField(FormField $field): Closure
+    /** A choice, a year or a custom field takes what read() takes; the message is the one of read(). */
+    private function readable(FormField $field, ?Person $person, mixed $before): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($field): void {
-            $custom = $field->personField();
-            if ($custom === null) {
-                return; // the field is gone: the answer stays an answer
-            }
+        return function (string $attribute, mixed $value, Closure $fail) use ($field, $person, $before): void {
             try {
-                app(PersonFields::class)->normalise($custom, $value);
+                $this->read($field, $value, $person, $before);
             } catch (InvalidArgumentException $e) {
-                $fail($field->labelText().': '.$e->getMessage());
+                $fail($e->getMessage());
             }
         };
     }
@@ -358,26 +385,56 @@ class Forms
     }
 
     /**
-     * Saves a new version. $confirm marks it as confirmed by the given person (yearly confirmation).
+     * Saves a new version. $confirm marks it as confirmed by the given person (yearly confirmation). The answers were checked before (rules()).
      *
      * @param  array<string, mixed>  $values
+     *
+     * @throws ValidationException when a choice was taken out of the form at the same moment
      */
     public function save(Form $form, Person $person, array $values, ?Person $by, bool $confirm = true, ?string $action = null): FormResponse
     {
+        return DB::transaction(fn (): FormResponse => $this->store($form, $person, $values, $by, $confirm, $action));
+    }
+
+    /**
+     * Keeps the choices of the answers until the answers are saved: whoever takes one out of the form at the same moment waits, sees the answers and
+     * only stops offering it (ChoiceList). A choice that is gone by now is refused, unless the person had it.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $before
+     *
+     * @throws ValidationException
+     */
+    public function holdChoices(Form $form, array $values, array $before): void
+    {
+        $wanted = [];
+        foreach ($form->fields as $field) {
+            $had = array_column(Choices::entries($before[$field->key] ?? null), 'option');
+            foreach ($field->asAsked()->takesChoices() ? Choices::entries($values[$field->key] ?? null) : [] as $entry) {
+                if (! in_array($entry['option'], $had, true)) {
+                    $wanted[$entry['option']] = $field->key;
+                }
+            }
+        }
+        $there = $wanted === [] ? [] : FieldChoice::query()->whereKey(array_keys($wanted))->sharedLock()->get(['id'])->keyBy('id')->all();
+        foreach (array_diff_key($wanted, $there) as $key) {
+            throw ValidationException::withMessages(['values.'.$key => (string) __('fields.errors.deleted')]);
+        }
+    }
+
+    /** @param  array<string, mixed>  $values */
+    private function store(Form $form, Person $person, array $values, ?Person $by, bool $confirm, ?string $action): FormResponse
+    {
+        $previous = $this->current($form, $person);
+        $values = $this->normalise($form, $values, $person, $previous->values ?? []);
         $clean = [];
         foreach ($form->fields as $field) {
             $value = $values[$field->key] ?? null;
             if ($field->type === 'repeater' && is_array($value)) {
                 $value = array_values(array_filter($value, fn ($row) => is_array($row) && array_filter($row, fn ($v) => $v !== null && $v !== '') !== []));
             }
-            // An address in one spelling (N6), as everywhere: a field of the type "email" and the address of a contact in a list.
             if ($field->type === 'email') {
-                $value = EmailAddress::value($value);
-            } elseif ($field->type === 'repeater' && is_array($value)) {
-                $value = array_map(fn ($row) => is_array($row) && array_key_exists('email', $row) ? array_replace($row, ['email' => EmailAddress::value($row['email'])]) : $row, $value);
-            }
-            if ($field->type === YearSinceBirth::TYPE && is_int($value)) {
-                $value = (string) $value; // a year sent as a number by the API is stored as text, like the portal sends it
+                $value = EmailAddress::value($value); // an address in one spelling (N6), as everywhere
             }
             if ($field->type === 'person' && is_array($value)) {
                 $value = array_filter(array_intersect_key($value, array_flip(['person', 'name', 'number'])), fn ($v) => $v !== null && $v !== '');
@@ -386,17 +443,17 @@ class Forms
                 }
                 ksort($value);
             }
-            if (! in_array($value, [null, '', []], true)) {
+            if (FormValue::given($value)) {
                 $clean[$field->key] = $value;
             }
         }
+        $this->holdChoices($form, $clean, $previous->values ?? []);
 
-        $previous = $this->current($form, $person);
         $changed = [];
         // Only questions of the form count: an answer to a question that was removed since is no change (package 02c).
-        foreach ($form->fields->pluck('key') as $key) {
-            if (($previous->values[$key] ?? null) != ($clean[$key] ?? null)) {
-                $changed[] = (string) $key;
+        foreach ($form->fields as $field) {
+            if (! FormValue::same($previous->values[$field->key] ?? null, $clean[$field->key] ?? null)) {
+                $changed[] = $field->key;
             }
         }
 

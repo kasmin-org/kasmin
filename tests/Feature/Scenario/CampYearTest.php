@@ -8,7 +8,6 @@ use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Form;
-use App\Models\FormField;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -27,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -37,6 +37,7 @@ use Tests\TestCase;
  */
 class CampYearTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Event $event;
@@ -300,8 +301,8 @@ class CampYearTest extends TestCase
         $url = '/portal/children/'.$alder->public_id.'/forms/'.self::formId('safety_sheet');
         $this->get($url)->assertOk()->assertSee('Known allergies')->assertSee('Alex Ash');
         $this->post($url, ['values' => [
-            'diet' => 'vegetarian', 'intolerances' => FormField::NONE, 'allergies' => 'Peanuts', 'medical_needs' => FormField::NONE,
-            'tetanus' => '2024', 'tbe' => 'unknown', 'swimmer' => 'yes', 'photos_internal' => 'yes', 'photos_public' => 'no',
+            'diet' => 'Vegetarian', 'intolerances' => 'None', 'allergies' => self::yes('Peanuts'), 'medical_needs' => 'None',
+            'tetanus' => '2024', 'tbe' => 'Unknown', 'swimmer' => 'Yes', 'photos_internal' => 'yes', 'photos_public' => 'no',
         ]])->assertSessionHasNoErrors()->assertRedirect('/portal/children/'.$alder->public_id);
         $this->get('/portal/children/'.$alder->public_id)->assertSee('Confirmed');
         $this->post('/logout');
@@ -346,7 +347,7 @@ class CampYearTest extends TestCase
         $this->actingAs($officer)->withSession(['two_factor_passed' => true]);
         $kitchen = $lists->build($this->event, 'kitchen');
         $this->assertSame('Alder Ash', $kitchen->rows[0][0]);
-        $this->assertContains('Peanuts', $kitchen->rows[0]);
+        $this->assertContains('Yes, namely: Peanuts', $kitchen->rows[0]);
         $this->assertSame(['Aspen Ash', 'Cy Cedar'], array_column($lists->build($this->event, 'missing')->rows, 0));
         $csv = $this->get(route('admin.lists.export', [$this->event, 'kitchen', 'csv']))->assertOk();
         $this->assertStringContainsString('Peanuts', (string) $csv->getContent());

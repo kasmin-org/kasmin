@@ -7,7 +7,6 @@ use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Form;
-use App\Models\FormField;
 use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
@@ -498,8 +497,9 @@ class TwoYearReplayTest extends TestCase
         }
         $n = crc32($id);
         $this->post($url, ['values' => [
-            'diet' => $n % 5 === 0 ? 'vegetarian' : 'none', 'intolerances' => $n % 7 === 0 ? 'Laktose' : FormField::NONE, 'allergies' => $n % 6 === 0 ? 'Haselnüsse' : FormField::NONE,
-            'medical_needs' => FormField::NONE, 'tetanus' => (string) (2019 + $n % 6), 'tbe' => $n % 4 === 0 ? 'unknown' : (string) (2022 + $n % 4), 'swimmer' => $n % 9 === 0 ? 'no' : 'yes',
+            'diet' => $n % 5 === 0 ? 'Vegetarisch' : 'Keine Einschränkung', 'intolerances' => $n % 7 === 0 ? ['option' => 'Ja, und zwar:', 'text' => 'Laktose'] : 'Keine',
+            'allergies' => $n % 6 === 0 ? ['option' => 'Ja, und zwar:', 'text' => 'Haselnüsse'] : 'Keine',
+            'medical_needs' => 'Keine', 'tetanus' => (string) (2019 + $n % 6), 'tbe' => $n % 4 === 0 ? 'Unbekannt' : (string) (2022 + $n % 4), 'swimmer' => $n % 9 === 0 ? 'Nein' : 'Ja',
             'photos_internal' => 'yes', 'photos_public' => $n % 3 === 0 ? 'no' : 'yes',
         ]])->assertSessionHasNoErrors()->assertRedirect();
         $this->post('/logout');

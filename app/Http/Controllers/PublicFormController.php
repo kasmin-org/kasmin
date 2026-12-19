@@ -8,6 +8,7 @@ use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Countries;
 use App\Support\Events\PublicForms;
+use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Input\DateText;
 use App\Support\Input\EmailWithDomain;
@@ -78,7 +79,11 @@ class PublicFormController extends Controller
         if ((string) $request->input('website') === '') {
             abort_unless($form->state() === 'open', 403);
             try {
-                $data = $this->data($request, $this->forms->questions($form), true, PublicForms::asksBirthDate($form), $form);
+                $questions = $this->forms->questions($form);
+                if ($questions !== null) {
+                    app(Forms::class)->fromPage($questions, $request);
+                }
+                $data = $this->data($request, $questions, true, PublicForms::asksBirthDate($form), $form);
                 if (! ProofOfWork::valid($request->input('pow'))) {
                     throw ValidationException::withMessages(['pow' => __('public.check_failed')]);
                 }
@@ -156,7 +161,8 @@ class PublicFormController extends Controller
               'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'],
           ] : [])
           + ($form !== null && PublicForms::asksCountry($form) ? ['country' => ['nullable', 'string', Countries::rule()]] : [])
-          + ($questions !== null ? $this->answers->rules($questions) : []), ['birth_date.date_format' => DateText::message()] + PublicForms::messages($form), PublicForms::attributes()); // G2: names and messages as on the form
+          + ($questions !== null ? $this->answers->rules($questions) : []), ['birth_date.date_format' => DateText::message()] + PublicForms::messages($form),
+            PublicForms::attributes() + ($questions !== null ? app(Forms::class)->attributes($questions) : [])); // G2: names and messages as on the form
         if ($form !== null && $birthDate && PublicForms::tooYoung($form, $data['birth_date'] ?? null)) {
             throw ValidationException::withMessages(['too_young' => PublicForms::tooYoungMessage($form)]);
         }

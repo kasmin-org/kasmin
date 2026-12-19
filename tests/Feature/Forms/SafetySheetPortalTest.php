@@ -4,7 +4,6 @@ namespace Tests\Feature\Forms;
 
 use App\Models\AuditEvent;
 use App\Models\Form;
-use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -14,6 +13,7 @@ use App\Support\People\EmergencyContacts;
 use App\Support\People\Guardianships;
 use App\Support\People\Relations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -23,6 +23,7 @@ use Tests\TestCase;
  */
 class SafetySheetPortalTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Form $sheet;
@@ -53,8 +54,8 @@ class SafetySheetPortalTest extends TestCase
     /** @return array<string, mixed> */
     private function answers(): array
     {
-        return ['diet' => 'none', 'intolerances' => FormField::NONE, 'allergies' => FormField::NONE, 'medical_needs' => FormField::NONE,
-            'tetanus' => 'unknown', 'tbe' => 'no', 'swimmer' => 'yes', 'photos_internal' => 'yes', 'photos_public' => 'no'];
+        return ['diet' => 'No restrictions', 'intolerances' => 'None', 'allergies' => 'None', 'medical_needs' => 'None',
+            'tetanus' => 'Unknown', 'tbe' => 'No', 'swimmer' => 'Yes', 'photos_internal' => 'yes', 'photos_public' => 'no'];
     }
 
     public function test_without_data_the_form_asks_to_fill_in_and_with_data_it_is_prefilled_and_confirmed_at_the_bottom(): void
@@ -136,7 +137,7 @@ class SafetySheetPortalTest extends TestCase
         // The browser sends every prepared row, the hidden ones too.
         $rows = array_fill(0, EmergencyContacts::MAX, ['name' => '', 'relation' => '', 'phone' => '', 'email' => '', 'note' => '', 'all' => '1']);
         $rows[0] = ['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'all' => '1'];
-        $this->post($this->url, ['values' => ['allergies' => 'Wasps'], 'contacts_shown' => '1', 'contacts_visible' => '1', 'add_contact' => '1', 'contacts' => $rows])
+        $this->post($this->url, ['values' => ['allergies' => self::yes('Wasps')], 'contacts_shown' => '1', 'contacts_visible' => '1', 'add_contact' => '1', 'contacts' => $rows])
             ->assertRedirect($this->url)->assertSessionHas('contact_rows', 2);
         $this->assertSame(0, $this->guardian->emergencyContacts()->count(), 'nothing saved yet');
         $this->assertSame(0, FormResponse::query()->count());

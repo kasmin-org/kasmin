@@ -43,7 +43,8 @@ class FieldQuestions
                 continue;
             }
             try {
-                $value = $this->fields->normalise($field, $value);
+                // Checked when it was given: a choice that is no longer offered since is still what the person chose.
+                $value = $this->fields->normalise($field, $value, $value);
             } catch (InvalidArgumentException) {
                 continue;
             }

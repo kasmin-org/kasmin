@@ -6,7 +6,6 @@ use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Form;
-use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Invoice;
 use App\Models\MembershipType;
@@ -21,6 +20,7 @@ use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
+use App\Support\Forms\Forms;
 use App\Support\LocalTime;
 use App\Support\Settings;
 use Faker\Factory as Faker;
@@ -146,21 +146,24 @@ class DemoData
         $faker->seed($seed);
         $de = $locale !== 'en';
         $born = $child->birth_date->year;
+        // The choices by their labels, as the standard form has them; Forms::normalise() makes the ids of them.
+        $none = $de ? 'Keine' : 'None';
+        $namely = fn (mixed $text): array => ['option' => $de ? 'Ja, und zwar:' : 'Yes, namely:', 'text' => $text];
         $values = [
-            'diet' => $faker->randomElement(['none', 'none', 'vegetarian', 'no_pork']),
-            'intolerances' => $faker->boolean(80) ? FormField::NONE : ($de ? 'Laktose' : 'Lactose'),
-            'allergies' => $faker->boolean(70) ? FormField::NONE : $faker->randomElement($de ? ['Nüsse', 'Wespenstiche', 'Pollen'] : ['Nuts', 'Wasp stings', 'Pollen']),
+            'diet' => $faker->randomElement($de ? ['Keine Einschränkung', 'Keine Einschränkung', 'Vegetarisch', 'Kein Schweinefleisch'] : ['No restrictions', 'No restrictions', 'Vegetarian', 'No pork']),
+            'intolerances' => $faker->boolean(80) ? $none : $namely($de ? 'Laktose' : 'Lactose'),
+            'allergies' => $faker->boolean(70) ? $none : $namely($faker->randomElement($de ? ['Nüsse', 'Wespenstiche', 'Pollen'] : ['Nuts', 'Wasp stings', 'Pollen'])),
             'medication' => $faker->boolean(80) ? null : ($de ? 'Asthmaspray, 2 Hübe, morgens und abends, selbst' : 'Asthma spray, 2 puffs, mornings and evenings, self'),
-            'medical_needs' => FormField::NONE,
-            'tetanus' => (string) $faker->numberBetween($born, (int) LocalTime::now()->year),
-            'tbe' => $faker->randomElement(['unknown', 'no', (string) $faker->numberBetween($born, (int) LocalTime::now()->year)]),
-            'swimmer' => $faker->randomElement(['yes', 'yes', 'no']), 'photos_internal' => 'yes', 'photos_public' => $faker->randomElement(['yes', 'no']),
+            'medical_needs' => $none,
+            'tetanus' => $faker->numberBetween($born, (int) LocalTime::now()->year),
+            'tbe' => $faker->randomElement([$de ? 'Unbekannt' : 'Unknown', $de ? 'Nein' : 'No', $faker->numberBetween($born, (int) LocalTime::now()->year)]),
+            'swimmer' => $faker->randomElement($de ? ['Ja', 'Ja', 'Nein'] : ['Yes', 'Yes', 'No']), 'photos_internal' => 'yes', 'photos_public' => $faker->randomElement(['yes', 'no']),
             'notes' => $faker->boolean(75) ? null : ($de ? 'Schläft gern mit Nachtlicht.' : 'Likes to sleep with a night light.'),
         ];
         $keys = $this->sheet->fields->pluck('key')->all();
         FormResponse::query()->create([
             'form_id' => $this->sheet->id, 'person_id' => $child->id, 'form_version' => $this->sheet->version,
-            'values' => array_filter(array_intersect_key($values, array_flip($keys)), fn ($v) => $v !== null),
+            'values' => app(Forms::class)->normalise($this->sheet, array_filter(array_intersect_key($values, array_flip($keys)), fn ($v) => $v !== null), $child),
             'changed_keys' => [], 'confirmed_at' => now()->subDays($faker->numberBetween(30, 300)), 'confirmed_by_id' => $guardian->id,
         ]);
     }

@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -35,6 +36,7 @@ use Tests\TestCase;
  */
 class AdultSelfServiceTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Form $sheet;
@@ -64,7 +66,7 @@ class AdultSelfServiceTest extends TestCase
     /** @return array<string, mixed> */
     private function answers(): array
     {
-        return ['diet' => 'vegan', 'intolerances' => ':none', 'allergies' => 'Wasps', 'medical_needs' => ':none', 'tetanus' => '2020', 'tbe' => 'no', 'swimmer' => 'yes', 'photos_internal' => 'yes', 'photos_public' => 'no'];
+        return ['diet' => 'Vegan', 'intolerances' => 'None', 'allergies' => self::yes('Wasps'), 'medical_needs' => 'None', 'tetanus' => '2020', 'tbe' => 'No', 'swimmer' => 'Yes', 'photos_internal' => 'yes', 'photos_public' => 'no'];
     }
 
     public function test_who_a_form_is_for(): void
@@ -243,7 +245,7 @@ class AdultSelfServiceTest extends TestCase
         [, $adult] = $this->adult();
         $event = Event::query()->create(['title' => 'Retreat', 'starts_at' => '2027-06-01 09:00', 'ends_at' => '2027-06-04 16:00', 'status' => 'open']);
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Retreat questions']);
-        $questions->fields()->create(['key' => 'food', 'type' => 'select', 'label' => 'Food', 'sensitivity' => 'health', 'list_use' => ['kitchen'], 'options' => ['choices' => ['none' => 'Anything', 'veggie' => 'Vegetarian']], 'sort' => 10]);
+        $food = $questions->fields()->create(['key' => 'food', 'type' => 'choice', 'label' => 'Food', 'sensitivity' => 'health', 'list_use' => ['kitchen'], 'choices' => [['label' => 'Anything', 'means_none' => true], 'Vegetarian'], 'sort' => 10]);
         $questions->fields()->create(['key' => 'meds', 'type' => 'text', 'label' => 'Medical notes', 'sensitivity' => 'health', 'list_use' => ['medical'], 'sort' => 20]);
         $questions->fields()->create(['key' => 'arrival', 'type' => 'text', 'label' => 'Arrival', 'sort' => 30]);
         $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self', 'registration_form_id' => $questions->id]);
@@ -253,9 +255,9 @@ class AdultSelfServiceTest extends TestCase
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $plain->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         $team = Person::factory()->create(['first_name' => 'Tom', 'last_name' => 'Team', 'birth_date' => '1980-01-01']);
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $team->id, 'role_key' => 'staff', 'status' => 'registered', 'registered_at' => now()]);
-        RegistrationAnswer::query()->create(['event_id' => $event->id, 'form_id' => $questions->id, 'participation_id' => $guest->id, 'form_version' => 1, 'values' => ['arrival' => 'Friday'], 'confidential' => ['food' => 'veggie', 'meds' => 'Asthma']]);
+        RegistrationAnswer::query()->create(['event_id' => $event->id, 'form_id' => $questions->id, 'participation_id' => $guest->id, 'form_version' => 1, 'values' => ['arrival' => 'Friday'], 'confidential' => ['food' => self::chosen($food, 'Vegetarian'), 'meds' => 'Asthma']]);
         // Pat said "anything": not in the kitchen list from the question; the sheet is missing, so Pat is listed for it.
-        RegistrationAnswer::query()->create(['event_id' => $event->id, 'form_id' => $questions->id, 'participation_id' => Participation::query()->where('person_id', $plain->id)->value('id'), 'form_version' => 1, 'values' => [], 'confidential' => ['food' => 'none']]);
+        RegistrationAnswer::query()->create(['event_id' => $event->id, 'form_id' => $questions->id, 'participation_id' => Participation::query()->where('person_id', $plain->id)->value('id'), 'form_version' => 1, 'values' => [], 'confidential' => ['food' => self::chosen($food, 'Anything')]]);
         app(Forms::class)->save($this->sheet, $team, $this->answers(), $team);
 
         $lists = app(EventLists::class);
@@ -264,7 +266,7 @@ class AdultSelfServiceTest extends TestCase
         $rows = array_column($kitchen->rows, null, 0);
         $this->assertSame('Vegetarian', $rows['Sam Doe'][count($kitchen->headers) - 1]);
         $this->assertSame('–', $rows['Tom Team'][count($kitchen->headers) - 1], 'the staff role is not asked');
-        $this->assertContains('Wasps', $rows['Tom Team'], 'the own safety sheet of an adult');
+        $this->assertContains('Yes, namely: Wasps', $rows['Tom Team'], 'the own safety sheet of an adult');
         foreach ($kitchen->rows as $row) {
             $this->assertCount(count($kitchen->headers), $row);
         }

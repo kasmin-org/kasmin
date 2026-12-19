@@ -117,8 +117,9 @@ class PortalChildController extends Controller
         $form = $this->answers->form($event, $role);
         $values = [];
         if ($form !== null) {
-            $this->answers->normalise($request, $form);
-            $values = (array) ($request->validate($this->answers->rules($form, $this->questions($event, $form, $child), $child))['values'] ?? []);
+            $this->forms->fromPage($form, $request);
+            $this->answers->normalise($request, $form, $child);
+            $values = (array) ($request->validate($this->answers->rules($form, $this->questions($event, $form, $child), $child), [], $this->forms->attributes($form))['values'] ?? []);
         }
         // Membership for the duration of the event (V3): a required consent, kept with the registration.
         $membership = EventMemberships::forRegistration($event->load('roles'), $role, $child);
@@ -187,8 +188,10 @@ class PortalChildController extends Controller
         [$model, $form] = $this->answered($request, $child, $participation);
         $this->mayChange($request, $child, $model);
         abort_unless($model->event !== null && $this->answers->editable($model->event), 403);
-        $this->answers->normalise($request, $form);
-        $values = (array) ($request->validate($this->answers->rules($form, person: $model->person))['values'] ?? []);
+        $before = $this->answers->values($model, $form);
+        $this->forms->fromPage($form, $request);
+        $this->answers->normalise($request, $form, $child, $before);
+        $values = (array) ($request->validate($this->answers->rules($form, person: $child, before: $before), [], $this->forms->attributes($form))['values'] ?? []);
         $this->answers->save($model, $form, $values, $this->guardian($request));
         app(FieldQuestions::class)->apply($child, $form, $values, portal: true);
 

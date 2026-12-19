@@ -61,14 +61,18 @@ class PortalFormController extends Controller
     {
         [$person, $model] = [$this->child($request, $child), $this->form($form)];
         abort_if($this->forms->status($model, $person) === 'not_applicable', 404);
-        $request->merge(['values' => $this->forms->normalise($model, (array) $request->input('values', []), (array) $request->input('other', []))]);
+        $before = $this->forms->current($model, $person)->values ?? [];
+        $this->forms->fromPage($model, $request);
+        /** @var array<string, mixed> $values */
+        $values = (array) $request->input('values', []);
+        $request->merge(['values' => $this->forms->normalise($model, $values, $person, $before)]);
         $contacts = $model->family_emergency_contacts && $request->boolean('contacts_shown');
         // "Add another contact" without JavaScript: back to the form with everything entered and one more empty row.
         if ($contacts && $request->has('add_contact')) {
             return to_route('portal.form.edit', [$person->public_id, $model->id])->withInput()->with('contact_rows', min(2 * EmergencyContacts::MAX, $request->integer('contacts_visible') + 1));
         }
-        $rules = $this->forms->rules($model, $person) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
-        $data = $request->validate($rules, [], $contacts ? EmergencyContacts::attributes('contacts') : []);
+        $rules = $this->forms->rules($model, $person, $before) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
+        $data = $request->validate($rules, [], $this->forms->attributes($model) + ($contacts ? EmergencyContacts::attributes('contacts') : []));
         // The form and its emergency contacts are confirmed together (package 02c).
         $response = DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
             if ($contacts) {

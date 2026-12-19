@@ -14,10 +14,12 @@ use App\Support\People\Guardianships;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 class SafetySheetTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Form $sheet;
@@ -46,7 +48,7 @@ class SafetySheetTest extends TestCase
     private function answers(): array
     {
         return [
-            'diet' => 'vegetarian', 'intolerances' => FormField::NONE, 'allergies' => 'Peanuts', 'medical_needs' => FormField::NONE,
+            'diet' => 'Vegetarian', 'intolerances' => 'None', 'allergies' => self::yes('Peanuts'), 'medical_needs' => 'None',
             'tetanus' => '2024', 'tbe' => 'unknown', 'swimmer' => 'yes', 'photos_internal' => 'yes', 'photos_public' => 'no',
             'medication' => 'Antihistamine, 1 tablet if stung, given by the camp leader',
             'notes' => 'Afraid of the dark',
@@ -59,7 +61,7 @@ class SafetySheetTest extends TestCase
         $this->assertGreaterThanOrEqual(14, $this->sheet->fields->count());
         // Package 02c: no severity of the allergy, medication as one free text, vaccinations as years since birth.
         $this->assertNull($this->sheet->fields->firstWhere('key', 'allergy_severity'));
-        $this->assertSame('textarea', $this->sheet->fields->firstWhere('key', 'medication')?->type);
+        $this->assertSame(['text', ['multiline' => true]], [$this->sheet->fields->firstWhere('key', 'medication')?->type, $this->sheet->fields->firstWhere('key', 'medication')?->options]);
         $this->assertSame(['year_since_birth', 'year_since_birth'], [$this->sheet->fields->firstWhere('key', 'tetanus')?->type, $this->sheet->fields->firstWhere('key', 'tbe')?->type]);
         $this->assertTrue($this->sheet->fields->every(fn (FormField $f) => $f->helpText() !== null));
         $general = Form::query()->where('key', 'general_information')->firstOrFail();
@@ -92,11 +94,12 @@ class SafetySheetTest extends TestCase
         $this->travel(366)->days();
         $this->assertSame('expired', $forms->status($this->sheet, $child));
         $prefill = $forms->prefill($this->sheet, $child);
-        $this->assertSame('Peanuts', $prefill['allergies']);
+        $allergies = $this->sheet->fields()->where('key', 'allergies')->sole();
+        $this->assertSame(self::chosen($allergies, 'Yes, namely:', 'Peanuts'), $prefill['allergies']);
         // "Other important information" is carried over since package 02c.
         $this->assertSame('Afraid of the dark', $prefill['notes']);
 
-        $forms->save($this->sheet, $child, ['allergies' => 'Peanuts, bee stings'] + $prefill, null);
+        $forms->save($this->sheet, $child, ['allergies' => self::yes('Peanuts, bee stings')] + $prefill, null);
         $latest = $forms->current($this->sheet, $child);
         $this->assertNotNull($latest);
         $this->assertContains('allergies', $latest->changed_keys ?? []);
@@ -117,7 +120,7 @@ class SafetySheetTest extends TestCase
 
         // Within the period an unconfirmed change keeps the note.
         $this->travel(10)->days();
-        $forms->save($sheet, $child, ['allergies' => 'Pollen'] + $forms->prefill($sheet, $child), null, false);
+        $forms->save($sheet, $child, ['allergies' => self::yes('Pollen')] + $forms->prefill($sheet, $child), null, false);
         $this->assertSame('missing', $forms->status($sheet, $child));
         $this->assertSame('Afraid of the dark', $forms->prefill($sheet, $child)['notes'] ?? null);
 
@@ -125,11 +128,11 @@ class SafetySheetTest extends TestCase
         $this->travel(366)->days();
         $current = $forms->current($sheet, $child);
         $this->assertNotNull($current);
-        $forms->save($sheet, $child, ['allergies' => 'Pollen, dust'] + $current->values, null, false);
+        $forms->save($sheet, $child, ['allergies' => self::yes('Pollen, dust')] + $current->values, null, false);
         $this->assertSame('missing', $forms->status($sheet, $child));
         $prefill = $forms->prefill($sheet, $child);
         $this->assertArrayNotHasKey('notes', $prefill);
-        $this->assertSame('Pollen, dust', $prefill['allergies']);
+        $this->assertSame('Pollen, dust', data_get($prefill, 'allergies.text'));
 
         // A note changed after the last confirmation is new and stays.
         $forms->save($sheet, $child, ['notes' => 'Broken arm'] + $prefill, null, false);

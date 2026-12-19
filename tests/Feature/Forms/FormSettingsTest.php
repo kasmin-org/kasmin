@@ -20,6 +20,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Automations\Engine;
+use App\Support\Fields\ReadyChoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
@@ -81,7 +82,7 @@ class FormSettingsTest extends TestCase
     private function ownForm(): Form
     {
         $form = Form::query()->create(['name' => 'Bike check', 'kind' => 'person', 'applies_to' => 'all', 'health_data' => false, 'send_reminders' => true, 'track_missing' => true, 'sort' => 50]);
-        $form->fields()->create(['key' => 'helmet', 'type' => 'yes_no', 'label' => 'Has a helmet', 'required' => true, 'sort' => 10]);
+        $form->fields()->create(['key' => 'helmet', 'type' => 'choice', 'label' => 'Has a helmet', 'choices' => ReadyChoices::yesNo(), 'required' => true, 'sort' => 10]);
 
         return $form->load('fields');
     }
@@ -126,7 +127,7 @@ class FormSettingsTest extends TestCase
         Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertDontSee('Safety sheet')->assertSee('General information');
 
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        FormResponse::query()->create(['form_id' => $sheet->id, 'person_id' => $admin->id, 'form_version' => 1, 'values' => ['swimmer' => 'yes'], 'changed_keys' => [], 'confirmed_at' => now()]);
+        FormResponse::query()->create(['form_id' => $sheet->id, 'person_id' => $admin->id, 'form_version' => 1, 'values' => ['notes' => 'Likes the lake'], 'changed_keys' => [], 'confirmed_at' => now()]);
         Livewire::test(ViewPerson::class, ['record' => $admin->getRouteKey()])->assertOk()->assertSee('Earlier forms')->assertSee('Safety sheet');
     }
 

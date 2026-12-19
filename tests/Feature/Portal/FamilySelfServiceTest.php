@@ -32,10 +32,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 class FamilySelfServiceTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Person $guardian;
@@ -212,13 +214,13 @@ class FamilySelfServiceTest extends TestCase
     public function test_data_export_contains_own_data_only(): void
     {
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($sheet, $this->child, ['allergies' => 'Nuts'], $this->guardian);
+        app(Forms::class)->save($sheet, $this->child, ['allergies' => self::yes('Nuts')], $this->guardian);
         $this->child->forceFill(['street' => 'Garden 2', 'city' => 'Vienna'])->save();
         $stranger = Person::factory()->create(['first_name' => 'Strangername', 'street' => 'Secret lane 3']);
-        app(Forms::class)->save($sheet, $stranger, ['allergies' => 'Secretwasps'], null);
+        app(Forms::class)->save($sheet, $stranger, ['allergies' => self::yes('Secretwasps')], null);
         $teen = Person::factory()->create(['first_name' => 'Teen', 'birth_date' => now()->subYears(16)->subDay()->toDateString()]);
         $teen->guardians()->attach($this->guardian->id);
-        app(Forms::class)->save($sheet, $teen, ['allergies' => 'Oldallergy'], $this->guardian);
+        app(Forms::class)->save($sheet, $teen, ['allergies' => self::yes('Oldallergy')], $this->guardian);
         Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $teen->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $teen->id]);
         $json = (string) $this->actingAs($this->person)->get('/portal/profile/export')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
         foreach (['Alex', 'Kim', 'Nuts', 'Teen', 'Garden 2'] as $expected) {

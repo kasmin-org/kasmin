@@ -22,10 +22,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 class RegistrationAnswersTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private Event $event;
@@ -36,6 +38,8 @@ class RegistrationAnswersTest extends TestCase
 
     private Person $person;
 
+    private FormField $bus;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -44,7 +48,7 @@ class RegistrationAnswersTest extends TestCase
         app()->setLocale('en');
         $form = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => 'Questions']);
         $field = fn (string $key, string $type, array $more = []) => $form->fields()->create($more + ['key' => $key, 'type' => $type, 'label' => ucfirst($key)]);
-        $field('bus', 'yes_no', ['required' => true]);
+        $this->bus = $field('bus', 'choice', ['required' => true, 'choices' => ['Yes', 'No']]);
         $field('wish', 'text', ['sensitivity' => 'health']);
         $field('heard', 'text', ['scope' => 'family', 'required' => true]);
         $field('terms', 'consent', ['required' => true, 'help' => 'Version of 2027']);
@@ -84,7 +88,7 @@ class RegistrationAnswersTest extends TestCase
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes', 'wish' => 'secret thing'])->assertSessionHasNoErrors();
 
         $own = RegistrationAnswer::query()->whereNotNull('participation_id')->sole();
-        $this->assertSame(['bus' => 'yes', 'terms' => 'yes'], collect($own->values)->sortKeys()->all());
+        $this->assertEquals(['bus' => self::chosen($this->bus, 'Yes'), 'terms' => 'yes'], $own->values);
         $this->assertSame(['wish' => 'secret thing'], $own->confidential);
         $this->assertSame(['terms' => 'Terms – Version of 2027'], $own->consents);
         $this->assertStringNotContainsString('secret', (string) DB::table('registration_answers')->get()->toJson());
@@ -128,7 +132,7 @@ class RegistrationAnswersTest extends TestCase
         $p = Participation::query()->sole();
         $url = route('portal.child.answers.save', [$this->ann->public_id, $p->id]);
         $this->post($url, ['values' => ['bus' => 'no', 'heard' => 'website', 'terms' => 'yes']])->assertSessionHasNoErrors();
-        $this->assertSame('no', RegistrationAnswer::query()->whereNotNull('participation_id')->sole()->values['bus']);
+        $this->assertSame(self::chosen($this->bus, 'No'), RegistrationAnswer::query()->whereNotNull('participation_id')->sole()->values['bus']);
         $this->travelTo(Carbon::parse('2027-07-02 08:00'));
         $this->post($url, ['values' => ['bus' => 'yes', 'heard' => 'website', 'terms' => 'yes']])->assertForbidden();
         $this->get(route('portal.child.answers', [$this->ann->public_id, $p->id]))->assertOk()->assertSee('can no longer be changed');

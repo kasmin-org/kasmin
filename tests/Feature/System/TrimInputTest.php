@@ -199,7 +199,7 @@ class TrimInputTest extends TestCase
         $person = Person::factory()->create();
         app(PersonFields::class)->setMany($person, [$text->id => "\u{FEFF} Swift Otter".self::NBSP, $choice->id => ' m'.self::NBSP]);
         $values = app(PersonFields::class)->values($person);
-        $this->assertSame(['Swift Otter', 'M'], [$values[$text->id], $values[$choice->id]]);
+        $this->assertSame(['Swift Otter', 'M'], [$values[$text->id], PersonFields::display($choice, $values[$choice->id])]);
     }
 
     public function test_the_reason_of_an_anonymisation_is_trimmed(): void

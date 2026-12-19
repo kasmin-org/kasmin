@@ -113,6 +113,22 @@ Sind die buchbaren Plätze einer Rolle vergeben, kommen weitere Anmeldungen auf 
 Anmeldedatum. Erziehungsberechtigte sehen im Portal den Platz und die Länge der Liste („Platz 3 von 9 auf der Warteliste“).
 Storniert jemand, rücken alle dahinter nach.
 
+**Wer wartet, kommt zuerst.** Solange jemand auf eine Rolle wartet, kommt jede neue Anmeldung dahinter, auch wenn Plätze frei sind:
+Die freien Plätze gehen als Angebot an die Wartenden. Nur das Team vergibt einen freien Platz sofort (*Person anmelden*, REST,
+MCP); das Formular nennt dabei, wie viele Personen schon warten. Die öffentliche Seite, das Portal, öffentliche Formulare, die
+Terminliste und die API zeigen überall dasselbe: *Neue Anmeldungen kommen auf die Warteliste*.
+
+```
+ 20 Plätze, 20 angemeldet, Kim und Lou warten
+   Ada storniert ──► 1 Platz frei ──► Angebot an Kim
+   Max meldet sich jetzt an ──► Platz 2 auf der Warteliste (hinter Lou), nicht der freie Platz
+   Kim sagt ab ──► Angebot an Lou, danach an Max
+```
+
+**Neue Anmeldungen kommen auf die Warteliste** (Häkchen der Rolle, aus): Niemand bekommt direkt einen Platz, auch wenn Plätze frei
+sind. Das Team vergibt die Plätze – z. B. zuerst an die Personen vom letzten Jahr, dann an die Warteliste. Das geht auch bei einer
+Rolle ohne Platzgrenze.
+
 - **Reihung**: pro Rolle, Kriterien nacheinander – Vorrang, zuletzt dabei, Anzahl bisheriger Veranstaltungen. Zuletzt entscheidet
   immer das Anmeldedatum. Das Portal zeigt die Regel, aber nie die Gründe anderer.
 - **Vorrang** (Geschwister nimmt teil, soziale Gründe, anderer Grund) setzt das Team; ein Geschwisterkind, das teilnimmt, zählt automatisch (jemand

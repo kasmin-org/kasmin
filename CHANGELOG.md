@@ -39,6 +39,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   use `php artisan kasmin:install`.
 - **The installation is faster:** the database is built in under 2 seconds on MySQL (before about 25) and half a second on
   MariaDB (before 6).
+- **Who waits comes first.** As long as somebody is on the waitlist of a role, a new registration goes behind, also while places
+  are free; before, it took the free place. Only the team gives a place directly. New tick of a role: **New registrations go to the
+  waitlist** – the team gives all places. The public page, portal, public forms, list of dates and API show the same; REST and MCP:
+  `waitlist_first` and `direct_left` of a role ([Waitlist](docs/admin/events.md#waitlist)).
 - **An update no longer changes values in `.env`.**
 - **Who registers for a role** is proposed by its kind when nothing is chosen: participants by their legal guardians (without
   children: by themselves), the team only by the team – the same in the form, the REST API and MCP.
@@ -46,6 +50,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   missing, *System status → Set up the cron job* creates the address.
 - **An update can name the oldest version it works from** (`minimum_from` in `requirements.json` of a release): Kasmin refuses it
   before anything is downloaded and says which version to install first ([Updating](docs/admin/upgrading.md#how-an-update-works)).
+
+### Fixed (N11)
+
+- **Registrations at the same moment no longer take more places than there are.** On MariaDB and MySQL, several registrations in
+  the portal or through public forms within the same moment could all take the last place.
 
 ### Removed (N11)
 

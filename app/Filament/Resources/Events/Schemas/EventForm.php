@@ -159,6 +159,8 @@ class EventForm
                                 TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(0),
                                 TextInput::make('reserve_places')->label(__('admin.event.reserve_places'))->numeric()->minValue(0)->default(0)->dehydrateStateUsing(fn ($state) => (int) $state)
                                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.reserve_hint')),
+                                Checkbox::make('waitlist_first')->label(__('events.waitlist_first'))->inline(false)
+                                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_first_hint')),
                                 TextInput::make('min_age')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
                                 TextInput::make('max_age')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
                                 // Without children and legal guardians (V6) nobody registers for somebody else.

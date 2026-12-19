@@ -40,7 +40,7 @@ final class Feeds
      */
     public function publicEvents(array $series = [], ?int $recurrence = null, bool $upcoming = false, int $limit = self::LIMIT): Collection
     {
-        return Event::query()->with('organiser', 'series')->where('public_page', true)->whereNotIn('status', ['draft', 'archived'])
+        return Event::query()->with('organiser', 'series', 'roles')->where('public_page', true)->whereNotIn('status', ['draft', 'archived'])
             ->where('ends_at', '>=', $upcoming ? now() : now()->subDays(self::PAST_DAYS))
             ->when($series !== [], fn (Builder $q) => $q->whereIn('event_series_id', $series))
             ->when($recurrence !== null, fn (Builder $q) => $q->where('recurrence_id', $recurrence))

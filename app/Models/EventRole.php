@@ -30,6 +30,7 @@ use Illuminate\Validation\ValidationException;
  * @property int|null $event_membership_type_id who is no member at the start becomes a member of this type for the duration (V3)
  * @property int|null $capacity
  * @property int $reserve_places
+ * @property bool $waitlist_first new registrations go to the waitlist, also while places are free; the team gives the places
  * @property int|null $min_age
  * @property int|null $max_age
  * @property string $registered_by
@@ -66,7 +67,7 @@ class EventRole extends BaseModel
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
+    protected $attributes = ['kind' => 'participant', 'reserve_places' => 0, 'waitlist_first' => false, 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
 
     protected static function booted(): void
     {
@@ -102,7 +103,7 @@ class EventRole extends BaseModel
 
     protected function casts(): array
     {
-        return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
+        return ['counts_as_sibling' => 'boolean', 'waitlist_first' => 'boolean', 'waitlist_order' => 'array', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
     }
 
     /**
@@ -292,42 +293,50 @@ class EventRole extends BaseModel
         return $this->belongsTo(Event::class);
     }
 
+    /** @return array{regular: int, reserve: int, waiting: int} people with a place, with a reserve place and on the waitlist */
+    private function counts(): array
+    {
+        $counts = ['regular' => 0, 'reserve' => 0, 'waiting' => 0];
+        $rows = Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)->whereIn('status', [...self::OCCUPYING, 'waitlist'])
+            ->toBase()->select('status', 'reserve_place')->selectRaw('count(*) as people')->groupBy('status', 'reserve_place')->get();
+        foreach ($rows as $row) {
+            $counts[$row->status === 'waitlist' ? 'waiting' : ((bool) $row->reserve_place ? 'reserve' : 'regular')] += (int) $row->people;
+        }
+
+        return $counts;
+    }
+
     public function occupied(): int
     {
-        return Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)
-            ->whereIn('status', self::OCCUPYING)->count();
+        $counts = $this->counts();
+
+        return $counts['regular'] + $counts['reserve'];
     }
 
-    /** Places that can still be booked before the waitlist starts (capacity − reserve − occupied). */
+    /** Regular places that nobody has (places − reserve places − people with a regular place), null = unlimited. */
     public function bookableLeft(): ?int
     {
-        if ($this->capacity === null) {
-            return null;
-        }
-        $reserveUsed = Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)
-            ->whereIn('status', self::OCCUPYING)->where('reserve_place', true)->count();
-        $regular = $this->occupied() - $reserveUsed;
-
-        return max(0, $this->capacity - $this->reserve_places - $regular);
+        return $this->capacity === null ? null : max(0, $this->capacity - $this->reserve_places - $this->counts()['regular']);
     }
 
-    /** Places somebody can take directly now: none before the open round (RR01). */
+    /**
+     * Places a new registration takes directly, null = unlimited – the one rule for the registration, the public page, the portal,
+     * public forms, the calendar and the API: none where new registrations go to the waitlist (waitlist_first), and none while
+     * somebody waits for the role: free places go to who waits first. Only the team gives a place past the waitlist.
+     */
     public function directLeft(): ?int
     {
-        return $this->event !== null && ! Rounds::directRegistration($this->event, $this->role_key) ? 0 : $this->bookableLeft();
+        return $this->waitlist_first || $this->waitlistLength() > 0 || ($this->event !== null && ! Rounds::directRegistration($this->event, $this->role_key)) ? 0 : $this->bookableLeft();
     }
 
     public function reserveLeft(): int
     {
-        $used = Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)
-            ->whereIn('status', self::OCCUPYING)->where('reserve_place', true)->count();
-
-        return max(0, $this->reserve_places - $used);
+        return max(0, $this->reserve_places - $this->counts()['reserve']);
     }
 
     public function waitlistLength(): int
     {
-        return Participation::query()->where('event_id', $this->event_id)->where('role_key', $this->role_key)->where('status', 'waitlist')->count();
+        return $this->counts()['waiting'];
     }
 
     public function allowsAge(?int $age): bool

@@ -301,7 +301,10 @@ class EventsController extends ApiController
         return response()->json(['data' => $items->map(fn (Participation $p) => Presenter::participation($p))->values()]);
     }
 
-    /** Register a person (age limits and capacity apply; full events put the person on the waitlist). */
+    /**
+     * Register a person, as the team does: age limits and places apply, and a free place is given at once, also while others
+     * wait or new registrations go to the waitlist. Without a free place the person goes to the waitlist.
+     */
     public function register(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');
@@ -457,6 +460,7 @@ class EventsController extends ApiController
             'membership_fee' => ['sometimes', Rule::in(['included', 'extra'])],
             'roles.*.capacity' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.reserve_places' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'roles.*.waitlist_first' => ['sometimes', 'boolean'],
             'roles.*.min_age' => ['nullable', 'integer', 'between:0,120'],
             'roles.*.max_age' => ['nullable', 'integer', 'between:0,120'],
             'roles.*.registered_by' => ['nullable', Rule::in(['guardian', 'self', 'admin'])],
@@ -718,7 +722,7 @@ class EventsController extends ApiController
         foreach ($roles as $sort => $role) {
             $values = array_intersect_key($role, array_flip(['capacity', 'min_age', 'max_age']));
             $values += ['name' => $role['_name'], 'sort' => $sort + 1];
-            foreach (['kind', 'reserve_places', 'registered_by', 'counts_as_sibling', 'waitlist_order', 'member_discount_percent'] as $key) {
+            foreach (['kind', 'reserve_places', 'waitlist_first', 'registered_by', 'counts_as_sibling', 'waitlist_order', 'member_discount_percent'] as $key) {
                 if (isset($role[$key])) {
                     $values[$key] = $role[$key];
                 }

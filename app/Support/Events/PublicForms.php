@@ -74,7 +74,12 @@ class PublicForms
     /** The address is confirmed: carry out, or wait for the approval. */
     public function confirm(PublicSubmission $submission): PublicSubmission
     {
-        return DB::transaction(function () use ($submission) {
+        $event = $submission->publicForm?->kind === 'event' ? $submission->publicForm->event : null;
+
+        return DB::transaction(function () use ($submission, $event) {
+            if ($event !== null) {
+                Registrations::lock($event); // before every other read, so that the places are counted as they are then
+            }
             $submission = PublicSubmission::query()->whereKey($submission->id)->where('status', 'unconfirmed')->lockForUpdate()->firstOrFail();
             $form = $submission->publicForm ?? throw new RuntimeException('Form missing');
             $submission->forceFill(['confirmed_at' => now()])->save();

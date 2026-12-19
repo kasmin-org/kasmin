@@ -221,6 +221,7 @@ return new class extends Migration
                 $table->string('role_key', 32); // child, junior_counsellor, staff, guest
                 $table->unsignedInteger('capacity')->nullable(); // null = unlimited
                 $table->unsignedInteger('reserve_places')->default(0);
+                $table->boolean('waitlist_first')->default(false); // new registrations go to the waitlist, the team gives the places
                 $table->unsignedTinyInteger('min_age')->nullable();
                 $table->unsignedTinyInteger('max_age')->nullable();
                 $table->string('registered_by', 16); // guardian, self, admin

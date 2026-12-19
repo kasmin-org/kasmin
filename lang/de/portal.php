@@ -42,7 +42,7 @@ return [
     'register_child' => 'Anmelden',
     'join_waitlist' => 'Auf die Warteliste setzen',
     'registered_ok' => 'Die Anmeldung wurde gespeichert.',
-    'registered_waitlist' => 'Die Veranstaltung ist voll – das Kind steht jetzt auf der Warteliste.',
+    'registered_waitlist' => 'Die Anmeldung steht jetzt auf der Warteliste.',
     'cancel' => 'Anmeldung stornieren',
     'cancel_confirm' => 'Wollen Sie diese Anmeldung wirklich stornieren?',
     'cancelled' => 'Die Anmeldung wurde storniert.',

@@ -8,8 +8,8 @@ their own page, your own registrations are under **My registrations** on the ove
 
 1. Open the page of the child (or *My registrations*).
 2. Under **Open events** you see every event that is open for registration and fits the age. Each shows its dates, the
-   place and *Places left: 12* or *Waitlist only*.
-3. Press **Register** (or **Join the waitlist** when the event is full).
+   place and *Places left: 12* or *New registrations go to the waitlist*.
+3. Press **Register** (or **Join the waitlist**).
 4. The next page shows, before anything is saved:
    - the places left,
    - the **price**, the **instalments** if it is paid in parts (e.g. *Deposit: 100.00*, *Balance: 200.00*), and a
@@ -23,8 +23,8 @@ their own page, your own registrations are under **My registrations** on the ove
 ```text
  Open events ──► Register ──► price, instalments, cancellation conditions, questions ──► Register
                                                                                             │
-                           places left? ── yes ──► "The registration has been saved." ◄─────┤
-                                        └─ no ───► "The event is full – the child is now on the waitlist."
+           place free, nobody waits? ── yes ──► "The registration has been saved." ◄────────┤
+                                     └─ no ───► "The registration is now on the waitlist."
 ```
 
 You get a confirmation by mail. An event that registers **not bindingly** shows *Requested* first: the team confirms the
@@ -40,7 +40,7 @@ Each event appears only once under *Open events*: an event the child is already 
 | Requested | you asked for a place, the team decides |
 | Registered | the place is yours |
 | Confirmed | the team has confirmed the registration |
-| Waitlist | the event is full; the page shows *Position 3 of 9 on the waitlist* and the order (e.g. *priority, then registration date*) |
+| Waitlist | no place yet: the event is full, others wait already, or the team gives the places; the page shows *Position 3 of 9 on the waitlist* and the order (e.g. *priority, then registration date*) |
 | Place offered | a place became free for you – answer it in time, see below |
 | Cancelled / Declined | the registration is over |
 | Attended / No-show | after the event |

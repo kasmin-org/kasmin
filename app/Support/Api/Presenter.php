@@ -80,7 +80,9 @@ class Presenter
             $data += ['bus_booked' => (bool) $e->getAttribute('bus_booked'), 'bus_seats' => $e->getAttribute('bus_seats'), 'bus' => Bus::status($e)];
             $data['roles'] = $e->roles->map(fn (EventRole $r) => [
                 'id' => $r->id, 'name' => $r->label(), 'kind' => $r->kind, 'capacity' => $r->capacity, 'reserve_places' => $r->reserve_places, 'occupied' => $r->occupied(),
-                'bookable_left' => $r->bookableLeft(), 'waitlist' => $r->waitlistLength(), 'min_age' => $r->min_age, 'max_age' => $r->max_age,
+                'bookable_left' => $r->bookableLeft(), 'waitlist' => $r->waitlistLength(), 'waitlist_first' => $r->waitlist_first,
+                'direct_left' => $r->directLeft(), // what a new registration gets at once: 0 while somebody waits or with waitlist_first
+                'min_age' => $r->min_age, 'max_age' => $r->max_age,
                 'price' => $r->price_cents / 100, 'role_discount' => $r->role_discount_cents / 100, 'registered_by' => $r->registered_by,
                 'member_discount' => $r->member_discount_cents / 100, 'member_discount_percent' => $r->member_discount_percent, // V5
                 'counts_as_sibling' => $r->counts_as_sibling, 'waitlist_order' => $r->waitlist_order ?? [],

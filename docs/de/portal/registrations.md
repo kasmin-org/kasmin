@@ -9,8 +9,8 @@ funktionieren gleich.
 
 1. Öffnen Sie die Seite des Kindes (oder *Meine Anmeldungen*).
 2. Unter **Offene Veranstaltungen** stehen alle Veranstaltungen, deren Anmeldung offen ist und die zum Alter passen. Jede
-   zeigt ihre Daten, den Ort und *Freie Plätze: 12* oder *Nur noch Warteliste*.
-3. Tippen Sie auf **Anmelden** (oder **Auf die Warteliste setzen**, wenn die Veranstaltung voll ist).
+   zeigt ihre Daten, den Ort und *Freie Plätze: 12* oder *Neue Anmeldungen kommen auf die Warteliste*.
+3. Tippen Sie auf **Anmelden** (oder **Auf die Warteliste setzen**).
 4. Die nächste Seite zeigt, bevor etwas gespeichert wird:
    - die freien Plätze,
    - den **Preis**, die **Raten**, wenn in Teilen gezahlt wird (z. B. *Anzahlung: 100,00*, *Restzahlung: 200,00*), und
@@ -27,8 +27,8 @@ funktionieren gleich.
 ```text
  Offene Veranstaltungen ──► Anmelden ──► Preis, Raten, Stornobedingungen, Fragen ──► Anmelden
                                                                                        │
-              Plätze frei? ── ja ───► „Die Anmeldung wurde gespeichert.“ ◄─────────────┤
-                           └─ nein ─► „Die Veranstaltung ist voll – das Kind steht jetzt auf der Warteliste.“
+   Platz frei, niemand wartet? ── ja ───► „Die Anmeldung wurde gespeichert.“ ◄─────────┤
+                               └─ nein ─► „Die Anmeldung steht jetzt auf der Warteliste.“
 ```
 
 Sie bekommen eine Bestätigung per Mail. Bei einer Veranstaltung mit **nicht sofort verbindlicher** Anmeldung steht
@@ -45,7 +45,7 @@ angemeldet ist, fehlt dort.
 | Anfrage gestellt | Sie haben um einen Platz gebeten, das Team entscheidet |
 | Angemeldet | der Platz gehört Ihnen |
 | Bestätigt | das Team hat die Anmeldung bestätigt |
-| Warteliste | die Veranstaltung ist voll; die Seite zeigt *Platz 3 von 9 auf der Warteliste* und die Reihung (z. B. *Vorrang, dann Anmeldedatum*) |
+| Warteliste | noch kein Platz: Die Veranstaltung ist voll, andere warten schon, oder das Team vergibt die Plätze; die Seite zeigt *Platz 3 von 9 auf der Warteliste* und die Reihung (z. B. *Vorrang, dann Anmeldedatum*) |
 | Platz angeboten | ein Platz ist für Sie frei geworden – antworten Sie rechtzeitig, siehe unten |
 | Storniert / Abgesagt | die Anmeldung ist vorbei |
 | Teilgenommen / Nicht erschienen | nach der Veranstaltung |

@@ -12,14 +12,32 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Routing;
 use App\Support\Settings;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Registers people for events: age rule, capacity, reserve places, waitlist (RG05, EE03, EE04, WL04–WL07).
+ *
+ *   new registration ──► lock of the roles ──► EventRole::directLeft() ──┬─ a place is free and nobody waits ─► registered
+ *                                                                        └─ else ───────────────────────────► waitlist
+ *   the team ──────────► lock of the roles ──► EventRole::bookableLeft() ─── a place is free, also past the waitlist ─► registered
  */
 class Registrations
 {
     /**
+     * The lock under which places are given: the roles of the event. Nobody takes a place or goes to the waitlist while somebody
+     * else is being registered. It has to be the first read of the transaction: the first read without a lock fixes what a
+     * transaction of MariaDB/MySQL sees, and the places would be counted as they were before the lock.
+     *
+     * @return Collection<int, EventRole>
+     */
+    public static function lock(Event $event): Collection
+    {
+        return EventRole::query()->where('event_id', $event->id)->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /**
+     * @param  Person|null  $registeredBy  who registers in the portal or a public form; null: the team, also over REST and MCP
      * @param  bool  $force  team/automation registrations outside the registration period (age limits still apply)
      */
     public function register(Event $event, Person $person, string $roleKey = 'child', ?Person $registeredBy = null, bool $force = false): Participation
@@ -27,37 +45,22 @@ class Registrations
         if (! $force && ! $event->isOpenForRegistration()) {
             throw RegistrationException::because('not_open');
         }
-        $role = $event->roles()->where('role_key', $roleKey)->first();
-        if ($role === null) {
-            throw RegistrationException::because('no_role');
-        }
-        if (! $role->allowsAge($person->ageAt($event->ageReferenceDate()))) {
-            throw RegistrationException::because('age');
-        }
-
-        $participation = DB::transaction(function () use ($event, $person, $role, $registeredBy, $force) {
-            // Lock the role row so two registrations at the same moment cannot both take the last place.
-            EventRole::query()->whereKey($role->id)->lockForUpdate()->first();
-
-            $existing = Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->where('role_key', $role->role_key)->first();
-            if ($existing !== null && ! in_array($existing->status, ['cancelled', 'declined'], true)) {
+        $participation = DB::transaction(function () use ($event, $person, $roleKey, $registeredBy, $force) {
+            $role = self::lock($event)->firstWhere('role_key', $roleKey) ?? throw RegistrationException::because('no_role');
+            if (! $role->allowsAge($person->ageAt($event->ageReferenceDate()))) {
+                throw RegistrationException::because('age');
+            }
+            $team = $force || $registeredBy === null;
+            $registrations = Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->get();
+            $existing = $registrations->firstWhere('role_key', $role->role_key);
+            $running = $registrations->whereNotIn('status', ['cancelled', 'declined']);
+            // Who registers in the portal or a public form takes one role of the event (V4: several roles can fit), never a second
+            // place, invoice and membership fee. The team may register somebody in a second role on purpose.
+            if ($team ? $running->contains('role_key', $role->role_key) : $running->isNotEmpty()) {
                 throw RegistrationException::because('already');
             }
-            // Who registers in the portal or a public form takes one role of the event (V4: several roles can fit),
-            // never a second place, invoice and membership fee; under a lock of the person, also for two requests at once.
-            // The team may register somebody in a second role on purpose.
-            if ($registeredBy !== null && ! $force) {
-                Person::query()->whereKey($person->id)->lockForUpdate()->first();
-                if (Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->where('role_key', '!=', $role->role_key)
-                    ->whereNotIn('status', ['cancelled', 'declined'])->exists()) {
-                    throw RegistrationException::because('already');
-                }
-            }
-
-            $left = $role->bookableLeft();
-            // In registration rounds, places are taken directly only in an open round (RR01); the team always can.
-            $direct = $force || $registeredBy === null || Rounds::directRegistration($event, $role->role_key);
-            $status = $direct && ($left === null || $left > 0) ? ($event->registration_binding ? 'registered' : 'requested') : 'waitlist';
+            $left = $team ? $role->bookableLeft() : $role->directLeft();
+            $status = $left === null || $left > 0 ? ($event->registration_binding ? 'registered' : 'requested') : 'waitlist';
 
             $participation = $existing ?? new Participation(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $role->role_key]);
             $participation->fill(['status' => $status, 'registered_at' => now(), 'registered_by_id' => $registeredBy?->id, 'reserve_place' => false, 'reserve_reason' => null, 'cancelled_at' => null, 'cancel_reason' => null])->save();
@@ -102,17 +105,21 @@ class Registrations
      */
     public function assignReservePlace(Participation $participation, string $reason): Participation
     {
-        $role = EventRole::query()->where('event_id', $participation->event_id)->where('role_key', $participation->role_key)->firstOrFail();
         if (trim($reason) === '') {
             throw RegistrationException::because('reason');
         }
-        if ($role->reserveLeft() < 1) {
-            throw RegistrationException::because('no_reserve');
-        }
-        $participation->fill(['status' => 'registered', 'reserve_place' => true, 'reserve_reason' => $reason])->save();
-        Audit::record('participation.reserve_place_assigned', $participation, null, ['reason' => $reason]);
+        $event = $participation->event ?? throw RegistrationException::because('no_reserve');
 
-        return $participation;
+        return DB::transaction(function () use ($event, $participation, $reason) {
+            $role = self::lock($event)->firstWhere('role_key', $participation->role_key);
+            if ($role === null || $role->reserveLeft() < 1 || $participation->refresh()->status !== 'waitlist') {
+                throw RegistrationException::because('no_reserve');
+            }
+            $participation->fill(['status' => 'registered', 'reserve_place' => true, 'reserve_reason' => $reason])->save();
+            Audit::record('participation.reserve_place_assigned', $participation, null, ['reason' => $reason]);
+
+            return $participation;
+        });
     }
 
     public function cancel(Participation $participation, ?string $reason = null): Participation

@@ -17,7 +17,7 @@
                     @if ($cancelled)<p class="font-semibold text-red-800">{{ __('events.event_status.cancelled') }}</p>@endif
                     @if ($event->location)<p>{{ $event->location }}@if ($event->address), {{ $event->address }}@endif</p>@endif
                     @if ($organiser)<p class="text-kasmin-muted">{{ __('calendar.organiser.label') }}: {{ $organiser }}</p>@endif
-                    @if ($event->status === 'open')<p class="text-kasmin-muted">{{ __('events.event_status.open') }}</p>@endif
+                    @if ($event->status === 'open')<p class="text-kasmin-muted">{{ __('events.event_status.open') }}@if ($event->waitlistOnly()) · {{ __('events.waitlist_only') }}@endif</p>@endif
                 </li>
             @endforeach
         </ul>

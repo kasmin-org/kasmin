@@ -63,6 +63,14 @@ class ParticipationsRelationManager extends RelationManager
         return Permissions::currentEvent($event->id, 'edit');
     }
 
+    /** How many people wait for the role chosen in a form. */
+    private function waiting(mixed $roleKey): int
+    {
+        $role = is_string($roleKey) ? EventRole::query()->where('event_id', $this->getOwnerRecord()->getKey())->where('role_key', $roleKey)->first() : null;
+
+        return $role?->waitlistLength() ?? 0;
+    }
+
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
         return __('admin.event.participants');
@@ -122,7 +130,9 @@ class ParticipationsRelationManager extends RelationManager
                 CreateAction::make()->visible(fn () => $this->mayEdit() && Permissions::current('people'))->label(__('admin.event.add_participant'))
                     ->schema([
                         PersonPicker::make('person_id')->label(__('admin.person.singular'))->required(),
-                        Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live(),
+                        Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live()
+                            // The team gives a free place at once, also past the people who wait: that is said here.
+                            ->helperText(fn ($state) => ($waiting = $this->waiting($state)) > 0 ? trans_choice('events.waitlist_passed', $waiting, ['count' => $waiting]) : null),
                         // V3: the consent to the membership for the duration, given elsewhere (e.g. on paper).
                         Checkbox::make('membership_consent')->label(__('event_memberships.consent_recorded'))->inline(false)
                             ->visible(fn ($get) => filled($get('role_key')) && $this->getOwnerRecord() instanceof Event && EventMemberships::forRegistration($this->getOwnerRecord(), (string) $get('role_key')) !== null),

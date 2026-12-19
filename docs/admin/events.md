@@ -109,6 +109,21 @@ When the bookable places of a role are taken, further registrations go to the **
 registration date. Legal guardians see the position and the total length in the portal ("position 3 of 9").
 When someone cancels, everyone behind moves up.
 
+**Who waits comes first.** As long as somebody waits for a role, every new registration goes behind, also while places are free: the
+free places go to who waits, as an offer. Only the team gives a free place at once (*Register a person*, REST, MCP); the form says
+how many people wait already. The public page, the portal, public forms, the list of dates and the API all say the same:
+*New registrations go to the waitlist*.
+
+```
+ 20 places, 20 registered, Kim and Lou wait
+   Ada cancels ──► 1 place free ──► offer to Kim
+   Max registers now ──► position 2 on the waitlist (behind Lou), not the free place
+   Kim declines ──► offer to Lou, then Max
+```
+
+**New registrations go to the waitlist** (tick of the role, off): nobody gets a place directly, also while places are free. The team
+gives the places – e.g. first to the people of last year, then to the waitlist. It also works for a role without a limit of places.
+
 - **Order**: per role, criteria one after the other – priority, took part last time, number of events so far. The registration date
   always decides in the end. The portal shows the rule, but never the reasons of others.
 - **Priority** flags (sibling, social reasons, other) are set by the team; a sibling that takes part counts automatically (somebody of

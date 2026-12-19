@@ -42,7 +42,7 @@ return [
     'register_child' => 'Register',
     'join_waitlist' => 'Join the waitlist',
     'registered_ok' => 'The registration has been saved.',
-    'registered_waitlist' => 'The event is full – the child is now on the waitlist.',
+    'registered_waitlist' => 'The registration is now on the waitlist.',
     'cancel' => 'Cancel registration',
     'cancel_confirm' => 'Do you really want to cancel this registration?',
     'cancelled' => 'The registration has been cancelled.',

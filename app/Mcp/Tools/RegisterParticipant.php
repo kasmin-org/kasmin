@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('register_participant')]
-#[Description('Registers a person for an event in a role. Age limits and capacity apply; if the event is full the person goes on the waitlist. Sends the registration confirmation to the legal guardians.')]
+#[Description('Registers a person for an event in a role. Age limits and capacity apply. The team gives a free place at once, also while others wait or new registrations go to the waitlist (waitlist_first, direct_left of get_event); without a free place the person goes to the waitlist. Sends the registration confirmation to the legal guardians.')]
 class RegisterParticipant extends ApiTool
 {
     public const ENDPOINT = ['POST', '/events/{event}/registrations'];

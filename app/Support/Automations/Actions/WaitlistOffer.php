@@ -31,8 +31,8 @@ class WaitlistOffer implements Action
                 continue;
             }
             foreach ($e->roles as $role) {
-                $free = $role->bookableLeft();
-                if ($free === null || $free < 1 || ! Rounds::waitlistMoves($e, $role->role_key)) {
+                $free = $role->bookableLeft(); // null: without a limit everybody who waits gets a place
+                if ($free === 0 || ! Rounds::waitlistMoves($e, $role->role_key)) {
                     continue;
                 }
                 $next = array_filter(app(Waitlist::class)->ofEvent($e, $role->role_key), fn (array $place) => $place['entry']->skipped_at === null);

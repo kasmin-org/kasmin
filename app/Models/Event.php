@@ -236,6 +236,14 @@ class Event extends BaseModel
         return $this->status === 'open';
     }
 
+    /** Whether everybody who registers now goes to the waitlist, in every role people can register for themselves (EventRole::directLeft()). */
+    public function waitlistOnly(): bool
+    {
+        $roles = $this->roles->where('registered_by', '!=', 'admin');
+
+        return $roles->isNotEmpty() && $roles->every(fn (EventRole $role) => $role->directLeft() === 0);
+    }
+
     /** @return list<string> */
     public function emailAttributes(): array
     {

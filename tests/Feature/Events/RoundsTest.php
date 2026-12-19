@@ -131,7 +131,7 @@ class RoundsTest extends TestCase
         $this->assertCount(1, app(Engine::class)->preview($automation, $this->event));
         $this->travelTo(Carbon::parse('2027-03-01 09:00'));
         $late = $this->child('Late', '2016-01-01', []);
-        $this->assertSame('registered', app(Registrations::class)->register($this->event, $late, 'child', $late->guardians()->first())->status);
+        $this->assertSame('waitlist', app(Registrations::class)->register($this->event, $late, 'child', $late->guardians()->first())->status, 'behind who waits already');
         $this->assertTrue($open->refresh()->active());
     }
 

@@ -130,7 +130,7 @@ class ChoicesApiTest extends TestCase
         foreach ([
             ['choices.0.id', [['id' => self::chosen($this->field('allergies'), 'None')['option'], 'label' => 'None']]], // of another field
             ['choices.1', ['Halal', ['label' => 'Vegan', 'value' => 'vegan']]], ['choices', ['Halal', 'halal']], ['choices', []], ['choices.0', [['id' => $none]]],
-            ['choices', [['id' => $none, 'label' => 'None', 'active' => false]]],
+            ['choices', [['id' => $none, 'label' => 'None', 'active' => false]]], ['choices', [['id' => $none, 'label' => 'None', 'active' => 0]]],
         ] as [$at, $wrong]) {
             data_set($definition, $diet.'choices', $wrong);
             $this->withToken($token)->putJson($url, (array) $definition)->assertUnprocessable()->assertJsonValidationErrors($diet.$at);
@@ -197,7 +197,9 @@ class ChoicesApiTest extends TestCase
         }
         $this->withToken($token)->getJson('/api/v1/people?field=Car&field_value=Tram')->assertUnprocessable();
         $this->withToken($token)->patchJson('/api/v1/person-fields/Car', ['help' => 'For the trip'])->assertOk()->assertJsonCount(3, 'data.choices');
-        $this->withToken($token)->patchJson('/api/v1/person-fields/Car', ['choices' => []])->assertUnprocessable()->assertJsonValidationErrors('choices');
+        foreach ([[], [['id' => $van, 'label' => 'Bus', 'active' => false]], [['id' => $van, 'label' => 'Bus', 'active' => 'false']]] as $nothing) {
+            $this->withToken($token)->patchJson('/api/v1/person-fields/Car', ['choices' => $nothing])->assertUnprocessable()->assertJsonValidationErrors('choices');
+        }
         $this->withToken($token)->patchJson('/api/v1/person-fields/Car', ['choices' => [['id' => 999999, 'label' => 'X']]])->assertUnprocessable()->assertJsonValidationErrors('choices.0.id');
 
         $this->withToken($token)->patchJson('/api/v1/person-fields/Car', ['multiple' => true])->assertOk()->assertJsonPath('data.multiple', true);

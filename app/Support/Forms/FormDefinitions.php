@@ -135,8 +135,8 @@ class FormDefinitions
             if (is_array($choices) && in_array($field['type'], ['choice', YearSinceBirth::TYPE], true)) {
                 $errors += ChoiceList::errors($choices, $existing?->choices, 'fields.'.$i.'.choices');
             }
-            $offered = is_array($choices) ? collect($choices)->reject(fn (mixed $choice): bool => is_array($choice) && ($choice['active'] ?? true) === false) : $existing?->choices->where('active', true);
-            if ($field['type'] === 'choice' && ($offered === null || $offered->isEmpty())) {
+            $offers = is_array($choices) ? ChoiceList::offersAny($choices) : $existing?->choices->contains('active', true) === true;
+            if ($field['type'] === 'choice' && ! $offers) {
                 $errors += ['fields.'.$i.'.choices' => (string) __('fields.errors.needed')];
             }
         }

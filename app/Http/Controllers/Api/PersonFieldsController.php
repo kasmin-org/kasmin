@@ -353,8 +353,7 @@ class PersonFieldsController extends ApiController
     {
         $given = $data['choices'] ?? null;
         $errors = is_array($given) ? ChoiceList::errors($given, $model?->choices) : [];
-        $offered = is_array($given) ? array_filter($given, fn (mixed $choice): bool => ! is_array($choice) || ($choice['active'] ?? true) !== false) : $model?->choices->where('active', true)->all();
-        if ($offered === null || $offered === []) {
+        if (! (is_array($given) ? ChoiceList::offersAny($given) : $model?->choices->contains('active', true) === true)) {
             $errors += ['choices' => (string) __('fields.errors.needed')];
         }
         $several = $model === null ? null : PersonFieldResource::severalProblem($model, (bool) ($data['multiple'] ?? false));

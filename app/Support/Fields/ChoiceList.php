@@ -124,6 +124,16 @@ final class ChoiceList
         return $double === [] ? $errors : $errors + [$at => (string) __('fields.errors.double', ['labels' => implode(', ', array_keys($double))])];
     }
 
+    /**
+     * Whether a list offers anything, with "active" read as save() reads it (also 0 and "false").
+     *
+     * @param  array<array-key, mixed>  $given
+     */
+    public static function offersAny(array $given): bool
+    {
+        return collect($given)->contains(fn (mixed $entry): bool => self::flag($entry, 'active') !== false);
+    }
+
     /** Whether a choice would only be no longer offered when it is taken out: there are answers (see used()). */
     public static function keeps(FieldChoice $choice): bool
     {

@@ -287,11 +287,11 @@ class EventForm
 
     /**
      * V5: the member discount is stored with each role, as an amount or a percentage. It is entered here for all roles together: these fields have
-     * the state of the hidden ones of the roles(), which store it.
+     * the state of the hidden ones of the roles(), which store it, and belong to who may change the roles.
      */
     private static function memberDiscount(): FormFunction
     {
-        $fields = fn (string $key, string $name): Fieldset => Fieldset::make($name)->statePath('roles.'.$key)->columns(['md' => 2])->disabled(fn (?Event $record) => ! self::mayEdit($record))->schema([
+        $fields = fn (string $key, string $name): Fieldset => Fieldset::make($name)->statePath('roles.'.$key)->columns(['md' => 2])->schema([
             Money::typed('member_discount_cents', __('event_memberships.member_discount_cents'))->dehydrated(false)
                 ->rule(fn (Get $get) => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                     if (self::number($value) > 0 && self::number($get('member_discount_percent')) > 0) {
@@ -312,7 +312,8 @@ class EventForm
                     $set("roles.{$key}.member_discount_cents", null);
                     $set("roles.{$key}.member_discount_percent", null);
                 }
-            });
+            },
+            mayEdit: fn (?Event $record): bool => self::mayEdit($record)); // as the roles: who may change the prices only sees it
     }
 
     /** @return array<int, string> the membership types with a fee per year */

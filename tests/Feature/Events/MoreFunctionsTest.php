@@ -145,9 +145,12 @@ class MoreFunctionsTest extends TestCase
         $this->event->roles()->create(['name' => 'Adult', 'role_key' => 'adult', 'member_discount_cents' => 1000]);
         $this->actAs('treasurer');
         $form = $this->form()->assertSeeHtml(self::section('bus'))->assertDontSee('Remove: Bus')->callAction(self::add('cancellation'))->fillForm(['cancellation_fee_cents' => '15']);
+        $form->assertSeeHtml(self::section('member_discount'))->assertDontSee('Remove: Member discount'); // stored with the roles: shown, but not changed here
         $role = (string) array_key_first((array) $form->get('data.roles'));
         $form->set('data.bus_seats', null)->set('data.general_functions', [])->set("data.roles.{$role}.member_discount_cents", '0')->call('save')->assertHasNoFormErrors();
         $this->assertSame([50, 1500, 1000], [$this->event->refresh()->bus_seats, $this->event->cancellation_fee_cents, $this->event->roles()->sole()->member_discount_cents]);
+        $this->event->roles()->update(['member_discount_cents' => 0]);
+        $this->form()->assertSeeHtml(self::button('sibling_discount'))->assertDontSeeHtml(self::button('member_discount'));
     }
 
     /** S17: how new the health data have to be is asked only where a form with health data is asked for, whatever it is called. */

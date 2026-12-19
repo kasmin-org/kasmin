@@ -28,28 +28,29 @@ final class MoreFunctions
     /**
      * @param  string  $name  name of the field that holds the open functions; never saved
      * @param  list<FormFunction>  $functions
-     * @param  Closure  $mayEdit  whether the person may change them, with the utilities of a field
+     * @param  Closure  $mayEdit  whether the person may change them, with the utilities of a field; a function can have its own rule
      * @return list<Component>
      */
     public static function make(string $name, array $functions, Closure $mayEdit): array
     {
         $open = fn (FormFunction $function, callable $get): bool => in_array($function->key, self::opened($name, $get), true) || self::filled($function, $get);
-        $offered = fn (FormFunction $function, callable $get): bool => ! $open($function, $get) && ($function->available === null || ($function->available)($get));
+        $may = fn (FormFunction $function, ?Component $component): bool => $component?->evaluate($function->mayEdit ?? $mayEdit) === true;
+        $offered = fn (FormFunction $function, callable $get, ?Component $component): bool => $may($function, $component) && ! $open($function, $get) && ($function->available === null || ($function->available)($get));
         $components = [];
         foreach ($functions as $function) {
             $components[] = Section::make($function->label)->extraAttributes(['data-function' => $function->key])->columnSpanFull()->columns(['md' => 2])
-                ->visible(fn (Get $get): bool => $open($function, $get))->disabled(fn (Section $component): bool => $component->evaluate($mayEdit) !== true)
-                ->headerActions([self::remove($name, $function)->visible(fn (Action $action): bool => $action->getSchemaComponent()?->evaluate($mayEdit) === true)])
+                ->visible(fn (Get $get): bool => $open($function, $get))->disabled(fn (Section $component): bool => ! $may($function, $component))
+                ->headerActions([self::remove($name, $function)->visible(fn (Action $action): bool => $may($function, $action->getSchemaComponent()))])
                 ->schema($function->fields);
             foreach ($function->empty as $field => $value) {
                 // Not open: stored as empty, without the rules of the field – only by who may change it.
-                $components[] = Hidden::make($field)->visible(fn (Get $get): bool => ! $open($function, $get))->dehydrated(fn (Hidden $component): bool => $component->evaluate($mayEdit) === true)
+                $components[] = Hidden::make($field)->visible(fn (Get $get): bool => ! $open($function, $get))->dehydrated(fn (Hidden $component): bool => $may($function, $component))
                     ->dehydrateStateUsing(fn () => $value);
             }
         }
         $components[] = Section::make(__('admin.functions.add'))->extraAttributes(['data-more-functions' => true])->columnSpanFull()->compact()->secondary()
-            ->visible(fn (Section $component, Get $get): bool => $component->evaluate($mayEdit) === true && array_filter($functions, fn (FormFunction $function): bool => $offered($function, $get)) !== [])
-            ->schema([Actions::make(array_map(fn (FormFunction $function): Action => self::add($name, $function)->visible(fn (Get $get): bool => $offered($function, $get)), $functions))]);
+            ->visible(fn (Section $component, Get $get): bool => array_filter($functions, fn (FormFunction $function): bool => $offered($function, $get, $component)) !== [])
+            ->schema([Actions::make(array_map(fn (FormFunction $function): Action => self::add($name, $function)->visible(fn (Action $action, Get $get): bool => $offered($function, $get, $action->getSchemaComponent())), $functions))]);
         // Last, when the other fields have their values: what is filled stays open, also while a field is emptied to type something else.
         $components[] = Hidden::make($name)->dehydrated(false)->afterStateHydrated(fn (Hidden $component, Get $get) => $component->state(self::keys($functions, fn (FormFunction $function): bool => self::filled($function, $get))));
 

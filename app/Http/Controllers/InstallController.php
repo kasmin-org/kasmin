@@ -31,6 +31,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Session\SessionManager;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -212,12 +214,29 @@ class InstallController extends Controller
             $request->session()->put(self::FINISHED, ['person' => $result['person']->id, 'until' => now()->addHour()->getTimestamp(), 'locale' => app()->getLocale(), 'page' => self::donePage($data)]);
             $answer['percent'] = 100;
             $answer['html'] = $request->expectsJson() ? $this->lastPage($request)?->render() : null;
+            self::keepSession($request);
         }
         if (! $request->expectsJson()) { // without JavaScript: the form of the page sends itself again, at the end comes the last page
             return redirect('/install');
         }
 
         return response()->json($answer);
+    }
+
+    /**
+     * Until the installation sessions are files (EnsureSchemaIsCompatible), from the next request on they are where the configuration says, by default in
+     * the database: the session of this browser moves there under the same cookie, or the last page would be gone when it is loaded again.
+     */
+    private static function keepSession(Request $request): void
+    {
+        $driver = config('session.after_installation');
+        if (is_string($driver) && $driver !== config('session.driver')) {
+            $later = app(SessionManager::class)->driver($driver);
+            assert($later instanceof Store);
+            $later->setId($request->session()->getId());
+            $later->replace($request->session()->all());
+            $later->save();
+        }
     }
 
     /**

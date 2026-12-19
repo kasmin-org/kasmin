@@ -57,7 +57,7 @@ class EnsureSchemaIsCompatible
         if ($status === SchemaStatus::NotInstalled) {
             // Before installation there are no session/cache tables yet: use files for session, cache and
             // the rate limiter of the installer routes.
-            config(['session.driver' => 'file', 'cache.default' => 'file', 'cache.limiter' => 'file']);
+            config(['session.after_installation' => config('session.after_installation', config('session.driver')), 'session.driver' => 'file', 'cache.default' => 'file', 'cache.limiter' => 'file']);
             app()->forgetInstance('cache');
             app()->forgetInstance('cache.store');
             app()->forgetInstance(RateLimiter::class);

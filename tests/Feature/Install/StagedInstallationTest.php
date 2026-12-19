@@ -19,6 +19,8 @@ use App\Support\Schema\SchemaStatus;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Session\SessionManager;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -110,6 +112,24 @@ class StagedInstallationTest extends TestCase
         // Used once, there is no other one, also not with what the browser knows.
         $this->get('/install')->assertRedirect('/');
         $this->postJson('/install/run')->assertExactJson(['phase' => 'done', 'redirect' => url('/')]);
+    }
+
+    /** On web hosting: files until the installation, the database from then on – another place, the same cookie. */
+    public function test_the_last_page_is_still_there_when_sessions_move_into_the_database(): void
+    {
+        config(['session.driver' => 'database']);
+        $this->begin('club');
+        $this->assertSame(['file', 'database'], [config('session.driver'), config('session.after_installation')]);
+        $this->runInstallation();
+        $session = self::str(DB::table('sessions')->sole()->id);
+
+        config(['session.driver' => 'database']); // as the next request reads it
+        $again = app(SessionManager::class)->driver('database');
+        $this->assertInstanceOf(Store::class, $again);
+        $again->setId($session);
+        $again->flush();
+        $again->start();
+        $this->withSession($again->all())->get('/install')->assertOk()->assertSeeHtml('data-open-kasmin');
     }
 
     public function test_the_last_page_ends_after_an_hour(): void

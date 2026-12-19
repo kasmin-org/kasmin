@@ -13,6 +13,7 @@ use App\Support\Automations\Engine;
 use App\Support\Files\StoredFiles;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -256,20 +257,20 @@ class Mailings
     }
 
     /**
-     * Renders all mails and holds them for review (MM05, MM06). Only one request does it at a time: two would write to everybody twice.
+     * Renders all mails and holds them for review (MM05, MM06). Only one request does it at a time: two would write to everybody twice. Until it is
+     * done the mailing is a draft, also when it was prepared before: nobody sends the half of it.
      *
-     * @throws MailException while the mailing is being prepared already, or when it was changed meanwhile
+     * @throws MailException while the mailing is being prepared already, or when it was changed or sent meanwhile
      */
     public function prepare(Mailing $mailing): int
     {
         if ($mailing->is_newsletter && ! Newsletter::enabled()) {
             throw new MailException((string) __('newsletter.off'));
         }
-        $lock = Cache::lock('mailing-'.$mailing->id, 600);
-        if ($lock->get() !== true) {
-            throw new MailException((string) __('admin.mail.prepare_running'));
-        }
-        try {
+
+        return $this->alone($mailing, function () use ($mailing): int {
+            self::refuseUnless($mailing, ['draft', 'prepared']);
+            $mailing->forceFill(['status' => 'draft'])->save();
             $count = $this->render($mailing);
             // The mails are for the mailing as it was when they were written: would it be another one now?
             if ($mailing->fresh()?->fill($mailing->only(Mailing::CONTENT))->contentChanged(...Mailing::CONTENT) !== false) {
@@ -279,8 +280,45 @@ class Mailings
             $mailing->forceFill(['status' => 'prepared', 'prepared_at' => now()])->save();
 
             return $count;
+        });
+    }
+
+    /**
+     * Runs $work while no other request prepares or sends this mailing.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     *
+     * @throws MailException while another one is at it
+     */
+    private function alone(Mailing $mailing, Closure $work): mixed
+    {
+        // A request that the server has ended leaves its lock behind: it runs out soon after the longest time a request can take.
+        $limit = (int) ini_get('max_execution_time');
+        $lock = Cache::lock('mailing-'.$mailing->id, $limit > 0 ? min(600, max(120, 3 * $limit)) : 600);
+        if ($lock->get() !== true) {
+            throw new MailException((string) __('admin.mail.prepare_running'));
+        }
+        try {
+            return $work();
         } finally {
             $lock->release();
+        }
+    }
+
+    /**
+     * The mailing as it is now, not as the page knew it.
+     *
+     * @param  list<string>  $statuses
+     *
+     * @throws MailException when it has another status by now: sent, cancelled or prepared again by somebody else
+     */
+    private static function refuseUnless(Mailing $mailing, array $statuses): void
+    {
+        if (! in_array($mailing->refresh()->status, $statuses, true)) {
+            throw new MailException((string) __('admin.mail.changed_meanwhile'));
         }
     }
 
@@ -359,23 +397,44 @@ class Mailings
         return $limit > 0 && $mailing->mails()->where('status', 'held')->count() > $limit;
     }
 
-    /** Sends now, or asks for the approval of large mailings. Returns the number of mails, or null while waiting. */
+    /**
+     * Sends now, or asks for the approval of large mailings. Returns the number of mails, or null while waiting.
+     *
+     * @throws MailException while the mailing is being prepared, or when it is not prepared (any more)
+     */
     public function release(Mailing $mailing, ?Person $by = null, bool $forceApproval = false): ?int
     {
-        $automation = $forceApproval || $this->needsApproval($mailing) ? Automation::query()->where('key', 'mailing_release')->first() : null;
-        if ($automation === null && $forceApproval) {
-            throw new \RuntimeException('The automation mailing_release is missing.'); // never send without a decision
-        }
-        if ($automation === null) {
-            return $this->send($mailing);
-        }
-        $mailing->forceFill(['status' => 'waiting'])->save();
-        app(Engine::class)->trigger($automation, 'manual', null, null, $by ?? new Person, forceApproval: true);
+        return $this->alone($mailing, function () use ($mailing, $by, $forceApproval): ?int {
+            self::refuseUnless($mailing, ['prepared']);
+            $automation = $forceApproval || $this->needsApproval($mailing) ? Automation::query()->where('key', 'mailing_release')->first() : null;
+            if ($automation === null && $forceApproval) {
+                throw new \RuntimeException('The automation mailing_release is missing.'); // never send without a decision
+            }
+            if ($automation === null) {
+                return $this->handOver($mailing);
+            }
+            $mailing->forceFill(['status' => 'waiting'])->save();
+            app(Engine::class)->trigger($automation, 'manual', null, null, $by ?? new Person, forceApproval: true);
 
-        return null;
+            return null;
+        });
     }
 
+    /**
+     * Sends a prepared mailing, or one whose approval has come.
+     *
+     * @throws MailException while the mailing is being prepared, or when it is not prepared (any more)
+     */
     public function send(Mailing $mailing): int
+    {
+        return $this->alone($mailing, function () use ($mailing): int {
+            self::refuseUnless($mailing, ['prepared', 'waiting']);
+
+            return $this->handOver($mailing);
+        });
+    }
+
+    private function handOver(Mailing $mailing): int
     {
         // Letters go to the print queue (V10), mails to the queue of the mail account.
         $letters = $mailing->mails()->where('status', 'held')->where('channel', 'post')->update(['status' => 'print']);

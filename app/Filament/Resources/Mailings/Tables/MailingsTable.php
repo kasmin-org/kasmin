@@ -53,8 +53,12 @@ class MailingsTable
                     ->modalDescription(fn (Mailing $r) => app(Mailings::class)->needsApproval($r) ? __('admin.mail.needs_approval') : null)
                     ->action(function (Mailing $r) {
                         $person = auth()->user();
-                        $count = app(Mailings::class)->release($r, $person instanceof Person ? $person : null);
-                        Notification::make()->title($count === null ? __('admin.mail.waiting') : __('admin.mail.released', ['count' => $count]))->success()->send();
+                        try {
+                            $count = app(Mailings::class)->release($r, $person instanceof Person ? $person : null);
+                            Notification::make()->title($count === null ? __('admin.mail.waiting') : __('admin.mail.released', ['count' => $count]))->success()->send();
+                        } catch (MailException $e) { // prepared again, sent or cancelled by somebody else at this moment
+                            Notification::make()->title($e->getMessage())->danger()->send();
+                        }
                     }),
                 Action::make('cancel')->label(__('admin.mail.cancel'))->modalSubmitActionLabel(__('admin.do.cancel_mailing'))->icon('heroicon-o-x-mark')->color('danger')
                     ->visible(fn (Mailing $r) => self::mayEdit() && in_array($r->status, ['prepared', 'waiting', 'sending', 'paused'], true))->requiresConfirmation()

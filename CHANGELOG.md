@@ -198,7 +198,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **A bank statement does not come in twice**: the same file with other columns is refused, also when its bank account was named only once, and two
   imports at the same moment no longer end with an error. Read with the wrong columns, it can be read again once its payments are gone.
 - **In francs an expense claim has no payment code.** The code is always in euro: a banking app would have paid CHF 50 as EUR 50.
-- **A mailing that is prepared twice at the same moment writes to everybody once**, and files taken off a mailing are deleted.
+- **A mailing that is prepared twice at the same moment writes to everybody once**, and nobody can send it while it is being prepared again: a part of
+  the people never got it, and it counted as sent. Files taken off a mailing are deleted.
 - **A mail that waits for an approval also says that its invoice was corrected or that the address has changed.**
 - **An `Idempotency-Key` also covers the files of a request**: the same key with another file is refused instead of answered as the first one.
 - **Dates copied from other programs** are read the same way in the browser and on the server, also with no-break spaces.

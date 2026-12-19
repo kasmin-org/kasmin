@@ -11,6 +11,8 @@ use App\Filament\Resources\Forms\Pages\CreateForm;
 use App\Filament\Resources\Mailings\Pages\CreateMailing;
 use App\Models\ApiToken;
 use App\Models\Event;
+use App\Models\MailTemplate;
+use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PublicForm;
@@ -18,6 +20,7 @@ use App\Models\Role;
 use App\Support\Finance\SiblingDiscounts;
 use App\Support\Install\Defaults;
 use App\Support\People\Children;
+use App\Support\People\Guardians;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Filament\Forms\Components\Select;
@@ -119,6 +122,28 @@ class ChildrenSwitchTest extends TestCase
         Settings::set(Children::SETTING, '1');
         $discounts = app(SiblingDiscounts::class)->compute($event->load('roles'), $participations);
         $this->assertSame([0, 2500], array_values(array_map(fn (array $d) => $d['discount'], $discounts)));
+    }
+
+    /** A club that begins with children later: what Kasmin itself writes to legal guardians is there, also without the content for children. */
+    public function test_switched_on_later_kasmin_can_write_about_the_end_of_a_guardianship(): void
+    {
+        MailTemplate::query()->delete();
+        Children::set(false, 'test');
+        app(Defaults::class)->install('en', 'club');
+        $this->assertFalse(MailTemplate::query()->where('key', 'guardianship_ended')->exists());
+        Children::set(true, 'test');
+        $template = MailTemplate::query()->where('key', 'guardianship_ended')->sole();
+        $this->assertFalse(MailTemplate::query()->where('key', 'safety_sheet_request')->exists(), 'the content for children has a button of its own');
+        $template->update(['subject' => 'Ours']);
+        Children::set(true, 'test');
+        $this->assertSame('Ours', $template->refresh()->subject);
+
+        $child = self::loginAddress(Person::factory()->create(['birth_date' => now()->subYears(17)->toDateString()])->id, 'kid@example.org');
+        $guardian = self::loginAddress(Person::factory()->create(['birth_date' => '1980-01-01'])->id, 'guardian@example.org');
+        app(Guardianships::class)->add($child, $guardian, 'test');
+        $this->travel(2)->years();
+        $this->assertSame(1, app(Guardians::class)->endAtAge());
+        $this->assertSame(['guardian@example.org', 'kid@example.org'], OutgoingMail::query()->orderBy('to_address')->pluck('to_address')->all());
     }
 
     public function test_settings_pages_hide_the_settings_for_children(): void

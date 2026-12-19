@@ -139,6 +139,19 @@ class MailingAboutEventTest extends TestCase
         $this->assertSame([__('admin.mail.prepare_running')], $refused);
         $this->assertSame(['kim@example.org', 'lee@example.org'], OutgoingMail::query()->where('mailing_id', $mailing->id)->orderBy('to_address')->pluck('to_address')->all());
 
+        // Prepared once more: the list of somebody else still offers "Send", but half of it is never sent.
+        foreach (['send' => fn (Mailing $mailing) => app(Mailings::class)->send($mailing), 'release' => fn (Mailing $mailing) => app(Mailings::class)->release($mailing)] as $method => $sends) {
+            $state = null;
+            $this->during = function () use ($mailing, $sends, &$state): void {
+                $state = $mailing->refresh()->status;
+                $sends($mailing);
+            };
+            $refused = [];
+            $this->assertSame(2, $prepare());
+            $this->assertSame(['draft', [__('admin.mail.prepare_running')]], [$state, $refused], $method);
+            $this->assertSame(['prepared', ['held', 'held']], [$mailing->refresh()->status, $mailing->mails()->pluck('status')->all()], $method);
+        }
+
         // Other recipients while the mails are written: they would be for the mailing as it was.
         $mailing->refresh()->forceFill(['status' => 'draft'])->save();
         $this->during = fn () => Mailing::query()->findOrFail($mailing->id)->update(['recipients' => ['person_ids' => [$kim->id]] + $mailing->recipients]);
@@ -150,5 +163,18 @@ class MailingAboutEventTest extends TestCase
         }
         $this->assertSame(0, $mailing->mails()->count());
         $this->assertSame(1, $prepare());
+
+        // Sent by somebody else: what this page knows of the mailing is old. Neither prepared again nor sent twice.
+        $old = Mailing::query()->findOrFail($mailing->id);
+        $this->assertSame(1, app(Mailings::class)->release($mailing->refresh()));
+        foreach ([fn () => app(Mailings::class)->prepare($old), fn () => app(Mailings::class)->release($old), fn () => app(Mailings::class)->send($old)] as $late) {
+            try {
+                $late();
+                $this->fail('The mailing is on its way already.');
+            } catch (MailException $e) {
+                $this->assertSame((string) __('admin.mail.changed_meanwhile'), $e->getMessage());
+            }
+        }
+        $this->assertSame(['sending', ['queued']], [$mailing->refresh()->status, $mailing->mails()->pluck('status')->all()]);
     }
 }

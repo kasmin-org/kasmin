@@ -319,7 +319,11 @@ class MailController extends ApiController
         $model = Mailing::query()->findOrFail($mailing);
         abort_unless($model->status === 'prepared', 422, 'Only prepared mailings can be sent.');
         $person = auth()->user();
-        app(Mailings::class)->release($model, $person instanceof Person ? $person : null, ! ApiContext::allows('approvals:decide'));
+        try {
+            app(Mailings::class)->release($model, $person instanceof Person ? $person : null, ! ApiContext::allows('approvals:decide'));
+        } catch (MailException $e) { // prepared again, sent or cancelled by somebody else at this moment
+            abort(409, $e->getMessage());
+        }
 
         return response()->json(['data' => $this->presentMailing($model->refresh()->load('template')->loadCount('mails'))], 202);
     }

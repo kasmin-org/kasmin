@@ -3,6 +3,9 @@
 namespace App\Support\People;
 
 use App\Support\Audit\Audit;
+use App\Support\Install\Defaults;
+use App\Support\Install\MailTemplateDefaults;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +72,9 @@ final class Children
         Settings::set(self::SETTING, $on ? '1' : '0');
         if ($before !== $on) {
             Audit::record('settings.use_children_changed', null, [self::SETTING => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+        if ($on) {
+            Defaults::inLanguage(Language::current(), fn (): int => app(MailTemplateDefaults::class)->install(only: MailTemplateDefaults::GUARDIANS));
         }
     }
 

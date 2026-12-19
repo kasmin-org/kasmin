@@ -20,7 +20,10 @@ class MailTemplateDefaults
      * N10 (17): the mail templates of the form with the safety information of a child – part of the children content
      * (ChildrenDefaults), not of the base for adults.
      */
-    public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_thanks', 'safety_sheet_reminder', 'guardianship_ended'];
+    public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_thanks', 'safety_sheet_reminder', ...self::GUARDIANS];
+
+    /** What Kasmin itself writes as soon as there are legal guardians, also without the children content (Children::set()). */
+    public const array GUARDIANS = ['guardianship_ended'];
 
     /**
      * @param  list<string>|null  $only  only these templates (N10: the children content)

@@ -205,12 +205,6 @@ class Event extends BaseModel
         return $id !== null ? (int) $id : null;
     }
 
-    /** @return HasMany<EventFlatRate, $this> the flat rates of the event (R39), in their order */
-    public function flatRates(): HasMany
-    {
-        return $this->hasMany(EventFlatRate::class)->orderBy('sort')->orderBy('id');
-    }
-
     /** Date at which ages are calculated (EE04, default: event start). */
     public function ageReferenceDate(): Carbon
     {

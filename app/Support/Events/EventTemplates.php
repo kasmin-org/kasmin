@@ -12,8 +12,8 @@ use Illuminate\Support\Carbon;
 /**
  * "Template (optional)" in the form "Create event" (N4): choosing a template fills the form with its settings; its dates
  * move with the start of the new event, as a copy moves them (EventCopier). Without a start yet, the dates are left
- * empty and follow once the start is chosen. Roles, prices, payment plan, documents and flat rates are copied
- * when the event is created (CreateEvent).
+ * empty and follow once the start is chosen. Roles, prices, payment plan and documents are copied when the event is
+ * created (CreateEvent).
  *
  *   template: starts 01.07.2026, registration opens 01.03.2026
  *   new start 06.07.2027 (+370 days)  ──►  registration opens 06.03.2027

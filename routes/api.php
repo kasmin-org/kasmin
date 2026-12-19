@@ -19,7 +19,6 @@ use App\Http\Controllers\Api\EventSeriesController;
 use App\Http\Controllers\Api\ExpensesController;
 use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\FixedAssetsController;
-use App\Http\Controllers\Api\FlatRatesController;
 use App\Http\Controllers\Api\FormsController;
 use App\Http\Controllers\Api\FundsController;
 use App\Http\Controllers\Api\GroupRolesController;
@@ -140,13 +139,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/event-templates', [EventsController::class, 'storeTemplate']);
     Route::patch('/event-templates/{template}', [EventsController::class, 'updateTemplate']);
     Route::delete('/event-templates/{template}', [EventsController::class, 'destroyTemplate']);
-    // Flat rates make expense claims: only with the accounting (0.33).
-    Route::middleware(RequiresAccounting::class)->group(function () {
-        Route::get('/events/{event}/flat-rates', [FlatRatesController::class, 'index']);
-        Route::put('/events/{event}/flat-rates', [FlatRatesController::class, 'save']);
-        Route::post('/events/{event}/flat-rates/copy', [FlatRatesController::class, 'copy']);
-        Route::post('/flat-rates/{rate}/assign', [FlatRatesController::class, 'assign'])->whereNumber('rate');
-    });
     Route::get('/events/{event}/documents', [EventPartsController::class, 'documents']);
     Route::post('/events/{event}/documents', [EventPartsController::class, 'storeDocument']);
     Route::get('/event-documents/{document}/download', [EventPartsController::class, 'downloadDocument'])->whereNumber('document');

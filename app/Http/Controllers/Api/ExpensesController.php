@@ -39,8 +39,7 @@ class ExpensesController extends ApiController
 
     /**
      * Enters a claim for a person, as the treasurer does in the admin interface: amount and purpose. Without a receipt
-     * file. An IBAN given is stored for the refunds of the person. Flat rates are assigned at the event instead
-     * (POST /flat-rates/{rate}/assign, R39).
+     * file. An IBAN given is stored for the refunds of the person.
      */
     public function store(Request $request): JsonResponse
     {
@@ -48,11 +47,9 @@ class ExpensesController extends ApiController
         $data = $request->validate([
             'person' => ['required', 'string', 'max:40'], 'date' => ['required', 'date', 'before_or_equal:'.LocalTime::today()->toDateString()],
             'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'], 'purpose' => ['required', 'string', 'max:250'],
-            'flat_rate' => ['prohibited'], 'quantity' => ['prohibited'],
             'account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer'], 'event' => ['nullable', 'string', 'max:40'], 'advance' => ['nullable', 'integer'],
             'waived' => ['sometimes', 'boolean'], 'iban' => ['nullable', 'string', 'max:42'],
-        ], ['flat_rate.prohibited' => 'Flat rates belong to the event: assign them with POST /flat-rates/{rate}/assign (see GET /events/{event}/flat-rates).',
-            'quantity.prohibited' => 'Flat rates belong to the event: assign them with POST /flat-rates/{rate}/assign.']);
+        ]);
         $person = $this->person((string) $data['person']);
         $event = isset($data['event']) ? $this->event((string) $data['event']) : null;
         $claims = app(ExpenseClaims::class);
@@ -79,9 +76,8 @@ class ExpensesController extends ApiController
 
     /**
      * Approves a submitted claim; account and cost centre (ids) can be corrected. Without cost_center the claim of an event
-     * books on the cost centre of its series as it is at the moment of the booking (read under a lock of the series, 95A), a
-     * flat rate with its own cost centre on that one, else on the one it was entered on. With the four-eyes setting not by the one
-     * who entered it. date: the day of the booking, by default the date of the receipt (today when its period is closed);
+     * books on the cost centre of its series as it is at the moment of the booking (read under a lock of the series, 95A), else
+     * on the one it was entered on. With the four-eyes setting not by the one who entered it. date: the day of the booking, by default the date of the receipt (today when its period is closed);
      * it must lie in an open period (else 422 with the period and its dates). Releases money: also needs approvals:decide (Q43).
      */
     public function approve(Request $request, int $claim): JsonResponse
@@ -381,8 +377,7 @@ class ExpensesController extends ApiController
     {
         return [
             'id' => $c->id, 'person' => $c->person->public_id, 'name' => $c->person->fullName(), 'date' => $c->date->toDateString(), 'amount' => $c->amount_cents / 100,
-            'purpose' => $c->purpose, 'status' => $c->status, 'flat_rate' => $c->flat_rate, 'flat_rate_id' => $c->event_flat_rate_id,
-            'quantity' => $c->quantity !== null ? (float) $c->quantity : null, 'account' => $c->account_id, 'account_name' => $c->account?->name,
+            'purpose' => $c->purpose, 'status' => $c->status, 'account' => $c->account_id, 'account_name' => $c->account?->name,
             'cost_center' => $c->cost_center_id, 'cost_center_name' => $c->costCenter?->name, 'event' => $c->event?->public_id, 'advance' => $c->advance_id,
             'waived' => $c->waived, 'receipt' => $c->receipt_path !== null, 'receipt_deleted_at' => $c->receipt_deleted_at?->toIso8601String(),
             'entered_centrally' => $c->enteredCentrally(), 'reason' => $c->reason,

@@ -23,8 +23,8 @@ Unter **Auslage einreichen**:
       └──► abgelehnt (mit Grund)
 ```
 
-Kilometergeld und andere Pauschalen einer Veranstaltung reichen Sie hier nicht ein: Die Verwaltung trägt sie ein, und
-sie erscheinen in Ihrer Liste.
+Kein Beleg, z. B. bei Kilometergeld? Schreiben Sie Strecke und Kilometer auf einen Zettel und fotografieren Sie ihn, oder
+bitten Sie die Kassa, die Auslage für Sie einzutragen.
 
 ## Ihre Auslagen
 

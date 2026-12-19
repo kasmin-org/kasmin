@@ -15,7 +15,6 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\Accounting\FlatRates;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
 use App\Support\Events\EventCopier;
@@ -65,7 +64,6 @@ class RecurrencesTest extends TestCase
         $this->evening->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 6, 'registered_by' => 'self', 'price_cents' => 500, 'registration_form_id' => $form->id]);
         $this->evening->installments()->create(['key' => 'price', 'label' => 'Fee', 'kind' => 'rest', 'due_days' => 7, 'sort' => 1]);
         $this->evening->documents()->create(['title' => 'Way to the house', 'path' => 'event-documents/way.pdf', 'visibility' => 'public']);
-        $this->evening->flatRates()->create(['name' => 'Mileage', 'amount_cents' => 42, 'unit' => 'km']);
     }
 
     private function admin(): Person
@@ -138,7 +136,6 @@ class RecurrencesTest extends TestCase
         $this->assertSame([6, 500, $this->evening->roles()->value('registration_form_id')], [$second->roles()->value('capacity'), $second->roles()->value('price_cents'), $second->roles()->value('registration_form_id')]);
         $this->assertSame(['Fee'], $second->installments()->pluck('label')->all());
         $this->assertSame(['event-documents/way.pdf'], $second->documents()->pluck('path')->all());
-        $this->assertSame(['Mileage'], $second->flatRates()->pluck('name')->all());
         $this->assertSame($this->evening->id, $recurrence->source_event_id);
         $this->assertSame(1, AuditEvent::query()->where('action', 'event.recurrence_created')->count());
         $this->assertSame('events', AuditEvent::query()->where('action', 'event.recurrence_created')->value('category'));
@@ -311,28 +308,6 @@ class RecurrencesTest extends TestCase
         $this->assertSame(1, $second->participations()->count());
         $this->assertSame([$second->starts_at->toDateString()], array_column($result['configuration_kept'], 'date'));
         $this->assertSame([], $result['changed']);
-    }
-
-    /**
-     * A flat rate somebody has is never removed (R39): carrying the configuration over leaves a date alone whose flat rates
-     * are assigned – also to somebody who is not registered (e.g. a driver), whose claim keeps its rate.
-     */
-    public function test_a_date_whose_flat_rates_are_assigned_keeps_its_configuration(): void
-    {
-        $admin = $this->admin();
-        $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 2]);
-        [$first, $second] = $recurrence->events()->get()->all();
-        $driver = Person::factory()->create(['first_name' => 'Dana', 'last_name' => 'Driver', 'birth_date' => '1985-01-01']);
-        $rate = $second->flatRates()->sole();
-        $claim = app(FlatRates::class)->assign($rate, $driver, 120, $admin);
-        $first->roles()->update(['price_cents' => 900]);
-
-        $result = app(Recurrences::class)->apply($first->refresh(), 'following', [], configuration: true);
-        $this->assertSame($rate->id, $second->flatRates()->sole()->id, 'the assigned rate stays');
-        $this->assertSame($rate->id, (int) $claim->refresh()->event_flat_rate_id);
-        $this->assertSame(500, $second->roles()->value('price_cents'));
-        $this->assertSame([$second->starts_at->toDateString()], array_column($result['configuration_kept'], 'date'));
-        $this->assertSame('flat rates are assigned', $result['configuration_kept'][0]['reason']);
     }
 
     public function test_the_dates_page_of_an_event_without_recurrence_leads_to_the_event(): void

@@ -23,7 +23,8 @@ Under **Submit expense claim**:
      └──► rejected (with the reason)
 ```
 
-Mileage and other flat rates of an event are not handed in here: the office adds them, and they appear in your list.
+No receipt, e.g. for mileage? Write the route and the kilometres on a note and take a photo of it, or ask the treasurer to
+enter the claim for you.
 
 ## Your expense claims
 

@@ -4,7 +4,6 @@ namespace App\Support\Events;
 
 use App\Models\Event;
 use App\Models\EventDocument;
-use App\Models\EventFlatRate;
 use App\Models\EventInstallment;
 use App\Models\EventPrice;
 use App\Models\EventRole;
@@ -14,8 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Copies an event with everything that is configured (EE06, ET01), the flat rates too (R39): all dates move by the same
- * number of days. People, invoices, bookings and expense claims are not copied.
+ * Copies an event with everything that is configured (EE06, ET01): all dates move by the same number of days. People, invoices, bookings and expense claims are not copied.
  */
 class EventCopier
 {
@@ -47,8 +45,7 @@ class EventCopier
     }
 
     /**
-     * Replaces what is configured for an event – roles, prices, payment plan, documents and flat rates – by
-     * what another event has, its dates moved to the day of the event (V14, recurring dates). Only for an event nobody is
+     * Replaces what is configured for an event – roles, prices, payment plan and documents – by what another event has, its dates moved to the day of the event (V14, recurring dates). Only for an event nobody is
      * registered for and without invoices: the caller checks that.
      */
     public function replaceParts(Event $source, Event $event): void
@@ -57,7 +54,7 @@ class EventCopier
         DB::transaction(function () use ($source, $event, $days) {
             // Documents go last: copies share the file, which is deleted with the last row that names it.
             $documents = $event->documents()->pluck('id')->all();
-            foreach ([$event->roles(), $event->prices(), $event->installments(), $event->flatRates()] as $relation) {
+            foreach ([$event->roles(), $event->prices(), $event->installments()] as $relation) {
                 $relation->get()->each->delete();
             }
             $this->copyParts($source, $event, $days);
@@ -72,7 +69,6 @@ class EventCopier
         $source->prices()->get()->each(fn (EventPrice $p) => $this->row($p, $event, ['from_date' => DayShift::column($p, 'from_date', $days), 'until_date' => DayShift::column($p, 'until_date', $days)]));
         $source->installments()->get()->each(fn (EventInstallment $i) => $this->row($i, $event, ['due_date' => DayShift::column($i, 'due_date', $days)]));
         $source->documents()->get()->each(fn (EventDocument $d) => $this->row($d, $event, []));
-        $source->flatRates()->get()->each(fn (EventFlatRate $r) => $this->row($r, $event, [])); // the list, not who has a rate (R39)
     }
 
     /** @param  array<string, mixed>  $changes */

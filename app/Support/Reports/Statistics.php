@@ -170,7 +170,7 @@ class Statistics
      * Income, costs and result per participant (AD64). Income: the invoices that are valid – a cancelled or corrected
      * invoice does not count, and neither does the credit note that cancels it (it would take its amount and its discounts
      * off a second time). Costs (0.33): from the bookings – every line on an expense account that names the event
-     * (expense claims, flat rates, supplier invoices, typed bookings, a deposit once it is moved into the period of the
+     * (expense claims, supplier invoices, typed bookings, a deposit once it is moved into the period of the
      * event), debit minus credit, so a refund or a cancellation takes its part back. Allocations are not in it: they go to
      * cost centres, not to events. Without the accounting there are no costs (null) and no result.
      *

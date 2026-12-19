@@ -239,7 +239,7 @@ final class Chart
 
     /**
      * 145B and the rules before: why the type of the account cannot change, or null. System accounts and accounts with bookings
-     * keep their type; so does an account that a membership type, an instalment of an event, a flat rate, a budget or a document
+     * keep their type; so does an account that a membership type, an instalment of an event, a budget or a document
      * not booked yet names – they would book on an account of the wrong type.
      */
     public static function whyTypeLocked(Account $account): ?string
@@ -259,7 +259,7 @@ final class Chart
         // advance, a payment of a supplier invoice and the account an expense claim is paid from – a bank account turned into an
         // expense account would book them on the wrong side.
         $uses = [
-            'event_flat_rates' => ['account_id'], 'budgets' => ['account_id'], 'invoice_lines' => ['revenue_account_id'], 'expense_claims' => ['account_id', 'paid_from_account_id'],
+            'budgets' => ['account_id'], 'invoice_lines' => ['revenue_account_id'], 'expense_claims' => ['account_id', 'paid_from_account_id'],
             'supplier_invoices' => ['account_id'], 'fixed_assets' => ['account_id', 'depreciation_account_id', 'disposal_account_id'],
             'outgoing_payments' => ['account_id'], 'transfer_batches' => ['account_id'], 'advances' => ['account_id'], 'supplier_payments' => ['account_id'],
         ];

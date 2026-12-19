@@ -5,7 +5,6 @@ namespace App\Support\Calendar;
 use App\Models\Event;
 use App\Models\EventRecurrence;
 use App\Models\EventRole;
-use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
@@ -22,8 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Recurring dates (V14). A recurrence is made from an event: every further date is a copy of it with everything that is
- * configured (roles, prices, payment plan, questions, documents, flat rates), its dates moved by the
- * same number of days. Each date stays an event of its own: it is moved, cancelled or changed alone, and has its own
+ * configured (roles, prices, payment plan, questions, documents), its dates moved by the same number of days. Each date stays an event of its own: it is moved, cancelled or changed alone, and has its own
  * registrations. What changes for more than one date:
  *
  * - apply(): details of one date (title, place, times, texts …) for the following dates or all dates, and – only for dates
@@ -188,9 +186,8 @@ class Recurrences
     /**
      * Carries details of a date over to the following dates (scope "following", from its day on) or to all dates ("all"):
      * the columns named (or every detail with ['*']); the time of day and the length; dates such as "registration opens"
-     * moved with the day of each date. With $configuration also roles, prices, payment plan, questions, documents and
-     * flat rates – but only for dates nobody is registered for and that have no invoices (the others
-     * keep theirs: configuration_kept). Cancelled and finished dates are left alone, and so are dates the person may not edit.
+     * moved with the day of each date. With $configuration also roles, prices, payment plan, questions and documents –
+     * but only for dates nobody is registered for and that have no invoices (the others keep theirs: configuration_kept). Cancelled and finished dates are left alone, and so are dates the person may not edit.
      *
      * @param  list<string>  $fields
      * @return array{changed: list<string>, skipped: list<array{date: string, title: string, reason: string}>, configuration_kept: list<array{date: string, title: string, reason: string}>}
@@ -224,7 +221,7 @@ class Recurrences
 
                 continue;
             }
-            // Registrations keep the configuration they were made with, assigned flat rates stay; the details still change.
+            // Registrations keep the configuration they were made with; the details still change.
             $keeps = $configuration ? $this->keepsConfiguration($target) : null;
             $parts = $configuration && $keeps === null;
             if ($keeps !== null) {
@@ -241,13 +238,12 @@ class Recurrences
         }
 
         return DB::transaction(function () use ($from, $plan, $columns, $configuration, $result, $recurrence, $scope) {
+            // A registration locks the roles of its event (App\Support\Events\Registrations): the roles of all these dates
+            // locked before anything is read, so one that came in since the check is seen below and keeps its configuration.
+            $dates = array_map(fn (array $item) => $item[0]->id, array_filter($plan, fn (array $item) => $item[1]));
+            EventRole::query()->whereIn('event_id', $dates)->orderBy('id')->lockForUpdate()->get();
             foreach ($plan as [$target, $parts]) {
-                // A registration locks its role (App\Support\Events\Registrations): one that came in since the check keeps
-                // the configuration it was made with.
                 if ($parts) {
-                    // The flat rates are assigned under a lock of the event (App\Support\Accounting\FlatRates), first the event.
-                    Event::query()->whereKey($target->id)->lockForUpdate()->first();
-                    EventRole::query()->where('event_id', $target->id)->lockForUpdate()->get();
                     if (($keeps = $this->keepsConfiguration($target)) !== null) {
                         $parts = false;
                         $result['configuration_kept'][] = ['date' => $this->day($target), 'title' => $target->title, 'reason' => $keeps];
@@ -330,17 +326,13 @@ class Recurrences
     }
 
     /**
-     * Why the configuration of a date is left as it is: it has registrations or invoices, or a flat rate of it is assigned
-     * (a rate somebody has is never removed, R39 – also not for a person who is not registered, e.g. a driver). Null: it
-     * can be replaced.
+     * Why the configuration of a date is left as it is: it has registrations or invoices. Null: it can be replaced.
      */
     private function keepsConfiguration(Event $event): ?string
     {
-        return match (true) {
-            $event->participations()->exists(), Invoice::query()->where('event_id', $event->id)->exists() => (string) __('calendar.recurrence.skipped.registrations'),
-            ExpenseClaim::query()->where('event_id', $event->id)->whereNotNull('event_flat_rate_id')->where('status', '!=', 'rejected')->exists() => (string) __('calendar.recurrence.skipped.flat_rates'),
-            default => null,
-        };
+        $used = $event->participations()->exists() || Invoice::query()->where('event_id', $event->id)->exists();
+
+        return $used ? (string) __('calendar.recurrence.skipped.registrations') : null;
     }
 
     /**

@@ -5,7 +5,6 @@ namespace App\Support\Accounting;
 use App\Models\Account;
 use App\Models\AllocationRule;
 use App\Models\CostCenter;
-use App\Models\EventFlatRate;
 use App\Models\ExpenseClaim;
 use App\Models\FixedAsset;
 use App\Models\Fund;
@@ -106,7 +105,7 @@ class CostCenters
      * invoice line is not printed, an issued invoice looks the same.
      */
     public const DOCUMENTS = ['event_series', 'event_installments', 'membership_types', 'invoice_lines', 'opening_items',
-        'expense_claims', 'supplier_invoices', 'fixed_assets', 'event_flat_rates'];
+        'expense_claims', 'supplier_invoices', 'fixed_assets'];
 
     /**
      * The open documents that name the cost centre and will still book on it, e.g. ["2 expense claims", "1 fixed asset"].
@@ -119,7 +118,6 @@ class CostCenters
             'claims' => ExpenseClaim::query()->where('cost_center_id', $center->id)->whereIn('status', ExpenseClaim::OPEN)->count(),
             'supplier_invoices' => SupplierInvoice::query()->where('cost_center_id', $center->id)->whereIn('status', SupplierInvoice::OPEN)->count(),
             'assets' => FixedAsset::query()->where('cost_center_id', $center->id)->whereNull('disposed_on')->count(),
-            'flat_rates' => EventFlatRate::query()->where('cost_center_id', $center->id)->count(),
         ];
         $open = [];
         foreach ($counts as $key => $count) {
@@ -151,7 +149,7 @@ class CostCenters
         if ($target === null && $kept) {
             throw AccountingException::because('cost_center_bookings');
         }
-        // Documents that still book (open expense claims and supplier invoices, assets not disposed of, flat rates) would fall
+        // Documents that still book (open expense claims and supplier invoices, assets not disposed of) would fall
         // back to another cost centre: they move with the bookings, and without a target the cost centre stays.
         if ($target === null && ($open = $this->openDocuments($center)) !== []) {
             throw AccountingException::because('cost_center_documents', ['what' => implode(', ', $open)]);

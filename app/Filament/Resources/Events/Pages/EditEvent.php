@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Events\Pages;
 
 use App\Filament\Resources\Events\EventResource;
-use App\Filament\Resources\Events\RelationManagers\FlatRatesRelationManager;
 use App\Filament\Support\RecurrenceActions;
 use App\Filament\Support\ReturnsToView;
 use Filament\Actions\ActionGroup;
@@ -43,9 +42,9 @@ class EditEvent extends EditRecord
         ];
     }
 
-    /** G26: the registrations and the waiting list have their own page; here only what belongs to the settings of the event. */
+    /** G26: the registrations and the waitlist have their own page. */
     public function getRelationManagers(): array
     {
-        return array_values(array_filter(parent::getRelationManagers(), fn (mixed $manager) => $manager === FlatRatesRelationManager::class));
+        return [];
     }
 }

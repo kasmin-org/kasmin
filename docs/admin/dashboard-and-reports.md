@@ -90,14 +90,14 @@ The costs come **from the accounting**: every line of a booking on an **expense 
 
 | Booked as | Counts for the event |
 |---|---|
-| an expense claim or a flat rate of the event | its expense, on the day it is approved |
+| an expense claim of the event | its expense, on the day it is approved |
 | a supplier invoice with the event | its expense; a cancellation of the rest takes it back |
 | a typed booking with the event on an expense line | that line (a refund booked with the event takes it back) |
 | a deposit for the event in an earlier period | **once Kasmin moves it** into the period of the event; until then the statistics name it below the table (*… paid in advance are deferred*) |
 | the allocation of the administration at the closing | **no** – it goes to cost centres, not to events |
 
 Example (a test of Kasmin): *Holiday camp 2029*, 20 participants. The deposit of 1,000.00 for the accommodation was paid in 2027 and moved
-into 2029 on 1 January 2029; in July a receipt for food of 1,840.00 and mileage of 96.60 (flat rate) were booked; the invoices total
+into 2029 on 1 January 2029; in July a receipt for food of 1,840.00 and mileage of 96.60 were booked; the invoices total
 8,400.00.
 
 ```text

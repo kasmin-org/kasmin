@@ -108,7 +108,7 @@ zu viel an eine Person überwiesen (der Unterschied als Vorschuss)**:
 
 Kasmin gibt der Person am Tag der Zeile einen Vorschuss über den Unterschied aus dem Bankkonto der Zeile (*Vorschüsse* der Person /
 *Bank* 30,00) und ordnet die Zeile der Auszahlung und dem Vorschuss gemeinsam zu – Bankkonto und Kontoauszug stimmen überein. Der
-Vorschuss ist danach ein gewöhnlicher [Vorschuss](expenses.md#8-vorschüsse): Die Person **zahlt ihn zurück** (*Rückzahlung erfassen*, z. B.
+Vorschuss ist danach ein gewöhnlicher [Vorschuss](expenses.md#7-vorschüsse): Die Person **zahlt ihn zurück** (*Rückzahlung erfassen*, z. B.
 per Überweisung) oder bringt **Belege**, die damit abgerechnet werden (*Abrechnen*), oder beides; ein Rest, der nicht zurückkommt,
 wird mit Grund ausgebucht.
 

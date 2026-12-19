@@ -181,19 +181,6 @@ return new class extends Migration
             $table->index(['disposed_on', 'acquired_on']);
         });
 
-        Schema::create('event_flat_rates', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('event_id')->constrained()->cascadeOnDelete();
-            $table->string('name', 80);
-            $table->bigInteger('amount_cents'); // per unit
-            $table->string('unit', 30)->nullable(); // km, day, night, hour, piece, once
-            $table->foreignId('account_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('cost_center_id')->nullable()->constrained()->nullOnDelete();
-            $table->unsignedInteger('sort')->default(0);
-            $table->datetimes();
-            $table->index(['event_id', 'sort']);
-        });
-
         Schema::create('advances', function (Blueprint $table) {
             $table->id();
             $table->foreignId('person_id')->constrained()->restrictOnDelete();
@@ -221,7 +208,6 @@ return new class extends Migration
             $table->foreignId('cost_center_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('event_id')->nullable()->constrained()->nullOnDelete();
             $table->string('receipt_path')->nullable();
-            $table->boolean('flat')->default(false);
             $table->string('status', 12)->default('submitted'); // submitted, approved, rejected, paid, donated, settled
             $table->text('iban')->nullable(); // encrypted copy at the time of the payout
             $table->string('account_holder', 120)->nullable();
@@ -231,12 +217,9 @@ return new class extends Migration
             $table->text('reason')->nullable();
             $table->foreignId('paid_from_account_id')->nullable()->constrained('accounts')->nullOnDelete();
             $table->date('paid_on')->nullable();
-            $table->string('flat_rate', 80)->nullable();
             $table->boolean('waived')->default(false);
             $table->boolean('advance_rest')->default(false);
             $table->dateTime('receipt_deleted_at')->nullable();
-            $table->foreignId('event_flat_rate_id')->nullable()->constrained()->nullOnDelete();
-            $table->decimal('quantity', 10, 2)->nullable();
             $table->dateTime('paid_at')->nullable();
             $table->datetimes();
             $table->index(['status', 'person_id']);

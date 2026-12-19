@@ -7,7 +7,6 @@ use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\EventRegistrations;
 use App\Filament\Resources\Events\Pages\ListEvents;
-use App\Filament\Resources\Events\RelationManagers\FlatRatesRelationManager;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
 use App\Filament\Resources\Events\RelationManagers\WaitlistRelationManager;
 use App\Filament\Resources\Events\Schemas\EventForm;
@@ -65,10 +64,7 @@ class EventPagesTest extends TestCase
         $this->assertSame([ParticipationsRelationManager::class, WaitlistRelationManager::class], $registrations->getRelationManagers());
         $edit = Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->instance();
         $this->assertInstanceOf(EditEvent::class, $edit);
-        $this->assertNotContains(ParticipationsRelationManager::class, $edit->getRelationManagers(), 'no longer below the form');
-        foreach ($edit->getRelationManagers() as $manager) {
-            $this->assertSame(FlatRatesRelationManager::class, $manager, 'only the flat rates stay there');
-        }
+        $this->assertSame([], $edit->getRelationManagers(), 'no table below the form');
 
         Livewire::test(ListEvents::class)->assertTableActionVisible('registrations', $this->event)
             ->assertTableActionHasUrl('registrations', EventResource::getUrl('registrations', ['record' => $this->event]), $this->event);

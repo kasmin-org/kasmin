@@ -16,7 +16,7 @@ return [
     'recurrence' => [
         'title' => 'Recurring dates',
         'repeat' => 'Copy as further dates',
-        'repeat_hint' => 'Every further date is a copy of this event with everything that is configured – roles, prices, payment plan, questions, documents, flat rates – at the same time of day. Each date stays an event of its own: registrations, moving and cancelling are per date.',
+        'repeat_hint' => 'Every further date is a copy of this event with everything that is configured – roles, prices, payment plan, questions, documents – at the same time of day. Each date stays an event of its own: registrations, moving and cancelling are per date.',
         'frequency' => 'Repeats', 'frequencies' => ['daily' => 'Every … days', 'weekly' => 'Every … weeks', 'monthly' => 'Every … months'],
         'interval' => 'Every', 'interval_hint' => '1 = every day, week or month; 2 = every second …',
         'weekdays_label' => 'On', 'monthly_by' => 'On which day', 'monthly_by_options' => ['weekday' => 'a weekday (e.g. the first Tuesday)', 'day' => 'a day of the month (e.g. the 15th)'],
@@ -29,7 +29,7 @@ return [
         'apply' => 'Save for other dates', 'apply_hint' => 'Saves this date and carries the changes over to the other dates. Cancelled and finished dates stay as they are, and so do dates you may not edit.',
         'scope' => 'For', 'scopes' => ['following' => 'this and the following dates', 'all' => 'all dates of the recurrence'],
         'what' => 'What', 'whats' => ['changed' => 'what I changed now', 'all' => 'all details of this date (title, place, times, texts, settings)'],
-        'configuration' => 'Also roles, prices, payment plan, questions, documents and flat rates',
+        'configuration' => 'Also roles, prices, payment plan, questions and documents',
         'configuration_hint' => 'Only for dates nobody is registered for yet and without invoices; the others keep theirs and are listed.',
         'applied' => '{0} No other date was changed.|{1} One more date was changed.|[2,*] :count more dates were changed.',
         'skipped_list' => 'Left as they are: :list',
@@ -62,7 +62,7 @@ return [
         'deposits_reason' => 'Event cancelled: :event',
         'deposits_no_right' => 'Deposits are deferred for this event (:list). Kasmin holds them; somebody with Finance: edit books what is lost into the result on Finance → Deposits.',
         'deposits_held' => 'Its deposits are held: Kasmin no longer moves them into the result of its period.', 'reinstate_hint' => 'The event takes place again with the status chosen here: its deposits are no longer held and the reminders of its open invoices go on. Registrations and invoices cancelled with the event stay cancelled, and nobody gets a mail – tell the people yourself, e.g. with a mailing. Recorded in the audit log.', 'reinstate' => 'Take place after all', 'reinstated' => 'The event takes place again (status: :status).',
-        'skipped' => ['closed' => 'cancelled or over', 'rights' => 'you may not edit it', 'registrations' => 'registrations or invoices', 'booked' => 'invoices or bookings name it', 'flat_rates' => 'flat rates are assigned'],
+        'skipped' => ['closed' => 'cancelled or over', 'rights' => 'you may not edit it', 'registrations' => 'registrations or invoices', 'booked' => 'invoices or bookings name it'],
         'text' => [
             'daily' => '{1} Every day|[2,*] Every :n days',
             'weekly' => '{1} Every week on :days|[2,*] Every :n weeks on :days',

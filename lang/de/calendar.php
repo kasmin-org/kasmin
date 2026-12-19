@@ -16,7 +16,7 @@ return [
     'recurrence' => [
         'title' => 'Wiederkehrende Termine',
         'repeat' => 'Als weitere Termine kopieren',
-        'repeat_hint' => 'Jeder weitere Termin ist eine Kopie dieser Veranstaltung mit allem, was eingestellt ist – Rollen, Preise, Zahlungsplan, Fragen, Dokumente, Pauschalen – zur selben Uhrzeit. Jeder Termin bleibt eine eigene Veranstaltung: Anmeldungen, Verschieben und Absagen gelten je Termin.',
+        'repeat_hint' => 'Jeder weitere Termin ist eine Kopie dieser Veranstaltung mit allem, was eingestellt ist – Rollen, Preise, Zahlungsplan, Fragen, Dokumente – zur selben Uhrzeit. Jeder Termin bleibt eine eigene Veranstaltung: Anmeldungen, Verschieben und Absagen gelten je Termin.',
         'frequency' => 'Wiederholung', 'frequencies' => ['daily' => 'Alle … Tage', 'weekly' => 'Alle … Wochen', 'monthly' => 'Alle … Monate'],
         'interval' => 'Alle', 'interval_hint' => '1 = jeden Tag, jede Woche, jeden Monat; 2 = jeden zweiten …',
         'weekdays_label' => 'Am', 'monthly_by' => 'An welchem Tag', 'monthly_by_options' => ['weekday' => 'an einem Wochentag (z. B. dem ersten Dienstag)', 'day' => 'an einem Tag des Monats (z. B. dem 15.)'],
@@ -29,7 +29,7 @@ return [
         'apply' => 'Für weitere Termine speichern', 'apply_hint' => 'Speichert diesen Termin und übernimmt die Änderungen in die anderen Termine. Abgesagte und vergangene Termine bleiben, wie sie sind, ebenso Termine, die Sie nicht bearbeiten dürfen.',
         'scope' => 'Für', 'scopes' => ['following' => 'diesen und die folgenden Termine', 'all' => 'alle Termine der Wiederholung'],
         'what' => 'Was', 'whats' => ['changed' => 'was ich jetzt geändert habe', 'all' => 'alle Angaben dieses Termins (Titel, Ort, Zeiten, Texte, Einstellungen)'],
-        'configuration' => 'Auch Rollen, Preise, Zahlungsplan, Fragen, Dokumente und Pauschalen',
+        'configuration' => 'Auch Rollen, Preise, Zahlungsplan, Fragen und Dokumente',
         'configuration_hint' => 'Nur für Termine, für die noch niemand angemeldet ist und die keine Rechnungen haben; die anderen behalten ihre und werden aufgezählt.',
         'applied' => '{0} Kein anderer Termin wurde geändert.|{1} Ein weiterer Termin wurde geändert.|[2,*] :count weitere Termine wurden geändert.',
         'skipped_list' => 'Unverändert: :list',
@@ -62,7 +62,7 @@ return [
         'cancel_sent' => '{0} Keine E-Mail in der Warteschlange.|{1} 1 E-Mail ist in der Warteschlange.|[2,*] :count E-Mails sind in der Warteschlange.',
         'cancel_letters_queued' => '{1} 1 Brief wartet unter Zu drucken.|[2,*] :count Briefe warten unter Zu drucken.',
         'cancelled_done' => 'Die Veranstaltung ist abgesagt.', 'reinstate_hint' => 'Die Veranstaltung findet mit dem hier gewählten Status wieder statt: Ihre Anzahlungen werden nicht mehr festgehalten, und die Erinnerungen ihrer offenen Rechnungen laufen weiter. Mit der Veranstaltung stornierte Anmeldungen und Rechnungen bleiben storniert, und niemand bekommt eine Mail – informieren Sie die Personen selbst, z. B. mit einer Aussendung. Steht im Protokoll.', 'reinstate' => 'Findet doch statt', 'reinstated' => 'Die Veranstaltung findet wieder statt (Status: :status).',
-        'skipped' => ['closed' => 'abgesagt oder vorbei', 'rights' => 'Sie dürfen ihn nicht bearbeiten', 'registrations' => 'Anmeldungen oder Rechnungen', 'booked' => 'Rechnungen oder Buchungen nennen ihn', 'flat_rates' => 'Pauschalen sind zugewiesen'],
+        'skipped' => ['closed' => 'abgesagt oder vorbei', 'rights' => 'Sie dürfen ihn nicht bearbeiten', 'registrations' => 'Anmeldungen oder Rechnungen', 'booked' => 'Rechnungen oder Buchungen nennen ihn'],
         'text' => [
             'daily' => '{1} Jeden Tag|[2,*] Alle :n Tage',
             'weekly' => '{1} Jede Woche am :days|[2,*] Alle :n Wochen am :days',

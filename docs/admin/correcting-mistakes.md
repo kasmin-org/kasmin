@@ -104,7 +104,7 @@ too much to a person (the difference as an advance)**:
 
 Kasmin hands out an advance of the difference to the person on the day of the line from its bank account (*Advances* of the
 person / *Bank* 30.00) and matches the line with the payout and the advance together – the bank account and the statement agree.
-The advance is then an ordinary [advance](expenses.md#8-advances): the person **gives it back** (*Record return*, e.g. by transfer)
+The advance is then an ordinary [advance](expenses.md#7-advances): the person **gives it back** (*Record return*, e.g. by transfer)
 or brings **receipts** that are settled against it (*Settle*), or both; a rest that does not come back is written off with a
 reason.
 

@@ -39,8 +39,7 @@ class ManageExpenseClaims extends ManageRecords
     }
 
     /**
-     * A claim entered centrally for a person (E1d.3): the receipt is optional, approval and payout follow as usual. Flat
-     * rates are assigned at the event (R39).
+     * A claim entered centrally for a person (E1d.3): the receipt is optional, approval and payout follow as usual.
      */
     private function enterAction(): Action
     {

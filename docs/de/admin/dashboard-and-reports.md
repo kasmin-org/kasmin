@@ -89,7 +89,7 @@ Die Kosten kommen **aus der Buchhaltung**: jede Zeile einer Buchung auf einem **
 
 | Gebucht als | Zählt für die Veranstaltung |
 |---|---|
-| eine Auslage oder eine Pauschale der Veranstaltung | ihr Aufwand, am Tag der Freigabe |
+| eine Auslage der Veranstaltung | ihr Aufwand, am Tag der Freigabe |
 | eine Eingangsrechnung mit der Veranstaltung | ihr Aufwand; eine Stornierung des Rests nimmt ihn zurück |
 | eine eingegebene Buchung mit der Veranstaltung in einer Aufwandszeile | diese Zeile (eine mit der Veranstaltung gebuchte Rückzahlung nimmt sie zurück) |
 | eine Anzahlung für die Veranstaltung in einer früheren Periode | **sobald Kasmin sie** in die Periode der Veranstaltung **umbucht**; bis dahin nennt die Statistik sie unter der Tabelle (*… im Voraus bezahlt und abgegrenzt*) |
@@ -97,7 +97,7 @@ Die Kosten kommen **aus der Buchhaltung**: jede Zeile einer Buchung auf einem **
 
 Beispiel (ein Test von Kasmin): *Ferienlager 2029*, 20 Teilnehmende. Die Anzahlung von 1.000,00 für die Unterkunft wurde 2027 bezahlt
 und am 1. Jänner 2029 nach 2029 umgebucht; im Juli wurden ein Beleg für Verpflegung über 1.840,00 und Kilometergeld über 96,60
-(Pauschale) gebucht; die Rechnungen ergeben 8.400,00.
+gebucht; die Rechnungen ergeben 8.400,00.
 
 ```text
  Kosten und Einnahmen – Ferienlager 2029

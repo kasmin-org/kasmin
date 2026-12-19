@@ -6,7 +6,7 @@ what the field lists, whom it shows to whom, and why it stays fast with thousand
 ## 1. Where it is used
 
 Every field of the administration that asks for people uses it: payer of a single invoice, person of an advance, of an
-expense claim, of a flat rate and of an overpayment, the person of a booking in the journal, participants (add, offer a
+expense claim and of an overpayment, the person of a booking in the journal, participants (add, offer a
 place), members and waitlist of a group, legal guardians and children, the organiser of an event, and the single
 recipients of a mailing. Only the last one chooses several people; there the field also offers the events.
 
@@ -59,7 +59,6 @@ mailing is prepared and sent ([Mailings](mailings.md)). The field *Single people
   area: the finance fields (invoices, advances, expense claims, overpayments, journal) with *Finance*, the organiser of an
   event with *Events*, the mailing recipients with *Mailings* – as before this field existed.
 - Every other role sees the people of its own events (the same rule as the list of people) and itself.
-- Flat rates: who may not see people chooses only from the team of the event.
 - Groups and events count only the people the role may see. A group without any of them is left out entirely – its name
   would already tell something. Events are only those the role may see (as in the list of events).
 - Anonymised people are never offered.

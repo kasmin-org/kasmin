@@ -3,14 +3,13 @@
 Somebody of the team pays for the organisation – craft material, train tickets, the shopping for the camp – and gets
 the money back. Kasmin takes the receipt (a photo from the phone or a PDF), lets the treasurer approve it, pays it out
 by bank transfer or in cash and books every step in the [accounting](accounting.md). Somebody who waives the refund
-makes a donation. A **flat rate** (e.g. mileage per km) belongs to an event and is assigned by the administration, with a
-quantity, instead of a receipt. An **advance** is money handed out before; it is settled with the receipts.
+makes a donation. An **advance** is money handed out before; it is settled with the receipts.
 
 Who can use it: in the portal every person with a role in the team (e.g. *Team*) and everybody who already has a
 claim or an advance – each person sees only their own. In the admin interface *Finance → Expense claims & advances → Expense claims* and
 *Advances* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
-accounting needs a first period (*Finance → Periods*). With *Use accounting* switched off there are no expense claims,
-advances and flat rates at all – also not in the portal (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
+accounting needs a first period (*Finance → Periods*). With *Use accounting* switched off there are no expense claims
+and advances at all – also not in the portal (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
 
 ## 1. Settings
 
@@ -18,7 +17,6 @@ advances and flat rates at all – also not in the portal (see [Accounting → U
 |---|---|---|
 | Approval by a second person | *Finance → Settings → Accounting → Expense claims* | four-eyes principle: nobody approves a claim they entered or that is their own (see below) |
 | Retention of receipts and IBAN copies | *Finance → Settings → Accounting* | see [Accounting](accounting.md#retention-of-receipts-and-iban-copies) |
-| Flat rates | at each event | see [section 4](#4-flat-rates-of-an-event) |
 
 The *Accounting settings* are a page of their own in the area *Accounting*, for the roles that may edit *Finance*
 (*Administrator*, *Board*, *Treasurer*). The finance roles get a mail about new claims under *My notifications →
@@ -28,7 +26,7 @@ Expense claims* (immediately or as a digest).
 
 **How it works.** With the switch on, Kasmin refuses an approval when the approving person entered the claim (centrally,
 or in the portal for themselves) or when the claim is their own. The same holds for **writing off the rest of an advance**
-(section 8): not by the person who has the advance, not by the one who handed it out – a write-off is an expense like an
+(section 7): not by the person who has the advance, not by the one who handed it out – a write-off is an expense like an
 approved claim. This holds for the buttons, for REST and for the MCP tools alike; a token acts for its owner. Every change
 of the switch is in the audit log with the old and the new value.
 
@@ -86,13 +84,13 @@ claims that were approved before.
 
 In the portal the link **Expenses and advances** opens the page of the person:
 
-1. **Date of the receipt**, **amount** and **what for**. Flat rates (e.g. mileage) are not submitted here: the
-   administration assigns them at the event (section 4), and the claim appears in the list below.
+1. **Date of the receipt**, **amount** and **what for**.
 2. Optional: the **event** (its cost centre is used), the **category** (expense account, default *Other expenses*),
    the cost centre (when cost centres are switched on) and the open **advance** the receipt settles.
 3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB. Once the claim is done,
    the file is kept for the retention period of the accounting (default 7 years) and then deleted – the claim stays (see
-   [Retention](accounting.md#retention-of-receipts-and-iban-copies)).
+   [Retention](accounting.md#retention-of-receipts-and-iban-copies)). Nothing to photograph, e.g. for mileage? Write the route, the
+   kilometres and the rate on a note and take a photo of it – or the treasurer enters the claim ([section 3](#3-entering-centrally)).
 4. *I waive the refund* makes the amount a donation once it is approved.
 
 Below the form the person sees all own claims with their status (submitted, approved, rejected with the reason, paid,
@@ -106,94 +104,10 @@ For somebody who does not use the portal: *Finance → Expense claims & advances
 and purpose, account, event, cost centre, advance and optionally the receipt and the IBAN of the person.
 From there it is the same as a claim from the portal; the list marks it *entered centrally*.
 
-## 4. Flat rates of an event
+**Mileage and other fixed amounts** are ordinary claims: enter the amount and say in the purpose how it came about, e.g. 96.60 for
+*Mileage: 230 km × 0.42, to the camp and back*, on the account *Travel*.
 
-Some costs are paid back as a fixed amount instead of a receipt: mileage per kilometre, an extra night, meals per day, a
-travel allowance. These **flat rates belong to the event** – every event has its own list – and **only the administration
-assigns them**; nobody chooses a flat rate in the portal.
-
-**The list.** *Events → (the event) → Flat rates → Add flat rate*: the name (e.g. *Mileage*), the amount per unit, the unit
-(typed freely, with suggestions – see *Units* below; empty: a fixed amount), the expense account (default *Other
-expenses*) and, with cost centres, a cost centre (empty: the cost centre of the series of the event). An event can have
-any number of flat rates; a name is used once per event. **Copy from …** takes over the list of the latest event of the same
-series – only the names that are missing –, and then you adapt it. Copying an event (also from a template or for a new
-season) copies its flat rates as well, but never who has one.
-
-**Units.** The field *Unit* takes any text and suggests the standard units – *km*, *day*, *night*, *hour*, *piece* – and every
-unit already used by a flat rate of any event (e.g. *meal* or *bag*), so the same unit is written the same way everywhere. The
-standard units are stored as such and shown in the language of the installation (typed as *Tag* or *days*, it is the unit
-*day*: *0,42 € per km*, *25,00 € per night*, *2 nights*); any other unit is shown as typed (*12,00 € per meal*, *3 meal*).
-**Empty** means a fixed amount without a quantity: *90,00 € once* – assigning asks for no quantity. Up to 30 characters.
-
-```text
-Unit  [ meal          ▾ ]   suggestions: km · day · night · hour · piece · bag · meal (used before)
-Meals  12,00 € per meal  ──► assigned with quantity 3 ──► expense claim 36,00 "Meals: 3 meal × 12,00 €"
-Travel allowance (empty unit)  90,00 € once  ──► assigned ──► expense claim 90,00
-```
-
-**Who.** The people who may edit the event (e.g. its leader) and the finance roles that may edit set up the list and
-assign. Everybody else who may open the event sees the rates; who got which amount (the column *Assigned to*) only those
-who manage the event and the finance roles (also *Auditors*).
-
-**Assigning.** *Assign* in the row of a rate asks for the person (the team of the event is suggested; anybody else can be
-searched by the finance roles and those who may see the people – somebody who may only edit the event chooses from its team,
-and REST and MCP refuse anybody else for them too), the **quantity** (e.g. 230 km; not for a fixed amount), the day (default: the last day of the event, at most
-today) and an optional note. Kasmin makes an **expense claim** of rate × quantity without a receipt, on the account and cost
-centre of the rate, with a purpose like *Mileage: 230 km × 0,42 € – to the camp and back*. A person gets **each rate once**:
-a second time is refused. A rejected claim does not count – a wrong quantity is corrected by rejecting the claim and
-assigning the rate again.
-
-**Approved at once – or not.** The claim is approved (and booked) at once when the person who assigns may approve it: a
-role with *Finance – Edit*, and only while the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) is
-off. With the principle on, the one who assigns – who entered the claim – never approves it, so a second person approves it
-under *Expense claims*. Assigned by somebody without finance rights (e.g. the leader), it waits for the approval like a
-claim from the portal, and the finance roles get the notification *Expense claims*. After that it is paid out or waived as
-a donation like every other claim, and the person sees it in the portal with its status.
-
-```text
-Event → Flat rates: the list (copied from the latest event of the series, then adapted)
-        │
-        ▼
-Assign: person + quantity ──► expense claim of rate × quantity, without a receipt
-        │
-        ├── the one who assigns may approve (Finance – Edit, four-eyes off) ──► approved and booked
-        └── otherwise ──► submitted; a finance role approves it
-                                   │
-                                   ▼
-              paid out (SEPA file, payment code, cash) or waived as a donation
-```
-
-**Why.** Rates differ from event to event (another place, another year), and the administration knows who drove or stayed
-longer. Assigned centrally, with the quantity, nobody has to fill in a form for a flat rate, nothing is claimed twice, and
-every flat rate lands on the right account and cost centre.
-
-**Example** – *Holiday camp 2027*, 24 to 31 July 2027, cost centre *Holiday camp* through its series:
-
-| Flat rate | Rate | Account |
-|---|---|---|
-| Mileage | 0.42 per km | Travel |
-| Extra night | 25.00 per night | Accommodation |
-| Meals | 15.00 per day | Food |
-
-On 2 August 2027 Toni (*Treasurer*, four-eyes principle off) assigns:
-
-| Person | Flat rate | Quantity | Claim | Purpose | Status |
-|---|---|---|---|---|---|
-| Kim | Mileage | 230 | 96.60 | *Mileage: 230 km × 0,42 € – to the camp and back* | approved |
-| Kim | Extra night | 3 | 75.00 | *Extra night: 3 nights × 25,00 €* | approved |
-| Kim | Meals | 7 | 105.00 | *Meals: 7 days × 15,00 €* | approved |
-
-Each approval books on the day of the claim, 31 July 2027, e.g. *Travel (Holiday camp)* to *Expenses to pay back (Kim)*
-96.60. Paid out with *One transfer per person*, Kim gets one transfer of 276.60. A second *Mileage* for Kim is refused. Had
-Lou, the leader of this event, assigned the extra nights, the claim would wait for Toni's approval; with the four-eyes
-principle on, Toni's own assignments wait for a second person (e.g. Bo of the board). These examples are tests of Kasmin.
-
-**Limits.** A change of a rate (amount, account) counts for the next assignments only; claims keep their amount. A rate
-somebody has cannot be deleted – reject the claims first, or keep it. A rate whose expense account was switched off cannot
-be assigned until another account is chosen in the rate – Kasmin does not book it silently elsewhere. Once per rate means once per person: for two trips,
-add both distances into one quantity or a second rate (e.g. *Mileage, second trip*).
-
-## 5. Approving and rejecting
+## 4. Approving and rejecting
 
 The list shows the open claims (submitted and approved) first; the filter shows the others. *Receipt* opens the photo or
 PDF. **Approve** can still correct the expense account and the cost centre and books:
@@ -207,8 +121,7 @@ PDF. **Approve** can still correct the expense account and the cost centre and b
    when the claim was entered while the series still booked on another one (the claim remembers the cost centre of the
    day it was entered; the series has changed since, and its other lines moved along, see
    [Accounting → A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later));
-2. a claim of a [flat rate](#4-flat-rates-of-an-event) with a cost centre of its own: that one;
-3. else the one the claim was entered on, else the standard cost centre of the account, else the standard cost centre.
+2. else the one the claim was entered on, else the standard cost centre of the account, else the standard cost centre.
 
 Left as proposed, Kasmin reads it **again when booking**, after locking the series of the event: if somebody changes the cost centre
 of the series while the form is open, the expense follows the change instead of landing on the old cost centre (where nothing would
@@ -252,8 +165,7 @@ receipt – is corrected with **Cancel approval** in its row:
 - the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it. A claim **with an
   event** forgets the cost centre of the first approval: the new approval follows the series of the event as it
   is now – e.g. the series got its own cost centre since ([A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later)).
-  The account stays; a claim without an event, of an event whose series has no cost centre, or of a flat rate with a cost centre of
-  its own keeps its cost centre;
+  The account stays; a claim without an event or of an event whose series has no cost centre keeps its cost centre;
 - a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking);
 - the person gets a **short mail**, as for the approval – *Your expense claim is being checked again*: "The
   approval of your expense claim of 02/07/2027 over 61.70 (Craft material) has been taken back. The claim is being checked again;
@@ -280,7 +192,7 @@ once: the claim is locked and checked again.
 Via REST `POST /expense-claims/{id}/cancel-approval` with an optional `reason`, via MCP `cancel_expense_claim_approval`. As
 approving, it needs `approvals:decide` in addition to `finance:write` for every token.
 
-## 6. Paying out
+## 5. Paying out
 
 - **Pay out** a single claim or select several and **Pay out selected**: choose **how**, the bank or cash account and
   the day (with its period shown next to it; it must lie in an open period). The claims are booked (*Expenses to pay back* to
@@ -403,7 +315,7 @@ from before the start of the accounting is not in the books: refused.
 Via REST `POST /expense-claims/{id}/cancel-cash-payout` with an optional `reason`, via MCP `cancel_cash_payout`. As paying out,
 it needs `approvals:decide` in addition to `finance:write` for every token.
 
-## 7. Waiving as a donation
+## 6. Waiving as a donation
 
 *Waived (donation)* on an approved claim – or *Waive the refund* by the person in the portal – books the amount from
 *Expenses to pay back* to **Donations** in the cost centre of the expense. Expense and donation even out there; the
@@ -417,7 +329,7 @@ after the approval and moved the expense, the donation goes onto the new one as 
  Camp A: 0.00            Camp B: Material 61.70, Donations −61.70 = 0.00
 ```
 
-## 8. Advances
+## 7. Advances
 
 <a id="advances"></a>
 
@@ -472,7 +384,7 @@ the person forever. Afterwards *Advances* is 0 for the person, so the open items
 money turns up later, book it as a typed booking (*Cash* to *Other income*, or to the expense account of the write-off, in
 the same cost centre). The person gets no mail about returns or the settlement; the portal shows the state.
 
-## 9. Bookings, step by step
+## 8. Bookings, step by step
 
 An example with invented numbers: Kim buys craft material for the holiday camp, Robin waives the postage, Sam gets
 300.00 in cash for the shopping of the camp.
@@ -536,7 +448,7 @@ REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`, `/advances
 masked. The same token decides alike on both ways:
 
 - **Approving and paying out releases money** and needs `approvals:decide` in addition to `finance:write`, for every token
-  (Q43). Assigning a flat rate with a token without it makes a claim that waits for the approval in the admin interface.
+  (Q43).
 - **Handing out an advance and writing off its rest** need `approvals:decide` as well: money leaves or is
   written off as an expense. So does booking a line of the statement as money paid too much (an advance) or as a refund, and
   marking a refund as done. Recording a return and settling without a write-off need `finance:write` only. Example: a token with

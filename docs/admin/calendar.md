@@ -112,8 +112,8 @@ created. Examples, all starting with an event on Tuesday, 5 January 2027, 19:00�
 - **The first date is always the event itself**, also when it does not fit the pattern (a Tuesday, repeated on Mondays).
 - At most **200 dates** in a recurrence – also when the rule is changed or extended later – and at most **5 years** ahead.
   Need more? *Copy* the last date (a copy is a single event) and repeat the copy as a new recurrence.
-- Every further date is a **copy** of the event, as *Copy* makes it: roles, prices, payment plan, questions,
-  documents and flat rates, all dates (registration opens, closes, reminders) moved by the same number of days. The
+- Every further date is a **copy** of the event, as *Copy* makes it: roles, prices, payment plan, questions
+  and documents, all dates (registration opens, closes, reminders) moved by the same number of days. The
   time of day stays – 19:00 is 19:00 in winter and in summer. The [roles](participant-roles.md) keep their names, kinds,
   order (and their hidden key, so returning participants and statistics see the same role in every
   date), their member discount and their [membership for the duration](event-memberships.md); so does *Membership fee: part
@@ -140,10 +140,8 @@ Change the date in its form and choose **Save for other dates** instead of *Save
 - **What**: *what I changed now* (e.g. only the place) or *all details of this date* – title, place, address, meeting point,
   contact, description, time of day and length, public page, settings of the registration, cancellation terms. The day of
   each date stays; dates such as *registration closes* move with the day of each date.
-- **Also roles, prices, payment plan, questions, documents and flat rates**: copied to the dates nobody
-  is registered for yet and without invoices. Dates with registrations keep theirs – the people registered with them. So do
-  dates with a flat rate that somebody has (a rate somebody has is never removed, also when the person is
-  not registered, e.g. a driver with *Mileage*): the message says *flat rates are assigned*.
+- **Also roles, prices, payment plan, questions and documents**: copied to the dates nobody is registered for yet and without
+  invoices. Dates with registrations keep theirs – the people registered with them.
 
 Cancelled and finished dates are never changed, and neither are dates the person may not edit (e.g. somebody else organises
 them now). The message says which dates were left as they are and why. Example: six monthly evenings, the evening of 4 May

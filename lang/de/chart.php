@@ -12,7 +12,7 @@ return [
     ],
     'group' => 'Gruppe',
     'uses' => [
-        'event_flat_rates' => 'eine Pauschale einer Veranstaltung', 'budgets' => 'ein Budget', 'invoice_lines' => 'eine Rechnungszeile',
+        'budgets' => 'ein Budget', 'invoice_lines' => 'eine Rechnungszeile',
         'expense_claims' => 'eine Auslage', 'supplier_invoices' => 'eine Eingangsrechnung', 'fixed_assets' => 'eine Anlage',
         'outgoing_payments' => 'ein Ausgang eines Kontoauszugs', 'transfer_batches' => 'eine SEPA-Datei', 'advances' => 'ein Vorschuss',
         'supplier_payments' => 'eine Zahlung einer Eingangsrechnung',

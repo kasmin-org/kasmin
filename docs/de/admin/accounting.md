@@ -130,7 +130,7 @@ Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Au
 
 | Bleibt | Fällt weg (Seiten, REST, MCP) |
 |---|---|
-| Rechnungen, Gutschriften, Mahnungen, Zahlungen, Rückzahlungen, Guthaben, das Rechnungsarchiv, die Rechnungseinstellungen, der Bankimport der Zahlungseingänge | Perioden, Buchungen, Kontenplan, Kostenstellen, Fonds, Budgets, Abschluss, Berichte, Berichtspaket und Export, Bank- und Kassakonten, Auslagen (auch im Portal), Vorschüsse, Pauschalen, Lieferant:innen und Eingangsrechnungen, Anlagen, Anzahlungen, Zahlungsausgänge, *Zahlung auf ein anderes Konto buchen* |
+| Rechnungen, Gutschriften, Mahnungen, Zahlungen, Rückzahlungen, Guthaben, das Rechnungsarchiv, die Rechnungseinstellungen, der Bankimport der Zahlungseingänge | Perioden, Buchungen, Kontenplan, Kostenstellen, Fonds, Budgets, Abschluss, Berichte, Berichtspaket und Export, Bank- und Kassakonten, Auslagen (auch im Portal), Vorschüsse, Lieferant:innen und Eingangsrechnungen, Anlagen, Anzahlungen, Zahlungsausgänge, *Zahlung auf ein anderes Konto buchen* |
 
 - **Es wird nichts gebucht, auch nicht im Hintergrund**: keine Periode, keine Eröffnung, keine nächtliche Buchung. Die Felder Ertragskonto
   und Kostenstelle von Raten, Mitgliedschaftsarten, Einzelrechnungen und Reihen sind ausgeblendet; die Statistik zeigt Einnahmen und
@@ -299,7 +299,7 @@ ihre Gruppen mit ihren Konten:
   sie leer und nicht die letzte ihrer Art ist.
 
 **Die Art eines Kontos bleibt**, solange es ein Systemkonto ist, Buchungen hat, oder eine Mitgliedsart, eine Rate einer
-Veranstaltung, eine Pauschale, ein Budget, ein noch nicht gebuchter Beleg, ein noch nicht zugeordneter Ausgang eines Kontoauszugs,
+Veranstaltung, ein Budget, ein noch nicht gebuchter Beleg, ein noch nicht zugeordneter Ausgang eines Kontoauszugs,
 eine SEPA-Datei, ein Vorschuss oder die Zahlung einer Eingangsrechnung es nennt – sie würden auf ein Konto der falschen Art buchen. Das Formular bietet dann nur die Gruppen derselben Art an und sagt, warum; REST antwortet `422` mit dem Grund, z. B. *Die Art
 lässt sich nicht ändern, solange Mitgliedsarten ihre Beiträge auf dieses Konto buchen (Jugend). Wählen Sie dort zuerst ein anderes
 Ertragskonto.*
@@ -719,7 +719,7 @@ Buchung wählen Sie sie:
 |---|---|
 | eine Rechnung einer Veranstaltung, ihre Gutschrift, eine Mahngebühr dazu | die Veranstaltung der Rechnung – in jeder Zeile, auch in der Forderung |
 | eine Zahlung, das Umbuchen einer Zahlung (Guthaben, andere Rechnung), eine Rückzahlung | die Veranstaltung der Rechnungen, die sie bezahlt – wenn alle von einer Veranstaltung sind; eine Zahlung für zwei Veranstaltungen bekommt keine. Nur das Geld, die Forderungen und die Guthaben bekommen sie: Ein Teil einer aufgeteilten Zahlung, der auf ein anderes Konto gebucht ist (z. B. 200,00 von 500,00 als Spende), ist nicht für die Veranstaltung und bleibt ohne sie |
-| eine Auslage, eine Pauschale, ein Beleg gegen einen Vorschuss | die Veranstaltung der Auslage – Aufwand, Auszahlung, Spende |
+| eine Auslage, ein Beleg gegen einen Vorschuss | die Veranstaltung der Auslage – Aufwand, Auszahlung, Spende |
 | eine Eingangsrechnung, ihre Zahlung, ihre Stornierung | die beim Eintragen gewählte (*Veranstaltung*, optional) |
 | eine eingegebene Buchung | die, die Sie in einer Zeile mit Ertrag oder Aufwand wählen (optional) |
 | eine Eröffnung, ein Abschluss, eine Umlage, eine Abschreibung, eine Anlage | keine – sie betreffen das Jahr oder eine Kostenstelle, nicht eine Veranstaltung |
@@ -776,11 +776,11 @@ angezeigten Satz eingetippt haben, z. B. *3 Buchungen sollen endgültig gelösch
 
 Alles, was die Kostenstelle nennt, zieht mit den Buchungen um: Veranstaltungsreihen, Raten, Mitgliedsarten, Zeilen von
 Einzelrechnungen, die Startstände der Eröffnung, Budgets, die Standard-Kostenstelle von Konten – und die Belege, die später auf sie
-buchen: Auslagen, Eingangsrechnungen (ihre Zahlungen und eine Stornierung buchen auf die Kostenstelle der Rechnung), Anlagen
-(Abschreibung und Ausscheiden) und Pauschalen. Löschen *mit* den Buchungen wird abgelehnt, solange offene Belege sie nennen, z. B.
+buchen: Auslagen, Eingangsrechnungen (ihre Zahlungen und eine Stornierung buchen auf die Kostenstelle der Rechnung) und Anlagen
+(Abschreibung und Ausscheiden). Löschen *mit* den Buchungen wird abgelehnt, solange offene Belege sie nennen, z. B.
 *Belege, die noch buchen, nennen diese Kostenstelle (1 offene Auslage, 1 Anlage)*: Sie würden später sonst auf die
 Standard-Kostenstelle buchen. Verschieben Sie sie mit den Buchungen, oder schließen Sie sie zuerst ab (Auslage entscheiden, Anlage
-ausscheiden, Pauschale löschen); erledigte Belege verlieren nur die Kostenstelle.
+ausscheiden); erledigte Belege verlieren nur die Kostenstelle.
 
 ### Eine Kostenstelle je Veranstaltungsreihe
 
@@ -793,7 +793,7 @@ Reihen zum selben Projekt gehören.
 ```text
  Reihe „Ferienlager" ────────────────► Kostenstelle „Ferienlager"
    ├─ Ferienlager 2027  ─┐               ▲
-   ├─ Ferienlager 2028  ─┼── Rechnungen, Auslagen, Pauschalen und Eingangsrechnungen der Veranstaltung
+   ├─ Ferienlager 2028  ─┼── Rechnungen, Auslagen und Eingangsrechnungen der Veranstaltung
    └─ Ferienlager 2029  ─┘
  Reihe „Alumni-Wochenende" ──────────► Kostenstelle „Alumni-Wochenende"
  eine Veranstaltung ohne Reihe ──────► die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle
@@ -986,7 +986,7 @@ Reihe gebucht hat) hat die Zeile nicht mitgenommen – sie wird dort storniert, 
 | *Stornieren* einer eingegebenen Buchung, einer Fondsumbuchung (REST `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`) | [Buchungen](#buchungen) | jede Zeile mit Veranstaltung |
 | Gutschrift einer Rechnung (*Stornieren*, *Korrigieren*, Absage einer Veranstaltung mit ihren Anmeldungen) | [Rechnungen → Gutschriften](invoices.md#gutschriften) | Ertrag und Ermäßigungen |
 | *Freigabe stornieren* bei einer Auslage | [Auslagen](expenses.md#eine-freigabe-stornieren) | der Aufwand |
-| Verzicht als Spende nach der Freigabe | [Auslagen](expenses.md#7-verzicht-als-spende) | die Spende geht auf die Kostenstelle des Aufwands |
+| Verzicht als Spende nach der Freigabe | [Auslagen](expenses.md#6-verzicht-als-spende) | die Spende geht auf die Kostenstelle des Aufwands |
 | *Rest stornieren* bei einer Lieferantenrechnung | [Lieferantenrechnungen](supplier-invoices.md#5-rest-stornieren) | der Aufwand |
 | Rückläufer, Barauszahlung storniert, Zahlung einer Lieferantenrechnung storniert, Vorschuss storniert, Abgang rückgängig | – | nichts zu verfolgen: Geld, offene Posten, Zeilen ohne Veranstaltung |
 
@@ -1061,7 +1061,7 @@ Nummerierung hält, und bucht sie dann mit um; eine, die die alte Kostenstelle w
 gelesen hat, kann noch auf der alten Kostenstelle landen – nach dem Wechsel einer Reihe, während Belege gebucht werden, die
 Kostenstellen in den [Berichten](#berichte) vergleichen und eine zurückgebliebene Zeile mit einer erfassten Buchung umbuchen. Die
 Kostenstelle, die sich eine Auslage beim Einreichen merkt, ändert eine Umbuchung nicht – ihre Freigabe liest die Reihe neu
-([Auslagen](expenses.md#5-freigeben-und-ablehnen)).
+([Auslagen](expenses.md#4-freigeben-und-ablehnen)).
 
 ## Fonds
 

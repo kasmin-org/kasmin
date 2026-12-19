@@ -78,6 +78,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   fixed reasons are gone. REST and MCP can give priority and skip somebody (`priority`, `priority_reason`, `skip_reason`).
 - **BREAKING: the reminder and the automatic release of reserve places are gone** (`reserve_reminder_on`, `reserve_auto_release`).
   The team releases them by hand.
+- **BREAKING: flat rates of an event are gone** – the tab of the event, `GET|PUT /events/{id}/flat-rates`, `…/flat-rates/copy`,
+  `POST /flat-rates/{id}/assign`, four MCP tools, and `flat_rate` and `quantity` of an expense claim. Mileage and other fixed
+  amounts are ordinary expense claims ([Expense claims](docs/admin/expenses.md#3-entering-centrally)).
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129

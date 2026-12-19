@@ -25,8 +25,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Expense claims in the portal (E1d.3): team members submit their receipts (photo or PDF from the phone), see the
  * status of their own claims and advances and keep the IBAN for refunds. Nobody sees the claims of others, and not
- * in the preview of somebody else's portal either. Flat rates are not chosen here: the administration assigns them at
- * the event (R39), and the claims appear in the list.
+ * in the preview of somebody else's portal either.
  */
 class PortalExpensesController extends Controller
 {

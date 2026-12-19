@@ -6,7 +6,7 @@ Diese Seite erklärt, was das Feld zeigt, wem es wen zeigt und warum es auch mit
 ## 1. Wo es vorkommt
 
 Jedes Feld der Verwaltung, das nach Personen fragt, verwendet es: zahlende Person einer Einzelrechnung, Person eines
-Vorschusses, einer Auslage, einer Pauschale und einer Überzahlung, die Person einer Buchung im Journal, Teilnehmende
+Vorschusses, einer Auslage und einer Überzahlung, die Person einer Buchung im Journal, Teilnehmende
 (hinzufügen, Platz anbieten), Mitglieder und Warteliste einer Gruppe, Erziehungsberechtigte und Kinder, die Organisation einer
 Veranstaltung und die einzelnen Empfänger:innen einer Aussendung. Nur das letzte wählt mehrere Personen; dort bietet das Feld
 auch die Veranstaltungen an.
@@ -63,7 +63,6 @@ zusätzlich hinzu:
   Organisation einer Veranstaltung mit *Veranstaltungen*, die Empfänger:innen einer Aussendung mit *Aussendungen* – wie vor
   diesem Feld.
 - Jede andere Rolle sieht die Personen ihrer eigenen Veranstaltungen (dieselbe Regel wie die Personenliste) und sich selbst.
-- Pauschalen: Wer keine Personen sehen darf, wählt nur aus dem Team der Veranstaltung.
 - Gruppen und Veranstaltungen zählen nur die Personen, die die Rolle sehen darf. Eine Gruppe ohne solche Personen fehlt ganz
   – schon ihr Name würde etwas verraten. Veranstaltungen sind nur die, die die Rolle sehen darf (wie in der Liste der
   Veranstaltungen).

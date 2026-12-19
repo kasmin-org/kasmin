@@ -82,7 +82,7 @@ abstract class ApiController extends Controller
     }
 
     /**
-     * An expense account a claim, a flat rate or a write-off can be booked on (active, not internal), by id or exact
+     * An expense account a claim or a write-off can be booked on (active, not internal), by id or exact
      * name; null or "" for the default.
      *
      * @throws ValidationException for an unknown one

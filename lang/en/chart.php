@@ -12,7 +12,7 @@ return [
     ],
     'group' => 'Group',
     'uses' => [
-        'event_flat_rates' => 'a flat rate of an event', 'budgets' => 'a budget', 'invoice_lines' => 'a line of an invoice',
+        'budgets' => 'a budget', 'invoice_lines' => 'a line of an invoice',
         'expense_claims' => 'an expense claim', 'supplier_invoices' => 'a supplier invoice', 'fixed_assets' => 'a fixed asset',
         'outgoing_payments' => 'an outgoing line of a bank statement', 'transfer_batches' => 'a SEPA file', 'advances' => 'an advance',
         'supplier_payments' => 'a payment of a supplier invoice',

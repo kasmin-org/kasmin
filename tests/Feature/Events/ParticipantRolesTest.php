@@ -12,7 +12,6 @@ use App\Models\EventRole;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\Accounting\FlatRates;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Events\Registrations;
@@ -102,7 +101,7 @@ class ParticipantRolesTest extends TestCase
             $people[$key] = $this->adult($first);
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $people[$key]->id, 'role_key' => $key, 'status' => 'registered', 'registered_at' => now()]);
         }
-        $this->assertEqualsCanonicalizing([$people['supporters']->id, $people['kitchen']->id], array_keys(FlatRates::team($event)));
+        $this->assertEqualsCanonicalizing([$people['supporters']->id, $people['kitchen']->id], EventRole::whereKind($event->participations()->getQuery(), 'team')->pluck('person_id')->all());
 
         // Without a date of birth, who is registered by legal guardians counts as a minor on the bus.
         $event->roles()->create(['name' => 'Kids', 'kind' => 'participant', 'registered_by' => 'guardian']);

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_expense_claim')]
-#[Description('Enters an expense claim for a person, as the treasurer does in the admin interface (no receipt file): amount and purpose. It still needs an approval. The finance roles are notified. Flat rates (e.g. mileage) are assigned at the event with assign_flat_rate instead.')]
+#[Description('Enters an expense claim for a person, as the treasurer does in the admin interface (no receipt file): amount and purpose. It still needs an approval. The finance roles are notified.')]
 class CreateExpenseClaim extends ApiTool
 {
     public const ENDPOINT = ['POST', '/expense-claims'];

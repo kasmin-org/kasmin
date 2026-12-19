@@ -125,7 +125,7 @@ program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
 
 | Stays | Is gone (pages, REST, MCP) |
 |---|---|
-| invoices, credit notes, reminders, payments, refunds, credits, the invoice archive, the invoice settings, the bank import of incoming payments | periods, bookings, chart of accounts, cost centres, funds, budgets, closing, reports, report pack and export, bank and cash accounts, expense claims (also in the portal), advances, flat rates, suppliers and supplier invoices, fixed assets, deposits, outgoing payments, *book a payment on another account* |
+| invoices, credit notes, reminders, payments, refunds, credits, the invoice archive, the invoice settings, the bank import of incoming payments | periods, bookings, chart of accounts, cost centres, funds, budgets, closing, reports, report pack and export, bank and cash accounts, expense claims (also in the portal), advances, suppliers and supplier invoices, fixed assets, deposits, outgoing payments, *book a payment on another account* |
 
 - **Nothing is booked, also not in the background**: no period, no opening, no nightly booking. The income account and cost centre
   fields of instalments, membership types, single invoices and series are hidden; the statistics show income and discounts, but no
@@ -294,7 +294,7 @@ groups with their accounts:
   while it is empty and not the last of its type.
 
 **The type of an account stays** while it is a system account, has bookings, or a membership type, an instalment of
-an event, a flat rate, a budget, a document not booked yet, an outgoing line of a bank statement not matched yet, a SEPA file, an
+an event, a budget, a document not booked yet, an outgoing line of a bank statement not matched yet, a SEPA file, an
 advance or a payment of a supplier invoice names it – they would book on an account of the wrong type. The
 form then offers only the groups of the same type and says why; REST answers `422` with the reason, e.g. *The type cannot change
 while membership types book their fees on this account (Youth). Choose another income account for them first.*
@@ -709,7 +709,7 @@ Every line of a booking can name the **event** it is for. Kasmin fills it in by 
 |---|---|
 | an invoice of an event, its credit note, a reminder fee for it | the event of the invoice – on every line, also the receivable |
 | a payment, the move of a payment (credit, another invoice), a refund | the event of the invoices it pays – when they are all of one event; a payment for two events gets none. Only the money, the receivables and the credits get it: a part of a split payment booked on another account (e.g. 200.00 of 500.00 as a donation) is not for the event and stays without it |
-| an expense claim, a flat rate, a receipt against an advance | the event of the claim – the expense, the payout, a donation |
+| an expense claim, a receipt against an advance | the event of the claim – the expense, the payout, a donation |
 | a supplier invoice, its payment, its cancellation | the event chosen when it was entered (*Event*, optional) |
 | a typed booking | the one you choose on a line of income or expenses (optional) |
 | an opening, a closing, an allocation, a depreciation, a fixed asset | none – they are about the year or a cost centre, not one event |
@@ -761,10 +761,10 @@ A backup is made before.
 
 Everything that names the cost centre moves with the bookings: event series, instalments, membership types, lines of single
 invoices, the start states of the opening, budgets, the standard cost centre of accounts – and the documents that book on it later:
-expense claims, supplier invoices (their payments and a cancellation book the invoice's cost centre), fixed assets (depreciation and
-disposal) and flat rates. Deleting *with* the bookings is refused while open documents still name it, e.g. *Documents that still book
+expense claims, supplier invoices (their payments and a cancellation book the invoice's cost centre) and fixed assets (depreciation
+and disposal). Deleting *with* the bookings is refused while open documents still name it, e.g. *Documents that still book
 name this cost centre (1 open expense claim, 1 fixed asset)*: they would otherwise book on the standard cost centre later. Move them
-together with the bookings, or finish them first (decide the claim, dispose of the asset, delete the flat rate); finished documents
+together with the bookings, or finish them first (decide the claim, dispose of the asset); finished documents
 just lose the cost centre.
 
 ### A cost centre per event series
@@ -777,7 +777,7 @@ already has this name. Choose an existing one instead when two series belong to 
 ```text
  series "Holiday camp" ───────────────► cost centre "Holiday camp"
    ├─ Holiday camp 2027  ─┐               ▲
-   ├─ Holiday camp 2028  ─┼── invoices, expense claims, flat rates and supplier invoices of the event
+   ├─ Holiday camp 2028  ─┼── invoices, expense claims and supplier invoices of the event
    └─ Holiday camp 2029  ─┘
  series "Alumni weekend" ────────────► cost centre "Alumni weekend"
  an event without a series ──────────► the standard cost centre of the account, else the standard cost centre
@@ -957,7 +957,7 @@ line along – it is taken back where it is.
 | *Reverse* a typed booking, a fund transfer (REST `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`) | [Bookings](#bookings) | every line with an event |
 | Credit note of an invoice (*Cancel*, *Correct*, cancelling an event with its registrations) | [Invoices → Credit notes](invoices.md#credit-notes) | the income and the discounts |
 | *Cancel approval* of an expense claim | [Expense claims](expenses.md#taking-back-an-approval) | the expense |
-| Waiving a claim as a donation after the approval | [Expense claims](expenses.md#7-waiving-as-a-donation) | the donation goes onto the cost centre of the expense |
+| Waiving a claim as a donation after the approval | [Expense claims](expenses.md#6-waiving-as-a-donation) | the donation goes onto the cost centre of the expense |
 | *Cancel the rest* of a supplier invoice | [Supplier invoices](supplier-invoices.md#5-cancelling-the-rest) | the expense |
 | Payout came back, cash payout cancelled, payment of a supplier invoice reversed, advance cancelled, disposal undone | – | nothing to follow: money, open items, lines without an event |
 
@@ -1029,7 +1029,7 @@ document is booked (as before), without a lock of the series. A change of the se
 numbering and then moves it along; one that read the old cost centre a few milliseconds before the change locked the numbering can
 still land on the old cost centre – compare the cost centres in [Reports](#reports) after changing a series while documents are being
 booked, and correct a line left behind with a typed booking. The cost centre an expense claim remembers when it is entered is not
-changed by a move – its approval reads the series again ([Expense claims](expenses.md#5-approving-and-rejecting)).
+changed by a move – its approval reads the series again ([Expense claims](expenses.md#4-approving-and-rejecting)).
 
 ## Funds
 

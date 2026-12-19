@@ -7,9 +7,9 @@ use Illuminate\Foundation\Application;
 
 // Used by the CI job "dast" (php tests/zap/prepare.php in the folder of Kasmin, see scan.sh): the demo data has no public
 // pages, so one event gets a public page and public forms. Prints the paths the scanner starts from, one per line.
-require 'vendor/autoload.php';
+require __DIR__.'/../../vendor/autoload.php';
 /** @var Application $app */
-$app = require 'bootstrap/app.php';
+$app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
 $event = Event::query()->where('status', 'open')->oldest('starts_at')->firstOrFail();

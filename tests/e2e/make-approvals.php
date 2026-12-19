@@ -11,10 +11,11 @@ use Illuminate\Foundation\Application;
 
 // Used by the CI GUI job (run in the folder of Kasmin): creates two pending approval requests (copies of the standard
 // automation "event information" for the demo camp, so the demo data stays untouched) and prints the
-// administrator's approval link paths, one per line.
-require 'vendor/autoload.php';
+// administrator's approval link paths, one per line. The job copies this file into the container: the paths begin at the
+// folder it is started in.
+require getcwd().'/vendor/autoload.php';
 /** @var Application $app */
-$app = require 'bootstrap/app.php';
+$app = require getcwd().'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
 // Single requests at once, so the links exist now (the default is one summary per day).

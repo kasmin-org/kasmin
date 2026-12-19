@@ -448,7 +448,7 @@ jobs:
           curl -s -o /dev/null http://127.0.0.1:8091/kasmin-setup.php
           code=$(grep -o 'Access code: [A-Z0-9-]*' /tmp/setup/kasmin-setup-code.php | cut -d' ' -f3)
           test -n "$code"
-          curl -s http://127.0.0.1:8091/kasmin-setup-code.php | grep -q "$code" && { echo "::error::the access code was delivered over HTTP"; exit 1; }
+          if curl -s http://127.0.0.1:8091/kasmin-setup-code.php | grep -q "$code"; then echo "::error::the access code was delivered over HTTP"; exit 1; fi
 
   upgrade:
     name: Upgrade (${{ matrix.from }}, ${{ matrix.db }})

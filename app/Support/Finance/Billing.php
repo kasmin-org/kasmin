@@ -184,11 +184,11 @@ class Billing
             }
         }
         foreach ($participations->where('status', 'cancelled') as $p) {
-            $billed = $this->billedLine($event, $installment, $p);
+            $billed = $this->billedLine($installment, $p);
             // The fee of a membership for the duration stays as long as the instalment is not paid back (V3) – unless the
             // registration was cancelled before the first day (RL7): then the membership never applied and is deleted, and its
             // fee goes with it, also from an instalment that is not refundable.
-            $membership = $this->billedLine($event, $installment, $p, 'event_membership');
+            $membership = $this->billedLine($installment, $p, 'event_membership');
             if ($membership !== null && ! $this->refunded($event, $installment, $p) && ! self::cancelledBeforeStart($event, $p)) {
                 $result[] = array_merge($this->line($event, $installment, $p, $membership->description, $membership->amount_cents, 0, null, kind: 'event_membership'),
                     ['membership_type_id' => $membership->membership_type_id, 'period' => $membership->period]);
@@ -274,7 +274,7 @@ class Billing
     }
 
     /** The line of the valid invoice, if the participant was invoiced for this instalment (the membership for the event: $kind event_membership). */
-    private function billedLine(Event $event, EventInstallment $installment, Participation $p, ?string $kind = null): ?InvoiceLine
+    private function billedLine(EventInstallment $installment, Participation $p, ?string $kind = null): ?InvoiceLine
     {
         return InvoiceLine::query()->where('participation_id', $p->id)
             ->when($kind === null, fn ($q) => $q->where(fn ($q) => $q->whereNull('kind')->orWhere('kind', '!=', 'event_membership')), fn ($q) => $q->where('kind', $kind))

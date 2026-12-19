@@ -69,7 +69,7 @@ class ImportPeoplePage extends Page
     public ?int $running = null;
 
     /** Columns of a file that are recognised by another usual name than that of the field. */
-    private const COMMON_NAMES = ['mobile' => 'phone', 'guardian1_mobile' => 'guardian1_phone', 'guardian2_mobile' => 'guardian2_phone'];
+    private const array COMMON_NAMES = ['mobile' => 'phone', 'guardian1_mobile' => 'guardian1_phone', 'guardian2_mobile' => 'guardian2_phone'];
 
     /** How long the page waits before it asks again while another request imports the block (milliseconds). */
     public const WAIT_MS = 5000;

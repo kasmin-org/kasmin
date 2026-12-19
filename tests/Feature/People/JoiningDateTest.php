@@ -263,14 +263,24 @@ class JoiningDateTest extends TestCase
         $empty = fn (?string $date) => Livewire::test(EditPerson::class, ['record' => $ann->getRouteKey()])->set('data.person_fields.f'.$this->since->id, $date)->call('save')->assertHasNoFormErrors();
         $empty(null);
         $this->assertNull($this->date($ann));
-        $empty('2020-01-01');
+        // Typed in by mistake, saved, and taken back on the same page.
+        $page = $empty('2020-01-01');
         $this->assertSame('2020-01-01', $this->date($ann));
+        $page->set('data.person_fields.f'.$this->since->id, null)->call('save')->assertHasNoFormErrors();
+        $this->assertNull($this->date($ann));
+        $empty('2020-01-01');
 
-        // In the portal a date that fills itself in can be changed, but an empty field leaves it alone.
+        // In the portal a date that fills itself in can be changed and emptied – an empty field only when it was not empty on the page that sends it.
         $this->since->update(['portal' => 'editable']);
-        $save = fn (string $date): array => app(PortalFields::class)->save($ann, [$this->since->id => $date]);
+        $save = fn (string $date, bool $filled = false): array => app(PortalFields::class)->save($ann, [$this->since->id => $date], filled: $filled ? [(string) $this->since->id] : []);
         $this->assertSame([[], '2020-01-01'], [$save(''), $this->date($ann)]);
         $this->assertSame([[$this->since->key], '2021-02-03'], [$save('03.02.2021'), $this->date($ann)]);
+        $this->assertSame([[$this->since->key], null], [$save('', filled: true), $this->date($ann)]);
+        $user = self::loginAddress($ann->id, 'ann@example.org');
+        $hidden = '<input type="hidden" name="fields_filled[]" value="'.$this->since->id.'">';
+        $this->actingAs($user)->get('/portal/profile')->assertOk()->assertDontSeeHtml($hidden);
+        $save('03.02.2021');
+        $this->get('/portal/profile')->assertOk()->assertSeeHtml($hidden);
     }
 
     public function test_what_somebody_writes_in_a_membership_application_counts(): void

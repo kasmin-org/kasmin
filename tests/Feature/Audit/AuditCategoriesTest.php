@@ -7,6 +7,7 @@ use App\Filament\Resources\Roles\Pages\ManageRoles;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Concerns\Auditable;
+use App\Models\Event;
 use App\Models\Form;
 use App\Models\Person;
 use App\Models\Role;
@@ -15,6 +16,7 @@ use App\Support\Audit\AuditCategories;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\Lists\MissingSheets;
 use App\Support\RuntimeSettings;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -187,6 +189,21 @@ class AuditCategoriesTest extends TestCase
         $plain->fields()->create(['key' => 'size', 'label' => 'Size', 'type' => 'text', 'sort' => 1]);
         app(Forms::class)->save($plain->load('fields'), $child, ['size' => 'M'], null);
         $this->assertSame('forms', AuditEvent::query()->where('action', 'form.saved')->latest('id')->firstOrFail()->category);
+    }
+
+    /** Who has not filled in a form with health data is health data as well; a reminder of another form is about forms. */
+    public function test_a_reminder_belongs_to_the_category_of_its_forms(): void
+    {
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
+        Form::query()->where('key', 'safety_sheet')->update(['send_reminders' => true, 'track_missing' => true, 'health_data' => true]);
+        $category = function () use ($event): string {
+            app(MissingSheets::class)->remind($event, []);
+
+            return AuditEvent::query()->where('action', 'form.reminded')->latest('id')->firstOrFail()->category;
+        };
+        $this->assertSame('health', $category());
+        Form::query()->update(['health_data' => false]);
+        $this->assertSame('forms', $category());
     }
 
     public function test_the_permission_counts_for_all_or_the_chosen_categories(): void

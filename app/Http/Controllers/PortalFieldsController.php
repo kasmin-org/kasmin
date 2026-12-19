@@ -27,7 +27,7 @@ class PortalFieldsController extends Controller
         abort_if(! $subject instanceof Person, 404);
         $values = $request->validate(['fields' => ['nullable', 'array', 'max:100']])['fields'] ?? [];
 
-        $changed = $this->fields->save($subject, (array) $values, (array) $request->input('field_texts', []));
+        $changed = $this->fields->save($subject, (array) $values, (array) $request->input('field_texts', []), (array) $request->input('fields_filled', []));
         if ($changed !== []) {
             app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $subject->fullName()]), url('/admin/people/'.$subject->id));
         }

@@ -22,6 +22,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -141,7 +142,14 @@ class PersonFieldsSchema
         $fields = self::visible();
 
         return Hidden::make('person_fields_saver')->dehydrated(false)->visible($fields->isNotEmpty())
-            ->saveRelationshipsUsing(fn (Get $get, Person $record) => self::save($record, (array) $get('person_fields'), $fields));
+            ->saveRelationshipsUsing(function (Get $get, Set $set, Person $record) use ($fields): void {
+                self::save($record, (array) $get('person_fields'), $fields);
+                foreach ($fields as $field) { // the page stays open: what is there now may be emptied with the next "Save"
+                    if ($field->type === 'date' && $field->fillsItself()) {
+                        $set('person_fields.o'.$field->id, self::stored($record, $field) !== null);
+                    }
+                }
+            });
     }
 
     private static function input(PersonField $field, string $name): Field

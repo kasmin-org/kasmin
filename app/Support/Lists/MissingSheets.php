@@ -66,7 +66,8 @@ class MissingSheets
             }
             array_push($reminded, ...array_map(fn (Person $p) => $p->id, $family['children']));
         }
-        Audit::record('form.reminded', $event, null, ['people' => $reminded, 'mails' => $sent]);
+        // Who has not filled in a form with health data is health data as well (AuditCategories).
+        Audit::record('form.reminded', $event, null, ['people' => $reminded, 'mails' => $sent, 'confidential' => collect($forms)->contains(fn (Form $form): bool => $form->health_data)]);
 
         return ['sent' => $sent, 'skipped' => $skipped];
     }

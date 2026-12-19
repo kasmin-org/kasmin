@@ -36,6 +36,7 @@
                             @include('portal.forms.choices', ['name' => 'fields['.$f->id.']', 'texts' => 'field_texts['.$f->id.']', 'label' => $f->name, 'choices' => $offered, 'answer' => $answer, 'typed' => old('field_texts.'.$f->id), 'multiple' => $f->isMultiple(), 'required' => $f->required])
                             @break
                         @case('date')
+                            @if ($f->fillsItself() && filled($item['value']))<input type="hidden" name="fields_filled[]" value="{{ $f->id }}">@endif
                             <x-date-input :id="$id" :name="'fields['.$f->id.']'" :label="$f->name" :value="$old" :aria-describedby="$id.'-error'" :aria-invalid="$invalid ? 'true' : null" />
                             @break
                         @case('number')

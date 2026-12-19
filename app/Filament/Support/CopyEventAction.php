@@ -54,7 +54,7 @@ final class CopyEventAction
     {
         $source = fn (): ?Event => $record !== null ? $record(($row = $copy->getRecord()) instanceof Event ? $row : null) : self::chosen($copy->getRawData()['event'] ?? null);
 
-        return $copy->icon('heroicon-o-document-duplicate')->visible(fn () => EventResource::canCreate())->modalWidth('3xl')
+        return $copy->icon('heroicon-o-document-duplicate')->visible(fn (?Event $record): bool => EventResource::canCreate() && ($record === null || EventResource::canView($record)))->modalWidth('3xl')
             ->steps([
                 Step::make(__('admin.event.singular'))->icon('heroicon-o-calendar-days')->schema([
                     ...($record === null ? [self::event()] : []),
@@ -77,7 +77,7 @@ final class CopyEventAction
             }))
             ->action(function (array $data) use ($copy, $source): void {
                 $event = $source();
-                abort_if($event === null || ! EventResource::canCreate(), 403);
+                abort_if($event === null || ! EventResource::canCreate() || ! EventResource::canView($event), 403);
                 $done = app(TakeOver::class)->copy($event, self::text($data['title'] ?? null), Carbon::parse(self::text($data['starts_on'] ?? null)), self::people($event, $data),
                     ($data['confirm'] ?? false) === true, self::text($data['once'] ?? null));
                 if ($done['places'] + $done['waitlist'] > 0) {

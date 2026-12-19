@@ -11,7 +11,7 @@ return [
     'is_unique' => 'Eindeutig', 'is_unique_hint' => 'Keine zwei Personen haben denselben Wert (Groß- und Kleinschreibung zählen nicht).',
     'active' => 'Aktiv', 'active_hint' => 'Ausgeschaltet ist das Feld überall ausgeblendet; die Werte bleiben (auch in der Datenauskunft).',
     'view_area' => 'Wer sieht es', 'edit_area' => 'Wer bearbeitet es',
-    'areas_hint' => 'Ein Bereich der Rechte der Rollen: „Personen“ für alle, die Personen sehen, oder z. B. „Gesundheitsdaten“ für ein Feld, das nur die Rolle Gesundheitsdaten braucht. Administrator:innen sehen und bearbeiten es immer. In der API ist der Bereich ein Scope: Personen → people:read/people:write, Sicherheit → health:read/health:write, Finanzen → finance:…',
+    'areas_hint' => 'Ein Bereich der Rechte der Rollen: „Personen“ für alle, die Personen sehen, oder z. B. „Gesundheitsdaten“ für ein Feld, das nur die Rolle Gesundheitsdaten braucht. Administrator:innen sehen und bearbeiten es immer. In der API ist der Bereich ein Scope: Personen → people:read/people:write, Gesundheitsdaten → health:read/health:write, Finanzen → finance:…',
     'reminder_days' => 'Erinnerung vor Ablauf (Tage)', 'reminder_days_hint' => 'Z. B. 30: eine Benachrichtigung „Ablaufende Daten“ 30 Tage vor dem Datum (Ausweis, Erste-Hilfe-Kurs). Leer: keine Erinnerung.',
     'number_format' => 'Format der Nummer', 'number_format_hint' => '{number} = die Nummer, {number:4} = mit mindestens 4 Stellen (0042), {year} = Jahr der Vergabe. Z. B. M-{number:4} oder {year}-{number}.',
     'next_number' => 'Nächste Nummer', 'next_number_hint' => 'Die Nummer, die die nächste Person bekommt. Eine schon vergebene Nummer wird übersprungen.',

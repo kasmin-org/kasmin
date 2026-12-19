@@ -54,18 +54,19 @@ class PortalFields
      *
      * @param  array<int|string, mixed>  $values
      * @param  array<int|string, mixed>  $texts  the texts of choices, beside the values as the page sends them: id of the field => id of the choice => text
+     * @param  array<array-key, mixed>  $filled  ids of the fields that fill themselves in and were not empty when the page was opened: only these can be emptied
      * @return list<string> internal keys of the fields that changed
      *
      * @throws ValidationException
      */
-    public function save(Person $person, array $values, array $texts = []): array
+    public function save(Person $person, array $values, array $texts = [], array $filled = []): array
     {
         $allowed = [];
         foreach ($this->fields->applyingTo($person, $this->fields->fields()) as $field) {
             if (self::editable($field) && array_key_exists((string) $field->id, $values)) {
                 $value = $values[(string) $field->id];
-                if (blank($value) && $field->fillsItself()) {
-                    continue; // what Kasmin fills in is not taken away by a page that was opened before
+                if (blank($value) && $field->fillsItself() && ! in_array((string) $field->id, $filled, true)) {
+                    continue; // what Kasmin has filled in meanwhile is not taken away by a page that was opened before
                 }
                 $allowed[$field->id] = match (true) {
                     $field->takesChoices() => Choices::fromPage($field->choices, $value, $texts[(string) $field->id] ?? null),

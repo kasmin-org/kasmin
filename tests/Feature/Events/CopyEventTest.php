@@ -110,6 +110,14 @@ class CopyEventTest extends TestCase
         $this->assertSame([], self::statuses(Event::query()->where('title', 'Camp 2028')->sole()), 'also when the fields are sent past the form');
     }
 
+    /** Who may see only the health data of an event finds it in the list, with its lists – but does not take its description, prices and documents along. */
+    public function test_an_event_that_is_closed_to_me_cannot_be_copied(): void
+    {
+        Role::query()->create(['key' => 'first_aid', 'name' => 'First aid', 'is_admin' => true, 'create_own_events' => true, 'permissions' => ['health' => 'view']]);
+        $this->login('first_aid');
+        Livewire::test(ListEvents::class)->assertCanSeeTableRecords([$this->event])->assertTableActionHidden('copy', $this->event);
+    }
+
     public function test_without_participants_there_is_no_second_step(): void
     {
         $this->login();

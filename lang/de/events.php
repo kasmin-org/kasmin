@@ -36,13 +36,14 @@ return [
     'waitlist_title' => 'Warteliste', 'waitlist_rule' => 'Reihung: zuerst Vorrang, dann Anmeldedatum.',
     'waitlist_priority' => 'Vorrang', 'waitlist_sibling' => 'Geschwister nimmt teil', 'waitlist_why' => 'Vorrang und Hinweise',
     'waitlist_note' => 'Grund oder Notiz (intern)', 'waitlist_note_hint' => 'Bei Vorrang der Grund, z. B. „wohnt im Ort“ oder „hilft in der Küche“. Nur für das Team, wird Teilnehmenden und Erziehungsberechtigten nie angezeigt.',
+    'reason_hint' => 'Nur für das Team und das Protokoll, nie in der Mail. Bitte keine Gesundheitsdaten.',
     'waitlist_skip' => 'Überspringen', 'waitlist_unskip' => 'Nicht mehr überspringen', 'waitlist_skipped' => 'Übersprungen', 'waitlist_skip_hint' => 'Bleibt am selben Platz auf der Warteliste, bekommt aber kein Angebot, bis das zurückgenommen wird.',
     'waitlist_place' => 'Platz :position auf der Warteliste', 'offered_until' => 'Angeboten bis :date', 'offered_to' => ':name wurde ein Platz angeboten.',
     // Platz anbieten für mehrere Personen (N11)
     'offer_many' => [
         'label' => 'Platz anbieten', 'hint' => 'Jede Person bekommt ein eigenes Angebot bis zum gewählten Tag. Die Mail geht an die Erziehungsberechtigten bzw. an die Person selbst; angenommen oder abgesagt wird im Portal.',
         'choose_event' => 'Veranstaltung wählen', 'choose_role' => 'Rolle wählen', 'no_event' => 'Es gibt keine angekündigte oder laufende Veranstaltung, die Sie bearbeiten dürfen.',
-        'choose_first' => 'Wählen Sie Veranstaltung und Rolle: Hier steht dann, wer ein Angebot bekommt.', 'reason_hint' => 'Nur für das Team und das Protokoll, nie in der Mail. Bitte keine Gesundheitsdaten.',
+        'choose_first' => 'Wählen Sie Veranstaltung und Rolle: Hier steht dann, wer ein Angebot bekommt.',
         'unlimited' => 'Diese Rolle hat keine Platzgrenze.', 'free' => '{0} Es ist kein Platz frei.|{1} Ein Platz ist frei.|[2,*] :count Plätze sind frei.',
         'waiting' => '{1} Eine Person steht auf der Warteliste.|[2,*] :count Personen stehen auf der Warteliste.',
         'offers' => '{0} Niemand bekommt ein Angebot.|{1} Eine Person bekommt ein Angebot:|[2,*] :count Personen bekommen ein Angebot:',

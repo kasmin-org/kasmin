@@ -184,9 +184,10 @@ class RegistrationAnswersTest extends TestCase
     public function test_anonymising_deletes_the_answers(): void
     {
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
-        Participation::query()->update(['price_reason' => 'private', 'cancel_reason' => 'private']);
+        $texts = ['price_reason', 'cancel_reason', 'offer_reason', 'reserve_reason', 'waitlist_note', 'skip_reason'];
+        Participation::query()->update(array_fill_keys($texts, 'private'));
         app(Privacy::class)->anonymise($this->ann, 'request');
         $this->assertSame(0, RegistrationAnswer::query()->count(), 'also the family answers: no other child of the family takes part');
-        $this->assertNull(Participation::query()->sole()->price_reason);
+        $this->assertSame(array_fill_keys($texts, null), Participation::query()->sole()->only($texts), 'nothing somebody wrote about the person stays');
     }
 }

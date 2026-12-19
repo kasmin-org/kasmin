@@ -185,6 +185,9 @@ class WaitlistRulesTest extends TestCase
         $this->assertStringNotContainsString('talk to us', AuditEvent::query()->where('action', 'Participation.updated')->get()->toJson(), 'the reason is not in the log');
         $this->assertSame(1, $second->fresh()?->waitlistPosition());
         $page()->assertCanSeeTableRecords([$second, $first], inOrder: true);
+        foreach (['offer_now', 'reserve', 'skip'] as $action) { // these reasons are in the log
+            $page()->mountTableAction($action, $second)->assertMountedActionModalSee('Only for the team and the log, never in the mail. Please no health data.');
+        }
         $page()->callTableAction('skip', $second, ['reason' => 'On holiday'])->assertHasNoTableActionErrors();
         $this->assertNotNull(Participation::query()->findOrFail($second->id)->skipped_at);
         $page()->callTableAction('offer_now', $first, ['until' => now()->addDays(5)->toDateString(), 'reason' => 'Skipped the first'])->assertHasNoTableActionErrors();

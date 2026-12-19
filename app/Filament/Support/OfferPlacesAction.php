@@ -60,7 +60,7 @@ final class OfferPlacesAction
                     ->afterStateUpdated(fn (mixed $state, Set $set) => $set('role_key', self::onlyRole($state))),
                 Select::make('role_key')->label(__('admin.event.role'))->placeholder(__('events.offer_many.choose_role'))->options(fn (Get $get) => EventRole::optionsOf(self::event($get('event_id'))?->id))->required()->live(),
                 DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(LocalTime::today()),
-                Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)->helperText(__('events.offer_many.reason_hint')),
+                Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)->helperText(__('events.reason_hint')),
                 View::make('filament.offer-preview')->viewData(fn () => ['plan' => $plan(), 'count' => $selected()->count()]),
                 Checkbox::make('more_than_free')->label(fn () => ($p = $plan()) !== null ? __('events.offer_many.more_than_free', ['offers' => $p['offers'], 'free' => $p['free']]) : '')
                     ->helperText(__('events.offer_many.more_than_free_hint'))->visible(fn () => ($p = $plan()) !== null && Offers::tooMany($p))->accepted()->validationMessages(['accepted' => __('events.offer_many.more_than_free_needed')]),

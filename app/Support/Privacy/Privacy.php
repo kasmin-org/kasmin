@@ -106,7 +106,7 @@ class Privacy
             $letters = OutgoingMail::query()->where('person_id', $person->id)->where('channel', 'post')->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
             OutgoingMail::query()->where('person_id', $person->id)->delete();
             RegistrationAnswer::query()->whereIn('participation_id', $person->participations()->pluck('id'))->delete();
-            $person->participations()->update(['price_reason' => null, 'cancel_reason' => null, 'priority' => false, 'waitlist_note' => null, 'skip_reason' => null]);
+            $person->participations()->update(['price_reason' => null, 'cancel_reason' => null, 'offer_reason' => null, 'reserve_reason' => null, 'priority' => false, 'waitlist_note' => null, 'skip_reason' => null]);
             DB::table('group_waitlist_entries')->where('person_id', $person->id)->delete();
             PublicSubmission::query()->where('person_id', $person->id)->delete();
             // Also ended ones. Its children have no legal guardian any more (P38) until the administration gives them one.

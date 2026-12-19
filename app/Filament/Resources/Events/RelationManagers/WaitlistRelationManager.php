@@ -151,7 +151,7 @@ class WaitlistRelationManager extends RelationManager
                         ->visible(fn (Participation $record) => $this->mayEdit() && $record->status === 'waitlist')
                         ->schema([
                             DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(LocalTime::today())->default(LocalTime::today()->addDays(7)),
-                            Textarea::make('reason')->label(__('admin.finance.reason'))->required(fn (Participation $record) => ($this->places()[$record->id]['position'] ?? 1) > 1)->maxLength(250),
+                            Textarea::make('reason')->label(__('admin.finance.reason'))->required(fn (Participation $record) => ($this->places()[$record->id]['position'] ?? 1) > 1)->maxLength(250)->helperText(__('events.reason_hint')),
                         ])
                         ->action(function (Participation $record, array $data) {
                             $person = Person::query()->findOrFail($record->person_id);
@@ -164,7 +164,7 @@ class WaitlistRelationManager extends RelationManager
                         }),
                     Action::make('reserve')->label(__('admin.event.assign_reserve'))->icon('heroicon-o-star')
                         ->visible(fn (Participation $record) => $this->mayEdit() && $record->status === 'waitlist')
-                        ->schema([Textarea::make('reason')->label(__('admin.event.reserve_reason'))->required()->maxLength(255)])
+                        ->schema([Textarea::make('reason')->label(__('admin.event.reserve_reason'))->required()->maxLength(255)->helperText(__('events.reason_hint'))])
                         ->action(function (Participation $record, array $data) {
                             try {
                                 app(Registrations::class)->assignReservePlace($record, (string) $data['reason']);

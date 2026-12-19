@@ -67,6 +67,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Notices of undeliverable mails are recognised more often**: also when a mail server quotes the mail only as an attachment.
 - **Date fields of the administration show the date as the language writes it** (*31.12.2026*, *31 Dec 2026*), no longer *Dez. 31, 2026*.
 - **The summary of a collapsed role in the event form showed a hundred times the price** (the price itself was right).
+- **Anonymising a person also deletes the reason of an offer and of a reserve place.** They stayed with the anonymised registration. All
+  fields for such reasons now say that they are in the log and ask for no health data.
 - **The cross that empties a select with a search is easier to hit:** 24 px, on a phone 44 px, instead of 16 px.
 
 ### Removed (N11)

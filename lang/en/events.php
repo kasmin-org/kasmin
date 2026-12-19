@@ -36,13 +36,14 @@ return [
     'waitlist_title' => 'Waitlist', 'waitlist_rule' => 'Order: priority first, then the date of registration.',
     'waitlist_priority' => 'Priority', 'waitlist_sibling' => 'Sibling takes part', 'waitlist_why' => 'Priority and hints',
     'waitlist_note' => 'Reason or note (internal)', 'waitlist_note_hint' => 'For priority the reason, e.g. "lives in the village" or "helps in the kitchen". Only for the team, never shown to participants and legal guardians.',
+    'reason_hint' => 'Only for the team and the log, never in the mail. Please no health data.',
     'waitlist_skip' => 'Skip', 'waitlist_unskip' => 'No longer skip', 'waitlist_skipped' => 'Skipped', 'waitlist_skip_hint' => 'Stays on the waitlist at the same position, but gets no offers until this is taken back.',
     'waitlist_place' => 'Position :position on the waitlist', 'offered_until' => 'Offered until :date', 'offered_to' => 'A place was offered to :name.',
     // Offering places to several people (N11)
     'offer_many' => [
         'label' => 'Offer a place', 'hint' => 'Each person gets an offer of its own until the chosen day. The mail goes to the legal guardians or to the person itself; it is accepted or declined in the portal.',
         'choose_event' => 'Choose an event', 'choose_role' => 'Choose a role', 'no_event' => 'There is no announced or running event that you may edit.',
-        'choose_first' => 'Choose the event and the role: then this says who gets an offer.', 'reason_hint' => 'Only for the team and the log, never in the mail. Please no health data.',
+        'choose_first' => 'Choose the event and the role: then this says who gets an offer.',
         'unlimited' => 'This role has no limit of places.', 'free' => '{0} No place is free.|{1} One place is free.|[2,*] :count places are free.',
         'waiting' => '{1} One person is on the waitlist.|[2,*] :count people are on the waitlist.',
         'offers' => '{0} Nobody gets an offer.|{1} One person gets an offer:|[2,*] :count people get an offer:',

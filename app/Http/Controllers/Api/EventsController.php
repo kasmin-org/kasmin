@@ -328,7 +328,7 @@ class EventsController extends ApiController
     /**
      * Change the status or the travel of a participation, or record a consent given later (membership_consent true, RL8).
      * On the waitlist: priority true (with priority_reason) puts it first, false takes that back; skip_reason leaves it out of the
-     * offers until it is sent as null. The reasons are shown in the admin interface only.
+     * offers until it is sent as null. The reasons are shown in the admin interface only; skip_reason is also in the log: no health data.
      * Cancelling (status cancelled, with an optional reason
      * that is stored) frees the place for the waitlist, tells the family and recalculates draft invoices, as in the
      * admin interface; a participation that is cancelled, declined, attended or a no-show cannot be cancelled.
@@ -424,7 +424,7 @@ class EventsController extends ApiController
             + ($r['offer'] !== null ? ['mail' => $r['mails'] > 0, 'participation' => Presenter::participation($r['offer']->load('event', 'person'))] : []), $done)]], $made > 0 ? 201 : 200);
     }
 
-    /** Gives a free reserve place to somebody on the waitlist; the reason is required and recorded. */
+    /** Gives a free reserve place to somebody on the waitlist; the reason is required and recorded, so no health data. */
     public function reservePlace(Request $request, int $participation): JsonResponse
     {
         $this->scope('events:write');

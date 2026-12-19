@@ -36,7 +36,7 @@ class WaitlistActions
             Action::make('skip')->label(__('events.waitlist_skip'))->icon('heroicon-o-forward')
                 ->visible(fn (Participation|GroupWaitlistEntry $record) => $waiting($record) && $record->skipped_at === null)
                 ->modalDescription(__('events.waitlist_skip_hint'))->modalSubmitActionLabel(__('events.waitlist_skip'))
-                ->schema([Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)])
+                ->schema([Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)->helperText(__('events.reason_hint'))])
                 ->action(function (Participation|GroupWaitlistEntry $record, array $data) {
                     $record->fill(['skipped_at' => now(), 'skip_reason' => $data['reason']])->save();
                     Audit::record('waitlist.skipped', $record, null, ['reason' => $data['reason']]);

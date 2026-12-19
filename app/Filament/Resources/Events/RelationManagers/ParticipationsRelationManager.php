@@ -116,7 +116,7 @@ class ParticipationsRelationManager extends RelationManager
                         PersonPicker::make('person_id')->label(__('admin.person.singular'))->required(),
                         Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live(),
                         DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(LocalTime::today()),
-                        Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250),
+                        Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)->helperText(__('events.reason_hint')),
                     ])
                     ->action(function (array $data) {
                         /** @var Event $event */
@@ -173,7 +173,7 @@ class ParticipationsRelationManager extends RelationManager
                         }),
                     Action::make('reserve')->label(__('admin.event.assign_reserve'))->icon('heroicon-o-star')
                         ->visible(fn (Participation $record) => $this->mayEdit() && $record->status === 'waitlist')
-                        ->schema([Textarea::make('reason')->label(__('admin.event.reserve_reason'))->required()->maxLength(255)])
+                        ->schema([Textarea::make('reason')->label(__('admin.event.reserve_reason'))->required()->maxLength(255)->helperText(__('events.reason_hint'))])
                         ->action(function (Participation $record, array $data) {
                             try {
                                 app(Registrations::class)->assignReservePlace($record, (string) $data['reason']);

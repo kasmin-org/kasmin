@@ -173,6 +173,7 @@ class OffersTest extends TestCase
         $page = fn () => Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);
         $one = $this->child('One');
         $data = ['person_id' => $one->id, 'role_key' => 'child', 'until' => '2027-02-01', 'reason' => ''];
+        $page()->mountTableAction('offer')->assertMountedActionModalSee('Please no health data.');
         $page()->callTableAction('offer', data: $data)->assertHasTableActionErrors(['reason']);
         $page()->callTableAction('offer', data: ['reason' => 'sibling'] + $data)->assertHasNoTableActionErrors()->assertNotified('A place was offered to One Ash.');
         $this->assertSame(['offered', 'sibling'], array_values(Participation::query()->where('person_id', $one->id)->sole()->only(['status', 'offer_reason'])));

@@ -1,6 +1,6 @@
 # Database: a database of its own or a shared one
 
-> **In short:** Kasmin runs best in a **database of its own**. Thanks to the **prefix of the tables** (since 0.66) it also
+> **In short:** Kasmin runs best in a **database of its own**. Thanks to the **prefix of the tables** it also
 > runs in a database that it shares with other applications – the only database of a cheap web hosting package, next to
 > a WordPress or a forum. Kasmin then only ever touches its own tables: installation, updates, backups and restores leave
 > the other tables alone.
@@ -8,7 +8,7 @@
 ## A database of its own or a shared one
 
 ```text
-a database of its own (recommended)          a shared database (supported since 0.66)
+a database of its own (recommended)          a shared database (supported)
 ──────────────────────────────────────        ──────────────────────────────────────────────
 database "kasmin"                             database "web123_db1"
 ├─ kasmin_people                              ├─ kasmin_people          ┐
@@ -42,15 +42,15 @@ The **prefix** is a short text in front of the name of every table of Kasmin: wi
 people is called `kasmin_people`, the table of the invoices `kasmin_invoices`. Without a prefix they are called `people`
 and `invoices`.
 
-| | New installation (since 0.66) | Installation from before 0.66 |
-|---|---|---|
-| Prefix | `kasmin_` proposed – can be changed or left empty in the set-up script and in `/install` | none – stays as it is |
-| `.env` | `DB_PREFIX=kasmin_` | no line `DB_PREFIX` (= no prefix) |
+A new installation proposes `kasmin_`; in the set-up script and in `/install` it can be changed or left empty. It is
+the line `DB_PREFIX=kasmin_` in `.env`; without that line there is no prefix.
 
 **Rules for a prefix:** lower case letters `a`–`z`, digits and `_`, at most 20 characters, not starting with a digit
 (`kasmin_`, `k2_`, `camp_`). An empty prefix means no prefix. A prefix ending with `_` is easiest to read. Upper case
 letters are refused: MariaDB and MySQL on Linux tell `Kasmin_` and `kasmin_` apart, on Windows they do not – a backup
 could then not be restored on the other system.
+
+**Choose it before the installation and do not change it afterwards** – Kasmin would no longer find its tables.
 
 **Where it is set:**
 
@@ -78,7 +78,7 @@ Kasmin knows every table it creates: the names come from its migrations (also of
 dropped). A table belongs to the installation when its name is **the prefix followed by one of these names**:
 
 ```text
-prefix kasmin_                        no prefix (installations from before 0.66)
+prefix kasmin_                        no prefix
 ─────────────────────────────────     ─────────────────────────────────────────
 kasmin_people        Kasmin            people           Kasmin
 kasmin_migrations    Kasmin            migrations       Kasmin
@@ -92,7 +92,7 @@ Everything else is a **foreign table**. Kasmin does not read it, does not change
 | Where | What Kasmin does with its own tables only |
 |---|---|
 | Installation | creates them; foreign tables are listed before (see below) |
-| Updates | migrations change only Kasmin's tables (also the change to UTC of package 11) |
+| Updates | migrations change only Kasmin's tables |
 | Backups | only Kasmin's tables are written to the backup |
 | Restore | only Kasmin's tables are dropped and created again |
 | System status | counts Kasmin's tables; the check of the storage engine (InnoDB) and its *Convert* button only look at them |
@@ -100,35 +100,30 @@ Everything else is a **foreign table**. Kasmin does not read it, does not change
 
 ## Backups and restores in a shared database
 
-**Backups (since 0.66)** contain only the tables of the installation. Before 0.66 a backup asked the database for all
-tables (`SHOW TABLES`) and so also took the tables of the other applications – including their user accounts and
-passwords. A backup now starts with the line `-- Table prefix: kasmin_` (or `(none)`).
+**Backups** contain only the tables of the installation – not the tables of the other applications with their user accounts
+and passwords. A backup starts with the line `-- Table prefix: kasmin_` (or `(none)`).
 
-**Restoring (since 0.66)** replaces only the tables of the installation:
+**Restoring** replaces only the tables of the installation:
 
-1. Kasmin checks the file (complete, same kind of database, only statements its backups consist of).
+1. Kasmin checks the file (complete, same kind of database, only statements its backups consist of, made by version 0.66 or
+   later – an older backup can only be restored with the version that made it, see
+   [Updating](upgrading.md#from-a-version-before-066-a-new-installation)).
 2. It looks for the table of the migrations **with its own prefix** in the backup. A backup of an installation with another
    prefix is refused: *This backup belongs to an installation with another prefix of the tables (camp_) than this one
    (kasmin_) … Nothing was changed.*
    A table of Kasmin in the backup with a **foreign key to a table that is not Kasmin's** (e.g. `REFERENCES wp_users`, or a
-   table of another database) is refused as well (since the review before 0.66): Kasmin never writes one, and a prepared
+   table of another database) is refused as well: Kasmin never writes one, and a prepared
    backup could otherwise tie the other application to Kasmin – it could no longer delete its own rows while Kasmin's rows
    point to them. *The table kasmin_people of this backup refers to the table wp_users, which is not one of Kasmin in this
    installation (a foreign key) … Nothing was changed.*
 3. It saves the current state as a backup (`before-restore`), drops **its own** tables – also those the backup does not
    know – and runs the statements of the backup.
-4. A backup with **foreign tables** is refused as a whole – checked with step 1, before anything changes (107B). That
-   concerns backups made before 0.66 in a shared database: they contain the tables of the other application too. Restoring
-   only Kasmin's part would leave the two applications at different points in time without a word, and bringing back the
-   other application's tables would turn it back as well – so Kasmin does neither: *This backup also contains 2 tables that
-   do not belong to Kasmin of this installation: wp_posts, wp_users. … Remove these tables from the backup by hand …, or
-   import it into a database of its own with the tools of the database. Nothing was changed.* A backup of before 0.66 with
-   only Kasmin's tables (a database of its own) is restored as before.
-
-**Cleaning an old backup by hand.** Unpack the file (`gunzip backup.sql.gz`, or 7-Zip on Windows), delete every line
-`DROP TABLE IF EXISTS`, `CREATE TABLE …` (up to its `;`) and `INSERT INTO` of the tables named in the message, pack it again
-(`gzip backup.sql`) and upload it under *Backups → Restore*. Or import the whole file into a new, empty database at the
-hoster (phpMyAdmin → *Import*) and take what is needed from there.
+4. A backup with **foreign tables** is refused as a whole – checked with step 1, before anything changes. Kasmin never writes
+   one, but somebody can put one together by hand or with the tools of the database. Restoring only Kasmin's part would leave
+   the two applications at different points in time without a word, and bringing back the other application's tables would
+   turn it back as well – so Kasmin does neither: *This backup also contains 2 tables that do not belong to Kasmin of this
+   installation: wp_posts, wp_users. … Remove these tables from the backup by hand …, or import it into a database of its
+   own with the tools of the database. Nothing was changed.*
 
 **Example.** A camp association uses the only database of its web hosting package `web123_db1` for its website (WordPress,
 prefix `wp_`) and for Kasmin (prefix `kasmin_`). On Monday night Kasmin writes its daily backup: 105 tables `kasmin_…`, no
@@ -136,7 +131,7 @@ table `wp_…`. On Tuesday a volunteer deletes an event by mistake; an administr
 The 105 tables of Kasmin are back as they were on Monday night; the blog post the website published on Tuesday morning is
 still there, because the tables `wp_…` were not touched.
 
-**Without Kasmin** (`mysql` or phpMyAdmin): a backup of 0.66 or later contains `DROP TABLE IF EXISTS` and `CREATE TABLE`
+**Without Kasmin** (`mysql` or phpMyAdmin): a backup contains `DROP TABLE IF EXISTS` and `CREATE TABLE`
 only for Kasmin's tables, so importing it does not touch the other tables either. A table of Kasmin that a newer version
 added and the backup does not know stays, though – the restore in the browser removes it.
 
@@ -154,10 +149,9 @@ they found:
   of them. `/install` and `php artisan kasmin:install` refuse to start and name them; choose another prefix or delete these
   tables in the database administration of your hoster. The set-up script names them in its note.
 - **Another installation of Kasmin** with another prefix: named; it is not touched. If it is the installation you want to
-  use – most often an installation from before 0.66 (no prefix) that got `DB_PREFIX`, e.g. with a newer example
-  `compose.yaml` –, do not install: set `DB_PREFIX` to its prefix (remove the line for none). The Docker container does
+  use – most often because `DB_PREFIX` was changed or added later, e.g. with the example `compose.yaml` –, do not install: set `DB_PREFIX` to its prefix (remove the line for none). The Docker container does
   not install by itself in this case (nor with a table in the way), even with `KASMIN_ORGANISATION` and
-  `KASMIN_ADMIN_EMAIL`: it writes the note and the address of `/install` to its log (since the review before 0.66).
+  `KASMIN_ADMIN_EMAIL`: it writes the note and the address of `/install` to its log.
 
 The set-up script shows its note once in the form: enter the password of the database again and click *Download, verify
 and unpack* a second time to go on (or change the prefix first). On the command line it prints the note and goes on.

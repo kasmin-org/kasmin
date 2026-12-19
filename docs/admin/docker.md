@@ -24,7 +24,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 
 - **At the set-up** (empty database) the variables marked *database* are written to the database – with
   `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` automatically, otherwise when you finish `/install` in the browser – with
-  its one-time token (since 0.46.2): the log shows the address, `docker logs kasmin` →
+  its one-time token: the log shows the address, `docker logs kasmin` →
   `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, or set `KASMIN_INSTALL_TOKEN` yourself
   (see [Installation → The one-time token](../operations/installation.md#the-one-time-token-of-install)). There the
   variables of the set-up (organisation, language, template, standard content, administrator, accounting) fill the form; what
@@ -72,7 +72,7 @@ installs itself) takes the variables as they are, untested.
 | Variable | Meaning |
 |---|---|
 | `DB_CONNECTION` (`mariadb`, `mysql`, `sqlite`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | database; without them SQLite in the storage volume |
-| `DB_PREFIX` | prefix of the tables (MariaDB/MySQL), e.g. `kasmin_` as in the example `compose.yaml`; set it before the installation and never change it afterwards. Without it: no prefix (installations before 0.66 – do not add it there when you take over a newer `compose.yaml`; the container then does not install by itself next to the old installation but names it in the log). See [Database](database.md) |
+| `DB_PREFIX` | prefix of the tables (MariaDB/MySQL), e.g. `kasmin_` as in the example `compose.yaml`; set it before the installation and never change it afterwards. Without it: no prefix. If it does not fit the installation in the database, the container does not install a second one next to it but names the first in its log. See [Database](database.md) |
 | `APP_KEY` | key for encrypted data; created in the storage volume if missing. **Without it, safety sheets and passwords cannot be read** |
 | `KASMIN_TLS` | `auto` (default), `custom`, `letsencrypt`, `selfsigned`, `off` |
 | `KASMIN_TLS_CERT`, `KASMIN_TLS_KEY`, `KASMIN_TLS_WATCH_SECONDS` | own certificate, see below |
@@ -132,7 +132,7 @@ output of the container) therefore shows the address of the connection, the audi
 - **The setting** *Administration → Global settings → Proxy*: the kind (Traefik, Caddy, nginx …) and the address or network of
   the proxy. Kasmin trusts exactly the headers of that kind. Recommended.
 - **`KASMIN_TRUSTED_PROXIES`** with the address or network of the proxy: works before the first login and is kept with the
-  container. Without the setting every `X-Forwarded-*` header of these addresses is trusted (as before 02g); with the setting
+  container. Without the setting every `X-Forwarded-*` header of these addresses is trusted; with the setting
   its addresses are added to those of the setting, with the headers of the chosen kind.
 
 ```yaml

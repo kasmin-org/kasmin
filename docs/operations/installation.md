@@ -12,12 +12,12 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 > **Minimum requirements**
 >
 > - **PHP 8.3** or newer (8.3–8.6; 8.6 is still experimental) with the usual extensions
-> - **`memory_limit` 128 MB** – **256 MB recommended** as room (the shipped `public/.user.ini` asks for them); since 0.49 every
->   function works with 128 MB, also the event folder (made in blocks) – tested automatically; the attendance and participant
+> - **`memory_limit` 128 MB** – **256 MB recommended** as room (the shipped `public/.user.ini` asks for them); every
+>   function works with 128 MB – tested automatically; the attendance and participant
 >   lists of one event as PDF up to about **650 participants** ([measured](hosting.md#how-many-participants-fit-into-128-mb))
 > - **`max_execution_time` 30 seconds** – long tasks (imports, numbers, the mail queue) work in blocks of 20 seconds
 > - **MariaDB 10.11 or MySQL 8.4** or newer with **InnoDB** (the standard of both; the installers refuse an older server and
->   a server without InnoDB – [why](hosting.md#database-versions-since-0462))
+>   a server without InnoDB – [why](hosting.md#database-versions))
 > - a **cron job – mandatory**: every 5 minutes (every minute is faster), as a command or as a web address; without it no mail
 >   leaves Kasmin ([what fails](cron.md#without-a-cron-job-kasmin-does-not-work))
 > - **JavaScript** in the browser for the administration, and in the portal and the public forms for self-registration, e-mail
@@ -65,7 +65,7 @@ MariaDB and MySQL). Kasmin reads it (`App\Support\Install\Requirements`), `php a
 the release workflow **builds it into the set-up script** of the release (`installer/build-setup.php`, together with the texts
 of the pages from `lang/*/setup.php`). That solves the chicken-and-egg problem: the script checks step 1 with the requirements
 of its own version before it has downloaded anything. When a **different version** is chosen in step 3, the script loads the
-`requirements.json` of that release (signed like the package) and checks again. Since N7 this file counts only with a valid
+`requirements.json` of that release (signed like the package) and checks again. This file counts only with a valid
 signature once a release key is configured (fail closed, the same in the set-up script and the update in Kasmin): without a
 signature, with one that does not verify or with the version of another release, the requirements of the own version count.
 Development builds and pre-releases are never signed.
@@ -83,8 +83,7 @@ with, e.g. `/etc/ssl/certs/ca-certificates.crt`) – and the script asks the ser
 PHP (PDO) only asks for TLS when it is given a CA file – "check the certificate" alone connects unencrypted. So there is always
 one: should the server have no CA file of its own (rare), the script asks for the path of the CA certificate of your database
 server, and Kasmin with `DB_SSL=tls` and no CA file found uses `storage/app/private/database-ca.pem` – a connection that fails
-until that file is there, never an unencrypted one (review of N2; before, the set-up refused every TLS database without a CA
-file in the field, and Kasmin ran unencrypted).
+until that file is there, never an unencrypted one.
 
 **Check and continue** logs in to the database and checks the **storage engine InnoDB** and the **version** – the same function
 Kasmin uses (`ks_check_database_server()` and `ks_database_version()` in `installer/kasmin-setup.php`, loaded by
@@ -131,10 +130,10 @@ upload – whoever can change the files via FTP can change the list as well. The
 `/install`. Once Kasmin is set up – the set-up wrote `.env` and the mark `storage/app/private/kasmin-configured.txt`, in an
 installed Kasmin, in a container – `setup.php` opens nothing any more (status 403), also after updates bring the file back and
 also when `.env` goes missing later (e.g. a move of the web space by FTP without hidden files: without the mark, the 60 minutes
-without access code would start again with the new modification time). Since N7 the installation itself writes the mark as well
+without access code would start again with the new modification time). The installation itself writes the mark as well
 (`Installer::complete()`: the web installer, `kasmin:install`, a container) and every update (`kasmin:upgrade`, which also the
-update in Kasmin and the automatic update run) – an installation without the set-up script or from before N2 gets it with its
-next update. To set up the folder again from the start, delete `.env` and the mark via FTP.
+update in Kasmin and the automatic update run) – an installation without the set-up script gets it with its next update.
+To set up the folder again from the start, delete `.env` and the mark via FTP.
 
 ### Steps 4–7 in /install
 
@@ -152,9 +151,8 @@ next update. To set up the folder again from the start, delete `.env` and the ma
   The step shows the table prefix only when the set-up script has not set it already; the disclaimer confirmed before is only
   shown small with its date. Then *Install*.
 
-**In stages (N10).** *Install* no longer sets up the database in one single request (on web hosting that took minutes, and
-proxies such as Cloudflare stop a request after 100 seconds). Like step 3 of the set-up script the page sends short requests
-to `/install/run`: each runs migrations for a few seconds (*Setting up the database 57/153*), the last one creates the content
+**In stages.** *Install* sets up the database in short requests – web hosting often stops a request after 30 seconds, proxies
+such as Cloudflare after 100. Like step 3 of the set-up script the page sends them to `/install/run`: each runs migrations for a few seconds (*Setting up the database 4/9*), the last one creates the content
 in one transaction (settings, roles, standard content, the first administrator, the mail account). Until then the answers of
 the wizard are kept in `storage/app/private/install-running.json` (the password of the mail server encrypted); while the file
 exists the database counts as not installed and `/install` stays open. A reload, another browser (with the token) or a
@@ -177,12 +175,12 @@ The script of the newest stable release always has the same address:
 
 ### The access code of the set-up script
 
-Since 02f the script asks for the code only in two cases: **more than 60 minutes after the upload**, or with a **database that
+The script asks for the code only in two cases: **more than 60 minutes after the upload**, or with a **database that
 is not local** – the rules and what the page then says are in
 [Common installation problems](../admin/installation-problems.md#the-access-code-when-the-script-asks-for-it). Without the code a
 stranger who finds the page could unpack Kasmin into your folder with a database of their own.
 
-Since 0.46.2 the code is in a **PHP file** (`kasmin-setup-code.php`) that ends right at its start: when someone calls it
+The code is in a **PHP file** (`kasmin-setup-code.php`) that ends right at its start: when someone calls it
 in the browser, the web server runs it and shows **nothing**. Read via FTP, it looks like this:
 
 ```
@@ -194,12 +192,11 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
 ```
 
 - Upper and lower case and the dashes do not matter when you type it.
-- **A wrong code is answered only after a delay** (since 0.47.1): 2 seconds for the first wrong code of an address,
+- **A wrong code is answered only after a delay**: 2 seconds for the first wrong code of an address,
   one second more for every further one within an hour, at most 10 seconds. The right code is answered at once and
   clears the count of its address. The lines `Wrong:` count the wrong codes of each address – as a short hash, not the
   address itself – and are forgotten after an hour.
-- **Nobody can lock the script for others.** Until 0.47.0, 5 wrong codes of anybody locked it for everybody, also with
-  the right code, until the file was deleted: whoever knew the address of the script could stop the set-up. The code has
+- **Nobody can lock the script for others:** wrong codes of one address never stop the right code of another. The code has
   12 characters from 32 (60 bits); at one guess every few seconds, guessing it would take tens of millions of years even
   from a thousand addresses at once, so the delay is enough. Several requests at the same time are all counted.
 - **Waiting holds a PHP worker** – and a web host gives a site only a few (often 5 to 20). So that many wrong codes at once
@@ -215,11 +212,11 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   ```
 
 - A new code: delete `kasmin-setup-code.php` via FTP; the next call of the script creates a new one. Pages opened with
-  the old code ask for the code again as well (since 0.47.2; before, they stayed open for up to 30 minutes) – this is how
+  the old code ask for the code again as well (before, they stayed open for up to 30 minutes) – this is how
   you lock out a code that somebody else has seen.
 - Older versions wrote the code into `kasmin-setup-code.txt`, a file the web server delivered to anybody who asked for
   it. The script deletes such a file when it starts.
-- Once Kasmin is unpacked, the script **always deletes itself and the code file** (since 02f; before, a box that was ticked by
+- Once Kasmin is unpacked, the script **always deletes itself and the code file** (before, a box that was ticked by
   default). In the folder of Kasmin its `.htaccess` passes every request to `public/` anyway, so neither could be called any
   more; if the web space does not allow deleting them, the page names them and asks to delete them via FTP.
 
@@ -228,8 +225,7 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
 **Since 0.47.1.** The script reads the list of releases from GitHub. GitHub
 answers at most **60 requests per hour from one IP address** without a login – and on shared hosting many customers
 leave through the same address, so the limit can be used up by others. The script therefore asks GitHub **only after
-the right access code** (since 0.47.2 – before, every call of the page asked, also one by a stranger who only knew its
-address) or in the first 60 minutes after the upload (since 02f, when the page works without the code) **only after the
+the right access code** or in the first 60 minutes after the upload (when the page works without the code) **only after the
 database has answered**, **once per call** of the page at most and keeps the list for **10 minutes** in the PHP session of your browser (not in a file:
 nobody else can change it there); reloading, switching the language or installing in that time asks nobody. If the
 limit is reached, the page says so with the time it ends, e.g. *GitHub allows requests again at 14:37 (13:37 UTC), in
@@ -265,7 +261,7 @@ submitted, database answers     →   checked, kept in session   →   asked onc
 error later (e.g. mail server)  →   still checked              →   the list of the session (full list)
 ```
 
-**At most 10 tests of the database in 5 minutes (86B, since 0.65).** Without the code the page tests the database somebody
+**At most 10 tests of the database in 5 minutes.** Without the code the page tests the database somebody
 types in – only a local one, but a stranger who found the page in these 60 minutes could otherwise try passwords of the local
 database server through it, as fast as the server answers. So each address (IP address of the visitor; behind Cloudflare the
 address Cloudflare names) gets **10 tests within 5 minutes**; the 11th is refused **before** the database is asked, with a
@@ -280,7 +276,7 @@ An example: tests at 14:30:00, :10, :20 … 14:31:30 (10 tests) – the 11th at 
 possible, the next at 14:35:10. Somebody who types a wrong password ten times in a row thus waits a few minutes at most; a
 script that tries passwords manages 120 an hour instead of thousands a minute.
 
-**One address, and all of them together** (review before 0.65). An IPv6 address counts by its network (`/64`, the part a
+**One address, and all of them together.** An IPv6 address counts by its network (`/64`, the part a
 provider gives one connection) – whoever has one can use 2^64 addresses and would otherwise get 10 tests with each of them.
 And all addresses together get at most **30 tests within 5 minutes**, so that many addresses (a botnet, a larger IPv6 network)
 do not add up either:
@@ -309,32 +305,31 @@ space with **their own** database – an installation they control under the add
 
 Between unpacking and installing, the configuration with the database access already exists. Without protection,
 anybody who finds the address `/install` in that time (scanners look for it) could create the organisation and make
-themselves the first administrator. Since 0.46.2 `/install` therefore needs a **one-time token**:
+themselves the first administrator. `/install` therefore needs a **one-time token**:
 
 | How Kasmin was unpacked | Where the token is |
 |---|---|
-| set-up script in the browser | handed over to `/install` by the script itself (since 02f: in a POST request to `/install/handover`, never in an address – so not in the access log of the web server, the history of the browser or a Referer); also `KASMIN_INSTALL_TOKEN` in the file `.env` of the folder of Kasmin (FTP) |
+| set-up script in the browser | handed over to `/install` by the script itself (in a POST request to `/install/handover`, never in an address – so not in the access log of the web server, the history of the browser or a Referer); also `KASMIN_INSTALL_TOKEN` in the file `.env` of the folder of Kasmin (FTP) |
 | set-up script on the command line | the last line of its output; also in `.env` |
 | ZIP uploaded by hand, without the script | Kasmin writes one into `storage/app/private/install-token.txt` the first time `/install` is opened – read it via FTP or the file manager of your hoster |
 | Docker | the log of the container: `docker logs kasmin` shows `Not installed yet: open https://…/install?token=…`; or set the variable `KASMIN_INSTALL_TOKEN` yourself |
 
-Without the token, `/install` shows a page that explains where to find it, with a field to type it (answer `403`; since 02f
-the field is sent with POST as well). With
+Without the token, `/install` shows a page that explains where to find it, with a field to type it (answer `403`; the field
+is sent with POST as well). With
 the right token the form opens; the token stays valid until the installation is done, then `/install` is closed for good
-(it only redirects to the start page), the file `install-token.txt` is deleted and, since 0.47.1, the line
-`KASMIN_INSTALL_TOKEN` is removed from `.env` (every other line of the file stays as it is; an installation of 0.46.2 to
-0.47.0 loses it with its next update). No shell is needed for any of this.
+(it only redirects to the start page), the file `install-token.txt` is deleted and the line
+`KASMIN_INSTALL_TOKEN` is removed from `.env` (every other line of the file stays as it is). No shell is needed for any of this.
 
 ### Mail server
 
-**Since N2** (step 5 of the wizard, and the same in *Settings → Mail*):
+Step 5 of the wizard, and the same in *Settings → Mail*:
 
 - **Port next to the server**, 587 with STARTTLS to begin with; changing the encryption sets the usual port (465, 587, 25) as
   long as the field holds one. When a typed port does not fit the encryption, a note says which one is usual.
 - **Encryption:** *STARTTLS* (usually port 587, also 25, never falls back to unencrypted), *SSL/TLS* (usually port 465) or **no
   encryption** – only for a mail server on the same machine or in its internal network (e.g. port 25 on `localhost`), where
   there is no certificate to check.
-- **Proposals with their origin** below the field (N10): the **mail server of the domain** (MX record of the domain of the
+- **Proposals with their origin** below the field: the **mail server of the domain** (MX record of the domain of the
   public address, else of the parent domain – `lager.verein.or.at`, then `verein.or.at`) and the **name of this server** (the
   addresses of the server in the DNS backwards, PTR). An MX of Microsoft 365 (`*.mail.protection.outlook.com`) becomes
   `smtp.office365.com`, one of Google (`aspmx.l.google.com`, `*.google.com`) `smtp.gmail.com`, both port 587 with STARTTLS.
@@ -515,9 +510,9 @@ packages](../admin/upgrading.md#signature-of-the-packages).
 - **Older versions** were published before the releases were signed. The form marks them *not signed* and installs one only
   when you tick *Install a version without a signature anyway*; on the command line `--allow-unsigned`. A newer stable
   release without a signature is never installed – its signature may have been removed.
-- **Development builds and pre-releases are not signed** (97B, since 0.65): only stable releases (`v1.2.0`, from `main`) are.
-  A development build (*development mode*, `--branch=<branch>`; none is published since the test review of December 2026,
-  before that `dev-develop`) and pre-releases (`v1.3.0-rc.1`) are for tests; the script installs a development build only
+- **Development builds and pre-releases are not signed**: only stable releases (`v1.2.0`, from `main`) are.
+  A development build (*development mode*, `--branch=<branch>`) and pre-releases
+(`v1.3.0-rc.1`) are for tests; the script installs a development build only
   with the same box or `--allow-unsigned`, after a warning – checked by the checksum only. Pre-releases are not in its list at all (only tags `vX.Y.Z` are, also when a release on GitHub lacks the
   pre-release flag); to test one, download its ZIP and `.sha256` and install it as a local package with
   `--source=… --allow-unsigned`. Why: they contain code that no pull request to `main` tested yet, and a signature would vouch
@@ -532,7 +527,7 @@ packages](../admin/upgrading.md#signature-of-the-packages).
 
 - **A local package** (`--source=file.zip`) needs its signature as well: the file `file.zip.minisig` next to it, or
   `--signature=` with a file or an `https://` address. The signature must name the package by the name it has: keep the name
-  of the download (`kasmin-v1.2.0.zip`) – since 0.64.1 a renamed package is refused with *the signature belongs to another
+  of the download (`kasmin-v1.2.0.zip`) – a renamed package is refused with *the signature belongs to another
   package*, so the signed package of an older version cannot pass as a newer one. A package you built yourself has none:
   `--allow-unsigned` installs it with a warning (the CI does that).
 - A set-up script from before the first signed release has no key and checks the checksum only. Download the current script
@@ -540,11 +535,10 @@ packages](../admin/upgrading.md#signature-of-the-packages).
 
 ### Check the set-up script (optional)
 
-The set-up script holds the public key it checks the package with – it is the anchor of trust of the installation. Since 0.65
-every stable release on GitHub has the script of that version attached, **signed** like the package: `kasmin-setup.php` and
-`kasmin-setup.php.minisig` (101B). Whoever has a command line can check it **before uploading it**, with
+The set-up script holds the public key it checks the package with – it is the anchor of trust of the installation. Every stable release on GitHub has the script of that version attached, **signed** like the package: `kasmin-setup.php` and
+`kasmin-setup.php.minisig`. Whoever has a command line can check it **before uploading it**, with
 [minisign](https://jedisct1.github.io/minisign/) and the public key of the project from
-[Signing releases](../development/signing.md#the-set-up-script-is-signed-too-101b-since-065):
+[Signing releases](../development/signing.md#the-set-up-script-is-signed-too-101b):
 
 ```sh
 # both files from the same release, e.g. v1.2.0, in one folder
@@ -565,8 +559,7 @@ Upgrades: see [upgrading.md](../admin/upgrading.md).
 
 ## Templates
 
-Kasmin is an association management for organisations with events; children's and youth camps are its strength. Since N10
-the standard content always creates a **base set for adults**; the box **With children** adds the content for children:
+Kasmin is an association management for organisations with events; children's and youth camps are its strength. The standard content always creates a **base set for adults**; the box **With children** adds the content for children:
 
 | | Base set (always) | added with children |
 |---|---|---|
@@ -579,10 +572,8 @@ the standard content always creates a **base set for adults**; the box **With ch
 | Roles of the admin interface | always created, also without standard content: *Administrator*, *Board*, *Treasurer*, *Leader*, *Team* … | – |
 | Mail templates, chart of accounts, sign-up form | yes | the mail templates of the safety sheet |
 
-New installations no longer create a form *Emergency contact and health* for adults (installations from 0.34 until N10 keep
-it). With *No defaults* the box only sets the switch for children; the roles are created all the same. The demo data stay a
-camp. New installations name the role `camp_leader` *Leader* (*Leitung*; before *Camp leader*, *Lagerleitung*); since N10 the update renames them in existing installations
-too, as long as the name is still the old default.
+With *No defaults* the box only sets the switch for children; the roles are created all the same. The demo data are always a
+camp.
 
 **Both can be changed later** – the template is not a mode, everything it makes is an ordinary setting or record:
 

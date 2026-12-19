@@ -24,7 +24,7 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 
 - **Bei der Einrichtung** (leere Datenbank) werden die mit *Datenbank* gekennzeichneten Variablen in die Datenbank geschrieben – mit
   `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL` automatisch, sonst wenn Sie `/install` im Browser abschließen – mit seinem
-  Einmal-Token (seit 0.46.2): Das Protokoll zeigt die Adresse, `docker logs kasmin` →
+  Einmal-Token: Das Protokoll zeigt die Adresse, `docker logs kasmin` →
   `[kasmin] Not installed yet: open https://…/install?token=… in the browser`, oder setzen Sie `KASMIN_INSTALL_TOKEN` selbst
   (siehe [Installation → Das Einmal-Token](../operations/installation.md#das-einmal-token-von-install)).
   Dort füllen die Variablen der Einrichtung (Organisation, Sprache, Vorlage, Standardinhalte, Administration, Buchhaltung) das
@@ -72,7 +72,7 @@ Browser (der Container installiert sich selbst) übernimmt die Variablen wie sie
 | Variable | Bedeutung |
 |---|---|
 | `DB_CONNECTION` (`mariadb`, `mysql`, `sqlite`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Datenbank; ohne sie SQLite im Volume `storage` |
-| `DB_PREFIX` | Präfix der Tabellen (MariaDB/MySQL), etwa `kasmin_` wie in der Beispiel-`compose.yaml`; vor der Installation setzen und danach nie ändern. Ohne: kein Präfix (Installationen von vor 0.66 – dort nicht ergänzen, wenn Sie eine neuere `compose.yaml` übernehmen; der Container installiert dann nicht von selbst neben der alten Installation, sondern nennt sie im Protokoll). Siehe [Datenbank](database.md) |
+| `DB_PREFIX` | Präfix der Tabellen (MariaDB/MySQL), etwa `kasmin_` wie in der Beispiel-`compose.yaml`; vor der Installation setzen und danach nie ändern. Ohne: kein Präfix. Passt er nicht zur Installation in der Datenbank, installiert der Container keine zweite daneben, sondern nennt die erste in seinem Protokoll. Siehe [Datenbank](database.md) |
 | `APP_KEY` | Schlüssel für verschlüsselte Daten; wird im Volume `storage` angelegt, wenn er fehlt. **Ohne ihn können Sicherheitsblätter und Passwörter nicht gelesen werden** |
 | `KASMIN_TLS` | `auto` (Voreinstellung), `custom`, `letsencrypt`, `selfsigned`, `off` |
 | `KASMIN_TLS_CERT`, `KASMIN_TLS_KEY`, `KASMIN_TLS_WATCH_SECONDS` | eigenes Zertifikat, siehe unten |
@@ -134,7 +134,7 @@ zwei Wegen oder beiden:
 - **Die Einstellung** *Administration → Globale Einstellungen → Proxy*: die Art (Traefik, Caddy, nginx …) und die Adresse oder
   das Netz des Proxys. Kasmin vertraut genau den Kopfzeilen dieser Art. Empfohlen.
 - **`KASMIN_TRUSTED_PROXIES`** mit der Adresse oder dem Netz des Proxys: wirkt schon vor der ersten Anmeldung und bleibt beim
-  Container. Ohne die Einstellung wird jeder `X-Forwarded-*`-Kopfzeile dieser Adressen vertraut (wie vor 02g); mit der
+  Container. Ohne die Einstellung wird jeder `X-Forwarded-*`-Kopfzeile dieser Adressen vertraut; mit der
   Einstellung kommen ihre Adressen zu denen der Einstellung dazu, mit den Kopfzeilen der gewählten Art.
 
 ```yaml

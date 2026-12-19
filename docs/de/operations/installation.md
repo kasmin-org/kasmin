@@ -13,14 +13,14 @@ keine Bedingung.
 > **Mindestanforderungen**
 >
 > - **PHP 8.3** oder neuer (8.3–8.6; 8.6 ist noch experimentell) mit den üblichen Erweiterungen
-> - **`memory_limit` 128 MB** – **256 MB empfohlen** als Reserve (die mitgelieferte `public/.user.ini` verlangt sie); seit 0.49
->   arbeitet jede Funktion mit 128 MB, auch die Mappe der Veranstaltung (in Blöcken) – automatisch getestet; die Anwesenheits- und die
+> - **`memory_limit` 128 MB** – **256 MB empfohlen** als Reserve (die mitgelieferte `public/.user.ini` verlangt sie); jede
+>   Funktion arbeitet mit 128 MB – automatisch getestet; die Anwesenheits- und die
 >   Teilnehmendenliste einer Veranstaltung als PDF bis etwa **650 Teilnehmende**
 >   ([gemessen](hosting.md#wie-viele-teilnehmende-in-128-mb-passen))
 > - **`max_execution_time` 30 Sekunden** – lange Aufgaben (Importe, Nummern, die Mail-Warteschlange) arbeiten in Blöcken zu
 >   20 Sekunden
 > - **MariaDB 10.11 oder MySQL 8.4** oder neuer mit **InnoDB** (der Standard beider; die Installer lehnen einen älteren
->   Server und einen Server ohne InnoDB ab – [warum](hosting.md#datenbank-versionen-seit-0462))
+>   Server und einen Server ohne InnoDB ab – [warum](hosting.md#datenbank-versionen))
 > - ein **Cronjob – Pflicht**: alle 5 Minuten (jede Minute ist schneller), als Befehl oder als Webadresse; ohne ihn verlässt
 >   keine Mail Kasmin ([was ausfällt](cron.md#ohne-cronjob-funktioniert-kasmin-nicht))
 > - **JavaScript** im Browser für die Verwaltung, und im Portal und in öffentlichen Formularen für die Selbstregistrierung,
@@ -70,8 +70,8 @@ die ältesten MariaDB- und MySQL-Versionen). Kasmin liest sie (`App\Support\Inst
 kasmin:requirements` gibt sie aus, und der Release-Workflow **baut sie in das Setup-Skript** des Releases ein
 (`installer/build-setup.php`, zusammen mit den Texten der Seiten aus `lang/*/setup.php`). Damit ist die Henne-Ei-Frage gelöst:
 Das Skript prüft Schritt 1 mit den Voraussetzungen der eigenen Version, bevor es etwas heruntergeladen hat. Wird in Schritt 3
-eine **andere Version** gewählt, lädt das Skript deren `requirements.json` (signiert wie das Paket) und prüft erneut. Seit N7
-zählt diese Datei nur mit gültiger Signatur, sobald ein Release-Schlüssel eingetragen ist (im Zweifel abgelehnt, gleich im
+eine **andere Version** gewählt, lädt das Skript deren `requirements.json` (signiert wie das Paket) und prüft erneut. Diese
+Datei zählt nur mit gültiger Signatur, sobald ein Release-Schlüssel eingetragen ist (im Zweifel abgelehnt, gleich im
 Setup-Skript und beim Update in Kasmin): Ohne Signatur, mit einer, die nicht passt, oder mit der Version eines anderen Releases
 gelten die Voraussetzungen der eigenen Version. Entwicklungsstände und Vorabversionen sind nie signiert.
 
@@ -88,8 +88,7 @@ bekommt `DB_SSL=tls` (und `MYSQL_ATTR_SSL_CA`), was `config/database.php` liest.
 PHP (PDO) verlangt TLS nur, wenn es eine CA-Datei bekommt – „Zertifikat prüfen“ allein verbindet unverschlüsselt. Deshalb gibt es
 immer eine: Hat der Server keine eigene CA-Datei (selten), fragt das Skript nach dem Pfad des CA-Zertifikats Ihres
 Datenbankservers, und Kasmin nimmt mit `DB_SSL=tls` ohne gefundene CA-Datei `storage/app/private/database-ca.pem` – eine
-Verbindung, die scheitert, bis diese Datei da ist, nie eine unverschlüsselte (Prüfung von N2; vorher wies die Einrichtung jede
-TLS-Datenbank ohne CA-Datei im Feld ab, und Kasmin lief unverschlüsselt).
+Verbindung, die scheitert, bis diese Datei da ist, nie eine unverschlüsselte.
 
 **Prüfen und weiter** meldet sich an der Datenbank an und prüft die **Speicher-Engine InnoDB** und die **Version** – mit
 derselben Funktion, die Kasmin verwendet (`ks_check_database_server()` und `ks_database_version()` in
@@ -138,10 +137,10 @@ kann, kann auch die Liste ändern. Danach derselbe Schritt 2 (Datenbank) und die
 eingerichtet ist – die Einrichtung schrieb `.env` und die Markierung `storage/app/private/kasmin-configured.txt`, in einem
 installierten Kasmin, in einem Container –, öffnet `setup.php` nichts mehr (Status 403), auch nachdem ein Update die Datei
 zurückbringt und auch, wenn `.env` später fehlt (etwa nach einem Umzug des Webspace per FTP ohne versteckte Dateien: ohne die
-Markierung begännen mit der neuen Änderungszeit wieder die 60 Minuten ohne Zugangscode). Seit N7 schreibt auch die Installation
-selbst die Markierung (`Installer::complete()`: Web-Installer, `kasmin:install`, Container) und jedes Update (`kasmin:upgrade`,
-das auch das Update in Kasmin und das automatische Update ausführen) – eine Installation ohne Setup-Skript oder von vor N2
-bekommt sie mit dem nächsten Update. Um den Ordner ganz von vorn einzurichten, löschen Sie `.env` und die Markierung per FTP.
+Markierung begännen mit der neuen Änderungszeit wieder die 60 Minuten ohne Zugangscode). Auch die Installation selbst
+schreibt die Markierung (`Installer::complete()`: Web-Installer, `kasmin:install`, Container) und jedes Update (`kasmin:upgrade`,
+das auch das Update in Kasmin und das automatische Update ausführen) – eine Installation ohne Setup-Skript bekommt sie mit
+dem nächsten Update. Um den Ordner ganz von vorn einzurichten, löschen Sie `.env` und die Markierung per FTP.
 
 ### Schritte 4–7 in /install
 
@@ -159,9 +158,8 @@ bekommt sie mit dem nächsten Update. Um den Ordner ganz von vorn einzurichten, 
   auf. Das Tabellen-Präfix zeigt der Schritt nur, wenn es nicht schon das Setup-Skript gesetzt hat; der schon bestätigte
   Haftungsausschluss steht nur noch klein mit Datum da. Dann *Installieren*.
 
-**In Etappen (N10).** *Installieren* legt die Datenbank nicht mehr in einem einzigen Aufruf an (auf Webhosting dauerte das
-Minuten, und Proxys wie Cloudflare brechen einen Aufruf nach 100 Sekunden ab). Die Seite schickt wie Schritt 3 des
-Setup-Skripts kurze Aufrufe an `/install/run`: jeder führt einige Sekunden Migrationen aus (*Datenbank einrichten 57/153*),
+**In Etappen.** *Installieren* legt die Datenbank in kurzen Aufrufen an – Webhosting bricht einen Aufruf oft nach 30 Sekunden
+ab, Proxys wie Cloudflare nach 100. Die Seite schickt sie wie Schritt 3 des Setup-Skripts an `/install/run`: jeder führt einige Sekunden Migrationen aus (*Datenbank einrichten 4/9*),
 der letzte legt die Inhalte in einer Transaktion an (Einstellungen, Rollen, Standardinhalte, die erste Person mit
 Administrationsrechten, das Mailkonto). Die Antworten des Assistenten liegen bis dahin in
 `storage/app/private/install-running.json` (das Passwort des Mailservers verschlüsselt); solange die Datei besteht, gilt die
@@ -185,12 +183,12 @@ Das Skript des neuesten stabilen Releases hat immer dieselbe Adresse:
 
 ### Der Zugangscode des Setup-Skripts
 
-Seit 02f fragt das Skript nur in zwei Fällen nach dem Code: **mehr als 60 Minuten nach dem Hochladen** oder mit einer
+Das Skript fragt nur in zwei Fällen nach dem Code: **mehr als 60 Minuten nach dem Hochladen** oder mit einer
 **Datenbank, die nicht lokal ist** – die Regeln und was die Seite dann sagt, stehen in
 [Typische Probleme bei der Installation](../admin/installation-problems.md#der-zugangscode-wann-das-skript-danach-fragt). Ohne den
 Code könnte eine fremde Person, die die Seite findet, Kasmin mit einer eigenen Datenbank in Ihren Ordner entpacken.
 
-Seit 0.46.2 steht der Code in einer **PHP-Datei** (`kasmin-setup-code.php`), die gleich an ihrem Anfang endet: Ruft jemand
+Der Code steht in einer **PHP-Datei** (`kasmin-setup-code.php`), die gleich an ihrem Anfang endet: Ruft jemand
 sie im Browser auf, führt der Webserver sie aus und zeigt **nichts**. Über FTP gelesen sieht sie so aus:
 
 ```
@@ -202,13 +200,12 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
 ```
 
 - Groß- und Kleinschreibung und die Bindestriche spielen beim Eintippen keine Rolle.
-- **Ein falscher Code wird erst nach einer Wartezeit beantwortet** (seit 0.47.1): 2 Sekunden beim ersten falschen Code
+- **Ein falscher Code wird erst nach einer Wartezeit beantwortet**: 2 Sekunden beim ersten falschen Code
   einer Adresse, eine Sekunde mehr für jeden weiteren innerhalb einer Stunde, höchstens 10 Sekunden. Der richtige Code wird
   sofort beantwortet und setzt den Zähler seiner Adresse zurück. Die Zeilen `Wrong:` zählen die falschen Codes je Adresse –
   als kurzer Hashwert, nicht die Adresse selbst – und werden nach einer Stunde vergessen.
-- **Niemand kann das Skript für andere sperren.** Bis 0.47.0 sperrten 5 falsche Codes von irgendwem das Skript für alle,
-  auch mit dem richtigen Code, bis die Datei gelöscht wurde: Wer die Adresse des Skripts kannte, konnte die Einrichtung
-  stoppen. Der Code hat 12 Zeichen aus 32 (60 Bit); bei einem Versuch alle paar Sekunden dauerte das Erraten selbst von
+- **Niemand kann das Skript für andere sperren:** Falsche Codes einer Adresse halten den richtigen Code einer anderen nie
+  auf. Der Code hat 12 Zeichen aus 32 (60 Bit); bei einem Versuch alle paar Sekunden dauerte das Erraten selbst von
   tausend Adressen gleichzeitig zig Millionen Jahre, deshalb reicht die Wartezeit. Mehrere gleichzeitige Anfragen werden alle gezählt.
 - **Warten belegt einen PHP-Prozess** – und ein Webhoster gibt einer Website nur wenige (oft 5 bis 20). Damit viele falsche
   Codes auf einmal die Website und die anderen Websites des Webspace nicht lahmlegen, wartet eine Adresse immer nur einmal
@@ -223,11 +220,11 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   ```
 
 - Ein neuer Code: Löschen Sie `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen. Seiten,
-  die mit dem alten Code geöffnet wurden, fragen dann ebenfalls wieder nach dem Code (seit 0.47.2; vorher blieben sie bis zu
+  die mit dem alten Code geöffnet wurden, fragen dann ebenfalls wieder nach dem Code (vorher blieben sie bis zu
   30 Minuten offen) – so sperren Sie einen Code aus, den jemand anderer gesehen hat.
 - Ältere Versionen schrieben den Code in `kasmin-setup-code.txt`, eine Datei, die der Webserver jeder Person auslieferte,
   die danach fragte. Das Skript löscht eine solche Datei, wenn es startet.
-- Sobald Kasmin entpackt ist, **löscht das Skript sich selbst und die Code-Datei immer** (seit 02f; vorher ein Häkchen,
+- Sobald Kasmin entpackt ist, **löscht das Skript sich selbst und die Code-Datei immer** (vorher ein Häkchen,
   das standardmäßig gesetzt war). Im Ordner von Kasmin gibt dessen `.htaccess` ohnehin jede Anfrage an `public/` weiter,
   beide wären also nicht mehr aufrufbar; lässt der Webspace das Löschen nicht zu, nennt die Seite sie und bittet, sie per
   FTP zu löschen.
@@ -237,8 +234,7 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
 **Seit 0.47.1.** Das Skript liest die Liste der Versionen von GitHub. GitHub
 beantwortet ohne Anmeldung höchstens **60 Abfragen pro Stunde von einer IP-Adresse** – und bei Shared Hosting gehen viele
 Kundinnen und Kunden über dieselbe Adresse hinaus, das Limit können also andere aufbrauchen. Das Skript fragt GitHub deshalb
-**erst nach dem richtigen Zugangscode** (seit 0.47.2 – vorher fragte jeder Aufruf der Seite, auch der einer fremden Person,
-die nur ihre Adresse kannte) oder in den ersten 60 Minuten nach dem Hochladen (seit 02f, wenn die Seite ohne Code arbeitet)
+**erst nach dem richtigen Zugangscode** oder in den ersten 60 Minuten nach dem Hochladen (wenn die Seite ohne Code arbeitet)
 **erst, wenn die Datenbank geantwortet hat**, höchstens **einmal je Aufruf** der Seite und merkt sich die Liste **10 Minuten** in der PHP-Sitzung Ihres Browsers (nicht in
 einer Datei: dort kann sie niemand sonst ändern); Neuladen, Sprachwechsel oder Installieren in dieser Zeit fragen niemanden.
 Ist das Limit erreicht, sagt die Seite das mit der Uhrzeit, zu der es endet, z. B. *GitHub erlaubt wieder Abfragen um 14:37
@@ -257,9 +253,8 @@ nach 30 Minuten                 →   Code erneut           →  –
 neuer Code (Datei gelöscht)     →   Code erneut           →  –
 ```
 
-**In den 60 Minuten ohne Code: zuerst die Datenbank (Entscheidung 5B).** Vorher fragte die Seite GitHub, sobald jemand sie in
-diesen 60 Minuten öffnete – auch eine fremde Person, die nur die Adresse erraten hatte, ganz ohne Datenbank. Jetzt prüft die
-Seite zuerst die Datenbank (lokal, sie antwortet, InnoDB, Version) und lädt die Liste erst danach; ein falsches Passwort oder
+**In den 60 Minuten ohne Code: zuerst die Datenbank.** Sonst könnte auch eine fremde Person, die nur die Adresse errät,
+Abfragen bei GitHub auslösen. Deshalb prüft die Seite zuerst die Datenbank (lokal, sie antwortet, InnoDB, Version) und lädt die Liste erst danach; ein falsches Passwort oder
 eine Datenbank, die nicht antwortet, führt nie zu einer Abfrage bei GitHub. Bis dahin bietet das Formular *Neueste Version* an;
 *Herunterladen, prüfen und entpacken* prüft die Datenbank, lädt dann die Liste und installiert die neueste Version. Hat die
 Datenbank einmal geantwortet, merkt sich die Sitzung das für den Rest der 60 Minuten, und die Seite zeigt die ganze Liste
@@ -274,7 +269,7 @@ abgeschickt, Datenbank antwortet →  geprüft, in der Sitzung      →   einmal
 später ein Fehler (z. B. Mail)  →   weiter geprüft               →   Liste der Sitzung (ganze Liste)
 ```
 
-**Höchstens 10 Tests der Datenbank in 5 Minuten (86B, ab 0.65).** Ohne Code testet die Seite die Datenbank, die jemand
+**Höchstens 10 Tests der Datenbank in 5 Minuten.** Ohne Code testet die Seite die Datenbank, die jemand
 eingibt – nur eine lokale, aber eine fremde Person, die die Seite in diesen 60 Minuten findet, könnte darüber sonst Passwörter
 des lokalen Datenbankservers durchprobieren, so schnell der Server antwortet. Deshalb hat jede Adresse (IP-Adresse des
 Besuchs; hinter Cloudflare die Adresse, die Cloudflare nennt) **10 Tests innerhalb von 5 Minuten**; der 11. wird abgelehnt,
@@ -289,7 +284,7 @@ Ein Beispiel: Tests um 14:30:00, :10, :20 … 14:31:30 (10 Tests) – der 11. um
 wieder einer möglich, der nächste um 14:35:10. Wer zehnmal hintereinander ein falsches Passwort tippt, wartet also höchstens ein
 paar Minuten; ein Programm, das Passwörter durchprobiert, schafft 120 pro Stunde statt tausender pro Minute.
 
-**Eine Adresse, und alle zusammen** (Prüfung vor 0.65). Eine IPv6-Adresse zählt nach ihrem Netz (`/64`, der Teil, den ein
+**Eine Adresse, und alle zusammen.** Eine IPv6-Adresse zählt nach ihrem Netz (`/64`, der Teil, den ein
 Anbieter einem Anschluss gibt) – wer eines hat, kann 2^64 Adressen verwenden und bekäme sonst mit jeder 10 Tests. Und alle
 Adressen zusammen haben höchstens **30 Tests innerhalb von 5 Minuten**, damit sich auch viele Adressen (ein Botnetz, ein
 größeres IPv6-Netz) nicht aufsummieren:
@@ -318,26 +313,25 @@ Organisation.
 
 Zwischen dem Entpacken und dem Installieren gibt es die Konfiguration mit dem Datenbankzugang schon. Ohne Schutz könnte
 jede Person, die in dieser Zeit die Adresse `/install` findet (Scanner suchen danach), die Organisation anlegen und sich
-selbst zur ersten Administratorin oder zum ersten Administrator machen. Seit 0.46.2 braucht `/install` deshalb ein
+selbst zur ersten Administratorin oder zum ersten Administrator machen. Deshalb braucht `/install` ein
 **Einmal-Token**:
 
 | Wie Kasmin entpackt wurde | Wo das Token steht |
 |---|---|
-| Setup-Skript im Browser | übergibt das Skript selbst an `/install` (seit 02f: in einer POST-Anfrage an `/install/handover`, nie in einer Adresse – also weder im Zugriffsprotokoll des Webservers noch im Verlauf des Browsers oder in einem Referer); auch `KASMIN_INSTALL_TOKEN` in der Datei `.env` des Ordners von Kasmin (FTP) |
+| Setup-Skript im Browser | übergibt das Skript selbst an `/install` (in einer POST-Anfrage an `/install/handover`, nie in einer Adresse – also weder im Zugriffsprotokoll des Webservers noch im Verlauf des Browsers oder in einem Referer); auch `KASMIN_INSTALL_TOKEN` in der Datei `.env` des Ordners von Kasmin (FTP) |
 | Setup-Skript auf der Kommandozeile | die letzte Zeile seiner Ausgabe; auch in `.env` |
 | ZIP von Hand hochgeladen, ohne das Skript | Kasmin schreibt beim ersten Aufruf von `/install` eines in `storage/app/private/install-token.txt` – lesen Sie es über FTP oder den Dateimanager Ihres Hostings |
 | Docker | das Protokoll des Containers: `docker logs kasmin` zeigt `Not installed yet: open https://…/install?token=…`; oder setzen Sie die Variable `KASMIN_INSTALL_TOKEN` selbst |
 
-Ohne Token zeigt `/install` eine Seite, die erklärt, wo es steht, mit einem Feld zum Eintippen (Antwort `403`; seit 02f
-wird auch das Feld per POST gesendet). Mit dem
+Ohne Token zeigt `/install` eine Seite, die erklärt, wo es steht, mit einem Feld zum Eintippen (Antwort `403`; auch das Feld
+wird per POST gesendet). Mit dem
 richtigen Token öffnet sich das Formular; das Token gilt, bis die Installation fertig ist, danach ist `/install` für immer
-geschlossen (es leitet nur noch auf die Startseite um), die Datei `install-token.txt` wird gelöscht und seit 0.47.1 die Zeile
-`KASMIN_INSTALL_TOKEN` aus der `.env` entfernt (jede andere Zeile der Datei bleibt, wie sie ist; eine Installation von 0.46.2
-bis 0.47.0 verliert sie mit ihrem nächsten Update). Für all das ist keine Shell nötig.
+geschlossen (es leitet nur noch auf die Startseite um), die Datei `install-token.txt` wird gelöscht und die Zeile
+`KASMIN_INSTALL_TOKEN` aus der `.env` entfernt (jede andere Zeile der Datei bleibt, wie sie ist). Für all das ist keine Shell nötig.
 
 ### Mailserver
 
-**Seit N2** (Schritt 5 des Assistenten, gleich unter *Einstellungen → Mail*):
+Schritt 5 des Assistenten, gleich unter *Einstellungen → Mail*:
 
 - **Port neben dem Server**, anfangs 587 mit STARTTLS; ein Wechsel der Verschlüsselung setzt den üblichen Port (465, 587, 25),
   solange das Feld einen solchen enthält. Passt ein eingetippter Port nicht zur Verschlüsselung, sagt ein Hinweis welcher
@@ -345,7 +339,7 @@ bis 0.47.0 verliert sie mit ihrem nächsten Update). Für all das ist keine Shel
 - **Verschlüsselung:** *STARTTLS* (meist Port 587, auch 25, nie zurück auf unverschlüsselt), *SSL/TLS* (meist Port 465) oder
   **keine Verschlüsselung** – nur für einen Mailserver auf demselben Rechner oder im internen Netz (z. B. Port 25 auf
   `localhost`), wo es kein Zertifikat zu prüfen gibt.
-- **Vorschläge mit Herkunft** unter dem Feld (N10): der **Mailserver der Domain** (MX-Eintrag der Domain der öffentlichen
+- **Vorschläge mit Herkunft** unter dem Feld: der **Mailserver der Domain** (MX-Eintrag der Domain der öffentlichen
   Adresse, sonst der übergeordneten Domain – `ferienlager.verein.or.at`, dann `verein.or.at`) und der **Name dieses Servers** (die
   Adressen des Servers im DNS rückwärts, PTR). Ein MX von Microsoft 365 (`*.mail.protection.outlook.com`) wird zu
   `smtp.office365.com`, einer von Google (`aspmx.l.google.com`, `*.google.com`) zu `smtp.gmail.com`, beide Port 587 mit
@@ -533,9 +527,9 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](..
   signiert* und installiert eine davon nur, wenn Sie *Eine Version ohne Signatur trotzdem installieren* ankreuzen; auf der
   Kommandozeile `--allow-unsigned`. Ein neueres stabiles Release ohne Signatur wird nie installiert – seine Signatur könnte
   entfernt worden sein.
-- **Entwicklungs-Builds und Vorabversionen sind nicht signiert** (97B, ab 0.65): Nur stabile Releases (`v1.2.0`, von `main`)
-  sind es. Ein Entwicklungs-Build (*Entwicklungsmodus*, `--branch=<branch>`; seit dem Test-Review im Dezember 2026 wird keiner
-  veröffentlicht, davor `dev-develop`) und Vorabversionen (`v1.3.0-rc.1`) sind für Tests; das Skript installiert einen
+- **Entwicklungs-Builds und Vorabversionen sind nicht signiert**: Nur stabile Releases (`v1.2.0`, von `main`)
+  sind es. Ein Entwicklungs-Build (*Entwicklungsmodus*, `--branch=<branch>`) und Vorabversionen
+(`v1.3.0-rc.1`) sind für Tests; das Skript installiert einen
   Entwicklungs-Build nur mit demselben Kästchen oder `--allow-unsigned`, nach einer Warnung – nur mit der Prüfsumme geprüft. Vorabversionen stehen gar nicht in seiner Liste (nur Tags `vX.Y.Z`, auch wenn einem
   Release auf GitHub die Markierung als Vorabversion fehlt); zum Testen laden Sie ZIP und `.sha256` herunter und installieren
   sie als lokales Paket mit `--source=… --allow-unsigned`. Warum: Sie enthalten Code, den noch kein Pull Request auf `main` getestet hat, und eine Signatur würde
@@ -550,7 +544,7 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](..
 
 - **Ein lokales Paket** (`--source=file.zip`) braucht ebenfalls seine Signatur: die Datei `file.zip.minisig` daneben oder
   `--signature=` mit einer Datei oder einer `https://`-Adresse. Die Signatur muss das Paket mit dem Namen nennen, den es hat:
-  Behalten Sie den Namen des Downloads (`kasmin-v1.2.0.zip`) – ab 0.64.1 wird ein umbenanntes Paket mit *the signature belongs
+  Behalten Sie den Namen des Downloads (`kasmin-v1.2.0.zip`) – ein umbenanntes Paket wird mit *the signature belongs
   to another package* abgelehnt, damit das signierte Paket einer älteren Version nicht als neuere durchgeht. Ein selbst
   gebautes Paket hat keine: `--allow-unsigned` installiert es mit einer Warnung (das macht die CI).
 - Ein Setup-Skript von vor dem ersten signierten Release hat keinen Schlüssel und prüft nur die Prüfsumme. Laden Sie das
@@ -558,11 +552,10 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](..
 
 ### Das Setup-Skript prüfen (optional)
 
-Im Setup-Skript steckt der öffentliche Schlüssel, mit dem es das Paket prüft – es ist der Vertrauensanker der Installation. Ab
-0.65 hängt an jedem stabilen Release auf GitHub das Skript dieser Version, **signiert** wie das Paket: `kasmin-setup.php` und
-`kasmin-setup.php.minisig` (101B). Wer eine Kommandozeile hat, kann es **vor dem Hochladen** prüfen, mit
+Im Setup-Skript steckt der öffentliche Schlüssel, mit dem es das Paket prüft – es ist der Vertrauensanker der Installation. An jedem stabilen Release auf GitHub hängt das Skript dieser Version, **signiert** wie das Paket: `kasmin-setup.php` und
+`kasmin-setup.php.minisig`. Wer eine Kommandozeile hat, kann es **vor dem Hochladen** prüfen, mit
 [minisign](https://jedisct1.github.io/minisign/) und dem öffentlichen Schlüssel des Projekts aus
-[Signing releases](../../development/signing.md#the-set-up-script-is-signed-too-101b-since-065):
+[Signing releases](../../development/signing.md#the-set-up-script-is-signed-too-101b):
 
 ```sh
 # beide Dateien aus demselben Release, z. B. v1.2.0, in einem Ordner
@@ -583,8 +576,8 @@ Upgrades: siehe [upgrading.md](../admin/upgrading.md).
 
 ## Vorlagen
 
-Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Ferienlager für Kinder und Jugendliche sind seine Stärke. Seit N10
-legen die Standardinhalte immer eine **Grundausstattung für Erwachsene** an; das Häkchen **Mit Kindern** fügt die Inhalte für
+Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Ferienlager für Kinder und Jugendliche sind seine Stärke.
+Die Standardinhalte legen immer eine **Grundausstattung für Erwachsene** an; das Häkchen **Mit Kindern** fügt die Inhalte für
 Kinder hinzu:
 
 | | Grundausstattung (immer) | dazu mit Kindern |
@@ -598,10 +591,8 @@ Kinder hinzu:
 | Rollen der Verwaltung | immer angelegt, auch ohne Standardinhalte: *Administration*, *Vorstand*, *Finanzen*, *Leitung*, *Team* … | – |
 | Mailvorlagen, Kontenplan, Registrierungsformular | ja | die Mailvorlagen des Sicherheitsblatts |
 
-Ein Formular *Notfallkontakt und Gesundheit* für Erwachsene legen neue Installationen nicht mehr an (Installationen von 0.34
-bis N10 behalten es). Mit *Keine Standardinhalte* setzt das Häkchen nur den Schalter für Kinder; die Rollen entstehen
-trotzdem. Die Demo-Daten bleiben ein Ferienlager. Neue Installationen nennen die Rolle `camp_leader` *Leitung* (vorher
-*Lagerleitung*); seit N10 benennt das Update auch bestehende Installationen um, wenn der Name noch der alte Standard ist.
+Mit *Keine Standardinhalte* setzt das Häkchen nur den Schalter für Kinder; die Rollen entstehen trotzdem. Die Demo-Daten sind
+immer ein Ferienlager.
 
 **Beides lässt sich später ändern** – die Vorlage ist kein Modus, alles, was sie anlegt, ist eine normale Einstellung oder
 ein normaler Datensatz:

@@ -1,6 +1,6 @@
 # Datenbank: eine eigene oder eine geteilte
 
-> **Kurz:** Kasmin läuft am besten in einer **eigenen Datenbank**. Dank des **Präfix der Tabellen** (seit 0.66) läuft es
+> **Kurz:** Kasmin läuft am besten in einer **eigenen Datenbank**. Dank des **Präfix der Tabellen** läuft es
 > aber auch in einer Datenbank, die es mit anderen Anwendungen teilt – etwa der einzigen Datenbank eines günstigen
 > Webhosting-Pakets, neben einem WordPress oder einem Forum. Kasmin fasst dann nur seine eigenen Tabellen an: Installation,
 > Updates, Sicherungen und Wiederherstellungen lassen die anderen Tabellen in Ruhe.
@@ -8,7 +8,7 @@
 ## Eigene oder geteilte Datenbank
 
 ```text
-eigene Datenbank (empfohlen)                  geteilte Datenbank (seit 0.66 unterstützt)
+eigene Datenbank (empfohlen)                  geteilte Datenbank (unterstützt)
 ──────────────────────────────────────        ──────────────────────────────────────────────
 Datenbank „kasmin“                            Datenbank „web123_db1“
 ├─ kasmin_people                              ├─ kasmin_people          ┐
@@ -41,15 +41,15 @@ Datenbank*; sonst *Datenbanken* oder *MySQL*). Schauen Sie dort zuerst nach – 
 Der **Präfix** ist ein kurzer Text vor dem Namen jeder Tabelle von Kasmin: Mit dem Präfix `kasmin_` heißt die Tabelle der
 Personen `kasmin_people`, die der Rechnungen `kasmin_invoices`. Ohne Präfix heißen sie `people` und `invoices`.
 
-| | Neue Installation (seit 0.66) | Installation von vor 0.66 |
-|---|---|---|
-| Präfix | `kasmin_` vorgeschlagen – im Setup-Skript und in `/install` änderbar oder leer | keiner – bleibt so |
-| `.env` | `DB_PREFIX=kasmin_` | keine Zeile `DB_PREFIX` (= kein Präfix) |
+Eine neue Installation schlägt `kasmin_` vor; im Setup-Skript und in `/install` lässt er sich ändern oder leeren. Er steht
+als Zeile `DB_PREFIX=kasmin_` in der `.env`; ohne diese Zeile gibt es keinen Präfix.
 
 **Regeln für einen Präfix:** Kleinbuchstaben `a`–`z`, Ziffern und `_`, höchstens 20 Zeichen, nicht mit einer Ziffer am
 Anfang (`kasmin_`, `k2_`, `lager_`). Ein leerer Präfix heißt: kein Präfix. Ein Präfix, der mit `_` endet, liest sich am
 besten. Großbuchstaben werden abgelehnt: MariaDB und MySQL unter Linux unterscheiden `Kasmin_` und `kasmin_`, unter
 Windows nicht – eine Sicherung ließe sich dann auf dem anderen System nicht wiederherstellen.
+
+**Vor der Installation festlegen und danach nicht mehr ändern** – Kasmin fände seine Tabellen nicht mehr.
 
 **Wo er festgelegt wird:**
 
@@ -77,7 +77,7 @@ Versionen umbenannt oder gelöscht haben). Eine Tabelle gehört zur Installation
 dieser Namen** ist:
 
 ```text
-Präfix kasmin_                        kein Präfix (Installationen von vor 0.66)
+Präfix kasmin_                        kein Präfix
 ─────────────────────────────────     ─────────────────────────────────────────
 kasmin_people        Kasmin            people           Kasmin
 kasmin_migrations    Kasmin            migrations       Kasmin
@@ -91,7 +91,7 @@ Alles andere ist eine **fremde Tabelle**. Kasmin liest sie nicht, ändert sie ni
 | Wo | Was Kasmin nur mit seinen eigenen Tabellen macht |
 |---|---|
 | Installation | legt sie an; fremde Tabellen werden vorher aufgelistet (siehe unten) |
-| Updates | Migrationen ändern nur die Tabellen von Kasmin (auch die Umstellung auf UTC aus Paket 11) |
+| Updates | Migrationen ändern nur die Tabellen von Kasmin |
 | Sicherungen | nur die Tabellen von Kasmin kommen in die Sicherung |
 | Wiederherstellen | nur die Tabellen von Kasmin werden gelöscht und neu angelegt |
 | Systemstatus | zählt die Tabellen von Kasmin; die Prüfung der Speicher-Engine (InnoDB) und ihr Knopf *Umstellen* sehen nur sie an |
@@ -99,37 +99,32 @@ Alles andere ist eine **fremde Tabelle**. Kasmin liest sie nicht, ändert sie ni
 
 ## Sicherungen und Wiederherstellen in einer geteilten Datenbank
 
-**Sicherungen (seit 0.66)** enthalten nur die Tabellen der Installation. Vor 0.66 fragte eine Sicherung die Datenbank nach
-allen Tabellen (`SHOW TABLES`) und nahm so auch die Tabellen der anderen Anwendungen mit – samt deren Benutzerkonten und
-Passwörtern. Eine Sicherung beginnt jetzt mit der Zeile `-- Table prefix: kasmin_` (oder `(none)`).
+**Sicherungen** enthalten nur die Tabellen der Installation – nicht die Tabellen der anderen Anwendungen samt deren
+Benutzerkonten und Passwörtern. Eine Sicherung beginnt mit der Zeile `-- Table prefix: kasmin_` (oder `(none)`).
 
-**Wiederherstellen (seit 0.66)** ersetzt nur die Tabellen der Installation:
+**Wiederherstellen** ersetzt nur die Tabellen der Installation:
 
-1. Kasmin prüft die Datei (vollständig, gleiche Art von Datenbank, nur Anweisungen, aus denen seine Sicherungen bestehen).
+1. Kasmin prüft die Datei (vollständig, gleiche Art von Datenbank, nur Anweisungen, aus denen seine Sicherungen bestehen,
+   erstellt mit Version 0.66 oder neuer – eine ältere Sicherung lässt sich nur mit der Version wiederherstellen, die sie
+   erstellt hat, siehe [Aktualisieren](upgrading.md#von-einer-version-vor-066-neu-installieren)).
 2. Es sucht in der Sicherung die Tabelle der Migrationen **mit dem eigenen Präfix**. Eine Sicherung einer Installation mit
    anderem Präfix wird abgelehnt: *Diese Sicherung gehört zu einer Installation mit einem anderen Präfix der Tabellen
    (lager_) als diese (kasmin_) … Es wurde nichts geändert.*
    Eine Tabelle von Kasmin in der Sicherung mit einem **Fremdschlüssel auf eine Tabelle, die nicht zu Kasmin gehört** (z. B.
-   `REFERENCES wp_users` oder eine Tabelle einer anderen Datenbank), wird ebenfalls abgelehnt (seit der Prüfung vor 0.66):
+   `REFERENCES wp_users` oder eine Tabelle einer anderen Datenbank), wird ebenfalls abgelehnt:
    Kasmin schreibt so etwas nie, und eine präparierte Sicherung könnte sonst die andere Anwendung an Kasmin binden – sie
    könnte ihre eigenen Zeilen nicht mehr löschen, solange Zeilen von Kasmin auf sie verweisen. *Die Tabelle kasmin_people
    dieser Sicherung verweist auf die Tabelle wp_users, die keine Tabelle von Kasmin in dieser Installation ist
    (Fremdschlüssel) … Es wurde nichts geändert.*
 3. Es speichert den aktuellen Stand als Sicherung (`before-restore`), löscht **seine eigenen** Tabellen – auch die, die die
    Sicherung nicht kennt – und führt die Anweisungen der Sicherung aus.
-4. Eine Sicherung mit **fremden Tabellen** wird als Ganzes abgelehnt – geprüft mit Schritt 1, bevor sich etwas ändert
-   (107B). Das betrifft Sicherungen von vor 0.66 in einer geteilten Datenbank: Sie enthalten auch die Tabellen der anderen
-   Anwendung. Nur den Teil von Kasmin wiederherzustellen, ließe die beiden Anwendungen ohne ein Wort auf verschiedenen
-   Ständen; die Tabellen der anderen Anwendung zurückzuholen, setzte auch sie zurück – Kasmin tut daher keines von beiden:
-   *Diese Sicherung enthält auch 2 Tabellen, die nicht zu Kasmin in dieser Installation gehören: wp_posts, wp_users. …
-   Entfernen Sie diese Tabellen von Hand aus der Sicherung … oder spielen Sie sie mit den Werkzeugen der Datenbank in eine
-   eigene Datenbank ein. Es wurde nichts geändert.* Eine Sicherung von vor 0.66 nur mit den Tabellen von Kasmin (eigene
-   Datenbank) wird wie bisher wiederhergestellt.
-
-**Eine alte Sicherung von Hand bereinigen.** Datei entpacken (`gunzip sicherung.sql.gz`, unter Windows 7-Zip), jede Zeile
-`DROP TABLE IF EXISTS`, `CREATE TABLE …` (bis zu ihrem `;`) und `INSERT INTO` der in der Meldung genannten Tabellen löschen,
-wieder packen (`gzip sicherung.sql`) und unter *Sicherungen → Wiederherstellen* hochladen. Oder die ganze Datei beim Hoster
-in eine neue, leere Datenbank einspielen (phpMyAdmin → *Importieren*) und dort entnehmen, was gebraucht wird.
+4. Eine Sicherung mit **fremden Tabellen** wird als Ganzes abgelehnt – geprüft mit Schritt 1, bevor sich etwas ändert.
+   Kasmin schreibt so etwas nie, jemand kann es aber von Hand oder mit den Werkzeugen der Datenbank zusammenstellen. Nur den
+   Teil von Kasmin wiederherzustellen, ließe die beiden Anwendungen ohne ein Wort auf verschiedenen Ständen; die Tabellen der
+   anderen Anwendung zurückzuholen, setzte auch sie zurück – Kasmin tut daher keines von beiden: *Diese Sicherung enthält auch
+   2 Tabellen, die nicht zu Kasmin in dieser Installation gehören: wp_posts, wp_users. … Entfernen Sie diese Tabellen von Hand
+   aus der Sicherung … oder spielen Sie sie mit den Werkzeugen der Datenbank in eine eigene Datenbank ein. Es wurde nichts
+   geändert.*
 
 **Beispiel.** Ein Verein nutzt die einzige Datenbank seines Webhosting-Pakets `web123_db1` für seine Website
 (WordPress, Präfix `wp_`) und für Kasmin (Präfix `kasmin_`). In der Nacht auf Dienstag schreibt Kasmin seine tägliche
@@ -138,7 +133,7 @@ Veranstaltung; eine Person mit Administrationsrechten stellt die Sicherung im Br
 Kasmin sind wieder auf dem Stand der Nacht; der Blogbeitrag, den die Website am Dienstagmorgen veröffentlicht hat, ist noch
 da, weil die Tabellen `wp_…` nicht angefasst wurden.
 
-**Ohne Kasmin** (`mysql` oder phpMyAdmin): Eine Sicherung ab 0.66 enthält `DROP TABLE IF EXISTS` und `CREATE TABLE` nur für
+**Ohne Kasmin** (`mysql` oder phpMyAdmin): Eine Sicherung enthält `DROP TABLE IF EXISTS` und `CREATE TABLE` nur für
 die Tabellen von Kasmin, ihr Import lässt die anderen Tabellen also ebenfalls in Ruhe. Eine Tabelle von Kasmin, die eine
 neuere Version hinzugefügt hat und die die Sicherung nicht kennt, bleibt dabei aber stehen – das Wiederherstellen im Browser
 entfernt sie.
@@ -159,11 +154,11 @@ Andere Tabellen halten es nicht auf: So eine Datenbank gilt als leer. Bevor etwa
   Präfix oder löschen Sie diese Tabellen in der Datenbank-Verwaltung Ihres Hostings. Das Setup-Skript nennt sie in seinem
   Hinweis.
 - **Eine andere Installation von Kasmin** mit anderem Präfix: wird genannt und bleibt unberührt. Ist das die Installation,
-  die Sie verwenden wollen – meist eine Installation von vor 0.66 (ohne Präfix), die `DB_PREFIX` bekommen hat, z. B. mit
-  einer neueren Beispiel-`compose.yaml` –, installieren Sie nicht: Setzen Sie `DB_PREFIX` auf ihren Präfix (für keinen die
+  die Sie verwenden wollen – meist weil `DB_PREFIX` später geändert oder ergänzt wurde, z. B. mit der
+  Beispiel-`compose.yaml` –, installieren Sie nicht: Setzen Sie `DB_PREFIX` auf ihren Präfix (für keinen die
   Zeile entfernen). Der Docker-Container installiert in diesem Fall nicht von selbst (ebenso wenig mit einer Tabelle im
   Weg), auch nicht mit `KASMIN_ORGANISATION` und `KASMIN_ADMIN_EMAIL`: Er schreibt den Hinweis und die Adresse von
-  `/install` in sein Protokoll (seit der Prüfung vor 0.66).
+  `/install` in sein Protokoll.
 
 Das Setup-Skript zeigt seinen Hinweis einmal im Formular: Geben Sie das Passwort der Datenbank erneut ein und klicken Sie
 ein zweites Mal auf *Herunterladen, prüfen und entpacken*, um fortzufahren (oder ändern Sie zuerst den Präfix). Auf der

@@ -42,7 +42,7 @@ services:
 ```
 
 - `image` – the official image (Alpine Linux, Apache, PHP 8.5). `latest` is the newest release; write a version such as
-  `0.50.0` instead to decide yourself when you update.
+`0.66.0` instead to decide yourself when you update.
 - `container_name: kasmin` – the name for `docker logs kasmin` and `docker exec kasmin …`.
 - `restart: unless-stopped` – starts again after a reboot or a crash.
 - `ports` – 80 for Let's Encrypt and the redirect to HTTPS, 443 for Kasmin itself.
@@ -90,11 +90,10 @@ services:
 
 - The **database**: MariaDB in the service `db` (below), database and user `kasmin`, the password from the secret
   `db_password` – the same file MariaDB uses, so both always agree.
-- `DB_PREFIX: kasmin_` – the prefix of the tables (since 0.66): every table of Kasmin starts with `kasmin_`. With the
+- `DB_PREFIX: kasmin_` – the prefix of the tables: every table of Kasmin starts with `kasmin_`. With the
   database of its own in the service `db` it is not needed, but it does no harm and keeps the same names as on web hosting;
   for a database shared with other applications it is what keeps them apart ([Database](../admin/database.md)). Set it
-  before the first start and **never change it afterwards** – Kasmin would no longer find its tables. An installation
-  from before 0.66 has no prefix: leave the line out there.
+  before the first start and **never change it afterwards** – Kasmin would no longer find its tables.
 - `secrets` – which secrets the container gets; they appear as files under `/run/secrets/`.
 
 ```yaml

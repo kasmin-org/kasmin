@@ -168,7 +168,7 @@ trait ListTools
 
         return response()->streamDownload(function () use ($content) {
             echo $content;
-        }, ListExport::fileName(str($title)->ascii()->toString().'-'.LocalTime::now()->format('Y-m-d'), $format), ['Content-Type' => ListExport::TYPES[$format], 'Cache-Control' => 'private, no-store']);
+        }, ListExport::fileName($title.'-'.LocalTime::now()->format('Y-m-d'), $format), ['Content-Type' => ListExport::TYPES[$format], 'Cache-Control' => 'private, no-store']);
     }
 
     /** The area of the permissions of a resource (AreaAccess), for the category of an export in the audit log (Q6). */

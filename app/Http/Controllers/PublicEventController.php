@@ -11,6 +11,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Files\StoredFiles;
 use App\Support\Lists\EventLists;
+use App\Support\Lists\ListExport;
 use App\Support\People\Children;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -53,7 +54,7 @@ class PublicEventController extends Controller
         $person = $request->user();
         abort_unless($public || ($person instanceof Person && self::mayRead($person, $event)), 404);
         abort_unless(StoredFiles::usable($document->path, EventDocument::DIRECTORY), 404);
-        $name = str($document->title)->ascii()->replaceMatches('/[^A-Za-z0-9_.-]+/', '-')->trim('-').'.'.pathinfo($document->path, PATHINFO_EXTENSION);
+        $name = ListExport::fileName($document->title, pathinfo($document->path, PATHINFO_EXTENSION));
         // 91B: whoever has the event in the administration downloads it as staff – logged as over REST and MCP (15B). Downloads
         // of the public page and of participants and their legal guardians in the portal are not logged (they get what is theirs).
         if ($person instanceof Person && Permissions::allowsEvent($person, $event->id)) {

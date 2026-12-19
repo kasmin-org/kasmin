@@ -220,6 +220,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   15 seconds at most for each answer.
 - **A bank statement does not come in twice**: the same file with other columns is refused, also when its bank account was named only once, and two
   imports at the same moment no longer end with an error. Read with the wrong columns, it can be read again once its payments are gone.
+- **The link *Help for this page* stays.** It was gone as soon as somebody sorted a table or opened a dialog.
+- **Names of downloaded files keep umlauts readable**: `Kueche-….pdf` instead of `Kuche-….pdf`.
 - **In francs an expense claim has no payment code.** The code is always in euro: a banking app would have paid CHF 50 as EUR 50.
 - **A mailing that is prepared twice at the same moment writes to everybody once**, and nobody can send it while it is being prepared again: a part of
   the people never got it, and it counted as sent. Files taken off a mailing are deleted.

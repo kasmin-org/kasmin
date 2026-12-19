@@ -4,6 +4,7 @@ namespace App\Support\Lists;
 
 use App\Support\Install\Requirements;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
@@ -35,9 +36,10 @@ class ListExport
         };
     }
 
-    public static function fileName(string $name, string $format): string
+    /** A name every computer and every header takes: "Küche – Ferienlager 2027" as "Kueche-Ferienlager-2027.pdf". */
+    public static function fileName(string $name, string $extension): string
     {
-        return trim((string) preg_replace('/[^\pL\pN_.-]+/u', '-', $name), '-').'.'.$format;
+        return trim((string) preg_replace('/[^A-Za-z0-9_.]+/', '-', Str::ascii($name, 'de')), '-').'.'.$extension;
     }
 
     private function xlsx(ListTable $list): string

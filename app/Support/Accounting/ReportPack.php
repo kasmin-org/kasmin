@@ -10,6 +10,7 @@ use App\Models\SupplierInvoice;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Install\Requirements;
+use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
 use App\Support\Settings;
@@ -111,7 +112,7 @@ class ReportPack
 
     public static function fileName(Period $period): string
     {
-        return trim((string) preg_replace('/[^A-Za-z0-9_.-]+/', '-', str((string) __('statements.pack.title', ['period' => $period->name]))->ascii()->toString()), '-').'.pdf';
+        return ListExport::fileName((string) __('statements.pack.title', ['period' => $period->name]), 'pdf');
     }
 
     /** Who makes the pack: the person logged in, or the API token and the person it acts for. */

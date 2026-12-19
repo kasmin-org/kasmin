@@ -33,7 +33,7 @@ class StatisticsExportController extends Controller
 
         return response(app(ListExport::class)->render($list, $format, $event->title), 200, [
             'Content-Type' => ListExport::TYPES[$format],
-            'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName(str($event->title.'-'.$list->title)->ascii()->toString(), $format).'"',
+            'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName($event->title.'-'.$list->title, $format).'"',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);

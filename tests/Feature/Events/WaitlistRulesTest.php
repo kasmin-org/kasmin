@@ -68,6 +68,23 @@ class WaitlistRulesTest extends TestCase
         return Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => 'child', 'status' => $status, 'registered_at' => now()->subDays(10)->addMinutes($minute)]);
     }
 
+    /** The place is counted, the list is sorted: both by the same order, also for people who came in at the same second. */
+    public function test_the_place_of_a_person_is_the_one_on_the_list(): void
+    {
+        $event = $this->event();
+        foreach (['Ann' => 5, 'Ben' => 1, 'Cleo' => 5, 'Dan' => 3, 'Eve' => 9, 'Finn' => 1] as $name => $minute) {
+            $this->join($event, $this->child($name), minute: $minute)->update(['priority' => in_array($name, ['Cleo', 'Eve'], true)]);
+        }
+        $this->join($event, $this->child('Gus'), 'registered');
+        $list = app(Waitlist::class)->ofEvent($event, 'child');
+
+        $this->assertSame(['Cleo', 'Eve', 'Ben', 'Finn', 'Dan', 'Ann'], array_map(fn (array $place): ?string => $place['entry']->person?->first_name, $list));
+        foreach ($list as $place) {
+            $this->assertSame($place['position'], $place['entry']->waitlistPosition());
+        }
+        $this->assertNull($event->participations()->where('status', 'registered')->sole()->waitlistPosition());
+    }
+
     private function login(string $role = 'administrator'): Person
     {
         auth()->forgetUser();

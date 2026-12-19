@@ -35,19 +35,20 @@ class Waitlist
         return $this->sort($waiting->all(), fn (GroupWaitlistEntry $e) => $e->listed_at);
     }
 
+    /** The place on the waitlist of the role; counted, not read: a mail about the place asks for it once for each of hundreds of people. */
     public function position(Participation $participation): ?int
     {
         $event = $participation->event;
         if ($event === null || $participation->status !== 'waitlist') {
             return null;
         }
-        foreach ($this->ordered(self::waiting($event, $participation->role_key)) as $place) { // without the people: it is asked for each of them
-            if ($place['entry']->id === $participation->id) {
-                return $place['position'];
-            }
-        }
+        $since = $participation->registered_at;
 
-        return null;
+        // As in sort(): first who has priority, then the date of the registration, then the order of coming in.
+        return 1 + self::waiting($event, $participation->role_key)->where(fn (Builder $before): Builder => $before
+            ->unless($participation->priority, fn (Builder $query): Builder => $query->where('priority', true))
+            ->orWhere(fn (Builder $same): Builder => $same->where('priority', $participation->priority)->where(fn (Builder $earlier): Builder => $earlier
+                ->where('registered_at', '<', $since)->orWhere(fn (Builder $then): Builder => $then->where('registered_at', $since)->where('id', '<', $participation->id)))))->count();
     }
 
     /** @return Builder<Participation> */

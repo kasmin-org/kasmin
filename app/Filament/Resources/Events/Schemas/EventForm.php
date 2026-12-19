@@ -9,11 +9,13 @@ use App\Filament\Support\MoreFunctions;
 use App\Filament\Support\OrganiserField;
 use App\Models\Event;
 use App\Models\EventDocument;
+use App\Models\EventInstallment;
 use App\Models\EventRole;
 use App\Models\EventTemplate;
 use App\Models\Form;
 use App\Models\Invoice;
 use App\Models\MembershipType;
+use App\Models\Participation;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Cancellation;
 use App\Support\Events\EventTemplates;
@@ -163,7 +165,7 @@ class EventForm
             DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))->helperText(__('admin.event.age_reference_hint')),
             // S17: only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
             TextInput::make('safety_confirm_days')->label(__('admin.event.safety_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.safety_confirm_hint'))
-                ->visible(fn (mixed $state) => filled($state) || Form::withSetting('health_data')->where('track_missing', true)->exists()),
+                ->visible(fn (mixed $state) => filled($state) || self::healthDataAsked()),
             Checkbox::make('registration_binding')->label(__('admin.event.binding'))->default(true)->helperText(__('admin.event.binding_hint'))->columnSpanFull(),
             FileUpload::make('image_path')->label(__('admin.event.image'))->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->disk('local')->directory(Event::IMAGE_DIRECTORY)->visibility('private')->columnSpanFull(),
             Repeater::make('documents')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.event.documents'))->columnSpanFull()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_document'))
@@ -182,7 +184,7 @@ class EventForm
             // G8: a saved role is collapsed with its summary ("Child · 20 places · 8–13 years · 420.00 €"); a new one is open.
             ->collapsed(fn (?Schema $item): bool => self::saved($item))
             // A role with registrations stays: they refer to it.
-            ->deleteAction(fn (Action $action) => $action->hidden(fn (array $arguments, Repeater $component, ?Event $record): bool => self::roleInUse($record, self::row($component, $arguments)['role_key'] ?? null)))
+            ->deleteAction(fn (Action $action) => $action->hidden(fn (array $arguments, Repeater $component, ?Event $record): bool => in_array(self::row($component, $arguments)['role_key'] ?? null, self::rolesInUse($record), true)))
             ->schema([
                 // Templates (V4): they fill in name, kind and who registers.
                 Select::make('template')->label(__('participant_roles.template'))->placeholder(__('admin.event.placeholders.role_template'))->options(fn () => EventRole::offeredTemplates())->dehydrated(false)->live()->columnSpanFull()
@@ -225,7 +227,7 @@ class EventForm
                 // V3: who is no member at the start becomes a member of this type for the duration.
                 Select::make('event_membership_type_id')->searchable()->label(__('event_memberships.role_type'))->placeholder(__('admin.event.placeholders.membership'))->columnSpanFull()
                     ->options(fn () => MembershipType::query()->where('validity', 'event')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_help'))->visible(fn () => EventMemberships::offered()),
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_help'))->visible(fn () => self::eventMembershipsOffered()),
                 // V5: entered with the prices (memberDiscount()), stored with the role.
                 Money::asCents(Hidden::make('member_discount_cents')),
                 Hidden::make('member_discount_percent')->dehydrateStateUsing(fn (mixed $state) => (int) self::number($state)),
@@ -240,7 +242,7 @@ class EventForm
                 ->orderColumn('sort')->addActionLabel(__('admin.finance.add_installment'))->defaultItems(0)
                 ->itemLabel(fn (array $state) => self::installmentSummary($state))->truncateItemLabel(false)->collapsible()->collapsed(fn (?Schema $item): bool => self::saved($item))
                 // An instalment that was invoiced stays: its invoices refer to it.
-                ->deleteAction(fn (Action $action) => $action->hidden(fn (array $arguments, Repeater $component): bool => self::invoiced(self::row($component, $arguments)['id'] ?? null)))
+                ->deleteAction(fn (Action $action) => $action->hidden(fn (array $arguments, Repeater $component, ?Event $record): bool => in_array((int) self::number(self::row($component, $arguments)['id'] ?? null), self::invoiced($record), true)))
                 ->schema([
                     Hidden::make('id')->dehydrated(false),
                     TextInput::make('label')->label(__('admin.form.name'))->required()->maxLength(200)->rule(static fn (Field $component) => self::uniqueInRepeater($component, 'label', __('admin.finance.installment_name_taken'))),
@@ -305,7 +307,7 @@ class EventForm
             Text::make(__('event_memberships.member_discount_help'))->columnSpanFull(),
             Group::make(fn (Get $get) => collect(self::formRows($get('roles')))->map(fn (array $role, int|string $key) => $fields((string) $key, self::text($role['name'] ?? __('admin.event.role'))))->values()->all())->columnSpanFull(),
         ],
-            available: fn (callable $get): bool => self::formRows($get('roles')) !== [] && MembershipType::query()->where('validity', 'year')->exists(),
+            available: fn (callable $get): bool => self::formRows($get('roles')) !== [] && self::yearlyMembersPossible(),
             filled: fn (callable $get): bool => collect(self::formRows($get('roles')))->contains(fn (array $role) => self::number($role['member_discount_cents'] ?? null) > 0 || self::number($role['member_discount_percent'] ?? null) > 0),
             clear: function (callable $get, callable $set): void {
                 foreach (array_keys(self::formRows($get('roles'))) as $key) {
@@ -316,10 +318,46 @@ class EventForm
             mayEdit: fn (?Event $record): bool => self::mayEdit($record)); // as the roles: who may change the prices only sees it
     }
 
+    // What the form asks the database to know what it shows: the closures run for every field again and again, the answer is the same for the whole
+    // request (once()).
+
     /** @return array<int, string> the membership types with a fee per year */
     private static function yearlyTypes(): array
     {
-        return MembershipType::query()->where('validity', 'year')->where('fee_interval', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all();
+        return once(fn (): array => MembershipType::query()->where('validity', 'year')->where('fee_interval', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all());
+    }
+
+    /** Whether somebody can be a member for longer than an event, and get a member discount. */
+    private static function yearlyMembersPossible(): bool
+    {
+        return once(fn (): bool => MembershipType::query()->where('validity', 'year')->exists());
+    }
+
+    private static function eventMembershipsOffered(): bool
+    {
+        return once(fn (): bool => EventMemberships::offered());
+    }
+
+    /** Whether a form with health data is asked for for events. */
+    private static function healthDataAsked(): bool
+    {
+        return once(fn (): bool => Form::withSetting('health_data')->where('track_missing', true)->exists());
+    }
+
+    /** @return list<string> the roles somebody is or was registered in: they cannot be removed */
+    private static function rolesInUse(?Event $event): array
+    {
+        $id = $event?->exists === true ? $event->id : null;
+
+        return $id === null ? [] : once(fn (): array => array_values(Participation::query()->where('event_id', $id)->distinct()->pluck('role_key')->map(fn (mixed $key): string => self::text($key))->all()));
+    }
+
+    /** @return list<int> the instalments that have invoices: they cannot be removed either */
+    private static function invoiced(?Event $event): array
+    {
+        $id = $event?->exists === true ? $event->id : null;
+
+        return $id === null ? [] : once(fn (): array => array_values(Invoice::query()->whereIn('installment_id', EventInstallment::query()->select('id')->where('event_id', $id))->distinct()->pluck('installment_id')->map(fn (mixed $i): int => (int) self::number($i))->all()));
     }
 
     /** Whether the row of a repeater is stored already: then it is collapsed with its summary. */
@@ -468,18 +506,8 @@ class EventForm
         return $roles;
     }
 
-    private static function roleInUse(?Event $event, mixed $key): bool
-    {
-        return $event?->exists === true && is_string($key) && $key !== '' && $event->participations()->where('role_key', $key)->exists();
-    }
-
     private static function mayEdit(?Event $event): bool
     {
         return $event?->exists === true ? Permissions::currentEvent($event->id, 'edit') : Permissions::currentCreatesEvents();
-    }
-
-    private static function invoiced(mixed $installmentId): bool
-    {
-        return is_numeric($installmentId) && Invoice::query()->where('installment_id', (int) $installmentId)->exists();
     }
 }

@@ -13,12 +13,15 @@ use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event as EventFacade;
+use Illuminate\Support\Once;
 use Illuminate\Testing\ParallelTesting;
 
 abstract class TestCase extends BaseTestCase
@@ -115,6 +118,8 @@ abstract class TestCase extends BaseTestCase
         ApiContext::set(null);
         Settings::flush();
         Webhooks::flush();
+        // What once() remembers ends with the request, as at a web server: a test can send several.
+        EventFacade::listen(RequestHandled::class, fn () => Once::flush());
         config(['kasmin.install_token' => self::INSTALL_TOKEN]);
         // N10 (22): the state of an installation in stages in a file of the tests, never one left by a test before.
         StagedInstallation::$path = storage_path('framework/testing/install-running.json');

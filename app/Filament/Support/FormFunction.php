@@ -12,8 +12,8 @@ final readonly class FormFunction
      * @param  list<Component>  $fields
      * @param  array<string, int|string|null>  $empty  the fields with what is stored without the function; the function is filled when one of them has something else
      * @param  array<string, int|string|null>  $start  what the fields begin with when the function is added
-     * @param  (Closure(callable): bool)|null  $available  whether the form has a basis for the function; gets $get
-     * @param  (Closure(callable): bool)|null  $filled  for fields elsewhere in the form, in place of $empty; gets $get
+     * @param  (Closure(callable): bool)|null  $available  whether the form has a basis for the function; gets a reader of its fields; asked often, so no query here that is not remembered
+     * @param  (Closure(callable): bool)|null  $filled  for fields elsewhere in the form, in place of $empty; gets a reader of its fields, asked often as well
      * @param  (Closure(callable, callable): void)|null  $clear  empties such fields; gets $get and $set
      * @param  Closure|null  $mayEdit  who may change it, when that is not who may change the functions next to it (MoreFunctions::make())
      */

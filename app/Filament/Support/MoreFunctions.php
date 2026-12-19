@@ -33,28 +33,39 @@ final class MoreFunctions
      */
     public static function make(string $name, array $functions, Closure $mayEdit): array
     {
-        $open = fn (FormFunction $function, callable $get): bool => in_array($function->key, self::opened($name, $get), true) || self::filled($function, $get);
+        $open = fn (FormFunction $function, Component $component): bool => in_array($function->key, self::opened($name, self::reader($component)), true) || self::filled($function, self::reader($component));
         $may = fn (FormFunction $function, ?Component $component): bool => $component?->evaluate($function->mayEdit ?? $mayEdit) === true;
-        $offered = fn (FormFunction $function, callable $get, ?Component $component): bool => $may($function, $component) && ! $open($function, $get) && ($function->available === null || ($function->available)($get));
+        $offered = fn (FormFunction $function, ?Component $component): bool => $component !== null && ! $open($function, $component) && ($function->available === null || ($function->available)(self::reader($component))) && $may($function, $component);
         $components = [];
         foreach ($functions as $function) {
             $components[] = Section::make($function->label)->extraAttributes(['data-function' => $function->key])->columnSpanFull()->columns(['md' => 2])
-                ->visible(fn (Get $get): bool => $open($function, $get))->disabled(fn (Section $component): bool => ! $may($function, $component))
+                ->visible(fn (Section $component): bool => $open($function, $component))->disabled(fn (Section $component): bool => ! $may($function, $component))
                 ->headerActions([self::remove($name, $function)->visible(fn (Action $action): bool => $may($function, $action->getSchemaComponent()))])
                 ->schema($function->fields);
             foreach ($function->empty as $field => $value) {
                 // Not open: stored as empty, without the rules of the field – only by who may change it.
-                $components[] = Hidden::make($field)->visible(fn (Get $get): bool => ! $open($function, $get))->dehydrated(fn (Hidden $component): bool => $may($function, $component))
+                $components[] = Hidden::make($field)->visible(fn (Hidden $component): bool => ! $open($function, $component))->dehydrated(fn (Hidden $component): bool => $may($function, $component))
                     ->dehydrateStateUsing(fn () => $value);
             }
         }
         $components[] = Section::make(__('admin.functions.add'))->extraAttributes(['data-more-functions' => true])->columnSpanFull()->compact()->secondary()
-            ->visible(fn (Section $component, Get $get): bool => array_filter($functions, fn (FormFunction $function): bool => $offered($function, $get, $component)) !== [])
-            ->schema([Actions::make(array_map(fn (FormFunction $function): Action => self::add($name, $function)->visible(fn (Action $action, Get $get): bool => $offered($function, $get, $action->getSchemaComponent())), $functions))]);
+            ->visible(fn (Section $component): bool => array_filter($functions, fn (FormFunction $function): bool => $offered($function, $component)) !== [])
+            ->schema([Actions::make(array_map(fn (FormFunction $function): Action => self::add($name, $function)->visible(fn (Action $action): bool => $offered($function, $action->getSchemaComponent())), $functions))]);
         // Last, when the other fields have their values: what is filled stays open, also while a field is emptied to type something else.
-        $components[] = Hidden::make($name)->dehydrated(false)->afterStateHydrated(fn (Hidden $component, Get $get) => $component->state(self::keys($functions, fn (FormFunction $function): bool => self::filled($function, $get))));
+        $components[] = Hidden::make($name)->dehydrated(false)->afterStateHydrated(fn (Hidden $component) => $component->state(self::keys($functions, fn (FormFunction $function): bool => self::filled($function, self::reader($component)))));
 
         return $components;
+    }
+
+    /**
+     * Reads the fields next to a component as they stand in the form. Whether a function is open is asked hundreds of times while a page is
+     * drawn, for every field and every check of it: Get would search all fields of the form each time.
+     *
+     * @return Closure(string): mixed
+     */
+    private static function reader(Component $component): Closure
+    {
+        return fn (string $field): mixed => data_get($component->getLivewire(), $component->resolveRelativeStatePath($field));
     }
 
     private static function add(string $name, FormFunction $function): Action

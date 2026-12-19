@@ -22,6 +22,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Dates are typed or picked**, in the administration, the portal and the public forms: `18.12.2026`, `18.12.26`, `18122026` or the
+  calendar of the device. A year of two digits in a date of birth is never in the future. A text that is no date stays in the field
+  with a message ([Date fields](docs/operations/admin-forms.md)).
 - **BREAKING: REST API and MCP take the id or the exact name only.** Internal keys of older versions are no longer accepted:
   `role` in the `roles` of an event (give `name`), `key` in its `installments`, keys in place of the name of a role, form,
   membership type, mail template, automation or instalment, and the argument `key` of the MCP tools

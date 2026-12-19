@@ -21,9 +21,8 @@
             const wire = (out) => {
                 const input = document.getElementById(out.dataset.for), t = JSON.parse(out.dataset.texts);
                 if (!input) return;
-                const update = () => { out.textContent = text(input.value, t); };
-                input.addEventListener('input', update);
-                input.addEventListener('change', update);
+                const update = () => { out.textContent = text(input.dataset.date ?? input.value, t); };
+                input.addEventListener('date:read', update); // the date field has read what is typed (resources/js/date-page.js)
                 update();
             };
             const all = () => document.querySelectorAll('[data-age-today]').forEach(wire);

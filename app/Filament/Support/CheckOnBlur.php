@@ -21,12 +21,22 @@ final class CheckOnBlur
      */
     public static function apply(Field $field): Field
     {
-        $field->live(onBlur: true)->afterStateUpdated(function (Field $component, HasSchemas $livewire): void {
-            if ($livewire instanceof Component) {
-                $livewire->validateOnly($component->getStatePath());
-            }
-        });
+        $field->live(onBlur: true)->afterStateUpdated(fn (Field $component, HasSchemas $livewire) => self::check($component, $livewire));
 
         return $field;
+    }
+
+    /** Checks this one field now, with the messages and the name it also has when the form is saved. */
+    public static function check(Field $component, HasSchemas $livewire): void
+    {
+        if (! $livewire instanceof Component) {
+            return;
+        }
+        $path = $component->getStatePath();
+        $messages = [];
+        foreach ($component->getValidationMessages() as $rule => $message) {
+            $messages[$path.'.'.$rule] = $message;
+        }
+        $livewire->validateOnly($path, messages: $messages, attributes: [$path => $component->getValidationAttribute()]);
     }
 }

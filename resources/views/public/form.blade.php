@@ -24,7 +24,7 @@
                 @if (($minAge ?? 0) > 0)<p class="text-sm text-kasmin-muted">{{ \App\Support\Events\PublicForms::minimumAgeHint($form) }}</p>@endif
                 <div>
                     <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('birth_date') }}<x-required-mark /></span>
-                        <input type="date" id="birth_date" name="birth_date" required value="{{ old('birth_date') }}" autocomplete="bday" aria-describedby="birth_date-age birth_date-error" @if ($errors->has('birth_date') || $errors->has('too_young')) aria-invalid="true" @endif class="w-full rounded-lg border border-kasmin-field px-3 py-3"></label>
+                        <x-date-input name="birth_date" :label="\App\Support\People\CoreFields::label('birth_date')" birth required :value="old('birth_date')" :max="\App\Support\LocalTime::today()->toDateString()" autocomplete="bday" aria-describedby="birth_date-age birth_date-error" :aria-invalid="$errors->has('birth_date') || $errors->has('too_young') ? 'true' : null" /></label>
                     <x-age-today for="birth_date" :value="old('birth_date')" />
                     {{-- G37: younger than the minimum age of the form (B1) – only then the text for children, with the way to the portal. --}}
                     @include('public.field-error', ['id' => 'birth_date', 'keys' => ['birth_date', 'too_young']])

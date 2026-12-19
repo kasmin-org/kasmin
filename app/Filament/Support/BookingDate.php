@@ -33,7 +33,7 @@ final class BookingDate
             ->afterStateUpdated(function (DatePicker $component) use ($document): void {
                 if (! $document) {
                     // The error at once, not only when saving.
-                    $component->getLivewire()->validateOnly($component->getStatePath());
+                    CheckOnBlur::check($component, $component->getLivewire());
                 }
             })
             ->belowContent(fn (mixed $state) => self::hint($state, $document, $beforeStart, $beforeStartText))

@@ -73,6 +73,9 @@
         @case('number')
             <input id="{{ $id }}" name="{{ $name }}" type="number" aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif step="any" inputmode="decimal" @if (filled($field->options['min'] ?? null)) min="{{ $field->options['min'] }}" @endif @if (filled($field->options['max'] ?? null)) max="{{ $field->options['max'] }}" @endif value="{{ is_scalar($value) ? $value : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
             @break
+        @case('date')
+            <x-date-input :id="$id" :name="$name" :label="$field->labelText()" :value="$value" :min="$field->options['min'] ?? null" :max="$field->options['max'] ?? null" :aria-describedby="$id.'-error'" :aria-invalid="$ariaInvalid ? 'true' : null" />
+            @break
         @case('repeater')
             @php($rows = array_values((array) $value))
             @for ($i = 0; $i < max(count($rows) + 1, 2); $i++)
@@ -84,7 +87,7 @@
             @endfor
             @break
         @default
-            <input id="{{ $id }}" name="{{ $name }}" aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif type="{{ $field->type === 'email' ? 'email' : ($field->type === 'phone' ? 'tel' : ($field->type === 'date' ? 'date' : 'text')) }}" value="{{ is_string($value) ? $value : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
+            <input id="{{ $id }}" name="{{ $name }}" aria-describedby="{{ $id }}-error" @if ($ariaInvalid) aria-invalid="true" @endif type="{{ $field->type === 'email' ? 'email' : ($field->type === 'phone' ? 'tel' : 'text') }}" value="{{ is_string($value) ? $value : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
     @endswitch
     @include('public.field-error', ['id' => $id, 'keys' => ['values.'.$field->key.'.person', 'values.'.$field->key]])
 </div>

@@ -9,6 +9,7 @@ use App\Models\FormResponse;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Input\DateText;
 use App\Support\Input\EmailAddress;
 use App\Support\Mail\Notifier;
 use App\Support\People\Guardianships;
@@ -155,12 +156,15 @@ class Forms
             $text = trim((string) (is_scalar($other[$field->key] ?? null) ? $other[$field->key] : ''));
             $value = $values[$field->key] ?? null;
             if ($field->type === 'person_field' && ($custom = $field->personField()) !== null) {
+                $value = $custom->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed (N11, 33)
                 // Stored as the custom field stores it (choices as written there, dates as YYYY-MM-DD); a wrong value
                 // stays as it is and is refused by the rules.
                 try {
                     $values[$field->key] = app(PersonFields::class)->normalise($custom, is_array($value) ? array_values(array_filter($value, fn ($v) => $v !== null && $v !== '')) : $value);
                 } catch (InvalidArgumentException) {
                 }
+            } elseif ($field->type === 'date' && is_string($value)) {
+                $values[$field->key] = DateText::parse($value) ?? $value;
             } elseif (in_array($field->type, ['year_or_no', YearSinceBirth::TYPE], true) && is_string($value)) {
                 $values[$field->key] = match (mb_strtolower(trim($value))) {
                     'no', mb_strtolower((string) __('forms.no')) => 'no',

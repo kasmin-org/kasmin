@@ -21,7 +21,7 @@
                 @if (\App\Support\People\CoreFields::shownInPortal('birth_date'))
                         <div>
                             <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('birth_date') }}</span>
-                                <input type="date" id="birth_date" name="birth_date" required value="{{ old('birth_date') }}" max="{{ \App\Support\LocalTime::today()->toDateString() }}" aria-describedby="birth_date-age" class="w-full rounded-lg border border-kasmin-field px-3 py-3"></label>
+                                <x-date-input name="birth_date" :label="\App\Support\People\CoreFields::label('birth_date')" birth required :value="old('birth_date')" :max="\App\Support\LocalTime::today()->toDateString()" aria-describedby="birth_date-age" /></label>
                             <x-age-today for="birth_date" :value="old('birth_date')" />
                         </div>
                 @endif

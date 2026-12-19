@@ -41,6 +41,7 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Vite;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
@@ -83,6 +84,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn () => view('components.needs-javascript', ['blocking' => true]))
             // Package 22: the behaviour of the field "Choose people", registered before Alpine starts.
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => view('filament.person-picker-script'))
+            // N11 (33): the behaviour of the date fields, also registered before Alpine starts.
+            ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => app(Vite::class)('resources/js/date-admin.js'))
             // G3: every message of a form at its field, from Kasmin – not the bubble of the browser for the first field only.
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.no-browser-validation'))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))

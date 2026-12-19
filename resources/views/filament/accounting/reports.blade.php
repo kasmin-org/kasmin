@@ -10,15 +10,15 @@
             <x-combobox wire:model.live="costCenter" :options="['' => __('accounting.reports.all')] + $centers" :current="$this->costCenter" :label="__('accounting.cost_center')" :input-style="$field" />
         @endif
         @if (in_array($report, ['balance', 'assets', 'open_items', 'payables'], true))
-            <label class="grid gap-1">{{ __('accounting.reports.on_day') }}<input type="date" wire:model.live="day" style="{{ $field }}"></label>
+            <div class="grid gap-1"><label for="report-day">{{ __('accounting.reports.on_day') }}</label><x-admin-date wire:ignore id="report-day" :name="__('accounting.reports.on_day')" state="$wire.entangle('day', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
         @if ($report === 'assets')
-            <label class="grid gap-1">{{ __('statements.assets.compare') }}<input type="date" wire:model.live="compare" style="{{ $field }}"></label>
+            <div class="grid gap-1"><label for="report-compare">{{ __('statements.assets.compare') }}</label><x-admin-date wire:ignore id="report-compare" :name="__('statements.assets.compare')" state="$wire.entangle('compare', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
         @if ($report === 'ledger')
             <x-combobox wire:model.live="account" :options="['' => '–'] + $accounts" :current="$this->account" :label="__('accounting.account')" :input-style="$field" />
-            <label class="grid gap-1">{{ __('accounting.periods.from') }}<input type="date" wire:model.live="from" style="{{ $field }}"></label>
-            <label class="grid gap-1">{{ __('accounting.periods.to') }}<input type="date" wire:model.live="to" style="{{ $field }}"></label>
+            <div class="grid gap-1"><label for="report-from">{{ __('accounting.periods.from') }}</label><x-admin-date wire:ignore id="report-from" :name="__('accounting.periods.from')" state="$wire.entangle('from', true)" :message="\App\Support\Input\DateText::message()" /></div>
+            <div class="grid gap-1"><label for="report-to">{{ __('accounting.periods.to') }}</label><x-admin-date wire:ignore id="report-to" :name="__('accounting.periods.to')" state="$wire.entangle('to', true)" :message="\App\Support\Input\DateText::message()" /></div>
         @endif
         @if ($table && count($journalParts) > 1)
             {{-- A long journal is printed in parts by date (0.45). --}}

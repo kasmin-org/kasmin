@@ -44,7 +44,8 @@ user interface.
 - **Checked when the field is left** for e-mail (with a dot in the domain), mobile number, postcode and date; the server
   still checks everything again.
 - **Sensible defaults:** the country of the organisation, usual values, proposals instead of empty fields.
-- **Date fields** use Filament's date picker with `DD.MM.YYYY`, whatever the language of the browser.
+- **Date fields** are typed or picked, everywhere the same field, shown as `DD/MM/YYYY` (German `TT.MM.JJJJ`) whatever the language of
+  the browser ([Date fields](../operations/admin-forms.md)).
 - **Long forms** have tabs or sections; rare fields are collapsed under *Weitere Angaben*; repeated blocks (e.g. roles)
   are collapsed and show a summary.
 - Forms use the **full width** where fields would otherwise be cut off.

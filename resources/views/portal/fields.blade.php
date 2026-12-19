@@ -34,7 +34,7 @@
                             @endforeach
                             @break
                         @case('date')
-                            <input id="{{ $id }}" type="date" name="fields[{{ $f->id }}]" value="{{ is_scalar($old) ? $old : '' }}" class="w-full rounded-lg border border-kasmin-field px-3 py-3">
+                            <x-date-input :id="$id" :name="'fields['.$f->id.']'" :label="$f->name" :value="$old" />
                             @break
                         @case('number')
                             <input id="{{ $id }}" inputmode="decimal" name="fields[{{ $f->id }}]" value="{{ is_scalar($old) ? $old : '' }}" maxlength="30" class="w-full rounded-lg border border-kasmin-field px-3 py-3">

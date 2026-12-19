@@ -32,12 +32,29 @@ checks every field again. One request per field left – only for these fields, 
 
 ## Dates
 
-Date fields use Filament's own picker (`native(false)`, set for every `DateTimePicker` and `DatePicker` in
-`AppServiceProvider`). It shows the date as the language of the installation writes it (*31.12.2026*, *31 Dec 2026*) – the
-browser's field showed the format of the browser (*12/31/2026* with an English browser) and was cut off in narrow columns.
-The value stored is the same (`Y-m-d`, date and time in the time zone of the settings).
+Every date in Kasmin is **typed or picked** – in the administration, in the portal and in the public forms. The button in the
+field opens the calendar of the device.
 
-Limit: a few simple date fields outside Filament's forms (statistics, reports, the season wizard) are still the browser's.
+| Typed | Kasmin reads |
+|---|---|
+| `18.12.2026`, `18.12.26`, `18/12/2026`, `18-12-2026`, `18 12 2026` | 18 December 2026 |
+| `18122026`, `181226` | 18 December 2026 |
+| `2026-12-18` | 18 December 2026 |
+| `3.5.48` as a date of birth | 3 May 1948 – never in the future |
+| `3.5.48` in any other field | 3 May 2048 |
+
+- The day always comes first, also in English: `12/18/2026` is no date. Times: `14:30`, `14.30`, `1430`, `930` or `14`.
+- When you leave the field, the date is shown as the language writes it. A text that is no date stays as you typed it, with a
+  message at the field; it is never saved.
+- On a page without a form (reports, statistics) the page keeps the last date until the new one is right.
+- The portal and the public forms also work without JavaScript: the server reads the same texts.
+- REST and MCP take `2026-12-18` only.
+
+For developers: `DatePicker`, `DateTimePicker` and `TimePicker` are declared as usual; `App\Filament\Support\DateField` sets the
+view, the rule and the message for all of them. A date of birth is `DateField::birthDate()`. In Blade pages:
+`<x-admin-date>` (administration) and `<x-date-input>` (portal, public forms) with `DateText::merge()` in the controller. The
+browser (`resources/js/date-text.js`) and the server (`App\Support\Input\DateText`) are tested with the same cases
+(`tests/Fixtures/date-texts.json`).
 
 ## Names and layout
 

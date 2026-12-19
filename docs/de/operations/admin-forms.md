@@ -33,13 +33,29 @@ Felder noch einmal. Eine Anfrage je verlassenem Feld – nur für diese Felder, 
 
 ## Datumsfelder
 
-Datumsfelder verwenden die eigene Auswahl von Filament (`native(false)`, für jeden `DateTimePicker` und `DatePicker` in
-`AppServiceProvider` gesetzt). Sie zeigt das Datum so, wie die Sprache der Installation es schreibt (*31.12.2026*,
-*31 Dec 2026*) – das Feld des Browsers zeigte das Format des Browsers (*12/31/2026* bei englischem Browser) und wurde in
-schmalen Spalten abgeschnitten. Gespeichert wird dasselbe (`Y-m-d`, Datum mit Uhrzeit in der Zeitzone der Einstellungen).
+Jedes Datum in Kasmin wird **getippt oder ausgewählt** – in der Verwaltung, im Portal und in den öffentlichen Formularen. Der
+Knopf im Feld öffnet den Kalender des Geräts.
 
-Grenze: einige einfache Datumsfelder außerhalb der Filament-Formulare (Statistik, Berichte, Saison-Assistent) sind weiterhin
-die des Browsers.
+| Getippt | Kasmin versteht |
+|---|---|
+| `18.12.2026`, `18.12.26`, `18/12/2026`, `18-12-2026`, `18 12 2026` | 18. Dezember 2026 |
+| `18122026`, `181226` | 18. Dezember 2026 |
+| `2026-12-18` | 18. Dezember 2026 |
+| `3.5.48` als Geburtsdatum | 3. Mai 1948 – nie in der Zukunft |
+| `3.5.48` in jedem anderen Feld | 3. Mai 2048 |
+
+- Der Tag steht immer zuerst, auch auf Englisch: `12/18/2026` ist kein Datum. Uhrzeiten: `14:30`, `14.30`, `1430`, `930` oder `14`.
+- Beim Verlassen des Feldes erscheint das Datum in der Schreibweise der Sprache. Ein Text, der kein Datum ist, bleibt stehen, wie
+  Sie ihn getippt haben, mit einer Meldung am Feld; gespeichert wird er nie.
+- Auf einer Seite ohne Formular (Berichte, Statistik) bleibt das letzte Datum, bis das neue stimmt.
+- Portal und öffentliche Formulare gehen auch ohne JavaScript: Der Server versteht dieselben Schreibweisen.
+- REST und MCP nehmen nur `2026-12-18`.
+
+Für die Entwicklung: `DatePicker`, `DateTimePicker` und `TimePicker` werden wie gewohnt verwendet;
+`App\Filament\Support\DateField` setzt für alle die Ansicht, die Regel und die Meldung. Ein Geburtsdatum ist
+`DateField::birthDate()`. In Blade-Seiten: `<x-admin-date>` (Verwaltung) und `<x-date-input>` (Portal, öffentliche Formulare) mit
+`DateText::merge()` im Controller. Browser (`resources/js/date-text.js`) und Server (`App\Support\Input\DateText`) werden mit
+denselben Fällen getestet (`tests/Fixtures/date-texts.json`).
 
 ## Namen und Aufbau
 

@@ -4,6 +4,7 @@ namespace App\Support\People;
 
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Support\Input\DateText;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -61,6 +62,7 @@ class PortalFields
         foreach ($this->fields->applyingTo($person, $this->fields->fields()) as $field) {
             if (self::editable($field) && array_key_exists((string) $field->id, $values)) {
                 $value = $values[(string) $field->id];
+                $value = $field->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed (N11, 33)
                 // A list of choices arrives with an empty first entry, so that "none" can be sent.
                 $allowed[$field->id] = is_array($value) ? array_values(array_filter($value, fn ($v) => is_scalar($v) && trim((string) $v) !== '')) : $value;
             }

@@ -442,7 +442,7 @@ class PersonFieldsEverywhereTest extends TestCase
         PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => false, 'form_id' => $this->questions()->id]);
         $send = fn (array $values) => $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1', 'values' => $values]);
 
-        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSeeHtml('<option value="Corporal"')->assertSeeHtml('type="date"');
+        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSeeHtml('<option value="Corporal"')->assertSeeHtml('data-date-field');
         $send(['spirit' => 'Swift Otter', 'rank' => 'General'])->assertSessionHasErrors('values.rank');
         $send(['spirit' => 'Swift Otter', 'since' => '2027-02-01', 'rank' => 'corporal'])->assertSessionHasNoErrors();
         $this->post('/confirm/'.$this->confirmToken())->assertOk();

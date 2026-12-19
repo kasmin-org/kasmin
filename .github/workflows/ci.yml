@@ -160,6 +160,8 @@ jobs:
       - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
       # Rector (rector.php) as a check: code it would rewrite fails the job; run vendor/bin/rector and commit the result.
       - run: vendor/bin/rector --dry-run --no-progress-bar
+      # The browser reads typed dates as the server does (the same cases in DateTextTest).
+      - run: node --test tests/js/*.test.mjs
       - run: composer audit
 
   npm-audit:

@@ -281,7 +281,7 @@ class MailingFormTest extends TestCase
         $this->admin();
         $template = MailTemplate::query()->where('key', 'newsletter')->value('id');
         Livewire::test(CreateMailing::class)->fillForm(['name' => 'Invitation', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id]])
-            ->fillForm(['send_time' => 'tomorrow_morning'])->assertFormSet(['send_time' => null])->assertSet('data.scheduled_at', '2027-03-06 08:00:00') // G7: Filament's picker keeps the seconds in its state
+            ->fillForm(['send_time' => 'tomorrow_morning'])->assertFormSet(['send_time' => null])->assertSet('data.scheduled_at', '2027-03-06 08:00')
             ->call('create')->assertHasNoFormErrors();
         $this->assertSame('2027-03-06 07:00:00', Mailing::query()->where('name', 'Invitation')->sole()->getRawOriginal('scheduled_at'), 'shown locally, stored in UTC');
         // The same as typing the time into the field.

@@ -42,7 +42,8 @@ Am Ende steht eine [Checkliste](#checkliste-vor-jedem-commit), die vor jedem Com
 - **Prüfung beim Verlassen** des Feldes für E-Mail (mit Punkt in der Domain), Mobilnummer, PLZ und Datum; der Server prüft
   trotzdem alles noch einmal.
 - **Sinnvolle Vorbelegung:** Land der Organisation, übliche Werte, Vorschläge statt leerer Felder.
-- **Datumsfelder** nutzen den Datumswähler von Filament mit `TT.MM.JJJJ`, unabhängig von der Sprache des Browsers.
+- **Datumsfelder** werden getippt oder ausgewählt, überall dasselbe Feld, angezeigt als `TT.MM.JJJJ`, unabhängig von der Sprache des
+  Browsers ([Datumsfelder](../operations/admin-forms.md#datumsfelder)).
 - **Lange Formulare** haben Reiter oder Abschnitte; Seltenes steht eingeklappt unter *Weitere Angaben*; wiederholte Blöcke
   (z. B. Rollen) sind eingeklappt und zeigen eine Zusammenfassung.
 - Formulare nutzen die **volle Breite**, wo Felder sonst abgeschnitten würden.

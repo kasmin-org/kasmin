@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Schemas;
 
 use App\Filament\Support\CheckOnBlur;
+use App\Filament\Support\DateField;
 use App\Models\Person;
 use App\Models\PersonFieldSection;
 use App\Support\Auth\Permissions;
@@ -81,7 +82,7 @@ class PersonForm
             'first_name' => [TextInput::make('first_name')->label($label)->required()->maxLength(120)],
             'last_name' => [TextInput::make('last_name')->label($label)->required()->maxLength(120)],
             // G12: e-mail address, mobile number, postcode and date of birth are checked when the field is left.
-            'birth_date' => [CheckOnBlur::apply(DatePicker::make('birth_date'))->label($label)->required($required)->maxDate(LocalTime::today())
+            'birth_date' => [CheckOnBlur::apply(DateField::birthDate('birth_date'))->label($label)->required($required)->maxDate(LocalTime::today())
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.person.birth_date_hint'))
                 // Package 12b: the age as of today, at once while the date is chosen (a date in the future: a hint).
                 ->helperText(fn (DatePicker $component, mixed $state) => new HtmlString(view('filament.age-today', ['path' => $component->getStatePath(), 'value' => $state])->render()))],

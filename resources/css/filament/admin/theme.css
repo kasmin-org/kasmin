@@ -308,3 +308,76 @@
         display: none;
     }
 }
+
+/* N11 (33): the date field – a text to type into, the calendar button at its end, the time next to it (views/vendor/filament-forms). */
+.kasmin-date {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.kasmin-date-problem {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--danger-600);
+}
+
+.dark .kasmin-date-problem {
+    color: var(--danger-400);
+}
+
+.kasmin-date-day {
+    flex: 1 1 8rem;
+    min-width: 8rem;
+    position: relative;
+}
+
+.kasmin-date-time {
+    flex: 0 0 6rem;
+}
+
+.kasmin-date .fi-input {
+    font-variant-numeric: tabular-nums;
+}
+
+.kasmin-date-day .fi-input {
+    padding-inline-end: 2.75rem;
+}
+
+.kasmin-date-button {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 2.75rem;
+    display: grid;
+    place-items: center;
+    color: var(--gray-500);
+    border-radius: 0.5rem;
+}
+
+.kasmin-date-button:hover {
+    color: var(--gray-700);
+}
+
+.dark .kasmin-date-button:hover {
+    color: var(--gray-200);
+}
+
+.kasmin-date-button .fi-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* The calendar of the device opens from this field; it stays invisible itself (showPicker() needs one that is not hidden). */
+.kasmin-date-calendar {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
+    width: 2.75rem;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}

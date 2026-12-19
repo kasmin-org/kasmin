@@ -126,7 +126,7 @@ class PublicFormFieldMessagesTest extends TestCase
         $page = $this->followingRedirects()->send($young)->assertOk();
         $page->assertSeeHtml('<p id="birth_date-error" class="mt-1 text-sm font-medium text-red-700 empty:hidden" data-field-error>Dieses Formular ist für Personen ab 18 Jahren.')
             ->assertSee('Zur Anmeldung im Portal (für Ihre erziehungsberechtigte Person)')->assertDontSee('lass dich')->assertDontSee('deine');
-        $this->assertMatchesRegularExpression('/<input type="date" id="birth_date"[^>]*aria-describedby="birth_date-age birth_date-error"\s+aria-invalid="true"/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/<input type="text" inputmode="numeric" id="birth_date"[^>]*aria-describedby="birth_date-age birth_date-error"\s+aria-invalid="true"/', (string) $page->getContent());
     }
 
     public function test_the_embedded_form_shows_the_messages_at_the_fields_too(): void

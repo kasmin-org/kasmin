@@ -21,6 +21,7 @@ use App\Support\Forms\Audience;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\Input\DateText;
 use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 use App\Support\People\CoreFields;
@@ -57,11 +58,12 @@ class PortalChildController extends Controller
     {
         // N7 (204A): date of birth and gender only when the portal shows them – then required, as before (age limits; rooms
         // are planned by gender, so "not specified" is no choice here); hidden, the portal neither asks nor requires them.
+        DateText::merge($request, ['birth_date' => true]);
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
-        ] + (CoreFields::shownInPortal('birth_date') ? ['birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:'.LocalTime::today()->subYears(25)->toDateString()]] : [])
-          + (CoreFields::shownInPortal('gender') ? ['gender' => ['required', 'in:female,male,diverse']] : []));
+        ] + (CoreFields::shownInPortal('birth_date') ? ['birth_date' => ['required', 'date_format:Y-m-d', 'before:'.LocalTime::today()->toDateString(), 'after:'.LocalTime::today()->subYears(25)->toDateString()]] : [])
+          + (CoreFields::shownInPortal('gender') ? ['gender' => ['required', 'in:female,male,diverse']] : []), ['birth_date.date_format' => DateText::message()]);
         $guardian = $this->guardian($request);
         // The first child of somebody who has none is signing up: only with a sign-up form on (B16).
         abort_unless(SignUps::mayAddChildren($guardian), 403);

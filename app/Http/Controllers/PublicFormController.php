@@ -9,6 +9,7 @@ use App\Support\Auth\ProofOfWork;
 use App\Support\Countries;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\Input\DateText;
 use App\Support\Input\EmailWithDomain;
 use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
@@ -142,19 +143,20 @@ class PublicFormController extends Controller
         $confirmAge = $form !== null && ! $birthDate && PublicForms::asksAgeConfirmation($form);
 
         // N7 (215A): the phone is the mobile number of the person, checked as everywhere (ContactDetails::mobileRules()).
+        DateText::merge($request, ['birth_date' => true]);
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
             'privacy' => ['accepted'],
         ] + (PublicForms::asksPhone($form) ? ['phone' => ContactDetails::mobileRules()] : []) + ($email ? ['email' => ['required', 'email', new EmailWithDomain, 'max:254']] : [])
-          + ($birthDate ? ['birth_date' => ['required', 'date', 'before:'.LocalTime::today()->toDateString(), 'after:1900-01-01']] : [])
+          + ($birthDate ? ['birth_date' => ['required', 'date_format:Y-m-d', 'before:'.LocalTime::today()->toDateString(), 'after:1900-01-01']] : [])
           + ($confirmAge ? ['age_confirmed' => ['accepted']] : [])
           + ($address !== 'no' ? [
               'street' => [$need, 'required_with:postal_code,city', 'nullable', 'string', 'max:200'], 'postal_code' => [$need, 'required_with:street', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
               'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'],
           ] : [])
           + ($form !== null && PublicForms::asksCountry($form) ? ['country' => ['nullable', 'string', Countries::rule()]] : [])
-          + ($questions !== null ? $this->answers->rules($questions) : []), PublicForms::messages($form), PublicForms::attributes()); // G2: names and messages as on the form
+          + ($questions !== null ? $this->answers->rules($questions) : []), ['birth_date.date_format' => DateText::message()] + PublicForms::messages($form), PublicForms::attributes()); // G2: names and messages as on the form
         if ($form !== null && $birthDate && PublicForms::tooYoung($form, $data['birth_date'] ?? null)) {
             throw ValidationException::withMessages(['too_young' => PublicForms::tooYoungMessage($form)]);
         }

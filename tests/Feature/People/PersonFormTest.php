@@ -8,8 +8,6 @@ use App\Filament\Resources\People\PersonResource;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Install\Defaults;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -41,14 +39,8 @@ class PersonFormTest extends TestCase
         // G3: every form of the administration gets "novalidate" (also after Livewire updated it).
         $this->get(PersonResource::getUrl('create'))->assertOk()->assertSeeHtml('form.noValidate = true')
             ->assertSee('Create person'); // G35: the button says what it creates
-        // G7: Filament's picker, which shows the date as the language writes it – not the browser's.
-        $day = DatePicker::make('day');
-        $at = DateTimePicker::make('at')->seconds(false);
-        $this->assertFalse($day->isNative());
-        $this->assertFalse($at->isNative());
-        $this->assertSame(['j M Y', 'j M Y H:i'], [$day->getDisplayFormat(), $at->getDisplayFormat()], '31 Dec 2026');
-        app()->setLocale('de');
-        $this->assertSame(['d.m.Y', 'd.m.Y H:i'], [$day->getDisplayFormat(), $at->getDisplayFormat()], '31.12.2026');
+        // G7, N11 (33): dates are shown as the language writes them, not as the browser does – typed or picked (DateFieldTest).
+        $this->get(PersonResource::getUrl('create'))->assertSeeHtml('kasminDate(')->assertSeeHtml('placeholder="DD/MM/YYYY"');
     }
 
     public function test_fields_are_checked_when_they_are_left_and_all_messages_stand_at_their_fields(): void

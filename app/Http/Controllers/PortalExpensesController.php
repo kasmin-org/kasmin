@@ -12,6 +12,7 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Auth\PortalPerson;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\Iban;
+use App\Support\Input\DateText;
 use App\Support\LocalTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,8 +56,9 @@ class PortalExpensesController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $person = $this->person($request);
+        DateText::merge($request, ['date' => false]);
         $data = $request->validate([
-            'date' => ['required', 'date', 'before_or_equal:'.LocalTime::today()->toDateString()],
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.LocalTime::today()->toDateString()],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'],
             'purpose' => ['required', 'string', 'max:250'],
             'account_id' => ['nullable', 'integer'],

@@ -14,6 +14,7 @@ use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
 use App\Support\People\PastEvents;
 use App\Support\People\PersonFields;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -123,6 +124,18 @@ class PeopleController extends ApiController
      * e-mail address and the mobile number (N3: one each; null removes it) or the notes. The address is the login of this
      * one person (422 when another person has it); a confirmed one only the person changes in the portal (422).
      */
+    #[BodyParameter('first_name', 'First name (at most 120 characters).', type: 'string')]
+    #[BodyParameter('last_name', 'Last name (at most 120 characters).', type: 'string')]
+    #[BodyParameter('birth_date', 'Date of birth, YYYY-MM-DD; null empties it.', type: 'string', format: 'date')]
+    #[BodyParameter('gender', 'female, male, diverse or unspecified; null empties it.', type: 'string')]
+    #[BodyParameter('street', 'Street and house number.', type: 'string')]
+    #[BodyParameter('postal_code', 'Postal code (letters, digits, spaces and hyphens).', type: 'string')]
+    #[BodyParameter('city', 'City.', type: 'string')]
+    #[BodyParameter('country', 'Code of the country, e.g. AT.', type: 'string')]
+    #[BodyParameter('email', 'The one e-mail address, also the login; null removes it. 422 when another person has it, or when it is confirmed (then only the person changes it).', type: 'string', format: 'email')]
+    #[BodyParameter('mobile', 'The one mobile number, with the country code; null removes it.', type: 'string')]
+    #[BodyParameter('postal_mail', 'Letters instead of mails; only while letters by post are used.', type: 'boolean')]
+    #[BodyParameter('notes', 'Notes of the administration (at most 5000 characters).', type: 'string')]
     public function update(Request $request, string $person): JsonResponse
     {
         $this->scope('people:write');
@@ -134,9 +147,12 @@ class PeopleController extends ApiController
             'street' => ['sometimes', 'nullable', 'string', 'max:200'], 'postal_code' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
             'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', Countries::rule()],
             'postal_mail' => ['sometimes', 'boolean', Letters::markRule()],
-            'email' => ['sometimes', 'nullable', 'email', 'max:254', ContactDetails::emailRule($model)], 'mobile' => ['sometimes', ...ContactDetails::mobileRules()],
+            'email' => ['sometimes', 'nullable', 'email', 'max:254'], 'mobile' => ['sometimes', ...ContactDetails::mobileRules()],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
+        if (array_key_exists('email', $data)) {
+            validator($data, ['email' => [ContactDetails::emailRule($model)]])->validate(); // on its own: the API description cannot read a rule that needs the person
+        }
         CoreFields::refuseEmptying($data); // N7 (204A): a required fixed field is not emptied
         if (array_key_exists('country', $data)) {
             $data['country'] = Countries::normalise($data['country']);

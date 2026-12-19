@@ -27,6 +27,7 @@ class OpenApiPeopleTest extends TestCase
                 'fee_interval', 'fee_run', 'fee_run_days', 'fee_due_days', 'joining_fee_due_days', 'nonpayment_end_days', 'first_period', 'fee_approval'], $body($path, $method), "{$method} {$path}");
         }
         $this->assertContains('use_children', $body('/settings', 'patch'));
+        $this->assertEqualsCanonicalizing(['first_name', 'last_name', 'birth_date', 'gender', 'street', 'postal_code', 'city', 'country', 'email', 'mobile', 'postal_mail', 'notes'], $body('/people/{person}', 'patch'));
         $this->assertContains('name', (array) ($paths['/person-fields']['post']['requestBody']['content']['application/json']['schema']['required'] ?? []));
     }
 

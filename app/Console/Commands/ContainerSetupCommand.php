@@ -59,8 +59,8 @@ class ContainerSetupCommand extends Command
             $email = EnvConfig::value('KASMIN_ADMIN_EMAIL');
             $organisation = EnvConfig::value('KASMIN_ORGANISATION');
             // Review before 0.66 (96A/83A): never install by itself next to another installation of Kasmin – above all the one
-            // of this container from before 0.66 (no prefix) after DB_PREFIX was added, e.g. with a newer compose.yaml: it
-            // would start empty, and the data would seem lost. Nor into tables that are in the way. /install says the same.
+            // of this container after DB_PREFIX was changed: it would start empty, and the data would seem lost. Nor into
+            // tables that are in the way. /install says the same.
             $tables = Tables::beforeInstallation();
             $none = (string) __('install.prefix.none');
             $notes = [];

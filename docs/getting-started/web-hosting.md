@@ -64,7 +64,7 @@ Your name and e-mail address – the login link goes there. **Continue.**
 
 Standard content (recommended), the box **With children** (for children's and youth camps: safety sheet, roles for children,
 sibling discount …) and the accounting (*No, invoices only* is chosen; *Yes* shows budgets, cost centres and funds). Click
-**Install**: the page sets up the database in stages (*Setting up the database 57/153*, then *Creating the content*) – please
+**Install**: the page sets up the database in stages (*Setting up the database 4/9*, then *Creating the content*) – please
 keep it open until *Kasmin is installed* appears. If something stops, reloading the page goes on where it was.
 
 ## Set up the cron job

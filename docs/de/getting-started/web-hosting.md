@@ -68,7 +68,7 @@ Ihr Name und Ihre E-Mail-Adresse – dorthin geht der Anmeldelink. **Weiter.**
 
 Standardinhalte (empfohlen), das Häkchen **Mit Kindern** (für Ferienlager mit Kindern und Jugendlichen: Sicherheitsblatt, Rollen für Kinder,
 Geschwisterrabatt …) und die Buchhaltung (*Nein, nur Rechnungen* ist gewählt; *Ja* zeigt Budgets, Kostenstellen und Fonds).
-Klicken Sie **Installieren**: Die Seite richtet die Datenbank in Etappen ein (*Datenbank einrichten 57/153*, dann *Inhalte
+Klicken Sie **Installieren**: Die Seite richtet die Datenbank in Etappen ein (*Datenbank einrichten 4/9*, dann *Inhalte
 anlegen*) – bitte lassen Sie sie offen, bis *Kasmin ist installiert* erscheint. Bricht etwas ab, geht ein Neuladen der Seite
 dort weiter, wo es stand.
 

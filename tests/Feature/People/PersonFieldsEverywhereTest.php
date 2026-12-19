@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -45,6 +46,7 @@ use Tests\TestCase;
  */
 class PersonFieldsEverywhereTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private int $tokens = 0;
@@ -117,11 +119,11 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->actingAs($user)->get('/portal/profile')->assertOk()->assertSeeHtml('data-portal-fields')->assertSee('Spirit name')->assertSee('Corporal')->assertSeeHtml('data-field-value="'.$number->id.'">1<')->assertDontSee('Board note')->assertDontSee('internal');
 
         $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [
-            $spirit->id => 'Swift Otter', $size->id => 'L', $rank->id => 'General', $secret->id => 'hacked', $number->id => '999',
+            $spirit->id => 'Swift Otter', $size->id => (string) self::chosen($size, 'L')['option'], $rank->id => 'General', $secret->id => 'hacked', $number->id => '999',
         ]])->assertRedirect()->assertSessionHasNoErrors();
         $values = app(PersonFields::class)->values($person);
         $this->assertSame('Swift Otter', $values[$spirit->id]);
-        $this->assertSame('L', $values[$size->id]);
+        $this->assertSame(self::chosen($size, 'L'), $values[$size->id]);
         $this->assertSame('Corporal', $values[$rank->id], 'only visible: not changed');
         $this->assertSame('internal', $values[$secret->id], 'hidden: not changed');
         $this->assertEquals('1', $values[$number->id], 'automatic numbers are never changed in the portal');
@@ -130,7 +132,7 @@ class PersonFieldsEverywhereTest extends TestCase
         // Checked like on the person page: a required field stays filled, a choice must be one of the choices.
         $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [$size->id => '']])->assertSessionHasErrors('fields.'.$size->id);
         $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [$size->id => 'XXL']])->assertSessionHasErrors('fields.'.$size->id);
-        $this->assertSame('L', app(PersonFields::class)->values($person)[$size->id]);
+        $this->assertSame(self::chosen($size, 'L'), app(PersonFields::class)->values($person)[$size->id]);
     }
 
     public function test_legal_guardians_change_the_fields_of_their_children_only(): void
@@ -280,7 +282,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $plot = $this->field('Plot', 'number');
         $course = $this->field('First aid course until', 'date');
         $spirit = $this->field('Spirit name', 'text');
-        $duties = $this->field('Duties', 'choices', ['choices' => ['Kitchen', 'Tents']]);
+        $duties = $this->field('Duties', 'choice', ['multiple' => true, 'choices' => ['Kitchen', 'Tents']]);
         $fields = app(PersonFields::class);
         foreach ([
             'Ann' => [$rank->id => 'Corporal', $plot->id => 17, $course->id => '2027-03-20', $spirit->id => 'Swift Otter', $duties->id => ['Kitchen', 'Tents']],
@@ -368,21 +370,21 @@ class PersonFieldsEverywhereTest extends TestCase
         $ann = Person::query()->where('first_name', 'Ann')->firstOrFail();
         $ben = Person::query()->where('first_name', 'Ben')->firstOrFail();
         $values = app(PersonFields::class);
-        $this->assertSame([$number->id => 'M-500', $rank->id => 'Corporal', $since->id => '2001-03-01'], $values->values($ann));
+        $this->assertSame([$number->id => 'M-500', $rank->id => self::chosen($rank, 'Corporal'), $since->id => '2001-03-01'], $values->values($ann));
         $this->assertSame([$number->id => 'M-001'], $values->values($ben), 'the number from the file is taken; others get the next one');
         $this->assertSame(2, $number->refresh()->next_number);
 
         // A number taken by Ben is refused; the custom fields of the row stay all as they were (all or none).
         $this->travel(1)->minutes();
         $refused = $importer->import([['source_id' => '1', 'first_name' => 'Ann', 'last_name' => 'Doe', 'field:Rank' => 'Private', 'field:member_number' => 'M-001']], 'old');
-        $this->assertSame(['Corporal', 'M-500'], [$values->values($ann)[$rank->id], $values->values($ann)[$number->id]]);
+        $this->assertSame([self::chosen($rank, 'Corporal'), 'M-500'], [$values->values($ann)[$rank->id], $values->values($ann)[$number->id]]);
         $this->assertStringContainsString('Member number', implode(' ', Arr::flatten($refused->refresh()->stats['errors'] ?? [])));
         // A second import changes a value; its rollback restores the value before.
         $second = $importer->import([['source_id' => '1', 'first_name' => 'Ann', 'last_name' => 'Doe', 'field:Rank' => 'Private']], 'old');
-        $this->assertSame('Private', $values->values($ann)[$rank->id]);
+        $this->assertSame(self::chosen($rank, 'Private'), $values->values($ann)[$rank->id]);
         $this->travel(1)->minutes();
         $importer->rollback($second);
-        $this->assertSame('Corporal', $values->values($ann)[$rank->id]);
+        $this->assertSame(self::chosen($rank, 'Corporal'), $values->values($ann)[$rank->id]);
         $importer->rollback($refused->refresh());
         $importer->rollback($batch->refresh());
         $this->assertSame(0, PersonFieldValue::query()->count());
@@ -442,25 +444,26 @@ class PersonFieldsEverywhereTest extends TestCase
         PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => false, 'form_id' => $this->questions()->id]);
         $send = fn (array $values) => $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1', 'values' => $values]);
 
-        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSeeHtml('<option value="Corporal"')->assertSeeHtml('data-date-field');
+        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSeeHtml('type="radio" name="values[rank]" value="'.self::chosen($rank, 'Corporal')['option'].'"')->assertSeeHtml('data-date-field');
         $send(['spirit' => 'Swift Otter', 'rank' => 'General'])->assertSessionHasErrors('values.rank');
         $send(['spirit' => 'Swift Otter', 'since' => '2027-02-01', 'rank' => 'corporal'])->assertSessionHasNoErrors();
         $this->post('/confirm/'.$this->confirmToken())->assertOk();
         $robin = Person::query()->where('first_name', 'Robin')->sole();
-        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2027-02-01', $rank->id => 'Corporal'], app(PersonFields::class)->values($robin));
+        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2027-02-01', $rank->id => self::chosen($rank, 'Corporal')], app(PersonFields::class)->values($robin));
 
         // The same person again: known values stay, what is missing is filled.
         app(PersonFields::class)->setMany($robin, [$since->id => null]);
         Mail::fake();
         $send(['spirit' => 'Someone else', 'since' => '2020-01-01', 'rank' => 'Private'])->assertSessionHasNoErrors();
         $this->post('/confirm/'.$this->confirmToken())->assertOk();
-        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2020-01-01', $rank->id => 'Corporal'], app(PersonFields::class)->values($robin));
+        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2020-01-01', $rank->id => self::chosen($rank, 'Corporal')], app(PersonFields::class)->values($robin));
         $this->assertSame(1, Person::query()->where('first_name', 'Robin')->count());
 
         // The public API describes the question like one of its type.
         $fields = array_column((array) $this->getJson('/api/v1/public/forms/join')->assertOk()->json('data.fields'), null, 'key');
-        $this->assertSame(['select', ['Private' => 'Private', 'Corporal' => 'Corporal']], [$fields['rank']['type'], $fields['rank']['choices']]);
-        $this->assertSame('date', $fields['since']['type']);
+        $this->assertSame(['choice', false, ['Private', 'Corporal']], [data_get($fields, 'rank.type'), data_get($fields, 'rank.multiple'), data_get($fields, 'rank.choices.*.label')]);
+        $this->assertSame(self::chosen($rank, 'Private')['option'], data_get($fields, 'rank.choices.0.id'));
+        $this->assertSame('date', data_get($fields, 'since.type'));
     }
 
     /** 0.34.1: the API showed the answer to a question on a custom field of the area Safety to every token with people:read. */
@@ -512,15 +515,15 @@ class PersonFieldsEverywhereTest extends TestCase
         [$user, $person] = $this->member();
         app(PersonFields::class)->setMany($person, [$spirit->id => 'Old Name', $rank->id => 'Private']);
 
-        $this->actingAs($user)->get('/portal/children/'.$person->public_id.'/register/'.$event->public_id.'/guest')->assertOk()->assertSeeHtml('value="Old Name"')->assertDontSeeHtml('<option value="Private" selected'); // Rank is not shown in the portal
+        $this->actingAs($user)->get('/portal/children/'.$person->public_id.'/register/'.$event->public_id.'/guest')->assertOk()->assertSeeHtml('value="Old Name"')->assertDontSeeHtml('value="'.self::chosen($rank, 'Private')['option'].'" checked'); // Rank is not shown in the portal
         $this->post('/portal/children/'.$person->public_id.'/register', ['event' => $event->public_id, 'role' => 'guest', 'values' => ['spirit' => 'New Name', 'since' => '2026-05-01', 'rank' => 'Corporal']])
             ->assertSessionHasNoErrors()->assertRedirect();
         $values = app(PersonFields::class)->values($person);
         $this->assertSame('New Name', $values[$spirit->id], 'changed by the person: the answer replaces it');
-        $this->assertSame('Private', $values[$rank->id], 'not changeable in the portal: the value stays');
+        $this->assertSame(self::chosen($rank, 'Private'), $values[$rank->id], 'not changeable in the portal: the value stays');
         $this->assertSame('2026-05-01', $values[$since->id], 'empty: filled');
         $answers = RegistrationAnswer::query()->sole();
-        $this->assertSame('Corporal', $answers->allValues()['rank'], 'the answer itself is kept');
+        $this->assertSame(self::chosen($rank, 'Corporal'), $answers->allValues()['rank'], 'the answer itself is kept');
 
         // The answers list shows the answer only to who may see the field.
         auth()->forgetUser();

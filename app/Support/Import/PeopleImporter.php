@@ -5,6 +5,7 @@ namespace App\Support\Import;
 use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\EventRole;
+use App\Models\FieldChoice;
 use App\Models\Group;
 use App\Models\ImportBatch;
 use App\Models\MembershipType;
@@ -18,6 +19,7 @@ use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Countries;
+use App\Support\Fields\Choices;
 use App\Support\Input\EmailAddress;
 use App\Support\Input\TrimInput;
 use App\Support\LocalTime;
@@ -149,7 +151,7 @@ class PeopleImporter
         $summary = ['create' => 0, 'update' => 0, 'error' => 0];
         foreach ($rows as $i => $raw) {
             $row = $this->normalise($raw);
-            $messages = $this->validate($row);
+            $messages = $this->validate($row, $source);
             if ($messages !== []) {
                 $summary['error']++;
                 $result[] = ['row' => $i + 1, 'action' => 'error', 'name' => trim(($row['first_name'] ?? '').' '.($row['last_name'] ?? '')), 'messages' => $messages];
@@ -420,7 +422,7 @@ class PeopleImporter
         $to = min(count($rows), $from + self::BLOCK);
         for ($i = $from; $i < $to; $i++) {
             $row = $this->normalise((array) $rows[$i]);
-            $messages = $this->validate($row);
+            $messages = $this->validate($row, $batch->source);
             if ($messages !== []) {
                 $stats['skipped']++;
                 $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
@@ -873,7 +875,7 @@ class PeopleImporter
      * @param  array<string, mixed>  $row
      * @return list<string>
      */
-    private function validate(array $row): array
+    private function validate(array $row, string $source): array
     {
         $messages = [];
         if (empty($row['first_name']) || empty($row['last_name'])) {
@@ -913,7 +915,8 @@ class PeopleImporter
                 $messages[] = "custom field {$field->name}: no right to change it";
             } else {
                 try {
-                    app(PersonFields::class)->normalise($field, $this->cell($field, $value));
+                    $cell = $this->cell($field, $value);
+                    app(PersonFields::class)->normalise($field, $cell, $this->before($row, $source, $field, $cell));
                 } catch (InvalidArgumentException $e) {
                     $messages[] = "custom field {$field->name}: ".$e->getMessage();
                 }
@@ -1025,10 +1028,34 @@ class PeopleImporter
         return $this->customFields[$ref];
     }
 
-    /** Dates of custom fields also as 31.12.2027 or 31/12/2027, like the date of birth. */
+    /**
+     * Dates of custom fields also as 31.12.2027 or 31/12/2027, like the date of birth; a choice by its label, "Label: text" for one with a text, several
+     * divided by ";" or commas. What is no text comes from REST and stays as it is.
+     *
+     * @throws InvalidArgumentException when a label fits no choice
+     */
     private function cell(PersonField $field, mixed $value): mixed
     {
-        return $field->type === 'date' && is_string($value) ? ($this->date(trim($value)) ?? $value) : $value;
+        return match (true) {
+            ! is_string($value) => $value,
+            $field->type === 'date' => $this->date(trim($value)) ?? $value,
+            $field->takesChoices() => Choices::fromCell($field->choices, $value, $field->isMultiple()),
+            default => $value,
+        };
+    }
+
+    /**
+     * What the person of the row has in the field, for a choice that is no longer offered: it stays possible for who has it, e.g. when an exported
+     * list is imported again. Nobody is looked for otherwise.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function before(array $row, string $source, PersonField $field, mixed $cell): mixed
+    {
+        $retired = $field->takesChoices() ? $field->choices->where('active', false)->whereIn('id', array_column(Choices::entries($cell), 'option')) : collect();
+        $person = $retired->isEmpty() ? null : $this->find($row, $source);
+
+        return $person === null ? null : app(PersonFields::class)->values($person, all: true)[$field->id] ?? null;
     }
 
     /**
@@ -1044,7 +1071,11 @@ class PeopleImporter
             if (str_starts_with($key, self::FIELD_PREFIX) && $value !== null && $value !== '' && $value !== []) {
                 $field = $this->customField(substr($key, strlen(self::FIELD_PREFIX)));
                 if ($field !== null) {
-                    $values[$field->id] = $this->cell($field, $value);
+                    try {
+                        $values[$field->id] = $this->cell($field, $value);
+                    } catch (InvalidArgumentException $e) { // the choices were changed since the rows were checked
+                        $this->rowMessages[] = "custom field {$field->name}: ".$e->getMessage();
+                    }
                 }
             }
         }
@@ -1096,8 +1127,13 @@ class PeopleImporter
         app(RuleGroupRefresh::class)->mark($personId); // groups with rules on these fields (G3)
         PersonFieldValue::query()->where('person_id', $personId)->whereIn('person_field_id', $fields)->delete();
         if (Person::query()->whereKey($personId)->exists()) {
-            foreach ((array) ($snapshot['rows'] ?? []) as $row) {
-                DB::table('person_field_values')->insert((array) $row);
+            $rows = collect((array) ($snapshot['rows'] ?? []))->map(fn (mixed $row): array => (array) $row);
+            // A choice nobody had any more may have been deleted since the import: its value cannot come back.
+            $choices = FieldChoice::query()->whereKey($rows->pluck('choice_id')->filter()->all())->pluck('id')->all();
+            foreach ($rows as $row) {
+                if (($row['choice_id'] ?? null) === null || in_array($row['choice_id'], $choices, true)) {
+                    DB::table('person_field_values')->insert($row);
+                }
             }
         }
     }

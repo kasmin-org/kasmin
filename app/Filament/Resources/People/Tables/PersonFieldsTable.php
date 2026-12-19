@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Tables;
 
 use App\Filament\Resources\PersonFields\PersonFieldResource;
+use App\Models\FieldChoice;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
@@ -74,10 +75,15 @@ class PersonFieldsTable
 
                 return PersonFields::display($field, $values[$field->id] ?? null) ?: null;
             })
-            ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy(
-                PersonFieldValue::query()->select($field->column())->whereColumn('person_field_values.person_id', 'people.id')->where('person_field_id', $field->id)->applying()->orderBy($field->column())->limit(1),
-                $direction === 'desc' ? 'desc' : 'asc',
-            ));
+            ->sortable(query: function (Builder $query, string $direction) use ($field): void {
+                // A choice in the order of the choices (the first one of several), everything else by its value.
+                $by = $field->takesChoices() ? 'field_choices.sort' : 'person_field_values.'.$field->column();
+                $query->orderBy(
+                    PersonFieldValue::query()->select($by)->when($field->takesChoices(), fn (Builder $q) => $q->join('field_choices', 'field_choices.id', '=', 'person_field_values.choice_id'))
+                        ->whereColumn('person_field_values.person_id', 'people.id')->where('person_field_values.person_field_id', $field->id)->applying()->orderBy($by)->limit(1),
+                    $direction === 'desc' ? 'desc' : 'asc',
+                );
+            });
     }
 
     private static function constraint(PersonField $field): Constraint
@@ -88,12 +94,12 @@ class PersonFieldsTable
 
             return $query;
         };
-        $choices = array_combine($field->choiceList(), $field->choiceList());
+        $choices = fn (): array => $field->choices->mapWithKeys(fn (FieldChoice $c): array => [$c->id => $c->active ? $c->label : (string) __('fields.retired_label', ['choice' => $c->label])])->all();
 
         return match ($field->type) {
             'number' => NumberConstraint::make($name)->label($field->name)->relationship(PersonFields::RELATION, 'number_value', $scope),
             'date' => DateConstraint::make($name)->label($field->name)->relationship(PersonFields::RELATION, 'date_value', $scope),
-            'choice', 'choices' => SelectConstraint::make($name)->label($field->name)->options($choices)->multiple()->relationship(PersonFields::RELATION, 'text_value', $scope),
+            'choice' => SelectConstraint::make($name)->label($field->name)->options($choices())->multiple()->relationship(PersonFields::RELATION, 'choice_id', $scope),
             default => TextConstraint::make($name)->label($field->name)->relationship(PersonFields::RELATION, 'text_value', $scope),
         };
     }

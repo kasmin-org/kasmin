@@ -13,6 +13,7 @@ use App\Models\PersonFieldValue;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\Fields\Choices;
 use App\Support\Input\TrimInput;
 use App\Support\Language;
 use App\Support\LocalTime;
@@ -38,6 +39,8 @@ use Throwable;
  * Values are unencrypted on purpose (they are filtered, listed, exported, put into mails). Who may see or edit a field
  * is an area of the permissions (RO04): "people" for everybody who sees people, or e.g. "safety" or "finance" for a
  * field only these roles need. In the REST API and MCP the area becomes a scope (safety → health:read …).
+ *
+ * @phpstan-type Value string|int|float|array{option: int, text?: string}|list<array{option: int, text?: string}>
  */
 class PersonFields
 {
@@ -110,7 +113,7 @@ class PersonFields
     /** @return Collection<int, PersonField> in their order */
     public function fields(bool $withInactive = false): Collection
     {
-        return PersonField::query()->unless($withInactive, fn ($q) => $q->where('active', true))->with('groups')->orderBy('sort')->orderBy('id')->get();
+        return PersonField::query()->unless($withInactive, fn ($q) => $q->where('active', true))->with('groups', 'choices')->orderBy('sort')->orderBy('id')->get();
     }
 
     /** The field with this id or exact name (B8), or null. */
@@ -380,15 +383,15 @@ class PersonFields
     // --- Values ------------------------------------------------------------------------------------------------------
 
     /**
-     * The values of a person: text and choice as text, number as int or float, date as YYYY-MM-DD, several choices as a
-     * list (in the order of the choices).
+     * The values of a person: text as text, number as int or float, date as YYYY-MM-DD, a choice as {"option": id} with its text – a field that takes
+     * several as a list of them (Choices).
      *
      * Only the values of fields that apply to the person (P8), unless $all: a field for some groups is empty for everybody
      * else, whatever is stored. Rows passed in must be loaded with the scope applying() (the lists do).
      *
      * @param  iterable<PersonFieldValue>|null  $rows  rows already loaded (the list of people loads them in one query)
      * @param  \Illuminate\Support\Collection<int|string, PersonField>|null  $fields  the fields by id
-     * @return array<int, string|int|float|list<string>> field id => value
+     * @return array<int, Value> field id => value
      *
      * @phpstan-impure
      */
@@ -396,31 +399,32 @@ class PersonFields
     {
         $rows ??= PersonFieldValue::query()->where('person_id', $person->id)->unless($all, fn (Builder $q) => $q->applying())->orderBy('id')->get();
         $fields ??= $this->fields(true)->keyBy('id');
-        /** @var array<int, string|int|float|list<string>> $values */
+        /** @var array<int, Value> $values */
         $values = [];
-        /** @var array<int, list<string>> $several */
-        $several = [];
+        /** @var array<int, array<int, array{option: int, text?: string}>> $chosen */
+        $chosen = [];
         foreach ($rows as $row) {
             $field = $fields->get($row->person_field_id);
             if (! $field instanceof PersonField) {
                 continue;
             }
-            $value = self::rowValue($field, $row);
-            if ($value === null) {
+            if ($field->type === 'choice') {
+                if ($row->choice_id !== null) {
+                    $values[$field->id] ??= []; // its place among the values; filled below
+                    $chosen[$field->id][$row->choice_id] = ['option' => $row->choice_id] + (blank($row->text_value) ? [] : ['text' => (string) $row->text_value]);
+                }
+
                 continue;
             }
-            if ($field->isMultiple()) {
-                $several[$field->id][] = (string) $value;
-            } else {
+            $value = self::rowValue($field, $row);
+            if ($value !== null) {
                 $values[$field->id] = $value;
             }
         }
-        foreach ($several as $id => $list) {
-            $field = $fields->get($id);
-            $order = $field instanceof PersonField ? array_flip($field->choiceList()) : [];
-            $list = array_values(array_unique($list));
-            usort($list, fn (string $a, string $b) => ($order[$a] ?? PHP_INT_MAX) <=> ($order[$b] ?? PHP_INT_MAX));
-            $values[$id] = $list;
+        foreach ($chosen as $id => $entries) {
+            ksort($entries);
+            $entries = array_values($entries);
+            $values[$id] = $fields->get($id)?->isMultiple() === true ? $entries : $entries[0];
         }
 
         return $values;
@@ -429,7 +433,7 @@ class PersonFields
     private static function rowValue(PersonField $field, PersonFieldValue $row): string|int|float|null
     {
         return match ($field->type) {
-            'number' => $row->number_value === null ? null : self::number((string) $row->number_value),
+            'number' => $row->number_value === null ? null : self::number($row->number_value),
             'date' => $row->date_value?->toDateString(),
             default => $row->text_value,
         };
@@ -443,22 +447,22 @@ class PersonFields
     }
 
     /**
-     * The value as people read it, in the language of the installation.
-     *
-     * @param  string|int|float|list<string>|null  $value
+     * The value as people read it, in the language of the installation: a choice by its label.
      */
     public static function display(PersonField $field, mixed $value, ?string $locale = null): string
     {
         $locale ??= Language::current();
-        if (in_array($value, [null, '', []], true)) {
+        if (is_array($value)) {
+            return Choices::text($field->choices, $value) ?? '';
+        }
+        if (! is_scalar($value) || $value === '') {
             return '';
         }
 
         return match ($field->type) {
             'number' => self::numberText((float) $value, $locale),
-            'date' => Carbon::parse(is_scalar($value) ? (string) $value : '')->settings(['locale' => $locale])->translatedFormat($locale === 'de' ? 'd.m.Y' : 'j F Y'),
-            'choices' => implode(', ', array_map(strval(...), (array) $value)),
-            default => is_scalar($value) ? (string) $value : implode(', ', array_map(strval(...), (array) $value)),
+            'date' => Carbon::parse((string) $value)->settings(['locale' => $locale])->translatedFormat($locale === 'de' ? 'd.m.Y' : 'j F Y'),
+            default => (string) $value,
         };
     }
 
@@ -475,11 +479,12 @@ class PersonFields
     /**
      * Checks a value and brings it into its stored form; null for "empty".
      *
-     * @return string|int|float|list<string>|null
+     * @param  mixed  $before  the value so far: a choice that is no longer offered stays possible for who has it
+     * @return Value|null
      *
      * @throws InvalidArgumentException with a message for people
      */
-    public function normalise(PersonField $field, mixed $value): string|int|float|array|null
+    public function normalise(PersonField $field, mixed $value, mixed $before = null): string|int|float|array|null
     {
         if (in_array($value, [null, '', []], true)) {
             return null;
@@ -505,18 +510,7 @@ class PersonFields
 
                 return $date->toDateString();
             case 'choice':
-                return $this->choice($field, $value);
-            case 'choices':
-                $list = is_array($value) ? $value : explode(',', (string) (is_scalar($value) ? $value : ''));
-                $chosen = [];
-                foreach ($list as $item) {
-                    if (TrimInput::text((string) (is_scalar($item) ? $item : '')) !== '') {
-                        $chosen[] = $this->choice($field, $item);
-                    }
-                }
-                $chosen = array_values(array_unique($chosen));
-
-                return $chosen === [] ? null : $chosen;
+                return Choices::read($field->choices, $value, $field->isMultiple(), $before);
             default: // text, auto_number
                 if (! is_scalar($value)) {
                     throw new InvalidArgumentException((string) __('person_fields.errors.text'));
@@ -528,17 +522,6 @@ class PersonFields
 
                 return $text === '' ? null : $text;
         }
-    }
-
-    private function choice(PersonField $field, mixed $value): string
-    {
-        $text = TrimInput::text((string) (is_scalar($value) ? $value : ''));
-        foreach ($field->choiceList() as $choice) {
-            if (mb_strtolower($choice) === mb_strtolower($text)) {
-                return $choice;
-            }
-        }
-        throw new InvalidArgumentException((string) __('person_fields.errors.choice', ['value' => $text, 'choices' => implode(', ', $field->choiceList())]));
     }
 
     /**
@@ -558,6 +541,7 @@ class PersonFields
         $plan = [];
         $errors = [];
         $groups = null;
+        $before = null;
         foreach ($values as $ref => $value) {
             $field = $this->find($ref);
             if ($field === null) {
@@ -566,10 +550,11 @@ class PersonFields
                 continue;
             }
             try {
-                $normalised = $this->normalise($field, $value);
+                $before ??= $field->takesChoices() ? $this->values($person, all: true) : null;
+                $normalised = $this->normalise($field, $value, $before[$field->id] ?? null);
                 // Required only for the people the field is for (P8): emptying a kept value of anybody else is allowed.
                 if ($normalised === null && $field->required && self::appliesTo($field, $person, $field->forGroups() ? ($groups ??= self::groupsOf($person)) : [])) {
-                    throw new InvalidArgumentException((string) __('person_fields.errors.required', ['field' => $field->name]));
+                    throw new InvalidArgumentException((string) __('person_fields.errors.required'));
                 }
                 if ($normalised !== null && $field->isUnique() && $this->taken($field, $normalised, $person)) {
                     throw new InvalidArgumentException((string) __('person_fields.errors.taken', ['field' => $field->name]));
@@ -595,10 +580,11 @@ class PersonFields
                 return $changed;
             });
         } catch (QueryException $e) {
-            if ((string) $e->getCode() === '23000') { // a unique value taken by a request at the same moment
-                throw ValidationException::withMessages([rtrim($errorPrefix, '.') => (string) __('person_fields.errors.taken', ['field' => ''])]);
+            if ((string) $e->getCode() !== '23000') {
+                throw $e;
             }
-            throw $e;
+            // At the same moment another request took the unique value, or the choice was deleted.
+            throw ValidationException::withMessages([rtrim($errorPrefix, '.') => (string) __($e instanceof UniqueConstraintViolationException ? 'person_fields.errors.taken' : 'fields.errors.deleted')]);
         }
         if ($changed !== []) {
             app(RuleGroupRefresh::class)->mark((int) $person->id); // rules on custom fields (G3, 0.50)
@@ -609,13 +595,13 @@ class PersonFields
         return $changed;
     }
 
-    /** @param  string|int|float|list<string>  $value */
+    /** @param  Value  $value */
     private function taken(PersonField $field, string|int|float|array $value, Person $person): bool
     {
         return PersonFieldValue::query()->where('person_field_id', $field->id)->where('unique_value', self::uniqueOf($field, $value))->where('person_id', '!=', $person->id)->exists();
     }
 
-    /** @param  string|int|float|list<string>  $value */
+    /** @param  Value  $value */
     private static function uniqueOf(PersonField $field, string|int|float|array $value): ?string
     {
         if (! $field->isUnique() || is_array($value)) {
@@ -628,22 +614,24 @@ class PersonFields
     /**
      * Stores one normalised value; returns whether something changed.
      *
-     * @param  string|int|float|list<string>|null  $value
+     * @param  Value|null  $value
      */
     private function store(Person $person, PersonField $field, string|int|float|array|null $value): bool
     {
         $rows = PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->orderBy('id')->get();
-        if ($field->isMultiple()) {
-            $wanted = (array) ($value ?? []);
-            $have = $rows->pluck('text_value')->map(fn ($v) => (string) $v)->all();
-            $remove = $rows->reject(fn (PersonFieldValue $r): bool => in_array((string) $r->text_value, $wanted, true));
-            $add = array_values(array_diff($wanted, $have));
-            PersonFieldValue::query()->whereKey($remove->modelKeys())->delete();
-            foreach ($add as $choice) {
-                PersonFieldValue::query()->create(['person_id' => $person->id, 'person_field_id' => $field->id, 'text_value' => $choice]);
+        if ($field->takesChoices()) {
+            $wanted = array_column(Choices::entries($value), null, 'option');
+            $gone = $rows->reject(fn (PersonFieldValue $row): bool => isset($wanted[$row->choice_id]));
+            PersonFieldValue::query()->whereKey($gone->modelKeys())->delete();
+            $changed = $gone->isNotEmpty();
+            foreach ($wanted as $option => $entry) {
+                $row = $rows->firstWhere('choice_id', $option) ?? new PersonFieldValue(['person_id' => $person->id, 'person_field_id' => $field->id, 'choice_id' => $option]);
+                $row->fill(['text_value' => $entry['text'] ?? null]);
+                $changed = $changed || $row->isDirty();
+                $row->save();
             }
 
-            return $remove->isNotEmpty() || $add !== [];
+            return $changed;
         }
         if ($value === null) {
             PersonFieldValue::query()->whereKey($rows->modelKeys())->delete();
@@ -654,7 +642,7 @@ class PersonFields
         if ($rows->count() > 1) {
             PersonFieldValue::query()->whereKey($rows->slice(1)->modelKeys())->delete();
         }
-        $stored = $field->type === 'number' ? number_format((float) $value, 4, '.', '') : (is_array($value) ? '' : (string) $value);
+        $stored = is_array($value) ? '' : ($field->type === 'number' ? number_format((float) $value, 4, '.', '') : (string) $value);
         $attributes = ['text_value' => null, 'number_value' => null, 'date_value' => null, $field->column() => $stored, 'unique_value' => self::uniqueOf($field, $value)];
         if ($first === null) {
             PersonFieldValue::query()->create(['person_id' => $person->id, 'person_field_id' => $field->id] + $attributes);
@@ -671,7 +659,7 @@ class PersonFields
 
     /**
      * Narrows a query of people to a value of the field (REST and MCP): equal to "value" (text without regard to upper
-     * and lower case; with several choices: has this one), or within "from" and "to" for numbers and dates.
+     * and lower case; a choice by its id or label: has this one), or within "from" and "to" for numbers and dates.
      *
      * @param  Builder<Person>  $query
      * @return Builder<Person>
@@ -681,7 +669,11 @@ class PersonFields
     public function filter(Builder $query, PersonField $field, mixed $value, mixed $from = null, mixed $to = null): Builder
     {
         try {
-            $equal = $value === null || $value === '' ? null : (in_array($field->type, ['choice', 'choices'], true) ? $this->choice($field, $value) : $this->normalise($field, $value));
+            $equal = match (true) {
+                $value === null || $value === '' => null,
+                $field->takesChoices() => Choices::named($field->choices, $value)->id ?? throw new InvalidArgumentException((string) __('fields.errors.unknown', ['choices' => $field->choices->pluck('label')->implode(' · ')])),
+                default => $this->normalise($field, $value),
+            };
             $lower = $from === null || $from === '' ? null : $this->normalise($field, $from);
             $upper = $to === null || $to === '' ? null : $this->normalise($field, $to);
         } catch (InvalidArgumentException $e) {
@@ -1029,9 +1021,9 @@ class PersonFields
     }
 
     /**
-     * Every value of the person, also of fields that are switched off – for the copy of the own data (Art. 15 GDPR).
+     * Every value of the person, also of fields that are switched off, a choice by its label – for the copy of the own data (Art. 15 GDPR).
      *
-     * @return list<array{field: string, value: string|int|float|list<string>}>
+     * @return list<array{field: string, value: string|int|float}>
      */
     public function export(Person $person): array
     {
@@ -1039,8 +1031,9 @@ class PersonFields
         $values = $this->values($person, null, $fields->keyBy('id'), all: true); // also values hidden for the groups (P8)
         $result = [];
         foreach ($fields as $field) {
-            if (isset($values[$field->id])) {
-                $result[] = ['field' => $field->name, 'value' => $values[$field->id]];
+            $value = $values[$field->id] ?? null;
+            if ($value !== null) {
+                $result[] = ['field' => $field->name, 'value' => is_array($value) ? self::display($field, $value) : $value];
             }
         }
 
@@ -1065,7 +1058,7 @@ class PersonFields
             }
             $value = $values[$field->id] ?? null;
             $result[] = ['id' => $field->id, 'name' => $field->name, 'type' => $field->type, 'section' => $field->section_id, 'applies' => in_array($field->id, $applying, true),
-                'value' => $value, 'text' => $value === null ? null : self::display($field, $value)];
+                'value' => is_array($value) ? Choices::present($field->choices, $value) : $value, 'text' => $value === null ? null : self::display($field, $value)];
         }
 
         return $result;
@@ -1099,7 +1092,7 @@ class PersonFields
 
                 continue;
             }
-            if ($field !== null && ($field->isMultiple() ? $kept->where('text_value', $row->text_value)->exists() : $kept->exists())) {
+            if ($field !== null && ($field->isMultiple() ? $kept->where('choice_id', $row->choice_id)->exists() : $kept->exists())) {
                 $row->delete();
             }
         }

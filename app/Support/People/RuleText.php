@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\PersonField;
 use App\Models\Role;
+use App\Support\Fields\Choices;
 use App\Support\Input\DateText;
 
 /**
@@ -51,6 +52,13 @@ final class RuleText
             return self::say($field === null ? 'field_gone' : 'field_hidden');
         }
         $value = is_scalar($rule['field_value'] ?? null) ? (string) $rule['field_value'] : null;
+        if ($field->takesChoices() && filled($value)) { // a choice by its label, also one that is no longer offered
+            $choice = Choices::named($field->choices, (int) $value);
+            if ($choice === null) {
+                return self::say('choice_gone', ['name' => $field->name]);
+            }
+            $value = $choice->label;
+        }
         $limit = fn (string $key): ?string => blank($rule[$key] ?? null) ? null : self::limit($field, $rule[$key]);
 
         return match ($rule['op'] ?? 'filled') {

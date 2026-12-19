@@ -12,6 +12,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
+use App\Support\Fields\Choices;
 use App\Support\Lists\EventLists;
 use App\Support\LocalTime;
 use App\Support\Mail\Newsletter;
@@ -27,7 +28,7 @@ use Illuminate\Validation\Rule;
  */
 class GroupMembers
 {
-    /** @var array<int, array<int, list<string|float>>> custom field id => person id => values, while rules are checked */
+    /** @var array<int, array<int, list<string|float|int>>> custom field id => person id => values (of a choice its id), while rules are checked */
     private array $fieldValues = [];
 
     /** @var array<string, PersonField|null> */
@@ -293,7 +294,8 @@ class GroupMembers
     }
 
     /**
-     * Whether a person meets one rule, without its "not"; null when nobody can say: the custom field is deleted or switched off.
+     * Whether a person meets one rule, without its "not"; null when nobody can say: the custom field is deleted or switched off, or the choice is
+     * deleted.
      *
      * @param  array<string, mixed>  $rule
      */
@@ -309,7 +311,7 @@ class GroupMembers
                 || in_array((int) $value, $this->groupRoles[$person->id] ?? [], true),
             'group' => (int) $value !== $group->id && $person->groups->contains('id', (int) $value),
             'newsletter' => is_string($value) && isset($this->newsletter[$value][$person->id]),
-            'person_field' => $this->ruleField($rule) === null ? null : $this->fieldFits($person, $rule),
+            'person_field' => $this->fieldFits($person, $rule),
             'events' => $this->between($person->participations->filter(fn (Participation $p) => in_array($p->status, EventLists::STATUSES, true) && $p->event !== null && $p->event->ends_at->isPast()
                 && (blank($value) || $p->role_key === $value)
                 && ($event?->event_series_id === null || $p->event->event_series_id === $event->event_series_id))->unique('event_id')->count(), $rule),
@@ -363,6 +365,7 @@ class GroupMembers
             $value = match ($field?->type) {
                 'number' => $row->number_value === null ? null : (float) $row->number_value,
                 'date' => $row->date_value?->toDateString(),
+                'choice' => $row->choice_id,
                 default => $row->text_value,
             };
             if ($value !== null && $value !== '') {
@@ -372,22 +375,28 @@ class GroupMembers
     }
 
     /**
-     * filled: any value; equals: the value (text without regard to upper and lower case; several choices: one of them);
+     * filled: any value; equals: the value (text without regard to upper and lower case; a choice by its id, several: one of them);
      * contains: part of the text; range: from and to (numbers, dates as YYYY-MM-DD or relative "today", "today+30",
-     * "today-7"), each optional.
+     * "today-7"), each optional. Null when the field is gone or switched off, or when the choice is gone.
      *
      * @param  array<string, mixed>  $rule
      */
-    private function fieldFits(Person $person, array $rule): bool
+    private function fieldFits(Person $person, array $rule): ?bool
     {
         $field = $this->ruleField($rule);
         if ($field === null) {
-            return false;
+            return null;
         }
         $values = $this->fieldValues[$field->id][$person->id] ?? [];
+        $op = $rule['op'] ?? 'filled';
+        if ($field->takesChoices() && $op !== 'filled') {
+            $choice = Choices::named($field->choices, $rule['field_value'] ?? null);
+
+            return $choice === null ? null : $op === 'equals' && in_array($choice->id, $values, true);
+        }
         $wanted = trim((string) (is_scalar($rule['field_value'] ?? null) ? $rule['field_value'] : ''));
 
-        return match ((string) ($rule['op'] ?? 'filled')) {
+        return match ($op) {
             'equals' => $wanted !== '' && collect($values)->contains(fn ($v) => is_float($v) ? is_numeric(str_replace(',', '.', $wanted)) && $v === (float) str_replace(',', '.', $wanted) : mb_strtolower((string) $v) === mb_strtolower($wanted)),
             'contains' => $wanted !== '' && collect($values)->contains(fn ($v) => str_contains(mb_strtolower((string) $v), mb_strtolower($wanted))),
             'range' => collect($values)->contains(fn ($v) => $this->within($field, $v, $rule['from'] ?? null, $rule['to'] ?? null)),
@@ -395,7 +404,7 @@ class GroupMembers
         };
     }
 
-    private function within(PersonField $field, string|float $value, mixed $from, mixed $to): bool
+    private function within(PersonField $field, string|float|int $value, mixed $from, mixed $to): bool
     {
         $bound = function (mixed $limit) use ($field): string|float|null {
             $text = trim((string) (is_scalar($limit) ? $limit : ''));

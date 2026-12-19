@@ -42,6 +42,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -51,6 +52,7 @@ use Tests\TestCase;
  */
 class PersonFieldGroupsTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     private int $tokens = 0;
@@ -187,20 +189,20 @@ class PersonFieldGroupsTest extends TestCase
         Livewire::test(EditPerson::class, ['record' => $other->getRouteKey()])->assertFormFieldIsHidden('person_fields.f'.$this->shirt->id)
             ->set('data.person_fields.f'.$nick->id, 'Ot')->call('save')->assertHasNoFormErrors();
         $this->assertSame([$nick->id => 'Ot'], app(PersonFields::class)->values($other));
-        $this->assertSame([$this->shirt->id => 'S', $nick->id => 'Ot'], app(PersonFields::class)->values($other, all: true));
+        $this->assertSame([$this->shirt->id => self::chosen($this->shirt, 'S'), $nick->id => 'Ot'], app(PersonFields::class)->values($other, all: true));
         Livewire::test(ViewPerson::class, ['record' => $other->getRouteKey()])->assertOk()->assertSee('More details')->assertDontSee('For the camp')->assertDontSee('Hoodie size');
 
         // A member: required, shown in its section.
         Livewire::test(EditPerson::class, ['record' => $member->getRouteKey()])->assertFormFieldIsVisible('person_fields.f'.$this->shirt->id)
             ->call('save')->assertHasFormErrors(['person_fields.f'.$this->shirt->id => 'required']);
-        Livewire::test(EditPerson::class, ['record' => $member->getRouteKey()])->set('data.person_fields.f'.$this->shirt->id, 'M')->call('save')->assertHasNoFormErrors();
+        Livewire::test(EditPerson::class, ['record' => $member->getRouteKey()])->set('data.person_fields.f'.$this->shirt->id, self::chosen($this->shirt, 'M')['option'])->call('save')->assertHasNoFormErrors();
         Livewire::test(ViewPerson::class, ['record' => $member->getRouteKey()])->assertOk()->assertSeeInOrder(['More details', 'For the camp', 'Hoodie size', 'M']);
 
         // Leaving the group hides the value, joining again shows it again.
         GroupMembers::leave($this->team, $member->id);
         $this->assertSame([], app(PersonFields::class)->values($member));
         GroupMembers::join($this->team, $member->id, 'manual');
-        $this->assertSame([$this->shirt->id => 'M'], app(PersonFields::class)->values($member));
+        $this->assertSame([$this->shirt->id => self::chosen($this->shirt, 'M')], app(PersonFields::class)->values($member));
 
         // A new person is in no group yet: only the fields for everybody.
         Livewire::test(CreatePerson::class)->assertFormFieldIsHidden('person_fields.f'.$this->shirt->id)
@@ -218,11 +220,11 @@ class PersonFieldGroupsTest extends TestCase
 
         $this->actingAs($member)->get('/portal/profile')->assertOk()->assertSeeInOrder(['More details', 'Nickname', 'For the camp', 'Hoodie size']);
         $this->post('/portal/people/'.$member->public_id.'/fields', ['fields' => [$this->shirt->id => 'L']])->assertSessionHasNoErrors();
-        $this->assertSame('L', app(PersonFields::class)->values($member)[$this->shirt->id] ?? null);
+        $this->assertSame(self::chosen($this->shirt, 'L'), app(PersonFields::class)->values($member)[$this->shirt->id] ?? null);
 
         $this->actingAs($other)->get('/portal/profile')->assertOk()->assertSee('Nickname')->assertDontSee('Hoodie size')->assertDontSee('For the camp');
         $this->post('/portal/people/'.$other->public_id.'/fields', ['fields' => [$this->shirt->id => 'L']])->assertSessionHasNoErrors();
-        $this->assertSame('S', app(PersonFields::class)->values($other, all: true)[$this->shirt->id], 'not for the person: ignored, the kept value stays');
+        $this->assertSame(self::chosen($this->shirt, 'S'), app(PersonFields::class)->values($other, all: true)[$this->shirt->id], 'not for the person: ignored, the kept value stays');
     }
 
     // --- Lists, filters, mails, rules, reminders, privacy ------------------------------------------------------------------
@@ -238,7 +240,7 @@ class PersonFieldGroupsTest extends TestCase
         Livewire::test(ListPeople::class)->toggleAllTableColumns()
             ->assertTableColumnStateSet('person_field_'.$this->shirt->id, 'M', $member)
             ->assertTableColumnStateNotSet('person_field_'.$this->shirt->id, 'M', $other);
-        $rule = ['type' => 'person_field_'.$this->shirt->id, 'data' => ['operator' => 'is', 'settings' => ['values' => ['M']]]];
+        $rule = ['type' => 'person_field_'.$this->shirt->id, 'data' => ['operator' => 'is', 'settings' => ['values' => [self::chosen($this->shirt, 'M')['option']]]]];
         Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule])
             ->assertCanSeeTableRecords([$member])->assertCanNotSeeTableRecords([$other]);
 
@@ -309,7 +311,7 @@ class PersonFieldGroupsTest extends TestCase
         $read = $this->withToken($token)->getJson('/api/v1/people/'.$other->public_id.'/fields')->assertOk()->json('data');
         $this->assertEquals([false, null], [Arr::first($read, fn ($f) => $f['id'] === $this->shirt->id)['applies'], Arr::first($read, fn ($f) => $f['id'] === $this->shirt->id)['value']]);
         $read = $this->withToken($token)->getJson('/api/v1/people/'.$member->public_id.'/fields')->assertOk()->json('data');
-        $this->assertEquals([true, 'M'], [Arr::first($read, fn ($f) => $f['id'] === $this->shirt->id)['applies'], Arr::first($read, fn ($f) => $f['id'] === $this->shirt->id)['value']]);
+        $this->assertEquals([true, self::chosen($this->shirt, 'M') + ['label' => 'M']], [Arr::first($read, fn ($f) => $f['id'] === $this->shirt->id)['applies'], Arr::first($read, fn ($f) => $f['id'] === $this->shirt->id)['value']]);
     }
 
     public function test_groups_with_rules_are_recalculated_for_the_person_before_a_value_is_refused(): void
@@ -334,7 +336,7 @@ class PersonFieldGroupsTest extends TestCase
         ], 'old');
         $mia = Person::query()->where('first_name', 'Mia')->sole();
         $otto = Person::query()->where('first_name', 'Otto')->sole();
-        $this->assertSame([$this->shirt->id => 'M'], app(PersonFields::class)->values($mia), 'the groups of the row count');
+        $this->assertSame([$this->shirt->id => self::chosen($this->shirt, 'M')], app(PersonFields::class)->values($mia), 'the groups of the row count');
         $this->assertSame([], app(PersonFields::class)->values($otto, all: true));
         $this->assertStringContainsString('Hoodie size is only for members of Team', implode(' ', Arr::flatten($batch->refresh()->stats['errors'] ?? [])));
     }

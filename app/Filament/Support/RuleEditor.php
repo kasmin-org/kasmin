@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Models\EventRole;
+use App\Models\FieldChoice;
 use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\Person;
@@ -198,8 +199,12 @@ final class RuleEditor
             Select::make('op')->label(__('rules.op'))->default('filled')->selectablePlaceholder(false)->required()->live()->visible($on('person_field'))->columnSpan(['md' => 4])
                 ->options(fn (Get $get): array => array_intersect_key((array) __('rules.ops'), array_flip(self::ops(self::customField($get('person_field'))))))
                 ->afterStateUpdated(fn (Set $set) => $empty($set, 'field_value', 'from', 'to')),
-            TextInput::make('field_value')->label(__('rules.value'))->maxLength(255)->required()->live(onBlur: true)->visible($with('equals', 'contains'))->columnSpan(['md' => 4])
-                ->datalist(fn (Get $get): array => self::customField($get('person_field'))->choices ?? []),
+            TextInput::make('field_value')->label(__('rules.value'))->maxLength(255)->required()->live(onBlur: true)->columnSpan(['md' => 4])
+                ->visible(fn (Get $get): bool => $with('equals', 'contains')($get) && self::customField($get('person_field'))?->takesChoices() !== true),
+            // A choice of the field by its id, as every other value that is a record; one that is no longer offered still says who has it.
+            Select::make('field_value')->label(__('rules.value'))->placeholder(__('rules.choose'))->searchable()->live()->required()->columnSpan(['md' => 4])
+                ->visible(fn (Get $get): bool => $with('equals')($get) && self::customField($get('person_field'))?->takesChoices() === true)
+                ->options(fn (Get $get): array => self::choices(self::customField($get('person_field')))),
             ...array_map(fn (string $name): TextInput => TextInput::make($name)->label(__('rules.'.$name))->maxLength(32)->live(onBlur: true)->visible($with('range'))->columnSpan(['md' => 4])
                 ->requiredWithout($name === 'from' ? 'to' : 'from')->validationMessages(['required_without' => __('rules.limit_missing')])
                 ->helperText(fn (Get $get): ?string => $name === 'from' && self::customField($get('person_field'))?->type === 'date' ? (string) __('rules.date_hint') : null)
@@ -304,12 +309,18 @@ final class RuleEditor
         };
     }
 
+    /** @return array<int, string> */
+    private static function choices(?PersonField $field): array
+    {
+        return $field?->choices->mapWithKeys(fn (FieldChoice $choice): array => [$choice->id => $choice->active ? $choice->label : (string) __('fields.retired_label', ['choice' => $choice->label])])->all() ?? [];
+    }
+
     /** @return list<string> the conditions that make sense for the type of the custom field */
     private static function ops(?PersonField $field): array
     {
         return match ($field?->type) {
             'number', 'date' => ['filled', 'equals', 'range'],
-            'choice', 'choices' => ['filled', 'equals'],
+            'choice' => ['filled', 'equals'],
             default => ['filled', 'equals', 'contains'],
         };
     }

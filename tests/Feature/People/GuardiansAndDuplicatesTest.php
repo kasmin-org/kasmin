@@ -26,11 +26,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use RuntimeException;
+use Tests\Support\AnswersChoices;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 class GuardiansAndDuplicatesTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
     use WholeAccounting;
 
@@ -71,7 +73,7 @@ class GuardiansAndDuplicatesTest extends TestCase
     public function test_child_login_from_the_minimum_age_and_read_only_safety_sheet(): void
     {
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        app(Forms::class)->save($sheet, $this->child, ['allergies' => 'Nuts'], $this->guardian);
+        app(Forms::class)->save($sheet, $this->child, ['allergies' => self::yes('Nuts')], $this->guardian);
         $this->actingAs($this->user)->post(route('portal.child.login', $this->child->public_id), ['email' => 'alex@example.org'])->assertSessionHasErrors('email');
         $this->post(route('portal.child.login', $this->child->public_id), ['email' => 'kim@example.org'])->assertSessionHasNoErrors();
         Mail::assertSent(LoginLinkMail::class);

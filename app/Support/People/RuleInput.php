@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\PersonField;
 use App\Models\Role;
+use App\Support\Fields\Choices;
 use App\Support\Input\DateText;
 use App\Support\Records\Records;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -20,7 +21,7 @@ final class RuleInput
 {
     public const int MAX_RULES = 50;
 
-    /** Conditions on a custom field (V8): has a value, equals, contains (text), or lies within from–to (number, date). */
+    /** Conditions on a custom field (V8): has a value, equals (also: has this choice), contains (text), or lies within from–to (number, date). */
     public const array FIELD_OPS = ['filled', 'equals', 'contains', 'range'];
 
     /** What a rule on a field has besides "field" and "not". */
@@ -30,7 +31,7 @@ final class RuleInput
     ];
 
     /**
-     * Rules from REST or MCP: membership types, roles, groups and custom fields by their id or exact name. Every mistake is named
+     * Rules from REST or MCP: membership types, roles, groups, custom fields and their choices by their id or exact name. Every mistake is named
      * with its place ("filter.rules.1.rules.0.value"); what is unknown is refused, so that nobody gets a group with other members
      * than they asked for.
      *
@@ -276,6 +277,14 @@ final class RuleInput
         if (filled($rule['field_value'] ?? null) && (! is_scalar($rule['field_value']) || mb_strlen((string) $rule['field_value']) > 255)) {
             $fail('field_value', 'Give a text of at most 255 characters.');
         }
+        if ($field->takesChoices()) {
+            if (! in_array($rule['op'] ?? 'filled', ['filled', 'equals'], true)) {
+                $fail('op', 'A custom field with choices has only filled and equals.');
+            }
+            if (filled($rule['field_value'] ?? null)) {
+                $rule['field_value'] = Choices::named($field->choices, $rule['field_value'])->id ?? $fail('field_value', 'Give a choice of the field by its id or its exact label.');
+            }
+        }
         if (($rule['op'] ?? null) === 'range') {
             if (! in_array($field->type, ['number', 'date'], true)) {
                 $fail('op', 'Only custom fields with numbers or dates have a range.');
@@ -300,7 +309,7 @@ final class RuleInput
     {
         $field = is_string($given['field'] ?? null) ? $given['field'] : '';
         $op = in_array($given['op'] ?? null, self::FIELD_OPS, true) ? $given['op'] : 'filled';
-        $custom = $field === 'person_field' && $op === 'range' ? app(PersonFields::class)->findActive($given['person_field'] ?? null) : null;
+        $custom = $field === 'person_field' && $op !== 'filled' ? app(PersonFields::class)->findActive($given['person_field'] ?? null) : null;
         $values = ['field' => $field];
         foreach (self::KEYS[$field] ?? [] as $key) {
             $value = match ($key) {
@@ -313,7 +322,9 @@ final class RuleInput
                 continue;
             }
             $text = trim((string) $value);
-            $values[$key] = in_array($key, ['op', 'field_value', 'from', 'to'], true) || ($key === 'value' && in_array($field, ['events', 'newsletter'], true)) ? $text : (int) $text;
+            $isText = in_array($key, ['op', 'from', 'to'], true) || ($key === 'value' && in_array($field, ['events', 'newsletter'], true))
+                || ($key === 'field_value' && $custom?->takesChoices() !== true); // a choice: its id
+            $values[$key] = $isText ? $text : (int) $text;
         }
 
         return $values;

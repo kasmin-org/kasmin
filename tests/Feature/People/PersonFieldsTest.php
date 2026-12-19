@@ -30,6 +30,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
@@ -39,6 +40,7 @@ use Tests\TestCase;
  */
 class PersonFieldsTest extends TestCase
 {
+    use AnswersChoices;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -81,7 +83,7 @@ class PersonFieldsTest extends TestCase
         $this->actAs('administrator', 'a@example.org');
         $create = fn (array $data) => Livewire::test(ManagePersonFields::class)->callAction('create', data: $data + ['view_area' => 'people', 'edit_area' => 'people', 'active' => true]);
         $create(['name' => 'Spirit name', 'type' => 'text'])->assertHasNoActionErrors();
-        $create(['name' => 'Uniform size', 'type' => 'choices', 'choices' => ['S', 'M', 'L']])->assertHasNoActionErrors();
+        $create(['name' => 'Uniform size', 'type' => 'choice', 'multiple' => true, 'choices' => [['label' => 'S'], ['label' => 'M'], ['label' => 'L']]])->assertHasNoActionErrors();
         $create(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'next_number' => 7, 'auto_assign' => 'manual', 'edit_area' => 'settings'])->assertHasNoActionErrors();
         $create(['name' => 'spirit NAME', 'type' => 'text'])->assertHasActionErrors(['name']);
         $create(['name' => 'Locker', 'type' => 'auto_number', 'number_format' => 'L-{year}'])->assertHasActionErrors(['number_format']);
@@ -89,16 +91,15 @@ class PersonFieldsTest extends TestCase
 
         $this->assertSame(['Spirit name', 'Uniform size', 'Member number'], PersonField::query()->orderBy('id')->pluck('name')->all());
         $number = PersonField::query()->where('name', 'Member number')->sole();
-        $this->assertSame(['M-{number:4}', 7, 'manual', 'settings', null], [$number->number_format, $number->next_number, $number->auto_assign, $number->edit_area, $number->choices]);
+        $this->assertSame(['M-{number:4}', 7, 'manual', 'settings', false, 0], [$number->number_format, $number->next_number, $number->auto_assign, $number->edit_area, $number->multiple, $number->choices->count()]);
         $this->assertSame('member_number', $number->key, 'an internal key from the name, never shown');
-        $this->assertSame(['S', 'M', 'L'], PersonField::query()->where('name', 'Uniform size')->sole()->choices);
+        $this->assertSame(['S', 'M', 'L'], PersonField::query()->where('name', 'Uniform size')->sole()->choices->pluck('label')->all());
         $this->assertTrue(AuditEvent::query()->where('action', 'PersonField.created')->exists());
 
-        // A choice that people have chosen stays; the type stays while there are values.
+        // The type stays while there are values (what happens to choices: ChoicesOfFieldsTest).
         $size = PersonField::query()->where('name', 'Uniform size')->sole();
         app(PersonFields::class)->setMany(Person::factory()->create(), [$size->id => ['M']]);
-        Livewire::test(ManagePersonFields::class)->callTableAction('edit', $size, data: ['choices' => ['S', 'L']])->assertHasTableActionErrors(['choices']);
-        Livewire::test(ManagePersonFields::class)->assertTableActionVisible('delete', $size);
+        Livewire::test(ManagePersonFields::class)->assertTableActionVisible('delete', $size)->mountTableAction('edit', $size)->assertFormFieldIsDisabled('type', 'mountedActionSchema0');
 
         // The page is for roles that edit the settings (board), not for the treasurer.
         $board = $this->user('board', 'b@example.org');
@@ -116,7 +117,8 @@ class PersonFieldsTest extends TestCase
         $size = $this->field('Shoe size', 'number');
         $aid = $this->field('First aid course until', 'date', ['reminder_days' => 30]);
         $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
-        $duties = $this->field('Duties', 'choices', ['choices' => ['Kitchen', 'Tents', 'First aid']]);
+        $duties = $this->field('Duties', 'choice', ['multiple' => true, 'choices' => ['Kitchen', 'Tents', 'First aid']]);
+        $id = fn (PersonField $field, string $label): int => self::chosen($field, $label)['option'];
         $person = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash']);
 
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
@@ -127,25 +129,25 @@ class PersonFieldsTest extends TestCase
             ->set('data.person_fields.f'.$spirit->id, 'Swift Otter')
             ->set('data.person_fields.f'.$size->id, '42.5')
             ->set('data.person_fields.f'.$aid->id, now()->addDays(20)->toDateString())
-            ->set('data.person_fields.f'.$rank->id, 'Corporal')
-            ->set('data.person_fields.f'.$duties->id, ['Tents', 'Kitchen'])
+            ->set('data.person_fields.f'.$rank->id, (string) $id($rank, 'Corporal')) // a select sends text
+            ->set('data.person_fields.f'.$duties->id, [$id($duties, 'Tents'), $id($duties, 'Kitchen')])
             ->call('save')->assertHasNoFormErrors();
 
         $values = app(PersonFields::class)->values($person);
         $this->assertSame('Swift Otter', $values[$spirit->id]);
         $this->assertEquals(42.5, $values[$size->id]);
         $this->assertSame(now()->addDays(20)->toDateString(), $values[$aid->id]);
-        $this->assertSame('Corporal', $values[$rank->id]);
-        $this->assertSame(['Kitchen', 'Tents'], $values[$duties->id], 'in the order of the choices');
+        $this->assertSame(self::chosen($rank, 'Corporal'), $values[$rank->id]);
+        $this->assertSame('Kitchen; Tents', PersonFields::display($duties, $values[$duties->id]), 'in the order of the choices');
         $this->assertSame('Ash', $person->fresh()?->last_name);
         $audit = AuditEvent::query()->where('action', 'person.fields_changed')->sole();
         $this->assertEquals(['spirit_name', 'shoe_size', 'first_aid_course_until', 'rank', 'duties'], $audit->meta['fields'] ?? null);
         $this->assertStringNotContainsString('Swift Otter', (string) json_encode($audit->toArray()), 'the log names the fields, not the values');
 
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])->assertSet('data.person_fields.f'.$spirit->id, 'Swift Otter')
-            ->assertSet('data.person_fields.f'.$duties->id, ['Kitchen', 'Tents']);
+            ->assertSet('data.person_fields.f'.$duties->id, [$id($duties, 'Kitchen'), $id($duties, 'Tents')]);
         Livewire::test(ViewPerson::class, ['record' => $person->getRouteKey()])->assertOk()
-            ->assertSee('More details')->assertSee('Swift Otter')->assertSee('42.5')->assertSee('Kitchen, Tents')->assertSee('expires in 20 days');
+            ->assertSee('More details')->assertSee('Swift Otter')->assertSee('42.5')->assertSee('Kitchen; Tents')->assertSee('expires in 20 days');
 
         // Emptying a field that is not required.
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])->set('data.person_fields.f'.$duties->id, [])->call('save')->assertHasNoFormErrors();
@@ -256,7 +258,7 @@ class PersonFieldsTest extends TestCase
         $this->actAs('administrator', 'a@example.org');
         $spirit = $this->field('Spirit name', 'text');
         $aid = $this->field('First aid course until', 'date');
-        $duties = $this->field('Duties', 'choices', ['choices' => ['Kitchen', 'Tents']]);
+        $duties = $this->field('Duties', 'choice', ['multiple' => true, 'choices' => ['Kitchen', 'Tents']]);
         $size = $this->field('Shoe size', 'number');
         $ann = Person::factory()->create(['last_name' => 'Ash']);
         $ben = Person::factory()->create(['last_name' => 'Birch']);
@@ -269,7 +271,7 @@ class PersonFieldsTest extends TestCase
             ->assertCanSeeTableRecords([$ann])->assertCanNotSeeTableRecords([$ben]);
         Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('isBefore', ['date' => '2027-12-31'], 'person_field_'.$aid->id)])
             ->assertCanSeeTableRecords([$ann])->assertCanNotSeeTableRecords([$ben]);
-        Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('is', ['values' => ['Tents']], 'person_field_'.$duties->id)])
+        Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('is', ['values' => [self::chosen($duties, 'Tents')['option']]], 'person_field_'.$duties->id)])
             ->assertCanSeeTableRecords([$ben])->assertCanNotSeeTableRecords([$ann]);
         Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('isMin', ['number' => 40], 'person_field_'.$size->id)])
             ->assertCanSeeTableRecords([$ben])->assertCanNotSeeTableRecords([$ann]);
@@ -436,7 +438,7 @@ class PersonFieldsTest extends TestCase
         $cases = [
             [$this->field('Shoe size', 'number'), 'big', 'is not a number'],
             [$this->field('Valid until', 'date'), '2027-02-30', 'is not a date'],
-            [$this->field('Rank', 'choice', ['choices' => ['Private']]), 'General', 'is not one of the choices'],
+            [$this->field('Rank', 'choice', ['choices' => ['Private']]), 'General', 'Please choose one of: Private.'],
             [$this->field('Note', 'text'), str_repeat('x', 256), 'longer than 255'],
         ];
         foreach ($cases as [$field, $value, $message]) {
@@ -450,7 +452,7 @@ class PersonFieldsTest extends TestCase
         $this->assertSame(0, PersonFieldValue::query()->count(), 'nothing is stored when a value is wrong');
         $fields->setMany($person, ['shoe size' => '41,5', 'Valid until' => '2027-02-28', 'rank' => 'private']);
         [$size, $until, $rank] = [$cases[0][0], $cases[1][0], $cases[2][0]]; // ids of their own: MariaDB/MySQL do not start again at 1
-        $this->assertEquals([$size->id => 41.5, $until->id => '2027-02-28', $rank->id => 'Private'], array_intersect_key($fields->values($person), [$size->id => 1, $until->id => 1, $rank->id => 1]));
+        $this->assertEquals([$size->id => 41.5, $until->id => '2027-02-28', $rank->id => self::chosen($rank, 'Private')], array_intersect_key($fields->values($person), [$size->id => 1, $until->id => 1, $rank->id => 1]));
         $this->assertSame('41.5', PersonFields::display($size, 41.5, 'en'));
         $this->assertSame('41,5', PersonFields::display($size, 41.5, 'de'));
         $this->assertSame('28.02.2027', PersonFields::display($until, '2027-02-28', 'de'));

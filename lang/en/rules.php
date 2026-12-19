@@ -23,6 +23,7 @@ return [
         'age' => 'Age :range', 'events' => 'past events :range', 'events_role' => 'past events as :name :range',
         'membership' => 'Membership :name', 'role' => 'Role :name', 'group' => 'Group :name', 'field' => 'Custom field :name',
         'field_filled' => '":name" has a value', 'field_equals' => '":name" is ":value"', 'field_contains' => '":name" contains ":value"', 'field_range' => '":name" :range',
+        'choice_gone' => '":name" is a choice that no longer exists (fits nobody)',
         'field_gone' => 'a custom field that is deleted or switched off (fits nobody)', 'field_hidden' => 'a custom field you may not see',
     ],
 ];

@@ -232,7 +232,7 @@ final class CoreFields
             $field->portal = 'visible';
         }
         // Nothing of the own fields: the areas are those of people, for everybody, no numbers, no choices.
-        $field->forceFill(['view_area' => 'people', 'edit_area' => 'people', 'applies_to' => 'all', 'choices' => null, 'is_unique' => false, 'reminder_days' => null, 'number_format' => null, 'auto_assign' => null]);
+        $field->forceFill(['view_area' => 'people', 'edit_area' => 'people', 'applies_to' => 'all', 'multiple' => false, 'is_unique' => false, 'reminder_days' => null, 'number_format' => null, 'auto_assign' => null]);
     }
 
     /**

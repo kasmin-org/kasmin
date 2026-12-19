@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\People\Schemas;
 
+use App\Models\FieldChoice;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
+use App\Support\Fields\Choices;
 use App\Support\LocalTime;
 use App\Support\People\PersonFields;
 use Closure;
@@ -16,6 +18,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Carbon;
@@ -64,22 +68,63 @@ class PersonFieldsSchema
 
     /**
      * N7 (204A): the inputs of the own fields the user may see, each at its place in the order of the page of the fields
-     * (PersonForm puts them between the fixed fields, by section). The state is data.person_fields.f<id>: not part of the
-     * person – loaded here and saved by saver() after the person is saved, all at once.
+     * (PersonForm puts them between the fixed fields, by section). The state is data.person_fields.f<id> – of a choice its id, the texts of choices beside
+     * it in t<id>.<id of the choice> –: not part of the person, loaded here and saved by saver() after the person is saved, all at once.
      *
-     * @return list<array{field: PersonField, input: Field}>
+     * @return list<array{field: PersonField, input: Component}>
      */
     public static function inputs(): array
     {
-        return array_values(self::visible()->map(fn (PersonField $f) => ['field' => $f, 'input' => self::input($f, 'person_fields.f'.$f->id)->dehydrated(false)
-            ->visible(fn (?Person $record) => self::applies($f, $record))
-            ->afterStateHydrated(function (Field $component, ?Person $record) use ($f): void {
-                if ($record !== null && $record->exists) {
-                    self::$values ??= new WeakMap;
-                    self::$values[$record] ??= app(PersonFields::class)->values($record);
-                    $component->state(self::$values[$record][$f->id] ?? null);
-                }
-            })])->all());
+        return array_values(self::visible()->map(function (PersonField $f): array {
+            $input = self::input($f, 'person_fields.f'.$f->id)->dehydrated(false)
+                ->afterStateHydrated(function (Field $component, ?Person $record) use ($f): void {
+                    if ($record !== null && $record->exists) {
+                        $value = self::stored($record, $f);
+                        $options = array_column(Choices::entries($value), 'option');
+                        $component->state($f->takesChoices() ? ($f->isMultiple() ? $options : ($options[0] ?? null)) : $value);
+                    }
+                });
+
+            return ['field' => $f, 'input' => ($f->takesChoices() ? Group::make([$input, ...self::texts($f)]) : $input)
+                ->visible(fn (?Person $record) => self::applies($f, $record))];
+        })->all());
+    }
+
+    /** The value of the person in the field as it is stored, read once per page. */
+    private static function stored(?Person $record, PersonField $field): mixed
+    {
+        if ($record === null || ! $record->exists) {
+            return null;
+        }
+        self::$values ??= new WeakMap;
+        self::$values[$record] ??= app(PersonFields::class)->values($record);
+
+        return self::$values[$record][$field->id] ?? null;
+    }
+
+    /**
+     * The texts of the choices that ask for one, each as soon as its choice is chosen.
+     *
+     * @return list<TextInput>
+     */
+    private static function texts(PersonField $field): array
+    {
+        $chosen = fn (Get $get): array => array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, (array) $get('person_fields.f'.$field->id));
+
+        return array_values($field->choices->map(fn (FieldChoice $choice): TextInput => TextInput::make('person_fields.t'.$field->id.'.'.$choice->id)
+            ->label($choice->label)->maxLength(Choices::MAX_TEXT)->dehydrated(false)->required($choice->with_text)->disabled(self::locked($field))
+            ->visible(fn (Get $get, ?Person $record): bool => in_array($choice->id, $chosen($get), true) && Choices::asksText($choice, self::stored($record, $field)))
+            ->afterStateHydrated(function (TextInput $component, ?Person $record) use ($field, $choice): void {
+                $entry = collect(Choices::entries(self::stored($record, $field)))->firstWhere('option', $choice->id);
+                $component->state($entry['text'] ?? null);
+            }))->all());
+    }
+
+    private static function locked(PersonField $field): bool
+    {
+        $user = auth()->user();
+
+        return ! PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
     }
 
     /** Saves the own fields of the form (after the person is saved, also when it is created), all or none. */
@@ -93,13 +138,13 @@ class PersonFieldsSchema
 
     private static function input(PersonField $field, string $name): Field
     {
-        $user = auth()->user();
-        $locked = ! PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
+        $locked = self::locked($field);
         $input = match ($field->type) {
             'number' => TextInput::make($name)->numeric()->maxValue(PersonFields::MAX_NUMBER)->minValue(-PersonFields::MAX_NUMBER),
             'date' => DatePicker::make($name),
-            'choice' => Select::make($name)->options(array_combine($field->choiceList(), $field->choiceList())),
-            'choices' => Select::make($name)->multiple()->options(array_combine($field->choiceList(), $field->choiceList())),
+            'choice' => Select::make($name)->multiple($field->isMultiple())->searchable($field->choices->count() > 10)->live()
+                ->options(fn (?Person $record): array => Choices::offered($field->choices, self::stored($record, $field))
+                    ->mapWithKeys(fn (FieldChoice $c): array => [$c->id => $c->active ? $c->label : (string) __('fields.retired_label', ['choice' => $c->label])])->all()),
             'auto_number' => TextInput::make($name)->maxLength(255)->placeholder(fn (?Person $record) => $record === null && $field->auto_assign === 'new' ? __('person_fields.number_empty') : null),
             default => TextInput::make($name)->maxLength(255),
         };
@@ -144,7 +189,7 @@ class PersonFieldsSchema
             if ($field->type === 'auto_number' && blank($value)) {
                 continue;
             }
-            $values[$field->id] = $value;
+            $values[$field->id] = $field->takesChoices() ? self::answer($field, $value, $state['t'.$field->id] ?? null, $person) : $value;
         }
         if ($values === []) {
             return;
@@ -154,6 +199,24 @@ class PersonFieldsSchema
         } catch (ValidationException $e) {
             throw ValidationException::withMessages(collect($e->errors())->mapWithKeys(fn (array $messages, string $key) => ['data.person_fields.f'.substr($key, strlen('values.')) => $messages])->all());
         }
+    }
+
+    /**
+     * The choices of the form with their texts, for PersonFields::normalise(); a text of a choice that asks for none is left out.
+     *
+     * @return list<array{option: int, text?: string}>
+     */
+    private static function answer(PersonField $field, mixed $chosen, mixed $texts, Person $person): array
+    {
+        $ids = array_map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, array_filter((array) $chosen, filled(...)));
+        $entries = [];
+        foreach ($ids as $id) {
+            $choice = $field->choices->firstWhere('id', $id);
+            $text = is_array($texts) ? ($texts[$id] ?? null) : null;
+            $entries[] = ['option' => $id] + ($choice !== null && is_string($text) && Choices::asksText($choice, self::stored($person, $field)) ? ['text' => $text] : []);
+        }
+
+        return $entries;
     }
 
     /**

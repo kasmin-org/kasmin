@@ -4,6 +4,7 @@ namespace App\Support\People;
 
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Support\Fields\Choices;
 use App\Support\Input\DateText;
 use Illuminate\Validation\ValidationException;
 
@@ -21,7 +22,7 @@ class PortalFields
      * The fields shown in the portal, with the values of the person, in the order of the person page: first those without a
      * section, then each section (P8, 0.43).
      *
-     * @return list<array{field: PersonField, section: string, value: string|int|float|list<string>|null, text: string, editable: bool}>
+     * @return list<array{field: PersonField, section: string, value: string|int|float|array{option: int, text?: string}|list<array{option: int, text?: string}>|null, text: string, editable: bool}>
      */
     public function for(Person $person): array
     {
@@ -52,19 +53,22 @@ class PortalFields
      * Stores the values of the editable fields (keys: ids of fields); all or none, like the person page.
      *
      * @param  array<int|string, mixed>  $values
+     * @param  array<int|string, mixed>  $texts  the texts of choices, beside the values as the page sends them: id of the field => id of the choice => text
      * @return list<string> internal keys of the fields that changed
      *
      * @throws ValidationException
      */
-    public function save(Person $person, array $values): array
+    public function save(Person $person, array $values, array $texts = []): array
     {
         $allowed = [];
         foreach ($this->fields->applyingTo($person, $this->fields->fields()) as $field) {
             if (self::editable($field) && array_key_exists((string) $field->id, $values)) {
                 $value = $values[(string) $field->id];
-                $value = $field->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed (N11, 33)
-                // A list of choices arrives with an empty first entry, so that "none" can be sent.
-                $allowed[$field->id] = is_array($value) ? array_values(array_filter($value, fn ($v) => is_scalar($v) && trim((string) $v) !== '')) : $value;
+                $allowed[$field->id] = match (true) {
+                    $field->takesChoices() => Choices::fromPage($field->choices, $value, $texts[(string) $field->id] ?? null),
+                    $field->type === 'date' && is_string($value) => DateText::parse($value) ?? $value, // as it is typed (N11, 33)
+                    default => $value,
+                };
             }
         }
 

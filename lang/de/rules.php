@@ -23,6 +23,7 @@ return [
         'age' => 'Alter :range', 'events' => 'bisherige Veranstaltungen :range', 'events_role' => 'bisherige Veranstaltungen als :name :range',
         'membership' => 'Mitgliedschaft :name', 'role' => 'Rolle :name', 'group' => 'Gruppe :name', 'field' => 'Stammdatenfeld :name',
         'field_filled' => '„:name“ hat einen Wert', 'field_equals' => '„:name“ ist „:value“', 'field_contains' => '„:name“ enthält „:value“', 'field_range' => '„:name“ :range',
+        'choice_gone' => '„:name“ ist eine Möglichkeit, die es nicht mehr gibt (passt zu niemandem)',
         'field_gone' => 'ein Stammdatenfeld, das gelöscht oder ausgeschaltet ist (passt zu niemandem)', 'field_hidden' => 'ein Stammdatenfeld, das Sie nicht sehen dürfen',
     ],
 ];

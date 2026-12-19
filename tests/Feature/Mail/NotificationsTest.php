@@ -47,7 +47,7 @@ class NotificationsTest extends TestCase
     {
         $treasurer = $this->user('treasurer');
         $this->actingAs($treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(NotificationsPage::class)->assertOk()->assertSee('Payments')->assertDontSee('Safety sheets')
+        Livewire::test(NotificationsPage::class)->assertOk()->assertSee('Payments')->assertDontSee('Health data')
             ->set('choices', ['payments' => 'immediate', 'safety_updates' => 'immediate', 'profile_updates' => 'nonsense'])->call('save');
         $this->assertSame(['payments' => 'immediate'], NotificationSubscription::query()->where('person_id', $treasurer->id)->where('frequency', '!=', 'off')->pluck('frequency', 'topic')->all());
 

@@ -76,7 +76,7 @@ return [
         'failed_subject' => 'Update to :version did not work', 'failed' => 'The automatic update to Kasmin :version did not work; the previous version keeps running. It is tried again tomorrow. Reason: :error',
     ],
     'backup' => [
-        'title' => 'Backups', 'intro' => 'The database is saved every night. Uploaded files and the key of the installation (APP_KEY in the file .env) are not part of it – keep a copy of that file in a safe place: without the key, encrypted data such as safety sheets cannot be read.',
+        'title' => 'Backups', 'intro' => 'The database is saved every night. Uploaded files and the key of the installation (APP_KEY in the file .env) are not part of it – keep a copy of that file in a safe place: without the key, encrypted data such as health data cannot be read.',
         'now' => 'Back up now', 'created' => 'Backup written: :name', 'sent' => 'An encrypted copy was sent to the storage.', 'send_failed' => 'The copy could not be sent to the storage: :error',
         'download' => 'Download', 'download_encrypted' => 'Download encrypted',
         'remote' => 'Backup outside the server', 'remote_hint' => 'Every night an encrypted copy of the backup is sent to a folder of a storage service that speaks WebDAV (e.g. Nextcloud, a storage box). Only https. The copy can only be read with the passphrase.',
@@ -204,7 +204,7 @@ return [
     ],
     'key_backup' => [
         'title' => 'Save the key',
-        'intro' => 'Safety sheets, IBANs and the passwords of the settings are encrypted with the key of this installation (APP_KEY in the file .env). The key is not part of the backups: without it, these data stay unreadable even with a backup. Save it once, apart from the backups, e.g. in a password safe.',
+        'intro' => 'Health data, IBANs and the passwords of the settings are encrypted with the key of this installation (APP_KEY in the file .env). The key is not part of the backups: without it, these data stay unreadable even with a backup. Save it once, apart from the backups, e.g. in a password safe.',
         'saved' => 'Saved last on :date by :name (:how).', 'never' => 'The key of this installation has never been saved. If the server is lost, the encrypted data are lost with it.',
         'never_short' => 'never saved', 'saved_short' => 'saved on :date',
         'on_backups_page' => 'Save it on the Backups page',
@@ -221,7 +221,7 @@ return [
         'fingerprint' => 'Fingerprint of the key: :fingerprint (the Backups page and the file show the same one)',
         'shown_warning' => 'Whoever has this key and a copy of the database can read the encrypted data. Never send it by e-mail or chat, and do not keep it next to the backups.',
         'shown_done' => 'Done – back to the backups',
-        'notification_title' => 'Save the key of the installation', 'notification' => 'The key of this installation (APP_KEY) has never been saved. It is not part of any backup: if the server is lost, safety sheets and IBANs cannot be read again. Save it on the Backups page.',
+        'notification_title' => 'Save the key of the installation', 'notification' => 'The key of this installation (APP_KEY) has never been saved. It is not part of any backup: if the server is lost, health data and IBANs cannot be read again. Save it on the Backups page.',
         'mail_subject' => ':organisation: code to confirm', 'mail_text' => 'Hello :name, your code to confirm saving the key of the installation: :code', 'mail_note' => 'The code is valid for :minutes minutes and only once. If you did not ask for it, somebody is logged in with your account: end the sessions and tell the other administrators.',
     ],
     // 0.45: the admin interface needs JavaScript

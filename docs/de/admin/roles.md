@@ -100,7 +100,7 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 | Automatisierungen | bearbeiten | bearbeiten | – | – | – | – | – | – |
 | Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – | – |
 | Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – | – |
-| Sicherheitsblätter und Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – | – |
+| Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – | – |
 | Protokoll | bearbeiten | – | – | – | ansehen (*Veranstaltungen und Anmeldungen*, eigene Veranstaltungen, nur im Verlauf) | – | ansehen (*Finanzen und Buchhaltung*) | – |
 
 Die Spalte **Veranstalter:in** gilt **nur für eigene Veranstaltungen** ([unten](#nur-eigene-veranstaltungen)) und darf
@@ -116,7 +116,7 @@ Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle
 
 **Rollen und API-Tokens.** Ein Token handelt für die Administratorin oder den Administrator, die oder der es erstellt hat, aber
 nur mit den angekreuzten Scopes. Der Dialog *Token anlegen* zeigt sie nach Bereichen wie die Zeilen oben –
-*Personen*, *Veranstaltungen*, *Sicherheitsblatt / Gesundheitsdaten*, *Kommunikation*, *Buchhaltung*, *Automationen*,
+*Personen*, *Veranstaltungen*, *Gesundheitsdaten*, *Kommunikation*, *Buchhaltung*, *Automationen*,
 *Administration* – mit den Spalten *Lesen*, *Schreiben* und *Admin* und einer Zeile *Global / Alles*, die nie Gesundheitsdaten
 oder SEPA-Dateien enthält. Beispiel: Ein Token für die Website der Organisation braucht nur *Veranstaltungen: Lesen*, eines für
 die Buchhaltungssoftware *Buchhaltung: Lesen*. Einzelheiten und die Vorlagen:
@@ -144,7 +144,7 @@ beides; eine Rolle, die für alle Kategorien gilt, öffnet alle. Administratorin
 mindestens eine Kategorie wählen; ohne das Recht *Protokoll* fällt die Auswahl weg. Die Liste der Rollen zeigt die Auswahl, z. B.
 *Protokoll (Ansehen: Finanzen und Buchhaltung)*.
 
-Beispiele: Die Sicherheitsbeauftragten prüfen, wer Sicherheitsblätter und Gesundheitsdaten gelesen oder geändert hat
+Beispiele: Die Sicherheitsbeauftragten prüfen, wer Gesundheitsdaten gelesen oder geändert hat
 (*Sicherheitsdaten*); die Rechnungsprüfung prüft die Buchhaltung (*Finanzen und Buchhaltung*, die Standardrolle unten); Datenschutzbeauftragte
 sehen Exporte, Einwilligungen und Löschungen (*Datenschutz*) und die Anmeldungen (*Anmeldung und Sicherheit*).
 
@@ -221,7 +221,7 @@ Eigene Veranstaltungen sind Veranstaltungen,
 Sie zählen bis 180 Tage nach dem Ende (*Administration → Organisation → Eigene Veranstaltungen: Tage Zugriff nach dem Ende*). Personen mit einer solchen Rolle sehen diese Veranstaltungen, deren Teilnehmende und die Erziehungsberechtigten dieser Teilnehmenden,
 die Listen und den Zeitplan. Hat sich ein Kind selbst angemeldet, wird seine erziehungsberechtigte Person nicht angezeigt. Alles andere ist gesperrt: andere
 Veranstaltungen, Gruppen, Importe, Statistik, Aussendungen, die Liste „Zu erledigen“ und die Suche nach anderen Personen.
-Gesundheitsdaten brauchen zusätzlich das Recht *Sicherheitsblätter und Gesundheitsdaten* in der Rolle und gelten dann ebenfalls nur
+Gesundheitsdaten brauchen zusätzlich das Recht *Gesundheitsdaten* in der Rolle und gelten dann ebenfalls nur
 für die eigenen Veranstaltungen.
 
 **Betreuende** haben keinen Zugang zur Verwaltung. Sie finden *Meine Veranstaltungen (Team)* im Portal, mit Teilnehmenden, Kontakten,

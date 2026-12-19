@@ -92,7 +92,7 @@ its own (two roles cannot have the same name). Defaults:
 | Automations | edit | edit | – | – | – | – | – | – |
 | Settings | edit | edit | invoice and accounting settings | – | – | – | – | – |
 | Privacy and consents | edit | edit | – | – | – | – | – | – |
-| Safety sheets and health data | edit | – | – | edit | – | – | – | – |
+| Health data | edit | – | – | edit | – | – | – | – |
 | Audit log | edit | – | – | – | view (*Events and registrations*, own events, timeline only) | – | view (*Finance and accounting*) | – |
 
 The column **Event organiser** counts for **own events only** ([below](#own-events-only)) and may create events
@@ -133,7 +133,7 @@ another is both; a role that counts for all categories opens all. Administrators
 one category; without the permission *Audit log* the choice is removed. The list of roles shows the choice, e.g. *Audit log (View:
 Finance and accounting)*.
 
-Examples of use: the safety officer checks who read or changed safety sheets and health data (*Safety data*); auditors check the
+Examples of use: the safety officer checks who read or changed health data (*Safety data*); auditors check the
 accounting (*Finance and accounting*, the standard role below); a data protection officer sees exports, consents and deletions
 (*Data protection*) and the logins (*Login and security*).
 

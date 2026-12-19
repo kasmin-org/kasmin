@@ -8,7 +8,7 @@ return [
     'has_roles' => 'Diese Person hat noch eine aktive Rolle. Bitte zuerst die Rolle entfernen.',
     'has_children' => '{1} Diese Person ist noch erziehungsberechtigt für :names. Das Kind hätte danach keine erziehungsberechtigte Person mehr. Bitte zuerst auf der Seite des Kindes eine andere erziehungsberechtigte Person eintragen („Erziehungsberechtigte Person wechseln“), dann anonymisieren.|[2,*] Diese Person ist noch erziehungsberechtigt für :names. Die Kinder hätten danach keine erziehungsberechtigte Person mehr. Bitte zuerst auf der Seite jedes Kindes eine andere erziehungsberechtigte Person eintragen („Erziehungsberechtigte Person wechseln“), dann anonymisieren.',
     'anonymous' => 'Anonymisiert',
-    'items' => ['person_fields' => 'Stammdatenfelder (auch Mitgliedsnummer)', 'contact_points' => 'Kontaktdaten', 'login' => 'Zugang', 'form_responses' => 'Formularangaben (inkl. Sicherheitsblätter)', 'mails' => 'E-Mails an die Person',
+    'items' => ['person_fields' => 'Stammdatenfelder (auch Mitgliedsnummer)', 'contact_points' => 'Kontaktdaten', 'login' => 'Zugang', 'form_responses' => 'Formularangaben (inkl. Gesundheitsdaten)', 'mails' => 'E-Mails an die Person',
         'family_links' => 'Verbindungen zu Erziehungsberechtigten und Kindern', 'emergency_contacts' => 'Eingetragene Notfallkontakte', 'groups' => 'Gruppenmitgliedschaften', 'invoices' => 'Rechnungen', 'participations' => 'Teilnahmen', 'audit' => 'Audit-Protokoll',
         'consents' => 'Einwilligungen (auch zu Mitgliedschaften für die Dauer einer Veranstaltung)'],
     'reason_invoices' => 'gesetzliche Aufbewahrungsfrist (:years Jahre); der Name bleibt auf der Rechnung',

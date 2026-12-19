@@ -76,7 +76,7 @@ return [
         'failed_subject' => 'Update auf :version hat nicht funktioniert', 'failed' => 'Das automatische Update auf Kasmin :version hat nicht funktioniert; die bisherige Version läuft weiter. Morgen wird es erneut versucht. Grund: :error',
     ],
     'backup' => [
-        'title' => 'Datensicherungen', 'intro' => 'Die Datenbank wird jede Nacht gesichert. Hochgeladene Dateien und der Schlüssel der Installation (APP_KEY in der Datei .env) sind nicht enthalten – bewahren Sie eine Kopie dieser Datei sicher auf: Ohne den Schlüssel lassen sich verschlüsselte Daten wie Sicherheitsblätter nicht lesen.',
+        'title' => 'Datensicherungen', 'intro' => 'Die Datenbank wird jede Nacht gesichert. Hochgeladene Dateien und der Schlüssel der Installation (APP_KEY in der Datei .env) sind nicht enthalten – bewahren Sie eine Kopie dieser Datei sicher auf: Ohne den Schlüssel lassen sich verschlüsselte Daten wie Gesundheitsdaten nicht lesen.',
         'now' => 'Jetzt sichern', 'created' => 'Sicherung geschrieben: :name', 'sent' => 'Eine verschlüsselte Kopie wurde an den Speicher gesendet.', 'send_failed' => 'Die Kopie konnte nicht an den Speicher gesendet werden: :error',
         'download' => 'Herunterladen', 'download_encrypted' => 'Verschlüsselt herunterladen',
         'remote' => 'Sicherung außerhalb des Servers', 'remote_hint' => 'Jede Nacht geht eine verschlüsselte Kopie der Sicherung in einen Ordner eines Speicherdienstes, der WebDAV spricht (z. B. Nextcloud, eine Storage Box). Nur https. Die Kopie lässt sich nur mit der Passphrase lesen.',
@@ -204,7 +204,7 @@ return [
     ],
     'key_backup' => [
         'title' => 'Schlüssel sichern',
-        'intro' => 'Sicherheitsblätter, IBANs und die Passwörter der Einstellungen sind mit dem Schlüssel dieser Installation verschlüsselt (APP_KEY in der Datei .env). Der Schlüssel ist nicht Teil der Backups: Ohne ihn bleiben diese Daten auch mit einem Backup unlesbar. Sichern Sie ihn einmal, getrennt von den Backups, z. B. in einem Passwort-Tresor.',
+        'intro' => 'Gesundheitsdaten, IBANs und die Passwörter der Einstellungen sind mit dem Schlüssel dieser Installation verschlüsselt (APP_KEY in der Datei .env). Der Schlüssel ist nicht Teil der Backups: Ohne ihn bleiben diese Daten auch mit einem Backup unlesbar. Sichern Sie ihn einmal, getrennt von den Backups, z. B. in einem Passwort-Tresor.',
         'saved' => 'Zuletzt gesichert am :date von :name (:how).', 'never' => 'Der Schlüssel dieser Installation wurde noch nie gesichert. Geht der Server verloren, sind die verschlüsselten Daten mit ihm verloren.',
         'never_short' => 'noch nie gesichert', 'saved_short' => 'gesichert am :date',
         'on_backups_page' => 'Sichern auf der Seite Datensicherungen',
@@ -221,7 +221,7 @@ return [
         'fingerprint' => 'Fingerabdruck des Schlüssels: :fingerprint (die Seite Datensicherungen und die Datei zeigen denselben)',
         'shown_warning' => 'Wer diesen Schlüssel und eine Kopie der Datenbank hat, kann die verschlüsselten Daten lesen. Schicken Sie ihn nie per E-Mail oder Chat und bewahren Sie ihn nicht neben den Backups auf.',
         'shown_done' => 'Fertig – zurück zu den Datensicherungen',
-        'notification_title' => 'Schlüssel der Installation sichern', 'notification' => 'Der Schlüssel dieser Installation (APP_KEY) wurde noch nie gesichert. Er ist in keinem Backup enthalten: Geht der Server verloren, lassen sich Sicherheitsblätter und IBANs nicht mehr lesen. Sichern Sie ihn auf der Seite Datensicherungen.',
+        'notification_title' => 'Schlüssel der Installation sichern', 'notification' => 'Der Schlüssel dieser Installation (APP_KEY) wurde noch nie gesichert. Er ist in keinem Backup enthalten: Geht der Server verloren, lassen sich Gesundheitsdaten und IBANs nicht mehr lesen. Sichern Sie ihn auf der Seite Datensicherungen.',
         'mail_subject' => ':organisation: Code zur Bestätigung', 'mail_text' => 'Guten Tag :name, Ihr Code, um das Sichern des Schlüssels der Installation zu bestätigen: :code', 'mail_note' => 'Der Code gilt :minutes Minuten und nur einmal. Wenn Sie ihn nicht angefordert haben, ist jemand mit Ihrem Konto angemeldet: Beenden Sie die Sitzungen und informieren Sie die anderen Administrator:innen.',
     ],
     // 0.45: die Verwaltung braucht JavaScript

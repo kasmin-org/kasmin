@@ -49,7 +49,7 @@ cell (a test makes sure that a new scope cannot be left out):
 | Global / everything | every *Read* below | every *Write* below | every *Admin* below |
 | People | `people:read` | `people:write`, `import:write` | `logins:write`, `privacy:write` |
 | Events | `events:read` | `events:write` | – |
-| Safety sheet / health data | `health:read` ⚠ | `health:write` ⚠ | – |
+| Health data | `health:read` ⚠ | `health:write` ⚠ | – |
 | Communication | `mail:read` | `mail:write` | – |
 | Accounting | `finance:read` | `finance:write` | `finance:sepa` ⚠ |
 | Automations | `automations:read` | `automations:write`, `automations:run` | `approvals:decide` |
@@ -66,7 +66,7 @@ Rules of the ticks – each tick sets or removes exactly these scopes at once:
 - **Global / everything** sets a column in every area **except health data and SEPA files** (⚠): `health:read`,
   `health:write` and `finance:sepa` are only ticked on their own, in their row, which shows a warning. Unticking a global
   column removes it everywhere except in health data.
-- The box of the area *Accounting* sets reading and writing, never `finance:sepa`; the box of *Safety sheet / health data* is
+- The box of the area *Accounting* sets reading and writing, never `finance:sepa`; the box of *Health data* is
   the deliberate choice of exactly these two scopes.
 
 **Presets** above the grid fill in the ticks (change them afterwards as needed); none contains health data or SEPA files:

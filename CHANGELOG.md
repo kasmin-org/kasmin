@@ -22,6 +22,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **"Health data" instead of "safety sheet"** in the settings, the rights, the notifications and the form of an event, because any form can
+  have health data. *Health data not older than … days* is there only with such a form. The standard form keeps its name.
 - **A membership for the duration of an event** is mentioned only where it exists: the field of a role and the choice in the statistics with
   such a membership type, the list with a role that uses it ([Memberships for an event](docs/admin/event-memberships.md)).
 - **The form of an event is short**: it shows what every event needs. The bus, the sibling discount, the member discount and the cancellation fee

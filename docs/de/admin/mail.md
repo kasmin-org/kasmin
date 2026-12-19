@@ -235,7 +235,7 @@ sofort, Fehler in Automatisierungen einmal am Tag und die Zusammenfassung *Beend
 eine Nachricht je Lauf von *Mitgliedschaften bei Nichtzahlung beenden* mit jeder Mitgliedschaft, ihrem letzten Tag und den stornierten
 Rechnungen; das Thema braucht das Recht, Personen zu sehen). Die Seite zeigt auch die letzten Benachrichtigungen.
 
-Themen (neue Anmeldungen, Warteliste, geänderte Angaben, Sicherheitsblätter, unzustellbare Mails, Löschanträge …) können Sie
+Themen (neue Anmeldungen, Warteliste, geänderte Angaben, Gesundheitsdaten, unzustellbare Mails, Löschanträge …) können Sie
 sofort erhalten oder als tägliche Zusammenfassung (07:00, die letzten 24 Stunden) oder wöchentliche Zusammenfassung (montags, die letzten 7 Tage). Sie enthalten nie
 vertrauliche Werte. *Ablaufende Daten (Stammdatenfelder)* meldet Datumswerte von [Stammdatenfeldern](person-fields.md#5-erinnerung-vor-ablauf)
 mit Erinnerung; es erreicht nur, wer auch das Feld sehen darf.

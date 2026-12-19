@@ -251,7 +251,7 @@ einer freien Eingabe gibt es eine Auswahl:
 Neue Installationen mit der Zeitzone Wien, Berlin oder Zürich bekommen die Versicherungen und das Nummernformat dieses Landes.
 Ein Update ändert bestehende Formulare nicht.
 
-Sobald es Antworten gibt, können nur Personen mit Zugriff auf die **Sicherheitsblätter** vertrauliche Felder entfernen oder umbenennen, sie
+Sobald es Antworten gibt, können nur Personen mit Zugriff auf die **Gesundheitsdaten** vertrauliche Felder entfernen oder umbenennen, sie
 weniger vertraulich machen, eine ihrer Möglichkeiten auf *Nichts zu melden* stellen oder das Sicherheitsblatt löschen. Das Recht für
 Formulare allein öffnet nie Gesundheitsdaten.
 
@@ -300,7 +300,7 @@ Die **erziehungsberechtigte Person ist immer der erste Notfallkontakt**. Sie wir
 E-Mail-Adresse übernommen (0.44: jedes Kind hat genau eine). Weitere Notfallkontakte (z. B. die andere erziehungsberechtigte Person,
 Großeltern) haben Name, Beziehung, Telefonnummer und wahlweise eine E-Mail-Adresse und gehören der **Person**, für die sie eingetragen
 sind – im Portal (durch die erziehungsberechtigte Person: ihre eigenen und die jedes Kindes) oder auf der Personenseite mit dem Recht
-*Sicherheitsblätter und Gesundheitsdaten* (Ansehen zum Sehen, Bearbeiten zum Ändern), bis zu zehn –, und erscheinen auf ihrem eigenen
+*Gesundheitsdaten* (Ansehen zum Sehen, Bearbeiten zum Ändern), bis zu zehn –, und erscheinen auf ihrem eigenen
 Sicherheitsblatt und auf dem jedes ihrer Kinder. Das Sicherheitsblatt eines Kindes zeigt seine erziehungsberechtigte Person, seine
 eigenen Kontakte und die seiner erziehungsberechtigten Person, jeden Kontakt einmal (siehe
 [Kinder und ihre erziehungsberechtigte Person](families.md#notfallkontakte)).
@@ -375,8 +375,9 @@ Bestätigung geändert wurde, ist neu und bleibt vorausgefüllt:
   Notiz: „Gips am Arm“         Notiz: „Angst im Dunkeln“           Notiz: „Angst im Dunkeln“
 ```
 
-Eine Veranstaltung kann eine **neuere Bestätigung** verlangen (*Veranstaltungen → Sicherheitsblatt nicht älter als … Tage*): Ab dieser Zahl von Tagen
-vor dem Beginn zählen früher bestätigte Blätter als nicht bestätigt.
+Eine Veranstaltung kann eine **neuere Bestätigung** verlangen (*Veranstaltungen → bearbeiten → Weitere Angaben → Gesundheitsdaten nicht
+älter als … Tage*, vorhanden mit einem aktiven Formular mit Gesundheitsdaten): Ab dieser Zahl von Tagen vor dem Beginn zählen früher
+bestätigte Formulare, die für Veranstaltungen verlangt werden, als nicht bestätigt.
 
 ## Mails und Erinnerungen
 
@@ -384,7 +385,7 @@ Jedes Personenformular hat **Einstellungen** (Abschnitt *Verhalten*) – beim Si
 
 | Einstellung | Was sie bewirkt |
 |---|---|
-| *Enthält Gesundheitsdaten* | die Antworten stehen in den Listen des Sicherheitsteams; Änderungen gehen an die Benachrichtigung *Sicherheitsblätter* |
+| *Enthält Gesundheitsdaten* | die Antworten stehen in den Listen des Sicherheitsteams; Änderungen gehen an die Benachrichtigung *Gesundheitsdaten* |
 | *Für Veranstaltungen verlangen* | Liste *Fehlende Formulare*, Dashboard, Aufgabe im Portal |
 | *Erinnerungen schicken* | Automation *Erinnerungen an Formulare* und Knopf *Erinnern*, mit der **Mailvorlage für Erinnerungen** des Formulars (leer = die allgemeine Vorlage, die das Formular mit `{{ form.title }}` nennt) |
 | *Dankesmail nach dem Ausfüllen* | Mail an die erziehungsberechtigte Person nach der Bestätigung (leer = keine) |

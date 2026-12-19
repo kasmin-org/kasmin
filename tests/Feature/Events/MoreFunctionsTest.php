@@ -6,6 +6,7 @@ use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Models\Event;
 use App\Models\EventTemplate;
+use App\Models\Form;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\Role;
@@ -147,6 +148,18 @@ class MoreFunctionsTest extends TestCase
         $role = (string) array_key_first((array) $form->get('data.roles'));
         $form->set('data.bus_seats', null)->set('data.general_functions', [])->set("data.roles.{$role}.member_discount_cents", '0')->call('save')->assertHasNoFormErrors();
         $this->assertSame([50, 1500, 1000], [$this->event->refresh()->bus_seats, $this->event->cancellation_fee_cents, $this->event->roles()->sole()->member_discount_cents]);
+    }
+
+    /** S17: how new the health data have to be is asked only where a form with health data is asked for, whatever it is called. */
+    public function test_the_age_of_the_health_data_only_with_such_a_form(): void
+    {
+        $label = 'Health data not older than … days';
+        $this->form()->assertSee($label)->assertDontSee('Safety sheet');
+        Form::query()->where('health_data', true)->update(['track_missing' => false]);
+        $this->form()->assertDontSee($label)->call('save')->assertHasNoFormErrors();
+        $this->event->update(['safety_confirm_days' => 60]);
+        $this->form()->assertSee($label); // filled in: always shown
+        $this->assertSame(['Health data', 'Keep health data (years after the last event)'], [__('mail.topics.safety_updates'), __('admin.settings.retention_safety_years')]);
     }
 
     public function test_templates_and_copies_bring_their_functions_with_the_right_amounts(): void

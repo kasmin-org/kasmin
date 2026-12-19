@@ -161,7 +161,9 @@ class EventForm
             DateTimePicker::make('announce_at')->label(__('admin.event.announce_at'))->seconds(false)->helperText(__('admin.event.announce_hint')),
             DatePicker::make('answers_until')->label(__('admin.event.answers_until'))->helperText(__('admin.event.answers_until_hint')),
             DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))->helperText(__('admin.event.age_reference_hint')),
-            TextInput::make('safety_confirm_days')->label(__('admin.event.safety_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.safety_confirm_hint')),
+            // S17: only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
+            TextInput::make('safety_confirm_days')->label(__('admin.event.safety_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.safety_confirm_hint'))
+                ->visible(fn (mixed $state) => filled($state) || Form::withSetting('health_data')->where('track_missing', true)->exists()),
             Checkbox::make('registration_binding')->label(__('admin.event.binding'))->default(true)->helperText(__('admin.event.binding_hint'))->columnSpanFull(),
             FileUpload::make('image_path')->label(__('admin.event.image'))->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->disk('local')->directory(Event::IMAGE_DIRECTORY)->visibility('private')->columnSpanFull(),
             Repeater::make('documents')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.event.documents'))->columnSpanFull()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_document'))

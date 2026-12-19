@@ -47,7 +47,7 @@ genau einer Zelle (ein Test sorgt dafür, dass kein neuer Scope fehlt):
 | Global / Alles | jedes *Lesen* unten | jedes *Schreiben* unten | jedes *Admin* unten |
 | Personen | `people:read` | `people:write`, `import:write` | `logins:write`, `privacy:write` |
 | Veranstaltungen | `events:read` | `events:write` | – |
-| Sicherheitsblatt / Gesundheitsdaten | `health:read` ⚠ | `health:write` ⚠ | – |
+| Gesundheitsdaten | `health:read` ⚠ | `health:write` ⚠ | – |
 | Kommunikation | `mail:read` | `mail:write` | – |
 | Buchhaltung | `finance:read` | `finance:write` | `finance:sepa` ⚠ |
 | Automationen | `automations:read` | `automations:write`, `automations:run` | `approvals:decide` |

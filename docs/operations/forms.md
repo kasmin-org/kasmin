@@ -6,7 +6,7 @@ settings, where each one acts and the limits. The short version for daily work i
 
 ## Why settings instead of a fixed safety sheet
 
-The reminder automation, the list *Forms still missing*, the dashboard, the notification *Safety sheets*, the lists of the
+The reminder automation, the list *Forms still missing*, the dashboard, the notification *Health data*, the lists of the
 safety team, the tasks in the portal and the thank-you mail all ask for a setting of the form, never for a certain form. So
 an organisation can have a second form with reminders – say a bike check before a cycling tour – or call its sheet
 differently; the safety sheet simply has all of these settings switched on.
@@ -15,7 +15,7 @@ differently; the safety sheet simply has all of these settings switched on.
 
 | Setting | Where it acts |
 |---|---|
-| **Contains health data** | lists of the safety team (*Kitchen*, *Medical*, *Medication*, *Insurance*, *Swimmers*, *Consents*, *Changes*); a change goes to the topic *Safety sheets* (otherwise *Updated information*); a child with its own login sees the form only once it is filled in; the list *Answers* shows the other forms |
+| **Contains health data** | lists of the safety team (*Kitchen*, *Medical*, *Medication*, *Insurance*, *Swimmers*, *Consents*, *Changes*); a change goes to the topic *Health data* (otherwise *Updated information*); a child with its own login sees the form only once it is filled in; the list *Answers* shows the other forms |
 | **Ask for it for events** | list *Forms still missing*, the dashboard box *Forms for events*, the task in the portal, the period *confirm again … days before the event* of an event |
 | **Send reminders** | the automation *Form reminders* and the button *Remind* of the list *Forms still missing* |
 | **Mail templates** | first request, yearly confirmation, reminder, thank-you mail (see below) |
@@ -23,12 +23,12 @@ differently; the safety sheet simply has all of these settings switched on.
 | **Emergency contacts on top** | unchanged: the contacts in the form and on the person page |
 
 Confidentiality does **not** depend on *Contains health data*: every field keeps its own sensitivity (*health*, *identity*),
-is stored encrypted and shown only to people with the right *Safety sheets and health data* – in every form, with or without
+is stored encrypted and shown only to people with the right *Health data* – in every form, with or without
 the setting. Switching the setting off once there are answers needs that right too (REST and MCP: scope `health:write`), so
 moving a form out of the lists of the safety team never opens anything.
 
 ```text
-  form ──► Contains health data ──► lists of the safety team, notification "Safety sheets", child sees it only when filled in
+  form ──► Contains health data ──► lists of the safety team, notification "Health data", child sees it only when filled in
        ──► Ask for it for events ─► "Forms still missing", dashboard, portal task, confirmation period of the event
        ──► Send reminders ────────► automation "Form reminders", button "Remind"
                                      └─► template of the form, else the general template

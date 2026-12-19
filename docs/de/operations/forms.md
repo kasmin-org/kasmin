@@ -7,7 +7,7 @@ Kurzfassung für die tägliche Arbeit steht auf der Seite [Formulare und Sicherh
 
 ## Warum Einstellungen statt eines festen Sicherheitsblatts
 
-Die Erinnerungs-Automation, die Liste *Fehlende Formulare*, das Dashboard, die Benachrichtigung *Sicherheitsblätter*, die
+Die Erinnerungs-Automation, die Liste *Fehlende Formulare*, das Dashboard, die Benachrichtigung *Gesundheitsdaten*, die
 Listen des Sicherheitsteams, die Aufgaben im Portal und die Dankesmail fragen alle nach einer Einstellung des Formulars, nie
 nach einem bestimmten Formular. So kann ein Verein ein zweites Formular mit Erinnerungen haben – etwa einen Fahrrad-Check vor
 einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einfach alle diese Einstellungen an.
@@ -16,7 +16,7 @@ einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einf
 
 | Einstellung | Wo sie wirkt |
 |---|---|
-| **Enthält Gesundheitsdaten** | Listen des Sicherheitsteams (*Küche*, *Medizinisches*, *Medikamente*, *Versicherung*, *Schwimmer:innen*, *Einwilligungen*, *Änderungen*); eine Änderung geht an das Thema *Sicherheitsblätter* (sonst *Geänderte Angaben*); ein Kind mit eigenem Login sieht das Formular erst, wenn es ausgefüllt ist; die Liste *Antworten* zeigt die anderen Formulare |
+| **Enthält Gesundheitsdaten** | Listen des Sicherheitsteams (*Küche*, *Medizinisches*, *Medikamente*, *Versicherung*, *Schwimmer:innen*, *Einwilligungen*, *Änderungen*); eine Änderung geht an das Thema *Gesundheitsdaten* (sonst *Geänderte Angaben*); ein Kind mit eigenem Login sieht das Formular erst, wenn es ausgefüllt ist; die Liste *Antworten* zeigt die anderen Formulare |
 | **Für Veranstaltungen verlangen** | Liste *Fehlende Formulare*, Dashboard-Kasten *Formulare für Veranstaltungen*, Aufgabe im Portal, die Frist *… Tage vor der Veranstaltung neu bestätigen* einer Veranstaltung |
 | **Erinnerungen schicken** | die Automation *Erinnerungen an Formulare* und der Knopf *Erinnern* der Liste *Fehlende Formulare* |
 | **Mailvorlagen** | erste Aufforderung, jährliche Bestätigung, Erinnerung, Dankesmail (siehe unten) |
@@ -24,12 +24,12 @@ einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einf
 | **Notfallkontakte oben anzeigen** | unverändert: die Kontakte im Formular und auf der Personenseite |
 
 Die Vertraulichkeit hängt **nicht** an *Enthält Gesundheitsdaten*: Jedes Feld behält seine eigene Vertraulichkeit (*Gesundheit*,
-*Identität*), wird verschlüsselt gespeichert und nur Personen mit dem Recht *Sicherheitsblätter und Gesundheitsdaten* gezeigt –
+*Identität*), wird verschlüsselt gespeichert und nur Personen mit dem Recht *Gesundheitsdaten* gezeigt –
 in jedem Formular, mit oder ohne Einstellung. Die Einstellung auszuschalten, sobald es Antworten gibt, braucht dieses Recht
 ebenfalls (REST und MCP: Scope `health:write`); ein Formular aus den Listen des Sicherheitsteams zu nehmen, öffnet also nie etwas.
 
 ```text
-  Formular ──► Enthält Gesundheitsdaten ──► Listen des Sicherheitsteams, Benachrichtigung „Sicherheitsblätter“, Kind sieht es erst ausgefüllt
+  Formular ──► Enthält Gesundheitsdaten ──► Listen des Sicherheitsteams, Benachrichtigung „Gesundheitsdaten“, Kind sieht es erst ausgefüllt
            ──► Für Veranstaltungen verlangen ─► „Fehlende Formulare“, Dashboard, Aufgabe im Portal, Bestätigungsfrist der Veranstaltung
            ──► Erinnerungen schicken ────────► Automation „Erinnerungen an Formulare“, Knopf „Erinnern“
                                                 └─► Vorlage des Formulars, sonst die allgemeine Vorlage

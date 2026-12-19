@@ -71,7 +71,7 @@ class TokenScopeGridTest extends TestCase
         $this->assertStringContainsString('It may not be used by AI assistants', $text);
         $german = TokenScopes::summary(['health:read'], true, 'de');
         $this->assertStringContainsString('Dieser Token darf:', $german);
-        $this->assertStringContainsString('Sicherheitsblatt / Gesundheitsdaten: Gesundheits- und Sicherheitsdaten sehen', $german);
+        $this->assertStringContainsString('Gesundheitsdaten: Gesundheits- und Sicherheitsdaten sehen', $german);
         $this->assertStringNotContainsString('keine Gesundheitsdaten', $german);
         $this->assertStringContainsString('Er darf von KI-Assistenten (MCP) verwendet werden.', $german);
         $this->assertSame(__('api.grid.summary.nothing'), TokenScopes::summary([]));

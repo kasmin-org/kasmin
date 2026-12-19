@@ -229,7 +229,7 @@ immediately, errors of automations once a day and the summary of *Memberships en
 message per run of *End memberships on non-payment* with every membership, its last day and the cancelled invoices; the topic needs
 the right to see people). The page also shows the latest notifications.
 
-Topics (new registrations, waitlist, changed information, safety sheets, bounces, deletion requests …) can be
+Topics (new registrations, waitlist, changed information, health data, bounces, deletion requests …) can be
 received immediately or as a daily digest (07:00, last 24 hours) or weekly digest (Mondays, last 7 days). They never
 contain confidential values. *Expiring dates (custom fields)* announces dates of [custom fields](person-fields.md#5-reminders-before-a-date-expires)
 with a reminder; it only reaches people who may also see the field.

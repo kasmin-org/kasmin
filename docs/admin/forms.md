@@ -294,8 +294,8 @@ the same label.
 The **legal guardian is always the first emergency contact**, taken automatically with its phone numbers and e-mail
 address (0.44: every child has exactly one). Further emergency contacts (e.g. the other legal guardian, grandparents) have
 a name, a relation, a phone number and optionally an e-mail address and belong to the **person** they are entered for – in
-the portal (by the legal guardian: its own ones and those of each child), or on the person page with the right *Safety
-sheets and health data* (view to see them, edit to change them), up to ten – and appear on its own safety sheet and on that
+the portal (by the legal guardian: its own ones and those of each child), or on the person page with the right *Health
+data* (view to see them, edit to change them), up to ten – and appear on its own safety sheet and on that
 of each of its children. A child's sheet shows its legal guardian, its own contacts and those of its legal guardian, each
 contact once (see [Children and their legal guardian](families.md#emergency-contacts)).
 
@@ -371,8 +371,9 @@ confirmation is new and stays prefilled:
   note: "Broken arm"           note: "Afraid of the dark"          note: "Afraid of the dark"
 ```
 
-An event can ask for a **newer confirmation** (*Events → Safety sheet not older than … days*): from that number of days
-before the start, sheets confirmed earlier count as not confirmed.
+An event can ask for a **newer confirmation** (*Events → edit → More details → Health data not older than … days*, there with an active
+form with health data): from that number of days before the start, forms asked for for events that were confirmed earlier count as not
+confirmed.
 
 ## Mails and reminders
 
@@ -380,7 +381,7 @@ Every person form has **settings** (section *Behaviour*) – the safety sheet ha
 
 | Setting | What it does |
 |---|---|
-| *Contains health data* | the answers are in the lists of the safety team; changes go to the notification *Safety sheets* |
+| *Contains health data* | the answers are in the lists of the safety team; changes go to the notification *Health data* |
 | *Ask for it for events* | list *Forms still missing*, dashboard, task in the portal |
 | *Send reminders* | automation *Form reminders* and the button *Remind*, with the **mail template for reminders** of the form (empty = the general template that names the form with `{{ form.title }}`) |
 | *Thank-you mail after filling in* | mail to the legal guardian after confirming (empty = none) |

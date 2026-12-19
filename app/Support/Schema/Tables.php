@@ -12,9 +12,9 @@ use Throwable;
  *
  * Kasmin may share its database with other applications (cheap web hosting often offers a single one). Its tables then
  * carry a prefix (DB_PREFIX, e.g. kasmin_). An installation owns exactly the tables its migrations create or ever created
- * (known()), with its prefix in front – with the prefix kasmin_ the table kasmin_people, without a prefix (all
- * installations before 0.66) the table people. Everything else in the database belongs to somebody else. Backups, restores, the system status, the
- * conversion to InnoDB, the merge of duplicates and the demo reset only ever touch the own tables.
+ * (known()), with its prefix in front – with the prefix kasmin_ the table kasmin_people, without a prefix the table people.
+ * Everything else in the database belongs to somebody else. Backups, restores, the system status, the conversion to InnoDB,
+ * the merge of duplicates and the demo reset only ever touch the own tables.
  *
  * Names: a "name" is what the code uses (people, migrations); a "physical" name is what the database holds
  * (kasmin_people). Laravel adds the prefix itself to everything that goes through the query and schema builders.

@@ -72,20 +72,16 @@ final class Countries
     }
 
     /**
-     * The rule for a country in validated input (after normalise()): a valid code, with a hint in the message. $stored is the
-     * value the record has: an invalid code from before N3 may stay unchanged (only the organisation knows what was meant),
-     * so that the rest of the record can still be saved; it cannot be chosen anew.
+     * The rule for a country in validated input (after normalise()): a valid code, with a hint in the message.
      */
-    public static function rule(?string $stored = null): ValidationRule
+    public static function rule(): ValidationRule
     {
-        return new readonly class($stored) implements ValidationRule
+        return new class implements ValidationRule
         {
-            public function __construct(private ?string $stored) {}
-
             public function validate(string $attribute, mixed $value, Closure $fail): void
             {
                 $code = Countries::normalise($value);
-                if ($code !== null && ! Countries::valid($code) && $code !== $this->stored) {
+                if ($code !== null && ! Countries::valid($code)) {
                     $fail(__('people.country_invalid', ['code' => mb_substr($code, 0, 10)]));
                 }
             }

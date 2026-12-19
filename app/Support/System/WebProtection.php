@@ -79,9 +79,6 @@ class WebProtection
 
         HTACCESS;
 
-    /** The first line of the deny files of 0.46.2, which had no MARKER: they are replaced as well. */
-    private const string DENY_0462 = '# Kasmin (0.46.2): the web server delivers nothing from this folder';
-
     private const string CACHE_KEY = 'kasmin.web_protection';
 
     /**
@@ -108,7 +105,7 @@ class WebProtection
         return $written;
     }
 
-    /** Missing, or written by Kasmin and not $content (MARKER, or a deny file of 0.46.2). */
+    /** Missing, or written by Kasmin (MARKER) and not $content. */
     private static function outdated(string $file, string $content): bool
     {
         if (! is_file($file)) {
@@ -116,7 +113,7 @@ class WebProtection
         }
         $now = @file_get_contents($file);
 
-        return is_string($now) && $now !== $content && (str_contains($now, self::MARKER) || str_starts_with($now, self::DENY_0462));
+        return is_string($now) && $now !== $content && str_contains($now, self::MARKER);
     }
 
     /**

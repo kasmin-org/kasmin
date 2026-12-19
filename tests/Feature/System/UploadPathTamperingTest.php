@@ -63,7 +63,7 @@ class UploadPathTamperingTest extends TestCase
     private function login(string $role): Person
     {
         auth()->forgetUser();
-        $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01', 'locale' => 'en']);
+        $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $person = self::loginAddress($person->id, uniqid().'@example.org');
         $this->actingAs($person)->withSession(['two_factor_passed' => true]);
@@ -74,7 +74,7 @@ class UploadPathTamperingTest extends TestCase
     private function event(): Event
     {
         $event = Event::query()->create(['title' => 'Summer camp', 'status' => 'open', 'public_page' => true, 'starts_at' => now()->addDays(30), 'ends_at' => now()->addDays(37)]);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 10]);
+        $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 10]);
 
         return $event;
     }
@@ -159,7 +159,7 @@ class UploadPathTamperingTest extends TestCase
     public function test_a_mail_attachment_cannot_point_to_another_file_and_no_mail_carries_one(): void
     {
         $person = $this->login('board');
-        $template = MailTemplate::query()->create(['key' => 'own_note', 'category' => 'newsletter', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
+        $template = MailTemplate::query()->create(['key' => 'own_note', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
         $template->setContent('Note', '<p>Hello</p>');
         Livewire::test(EditMailTemplate::class, ['record' => $template->id])->set('data.attachments', ['x' => self::BACKUP])->call('save')->assertHasFormErrors(['attachments']);
         $this->assertSame([], (array) $template->refresh()->attachments);
@@ -240,7 +240,7 @@ class UploadPathTamperingTest extends TestCase
         Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->call('save')->assertHasNoFormErrors(); // opened again
         $this->assertSame([$image, $document->path], [$event->refresh()->image_path, $event->documents()->sole()->path]);
 
-        $template = MailTemplate::query()->create(['key' => 'own_note', 'category' => 'newsletter', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
+        $template = MailTemplate::query()->create(['key' => 'own_note', 'audience' => 'guardians', 'name' => 'Own note', 'is_standard' => false]);
         $template->setContent('Note', '<p>Hello</p>');
         $page = Livewire::test(EditMailTemplate::class, ['record' => $template->id])
             ->set('data.attachments', UploadedFile::fake()->create('list.pdf', 10, 'application/pdf'))->call('save')->assertHasNoFormErrors();

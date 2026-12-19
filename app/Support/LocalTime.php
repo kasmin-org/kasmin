@@ -121,12 +121,6 @@ final class LocalTime
         }
     }
 
-    /** Like parse(), as the text a date-time column stores (Y-m-d H:i:s in UTC). */
-    public static function toDatabase(mixed $value): ?string
-    {
-        return self::parse($value)?->format('Y-m-d H:i:s');
-    }
-
     /** A point in time as a date-time column or the query builder returns it (UTC text) in the local time zone. */
     public static function fromDatabase(mixed $value): ?Carbon
     {

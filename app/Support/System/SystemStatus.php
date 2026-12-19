@@ -7,7 +7,6 @@ use App\Filament\Support\SettingsSearch;
 use App\Livewire\SystemUpdate;
 use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
-use App\Support\Forms\FieldLabels;
 use App\Support\Install\Requirements;
 use App\Support\LocalTime;
 use App\Support\Mail\Sender;
@@ -233,8 +232,7 @@ class SystemStatus
             ])),
         ];
 
-        $checks = [...$checks, ...FieldLabels::checks()]; // R14: forms with a label twice from before 0.34
-        $checks = [...$checks, ...MembershipOverlaps::checks()]; // 02b: memberships at the same time from before 02b
+        $checks = [...$checks, ...MembershipOverlaps::checks()]; // 02b: memberships at the same time
         $checks = [...$checks, ...ProxyMonitor::checks()]; // 02g: reverse proxy and Cloudflare, with the open warnings
 
         return array_values(array_filter($checks, fn ($c) => $c['key'] !== 'requirements' || $c['status'] === 'ok'));
@@ -346,7 +344,6 @@ class SystemStatus
                 ['de' => "Eine neue Kasmin-Version ist verfügbar ({$latest['version']}, installiert: ".config('kasmin.version').'). Die Aktualisierung starten Sie in Kasmin auf der Seite „Aktualisierung“ (Verwaltung → System).',
                     'en' => "A new Kasmin version is available ({$latest['version']}, installed: ".config('kasmin.version').'). Start the update in Kasmin on the page "Update" (Administration → System).']);
         }
-        FieldLabels::notify($notifications); // R14
         MembershipOverlaps::notify($notifications); // 02b
     }
 

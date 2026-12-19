@@ -192,7 +192,7 @@ class WebhosterLimitsTest extends TestCase
         $now = now();
         foreach (array_chunk(range(0, 1202), 500) as $block) {
             Person::query()->insert(array_map(fn (int $i) => [
-                'public_id' => (new Person)->newUniqueId(), 'first_name' => 'G'.$i, 'last_name' => 'Example', 'locale' => 'en',
+                'public_id' => (new Person)->newUniqueId(), 'first_name' => 'G'.$i, 'last_name' => 'Example',
                 'birth_date' => $i % 3 === 0 ? '2016-01-01' : '1990-01-01', 'created_at' => $now, 'updated_at' => $now,
             ], $block));
         }

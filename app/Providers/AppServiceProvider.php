@@ -96,7 +96,7 @@ class AppServiceProvider extends ServiceProvider
     public static function defineRateLimiters(): void
     {
         app(RateLimiter::class)->for('api', fn (Request $request) => Limit::perMinute(120)->by('api|'.($request->bearerToken() !== null ? hash('sha256', (string) $request->bearerToken()) : $request->ip())));
-        foreach (['install' => 10, 'install-run' => 60, 'preferences' => 10, 'register' => 5, 'public-form' => 5, 'login-send' => 5, 'login-code' => 10, 'login-link' => 10, 'approvals' => 10, 'two-factor' => 10] as $name => $perMinute) {
+        foreach (['install' => 10, 'install-run' => 60, 'preferences' => 10, 'public-form' => 5, 'login-send' => 5, 'login-code' => 10, 'login-link' => 10, 'approvals' => 10, 'two-factor' => 10] as $name => $perMinute) {
             app(RateLimiter::class)->for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($name.'|'.$request->ip()));
         }
         // Unsubscribing from the newsletter (signed links): the one-click of mail programs comes from the servers of the mail

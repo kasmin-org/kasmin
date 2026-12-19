@@ -1,24 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Casts/OneText.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Casts/OneText.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Casts/OneText.php
-
-		-
 			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
 			count: 1
@@ -226,12 +208,6 @@ parameters:
 			message: '#^Parameter \#1 \$arguments of method App\\Filament\\Pages\\DeferralsPage\:\:event\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Filament/Pages/DeferralsPage.php
-
-		-
-			message: '#^Parameter \#1 \$arguments of method App\\Filament\\Pages\\DeferralsPage\:\:event\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Filament/Pages/DeferralsPage.php
 
 		-
@@ -1075,12 +1051,6 @@ parameters:
 			path: app/Filament/Resources/Forms/Schemas/FormForm.php
 
 		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Filament/Resources/Forms/Schemas/FormForm.php
-
-		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
 			count: 19
@@ -1535,24 +1505,6 @@ parameters:
 			identifier: callable.nonCallable
 			count: 7
 			path: app/Filament/Resources/MailTemplates/Schemas/MailTemplateForm.php
-
-		-
-			message: '#^Binary operation "\." between ''admin\.mail\.groups\.'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Filament/Resources/MailTemplates/Tables/MailTemplatesTable.php
-
-		-
-			message: '#^Binary operation "\." between ''admin\.mail…'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Filament/Resources/MailTemplates/Tables/MailTemplatesTable.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Filament/Resources/MailTemplates/Tables/MailTemplatesTable.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -4977,7 +4929,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 12
+			count: 8
 			path: app/Models/EventRole.php
 
 		-
@@ -5017,12 +4969,6 @@ parameters:
 			path: app/Models/Form.php
 
 		-
-			message: '#^Cannot access offset string on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Models/FormField.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
@@ -5031,7 +4977,7 @@ parameters:
 		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
 			identifier: ternary.shortNotAllowed
-			count: 4
+			count: 3
 			path: app/Models/FormField.php
 
 		-
@@ -5073,13 +5019,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 5
-			path: app/Models/MailTemplate.php
-
-		-
-			message: '#^Parameter \#3 \$text of method App\\Models\\MailTemplate\:\:setContent\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
+			count: 2
 			path: app/Models/MailTemplate.php
 
 		-
@@ -6517,12 +6457,6 @@ parameters:
 			path: app/Support/Auth/PersonGuard.php
 
 		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/Auth/PersonProvider.php
-
-		-
 			message: '#^Parameter \#1 \$credentials \(array\<string, mixed\>\) of method App\\Support\\Auth\\PersonProvider\:\:retrieveByCredentials\(\) should be contravariant with parameter \$credentials \(array\) of method Illuminate\\Auth\\EloquentUserProvider\:\:retrieveByCredentials\(\)$#'
 			identifier: method.childParameterType
 			count: 1
@@ -7417,12 +7351,6 @@ parameters:
 			path: app/Support/Forms/Audience.php
 
 		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/Forms/FieldLabels.php
-
-		-
 			message: '#^Loose comparison via "\=\=" is not allowed\.$#'
 			identifier: equal.notAllowed
 			count: 1
@@ -7609,12 +7537,6 @@ parameters:
 			path: app/Support/Forms/Forms.php
 
 		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(bool\|float\|GMP\|int\|resource\|string\|null\)\: string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/Forms.php
-
-		-
 			message: '#^Parameter \#1 \$key of method Illuminate\\Support\\Collection\<int,App\\Models\\Event\>\:\:get\(\) expects int\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -7661,12 +7583,6 @@ parameters:
 			identifier: booleanAnd.leftNotBoolean
 			count: 1
 			path: app/Support/Forms/SensitivityGuard.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: app/Support/Forms/SummaryPdf.php
 
 		-
 			message: '#^Casting to int something that''s already int\.$#'
@@ -7749,7 +7665,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 32
+			count: 31
 			path: app/Support/Import/PeopleImporter.php
 
 		-
@@ -7821,7 +7737,7 @@ parameters:
 		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
 			identifier: ternary.shortNotAllowed
-			count: 6
+			count: 5
 			path: app/Support/Import/PeopleImporter.php
 
 		-
@@ -7867,24 +7783,6 @@ parameters:
 			path: app/Support/Import/WeblingConnector.php
 
 		-
-			message: '#^Cannot call method install\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Support/Install/AfterMigrations.php
-
-		-
-			message: '#^Casting to bool something that''s already bool\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/Install/ClubDefaults.php
-
-		-
-			message: '#^Casting to bool something that''s already true\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/Install/ClubDefaults.php
-
-		-
 			message: '#^Parameter \#1 \$attributes of method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\EventTemplate\>\:\:create\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
@@ -7909,108 +7807,6 @@ parameters:
 			path: app/Support/Install/ConfigTransfer.php
 
 		-
-			message: '#^Cannot access offset ''action'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''approver_roles'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''audience'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''category'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''config'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''contents'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''description'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''html'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''key'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 15
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''locale'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''max_items'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''mode'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''subject'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''text'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''trigger'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Cannot access offset ''trigger_config'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -8031,12 +7827,6 @@ parameters:
 		-
 			message: '#^Parameter \#3 \$text of method App\\Support\\Mail\\TemplateRenderer\:\:validate\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Support/Install/ConfigTransfer.php
-
-		-
-			message: '#^Part \$c\[''locale''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
-			identifier: encapsedStringPart.nonString
 			count: 1
 			path: app/Support/Install/ConfigTransfer.php
 
@@ -8331,7 +8121,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
+			count: 3
 			path: app/Support/Mail/MailLinks.php
 
 		-
@@ -8883,13 +8673,13 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 3
+			count: 1
 			path: app/Support/People/MembershipOverlaps.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 3
+			count: 1
 			path: app/Support/People/MembershipOverlaps.php
 
 		-
@@ -9014,12 +8804,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\|bool\|float\|GMP\|int\|resource\|SimpleXMLElement\|string\|null, int\=\)\: int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/People/PersonFields.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(bool\|float\|GMP\|int\|resource\|string\|null\)\: string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Support/People/PersonFields.php
@@ -9739,18 +9523,6 @@ parameters:
 			path: app/Support/System/Updater.php
 
 		-
-			message: '#^Method App\\Support\\System\\Updater\:\:targetRequirements\(\) should return array\{php\: string, extensions\: list\<string\>, database\: array\<string, string\>\} but returns array\{php\: string, extensions\: list\<string\>, database\: array\<string\>\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/System/Updater.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(bool\|float\|GMP\|int\|resource\|string\|null\)\: string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/System/Updater.php
-
-		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
 			identifier: ternary.shortNotAllowed
 			count: 1
@@ -9791,468 +9563,6 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: config/kasmin.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: database/migrations/2026_11_29_000000_remove_requirement_numbers_from_automations.php
-
-		-
-			message: '#^Cannot call method orWhere\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2026_12_09_000100_remove_login_links_from_stored_mails.php
-
-		-
-			message: '#^Cannot call method where\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2026_12_09_000100_remove_login_links_from_stored_mails.php
-
-		-
-			message: '#^Parameter \#1 \$content of closure expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: database/migrations/2026_12_09_000100_remove_login_links_from_stored_mails.php
-
-		-
-			message: '#^Cannot call method orWhere\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2026_12_11_000100_remove_approval_links_from_stored_mails.php
-
-		-
-			message: '#^Cannot call method where\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2026_12_11_000100_remove_approval_links_from_stored_mails.php
-
-		-
-			message: '#^Parameter \#1 \$content of closure expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: database/migrations/2026_12_11_000100_remove_approval_links_from_stored_mails.php
-
-		-
-			message: '#^Cannot access offset \(int\|string\) on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: database/migrations/2026_12_20_000000_one_language_per_installation.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: database/migrations/2026_12_20_000000_one_language_per_installation.php
-
-		-
-			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
-			identifier: ternary.condNotBoolean
-			count: 1
-			path: database/migrations/2026_12_21_000000_add_group_to_mail_templates.php
-
-		-
-			message: '#^Possibly invalid array key type mixed\.$#'
-			identifier: offsetAccess.invalidOffset
-			count: 2
-			path: database/migrations/2026_12_21_000000_add_group_to_mail_templates.php
-
-		-
-			message: '#^Binary operation "\." between ''form\-'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: database/migrations/2026_12_23_000000_normalise_public_form_addresses.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: database/migrations/2026_12_23_000000_normalise_public_form_addresses.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: database/migrations/2026_12_23_000000_normalise_public_form_addresses.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: database/migrations/2026_12_26_000000_sign_up_only_through_a_public_form.php
-
-		-
-			message: '#^Binary operation "\." between mixed and ''\|'' results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 2
-			path: database/migrations/2026_12_27_000000_add_installment_id_to_invoices.php
-
-		-
-			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 2
-			path: database/migrations/2026_12_27_000000_add_installment_id_to_invoices.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: database/migrations/2026_12_27_000000_add_installment_id_to_invoices.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: database/migrations/2026_12_28_000000_remember_the_first_invoice_with_discount_positions.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 5
-			path: database/migrations/2026_12_29_000000_sign_up_form_in_the_language_of_the_installation.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: database/migrations/2027_01_20_300000_standard_invoice_runs_by_position.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: database/migrations/2027_01_20_300200_remember_the_first_credit_note_that_mirrors_its_invoice.php
-
-		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: database/migrations/2027_01_30_310300_create_event_flat_rates.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: database/migrations/2027_01_30_310300_create_event_flat_rates.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: database/migrations/2027_01_30_310300_create_event_flat_rates.php
-
-		-
-			message: '#^Cannot call method orWhere\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php
-
-		-
-			message: '#^Cannot call method orWhereNotNull\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php
-
-		-
-			message: '#^Cannot call method whereNotNull\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: database/migrations/2027_02_10_000000_auditors_read_only_the_accounting.php
-
-		-
-			message: '#^Cannot call method orWhereDate\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2027_04_10_000100_replace_families_by_guardianships.php
-
-		-
-			message: '#^Cannot call method whereNull\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2027_04_10_000100_replace_families_by_guardianships.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 8
-			path: database/migrations/2027_04_10_000100_replace_families_by_guardianships.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 10
-			path: database/migrations/2027_04_10_000100_replace_families_by_guardianships.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 1
-			path: database/migrations/2027_04_10_000100_replace_families_by_guardianships.php
-
-		-
-			message: '#^PHPDoc tag @var with type object\{id\: int, invoice_recipient_id\: int\|null, street\: string\|null, postal_code\: string\|null, city\: string\|null, country\: string\|null\} is not subtype of type stdClass\.$#'
-			identifier: varTag.type
-			count: 1
-			path: database/migrations/2027_04_10_000100_replace_families_by_guardianships.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: database/migrations/2027_04_20_000300_newsletter.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: database/migrations/2027_04_20_000400_report_duplicate_form_labels.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: database/migrations/2027_04_20_000400_report_duplicate_form_labels.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 2
-			path: database/migrations/2027_04_20_000400_report_duplicate_form_labels.php
-
-		-
-			message: '#^Cannot access property \$id on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Cannot access property \$person_id on mixed\.$#'
-			identifier: property.nonObject
-			count: 2
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 8
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Casting to bool something that''s already bool\.$#'
-			identifier: cast.useless
-			count: 1
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:24\:\:progress\(\) should return array\<string, string\> but returns array\<string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_diff expects an array of values castable to string, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(bool\|float\|GMP\|int\|resource\|string\|null\)\: string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Parameter \#1 \$login of method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:24\:\:keepLogin\(\) expects object, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Parameter \#1 \$logins of method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2027_05_10_100000_merge_logins_into_people\.php\:24\:\:oneLoginPerAddress\(\) expects list\<object\>, list given\.$#'
-			identifier: argument.type
-			count: 1
-			path: database/migrations/2027_05_10_100000_merge_logins_into_people.php
-
-		-
-			message: '#^Cannot call method orWhere\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2027_05_30_000100_add_categories_to_the_audit_log.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: database/migrations/2027_05_30_000100_add_categories_to_the_audit_log.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: database/migrations/2027_05_30_000200_audit_log_categories_for_roles.php
-
-		-
-			message: '#^Variable \$unique might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: database/migrations/2027_05_30_000200_audit_log_categories_for_roles.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: database/migrations/2027_06_10_000100_free_event_roles.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: database/migrations/2027_06_20_100000_add_organisers_to_events.php
-
-		-
-			message: '#^Variable \$unique might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: database/migrations/2027_06_20_100000_add_organisers_to_events.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: database/migrations/2027_08_10_000100_token_rights_for_api_parity.php
-
-		-
-			message: '#^Binary operation "\." between mixed and '' '' results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 3
-			path: database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php
-
-		-
-			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 3
-			path: database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php
-
-		-
-			message: '#^Cannot call method orWhereDate\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php
-
-		-
-			message: '#^Cannot call method whereNull\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 6
-			path: database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php
-
-		-
-			message: '#^Cannot access property \$extra on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: database/migrations/2027_11_30_000100_repair_timestamps_without_on_update.php
-
-		-
-			message: '#^Cannot access property \$nullable on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: database/migrations/2027_11_30_000100_repair_timestamps_without_on_update.php
-
-		-
-			message: '#^Cannot access property \$preset on mixed\.$#'
-			identifier: property.nonObject
-			count: 3
-			path: database/migrations/2027_11_30_000100_repair_timestamps_without_on_update.php
-
-		-
-			message: '#^Cannot access property \$type on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: database/migrations/2027_11_30_000100_repair_timestamps_without_on_update.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 5
-			path: database/migrations/2027_11_30_000100_repair_timestamps_without_on_update.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: database/migrations/2027_12_20_000100_move_the_never_chosen_update_time_to_five.php
-
-		-
-			message: '#^Cannot call method on\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: database/migrations/2028_01_02_000100_report_overlapping_memberships.php
-
-		-
-			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 5
-			path: database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php
-
-		-
-			message: '#^Loose comparison via "\=\=" is not allowed\.$#'
-			identifier: equal.notAllowed
-			count: 1
-			path: database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php
-
-		-
-			message: '#^Method Illuminate\\Database\\Migrations\\Migration@anonymous/database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet\.php\:27\:\:options\(\) should return array\<string, mixed\>\|null but returns array\<mixed\>\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: database/migrations/2028_01_03_000100_rework_the_unchanged_default_safety_sheet.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: database/migrations/2028_01_05_000200_forget_the_people_of_finished_camp_folders.php
 
 		-
 			message: '#^Cannot access offset ''amount'' on mixed\.$#'
@@ -10396,12 +9706,6 @@ parameters:
 			message: '#^Binary operation "\." between ''/api/v1/accounting…'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
-			path: tests/Feature/Accounting/AuditorTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 5
 			path: tests/Feature/Accounting/AuditorTest.php
 
 		-
@@ -10609,12 +9913,6 @@ parameters:
 			path: tests/Feature/Accounting/BudgetCopyTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: tests/Feature/Accounting/BudgetsOptionalTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -10719,12 +10017,6 @@ parameters:
 		-
 			message: '#^Cannot access offset 0 on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/DeferralsTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: tests/Feature/Accounting/DeferralsTest.php
 
@@ -10951,12 +10243,6 @@ parameters:
 			path: tests/Feature/Accounting/FixedAssetsTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Accounting/FlatRateUnitsTest.php
-
-		-
 			message: '#^Cannot access offset ''amount'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -10983,12 +10269,6 @@ parameters:
 		-
 			message: '#^Cannot access offset ''status'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/FlatRatesTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: tests/Feature/Accounting/FlatRatesTest.php
 
@@ -11209,12 +10489,6 @@ parameters:
 			path: tests/Feature/Accounting/RetentionTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: tests/Feature/Accounting/RetentionTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 6
@@ -11257,12 +10531,6 @@ parameters:
 			path: tests/Feature/Accounting/SupplierInvoicesTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Accounting/SystemAccountsUpgradeTest.php
-
-		-
 			message: '#^Cannot access offset ''account'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -11290,12 +10558,6 @@ parameters:
 			message: '#^Cannot call method shouldReceive\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 2
-			path: tests/Feature/Accounting/UnclearPaymentsTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: tests/Feature/Accounting/UnclearPaymentsTest.php
 
 		-
@@ -13051,12 +12313,6 @@ parameters:
 			path: tests/Feature/Api/RestMcpParityTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Api/RestMcpParityTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 4
@@ -13088,12 +12344,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertContains\(\) expects iterable, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Api/RestMcpParityTest.php
-
-		-
-			message: '#^Parameter \#3 \$scopes of static method App\\Models\\ApiToken\:\:issue\(\) expects list\<string\>, list given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Api/RestMcpParityTest.php
@@ -13327,12 +12577,6 @@ parameters:
 			path: tests/Feature/Audit/AuditCategoriesTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: tests/Feature/Audit/AuditCategoriesTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -13371,12 +12615,6 @@ parameters:
 		-
 			message: '#^Cannot access offset ''reason'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Auth/LoginLinkElsewhereTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: tests/Feature/Auth/LoginLinkElsewhereTest.php
 
@@ -13421,12 +12659,6 @@ parameters:
 			identifier: cast.useless
 			count: 3
 			path: tests/Feature/Automations/ApprovalSummaryTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Automations/AutomationsTest.php
 
 		-
 			message: '#^Casting to string something that''s already string\.$#'
@@ -13513,12 +12745,6 @@ parameters:
 			path: tests/Feature/Automations/OwnAutomationsTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Automations/StandardInvoiceRunsTest.php
-
-		-
 			message: '#^Casting to int something that''s already int\.$#'
 			identifier: cast.useless
 			count: 1
@@ -13553,30 +12779,6 @@ parameters:
 			identifier: cast.useless
 			count: 1
 			path: tests/Feature/Events/EventTemplatesTest.php
-
-		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Events/GuestInvitationsRemovedTest.php
-
-		-
-			message: '#^Cannot access offset ''roles'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Events/GuestInvitationsRemovedTest.php
-
-		-
-			message: '#^Cannot access offset 0 on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Events/GuestInvitationsRemovedTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Events/OrganisersTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -13623,12 +12825,6 @@ parameters:
 		-
 			message: '#^Cannot access offset 1 on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: tests/Feature/Events/ParticipantRolesTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 2
 			path: tests/Feature/Events/ParticipantRolesTest.php
 
@@ -13747,12 +12943,6 @@ parameters:
 			path: tests/Feature/Events/SignUpConfirmationTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: tests/Feature/Events/SignUpFormTest.php
-
-		-
 			message: '#^Cannot access property \$amount_cents on mixed\.$#'
 			identifier: property.nonObject
 			count: 2
@@ -13835,12 +13025,6 @@ parameters:
 			identifier: encapsedStringPart.nonString
 			count: 2
 			path: tests/Feature/Finance/MemberDiscountTest.php
-
-		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertFalse\(\) with true and ''an existing one\: off'' will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Finance/MembershipFeeChoicesTest.php
 
 		-
 			message: '#^Binary operation "\." between '' \('' and mixed results in an error\.$#'
@@ -13993,40 +13177,10 @@ parameters:
 			path: tests/Feature/Forms/FieldLabelsTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Forms/FieldLabelsTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
-			path: tests/Feature/Forms/FieldLabelsTest.php
-
-		-
-			message: '#^Binary operation "\." between ''form\:'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
 			count: 1
-			path: tests/Feature/Forms/FormSettingsMigrationTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Forms/FormSettingsMigrationTest.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: tests/Feature/Forms/FormSettingsMigrationTest.php
-
-		-
-			message: '#^Parameter \#1 \$id of closure expects int, mixed given\.$#'
-			identifier: argument.type
-			count: 5
-			path: tests/Feature/Forms/FormSettingsMigrationTest.php
+			path: tests/Feature/Forms/FieldLabelsTest.php
 
 		-
 			message: '#^Binary operation "\." between ''/api/v1/forms/'' and mixed results in an error\.$#'
@@ -14133,7 +13287,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''label'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
+			count: 1
 			path: tests/Feature/Forms/SafetySheetCompleteTest.php
 
 		-
@@ -14145,7 +13299,7 @@ parameters:
 		-
 			message: '#^Cannot access offset 0 on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
+			count: 1
 			path: tests/Feature/Forms/SafetySheetCompleteTest.php
 
 		-
@@ -14183,48 +13337,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Forms/SafetySheetDemoTest.php
-
-		-
-			message: '#^Cannot call method clubForm\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Forms/SafetySheetMigrationTest.php
-
-		-
-			message: '#^Cannot call method safetySheet\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: tests/Feature/Forms/SafetySheetMigrationTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 7
-			path: tests/Feature/Forms/SafetySheetMigrationTest.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: tests/Feature/Forms/SafetySheetMigrationTest.php
-
-		-
-			message: '#^Parameter \#1 \$fields of closure expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Forms/SafetySheetMigrationTest.php
-
-		-
-			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(mixed\)\: bool\)\|null, Closure\(array\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Forms/SafetySheetMigrationTest.php
-
-		-
-			message: '#^Parameter \#2 \$fields of method Tests\\Feature\\Forms\\SafetySheetMigrationTest\:\:oldForm\(\) expects list\<array\<string, mixed\>\>, mixed given\.$#'
-			identifier: argument.type
-			count: 4
-			path: tests/Feature/Forms/SafetySheetMigrationTest.php
 
 		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
@@ -14327,18 +13439,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: tests/Feature/Install/AccountingChoiceTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Install/DisclaimerAndInnoDbTest.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: tests/Feature/Install/DisclaimerAndInnoDbTest.php
 
 		-
 			message: '#^Cannot call method first\(\) on mixed\.$#'
@@ -14467,12 +13567,6 @@ parameters:
 			path: tests/Feature/Lists/CampFolderInBackgroundTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Lists/CampFolderInBackgroundTest.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 16
@@ -14579,12 +13673,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: tests/Feature/Lists/SearchableFiltersTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Mail/DkimSigningModesTest.php
 
 		-
 			message: '#^Method Tests\\Feature\\Mail\\DkimSigningModesTest\:\:dns\(\) should return array\<string, array\{record\: string, status\: string, found\: string\|null, suggestion\: string\|null, detail\: string\}\> but returns array\<array\{record\: string, status\: string, found\: string\|null, suggestion\: string\|null, detail\: string\}\>\.$#'
@@ -14779,12 +13867,6 @@ parameters:
 			path: tests/Feature/Mail/LettersTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Mail/MailLinksTest.php
-
-		-
 			message: '#^Cannot call method assertHasNoErrors\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -14953,24 +14035,6 @@ parameters:
 			path: tests/Feature/People/EventMembershipsTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: tests/Feature/People/FamiliesMigrationTest.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 5
-			path: tests/Feature/People/FamiliesMigrationTest.php
-
-		-
-			message: '#^Foreach overwrites \$table with its value variable\.$#'
-			identifier: foreach.valueOverwrite
-			count: 1
-			path: tests/Feature/People/FamiliesMigrationTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -15007,15 +14071,9 @@ parameters:
 			path: tests/Feature/People/MembershipsOnePerPersonTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/People/MembershipsOnePerPersonTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
+			count: 3
 			path: tests/Feature/People/MembershipsOnePerPersonTest.php
 
 		-
@@ -15041,18 +14099,6 @@ parameters:
 			identifier: cast.int
 			count: 1
 			path: tests/Feature/People/MembershipsTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: tests/Feature/People/OneGuardianMigrationTest.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: tests/Feature/People/OneGuardianMigrationTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -15091,15 +14137,9 @@ parameters:
 			path: tests/Feature/People/OverviewTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/People/PersonFieldGroupsReviewTest.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 4
+			count: 2
 			path: tests/Feature/People/PersonFieldGroupsReviewTest.php
 
 		-
@@ -15172,12 +14212,6 @@ parameters:
 			message: '#^Cannot access offset ''value'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: tests/Feature/People/PersonFieldGroupsTest.php
 
 		-
@@ -15967,66 +15001,6 @@ parameters:
 			path: tests/Feature/Schema/DatabaseRestoreTest.php
 
 		-
-			message: '#^Cannot access offset ''on_behalf_of'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: tests/Feature/Schema/MergeLoginsUpgradeTest.php
-
-		-
-			message: '#^Cannot access offset ''person_id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Schema/MergeLoginsUpgradeTest.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 8
-			path: tests/Feature/Schema/MergeLoginsUpgradeTest.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: tests/Feature/Schema/MergeLoginsUpgradeTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Schema/RemoveGuestInvitationsMigrationTest.php
-
-		-
-			message: '#^Cannot access property \$name on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Feature/Schema/SchemaSnapshotTest.php
-
-		-
-			message: '#^Cannot access property \$sql on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Feature/Schema/SchemaSnapshotTest.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: tests/Feature/Schema/SchemaSnapshotTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Schema\\SchemaSnapshotTest\:\:schema\(\) should return array\{tables\: array\<string, string\>, rows\: array\<string, array\<int, array\<string, mixed\>\>\>\} but returns array\{tables\: array\<string, string\>, rows\: array\<string, array\<int, array\>\>\}\.$#'
-			identifier: return.type
-			count: 1
-			path: tests/Feature/Schema/SchemaSnapshotTest.php
-
-		-
-			message: '#^Parameter \#3 \$options of static method Tests\\Support\\SchemaSnapshot\:\:key\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Schema/SchemaSnapshotTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -16123,28 +15097,10 @@ parameters:
 			path: tests/Feature/System/EmbedFramingTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/System/EmbedFramingTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
 			path: tests/Feature/System/EmbedFramingTest.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: tests/Feature/System/EnvUpgradeTest.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 2
-			path: tests/Feature/System/EnvUpgradeTest.php
 
 		-
 			message: '#^Cannot access offset ''channels'' on mixed\.$#'
@@ -16297,24 +15253,6 @@ parameters:
 			path: tests/Feature/System/LanguageFilesTest.php
 
 		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 1
-			path: tests/Feature/System/LanguageFilesTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/System/LocaleAndTimezoneTest.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/System/LocaleAndTimezoneTest.php
-
-		-
 			message: '#^Binary operation "\." between ''data\.values\.'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
@@ -16339,12 +15277,6 @@ parameters:
 			path: tests/Feature/System/NamesInsteadOfKeysTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/System/NamesInsteadOfKeysTest.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
@@ -16360,12 +15292,6 @@ parameters:
 			message: '#^Parameter \#1 \$array of function array_keys expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 2
-			path: tests/Feature/System/NamesInsteadOfKeysTest.php
-
-		-
-			message: '#^Parameter \#1 \$values of method Illuminate\\Database\\Query\\Builder\:\:insertGetId\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
 			path: tests/Feature/System/NamesInsteadOfKeysTest.php
 
 		-
@@ -16397,12 +15323,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: tests/Feature/System/PublicUrlTest.php
-
-		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 15
-			path: tests/Feature/System/ReleaseCheckTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
@@ -16447,12 +15367,6 @@ parameters:
 			path: tests/Feature/System/TimestampColumnsTest.php
 
 		-
-			message: '#^Cannot call method up\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: tests/Feature/System/TimestampColumnsTest.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -16461,7 +15375,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 6
+			count: 3
 			path: tests/Feature/System/TimestampColumnsTest.php
 
 		-
@@ -16505,66 +15419,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/System/WebhosterLimitsTest.php
-
-		-
-			message: '#^Cannot access property \$hidden on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Support/SchemaSnapshot.php
-
-		-
-			message: '#^Cannot access property \$n on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Support/SchemaSnapshot.php
-
-		-
-			message: '#^Cannot access property \$name on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Support/SchemaSnapshot.php
-
-		-
-			message: '#^Cannot access property \$sql on mixed\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Support/SchemaSnapshot.php
-
-		-
-			message: '#^Cannot access property \$type on mixed\.$#'
-			identifier: property.nonObject
-			count: 2
-			path: tests/Support/SchemaSnapshot.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: tests/Support/SchemaSnapshot.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: tests/Support/SchemaSnapshot.php
-
-		-
-			message: '#^Static property Tests\\Support\\SchemaSnapshot\:\:\$snapshots \(array\<string, array\{statements\: list\<string\>, rows\: array\<string, array\<int, array\<string, mixed\>\>\>\}\>\) does not accept non\-empty\-array\<string, array\{statements\: list\<string\>, rows\: array\<string, array\<int, array\>\>\}\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: tests/Support/SchemaSnapshot.php
-
-		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: tests/Support/SnapshotFreshCommand.php
-
-		-
-			message: '#^Parameter \#1 \$database of class Illuminate\\Database\\Events\\DatabaseRefreshed constructor expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Support/SnapshotFreshCommand.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'

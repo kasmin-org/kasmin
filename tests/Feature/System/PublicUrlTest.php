@@ -13,7 +13,6 @@ use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -36,7 +35,7 @@ class PublicUrlTest extends TestCase
 
     private function administrator(): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
         return self::loginAddress($person->id, 'admin@example.org');
@@ -119,14 +118,5 @@ class PublicUrlTest extends TestCase
         $this->assertSame('http://camp.example.org', PublicUrl::forLinks());
         $this->assertSame('error', PublicUrl::check()['status']);
         $this->assertStringContainsString('https://', PublicUrl::check()['detail']);
-    }
-
-    public function test_the_web_cron_makes_links_with_the_public_address(): void
-    {
-        PublicUrl::confirm('https://camp.example.org');
-        PublicUrl::useForLinks();
-        $this->assertSame('https://camp.example.org/portal', url('/portal'));
-        URL::useOrigin(null);
-        URL::forceScheme(null);
     }
 }

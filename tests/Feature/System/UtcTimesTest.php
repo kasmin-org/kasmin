@@ -125,17 +125,18 @@ class UtcTimesTest extends TestCase
     public function test_input_without_an_offset_is_local_time_also_at_the_change_of_summer_time(): void
     {
         $this->zone('Europe/Vienna');
-        $this->assertSame('2027-01-05 18:00:00', LocalTime::toDatabase('2027-01-05 19:00'));
-        $this->assertSame('2027-07-06 17:00:00', LocalTime::toDatabase('2027-07-06T19:00'));
-        $this->assertSame('2027-07-06 19:00:00', LocalTime::toDatabase('2027-07-06T19:00:00Z'), 'an offset is taken as it is');
-        $this->assertSame('2027-07-06 21:00:00', LocalTime::toDatabase('2027-07-06T19:00:00-02:00'));
+        $stored = fn (string $input): ?string => LocalTime::parse($input)?->format('Y-m-d H:i:s');
+        $this->assertSame('2027-01-05 18:00:00', $stored('2027-01-05 19:00'));
+        $this->assertSame('2027-07-06 17:00:00', $stored('2027-07-06T19:00'));
+        $this->assertSame('2027-07-06 19:00:00', $stored('2027-07-06T19:00:00Z'), 'an offset is taken as it is');
+        $this->assertSame('2027-07-06 21:00:00', $stored('2027-07-06T19:00:00-02:00'));
         // 31 October 2027: 02:30 happens twice – the second one (winter time) counts, as PHP reads it.
-        $this->assertSame('2027-10-31 01:30:00', LocalTime::toDatabase('2027-10-31 02:30'));
-        $this->assertSame('2027-10-31 00:59:00', LocalTime::toDatabase('2027-10-31 02:59:00+02:00'), 'send the offset for the first one');
-        $this->assertSame('2027-10-31 02:30:00', LocalTime::toDatabase('2027-10-31 03:30'));
+        $this->assertSame('2027-10-31 01:30:00', $stored('2027-10-31 02:30'));
+        $this->assertSame('2027-10-31 00:59:00', $stored('2027-10-31 02:59:00+02:00'), 'send the offset for the first one');
+        $this->assertSame('2027-10-31 02:30:00', $stored('2027-10-31 03:30'));
         // 28 March 2027: 02:30 does not exist; it is read as 03:30 summer time.
-        $this->assertSame('2027-03-28 01:30:00', LocalTime::toDatabase('2027-03-28 02:30'));
-        $this->assertNull(LocalTime::toDatabase(''));
+        $this->assertSame('2027-03-28 01:30:00', $stored('2027-03-28 02:30'));
+        $this->assertNull(LocalTime::parse(''));
         $this->assertSame('2027-03-28T03:30:00+02:00', LocalTime::iso(Carbon::parse('2027-03-28 01:30:00', 'UTC')));
     }
 

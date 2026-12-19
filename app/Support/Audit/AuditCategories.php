@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Auth;
  * Everything about the categories is in this class, so that the list is easy to change: the keys in their order, which
  * category an action has (exact actions first, then the part before the first dot, then the model of the automatic
  * entries "Model.created/updated/deleted"), and the two refinements below. A test makes sure that every action written
- * anywhere in the code has a category here. An action that is unknown (e.g. of an older version) counts as "system".
+ * anywhere in the code has a category here. An action that is unknown counts as "system".
  */
 final class AuditCategories
 {
@@ -56,7 +56,7 @@ final class AuditCategories
 
     /** Models whose changes are logged by themselves (Auditable: "Invoice.created", "Invoice.updated", "Invoice.deleted"). */
     private const array MODELS = [
-        'Role' => 'security', 'RoleAssignment' => 'security', 'GroupRoleAssignment' => 'security', 'User' => 'security', // User: logins up to 0.33
+        'Role' => 'security', 'RoleAssignment' => 'security', 'GroupRoleAssignment' => 'security',
         'Person' => 'people', 'ContactPoint' => 'people', 'Membership' => 'people', 'MembershipType' => 'people', 'Group' => 'people',
         'GroupWaitlistEntry' => 'people', 'PersonField' => 'people', 'PersonFieldSection' => 'people',
         'Event' => 'events', 'EventSeries' => 'events', 'EventRole' => 'events', 'EventPrice' => 'events', 'EventInstallment' => 'events',
@@ -114,29 +114,6 @@ final class AuditCategories
         }
 
         return self::PREFIXES[$parts[0]] ?? null;
-    }
-
-    /**
-     * Actions of each category, for the backfill of the migration: category => exact actions and prefixes ("login.").
-     *
-     * @return array<string, list<string>>
-     */
-    public static function patterns(): array
-    {
-        $patterns = [];
-        foreach (self::PREFIXES as $prefix => $category) {
-            $patterns[$category][] = $prefix.'.';
-        }
-        foreach (self::MODELS as $model => $category) {
-            foreach (['created', 'updated', 'deleted'] as $event) {
-                $patterns[$category][] = $model.'.'.$event;
-            }
-        }
-        foreach (self::ACTIONS as $action => $category) {
-            $patterns[$category][] = $action;
-        }
-
-        return $patterns;
     }
 
     /** @return array<string, string> key => label, in their order */
@@ -207,7 +184,7 @@ final class AuditCategories
     }
 
     /**
-     * The categories a role chooses for its permission "Audit log", from the form or a migration: null = all.
+     * The categories a role chooses for its permission "Audit log": null = all.
      *
      * @param  array<array-key, mixed>|null  $chosen
      * @return list<string>|null

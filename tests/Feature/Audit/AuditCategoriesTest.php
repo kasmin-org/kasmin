@@ -51,7 +51,7 @@ class AuditCategoriesTest extends TestCase
 
     private function user(string $role, string $name): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $name.'@example.org');
@@ -158,9 +158,6 @@ class AuditCategoriesTest extends TestCase
         app()->setLocale('de');
         $this->assertSame('6 Finanzen und Buchhaltung', AuditCategories::options()['finance']);
         $this->assertContains('6 Finanzen und Buchhaltung', array_values(AuditCategories::options()));
-        foreach (array_merge(...array_values(AuditCategories::patterns())) as $pattern) {
-            $this->assertLessThanOrEqual(64, strlen($pattern));
-        }
     }
 
     public function test_every_entry_gets_its_category_when_it_is_written(): void

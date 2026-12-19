@@ -52,7 +52,7 @@ class TrimInputTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = self::loginAddress($person, 'ada@example.org', young: false);
     }
@@ -119,7 +119,7 @@ class TrimInputTest extends TestCase
     public function test_the_portal_trims_the_address_and_phones(): void
     {
         $this->actingAs($this->admin);
-        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1985-01-01']);
+        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
         $guardian = self::loginAddress($guardian, 'alex@example.org', young: false);
         $this->actingAs($guardian)->get('/portal/profile')->assertOk();
         $this->post('/portal/profile/address', ['street' => " Lane 1\n", 'postal_code' => ' 1010', 'city' => 'Vienna '.self::NBSP, 'country' => ' at'])->assertSessionHasNoErrors();
@@ -133,7 +133,7 @@ class TrimInputTest extends TestCase
     {
         Mail::fake();
         Settings::set('newsletter_enabled', '1');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         $this->post('/f/news', ['first_name' => ' Alex ', 'last_name' => "Example\t", 'email' => ' alex@example.org ', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertSessionHasNoErrors();
         $data = PublicSubmission::query()->sole()->data ?? [];
@@ -162,7 +162,7 @@ class TrimInputTest extends TestCase
         $this->actingAs($this->admin);
         app(PeopleImporter::class)->import([
             ['first_name' => "\u{FEFF}Ina".self::NBSP, 'last_name' => ' Import ', 'email' => " ina@example.org\u{200B}", 'city' => "Vienna\r\n"],
-        ], 'file', 'en');
+        ], 'file');
         $ina = Person::query()->where('last_name', 'Import')->sole();
         $this->assertSame(['Ina', 'Import', 'Vienna'], [$ina->first_name, $ina->last_name, $ina->city]);
         $this->assertSame(['ina@example.org'], $ina->contactPoints()->where('type', 'email')->pluck('value')->all());

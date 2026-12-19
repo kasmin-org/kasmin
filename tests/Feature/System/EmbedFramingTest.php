@@ -39,8 +39,8 @@ class EmbedFramingTest extends TestCase
         app()->setLocale('en');
         Mail::fake();
         Settings::set('newsletter_enabled', '1');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
-        PublicForm::query()->create(['slug' => 'join', 'kind' => 'signup', 'title' => ['en' => 'Join us'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
+        PublicForm::query()->create(['slug' => 'join', 'kind' => 'signup', 'title' => 'Join us', 'active' => true]);
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-07-20 10:00', 'ends_at' => '2027-07-27 16:00', 'status' => 'open', 'public_page' => true]);
     }
 
@@ -82,7 +82,7 @@ class EmbedFramingTest extends TestCase
 
     public function test_every_other_page_stays_with_kasmin_also_with_embed(): void
     {
-        $pages = ['/login', '/register', '/portal', '/admin', '/admin/login', '/install', '/system/cron', '/up', '/calendar.ics',
+        $pages = ['/login', '/portal', '/admin', '/admin/login', '/install', '/system/cron', '/up', '/calendar.ics',
             '/events/'.$this->event->public_id.'/image', '/no-such-page', '/api/v1/public/events'];
         foreach ($pages as $page) {
             $this->assertOnlyKasmin($this->get($page.'?embed=1'), $page);

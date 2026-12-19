@@ -46,6 +46,7 @@ class TableBlueprint extends Blueprint
     /** @return list<string> */
     public function toSql(): array
     {
+        /** @var list<string> $statements */
         $statements = array_values(parent::toSql());
         if ($this->grammar instanceof SQLiteGrammar) {
             return [...$this->withoutIndexesOfDropped($this->grammar), ...$statements, ...$this->indexesOfForeignKeys($this->grammar)];
@@ -68,7 +69,7 @@ class TableBlueprint extends Blueprint
         foreach ($statements as $statement) {
             if ($create === null && str_starts_with($statement, "create table {$table} (")) {
                 $create = $statement;
-            } elseif ($create !== null && str_starts_with($statement, $add) && ! preg_match('/, (algorithm|lock)=\w+$/', $statement)) {
+            } elseif ($create !== null && str_starts_with($statement, $add) && preg_match('/, (algorithm|lock)=\w+$/', $statement) !== 1) {
                 // "alter table `x` add index `n`(`a`)" and "index `n`(`a`)" inside CREATE TABLE: the same definition.
                 $parts[] = substr($statement, strlen($add));
             } else {
@@ -92,16 +93,16 @@ class TableBlueprint extends Blueprint
     {
         $indexed = [];
         foreach ($this->commands as $command) {
-            if (in_array($command->name, ['index', 'unique', 'primary'], true)) {
-                $indexed[] = array_values((array) $command->columns);
+            if (in_array($command->get('name'), ['index', 'unique', 'primary'], true)) {
+                $indexed[] = array_values((array) $command->get('columns'));
             }
         }
         $statements = [];
         foreach ($this->commands as $command) {
-            if ($command->name !== 'foreign') {
+            if ($command->get('name') !== 'foreign') {
                 continue;
             }
-            $columns = array_values((array) $command->columns);
+            $columns = array_values((array) $command->get('columns'));
             if (array_filter($indexed, fn (array $index): bool => array_slice($index, 0, count($columns)) === $columns) !== []) {
                 continue;
             }
@@ -122,10 +123,11 @@ class TableBlueprint extends Blueprint
     {
         $names = [];
         foreach ($this->commands as $command) {
-            if ($command->name === 'dropForeign' && is_string($command->index)) {
-                $names[] = $command->index;
-            } elseif ($command->name === 'dropColumn') {
-                foreach ((array) $command->columns as $column) {
+            $index = $command->get('index');
+            if ($command->get('name') === 'dropForeign' && is_string($index)) {
+                $names[] = $index;
+            } elseif ($command->get('name') === 'dropColumn') {
+                foreach ((array) $command->get('columns') as $column) {
                     $names[] = $this->createIndexName('foreign', [$column]);
                 }
             }

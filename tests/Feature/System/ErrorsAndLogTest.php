@@ -297,7 +297,7 @@ class ErrorsAndLogTest extends TestCase
     public function test_error_details_in_production_raise_a_system_notification_that_is_mailed_once(): void
     {
         // 0.47.1 (review 0.46.2 / 2B): a red error in the status and a notification for the administrators.
-        $admin = Person::factory()->create(['locale' => 'en']);
+        $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         self::loginAddress($admin->id, 'admin@example.org');
         $this->app['env'] = 'production';

@@ -27,9 +27,4 @@ final readonly class CronTask
         public int $lockMinutes = 0,
         public bool $first = false,
     ) {}
-
-    public function isCommand(): bool
-    {
-        return $this->run === null;
-    }
 }

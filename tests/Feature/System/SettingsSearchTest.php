@@ -33,7 +33,7 @@ class SettingsSearchTest extends TestCase
 
     private function person(string $role, string $email): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $email);

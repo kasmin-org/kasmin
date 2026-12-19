@@ -98,8 +98,8 @@ class WebProtectionTest extends TestCase
      * Review after 0.46.2, tested with OpenLiteSpeed 1.9 and Apache 2.4 and 2.2: OpenLiteSpeed reads only rewrite rules
      * from .htaccess files – "Require all denied" alone delivered storage/ and vendor/ when the domain pointed to the
      * folder of Kasmin and its .htaccess was missing or the hoster's own. Apache 2.2 without mod_rewrite delivered .env:
-     * the file of the folder of Kasmin had no "Deny from all". Kasmin replaces its own older files (MARKER, or a deny file of
-     * 0.46.2) when a new version arrives, keeps every other file, and skips a folder it cannot write.
+     * the file of the folder of Kasmin had no "Deny from all". Kasmin replaces its own older files (MARKER) when a new
+     * version arrives, keeps every other file, and skips a folder it cannot write.
      */
     public function test_the_files_work_on_openlitespeed_and_apache_2_2_and_older_ones_are_replaced(): void
     {
@@ -112,11 +112,10 @@ class WebProtectionTest extends TestCase
             File::ensureDirectoryExists($base.'/'.$dir);
         }
         try {
-            $deny0462 = "# Kasmin (0.46.2): the web server delivers nothing from this folder – a second line of defence when the domain points\n# to the folder of Kasmin instead of its folder public/. See docs/admin/hosting.md.\n<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n";
-            file_put_contents($base.'/storage/.htaccess', $deny0462);
+            file_put_contents($base.'/storage/.htaccess', "# kasmin-managed: an older file\n<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n");
             file_put_contents($base.'/vendor/.htaccess', "# kasmin-managed\nRequire all denied\n");
             file_put_contents($base.'/config/.htaccess', "Require all denied\n"); // written by the hoster or the person
-            file_put_contents($base.'/.htaccess', "# Kasmin (0.46.2) …\n# kasmin-managed: an update replaces this file\n");
+            file_put_contents($base.'/.htaccess', "# kasmin-managed: an update replaces this file\n");
             $this->assertSame(['.htaccess', 'lang/.htaccess', 'storage/.htaccess', 'vendor/.htaccess'], WebProtection::ensure($base));
             $this->assertSame(WebProtection::DENY, file_get_contents($base.'/storage/.htaccess'));
             $this->assertSame(WebProtection::ROOT, file_get_contents($base.'/.htaccess'));

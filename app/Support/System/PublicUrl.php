@@ -101,19 +101,6 @@ final class PublicUrl
         return self::get() ?? self::proposal();
     }
 
-    /**
-     * Makes the links of this request lead to the public address – for the web cron job, whose mails would otherwise get the
-     * address the cron service called (e.g. an internal one). Pages keep the address they were opened with.
-     */
-    public static function useForLinks(): void
-    {
-        $url = self::forLinks();
-        if ($url !== null) {
-            URL::useOrigin($url);
-            URL::forceScheme((string) parse_url($url, PHP_URL_SCHEME)); // the root alone keeps the scheme of the request
-        }
-    }
-
     /** APP_URL of the environment (.env), also after the public address replaced it in the configuration (RuntimeSettings). */
     public static function appUrl(): string
     {

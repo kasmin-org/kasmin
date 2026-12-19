@@ -6,6 +6,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
 use App\Support\Auth\Logins;
+use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Sender;
@@ -125,7 +126,7 @@ class SystemNotifications
             if ($row !== null && $row->mailed_at !== null) {
                 continue;
             }
-            $locale = $admin->locale;
+            $locale = Language::current();
             // Package 16: the links with the label that names their goal, as on the card ("Open the proxy settings: …").
             $links = array_map(fn (array $link) => '<p>'.e($link['label']).': <a href="'.e($link['url']).'">'.e($link['url']).'</a></p>', $notification->links($locale));
             $html = '<p>'.nl2br(e($notification->text('message', $locale))).'</p>'.implode('', $links);

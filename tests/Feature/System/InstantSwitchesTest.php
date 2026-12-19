@@ -59,7 +59,7 @@ class InstantSwitchesTest extends TestCase
 
     private function person(string $role, string $email): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $email);
@@ -146,7 +146,7 @@ class InstantSwitchesTest extends TestCase
             ->set('data.newsletter_ask', true);
         $this->assertFalse(Settings::bool('newsletter_ask'));
 
-        $news = PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        $news = PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         Newsletter::configure(true, $news->id, 'test');
         Livewire::test(NewsletterSettingsPage::class)->assertFormFieldIsEnabled('newsletter_ask')->assertDontSee(__('newsletter.ask_needs_newsletter'))
             ->set('data.newsletter_ask', true)->assertNotified(__('switches.saved_on'));
@@ -269,7 +269,7 @@ class InstantSwitchesTest extends TestCase
 
     public function test_the_column_active_is_a_switch_for_those_who_may_edit(): void
     {
-        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => ['en' => 'Join the team'], 'active' => true]);
+        $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => 'Join the team', 'active' => true]);
         $this->login($this->admin);
         Livewire::test(ListPublicForms::class)->call('updateTableColumnState', 'active', (string) $form->id, false)
             ->assertNotified(__('switches.column.off', ['name' => 'Join the team']));
@@ -289,7 +289,7 @@ class InstantSwitchesTest extends TestCase
         $this->assertFalse($form->refresh()->active);
 
         // The rules of the model hold: the sign-up form of the newsletter stays active while the newsletter is on.
-        $news = PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        $news = PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         Newsletter::configure(true, $news->id, 'test');
         Livewire::test(ListPublicForms::class)->call('updateTableColumnState', 'active', (string) $news->id, false)->assertNotified(__('switches.refused'));
         $this->assertTrue($news->refresh()->active);

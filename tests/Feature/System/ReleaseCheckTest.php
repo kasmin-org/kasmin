@@ -131,7 +131,7 @@ class ReleaseCheckTest extends TestCase
 
     private function admin(): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
         return self::loginAddress($person->id, 'admin@example.org');

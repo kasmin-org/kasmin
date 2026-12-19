@@ -95,7 +95,7 @@ class PageExplanationTest extends TestCase
         app(Defaults::class)->install($locale);
         app()->setLocale($locale);
         $this->withoutMiddleware(AuthenticateSession::class);
-        $person = Person::factory()->create(['locale' => $locale]);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $user = self::loginAddress($person->id, 'administrator@example.org');
         $html = (string) $this->actingAs($user)->withSession(['two_factor_passed' => true])->get($url)->assertOk()->getContent();

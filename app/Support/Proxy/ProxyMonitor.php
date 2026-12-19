@@ -35,9 +35,6 @@ final readonly class ProxyMonitor
 {
     public const string UNSET = 'proxy_cloudflare_unset';
 
-    /** Until package 16: "no request through Cloudflare for a day" – no request at all is no fault; replaced by DIRECT. */
-    public const string UNUSED = 'proxy_cloudflare_unused';
-
     /** Package 16: Cloudflare chosen, requests came directly during the last day, none through Cloudflare. */
     public const string DIRECT = 'proxy_cloudflare_direct';
 
@@ -101,7 +98,6 @@ final readonly class ProxyMonitor
      */
     public function checkDirect(): void
     {
-        $this->notifications->resolve(self::UNUSED); // the old check (before package 16) is gone
         if (! self::cloudflareChosen() || CloudflareIps::ranges() === []) {
             $this->notifications->resolve(self::DIRECT);
 

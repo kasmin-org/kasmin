@@ -12,8 +12,6 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
 use App\Support\Accounting\FourEyes;
-use App\Support\Accounting\Retention;
-use App\Support\Forms\FieldLabels;
 use App\Support\Install\Defaults;
 use App\Support\People\MembershipOverlaps;
 use App\Support\Proxy\ProxyMonitor;
@@ -59,7 +57,7 @@ class NotificationButtonsTest extends TestCase
 
     private function administrator(string $email): Person
     {
-        $person = Person::factory()->create(['locale' => 'en']);
+        $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
         return self::loginAddress($person->id, $email);
@@ -93,12 +91,12 @@ class NotificationButtonsTest extends TestCase
             }
         }
         $constants = ['ProxyMonitor::UNSET' => ProxyMonitor::UNSET, 'ProxyMonitor::DIRECT' => ProxyMonitor::DIRECT, 'ProxyMonitor::STALE' => ProxyMonitor::STALE,
-            'FourEyes::NOTIFICATION' => FourEyes::NOTIFICATION, 'DocumentBookings::NOTIFICATION' => 'accounting_booking', 'FieldLabels::NOTIFICATION' => FieldLabels::NOTIFICATION,
-            'MembershipOverlaps::NOTIFICATION' => MembershipOverlaps::NOTIFICATION, 'Retention::CHOOSE' => Retention::CHOOSE];
+            'FourEyes::NOTIFICATION' => FourEyes::NOTIFICATION, 'DocumentBookings::NOTIFICATION' => 'accounting_booking',
+            'MembershipOverlaps::NOTIFICATION' => MembershipOverlaps::NOTIFICATION];
         $keys = array_map(fn (string $k) => $constants[$k] ?? (str_contains($k, '::') ? $this->fail('unknown constant '.$k) : $k), array_unique($keys));
-        // Raised with a suffix (php_lowest:8.3, kasmin_update:1.2.3), and the notifications of earlier updates (migrations).
-        $keys = [...$keys, 'php_lowest:8.3', 'kasmin_update:1.2.3', 'signup_form_off', 'expense_flat_rates_moved', 'one_legal_guardian_per_child', 'email_case_collisions', Retention::CHOOSE];
-        $this->assertGreaterThanOrEqual(15, count($keys));
+        // Raised with a suffix (php_lowest:8.3, kasmin_update:1.2.3).
+        $keys = [...$keys, 'php_lowest:8.3', 'kasmin_update:1.2.3'];
+        $this->assertGreaterThanOrEqual(12, count($keys));
         foreach ($keys as $key) {
             $links = NotificationTargets::for($key);
             $this->assertNotNull($links['url'], $key);

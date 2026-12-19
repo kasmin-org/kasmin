@@ -933,7 +933,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 3
+			count: 1
 			path: app/Filament/Resources/Forms/Schemas/FormForm.php
 
 		-
@@ -957,7 +957,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 19
+			count: 18
 			path: app/Filament/Resources/Forms/Schemas/FormForm.php
 
 		-
@@ -1735,12 +1735,6 @@ parameters:
 			path: app/Filament/Resources/People/Schemas/PersonFieldsSchema.php
 
 		-
-			message: '#^Parameter \#2 \$value of static method App\\Support\\People\\PersonFields\:\:display\(\) expects float\|int\|list\<string\>\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/People/Schemas/PersonFieldsSchema.php
-
-		-
 			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
 			identifier: ternary.shortNotAllowed
 			count: 1
@@ -1772,12 +1766,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$rows of method App\\Support\\People\\PersonFields\:\:values\(\) expects iterable\<App\\Models\\PersonFieldValue\>\|null, iterable\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/People/Tables/PersonFieldsTable.php
-
-		-
-			message: '#^Parameter \#2 \$value of static method App\\Support\\People\\PersonFields\:\:display\(\) expects float\|int\|list\<string\>\|string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/People/Tables/PersonFieldsTable.php
@@ -1923,7 +1911,7 @@ parameters:
 		-
 			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
 			identifier: arrayFilter.strict
-			count: 2
+			count: 1
 			path: app/Filament/Resources/PersonFields/PersonFieldResource.php
 
 		-
@@ -1935,7 +1923,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 11
+			count: 7
 			path: app/Filament/Resources/PersonFields/PersonFieldResource.php
 
 		-
@@ -3115,12 +3103,6 @@ parameters:
 			path: app/Http/Controllers/Api/FormsController.php
 
 		-
-			message: '#^Parameter \#1 \$array of function array_flip expects array\<int\|string\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/FormsController.php
-
-		-
 			message: '#^Parameter \#1 \$definition of method App\\Support\\Forms\\FormDefinitions\:\:import\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
@@ -3128,12 +3110,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$arrays of function array_diff expects an array of values castable to string, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/FormsController.php
-
-		-
-			message: '#^Parameter \#2 \$arrays of function array_intersect expects an array of values castable to string, array\<mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/FormsController.php
@@ -3597,7 +3573,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 5
+			count: 3
 			path: app/Http/Controllers/Api/PersonFieldsController.php
 
 		-
@@ -3619,12 +3595,6 @@ parameters:
 			path: app/Http/Controllers/Api/PersonFieldsController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string, string\|null\=\)\: lowercase\-string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/PersonFieldsController.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\Filament\\Resources\\PersonFields\\PersonFieldResource\:\:clean\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
@@ -3639,12 +3609,6 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$values of method App\\Support\\People\\PersonFields\:\:setMany\(\) expects array\<int\|string, mixed\>, mixed given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/PersonFieldsController.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
 			count: 1
 			path: app/Http/Controllers/Api/PersonFieldsController.php
 
@@ -4065,18 +4029,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 1
-			path: app/Http/Controllers/PortalFormController.php
-
-		-
-			message: '#^Parameter \#2 \$values of method App\\Support\\Forms\\Forms\:\:normalise\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/PortalFormController.php
-
-		-
-			message: '#^Parameter \#3 \$other of method App\\Support\\Forms\\Forms\:\:normalise\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/PortalFormController.php
 
@@ -4617,7 +4569,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
+			count: 1
 			path: app/Models/FormField.php
 
 		-
@@ -4737,7 +4689,7 @@ parameters:
 		-
 			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
-			count: 3
+			count: 2
 			path: app/Models/PersonField.php
 
 		-
@@ -6841,30 +6793,6 @@ parameters:
 			path: app/Support/Forms/FormDefinitions.php
 
 		-
-			message: '#^Cannot access offset ''key'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Cannot access offset ''options'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Cannot access offset ''person_field'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Cannot access offset ''type'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 2
@@ -6883,94 +6811,10 @@ parameters:
 			path: app/Support/Forms/FormDefinitions.php
 
 		-
-			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_intersect_key expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_values expects array\<mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Parameter \#1 \$attributes of method Illuminate\\Database\\Eloquent\\Model\:\:update\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Parameter \#1 \$attributes of method Illuminate\\Database\\Eloquent\\Relations\\HasOneOrMany\<App\\Models\\FormField,App\\Models\\Form,Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\FormField\>\>\:\:create\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Parameter \#1 \$data of method App\\Support\\Forms\\FormDefinitions\:\:checkCustomFields\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
 			message: '#^Parameter \#1 \$data of method App\\Support\\Forms\\FormDefinitions\:\:groups\(\) expects array\<string, mixed\>, array given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/FormDefinitions.php
-
-		-
-			message: '#^Binary operation "\." between '' \('' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Support/Forms/FormValue.php
-
-		-
-			message: '#^Binary operation "\." between ''forms\.'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Support/Forms/FormValue.php
-
-		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: app/Support/Forms/FormValue.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 6
-			path: app/Support/Forms/FormValue.php
-
-		-
-			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
-			identifier: empty.notAllowed
-			count: 2
-			path: app/Support/Forms/FormValue.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/FormValue.php
-
-		-
-			message: '#^Short ternary operator is not allowed\. Use null coalesce operator if applicable or consider using long ternary\.$#'
-			identifier: ternary.shortNotAllowed
-			count: 2
-			path: app/Support/Forms/FormValue.php
 
 		-
 			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
@@ -6987,7 +6831,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 6
+			count: 5
 			path: app/Support/Forms/Forms.php
 
 		-
@@ -6997,20 +6841,8 @@ parameters:
 			path: app/Support/Forms/Forms.php
 
 		-
-			message: '#^Loose comparison via "\!\=" is not allowed\.$#'
-			identifier: notEqual.notAllowed
-			count: 1
-			path: app/Support/Forms/Forms.php
-
-		-
 			message: '#^Only booleans are allowed in an if condition, mixed given\.$#'
 			identifier: if.condNotBoolean
-			count: 1
-			path: app/Support/Forms/Forms.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_diff expects an array of values castable to string, array\<mixed\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Support/Forms/Forms.php
 
@@ -7021,31 +6853,7 @@ parameters:
 			path: app/Support/Forms/Forms.php
 
 		-
-			message: '#^Possibly invalid array key type mixed\.$#'
-			identifier: offsetAccess.invalidOffset
-			count: 2
-			path: app/Support/Forms/Forms.php
-
-		-
-			message: '#^Loose comparison via "\!\=" is not allowed\.$#'
-			identifier: notEqual.notAllowed
-			count: 1
-			path: app/Support/Forms/RegistrationAnswers.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:map\(\) expects callable\(mixed, int\|string\)\: string, ''strval'' given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/RegistrationAnswers.php
-
-		-
-			message: '#^Parameter \#2 \$values of method App\\Support\\Forms\\Forms\:\:normalise\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Forms/RegistrationAnswers.php
-
-		-
-			message: '#^Parameter \#3 \$other of method App\\Support\\Forms\\Forms\:\:normalise\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Support/Forms/RegistrationAnswers.php
@@ -7429,21 +7237,9 @@ parameters:
 			path: app/Support/Lists/CampFolderJobs.php
 
 		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: app/Support/Lists/EventLists.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 4
-			path: app/Support/Lists/EventLists.php
-
-		-
-			message: '#^Loose comparison via "\!\=" is not allowed\.$#'
-			identifier: notEqual.notAllowed
-			count: 1
+			count: 3
 			path: app/Support/Lists/EventLists.php
 
 		-
@@ -8005,12 +7801,6 @@ parameters:
 			path: app/Support/People/GroupMembers.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Support/People/GroupMembers.php
-
-		-
 			message: '#^Casting to int something that''s already int\.$#'
 			identifier: cast.useless
 			count: 13
@@ -8018,12 +7808,6 @@ parameters:
 
 		-
 			message: '#^Casting to int something that''s already int\<0, max\>\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/People/GroupMembers.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
 			count: 1
 			path: app/Support/People/GroupMembers.php
@@ -8181,7 +7965,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
+			count: 1
 			path: app/Support/People/PersonFields.php
 
 		-
@@ -8192,12 +7976,6 @@ parameters:
 
 		-
 			message: '#^Casting to list\<int\> something that''s already list\<int\>\.$#'
-			identifier: cast.useless
-			count: 1
-			path: app/Support/People/PersonFields.php
-
-		-
-			message: '#^Casting to list\<string\> something that''s already list\<string\>\.$#'
 			identifier: cast.useless
 			count: 1
 			path: app/Support/People/PersonFields.php
@@ -10747,12 +10525,6 @@ parameters:
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
-			message: '#^Cannot access offset ''allergies'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
 			message: '#^Cannot access offset ''amount'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -11065,12 +10837,6 @@ parameters:
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
-			message: '#^Cannot access offset ''swimmer'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
 			message: '#^Cannot access offset ''text'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -11103,7 +10869,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''values'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
+			count: 2
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
@@ -13561,12 +13327,6 @@ parameters:
 			path: tests/Feature/People/PersonFieldsEverywhereTest.php
 
 		-
-			message: '#^Cannot access offset ''choices'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/People/PersonFieldsEverywhereTest.php
-
-		-
 			message: '#^Cannot access offset ''data'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -13600,12 +13360,6 @@ parameters:
 			message: '#^Cannot access offset ''since'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: tests/Feature/People/PersonFieldsEverywhereTest.php
-
-		-
-			message: '#^Cannot access offset ''type'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: tests/Feature/People/PersonFieldsEverywhereTest.php
 
 		-

@@ -46,7 +46,7 @@ developed with heavy use of AI (see the README).
 
 ## Product rules
 
-- Kasmin is for every association and simple to use: no organisation-specific names, prices or texts, and no function that only few need.
+- Kasmin is for every association and simple to use: no organisation-specific names, prices or texts, and what only few need is hidden behind *Add more functions* or left out.
 - Use "legal guardians" (German: "Erziehungsberechtigte"), never "parents"; prefer gender-neutral wording.
 - Every page must work on phones and desktops.
 

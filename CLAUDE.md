@@ -7,7 +7,7 @@ Livewire 4 (portal), MariaDB/MySQL.
 **Read first:** [development guidelines](docs/development/guidelines.md); for the user interface also the [user interface
 guidelines](docs/development/ui-guidelines.md). They apply to people and AI alike. What is needed all the time:
 
-- **Simple comes first:** for volunteers with little technical knowledge; no function or setting that only few need.
+- **Simple comes first:** for volunteers with little technical knowledge; what only few need is hidden behind *Add more functions* or left out.
 - **Nothing of a particular organisation** in code, texts, tests or docs. "Erziehungsberechtigte" / "legal guardians", never "Eltern" /
   "parents"; German "Sie".
 - **Never** put health data, identity numbers or other confidential values into mails, logs, errors or notifications.

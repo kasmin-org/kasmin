@@ -166,7 +166,7 @@ Before a commit that changes the user interface, check these points (pull reques
 1. Terms follow the glossary; links are named like their target.
 2. Buttons say what happens; titles name the record.
 3. Required fields with an asterisk; errors at the field with field names; checked when leaving the field where useful.
-4. Sensible defaults; dates `DD.MM.YYYY`.
+4. Sensible defaults; dates as the language writes them.
 5. Rare things collapsed; long forms with tabs or sections and a draft.
 6. Saving: switches at once with *Undo*, forms with *Save*, floating button, warning when leaving.
 7. Switches with consequences ask first and flip only after confirming; dependent switches locked.

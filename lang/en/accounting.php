@@ -346,7 +346,7 @@ return [
         'more' => '… and :count more.',
         'failed_hint' => 'Fix the cause – if the period of the date is missing, create it; if it is closed, reopen it. Kasmin then books the waiting documents by itself.',
         'no_closing' => 'Existing documents are still being booked (:done of :total). Close the period once all of them are booked.',
-        'gave_up' => 'Booking the existing documents was stopped after a technical error (details without personal data in the log of the server). Kasmin tries again at night; “Book missing documents” on the page Booking periods starts it at once.',
+        'gave_up' => 'Booking the existing documents was given up: three attempts in a row ended with a technical error or were stopped by the server before they got any further (details of an error, without personal data, in the log of the server). Kasmin tries again at night; “Book missing documents” on the page Booking periods starts it at once.',
     ],
     'bookings' => [
         'invoice' => 'Invoice :number – :payer',

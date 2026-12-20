@@ -10,6 +10,7 @@ use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Throwable;
 
 /**
  * The band at the top of the pages of the finance area while documents are still being booked (Backfill): "120 of 560
@@ -44,8 +45,13 @@ class BackfillProgress extends Component
     /** The next block of the open run. */
     public function tick(): void
     {
-        if ($this->allowed()) {
+        if (! $this->allowed()) {
+            return;
+        }
+        try {
             app(Backfill::class)->work(new TimeBudget(min(self::TICK_SECONDS, TimeBudget::seconds())));
+        } catch (Throwable $e) {
+            report($e); // the page asks again in a few seconds; an error here would open a dialog over the page every time
         }
     }
 

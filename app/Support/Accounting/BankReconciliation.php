@@ -562,7 +562,7 @@ class BankReconciliation
 
             return $waits ? $line->amount_cents : 0;
         };
-        $walk->each($lines, null, function (OutgoingPayment $line) use (&$made, $have, $wanted): void { // in the order of the ids
+        $walk->each($lines, null, function (OutgoingPayment $line) use (&$made, $have, $wanted, $walk): void { // in the order of the ids
             if (($have[$line->id] ?? 0) === $wanted($line)) {
                 return; // nothing missing
             }
@@ -573,6 +573,7 @@ class BankReconciliation
                     return $this->settle($line) !== null ? 1 : 0;
                 });
             } catch (Throwable $e) {
+                $walk->unlessBusy($e); // in a block a locked database is no failure of the line: the next block books it
                 // Any error of one line is noted and the next line is booked: a line that cannot be booked never stops the run.
                 $this->failures[] = self::text('default_text').' '.$line->booked_on->toDateString().' '.Money::format($line->amount_cents).': '.DatabaseErrors::describe($e);
                 if (! $e instanceof AccountingException) {

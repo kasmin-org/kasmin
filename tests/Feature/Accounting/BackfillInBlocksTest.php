@@ -569,6 +569,96 @@ class BackfillInBlocksTest extends TestCase
         return (array) json_decode((string) DB::table('system_meta')->where('key', self::STATE)->value('value'), true);
     }
 
+    /**
+     * While $this->broken: the note at the end of a block (it has got further: no stall) or the request for a run cannot be
+     * written, as if the database were locked there.
+     */
+    private function theNoteCannotBeWritten(): void
+    {
+        DB::listen(function ($query): void {
+            if ($this->broken && str_starts_with($query->sql, 'update') && str_contains($query->sql, 'system_meta') && in_array(self::STATE, $query->bindings, true)
+                && str_contains((string) $query->bindings[0], '"stalls":0')) {
+                throw new \PDOException('SQLSTATE[HY000]: General error: 5 database is locked');
+            }
+        });
+    }
+
+    public function test_a_locked_database_is_no_failure_of_the_document_and_the_next_block_books_it(): void
+    {
+        $invoices = $this->documents(4);
+        $this->broken = true;
+        // Another request holds the database while the third invoice is booked: SQLite answers "database is locked",
+        // MariaDB and MySQL with a deadlock or a wait that took too long.
+        JournalLine::creating(function (JournalLine $line) use ($invoices): void {
+            $entry = JournalEntry::query()->find($line->journal_entry_id);
+            if ($this->broken && $entry?->kind === 'invoice' && (int) $entry->source_id === $invoices[2]->id) {
+                throw new \PDOException('SQLSTATE[HY000]: General error: 5 database is locked');
+            }
+        });
+        $this->year();
+        $backfill = app(Backfill::class);
+        foreach (range(1, 8) as $block) {
+            $backfill->work(new TimeBudget);
+        }
+        $status = $this->state();
+        $this->assertSame([true, 0, []], [$status['pending'], $status['failed'], $status['failures']], 'no failure, and the run is not given up: it waits at the document');
+        $this->assertSame(2, JournalEntry::query()->count(), 'the two invoices before it; nothing behind it is booked ahead of it');
+        $this->assertSame(0, $this->noted()['stalls'], 'a locked database does not count towards giving up');
+        $this->assertNull(SystemNotification::query()->where('key', 'accounting_booking')->whereNull('resolved_at')->first(), 'nobody is told about a failure');
+
+        $this->broken = false;
+        $this->finish();
+        $this->assertSame([0, 6], [$this->state()['failed'], $this->state()['made']]);
+        $this->assertSame([1], array_values(array_unique($this->timesBooked())));
+        $numbers = fn (Invoice $invoice): int => (int) JournalEntry::query()->where('kind', 'invoice')->where('source_id', $invoice->id)->value('number');
+        $this->assertSame([1, 2, 3, 4], array_map($numbers, $invoices), 'in the order of one run');
+        $this->assertBooksAreWhole();
+    }
+
+    public function test_a_note_that_cannot_be_written_is_no_error_of_the_page_that_asked(): void
+    {
+        $this->documents(4);
+        $this->year();
+        $this->theNoteCannotBeWritten();
+        $this->actingAs($this->admin);
+        $this->broken = true;
+        Livewire::test(BackfillProgress::class)->call('tick')->assertOk()->assertSee('0 of 6 documents booked');
+        $this->assertSame(1, JournalEntry::query()->count(), 'the booking of the block stays');
+        $this->broken = false;
+        $this->finish();
+        $this->assertSame([1], array_values(array_unique($this->timesBooked())), 'the next block found it booked');
+        $this->assertSame([6, 0], [JournalEntry::query()->count(), $this->state()['failed']]);
+        $this->assertBooksAreWhole();
+    }
+
+    public function test_a_run_whose_blocks_never_get_to_their_note_is_given_up(): void
+    {
+        $this->documents(4);
+        $period = $this->year();
+        $this->theNoteCannotBeWritten();
+        $backfill = app(Backfill::class);
+        // The server stops every block in the middle (the time limit of the hoster): none notes where it came to.
+        $this->broken = true;
+        foreach ([1, 2, 3] as $block) {
+            $this->assertTrue($backfill->work(new TimeBudget)['pending']);
+            $this->assertSame($block, $this->noted()['stalls'], 'counted before it worked');
+        }
+        $this->assertNotSame([], app(Closing::class)->preview($period)['errors']);
+        $status = $backfill->work(new TimeBudget);
+        $this->assertSame([false, 1], [$status['pending'], $status['failed']]);
+        $this->assertSame((string) __('accounting.backfill.gave_up'), $status['failures'][0]);
+        $this->assertStringContainsString('stopped by the server', $status['failures'][0]);
+        $this->assertNotNull(SystemNotification::query()->where('key', 'accounting_booking')->whereNull('resolved_at')->first(), 'the administrators are told');
+        $this->assertSame([], app(Closing::class)->preview($period)['errors'], 'the closing is not locked for good');
+
+        // A block that gets further in between starts the count again.
+        $this->broken = false;
+        $backfill->start();
+        $this->assertSame(0, $this->noted()['stalls']);
+        $this->finish();
+        $this->assertSame([6, 0], [JournalEntry::query()->count(), $this->state()['failed']]);
+    }
+
     public function test_a_booking_that_failed_behind_the_run_keeps_its_notification(): void
     {
         $this->documents(4);

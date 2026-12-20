@@ -347,12 +347,12 @@ class SupplierInvoices
             $made += $entry !== null && $entry->wasRecentlyCreated ? 1 : 0;
         };
         $walk->each(SupplierInvoice::query()->whereDate('issued_on', '>=', $start->toDateString())->with('supplier'), 'issued_on',
-            fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookInvoice($i, null))));
+            fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookInvoice($i, null), $walk)));
         // A payment reversed later nets to nothing: neither it nor its reversal is booked afterwards.
         $walk->each(SupplierPayment::query()->whereNull('reversed_on')->whereDate('paid_on', '>=', $start->toDateString())->with('invoice.supplier'), 'paid_on',
-            fn (SupplierPayment $p) => $count($this->safely(self::text('failed_payment', ['date' => $p->paid_on->isoFormat('L'), 'supplier' => $p->invoice->supplier->name]), fn () => $this->bookPayment($p, null))));
+            fn (SupplierPayment $p) => $count($this->safely(self::text('failed_payment', ['date' => $p->paid_on->isoFormat('L'), 'supplier' => $p->invoice->supplier->name]), fn () => $this->bookPayment($p, null), $walk)));
         $walk->each(SupplierInvoice::query()->where('cancelled_cents', '>', 0)->whereDate('cancelled_on', '>=', $start->toDateString())->with('supplier'), 'cancelled_on',
-            fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookCancellation($i, null))));
+            fn (SupplierInvoice $i) => $count($this->safely(self::text('failed', ['number' => $i->number, 'supplier' => $i->supplier->name]), fn () => $this->bookCancellation($i, null), $walk)));
 
         return $made;
     }
@@ -531,11 +531,12 @@ class SupplierInvoices
     }
 
     /** @param  \Closure(): ?JournalEntry  $book */
-    private function safely(string $document, \Closure $book): ?JournalEntry
+    private function safely(string $document, \Closure $book, ?BackfillWalk $walk = null): ?JournalEntry
     {
         try {
             return $book();
         } catch (Throwable $e) {
+            $walk?->unlessBusy($e); // in a block of the backfill a locked database is no failure: the next block books it
             $this->failures[] = $document.': '.DatabaseErrors::describe($e);
             if (! $e instanceof AccountingException) {
                 report($e);

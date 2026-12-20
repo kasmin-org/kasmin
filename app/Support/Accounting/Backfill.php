@@ -30,15 +30,19 @@ use Throwable;
  * - A block books document after document until its time is used up, then notes where the run stands. Every booking is
  *   a transaction of its own and a document is booked once, so a block that is stopped in the middle leaves no half
  *   booking: the next one looks at the documents since the last note again and books what is still missing.
- * - A document that cannot be booked is noted with the reason and the run goes on with the next one.
+ * - A document that cannot be booked is noted with the reason and the run goes on with the next one. A database that is
+ *   locked by another request is no such reason: the block stops there and the next one takes the same document again.
+ * - Every block is counted before it works. One that ends with an error, or that the server stops in the middle, without
+ *   getting further stays counted: after three in a row the run is given up with a notification, so that it cannot keep
+ *   the periods from being closed for good.
  * - What a block books has no author: whoever has a page open (also somebody who may only read) or the cron job is not
  *   the person who booked.
  * - While a run is open the books are incomplete: the pages of the accounting say so and no period can be closed.
  * - The accounting switched off, or no period left: the run ends without booking anything more.
  *
  * @phpstan-type Run array{token: string, step: int|null, after: array{string|null, int}|null, from: string|null, total: int, done: int, made: int, failed: int, failures: list<string>, stalls: int, noted: int}
- * step: the step the run goes on with, null when it has ended; after: the last document done of that step; noted:
- * DocumentBookings::failuresNoted() when the run began.
+ * step: the step the run goes on with, null when it has ended; after: the last document done of that step; stalls: blocks
+ * in a row that began and did not get further; noted: DocumentBookings::failuresNoted() when the run began.
  */
 final class Backfill
 {
@@ -59,7 +63,7 @@ final class Backfill
     /** Tests: another time for the first block; null: as in production. */
     public static ?float $firstSeconds = null;
 
-    /** Blocks in a row that ended with an error and booked nothing before the run is given up. */
+    /** Blocks in a row that ended with an error or were stopped by the server, and got no further, before the run is given up. */
     private const int STALLS = 3;
 
     /** Failures kept with their text; the rest is counted. */
@@ -166,6 +170,29 @@ final class Backfill
 
             return false;
         }
+        // Counted before it works: a block the server stops in the middle (the time limit of the hoster) never gets to
+        // its note below. Without this, a block that is stopped at the same place every time would be started for ever.
+        $began = false;
+        try {
+            $this->locked(function (?array $now) use ($run, &$began): ?array {
+                if (! self::same($now, $run)) {
+                    return null;
+                }
+                if ($run['stalls'] >= self::STALLS) {
+                    return $this->givenUp($run);
+                }
+                $began = true;
+
+                return ['stalls' => $run['stalls'] + 1] + $run;
+            });
+        } catch (Throwable $e) {
+            report($e); // the database is locked or gone: this block does not work, the next one tries
+
+            return true;
+        }
+        if (! $began) {
+            return $this->pending();
+        }
         $walk = new BackfillWalk($run['step'], $run['after'], $budget, failedBefore: $run['failed'] > 0, failuresNoted: $run['noted']);
         $made = 0;
         $error = null;
@@ -180,32 +207,57 @@ final class Backfill
         }
         $failures = $this->bookings->failures;
         $open = true;
-        $this->locked(function (?array $now) use ($run, $walk, $made, $failures, $error, &$open): ?array {
-            if (! self::same($now, $run)) {
-                return null; // asked for anew meanwhile, or another block came first: its note counts
-            }
-            $next = ['made' => $run['made'] + $made, 'failed' => $run['failed'] + count($failures), 'done' => $run['done'] + $walk->seen,
-                'failures' => array_slice([...$run['failures'], ...$failures], 0, self::FAILURES_KEPT),
-                'stalls' => $error !== null && $walk->seen === 0 ? $run['stalls'] + 1 : 0] + $run;
-            $gaveUp = $next['stalls'] >= self::STALLS;
-            if ($gaveUp) {
-                // Given up, so that the books are not marked as incomplete for good; the nightly run tries again.
-                $next['failed']++;
-                $next['failures'] = array_slice([...$next['failures'], (string) __('accounting.backfill.gave_up')], 0, self::FAILURES_KEPT);
-                app(SystemNotifications::class)->raise(DocumentBookings::NOTIFICATION, 'warning',
-                    ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
-                    ['de' => (string) trans('accounting.backfill.gave_up', [], 'de'), 'en' => (string) trans('accounting.backfill.gave_up', [], 'en')]);
-            }
-            if ($gaveUp || ($error === null && $walk->finished())) {
-                $open = false;
+        try {
+            $this->locked(function (?array $now) use ($run, $walk, $made, $failures, $error, &$open): ?array {
+                if (! self::same($now, $run)) {
+                    return null; // asked for anew meanwhile, or another block came first: its note counts
+                }
+                $stalls = match (true) {
+                    $walk->moved => 0,
+                    $error === null && $walk->busy => $run['stalls'], // the database was locked: not counted, the next block tries again
+                    default => $run['stalls'] + 1,
+                };
+                $next = ['made' => $run['made'] + $made, 'failed' => $run['failed'] + count($failures), 'done' => $run['done'] + $walk->seen,
+                    'failures' => array_slice([...$run['failures'], ...$failures], 0, self::FAILURES_KEPT), 'stalls' => $stalls] + $run;
+                if ($stalls >= self::STALLS) {
+                    $open = false;
 
-                return ['step' => null, 'after' => null, 'total' => $next['done']] + $next;
-            }
+                    return $this->givenUp($next);
+                }
+                if ($error === null && $walk->finished()) {
+                    $open = false;
 
-            return $walk->position() + $next;
-        });
+                    return ['step' => null, 'after' => null, 'total' => $next['done']] + $next;
+                }
+
+                return $walk->position() + $next;
+            });
+        } catch (Throwable $e) {
+            // The note could not be written (the database is locked or gone): what was booked stays booked, and the next
+            // block starts from the note before – it finds these documents booked. Never an error of the page that asked.
+            report($e);
+
+            return true;
+        }
 
         return $open && $this->pending();
+    }
+
+    /**
+     * The run given up, so that the books are not marked as incomplete for good; the administrators are told and the
+     * nightly run tries again.
+     *
+     * @param  Run  $run
+     * @return Run
+     */
+    private function givenUp(array $run): array
+    {
+        app(SystemNotifications::class)->raise(DocumentBookings::NOTIFICATION, 'warning',
+            ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
+            ['de' => (string) trans('accounting.backfill.gave_up', [], 'de'), 'en' => (string) trans('accounting.backfill.gave_up', [], 'en')]);
+
+        return ['step' => null, 'after' => null, 'total' => $run['done'], 'failed' => $run['failed'] + 1,
+            'failures' => array_slice([...$run['failures'], (string) __('accounting.backfill.gave_up')], 0, self::FAILURES_KEPT)] + $run;
     }
 
     /**

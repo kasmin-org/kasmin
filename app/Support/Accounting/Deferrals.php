@@ -61,6 +61,9 @@ final class Deferrals
     /** @var list<string> events whose deferrals could not be moved by the last run, with the reason */
     public array $failures = [];
 
+    /** The lock in the database that stopped a move of the last run (DatabaseErrors::busy()), or null: running again moves it. */
+    public ?Throwable $busy = null;
+
     public function __construct(private readonly Journal $journal) {}
 
     public static function isDeferral(Account $account): bool
@@ -289,6 +292,7 @@ final class Deferrals
     public function run(?array $events = null): int
     {
         $this->failures = [];
+        $this->busy = null;
         // Membership fees for later periods first – they have no event (all of them, also when only some events run).
         $made = $events === null ? $this->runPeriods() : 0;
         $seen = [];
@@ -316,6 +320,7 @@ final class Deferrals
                     return $count;
                 });
             } catch (Throwable $e) {
+                $this->busy ??= DatabaseErrors::busy($e) ? $e : null;
                 $this->failures[] = self::text('failed', ['event' => $event->title]).': '.DatabaseErrors::describe($e);
                 if (! $e instanceof AccountingException) {
                     report($e);
@@ -456,6 +461,7 @@ final class Deferrals
                     return 1;
                 });
             } catch (Throwable $e) {
+                $this->busy ??= DatabaseErrors::busy($e) ? $e : null;
                 $this->failures[] = self::text('failed_fees', ['date' => Carbon::parse($planned['day'])->isoFormat('L')]).': '.DatabaseErrors::describe($e);
                 if (! $e instanceof AccountingException) {
                     report($e);

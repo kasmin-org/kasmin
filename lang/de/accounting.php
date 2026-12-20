@@ -346,7 +346,7 @@ return [
         'more' => '… und :count weitere.',
         'failed_hint' => 'Beheben Sie die Ursache – fehlt die Periode des Datums, legen Sie sie an; ist sie abgeschlossen, eröffnen Sie sie wieder. Kasmin bucht die wartenden Belege dann von selbst.',
         'no_closing' => 'Es werden noch vorhandene Belege gebucht (:done von :total). Schließen Sie die Periode ab, sobald alle gebucht sind.',
-        'gave_up' => 'Das Buchen der vorhandenen Belege wurde nach einem technischen Fehler abgebrochen (Einzelheiten ohne personenbezogene Daten im Log des Servers). Kasmin versucht es in der Nacht erneut; „Fehlende Belege buchen“ auf der Seite Buchungsperioden startet es sofort.',
+        'gave_up' => 'Das Buchen der vorhandenen Belege wurde abgebrochen: Drei Versuche hintereinander endeten mit einem technischen Fehler oder wurden vom Server beendet, bevor sie weiterkamen (Einzelheiten eines Fehlers ohne personenbezogene Daten im Log des Servers). Kasmin versucht es in der Nacht erneut; „Fehlende Belege buchen“ auf der Seite Buchungsperioden startet es sofort.',
     ],
     'bookings' => [
         'invoice' => 'Rechnung :number – :payer',

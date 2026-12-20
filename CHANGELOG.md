@@ -373,6 +373,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: "Send" sends a large mailing at once.** The setting *Approval for mailings above … mails* is gone: after *Prepare*, *Review* and the question at
+  *Send* nothing waits for a second decision any more. What an AI assistant without the right to approve sets off still waits for an approval (status
+  *Waiting for approval*); the automation for it is now called *Approve mailings of AI assistants*. REST and MCP: `mailing_approval_above` of
+  `PATCH /settings` and `update_settings` is gone (a request that still sends it answers 422).
 - **BREAKING: a group gives no roles any more.** A role is given to a person, with its first and last day and, where it counts for the own
   events, for one event. The tab *Roles* of a group is gone, and with it the special rules for the members of such groups: whoever may edit
   people changes the members of every group kept by hand, and forms, payments, imports and automations may fill each of them. The team of an event has its rights as

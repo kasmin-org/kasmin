@@ -35,7 +35,7 @@ class SettingsController extends ApiController
         'organisation_country' => ['nullable', 'string', 'max:2'], 'currency' => ['required', 'in:EUR,CHF'], 'public_logo' => ['nullable', 'string'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
-        'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'], 'mailing_approval_above' => ['required', 'integer', 'min:0', 'max:100000'],
+        'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'], 
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
@@ -65,7 +65,7 @@ class SettingsController extends ApiController
     private const array RETENTION = [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS];
 
     /** Settings that decide whether an approval is needed; a token for AI assistants also needs approvals:decide (on REST as on MCP). */
-    private const array APPROVALS = ['mailing_approval_above', 'expense_four_eyes'];
+    private const array APPROVALS = ['expense_four_eyes'];
 
     /**
      * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface: the
@@ -91,8 +91,7 @@ class SettingsController extends ApiController
     }
 
     /**
-     * Changes settings. For a token of AI assistants, mailing_approval_above (from how many recipients a mailing needs an
-     * approval) and expense_four_eyes (expense claims approved by a second person) also need the scope approvals:decide.
+     * Changes settings. For a token of AI assistants, expense_four_eyes (expense claims approved by a second person) also needs the scope approvals:decide.
      * The four-eyes principle is switched on only with at least two people who can approve. The settings that are
      * changed only in the admin interface (bank data, retention periods …, BREAKING 0.40 for the retention periods of
      * receipt files and IBAN copies) answer 422 with the list. A request that only changes the switches of the

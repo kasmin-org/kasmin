@@ -926,7 +926,7 @@ class McpParityTest extends TestCase
 
         // Deleting removes the automation with its runs; it is not a way around the approval: a new one starts with the approval again.
         $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['automation' => (string) Automation::query()->where('key', 'mailing_release')->value('id')], 'standard automations stay'));
-        $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['automation' => 'Approve large mailings'], 'a standard automation stays'));
+        $this->assertStringContainsString('HTTP 403', $this->refused($token, 'delete_automation', ['automation' => 'Approve mailings of AI assistants'], 'a standard automation stays'));
         $this->assertTrue(Automation::query()->where('key', 'mailing_release')->exists());
         $this->assertNull($this->tool($token, 'delete_automation', ['automation' => $id])['data'] ?? null);
         $this->assertFalse(Automation::query()->where('key', $key)->exists());
@@ -1165,19 +1165,9 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_settings', ['ai_processing' => 'all']));
         $this->assertSame('non_confidential', Settings::get('ai_processing'));
 
-        // From how many recipients a mailing needs an approval is an approval setting.
-        Settings::set('mailing_approval_above', '50');
-        foreach ([0, 100000] as $limit) {
-            $error = $this->refused($token, 'update_settings', ['mailing_approval_above' => $limit, 'organisation_name' => 'Changed anyway']);
-            $this->assertStringContainsString('HTTP 403', $error);
-            $this->assertStringContainsString('approvals:decide', $error);
-        }
-        $this->assertSame(['50', 'Camp Birch'], [(string) Settings::get('mailing_approval_above'), Settings::get('organisation_name')]);
-        $this->tool($token, 'update_settings', ['mailing_approval_above' => 50, 'invoice_due_days' => (int) Settings::get('invoice_due_days')]); // the same value is no change
-        $decider = $this->token(['settings:write', 'approvals:decide']);
-        $this->assertEquals(80, $this->tool($decider, 'update_settings', ['mailing_approval_above' => 80])['data']['mailing_approval_above'] ?? null);
+        // The limit of mailings is gone: a caller that still sends it is refused, not ignored.
         $rest = ApiToken::issue($this->user, 'integration', ['settings:write'])['plain'];
-        $this->withToken($rest)->patchJson('/api/v1/settings', ['mailing_approval_above' => 60])->assertOk();
+        $this->withToken($rest)->patchJson('/api/v1/settings', ['mailing_approval_above' => 60])->assertStatus(422);
 
         // Webhooks: read, rename, switch, delete – no secret, no new address.
         $hook = Webhook::query()->create(['name' => 'crm', 'url' => 'https://hooks.example.org/kasmin', 'events' => ['participation.created'], 'secret' => 'top-secret-value', 'active' => true]);

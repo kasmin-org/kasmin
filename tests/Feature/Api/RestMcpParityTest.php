@@ -344,7 +344,6 @@ class RestMcpParityTest extends TestCase
             ['create_expense_claim', ['person' => $robin->public_id, 'date' => '2027-06-01', 'amount' => 12.5, 'purpose' => 'Paper', 'iban' => 'DE89370400440532013000']],
             ['update_automation', ['automation' => $automation->id, 'mode' => $mode]],
             ['update_settings', ['expense_four_eyes' => true]],
-            ['update_settings', ['mailing_approval_above' => 0]],
             ['merge_duplicates', ['keep' => $kim->public_id, 'duplicate' => $copy->public_id]],
         ];
         // Without approvals:decide: refused with the same status and reason on both ways.

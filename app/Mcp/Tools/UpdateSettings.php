@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('update_settings')]
-#[Description('Changes settings of the organisation; only the fields that are sent change. They apply to everybody at once (e.g. the name and legal footer on all invoices and mails). Changing mailing_approval_above (from how many recipients a mailing needs an approval) or expense_four_eyes (expense claims approved by a second person) also needs the permission approvals:decide. use_accounting alone also works with finance:write. Retention periods, bank data and other settings that delete something or redirect money or data are changed only in the admin interface (refused here). Show the human the change and ask first.')]
+#[Description('Changes settings of the organisation; only the fields that are sent change. They apply to everybody at once (e.g. the name and legal footer on all invoices and mails). Changing expense_four_eyes (expense claims approved by a second person) also needs the permission approvals:decide. use_accounting alone also works with finance:write. Retention periods, bank data and other settings that delete something or redirect money or data are changed only in the admin interface (refused here). Show the human the change and ask first.')]
 #[IsDestructive]
 class UpdateSettings extends ApiTool
 {
@@ -47,7 +47,6 @@ class UpdateSettings extends ApiTool
             'invoice_attach_paid' => $schema->boolean()->description('attach the paid invoice to the payment confirmation'),
             'use_children' => $schema->boolean()->description('use children and legal guardians: false = no legal guardians, no children in the portal, no sibling discount, no settings and automations for children; switched off only while no person has a running legal guardian'),
             'use_letters' => $schema->boolean()->description('use letters by post for people and organisations without e-mail (print queue, address labels); switched off only while no letter waits'),
-            'mailing_approval_above' => $schema->integer()->description('mailings to more recipients need an approval; 0 = never. Needs approvals:decide'),
             'digest_time' => $schema->string()->description('time of the daily digest HH:MM'),
             'approval_days' => $schema->integer()->description('days an approval request stays open'),
             'approval_summary_time' => $schema->string()->description('time(s) of day HH:MM, comma separated, at which approvers get one mail with all open approvals; empty = each request at once'),

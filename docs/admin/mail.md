@@ -259,11 +259,6 @@ you can read that mailbox, otherwise nobody can log in.
 Templates and mailings can have up to five files (PDF, JPG, PNG, 5 MB each); mailings can also use documents of events. If a file is
 missing, the mail is not sent and the error is shown in the mail log.
 
-## Approval of large mailings
-
-Mailings with more mails than set under *Settings* (default 50, 0 = never) wait for an approval, like automations: the approvers get a
-mail, and nothing is sent before somebody decides.
-
 ## Mails that an AI assistant sets off
 
 A token with the switch **Send mails only after approval** – on by default for tokens of AI assistants, see
@@ -280,8 +275,7 @@ approve*: an invoice, a place offered, a confirmation, a reminder, the mail of a
 - Who may edit mailings decides. Administrators get a notification with the first mail that waits (topic *Mails to approve*), and the
   dashboard counts the waiting mails under *To do today*. The page is in the menu only while a token holds mails or a mail waits.
 - The assistant is told in the answer that the mail waits (`mails_held`), so that it does not report it as sent.
-- **Not held:** mailings – they ask for [an approval of their own](#approval-of-large-mailings), which a token cannot give without
-  `approvals:decide` –, login codes and notifications to the team.
+- **Not held:** mailings – they ask for an approval of their own when a token without `approvals:decide` sends them –, login codes and notifications to the team.
 - **The limit:** only what happens during the request of the token is held. What Kasmin does on its own afterwards – the automations of
   the night, reminders, the hourly refresh of groups by rules – is sent as always, even if the assistant changed the data it is about.
   If a human shall look at that as well, give the [automation](automations.md) an approval.

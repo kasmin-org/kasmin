@@ -81,7 +81,7 @@ consent; Kasmin records who did it and when.
 - **Link to unsubscribe**: every newsletter mail carries, below the text, *You get this newsletter because you subscribed to it.
   Unsubscribe* – a signed link without login, valid as long as the mail is kept. Mail programs get the same address as
   *List-Unsubscribe* with one-click (RFC 8058), so *Unsubscribe* in the mail program ends just the newsletter.
-- Undeliverable addresses, missing addresses and the approval of large mailings work as for every mailing.
+- Undeliverable addresses and missing addresses work as for every mailing.
 
 Example: 240 people are in the group *Members*, 95 of them subscribed. A newsletter to the group goes to the 95; the review lists
 145 people as *not subscribed*. A newsletter without recipients goes to all subscribers, e.g. 95 members and 60 people from

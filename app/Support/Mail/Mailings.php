@@ -358,16 +358,8 @@ class Mailings
         return [...$files, ...array_map(fn ($id) => ['document_id' => (int) $id], array_values($mailing->document_ids ?? []))];
     }
 
-    /** Does this mailing need an approval? */
-    public function needsApproval(Mailing $mailing): bool
-    {
-        $limit = Settings::int('mailing_approval_above');
-
-        return $limit > 0 && $mailing->mails()->where('status', 'held')->count() > $limit;
-    }
-
     /**
-     * Sends now, or asks for the approval of large mailings. Returns the number of mails, or null while waiting.
+     * Sends now, or asks for an approval when an AI assistant without the right to approve started it. Returns the number of mails, or null while waiting.
      *
      * @throws MailException while the mailing is being prepared, or when it is not prepared (any more)
      */
@@ -375,7 +367,7 @@ class Mailings
     {
         return $this->alone($mailing, function () use ($mailing, $by, $forceApproval): ?int {
             self::refuseUnless($mailing, ['prepared']);
-            $automation = $forceApproval || $this->needsApproval($mailing) ? Automation::query()->where('key', 'mailing_release')->first() : null;
+            $automation = $forceApproval ? Automation::query()->where('key', 'mailing_release')->first() : null;
             if ($automation === null && $forceApproval) {
                 throw new \RuntimeException('The automation mailing_release is missing.'); // never send without a decision
             }

@@ -217,25 +217,23 @@ class MailingsAndGroupsTest extends TestCase
         $component()->assertTableActionHidden('add');
     }
 
-    public function test_large_mailings_need_an_approval(): void
+    public function test_a_large_mailing_is_sent_without_an_approval_unless_an_ai_assistant_started_it(): void
     {
-        Settings::set('mailing_approval_above', '1');
-        $mailing = $this->mailing(['person_ids' => [$this->person('Ann')->id, $this->person('Ben')->id]]);
+        $mailing = $this->mailing(['person_ids' => array_map(fn (string $name) => $this->person($name)->id, ['Ann', 'Ben', 'Cem'])]);
         app(Mailings::class)->prepare($mailing);
         $board = $this->admin('board');
-        $this->assertNull(app(Mailings::class)->release($mailing, $board));
-        $this->assertSame('waiting', $mailing->refresh()->status);
-        $this->assertSame(0, OutgoingMail::query()->where('mailing_id', $mailing->id)->where('status', 'queued')->count());
+        $this->assertSame(3, app(Mailings::class)->release($mailing, $board));
+        $this->assertSame(3, OutgoingMail::query()->where('mailing_id', $mailing->id)->where('status', 'queued')->count());
+        $this->assertSame(0, AutomationRun::query()->count());
+
+        $second = $this->mailing(['person_ids' => [$this->person('Dan')->id]]);
+        app(Mailings::class)->prepare($second);
+        $this->assertNull(app(Mailings::class)->release($second, $board, forceApproval: true));
+        $this->assertSame('waiting', $second->refresh()->status);
         $run = AutomationRun::query()->sole();
         $this->assertSame('pending_approval', $run->status);
         app(Engine::class)->decide($run, $board, true);
-        $this->assertSame(2, OutgoingMail::query()->where('mailing_id', $mailing->id)->where('status', 'queued')->count());
-
-        Settings::set('mailing_approval_above', '50');
-        $small = $this->mailing(['person_ids' => [$this->person('Cem')->id]]);
-        app(Mailings::class)->prepare($small);
-        $this->assertSame(1, app(Mailings::class)->release($small, $board));
-        $this->assertTrue(Automation::query()->where('key', 'mailing_release')->exists());
+        $this->assertSame(1, OutgoingMail::query()->where('mailing_id', $second->id)->where('status', 'queued')->count());
     }
 
     public function test_static_attachments_and_documents(): void

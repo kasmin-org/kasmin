@@ -180,8 +180,7 @@ registrieren*. Familien, die Sie importiert oder eingetragen haben, melden sich 
    eine Gruppe nach Regeln *Mitgliedschaft ist Ordentliches Mitglied* (oder *Team* aus Schritt 2). Mit Kindern entscheidet
    **Senden an**, ob die Erziehungsberechtigten, die Person selbst oder beide sie bekommen. **Als Entwurf speichern**.
 3. In der Liste der Aussendungen: **Vorbereiten** erzeugt alle Mails und hält sie zurück, **Durchsehen** zeigt sie
-   einzeln und wer ausgelassen wird, **Senden** verschickt sie. Große Aussendungen (standardmäßig mehr als 50 Mails)
-   warten zuerst auf eine Freigabe ([Mail → Freigabe großer Aussendungen](../admin/mail.md#freigabe-großer-aussendungen)).
+   einzeln und wer ausgelassen wird, **Senden** fragt noch einmal nach und verschickt sie dann.
 
 Statt einer Gruppe können Sie *Personen → Personen* filtern (z. B. nach Mitgliedsart), die Personen auswählen und **An
 die Auswahl schreiben** verwenden: Das legt einen Entwurf einer Aussendung für sie an.

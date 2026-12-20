@@ -266,11 +266,6 @@ sich niemand anmelden.
 Vorlagen und Aussendungen können bis zu fünf Dateien haben (PDF, JPG, PNG, je 5 MB); Aussendungen können auch Dokumente von Veranstaltungen verwenden. Fehlt eine
 Datei, wird die Mail nicht gesendet, und der Fehler steht im Mailprotokoll.
 
-## Freigabe großer Aussendungen
-
-Aussendungen mit mehr Mails, als unter *Einstellungen* eingestellt ist (Voreinstellung 50, 0 = nie), warten auf eine Freigabe, wie Automatisierungen: Die Freigebenden bekommen eine
-Mail, und nichts wird gesendet, bevor jemand entscheidet.
-
 ## Mails, die ein KI-Assistent auslöst
 
 Ein Token mit dem Schalter **Mails erst nach Freigabe senden** – bei Tokens für KI-Assistenten standardmäßig an, siehe
@@ -288,7 +283,7 @@ zur Freigabe*: eine Rechnung, ein Platzangebot, eine Bestätigung, eine Erinneru
   (Thema *Mails zur Freigabe*), und das Dashboard zählt die wartenden Mails unter *Heute zu tun*. Die Seite steht nur im Menü, solange
   ein Token Mails zurückhält oder eine Mail wartet.
 - Dem Assistenten sagt die Antwort, dass die Mail wartet (`mails_held`), damit er sie nicht als gesendet meldet.
-- **Nicht zurückgehalten** werden Aussendungen – sie haben [eine eigene Freigabe](#freigabe-großer-aussendungen), die ein Token ohne
+- **Nicht zurückgehalten** werden Aussendungen – sie haben eine eigene Freigabe, die ein Token ohne
   `approvals:decide` nicht geben kann –, Anmeldecodes und Benachrichtigungen an das Team.
 - **Die Grenze:** Zurückgehalten wird nur, was während der Anfrage des Tokens geschieht. Was Kasmin danach von selbst tut – die
   Automatisierungen der Nacht, Erinnerungen, das stündliche Auffrischen der Gruppen nach Regeln –, wird wie immer gesendet, auch wenn

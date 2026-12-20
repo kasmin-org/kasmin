@@ -1374,8 +1374,7 @@ change the name, trigger and settings of an automation and to switch it on or of
   way around an approval;
 - change the trigger or the settings of an automation in the mode *automatic* (it runs without approval), or
   switch such an automation on. Switching off and renaming stay possible;
-- change the setting `mailing_approval_above` (from how many recipients a mailing needs an approval) or
-  `expense_four_eyes` (approval of expense claims by a second person) with `update_settings`;
+- change the setting `expense_four_eyes` (approval of expense claims by a second person) with `update_settings`;
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin interface. The tools are only
   offered with `roles:write` **and** `approvals:decide`. The role *administrator* can never be given or taken with a token;
 - give a supplier or a person an IBAN or another one (`create_organisation`, `update_organisation`, `create_expense_claim`, and
@@ -1495,7 +1494,7 @@ What needs more than the scope of the area:
 | Lock a login, lift the lock | `logins:write` | `approvals:decide` |
 | Give a supplier or a person an IBAN or another one | `finance:write` (merging duplicates: `people:write`) | `approvals:decide` |
 | Change who approves an automation, or one that runs without approval | `automations:write` | `approvals:decide` |
-| Change `mailing_approval_above`, `expense_four_eyes` | `settings:write` | `approvals:decide` |
+| Change `expense_four_eyes` | `settings:write` | `approvals:decide` |
 | Approve or discard a mail that waits (`POST /held-mails/{id}/approve`, MCP `approve_held_mail`) | `mail:write` **and** `approvals:decide` | – |
 | Create a webhook, give it a new address or secret | `settings:write` | not possible |
 | Read the reason of a login lock | `people:read` (in the audit log: `audit:read`) | not shown (`null`, also in the audit log) |
@@ -1613,7 +1612,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Copy an event with its participants (with a preview), schedule of an event | yes | yes | yes | – |
 | Import of people | yes | yes | yes | – |
 | Statistics, dashboard figures | yes | yes | yes | – |
-| Settings | yes | yes (mailing_approval_above: a token for AI assistants also needs approvals:decide; settings that delete something or redirect money or data only in the interface) | yes (as REST) | – |
+| Settings | yes | yes (expense_four_eyes: a token for AI assistants also needs approvals:decide; settings that delete something or redirect money or data only in the interface) | yes (as REST) | – |
 | Audit log (with the categories and their filter) | yes | yes | yes | – |
 | Consents, deletion requests, data export, anonymise | yes | yes (retention run in the interface) | yes (export with health data as REST; a token for AI assistants only with "All data") | – |
 | Notifications (own subscriptions) | yes | n/a (interface only) | no | personal to the person who is logged in |

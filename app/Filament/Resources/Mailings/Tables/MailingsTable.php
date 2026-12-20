@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Mailings\Tables;
 
 use App\Filament\Resources\Mailings\MailingResource;
 use App\Models\Mailing;
-use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\Letters;
 use App\Support\Mail\MailException;
@@ -50,12 +49,10 @@ class MailingsTable
                     }),
                 Action::make('send')->label(__('admin.mail.send'))->icon('heroicon-o-paper-airplane')->color('success')
                     ->visible(fn (Mailing $r) => self::mayEdit() && $r->status === 'prepared')->requiresConfirmation()
-                    ->modalDescription(fn (Mailing $r) => app(Mailings::class)->needsApproval($r) ? __('admin.mail.needs_approval') : null)
                     ->action(function (Mailing $r) {
-                        $person = auth()->user();
                         try {
-                            $count = app(Mailings::class)->release($r, $person instanceof Person ? $person : null);
-                            Notification::make()->title($count === null ? __('admin.mail.waiting') : __('admin.mail.released', ['count' => $count]))->success()->send();
+                            $count = app(Mailings::class)->send($r);
+                            Notification::make()->title(__('admin.mail.released', ['count' => $count]))->success()->send();
                         } catch (MailException $e) { // prepared again, sent or cancelled by somebody else at this moment
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }

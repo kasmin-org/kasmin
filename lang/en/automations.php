@@ -17,7 +17,7 @@ return [
     'actions' => [
         'custom' => 'Own steps',
         'group_waitlist_offer' => 'Offer free places in groups',
-        'waitlist_positions' => 'New position on the waitlist', 'mailing_release' => 'Approve large mailings', 'payment_reminders' => 'Payment reminders', 'invoice_corrections' => 'Correct invoices', 'payment_followup' => 'Release unpaid places', 'membership_invoices' => 'Membership fee invoices of a year', 'membership_period_invoices' => 'Membership fee invoices per period', 'joining_fee_invoices' => 'Joining fee invoice', 'membership_nonpayment' => 'End memberships on non-payment',
+        'waitlist_positions' => 'New position on the waitlist', 'mailing_release' => 'Approve mailings of AI assistants', 'payment_reminders' => 'Payment reminders', 'invoice_corrections' => 'Correct invoices', 'payment_followup' => 'Release unpaid places', 'membership_invoices' => 'Membership fee invoices of a year', 'membership_period_invoices' => 'Membership fee invoices per period', 'joining_fee_invoices' => 'Joining fee invoice', 'membership_nonpayment' => 'End memberships on non-payment',
         'waitlist_offer' => 'Offer free places to the waitlist',
         'offer_expiry' => 'Expire unanswered offers',
         'invoice_run' => 'Create and send invoices',

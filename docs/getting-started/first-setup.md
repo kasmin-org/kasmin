@@ -170,8 +170,7 @@ on **Active**. Then the start page shows *Sign up for the first time*. Families 
    by rules *Membership is Regular member* (or *Team* of step 2). With children, **Send to** decides whether the legal
    guardians, the person or both get it. **Save as draft**.
 3. In the list of mailings: **Prepare** makes all mails and holds them, **Review** shows them one by one and who is left
-   out, **Send** sends them. Large mailings (by default more than 50 mails) wait for an approval first
-   ([Mail → Approval of large mailings](../admin/mail.md#approval-of-large-mailings)).
+   out, **Send** asks once more and then sends them.
 
 Instead of a group you can filter *People → People* (e.g. by membership type), select the people and use **Write to the
 selected**: it makes a draft mailing for them.

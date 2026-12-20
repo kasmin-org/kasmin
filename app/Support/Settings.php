@@ -57,7 +57,6 @@ class Settings
         'auto_update_time' => '05:00',  // 0.47.2: the check of GitHub runs a few minutes before
         'mail_test_address' => '',       // All mails go here
         'mail_test_address_last' => '',  // The address of the test mode last used, offered when it is switched on again
-        'mailing_approval_above' => '50', // 0 = never
         'timezone' => null, // UTC; times are shown and entered in this time zone and stored in UTC: it can be changed at any time
         'digest_time' => null,
         'approval_days' => null,

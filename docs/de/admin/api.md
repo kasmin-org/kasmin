@@ -1420,8 +1420,7 @@ KI-Assistenten ohne `approvals:decide` wird abgelehnt (403), wenn es versucht,
   Weg an einer Freigabe vorbei;
 - den Auslöser oder die Einstellungen einer Automatisierung im Modus *automatic* zu ändern (sie läuft ohne Freigabe) oder
   eine solche Automatisierung einzuschalten. Ausschalten und Umbenennen bleiben möglich;
-- die Einstellung `mailing_approval_above` (ab wie vielen Mails eine Aussendung eine Freigabe braucht) oder
-  `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person) mit `update_settings` zu ändern;
+- die Einstellung `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person) mit `update_settings` zu ändern;
 - eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
   Verwaltung öffnen. Die Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle *administrator* kann mit einem Token nie gegeben oder genommen werden;
 - einer Lieferant:in oder einer Person eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation`,
@@ -1545,7 +1544,7 @@ Was mehr braucht als den Scope des Bereichs:
 | Anmeldung sperren, Sperre aufheben | `logins:write` | `approvals:decide` |
 | Lieferant:in oder Person eine IBAN oder eine andere geben | `finance:write` (Zusammenführen: `people:write`) | `approvals:decide` |
 | Ändern, wer eine Automatisierung freigibt, oder eine, die ohne Freigabe läuft | `automations:write` | `approvals:decide` |
-| `mailing_approval_above`, `expense_four_eyes` ändern | `settings:write` | `approvals:decide` |
+| `expense_four_eyes` ändern | `settings:write` | `approvals:decide` |
 | Eine wartende Mail freigeben oder verwerfen (`POST /held-mails/{id}/approve`, MCP `approve_held_mail`) | `mail:write` **und** `approvals:decide` | – |
 | Webhook anlegen, neue Adresse oder neues Geheimnis | `settings:write` | nicht möglich |
 | Begründung einer Anmeldesperre lesen | `people:read` (im Audit-Protokoll: `audit:read`) | nicht gezeigt (`null`, auch im Audit-Protokoll) |
@@ -1662,7 +1661,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Veranstaltung mit ihren Teilnehmenden kopieren (mit Vorschau), Zeitplan einer Veranstaltung | ja | ja | ja | – |
 | Import von Personen | ja | ja | ja | – |
 | Statistik, Zahlen des Dashboards | ja | ja | ja | – |
-| Einstellungen | ja | ja (mailing_approval_above: ein Token für KI-Assistenten braucht zusätzlich approvals:decide; Einstellungen, die etwas löschen oder Geld oder Daten umleiten, nur in der Verwaltung) | ja (wie REST) | – |
+| Einstellungen | ja | ja (expense_four_eyes: ein Token für KI-Assistenten braucht zusätzlich approvals:decide; Einstellungen, die etwas löschen oder Geld oder Daten umleiten, nur in der Verwaltung) | ja (wie REST) | – |
 | Audit-Protokoll (mit den Kategorien und ihrem Filter) | ja | ja | ja | – |
 | Einwilligungen, Löschanfragen, Datenexport, anonymisieren | ja | ja (Lauf zur Aufbewahrung in der Verwaltung) | ja (Export mit Gesundheitsdaten wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Benachrichtigungen (eigene Abonnements) | ja | entfällt (nur in der Verwaltung) | nein | gehören der angemeldeten Person |

@@ -10189,12 +10189,6 @@ parameters:
 			path: tests/Feature/Api/McpParityTest.php
 
 		-
-			message: '#^Cannot access offset ''mailing_approval_above'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Api/McpParityTest.php
-
-		-
 			message: '#^Cannot access offset ''match'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1

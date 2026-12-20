@@ -57,8 +57,8 @@ class AutomationDefaults
                 'action' => 'waitlist_positions', 'trigger' => 'daily', 'trigger_config' => ['time' => '10:00'], 'mode' => 'confirm',
             ],
             'mailing_release' => [
-                'name' => ['de' => 'Große Aussendungen freigeben', 'en' => 'Approve large mailings'],
-                'description' => ['de' => 'Aussendungen mit vielen Mails werden erst nach Freigabe verschickt (Einstellungen).', 'en' => 'Mailings with many mails are sent after an approval (settings).'],
+                'name' => ['de' => 'Aussendungen von KI-Zugängen freigeben', 'en' => 'Approve mailings of AI assistants'],
+                'description' => ['de' => 'Eine Aussendung, die ein KI-Zugang ohne das Recht zur Freigabe anstößt, wird erst nach Freigabe verschickt.', 'en' => 'A mailing that an AI assistant without the right to approve sets off is sent only after an approval.'],
                 'action' => 'mailing_release', 'trigger' => 'manual', 'mode' => 'confirm', 'active' => true,
             ],
             'payment_reminders' => [

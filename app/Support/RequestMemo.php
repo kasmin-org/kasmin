@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Queue\Events\JobProcessing;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\Event;
  * gets the system notifications, the counters of the menu – are worked out once per request.
  *
  * Nothing here may ever be out of date, as rights are among it. So nobody has to remember to forget: everything is forgotten
- * after every statement that writes (whatever table, whoever wrote), after a transaction is rolled back, at the end of a
+ * after every statement that writes or locks rows (whatever table, whoever wrote), when a transaction begins or is rolled back, at the end of a
  * request (also of one inside another, as the tools of the MCP server send), and before and after every command and task of
  * the cron job. Keys name the person, so another login never gets the answer of the one before.
  */
@@ -64,10 +65,13 @@ class RequestMemo
         }
     }
 
-    /** Whether a statement only reads. Everything else counts as writing, also what is not known here. */
+    /**
+     * Whether a statement only reads. Everything else counts as writing, also what is not known here – and a select that
+     * locks its rows: who locks wants to check again what somebody else may have changed while it waited for the lock.
+     */
     public static function reads(string $sql): bool
     {
-        return stripos(ltrim($sql, " \t\r\n("), 'select') === 0;
+        return stripos(ltrim($sql, " \t\r\n("), 'select') === 0 && preg_match('/\bfor\s+(update|share)\b|\block\s+in\s+share\s+mode\b/i', $sql) !== 1;
     }
 
     /** Registered once when the application starts (AppServiceProvider). */
@@ -84,6 +88,9 @@ class RequestMemo
                 Settings::flush();
             }
         });
+        // SQLite has no locking select: there, and for everybody alike, a transaction starts with nothing known. The settings
+        // only with the outermost one, as a run of many mails or invoices opens one inside the other for every row.
+        Event::listen(TransactionBeginning::class, fn (TransactionBeginning $event) => $event->connection->transactionLevel() <= 1 ? self::end() : self::forget());
         Event::listen([TransactionRolledBack::class, RequestHandled::class, CommandStarting::class, CommandFinished::class, JobProcessing::class], fn () => self::end());
     }
 

@@ -12,6 +12,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Install\Requirements;
 use App\Support\Lists\EventFolderJobs;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use App\Support\Settings;
 use App\Support\System\DatabaseErrors;
 use App\Support\System\TimeBudget;
@@ -326,6 +327,7 @@ class PrintJobs
             return null;
         }
         ApiContext::set(null);
+        RequestMemo::forget(); // Asked now, under the lock of this block: never what was known about the starter before it.
         if ($job->channel === 'page') {
             $person = $job->created_by_id !== null ? Person::query()->find($job->created_by_id) : null;
             if ($person === null || ! $person->mayLogIn()) {

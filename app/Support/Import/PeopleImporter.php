@@ -33,6 +33,7 @@ use App\Support\People\Memberships;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
 use App\Support\Records\Records;
+use App\Support\RequestMemo;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use App\Support\Webhooks\Webhooks;
@@ -370,6 +371,7 @@ class PeopleImporter
         }
         ApiContext::set(null);
         if ($batch->created_by_id !== null) {
+            RequestMemo::forget(); // Asked now, under the lock of this block: never what was known about the starter before it.
             $person = Person::query()->find($batch->created_by_id);
             if ($person === null || ! $person->mayLogIn() || ! Permissions::allows($person, 'people', 'edit')) {
                 return 'The person who started this import may not import people any more.';

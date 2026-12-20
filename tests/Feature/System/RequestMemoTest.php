@@ -14,6 +14,7 @@ use App\Support\System\CronTask;
 use App\Support\System\SystemNotifications;
 use Closure;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithConsoleEvents;
 use Illuminate\Support\Facades\Artisan;
@@ -104,6 +105,46 @@ class RequestMemoTest extends TestCase
         DB::rollBack();
         $this->assertFalse($person->isAdministrator());
         $this->assertFalse(Permissions::allows($person, 'settings', 'edit'));
+    }
+
+    public function test_who_locks_rows_or_begins_a_transaction_asks_again(): void
+    {
+        $this->assertTrue(RequestMemo::reads('select * from "people" where "id" = ?'));
+        $this->assertTrue(RequestMemo::reads('(select "key" from "roles") union (select "key" from "groups")'));
+        foreach (['select * from `people` where `id` = ? for update', 'SELECT * FROM people FOR UPDATE', 'select * from people for  share', 'select * from people lock in share mode',
+            'select * from "people" for update skip locked', 'update "people" set "x" = ?', 'insert into "people" ("x") values (?)', 'delete from "people"', 'with x as (select 1) update people set a = 1'] as $sql) {
+            $this->assertFalse(RequestMemo::reads($sql), $sql);
+        }
+
+        $admin = $this->person('administrator', 'admin@example.org');
+        $other = $this->person('administrator', 'other@example.org');
+        Settings::set('organisation_name', 'One');
+        $state = fn (): array => [$admin->isAdministrator(), Permissions::allows($admin, 'settings', 'edit'), count(app(SystemNotifications::class)->administrators()), Settings::get('organisation_name')];
+        $elsewhere = fn (string $name, ?string $ends) => $this->elsewhere(function () use ($admin, $name, $ends): void {
+            DB::table('role_assignments')->where('person_id', $admin->id)->update(['ends_on' => $ends]);
+            DB::table('system_meta')->where('key', 'organisation_name')->update(['value' => $name]);
+        });
+
+        // Asked, then changed by somebody else, then the transaction begins: everything is asked again.
+        $this->assertSame([true, true, 2, 'One'], $state());
+        $elsewhere('Two', '2000-01-01');
+        $this->assertSame([true, true, 2, 'One'], $state());
+        DB::transaction(function () use ($state, $elsewhere, $other): void {
+            $this->assertSame([false, false, 1, 'One'], $state(), 'rights with every transaction, the settings with the outermost one (the test itself runs in one)');
+            // Asked inside the transaction, changed by somebody else, then the lock (as MariaDB and MySQL say it; SQLite has no such words).
+            $elsewhere('Three', null);
+            $this->assertSame([false, false, 1, 'One'], $state());
+            DB::getEventDispatcher()?->dispatch(new QueryExecuted('select * from `roles` where `key` = ? for update', ['administrator'], 1.0, DB::connection()));
+            $this->assertSame([true, true, 2, 'One'], $state());
+            DB::getEventDispatcher()?->dispatch(new QueryExecuted('select `value` from `system_meta` where `key` = ? for update', ['x'], 1.0, DB::connection()));
+            $this->assertSame([true, true, 2, 'Three'], $state(), 'the lock of a setting');
+            // The check of the last administrator under its lock.
+            $elsewhere('Three', '2000-01-01');
+            DB::table('roles')->where('key', 'administrator')->lockForUpdate()->first();
+            DB::getEventDispatcher()?->dispatch(new QueryExecuted('select * from `roles` where `key` = ? for update', ['administrator'], 1.0, DB::connection()));
+            $this->assertSame([$other->id], Permissions::administrators());
+            $this->assertSame([false, false, 1, 'Three'], $state());
+        });
     }
 
     public function test_the_next_request_of_the_same_process_asks_again(): void

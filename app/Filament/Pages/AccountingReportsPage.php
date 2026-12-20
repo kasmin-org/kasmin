@@ -45,7 +45,7 @@ class AccountingReportsPage extends Page
 
     protected string $view = 'filament.accounting.reports';
 
-    /** Rows of a report shown on the page at most (0.45); the exports have all of them. */
+    /** Rows of a report shown on the page at most (0.45); the exports have all of them. The journal is shown in pages instead. */
     public const SCREEN_ROWS = 1000;
 
     public string $report = 'balance';
@@ -67,6 +67,9 @@ class AccountingReportsPage extends Page
 
     /** The part of a long journal for its PDF (0.45, JournalPrint::parts()), from 1. */
     public int $part = 1;
+
+    /** The page of the journal on the screen, from 1 (AnnualReports::$bookingsPerPage bookings each); the exports have all of them. */
+    public int $journalPage = 1;
 
     public static function getNavigationLabel(): string
     {
@@ -123,7 +126,30 @@ class AccountingReportsPage extends Page
         }, ARRAY_FILTER_USE_KEY);
     }
 
-    public function table(): ?ListTable
+    /** Another period or report starts at the first page of the journal. */
+    public function updatedPeriod(): void
+    {
+        $this->journalPage = 1;
+    }
+
+    public function updatedReport(): void
+    {
+        $this->journalPage = 1;
+    }
+
+    /** How many pages the journal has on the screen; 1 for every other report. */
+    public function journalPages(): int
+    {
+        $period = $this->report === 'journal' ? Period::query()->find($this->period) : null;
+
+        return $period !== null ? app(AnnualReports::class)->journalPages($period->starts_on, $period->ends_on) : 1;
+    }
+
+    /**
+     * The report chosen. $journalPage: only this page of the journal (the screen: a year at once was a megabyte of HTML);
+     * without it the whole journal, for the exports.
+     */
+    public function table(?int $journalPage = null): ?ListTable
     {
         $reports = app(Reports::class);
         $annual = app(AnnualReports::class);
@@ -134,7 +160,7 @@ class AccountingReportsPage extends Page
             'income' => $period !== null ? $reports->incomeStatement($period, CostCenter::query()->find($this->costCenter)) : null,
             'cash' => $period !== null ? $annual->incomeAndExpenditure($period, CostCenter::query()->find($this->costCenter)) : null,
             'assets' => $annual->assets(Carbon::parse($this->day ?? LocalTime::today()), filled($this->compare) ? Carbon::parse((string) $this->compare) : null),
-            'journal' => $period !== null ? $annual->journal($period->starts_on, $period->ends_on, (string) __('statements.journal.of_period', ['period' => $period->name])) : null,
+            'journal' => $period !== null ? $annual->journal($period->starts_on, $period->ends_on, (string) __('statements.journal.of_period', ['period' => $period->name]), $journalPage) : null,
             'cost_centers' => $period !== null ? $reports->costCenters($period) : null,
             'budget' => $period !== null && Accounting::budgets() ? $reports->budget($period, Accounting::costCenters() ? CostCenter::query()->find($this->costCenter) : null) : null,
             'funds' => $period !== null ? $reports->funds($period) : null,
@@ -226,9 +252,13 @@ class AccountingReportsPage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
+        $pages = $this->journalPages();
+        $this->journalPage = max(1, min($this->journalPage, $pages)); // bookings were reversed meanwhile, or a number typed into the request
+
         return [
             'journalParts' => $this->journalParts(),
-            'table' => $this->table(),
+            'journalPages' => $pages,
+            'table' => $this->table($this->journalPage),
             'periods' => Period::query()->latest('starts_on')->pluck('name', 'id')->all(),
             'centers' => Accounting::costCenters() ? CostCenter::query()->orderBy('name')->pluck('name', 'id')->all() : [],
             'accounts' => Account::query()->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all(),

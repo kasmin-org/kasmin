@@ -29,6 +29,10 @@ return [
         'part_label' => 'Part :part: :from – :to',
         // review 0.45: sums of a journal in parts
         'brought_forward' => 'Brought forward from the parts before', 'part_total' => 'Total of this part', 'carried_forward' => 'Carried forward to the next part',
+        // the journal on the reports page comes in pages
+        'pages' => ['label' => 'Pages of the journal', 'previous' => 'Back', 'next' => 'Next', 'page' => 'Page', 'of' => 'of :pages',
+            'brought' => 'Brought forward from the pages before', 'carried' => 'Carried forward to the next page',
+            'hint' => 'Excel, CSV and PDF contain the whole journal.'],
     ],
     'pack' => [
         'action' => 'Report pack (PDF)', 'heading' => 'Report pack for the audit',

@@ -29,6 +29,10 @@ return [
         'part_label' => 'Teil :part: :from – :to',
         // review 0.45: sums of a journal in parts
         'brought_forward' => 'Übertrag aus den Teilen davor', 'part_total' => 'Summe dieses Teils', 'carried_forward' => 'Übertrag auf den nächsten Teil',
+        // the journal on the reports page comes in pages
+        'pages' => ['label' => 'Seiten des Journals', 'previous' => 'Zurück', 'next' => 'Weiter', 'page' => 'Seite', 'of' => 'von :pages',
+            'brought' => 'Übertrag von den Seiten davor', 'carried' => 'Übertrag auf die nächste Seite',
+            'hint' => 'Excel, CSV und PDF enthalten das ganze Journal.'],
     ],
     'pack' => [
         'action' => 'Berichtspaket (PDF)', 'heading' => 'Berichtspaket für die Rechnungsprüfung',

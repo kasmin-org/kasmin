@@ -53,6 +53,6 @@ class AccountingReportsTest extends WebhosterTestCase
         $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=pdf&part='.($parts + 1).'&period='.$period->id)->assertStatus(422);
         $this->measure('Report pack PDF, 10,000 bookings, journal in parts (REST)', fn () => $this->withToken($token)->get('/api/v1/accounting/report-pack?format=pdf&period='.$period->id)->assertOk());
         $this->measure('Daily backup with 10,000 bookings (cron)', fn () => app(Backups::class)->daily());
-        $this->measure('Reports page: the journal on screen, 10,000 bookings', fn () => Livewire::test(AccountingReportsPage::class)->set('period', $period->id)->set('report', 'journal')->assertOk()->assertSee('Part '.$parts.':')->assertSee('The page shows the first 1000'));
+        $this->measure('Reports page: the journal on screen, 10,000 bookings', fn () => Livewire::test(AccountingReportsPage::class)->set('period', $period->id)->set('report', 'journal')->assertOk()->assertSee('Part '.$parts.':')->assertSeeHtml('data-journal-pages')->assertSee('Carried forward to the next page')->assertDontSee('The page shows the first'));
     }
 }

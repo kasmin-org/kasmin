@@ -192,44 +192,76 @@ class AnnualReports
             [(string) __('accounting.account'), ...array_map(fn (Carbon $d) => $d->isoFormat('L'), $days)], $rows);
     }
 
+    /** Bookings on one page of the journal on the screen: about 200 rows, and a booking is never split. A property, so that tests can lower it. */
+    public static int $bookingsPerPage = 100;
+
     /**
      * Every booking of a span with its lines, in the order of the date: number, date, receipt and text on the first line.
      * Confidential: lines of open items name the person.
+     *
+     * $page (from 1, for the screen): only the bookings of this page. It starts with what the pages before brought forward
+     * and ends with what it carries forward to the next one – the last page with the total of the span, the same as the
+     * journal in one piece (Excel, CSV, PDF). A page that does not exist is the last one.
      */
-    public function journal(Carbon $from, Carbon $to, ?string $title = null): ListTable
+    public function journal(Carbon $from, Carbon $to, ?string $title = null, ?int $page = null): ListTable
     {
         $rows = [];
         $debit = 0;
         $credit = 0;
         $centers = Accounting::costCenters();
-        JournalEntry::query()->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())
-            ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.event')->orderBy('date')->orderBy('number')
-            ->lazy(200)->each(function (JournalEntry $entry) use (&$rows, &$debit, &$credit, $centers) {
-                foreach ($entry->lines->values() as $i => $line) {
-                    /** @var JournalLine $line */
-                    $row = [
-                        $i === 0 ? (string) $entry->number : '', $i === 0 ? $entry->date->isoFormat('L') : '', $i === 0 ? (string) $entry->receipt : '',
-                        $i === 0 ? $entry->text : (string) $line->text,
-                        trim($line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '').($line->event !== null ? ' · '.$line->event->title : '')),
-                        $line->debit_cents > 0 ? Money::format($line->debit_cents) : '', $line->credit_cents > 0 ? Money::format($line->credit_cents) : '',
-                    ];
-                    if ($centers) {
-                        $row[] = $line->fund !== null && Accounting::funds() ? $line->fund->name : (string) $line->costCenter?->name;
-                    }
-                    $rows[] = $row;
-                    $debit += $line->debit_cents;
-                    $credit += $line->credit_cents;
+        $entries = JournalEntry::query()->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())
+            ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.event')->orderBy('date')->orderBy('number');
+        $sum = fn (string $label, int $debit, int $credit): array => [$label, '', '', '', '', Money::format($debit), Money::format($credit), ...($centers ? [''] : [])];
+        $last = true;
+        if ($page !== null) {
+            $pages = $this->journalPages($from, $to);
+            $page = max(1, min($page, $pages));
+            $before = ($page - 1) * self::$bookingsPerPage;
+            if ($before > 0) {
+                // The sums of the bookings before this page, in the order of the journal (a number is given once).
+                $ids = (clone $entries)->limit($before)->pluck('id');
+                foreach ($ids->chunk(1000) as $chunk) {
+                    $sums = JournalLine::query()->whereIn('journal_entry_id', $chunk->all())->selectRaw('coalesce(sum(debit_cents), 0) as debit, coalesce(sum(credit_cents), 0) as credit')->toBase()->first();
+                    $debit += (int) ($sums->debit ?? 0);
+                    $credit += (int) ($sums->credit ?? 0);
                 }
-            });
-        $total = [(string) __('statements.journal.total'), '', '', '', '', Money::format($debit), Money::format($credit)];
+                $rows[] = $sum((string) __('statements.journal.pages.brought'), $debit, $credit);
+            }
+            $entries->offset($before)->limit(self::$bookingsPerPage);
+            $last = $page === $pages;
+        }
+        ($page !== null ? $entries->get() : $entries->lazy(200))->each(function (JournalEntry $entry) use (&$rows, &$debit, &$credit, $centers) {
+            foreach ($entry->lines->values() as $i => $line) {
+                /** @var JournalLine $line */
+                $row = [
+                    $i === 0 ? (string) $entry->number : '', $i === 0 ? $entry->date->isoFormat('L') : '', $i === 0 ? (string) $entry->receipt : '',
+                    $i === 0 ? $entry->text : (string) $line->text,
+                    trim($line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '').($line->event !== null ? ' · '.$line->event->title : '')),
+                    $line->debit_cents > 0 ? Money::format($line->debit_cents) : '', $line->credit_cents > 0 ? Money::format($line->credit_cents) : '',
+                ];
+                if ($centers) {
+                    $row[] = $line->fund !== null && Accounting::funds() ? $line->fund->name : (string) $line->costCenter?->name;
+                }
+                $rows[] = $row;
+                $debit += $line->debit_cents;
+                $credit += $line->credit_cents;
+            }
+        });
         $headers = array_map(strval(...), [__('accounting.number_short'), __('accounting.date'), __('accounting.receipt'), __('accounting.text'), __('accounting.account'), __('accounting.debit'), __('accounting.credit')]);
         if ($centers) {
-            $total[] = '';
             $headers[] = (string) __('statements.journal.where');
         }
-        $rows[] = $total;
+        $rows[] = $sum((string) __($last ? 'statements.journal.total' : 'statements.journal.pages.carried'), $debit, $credit);
 
         return new ListTable($title ?? (string) __('statements.journal.title', ['from' => $from->isoFormat('L'), 'to' => $to->isoFormat('L')]), $headers, $rows, confidential: true);
+    }
+
+    /** How many pages the journal of a span has on the screen (at least one). */
+    public function journalPages(Carbon $from, Carbon $to): int
+    {
+        $entries = JournalEntry::query()->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())->count();
+
+        return max(1, (int) ceil($entries / self::$bookingsPerPage));
     }
 
     /**

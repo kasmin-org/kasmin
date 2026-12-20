@@ -36,11 +36,13 @@
         <p class="text-sm text-gray-500">{{ __('accounting.reports.choose') }}</p>
     @else
         <x-filament::section :heading="$table->title">
+            {{-- The journal in pages: a year at once was a megabyte of HTML. Above and below the table, so that nobody scrolls back on a phone. --}}
+            @includeWhen($report === 'journal' && $journalPages > 1, 'filament.accounting.journal-pages')
             <div class="overflow-x-auto"><table class="w-full text-sm" data-report-table>
                 <thead><tr>@foreach ($table->headers as $i => $header)<th class="py-1" style="text-align:{{ $i === 0 ? 'start' : 'end' }}">{{ $header }}</th>@endforeach</tr></thead>
                 <tbody>
-                {{-- At most SCREEN_ROWS rows on the page (0.45): a journal of 10,000 bookings as HTML needs more than the 128 MB of a
-                     web hoster; the exports have every row. --}}
+                {{-- At most SCREEN_ROWS rows on the page (0.45): a ledger of 10,000 lines as HTML needs more than the 128 MB of a
+                     web hoster; the exports have every row. The journal comes in pages (below). --}}
                 @forelse (array_slice($table->rows, 0, \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS) as $row)
                     {{-- Two spaces in front of the first cell are one step in; a row with nothing but its first cell is a heading. --}}
                     @php($first = (string) ($row[0] ?? ''))
@@ -53,6 +55,7 @@
                 @endforelse
                 </tbody>
             </table></div>
+            @includeWhen($report === 'journal' && $journalPages > 1, 'filament.accounting.journal-pages')
             @if (count($table->rows) > \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS)
                 <p class="mt-3 text-sm text-gray-500" data-report-cut>{{ __('accounting.reports.cut', ['shown' => \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS, 'rows' => count($table->rows)]) }}</p>
             @endif

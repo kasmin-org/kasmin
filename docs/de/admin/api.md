@@ -1013,7 +1013,7 @@ Scopes `mail:read` / `mail:write`.
   Das Wiederherstellen erzeugt eine neue Version; nichts geht verloren.
 - Newsletter ([Newsletter](newsletter.md)): `GET /newsletter`, `PATCH /newsletter` (`settings:write`: `enabled`, `form`, `ask`),
   `GET /newsletter/subscribers`; eine Aussendung mit `"newsletter": true` geht nur an Eingetragene.
-- `GET|POST /mailings` (`template` = ID oder Name der Vorlage; Gruppen und Veranstaltung zählen zusammen;
+- `GET|POST /mailings` (`template` = ID oder Name der Vorlage; Gruppen und Veranstaltung zählen zusammen – `combine` = `and` wird mit 422 abgelehnt, `or` ignoriert;
   `by_email` und `by_post` (Standard beide `true`, mindestens einer; ein Newsletter nur per E-Mail),
   `one_per_family`, `scheduled_at`), `GET /mailings/{number}` (Empfänger:innen mit ihrem `channel` `mail` oder `post`,
   `excluded` mit Grund, `counts` mit Mails, Briefen, Ausgeschlossenen und Familien), `POST /mailings/{number}/prepare`,

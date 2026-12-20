@@ -317,6 +317,10 @@ class MailingFormTest extends TestCase
         $token = ApiToken::issue($admin, 'test', ['mail:read', 'mail:write'])['plain'];
         $body = ['name' => 'R', 'template' => (string) MailTemplate::query()->where('key', 'newsletter')->firstOrFail()->id, 'groups' => [$this->group->id], 'event' => $this->event->public_id, 'routing' => 'person'];
         $this->withToken($token)->postJson('/api/v1/mailings', $body + ['by_email' => false, 'by_post' => false])->assertUnprocessable()->assertJsonValidationErrors('by_email');
+        // 'and' once meant fewer recipients; an older script that still sends it is refused instead of writing to more people.
+        $this->withToken($token)->postJson('/api/v1/mailings', $body + ['combine' => 'and'])->assertUnprocessable()
+            ->assertJsonValidationErrors(['combine' => __('admin.mail.combine_gone')]);
+        $this->assertFalse(Mailing::query()->where('name', 'R')->exists());
         $this->withToken($token)->postJson('/api/v1/mailings', $body + ['scheduled_at' => '2027-03-06T08:00'])->assertCreated()
             ->assertJsonMissingPath('data.combine')->assertJsonPath('data.by_email', true)->assertJsonPath('data.by_post', true)
             ->assertJsonPath('data.scheduled_at', '2027-03-06T08:00:00+00:00');
@@ -329,8 +333,12 @@ class MailingFormTest extends TestCase
         $mcp = ApiToken::issue($admin, 'mcp', ['mail:read', 'mail:write'], true)['plain'];
         $rpc = fn (array $arguments) => $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'create_mailing', 'arguments' => $arguments]]);
-        $rpc(['name' => 'M', 'by_email' => true, 'by_post' => false] + $body)->assertOk()->assertJsonPath('result.isError', false);
+        $refused = $rpc(['name' => 'M', 'combine' => 'and'] + $body)->assertOk()->assertJsonPath('result.isError', true);
+        $this->assertStringContainsString('no longer available', (string) $refused->json('result.content.0.text'));
+        $this->withToken($token)->patchJson("/api/v1/mailings/$id", ['combine' => 'and'])->assertUnprocessable()->assertJsonValidationErrors('combine');
+        $rpc(['name' => 'M', 'by_email' => true, 'by_post' => false, 'combine' => 'or'] + $body)->assertOk()->assertJsonPath('result.isError', false);
         $created = Mailing::query()->where('name', 'M')->sole();
+        $this->assertArrayNotHasKey('combine', $created->recipients, "'or' is accepted and changes nothing");
         $this->assertFalse($created->by_post);
         $this->assertSame(['mails' => 1, 'letters' => 0, 'excluded' => 1, 'families' => 0], app(Mailings::class)->summary($created));
     }

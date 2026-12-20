@@ -47,8 +47,8 @@ class ClubDefaults
     {
         $changed = $children ? [] : [
             'form_reminders' => [
-                'description' => $de ? 'Erinnert Teilnehmende ohne ausgefülltes oder bestätigtes Formular (jedes Formular mit „Erinnerungen schicken“) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.'
-                    : 'Reminds participants without a filled in or confirmed form (every form with "Send reminders") every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.',
+                'description' => $de ? 'Erinnert Teilnehmende ohne ausgefülltes oder bestätigtes Formular (jedes Formular, das für Veranstaltungen verlangt wird) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.'
+                    : 'Reminds participants without a filled in or confirmed form (every form asked for for events) every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.',
             ],
             'waitlist_positions' => ['description' => $de ? 'Informiert Personen auf der Warteliste, wenn sie vorgerückt sind.' : 'Tells people on the waitlist that they have moved up.'],
             'event_information' => [

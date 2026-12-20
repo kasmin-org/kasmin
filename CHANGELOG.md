@@ -373,6 +373,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: one mail template for all forms.** The four mail templates a form could choose (first request, yearly confirmation, reminder) and the
+  six standard templates *Fill in a form*, *Yearly confirmation of a form*, *Safety sheet …* are replaced by one, **Reminder of a form**: it names the form,
+  asks to fill it in or to confirm the prefilled answers, and the association may edit it like any template. The two ticks *Ask for it for events* and
+  *Send reminders* are one: the automation *Form reminders* and the button *Remind* of the list *Forms still missing* go for every form that is asked
+  for for events. REST and MCP: `send_reminders` and `mail_templates` of the form definition (and `send_reminders` of `GET /forms`) are gone; an older
+  definition that still sends `mail_templates` or `send_reminders: true` is read and the values are ignored, `send_reminders: false` for a form with
+  `track_missing: true` answers 422 (ignoring it would send mails nobody wanted).
 - **BREAKING: "Send" sends a large mailing at once.** The setting *Approval for mailings above … mails* is gone: after *Prepare*, *Review* and the question at
   *Send* nothing waits for a second decision any more. What an AI assistant without the right to approve sets off still waits for an approval (status
   *Waiting for approval*); the automation for it is now called *Approve mailings of AI assistants*. REST and MCP: `mailing_approval_above` of

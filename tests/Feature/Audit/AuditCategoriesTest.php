@@ -195,7 +195,7 @@ class AuditCategoriesTest extends TestCase
     public function test_a_reminder_belongs_to_the_category_of_its_forms(): void
     {
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
-        Form::query()->where('key', 'safety_sheet')->update(['send_reminders' => true, 'track_missing' => true, 'health_data' => true]);
+        Form::query()->where('key', 'safety_sheet')->update(['track_missing' => true, 'health_data' => true]);
         $category = function () use ($event): string {
             app(MissingSheets::class)->remind($event, []);
 

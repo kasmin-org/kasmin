@@ -3,6 +3,7 @@
 namespace Tests\Feature\Mail;
 
 use App\Models\Event;
+use App\Models\Form;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -24,7 +25,7 @@ class MailLinksTest extends TestCase
         $person = Person::factory()->create();
         $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'verified_at' => now()]);
         self::loginAddress($person->id, 'robin@example.org');
-        $mail = app(Composer::class)->queue('safety_sheet_reminder', $person, ['children' => [], 'event' => Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-07 16:00', 'status' => 'open'])]);
+        $mail = app(Composer::class)->queue('form_reminder', $person, ['children' => [], 'form' => Form::query()->create(['name' => 'Bike check', 'kind' => 'person']), 'event' => Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-07 16:00', 'status' => 'open'])]);
         $this->assertNotNull($mail);
 
         return $mail;

@@ -25,11 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $confirm_every_days
  * @property bool $family_emergency_contacts
  * @property bool $health_data contains health data: confidential lists, notification "health data changed"
- * @property bool $send_reminders reminders by the automation and the list "Still missing"
- * @property bool $track_missing asked for for events: list "Still missing", dashboard, tasks in the portal
- * @property int|null $request_template_id
- * @property int|null $confirm_template_id
- * @property int|null $reminder_template_id
+ * @property bool $track_missing asked for for events: list "Still missing", dashboard, tasks in the portal, reminders
  */
 class Form extends BaseModel
 {
@@ -40,12 +36,12 @@ class Form extends BaseModel
 
     protected $attributes = ['version' => 1, 'active' => true, 'kind' => 'person', 'applies_to' => 'all',
         // As the columns: a new form shows its settings as "off", not as null (REST/MCP).
-        'health_data' => false, 'send_reminders' => false, 'track_missing' => false];
+        'health_data' => false, 'track_missing' => false];
 
     protected function casts(): array
     {
         return ['family_emergency_contacts' => 'boolean', 'active' => 'boolean',
-            'health_data' => 'boolean', 'send_reminders' => 'boolean', 'track_missing' => 'boolean'];
+            'health_data' => 'boolean', 'track_missing' => 'boolean'];
     }
 
     protected static function booted(): void
@@ -79,31 +75,16 @@ class Form extends BaseModel
         return $this->belongsToMany(Group::class, 'form_groups');
     }
 
-    /** The mail kinds of a form and their general standard templates: used when the form names none. */
-    /** The groups of mail templates a form may use for its mails – the admin interface offers only these, REST and MCP refuse others. */
-    public const array MAIL_TEMPLATE_GROUPS = ['form', 'event'];
-
-    public const array MAILS = ['request' => 'form_request', 'confirm' => 'form_confirm', 'reminder' => 'form_reminder'];
-
-    /**
-     * The template of a mail of the form: its own, else the general standard template; null when neither is active. A
-     * request or a yearly confirmation without an active template becomes a reminder.
-     */
-    public function mailTemplate(string $kind): ?MailTemplate
+    /** The one mail template for forms (request, yearly confirmation and reminder alike); the association may edit or switch it off. */
+    public static function reminderTemplate(): ?MailTemplate
     {
-        $fallback = fn () => $kind === 'reminder' ? null : $this->mailTemplate('reminder');
-        $own = $this->getAttribute($kind.'_template_id');
-        if ($own !== null) {
-            return MailTemplate::query()->whereKey($own)->where('active', true)->first() ?? $fallback();
-        }
-
-        return MailTemplate::query()->where('key', self::MAILS[$kind])->where('active', true)->first() ?? $fallback();
+        return MailTemplate::query()->where('key', 'form_reminder')->where('active', true)->first();
     }
 
     /**
      * Active person forms with a setting, in their order.
      *
-     * @param  'health_data'|'send_reminders'|'track_missing'  $setting
+     * @param  'health_data'|'track_missing'  $setting
      * @return Builder<Form>
      */
     public static function withSetting(string $setting): Builder

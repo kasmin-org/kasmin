@@ -55,12 +55,8 @@ return new class extends Migration
                 $table->string('kind', 16)->default('person');
                 $table->string('applies_to', 16)->default('all');
                 $table->boolean('health_data')->default(false);
-                $table->boolean('send_reminders')->default(false);
                 $table->boolean('track_missing')->default(false);
                 $table->unsignedTinyInteger('min_age')->nullable();
-                $table->foreignId('request_template_id')->nullable()->constrained('mail_templates')->nullOnDelete();
-                $table->foreignId('confirm_template_id')->nullable()->constrained('mail_templates')->nullOnDelete();
-                $table->foreignId('reminder_template_id')->nullable()->constrained('mail_templates')->nullOnDelete();
                 $table->datetimes();
             });
 

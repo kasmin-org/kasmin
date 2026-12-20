@@ -5,7 +5,6 @@ namespace App\Support\Automations\Actions;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Form;
-use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Automations\Action;
@@ -18,10 +17,10 @@ use App\Support\Mail\Notifier;
 use Illuminate\Support\Collection;
 
 /**
- * Reminders for missing or unconfirmed person forms of participants of upcoming events – every active
- * form with "Send reminders", or only the form of the setting "form" if it has "Send reminders" –, one mail per family and form, repeated every
+ * Reminders for missing or unconfirmed person forms of participants of upcoming events – every active form that is asked
+ * for for events ("track_missing"), or only the form of the setting "form" –, one mail per family and form, repeated every
  * interval_days (default 7), at most max (default 4) times; afterwards a "still missing" notification to the team. The
- * mails are the templates of the form (request or yearly confirmation first, then reminders). Config: form (optional),
+ * mail is the template "form_reminder". Config: form (optional),
  * window_days (default 60), interval_days, max.
  *
  *   form:<form>:event:<event>:<family>   one counter per form, event and family
@@ -56,7 +55,7 @@ class FormReminder implements Action, Finishes
             return 'skipped: complete';
         }
         [$e, $family, $form] = $entry;
-        $template = $this->template($automation, $item['key'], $form, $family['children']);
+        $template = Form::reminderTemplate();
         if ($template === null) {
             return 'skipped: no template';
         }
@@ -68,32 +67,16 @@ class FormReminder implements Action, Finishes
         return count($family['recipients']).' mail(s)';
     }
 
-    /**
-     * First mail: the request to fill in, or the yearly confirmation if every form only has to be confirmed; then
-     * reminders – the templates of the form, else the general ones.
-     *
-     * @param  list<Person>  $children
-     */
-    private function template(Automation $automation, string $key, Form $form, array $children): ?MailTemplate
-    {
-        if ($this->subjects->get($automation, $key)['count'] > 0) {
-            return $form->mailTemplate('reminder');
-        }
-        $expired = collect($children)->every(fn (Person $child) => $this->forms->status($form, $child) === 'expired');
-
-        return $form->mailTemplate($expired ? 'confirm' : 'request');
-    }
-
     /** @return Collection<int, Form> */
     private function remindedForms(Automation $automation): Collection
     {
         $chosen = $automation->setting('form');
         if (is_string($chosen) && $chosen !== '') {
-            // Only while the form has "Send reminders": switching it off stops its reminders.
-            return Form::withSetting('send_reminders')->where('key', $chosen)->with('fields')->get();
+            // Only while the form is asked for for events: switching that off stops its reminders.
+            return Form::withSetting('track_missing')->where('key', $chosen)->with('fields')->get();
         }
 
-        return Form::withSetting('send_reminders')->with('fields')->get();
+        return Form::withSetting('track_missing')->with('fields')->get();
     }
 
     public function finish(Automation $automation, ?Event $event): void

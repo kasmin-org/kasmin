@@ -2,10 +2,8 @@
 
 namespace App\Support\Install;
 
-use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Support\Mail\TemplateStandards;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Default mail templates installed with the defaults, each in the language of the installation; the texts of both
@@ -15,18 +13,12 @@ class MailTemplateDefaults
 {
     public const VERSION = 11;
 
-    /**
-     * The mail templates of the form with the safety information of a child – part of the children content
-     * (ChildrenDefaults), not of the base for adults.
-     */
-    public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_reminder', ...self::GUARDIANS];
-
     /** What Kasmin itself writes as soon as there are legal guardians, also without the children content (Children::set()). */
     public const array GUARDIANS = ['guardianship_ended'];
 
     /**
-     * @param  list<string>|null  $only  only these templates (the children content)
-     * @param  list<string>  $except  not these templates (the base for adults without CHILDREN)
+     * @param  list<string>|null  $only  only these templates (the content for children)
+     * @param  list<string>  $except  not these templates (the base for adults without the templates for legal guardians)
      * @return int the number of templates created
      */
     public function install(?array $only = null, array $except = []): int
@@ -45,44 +37,8 @@ class MailTemplateDefaults
             ]);
             app(TemplateStandards::class)->keep($template);
         }
-        $this->linkSafetySheet($created);
 
         return count($created);
-    }
-
-    /**
-     * The installed mail templates of the safety sheet by their kind, for a safety sheet installed after them.
-     *
-     * @return array<string, int> e.g. ['reminder_template_id' => 7]
-     */
-    public static function safetySheetTemplates(): array
-    {
-        $result = [];
-        foreach (array_keys(Form::MAILS) as $kind) {
-            $id = MailTemplate::query()->where('key', 'safety_sheet_'.$kind)->value('id');
-            if (is_numeric($id)) {
-                $result[$kind.'_template_id'] = (int) $id;
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * The mails of the safety sheet belong to the safety sheet installed with the defaults: a template installed now is
-     * chosen there, unless the form names one already.
-     *
-     * @param  array<string, true>  $created
-     */
-    private function linkSafetySheet(array $created): void
-    {
-        foreach (array_keys(Form::MAILS) as $kind) {
-            $key = 'safety_sheet_'.$kind;
-            if (isset($created[$key])) {
-                DB::table('forms')->where('key', 'safety_sheet')->whereNull($kind.'_template_id')
-                    ->update([$kind.'_template_id' => MailTemplate::query()->where('key', $key)->value('id')]);
-            }
-        }
     }
 
     /** @return list<string> */
@@ -148,7 +104,6 @@ class MailTemplateDefaults
                 '{{ event.title }}: {{ registration.child }} is at position {{ registration.waitlist_position }}',
                 '<p>Hello {{ recipient.full_name }},</p><p>{{ registration.child }} has moved up on the waitlist for <strong>{{ event.title }}</strong>: <strong>position {{ registration.waitlist_position }} of {{ registration.waitlist_total }}</strong>.</p><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
-            ...$this->safetySheet($button),
             ...$this->forms($button),
             'event_information' => ['guardians', ['de' => 'Informationen zur Veranstaltung', 'en' => 'Event information'], [
                 'Informationen zu {{ event.title }}',
@@ -232,8 +187,8 @@ class MailTemplateDefaults
     }
 
     /**
-     * The general mails of a person form, for every form with "Send reminders" that names no own templates:
-     * “{{ form.title }}” names the form, the rest is worded as in the mails of the safety sheet.
+     * The one mail for every person form that is asked for for events: “{{ form.title }}” names the form, whether it is
+     * missing or only has to be confirmed again.
      *
      * @param  \Closure(string): string  $button
      * @return array<string, array{0: string, 1: array{de: string, en: string}, 2: array{0: string, 1: string}, 3: array{0: string, 1: string}}>
@@ -250,70 +205,12 @@ class MailTemplateDefaults
         $endEn = '<p>Kind regards<br>{{ organisation.name }}</p>';
 
         return [
-            'form_request' => ['guardians', ['de' => 'Formular ausfüllen', 'en' => 'Fill in a form'], [
-                'Bitte „{{ form.title }}“ ausfüllen',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>{% if event %}für {{ event.title }} {% endif %}brauchen wir das Formular „{{ form.title }}“'.$forDe.$dueDe.'. Bestehende Angaben sind im Portal schon vorausgefüllt – bitte kontrollieren und bestätigen Sie sie.</p>'.$button('Formular öffnen').$endDe,
+            'form_reminder' => ['guardians', ['de' => 'Erinnerung an ein Formular', 'en' => 'Reminder of a form'], [
+                'Bitte „{{ form.title }}“ ausfüllen oder bestätigen{% if event %} – {{ event.title }}{% endif %}',
+                '<p>Guten Tag {{ recipient.full_name }},</p><p>{% if event %}für {{ event.title }} {% endif %}brauchen wir das Formular „{{ form.title }}“'.$forDe.$dueDe.'. Bitte füllen Sie es im Portal aus oder bestätigen Sie, dass die vorausgefüllten Angaben noch stimmen – es dauert nur wenige Minuten.</p>'.$button('Formular öffnen').'<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p>'.$endDe,
             ], [
-                'Please fill in “{{ form.title }}”',
-                '<p>Hello {{ recipient.full_name }},</p><p>{% if event %}for {{ event.title }} {% endif %}we need the form “{{ form.title }}”'.$forEn.$dueEn.'. Existing information is already prefilled in the portal – please check and confirm it.</p>'.$button('Open the form').$endEn,
-            ]],
-            'form_confirm' => ['guardians', ['de' => 'Formular jährlich bestätigen', 'en' => 'Yearly confirmation of a form'], [
-                'Bitte „{{ form.title }}“ bestätigen',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>{% if event %}vor {{ event.title }} {% endif %}brauchen wir die Bestätigung, dass die Angaben im Formular „{{ form.title }}“'.$forDe.' noch stimmen'.$dueDe.'. Die Angaben sind im Portal vorausgefüllt – bitte kontrollieren und unten bestätigen.</p>'.$button('Formular öffnen').$endDe,
-            ], [
-                'Please confirm “{{ form.title }}”',
-                '<p>Hello {{ recipient.full_name }},</p><p>{% if event %}before {{ event.title }} {% endif %}we need your confirmation that the information in the form “{{ form.title }}”'.$forEn.' is still correct'.$dueEn.'. The information is prefilled in the portal – please check it and confirm it at the bottom.</p>'.$button('Open the form').$endEn,
-            ]],
-            'form_reminder' => ['guardians', ['de' => 'Erinnerung Formular', 'en' => 'Form reminder'], [
-                'Erinnerung: „{{ form.title }}“{% if event %} für {{ event.title }}{% endif %}',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>das Formular „{{ form.title }}“'.$forDe.' fehlt noch oder ist nicht bestätigt. Bitte erledigen Sie das im Portal'.$dueDe.' – es dauert nur wenige Minuten.</p>'.$button('Jetzt erledigen').$endDe,
-            ], [
-                'Reminder: “{{ form.title }}”{% if event %} for {{ event.title }}{% endif %}',
-                '<p>Hello {{ recipient.full_name }},</p><p>the form “{{ form.title }}”'.$forEn.' is still missing or not confirmed. Please complete it in the portal'.$dueEn.' – it only takes a few minutes.</p>'.$button('Do it now').$endEn,
-            ]],
-        ];
-    }
-
-    /**
-     * The mails of the safety sheet: "your safety sheet" when the mail is about the recipient alone (an adult filling in
-     * its own sheet), else "the safety sheet of <first names>".
-     *
-     * @param  \Closure(string): string  $button
-     * @return array<string, array{0: string, 1: array{de: string, en: string}, 2: array{0: string, 1: string}, 3: array{0: string, 1: string}}>
-     */
-    private function safetySheet(\Closure $button): array
-    {
-        $names = fn (string $and) => '{% for child in children %}{{ child.first_name }}{% if loop.revindex == 2 %} '.$and.' {% elseif not loop.last %}, {% endif %}{% endfor %}';
-        // "Ihr …" / "your …" for the person itself, else the article and "of" the children (nothing when there are none).
-        $whose = fn (string $own, string $other, string $of, string $and) => '{% if recipient.about_self %}'.$own.'{% else %}'.$other.'{% if children|length > 0 %} '.$of.' '.$names($and).'{% endif %}{% endif %}';
-        $de = fn (string $own, string $other) => $whose($own, $other, 'von', 'und');
-        $en = fn (string $own, string $other) => $whose($own, $other, 'of', 'and');
-        $privacyDe = '<p>Die Angaben selbst stehen aus Datenschutzgründen nicht in dieser E-Mail.</p>';
-        $privacyEn = '<p>For data protection reasons the information itself is not included in this e-mail.</p>';
-        $endDe = '<p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>';
-        $endEn = '<p>Kind regards<br>{{ organisation.name }}</p>';
-
-        return [
-            'safety_sheet_request' => ['guardians', ['de' => 'Sicherheitsblatt ausfüllen', 'en' => 'Fill in the safety sheet'], [
-                'Bitte Sicherheitsblatt ausfüllen oder bestätigen',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>für {{ event.title }} brauchen wir '.$de('Ihr aktuelles Sicherheitsblatt', 'das aktuelle Sicherheitsblatt').'. Bestehende Angaben sind im Portal schon vorausgefüllt – bitte kontrollieren und bestätigen Sie sie.</p>'.$button('Sicherheitsblatt öffnen').$privacyDe.$endDe,
-            ], [
-                'Please fill in or confirm the safety sheet',
-                '<p>Hello {{ recipient.full_name }},</p><p>for {{ event.title }} we need '.$en('your current safety sheet', 'the current safety sheet').'. Existing information is already prefilled in the portal – please check and confirm it.</p>'.$button('Open the safety sheet').$privacyEn.$endEn,
-            ]],
-            'safety_sheet_confirm' => ['guardians', ['de' => 'Sicherheitsblatt jährlich bestätigen', 'en' => 'Yearly confirmation of the safety sheet'], [
-                'Bitte Sicherheitsblatt bestätigen',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>vor {{ event.title }} brauchen wir die Bestätigung, dass '.$de('Ihr Sicherheitsblatt', 'das Sicherheitsblatt').' noch stimmt. Die Angaben sind im Portal vorausgefüllt – bitte kontrollieren und unten bestätigen.</p>'.$button('Sicherheitsblatt öffnen').$privacyDe.$endDe,
-            ], [
-                'Please confirm the safety sheet',
-                '<p>Hello {{ recipient.full_name }},</p><p>before {{ event.title }} we need your confirmation that '.$en('your safety sheet', 'the safety sheet').' is still correct. The information is prefilled in the portal – please check it and confirm it at the bottom.</p>'.$button('Open the safety sheet').$privacyEn.$endEn,
-            ]],
-            'safety_sheet_reminder' => ['guardians', ['de' => 'Erinnerung Sicherheitsblatt', 'en' => 'Safety sheet reminder'], [
-                'Erinnerung: Sicherheitsblatt für {{ event.title }}',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>'.$de('Ihr Sicherheitsblatt', 'das Sicherheitsblatt').' fehlt noch oder ist nicht bestätigt. Bitte erledigen Sie das im Portal – es dauert nur wenige Minuten.</p>'.$button('Jetzt erledigen').$endDe,
-            ], [
-                'Reminder: safety sheet for {{ event.title }}',
-                '<p>Hello {{ recipient.full_name }},</p><p>'.$en('your safety sheet', 'the safety sheet').' is still missing or not confirmed. Please complete it in the portal – it only takes a few minutes.</p>'.$button('Do it now').$endEn,
+                'Please fill in or confirm “{{ form.title }}”{% if event %} – {{ event.title }}{% endif %}',
+                '<p>Hello {{ recipient.full_name }},</p><p>{% if event %}for {{ event.title }} {% endif %}we need the form “{{ form.title }}”'.$forEn.$dueEn.'. Please fill it in in the portal, or confirm that the prefilled information is still correct – it only takes a few minutes.</p>'.$button('Open the form').'<p>For data protection reasons the information itself is not included in this e-mail.</p>'.$endEn,
             ]],
         ];
     }

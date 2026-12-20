@@ -48,7 +48,7 @@ class TemplateEditorTest extends TestCase
         return $user;
     }
 
-    private function template(string $key = 'safety_sheet_reminder'): MailTemplate
+    private function template(string $key = 'form_reminder'): MailTemplate
     {
         return MailTemplate::query()->where('key', $key)->firstOrFail();
     }

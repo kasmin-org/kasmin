@@ -284,7 +284,7 @@ class SafetySheetCompleteTest extends TestCase
         $this->login('leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         $key = 'family:'.Families::key($child->id);
         $page = Livewire::test(EventListsPage::class, ['record' => $event->id])->set('list', 'missing')->assertSee('Kim Example')->set('selected', [$key])->call('remind');
-        $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->where('subject', 'like', 'Reminder: safety sheet%')->count());
+        $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->where('subject', 'like', '%“Safety sheet”%')->count());
         $page->set('selected', [$key])->call('remind');
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->count(), 'not twice within hours');
 

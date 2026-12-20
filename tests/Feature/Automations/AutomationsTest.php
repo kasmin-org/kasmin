@@ -351,9 +351,9 @@ class AutomationsTest extends TestCase
         [$toAlex, $toRobin] = [$mails->get('alex@example.org'), $mails->get('robin@example.org')];
         $this->assertNotNull($toAlex);
         $this->assertNotNull($toRobin);
-        $this->assertStringContainsString('safety sheet of Kim.', strip_tags((string) $toAlex->html));
+        $this->assertStringContainsString('the form “Safety sheet” for Kim by', strip_tags((string) $toAlex->html));
         $this->assertStringNotContainsString('Sam', (string) $toAlex->html, 'not about a child of another legal guardian');
-        $this->assertStringContainsString('safety sheet of Sam and Lou.', strip_tags((string) $toRobin->html));
+        $this->assertStringContainsString('the form “Safety sheet” for Sam and Lou by', strip_tags((string) $toRobin->html));
     }
 
     public function test_before_event_trigger_runs_once_per_event(): void

@@ -5,7 +5,6 @@ namespace App\Support\Forms;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
-use App\Models\MailTemplate;
 use App\Models\PersonField;
 use App\Support\Audit\Audit;
 use App\Support\Fields\ChoiceList;
@@ -33,7 +32,7 @@ class FormDefinitions
 {
     public const FORMAT = 'kasmin-form/1';
 
-    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'min_age', 'max_age', 'confirm_every_days', 'family_emergency_contacts', 'health_data', 'send_reminders', 'track_missing', 'active'];
+    private const array FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'min_age', 'max_age', 'confirm_every_days', 'family_emergency_contacts', 'health_data', 'track_missing', 'active'];
 
     private const string KEY = '/^[A-Za-z0-9_-]+$/';
 
@@ -48,14 +47,7 @@ class FormDefinitions
         // Groups by their names: ids differ between installations (0.43).
         $groups = $form->applies_to === 'groups' ? ['groups' => Group::query()->whereIn('id', Audience::groupIds($form))->orderBy('name')->pluck('name')->all()] : [];
 
-        // The mail templates of the form by their internal keys; null = the general templates.
-        $mails = [];
-        foreach (array_keys(Form::MAILS) as $kind) {
-            $id = $form->getAttribute($kind.'_template_id');
-            $mails[$kind] = $id !== null ? MailTemplate::query()->whereKey($id)->value('key') : null;
-        }
-
-        return ['format' => self::FORMAT] + $form->only(self::FORM) + $groups + ['mail_templates' => $mails, 'fields' => $form->fields()->get()->map(fn (FormField $f) => $f->only(self::FIELD)
+        return ['format' => self::FORMAT] + $form->only(self::FORM) + $groups + ['fields' => $form->fields()->get()->map(fn (FormField $f) => $f->only(self::FIELD)
             + ($f->takesChoices() ? ['choices' => ChoiceList::present($f->choices, $ids)] : []))->values()->all()];
     }
 
@@ -80,6 +72,12 @@ class FormDefinitions
         $groups = $this->groups($data);
         $form = $into ?? (isset($data['key']) ? Form::query()->where('key', $data['key'])->first() : null)
             ?? Records::findByName(Form::query()->where('kind', $data['kind']), (string) $data['name'], 'name');
+        // "Send reminders" is gone: reminders go for every form that is asked for for events. An old definition that switches
+        // reminders off for such a form is refused – ignoring it would send mails the caller did not want.
+        $reminders = array_key_exists('send_reminders', $definition) ? filter_var($definition['send_reminders'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null;
+        if ($reminders === false && ($data['track_missing'] ?? $form?->track_missing ?? false)) {
+            throw ValidationException::withMessages(['send_reminders' => [__('admin.form.send_reminders_gone')]]);
+        }
         // The kind of an existing form never changes (see below): its questions are checked against that kind.
         $this->checkCustomFields($fields, $form !== null ? (string) $form->kind : (string) $data['kind']);
         $this->checkChoices($fields, $form);
@@ -88,7 +86,7 @@ class FormDefinitions
         return DB::transaction(function () use ($data, $fields, $form, $groups) {
             // Not while somebody else saves the form (the form editor does the same).
             $form = $form !== null ? Form::query()->whereKey($form->id)->lockForUpdate()->firstOrFail() : null;
-            $attributes = array_intersect_key($data, array_flip(self::FORM)) + $this->mailTemplates($data);
+            $attributes = array_intersect_key($data, array_flip(self::FORM));
             unset($attributes['key']); // the key of a form never changes
             if ($form === null) {
                 $key = $data['key'] ?? null;
@@ -165,23 +163,6 @@ class FormDefinitions
     }
 
     /**
-     * The chosen mail templates as columns; a kind that is not in the definition stays as it is.
-     *
-     * @param  array<array-key, mixed>  $data
-     * @return array<string, int|null>
-     */
-    private function mailTemplates(array $data): array
-    {
-        $columns = [];
-        foreach ((array) ($data['mail_templates'] ?? []) as $kind => $key) {
-            $id = $key === null ? null : MailTemplate::query()->where('key', $key)->value('id');
-            $columns[$kind.'_template_id'] = is_numeric($id) ? (int) $id : null;
-        }
-
-        return $columns;
-    }
-
-    /**
      * Questions on custom fields: only in questions of an event, on a custom field that exists here (by its internal
      * key), is no automatic number, and that whoever saves the form may change.
      *
@@ -248,10 +229,7 @@ class FormDefinitions
             'groups' => ['sometimes', 'nullable', 'array', 'max:100'], 'groups.*' => ['required'],
             'min_age' => ['nullable', 'integer', 'min:0', 'max:120'],
             'max_age' => ['nullable', 'integer', 'min:0', 'max:120'],
-            'health_data' => ['boolean'], 'send_reminders' => ['boolean'], 'track_missing' => ['boolean'],
-            'mail_templates' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(Form::MAILS))],
-            // Only templates of the groups the admin interface offers (Forms, Event); others are refused with 422.
-            'mail_templates.*' => ['nullable', 'string', Rule::exists('mail_templates', 'key')->whereIn('group', Form::MAIL_TEMPLATE_GROUPS)],
+            'health_data' => ['boolean'], 'track_missing' => ['boolean'],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'family_emergency_contacts' => ['boolean'], 'active' => ['boolean'],
             'fields' => ['required', 'array', 'min:1', 'max:200'],

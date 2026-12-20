@@ -52,7 +52,7 @@ class FormSettingsReviewTest extends TestCase
 
     private function ownForm(string $name, int $sort): Form
     {
-        $form = Form::query()->create(['name' => $name, 'kind' => 'person', 'applies_to' => 'all', 'send_reminders' => true, 'track_missing' => true, 'sort' => $sort]);
+        $form = Form::query()->create(['name' => $name, 'kind' => 'person', 'applies_to' => 'all', 'track_missing' => true, 'sort' => $sort]);
         $form->fields()->create(['key' => 'answer', 'type' => 'text', 'label' => 'Answer', 'required' => true, 'sort' => 10]);
 
         return $form;
@@ -61,7 +61,7 @@ class FormSettingsReviewTest extends TestCase
     /** Both forms use the general reminder: the pause of the button must not take the mail of the first form for the second one. */
     public function test_two_forms_with_the_same_reminder_template_are_both_reminded(): void
     {
-        Form::query()->where('key', 'safety_sheet')->update(['send_reminders' => false, 'track_missing' => false]);
+        Form::query()->where('key', 'safety_sheet')->update(['track_missing' => false]);
         $this->ownForm('Bike check', 50);
         $this->ownForm('Photo consent', 60);
         $this->child('Ash');
@@ -71,17 +71,17 @@ class FormSettingsReviewTest extends TestCase
 
         $this->assertSame(['sent' => 2, 'skipped' => 0], $result);
         $subjects = OutgoingMail::query()->where('mail_template_id', MailTemplate::query()->where('key', 'form_reminder')->value('id'))->pluck('subject')->sort()->values()->all();
-        $this->assertSame(['Reminder: “Bike check” for Summer camp 2027', 'Reminder: “Photo consent” for Summer camp 2027'], $subjects);
+        $this->assertSame(['Please fill in or confirm “Bike check” – Summer camp 2027', 'Please fill in or confirm “Photo consent” – Summer camp 2027'], $subjects);
         $this->assertSame(['sent' => 0, 'skipped' => 2], $missing->remind($this->event, array_keys($missing->labels($this->event))), 'the pause stays');
     }
 
-    /** The reminders of a form stop with "Send reminders" also when the automation names the form (as after the update). */
-    public function test_switching_off_reminders_stops_the_automation_that_names_the_form(): void
+    /** The reminders of a form stop when it is no longer asked for for events, also when the automation names the form. */
+    public function test_switching_off_asking_for_events_stops_the_automation_that_names_the_form(): void
     {
         $this->child('Birch');
         $automation = Automation::query()->where('key', 'form_reminders')->firstOrFail();
         $automation->update(['active' => true, 'mode' => 'automatic', 'config' => ['form' => 'safety_sheet', 'interval_days' => 7, 'max' => 4, 'window_days' => 60]]);
-        Form::query()->where('key', 'safety_sheet')->firstOrFail()->update(['send_reminders' => false]);
+        Form::query()->where('key', 'safety_sheet')->firstOrFail()->update(['track_missing' => false]);
 
         $this->travelTo(now()->setTime(19, 0));
         app(Engine::class)->tick();

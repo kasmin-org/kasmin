@@ -11,7 +11,7 @@ return [
     'to_options' => ['guardians' => 'Legal guardians (or the person if adult)', 'person' => 'The person', 'both' => 'Both'],
     'installment_position' => 'Instalment', 'installment_position_hint' => 'The instalment of the payment plan of the event the automation runs for, by its position in the plan.',
     'installment_positions' => ['pos:1' => '1st instalment', 'pos:2' => '2nd instalment', 'pos:3' => '3rd instalment', 'pos:last' => 'Last instalment'],
-    'installment_position_n' => 'Instalment no. :n', 'form_all' => 'All forms with "Send reminders"', 'form_name' => 'Form',
+    'installment_position_n' => 'Instalment no. :n', 'form_all' => 'All forms asked for for events', 'form_name' => 'Form',
     'send' => 'Send the invoices right away', 'offer_days' => 'Days to answer an offer',
     'interval_days' => 'Days between reminders', 'max' => 'At most … reminders', 'window_days' => 'Events starting within … days',
     'actions' => [

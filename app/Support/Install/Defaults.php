@@ -97,7 +97,7 @@ class Defaults
         }
         $locale = app()->getLocale() === 'en' ? 'en' : 'de';
         app(ClubDefaults::class)->install($locale, $children);
-        app(MailTemplateDefaults::class)->install(except: $children ? [] : MailTemplateDefaults::CHILDREN);
+        app(MailTemplateDefaults::class)->install(except: $children ? [] : MailTemplateDefaults::GUARDIANS);
         if ($children) {
             $template === 'camp' ? app(CampDefaults::class)->install($locale) : app(ChildrenDefaults::class)->install($locale);
         }

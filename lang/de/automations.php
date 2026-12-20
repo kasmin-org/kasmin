@@ -11,7 +11,7 @@ return [
     'to_options' => ['guardians' => 'Erziehungsberechtigte (bzw. die Person, wenn volljährig)', 'person' => 'Die Person', 'both' => 'Beide'],
     'installment_position' => 'Rate', 'installment_position_hint' => 'Die Rate aus dem Ratenplan der Veranstaltung, für die die Automatisierung läuft, nach ihrer Stelle im Plan.',
     'installment_positions' => ['pos:1' => '1. Rate', 'pos:2' => '2. Rate', 'pos:3' => '3. Rate', 'pos:last' => 'Letzte Rate'],
-    'installment_position_n' => ':n. Rate', 'form_all' => 'Alle Formulare mit „Erinnerungen schicken“', 'form_name' => 'Formular',
+    'installment_position_n' => ':n. Rate', 'form_all' => 'Alle Formulare, die für Veranstaltungen verlangt werden', 'form_name' => 'Formular',
     'send' => 'Rechnungen gleich versenden', 'offer_days' => 'Tage Zeit für die Antwort auf ein Angebot',
     'interval_days' => 'Tage zwischen Erinnerungen', 'max' => 'Höchstens … Erinnerungen', 'window_days' => 'Veranstaltungen, die in … Tagen beginnen',
     'actions' => [

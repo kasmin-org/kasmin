@@ -156,7 +156,7 @@ once a membership type has days for it.
 | Membership fees per period | the invoices of the periods (month, quarter, half year, year) of the membership types that invoice by themselves – on the first day of the period or some days before –, one per paying person, membership type and period; **active** | daily 06:30 · automatic, approval per membership type |
 | Joining fee invoice | the invoice of the joining fee (with instalments: the first one) at once when somebody joins – person page, REST/MCP, confirmed application form; **active** | new membership · automatic |
 | End memberships on non-payment | ends memberships whose fee invoice is still unpaid the days of their type after the last reminder – on the last day of the last period paid, later unpaid fee invoices cancelled; mail *Membership ended on non-payment* to the member or its legal guardians, a summary to the administrators ([Memberships](memberships.md#ending-on-non-payment)); **active** | daily 09:45 · approval (always) |
-| Form reminders | participants (or their legal guardians) with a missing or unconfirmed form – every form with *Send reminders* (e.g. the safety sheet), one mail per family and form with the template of the form –, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
+| Form reminders | participants (or their legal guardians) with a missing or unconfirmed form – every form asked for for events (e.g. the safety sheet), one mail per family and form with the template *Reminder of a form* –, every 7 days, at most 4 times, for events in the next 60 days; then a "still missing" notification to the team | daily 18:00 · approval |
 | Information before the event | template *Event information* to all participants (or their legal guardians) | 14 days before · approval |
 | Close the event | registered participants become "attended" | 1 day after · approval |
 
@@ -167,7 +167,7 @@ The participants of the last event are taken over by *Copy* at the event, with i
 
 An invoice run does not name one instalment, as it runs for whatever event it is started with: its setting
 *Instalment* is the position in the payment plan of that event – *1st instalment*, *2nd instalment*, *3rd instalment*
-or *Last instalment*, in the order of the plan. The form reminders choose their form by its name; a chosen form is reminded of only while it has *Send reminders*.
+or *Last instalment*, in the order of the plan. The form reminders choose their form by its name; a chosen form is reminded of only while it is asked for for events.
 
 Good to know:
 

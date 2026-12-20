@@ -4,6 +4,7 @@ namespace Tests\Feature\Mail;
 
 use App\Mail\ConfirmSignUpMail;
 use App\Models\Event;
+use App\Models\Form;
 use App\Models\Person;
 use App\Support\Install\ConfigTransfer;
 use App\Support\Install\Defaults;
@@ -64,28 +65,28 @@ class MailTextsTest extends TestCase
     {
         app(Defaults::class)->install('de');
         $event = Event::query()->create(['title' => 'Sommerlager', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
+        $form = Form::query()->create(['name' => 'Sicherheitsblatt', 'kind' => 'person']);
         $children = array_map(fn (string $name) => Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => '2016-01-01']), ['Ann', 'Ben', 'Cleo']);
-        $three = strip_tags((string) app(Composer::class)->queue('safety_sheet_reminder', $this->guardian(), ['event' => $event, 'children' => $children])?->html);
-        $this->assertStringContainsString('von Ann, Ben und Cleo fehlt', $three);
-        $one = strip_tags((string) app(Composer::class)->queue('safety_sheet_reminder', $this->guardian(), ['event' => $event, 'children' => [$children[0]]])?->html);
-        $this->assertStringContainsString('von Ann fehlt', $one);
+        $three = strip_tags((string) app(Composer::class)->queue('form_reminder', $this->guardian(), ['event' => $event, 'form' => $form, 'children' => $children])?->html);
+        $this->assertStringContainsString('„Sicherheitsblatt“ für Ann, Ben und Cleo', $three);
+        $one = strip_tags((string) app(Composer::class)->queue('form_reminder', $this->guardian(), ['event' => $event, 'form' => $form, 'children' => [$children[0]]])?->html);
+        $this->assertStringContainsString('„Sicherheitsblatt“ für Ann bis', $one);
     }
 
-    /** An adult who fills in its own sheet reads "Ihr Sicherheitsblatt", not "das Sicherheitsblatt von <own name>". */
-    public function test_the_safety_sheet_mails_of_an_adult_say_your_sheet(): void
+    /** An adult who fills in its own form is not told "für <own name>". */
+    public function test_the_form_mail_of_an_adult_does_not_name_the_adult(): void
     {
         app(Defaults::class)->install('de');
         $event = Event::query()->create(['title' => 'Wanderung', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-01 16:00', 'status' => 'open']);
+        $form = Form::query()->create(['name' => 'Sicherheitsblatt', 'kind' => 'person']);
         $adult = $this->guardian();
-        foreach (['safety_sheet_request' => 'brauchen wir Ihr aktuelles Sicherheitsblatt.', 'safety_sheet_confirm' => 'dass Ihr Sicherheitsblatt noch stimmt', 'safety_sheet_reminder' => 'Ihr Sicherheitsblatt fehlt noch'] as $key => $text) {
-            $html = strip_tags((string) app(Composer::class)->queue($key, $adult, ['event' => $event, 'children' => [$adult]])?->html);
-            $this->assertStringContainsString($text, $html, $key);
-            $this->assertStringNotContainsString('von Kim', $html, $key);
-        }
+        $html = strip_tags((string) app(Composer::class)->queue('form_reminder', $adult, ['event' => $event, 'form' => $form, 'children' => [$adult]])?->html);
+        $this->assertStringContainsString('brauchen wir das Formular „Sicherheitsblatt“ bis', $html);
+        $this->assertStringNotContainsString('für Kim', $html);
         // A legal guardian who is a participant too still reads the names.
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2016-01-01']);
-        $both = strip_tags((string) app(Composer::class)->queue('safety_sheet_reminder', $adult, ['event' => $event, 'children' => [$adult, $child]])?->html);
-        $this->assertStringContainsString('das Sicherheitsblatt von Kim und Ann fehlt', $both);
+        $both = strip_tags((string) app(Composer::class)->queue('form_reminder', $adult, ['event' => $event, 'form' => $form, 'children' => [$adult, $child]])?->html);
+        $this->assertStringContainsString('„Sicherheitsblatt“ für Kim und Ann bis', $both);
     }
 
     public function test_the_sign_up_mail_addresses_adults_with_their_full_name(): void

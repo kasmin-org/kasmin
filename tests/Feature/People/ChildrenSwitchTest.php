@@ -133,7 +133,6 @@ class ChildrenSwitchTest extends TestCase
         $this->assertFalse(MailTemplate::query()->where('key', 'guardianship_ended')->exists());
         Children::set(true, 'test');
         $template = MailTemplate::query()->where('key', 'guardianship_ended')->sole();
-        $this->assertFalse(MailTemplate::query()->where('key', 'safety_sheet_request')->exists(), 'the content for children has a button of its own');
         $template->update(['subject' => 'Ours']);
         Children::set(true, 'test');
         $this->assertSame('Ours', $template->refresh()->subject);

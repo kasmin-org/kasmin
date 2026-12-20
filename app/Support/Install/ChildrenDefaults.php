@@ -27,8 +27,7 @@ class ChildrenDefaults
     public function install(string $locale, bool $camp = false): array
     {
         return Defaults::inLanguage($locale, function () use ($locale, $camp): array {
-            // The mails of the form first, so that it chooses them (MailTemplateDefaults::safetySheetTemplates()).
-            $mails = app(MailTemplateDefaults::class)->install(only: MailTemplateDefaults::CHILDREN);
+            $mails = app(MailTemplateDefaults::class)->install(only: MailTemplateDefaults::GUARDIANS);
             $form = app(FormDefaults::class)->install($camp);
             $lists = app(OwnListDefaults::class)->install($camp, $form['fields']);
             $event = ! self::hasTemplateWith('child');

@@ -272,9 +272,7 @@ such a form, the form with the same name – gets a new version; fields are matc
 the file are removed, answers stay. The **choices** of a field are in the file without ids and without those that are no
 longer offered; on import they are matched by their label. So another label in the file is a new choice – rename one in
 the form builder, or through the API with its id. The same format works with the API (`GET`/`PUT /api/v1/forms/{form}/definition`,
-`{form}` = id or name) and MCP (`get_form_definition`, `save_form_definition`). The mail templates of a form
-(`mail_templates`) come, as in the admin interface, only from the groups *Forms* and *Event*; another template (e.g. an invoice
-template) is refused with 422.
+`{form}` = id or name) and MCP (`get_form_definition`, `save_form_definition`).
 
 Forms have unique names. A field keeps its internal key when its label changes, so answers given before and
 placeholders in mail templates keep working.
@@ -379,14 +377,12 @@ Every person form has **settings** (section *Behaviour*) – the safety sheet ha
 | Setting | What it does |
 |---|---|
 | *Contains health data* | the answers are in the confidential lists; changes go to the notification *Health data* |
-| *Ask for it for events* | list *Forms still missing*, dashboard, task in the portal |
-| *Send reminders* | automation *Form reminders* and the button *Remind*, with the **mail template for reminders** of the form (empty = the general template that names the form with `{{ form.title }}`) |
+| *Ask for it for events* | list *Forms still missing*, dashboard, task in the portal – and the reminders: automation *Form reminders* and the button *Remind*, with the mail template *Reminder of a form* that names the form with `{{ form.title }}` |
 
 So a second form – e.g. a bike check before a cycling tour – can be asked for and reminded of like the safety sheet.
 Confidential fields stay encrypted and protected with or without *Contains health data*.
 
-The automation *Form reminders* first sends the request to fill in the form, or the yearly confirmation if it only has to
-be confirmed, and then reminders – one mail per family and form.
+The automation *Form reminders* asks to fill in the form or to confirm it – one mail per family and form, repeated.
 
 The list *Forms still missing* in the tab *Lists* of the event names the families (for an adult: its own phone number); select some and send them a reminder with one click –
 each recipient gets one mail per missing form with its own children (needs the right to edit events or safety sheets;

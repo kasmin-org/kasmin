@@ -48,15 +48,15 @@ class FormDefaults
 
             return ['forms' => 0, 'fields' => array_values(array_map(fn (array $f): string => $f['key'], $missing))];
         }
-        // It contains health data, is asked for for events and reminded of, with its own mails. A camp asks it of everybody up to
+        // It contains health data and is asked for for events and reminded of. A camp asks it of everybody up to
         // 15, also of somebody without a legal guardian in Kasmin.
         $form = Form::query()->create([
             'key' => self::KEY, 'name' => Language::text(['de' => 'Sicherheitsblatt', 'en' => 'Safety sheet']), 'description' => Language::text([
                 'de' => 'Diese Angaben brauchen wir, damit wir gut auf Ihr Kind aufpassen können. Sie sind vertraulich und nur für wenige Personen sichtbar.',
                 'en' => 'We need this information to take good care of your child. It is confidential and visible only to a few people.',
             ]), 'applies_to' => $camp ? 'all' : 'children', 'max_age' => $camp ? 15 : null, 'confirm_every_days' => 365, 'family_emergency_contacts' => true, 'sort' => 10,
-            'health_data' => true, 'send_reminders' => true, 'track_missing' => true,
-        ] + MailTemplateDefaults::safetySheetTemplates());
+            'health_data' => true, 'track_missing' => true,
+        ]);
         $form->fields()->createMany($camp ? $fields : array_filter($fields, fn (array $f): bool => ! in_array($f['key'], self::CAMP_ONLY, true)));
 
         return ['forms' => 1, 'fields' => []];

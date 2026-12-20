@@ -277,9 +277,7 @@ keines gibt, das Formular mit demselben Namen –, bekommt eine neue Version; Fe
 der Datei stehen, werden entfernt, Antworten bleiben. Die **Möglichkeiten** einer Auswahl stehen ohne ID in der Datei und ohne die nicht mehr
 angebotenen; beim Einlesen werden sie über ihre Bezeichnung zugeordnet. Eine geänderte Bezeichnung in der Datei ist darum eine neue
 Möglichkeit – umbenennen geht im Formular-Editor oder über die API mit der ID. Dasselbe Format gilt für die API (`GET`/`PUT /api/v1/forms/{form}/definition`,
-`{form}` = ID oder Name) und MCP (`get_form_definition`, `save_form_definition`). Die Mailvorlagen eines Formulars
-(`mail_templates`) kommen wie in der Verwaltung nur aus den Gruppen *Formulare* und *Veranstaltung*; eine andere Vorlage (z. B.
-eine Rechnungsvorlage) wird mit 422 abgelehnt.
+`{form}` = ID oder Name) und MCP (`get_form_definition`, `save_form_definition`).
 
 Formulare haben eindeutige Namen. Ein Feld behält seinen internen Schlüssel, wenn sich seine Bezeichnung ändert. Früher gegebene Antworten und
 Platzhalter in Mailvorlagen funktionieren also weiter.
@@ -383,14 +381,12 @@ Jedes Personenformular hat **Einstellungen** (Abschnitt *Verhalten*) – beim Si
 | Einstellung | Was sie bewirkt |
 |---|---|
 | *Enthält Gesundheitsdaten* | die Antworten stehen in den vertraulichen Listen; Änderungen gehen an die Benachrichtigung *Gesundheitsdaten* |
-| *Für Veranstaltungen verlangen* | Liste *Fehlende Formulare*, Dashboard, Aufgabe im Portal |
-| *Erinnerungen schicken* | Automation *Erinnerungen an Formulare* und Knopf *Erinnern*, mit der **Mailvorlage für Erinnerungen** des Formulars (leer = die allgemeine Vorlage, die das Formular mit `{{ form.title }}` nennt) |
+| *Für Veranstaltungen verlangen* | Liste *Fehlende Formulare*, Dashboard, Aufgabe im Portal – und die Erinnerungen: Automation *Erinnerungen an Formulare* und Knopf *Erinnern*, mit der Mailvorlage *Erinnerung an ein Formular*, die das Formular mit `{{ form.title }}` nennt |
 
 So lässt sich ein zweites Formular – etwa ein Fahrrad-Check vor einer Radtour – wie das Sicherheitsblatt verlangen und erinnern.
 Vertrauliche Felder bleiben mit und ohne *Enthält Gesundheitsdaten* verschlüsselt und geschützt.
 
-Die Automation *Erinnerungen an Formulare* sendet zuerst die Bitte, das Formular auszufüllen – oder die jährliche Bestätigung, wenn
-es nur bestätigt werden muss –, und danach Erinnerungen; je Familie und Formular eine Mail.
+Die Automation *Erinnerungen an Formulare* bittet, das Formular auszufüllen oder zu bestätigen – je Familie und Formular eine Mail, wiederholt.
 
 Die Liste *Fehlende Formulare* im Reiter *Listen* der Veranstaltung führt die Familien an (bei Erwachsenen mit der eigenen Telefonnummer); wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
 jede Empfängerin und jeder Empfänger bekommt je fehlendem Formular eine Mail mit den eigenen Kindern (braucht das Recht,

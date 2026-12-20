@@ -318,11 +318,11 @@ class CampYearTest extends TestCase
         $labels = array_column($run->plan, 'label');
         sort($labels);
         $this->assertSame(['Aspen Ash', 'Cy Cedar'], $labels, 'only children without a sheet (families have no stored name)');
-        $request = $this->mail('ash', 'Please fill in or confirm the safety sheet');
+        $request = $this->mail('ash', 'Please fill in or confirm “Safety sheet”%');
         $this->assertStringContainsString('Aspen', $request->html);
         $this->assertStringNotContainsString('Alder', $request->html);
         $this->assertStringNotContainsString('Peanuts', $request->html);
-        $this->assertSame(1, $this->mails('cedar', 'Please fill in or confirm the safety sheet'));
+        $this->assertSame(1, $this->mails('cedar', 'Please fill in or confirm “Safety sheet”%'));
         $this->assertSame(0, $this->mails('dogwood', '%safety sheet%'), 'not for the waitlist');
         $this->assertSame(0, $this->mails('birch', '%safety sheet%'), 'not for cancelled registrations');
     }

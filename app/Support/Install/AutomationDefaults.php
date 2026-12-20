@@ -102,7 +102,7 @@ class AutomationDefaults
             ],
             'form_reminders' => [
                 'name' => ['de' => 'Erinnerungen an Formulare', 'en' => 'Form reminders'],
-                'description' => ['de' => 'Erinnert Familien mit fehlendem oder unbestätigtem Formular (jedes Formular mit „Erinnerungen schicken“, z. B. das Sicherheitsblatt) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.', 'en' => 'Reminds families with a missing or unconfirmed form (every form with "Send reminders", e.g. the safety sheet) every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.'],
+                'description' => ['de' => 'Erinnert Familien mit fehlendem oder unbestätigtem Formular (jedes Formular, das für Veranstaltungen verlangt wird, z. B. das Sicherheitsblatt) alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach Liste an das Team.', 'en' => 'Reminds families with a missing or unconfirmed form (every form asked for for events, e.g. the safety sheet) every 7 days, at most 4 times, for events in the next 60 days; then a list to the team.'],
                 'action' => 'form_reminder', 'config' => ['interval_days' => 7, 'max' => 4, 'window_days' => 60], 'trigger' => 'daily', 'trigger_config' => ['time' => '18:00'], 'mode' => 'confirm',
             ],
             'event_information' => [

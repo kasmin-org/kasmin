@@ -14,7 +14,7 @@ use App\Support\Mail\Composer;
 use Illuminate\Support\Collection;
 
 /**
- * Families whose forms asked for for events (with "Send reminders") are missing or not confirmed, and the reminder to
+ * Families whose forms asked for for events are missing or not confirmed, and the reminder to
  * selected ones.
  */
 class MissingSheets
@@ -31,7 +31,7 @@ class MissingSheets
     }
 
     /**
-     * One mail per recipient and missing form, with the reminder template of the form.
+     * One mail per recipient and missing form, with the one template for forms.
      *
      * @param  list<string>  $keys
      * @return array{sent: int, skipped: int}
@@ -44,10 +44,10 @@ class MissingSheets
         // get their mail now.
         $before = is_numeric($max = OutgoingMail::query()->max('id')) ? (int) $max : 0;
         $done = []; // recipient:form, once per call
-        $forms = array_values(array_filter($this->lists->trackedForms(), fn (Form $form) => $form->send_reminders));
+        $forms = $this->lists->trackedForms();
+        $template = Form::reminderTemplate();
         foreach ($this->families($event, $role, $forms)->only($keys) as $family) {
             foreach ($forms as $form) {
-                $template = $form->mailTemplate('reminder');
                 $children = array_map(fn (Person $child) => $child->id, array_filter($family['children'], fn (Person $child) => in_array($this->forms->status($form, $child), ['missing', 'expired'], true)));
                 if ($template === null || $children === []) {
                     continue;
@@ -73,12 +73,12 @@ class MissingSheets
     }
 
     /**
-     * @param  list<Form>|null  $forms  the forms asked for for events (with "Send reminders" when reminding)
+     * @param  list<Form>|null  $forms  the forms asked for for events
      * @return Collection<string, array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}>
      */
     private function families(Event $event, ?string $role, ?array $forms = null): Collection
     {
-        $forms ??= array_values(array_filter($this->lists->trackedForms(), fn (Form $form) => $form->send_reminders));
+        $forms ??= $this->lists->trackedForms();
 
         $participants = $this->lists->participants($event, $role);
         $people = new ListPeople($event, $participants);

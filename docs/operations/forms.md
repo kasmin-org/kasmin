@@ -29,24 +29,16 @@ moving a form out of the confidential lists never opens anything.
 
 ```text
   form ──► Contains health data ──► confidential lists, notification "Health data", child sees it only when filled in
-       ──► Ask for it for events ─► "Forms still missing", dashboard, portal task, confirmation period of the event
-       ──► Send reminders ────────► automation "Form reminders", button "Remind"
-                                     └─► template of the form, else the general template
+       ──► Ask for it for events ─► "Forms still missing", dashboard, portal task, confirmation period of the event,
+                                     automation "Form reminders", button "Remind" (one mail template for all forms)
 ```
 
 ## Mail templates and placeholders
 
-The category *Safety sheet* of the mail templates is now **Forms**; the templates themselves keep their texts. Four general
-standard templates name the form by a placeholder:
-
-| Template | Key | Used for |
-|---|---|---|
-| Fill in a form | `form_request` | first mail of a reminder series, when something is missing |
-| Yearly confirmation of a form | `form_confirm` | first mail, when every form of the family only has to be confirmed |
-| Form reminder | `form_reminder` | every further mail; the button *Remind* |
-
-A form uses its own template when one is chosen, else the general one. A request or confirmation without an active template
-becomes a reminder; without a reminder template no mail is sent. The placeholders of the group **Forms**:
+One standard template, **Reminder of a form** (`form_reminder`, group **Forms**), serves all forms: it names the form by a
+placeholder and asks to fill it in or to confirm the prefilled answers – the same mail for a first request, a yearly
+confirmation and a reminder. Change its text under *Communication → Mail templates*; without an active template no mail is sent.
+The placeholders of the group **Forms**:
 
 | Placeholder | Value | Example |
 |---|---|---|
@@ -68,17 +60,17 @@ are under **Earlier forms** (collapsed).
 ## REST and MCP
 
 The form definition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) carries
-`min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` and `mail_templates`
-(`{"request": "safety_sheet_request", "confirm": …, "reminder": …}`, internal keys; `null` = general template).
+`min_age`, `max_age`, `health_data` and `track_missing`. An older definition that still sends `mail_templates` or
+`send_reminders: true` is accepted and the values are ignored; `send_reminders: false` together with `track_missing: true` is refused
+with 422, because reminders now go for every form that is asked for for events.
 The list of forms (`GET /api/v1/forms`)
 shows the ages and the three settings. The action of the automation is `form_reminder`; without `config.form` it
-reminds of every form with *Send reminders*, with `config.form` only of that form – and only while it has *Send reminders*:
-switching the setting off stops its reminders either way.
+reminds of every form that is asked for for events, with `config.form` only of that form – and only while it is asked for:
+switching that off stops its reminders either way.
 
 ## Limits
 
-- One mail per family **and form**: with two forms missing, a family gets two mails – also by the button *Remind*, even when
-  both forms use the same template (e.g. the general *Form reminder*). The 12-hour pause of the button counts the mails of
+- One mail per family **and form**: with two forms missing, a family gets two mails – also by the button *Remind*. The 12-hour pause of the button counts the mails of
   earlier clicks only:
 
   ```text

@@ -30,24 +30,18 @@ ebenfalls (REST und MCP: Scope `health:write`); ein Formular aus den vertraulich
 
 ```text
   Formular ──► Enthält Gesundheitsdaten ──► vertrauliche Listen, Benachrichtigung „Gesundheitsdaten“, Kind sieht es erst ausgefüllt
-           ──► Für Veranstaltungen verlangen ─► „Fehlende Formulare“, Dashboard, Aufgabe im Portal, Bestätigungsfrist der Veranstaltung
-           ──► Erinnerungen schicken ────────► Automation „Erinnerungen an Formulare“, Knopf „Erinnern“
-                                                └─► Vorlage des Formulars, sonst die allgemeine Vorlage
+           ──► Für Veranstaltungen verlangen ─► „Fehlende Formulare“, Dashboard, Aufgabe im Portal, Bestätigungsfrist der Veranstaltung,
+                                                Automation „Erinnerungen an Formulare“, Knopf „Erinnern“ (eine Mailvorlage für alle Formulare)
 ```
 
 ## Mailvorlagen und Platzhalter
 
-Die Kategorie *Sicherheitsblatt* der Mailvorlagen heißt jetzt **Formulare**; die Vorlagen selbst behalten ihre Texte. Vier
-allgemeine Standardvorlagen nennen das Formular über einen Platzhalter:
+Eine Standardvorlage, **Erinnerung an ein Formular** (`form_reminder`, Gruppe **Formulare**), gilt für alle Formulare: Sie nennt das
+Formular über einen Platzhalter und bittet, es auszufüllen oder die vorausgefüllten Antworten zu bestätigen – dieselbe Mail für
+eine erste Bitte, eine jährliche Bestätigung und eine Erinnerung. Ändern Sie ihren Text unter *Kommunikation → Mailvorlagen*; ohne
+aktive Vorlage geht keine Mail.
 
-| Vorlage | Schlüssel | Wofür |
-|---|---|---|
-| Formular ausfüllen | `form_request` | erste Mail einer Erinnerungsreihe, wenn etwas fehlt |
-| Formular jährlich bestätigen | `form_confirm` | erste Mail, wenn alle Formulare der Familie nur zu bestätigen sind |
-| Erinnerung Formular | `form_reminder` | jede weitere Mail; der Knopf *Erinnern* |
-
-Ein Formular nimmt seine eigene Vorlage, wenn eine gewählt ist, sonst die allgemeine. Eine Aufforderung oder Bestätigung ohne
-aktive Vorlage wird zur Erinnerung; ohne Erinnerungsvorlage geht keine Mail. Die Platzhalter der Gruppe **Formulare**:
+Die Platzhalter der Gruppe **Formulare**:
 
 | Platzhalter | Wert | Beispiel |
 |---|---|---|
@@ -69,12 +63,13 @@ stehen unter **Frühere Formulare** (eingeklappt).
 ## REST und MCP
 
 Die Formulardefinition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) enthält
-`min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` und `mail_templates`
-(`{"request": "safety_sheet_request", "confirm": …, "reminder": …}`, interne Schlüssel; `null` = allgemeine Vorlage).
+`min_age`, `max_age`, `health_data` und `track_missing`. Eine ältere Definition, die noch `mail_templates` oder
+`send_reminders: true` sendet, wird angenommen und die Werte werden ignoriert; `send_reminders: false` zusammen mit
+`track_missing: true` wird mit 422 abgelehnt, weil Erinnerungen jetzt an jedes Formular gehen, das für Veranstaltungen verlangt wird.
 Die Liste der Formulare
 (`GET /api/v1/forms`) zeigt die Alter und die drei Einstellungen. Die Aktion der Automation ist
-`form_reminder`; ohne `config.form` erinnert sie an jedes Formular mit *Erinnerungen schicken*, mit `config.form` nur an
-dieses – und nur, solange es *Erinnerungen schicken* hat: Ausschalten der Einstellung beendet seine Erinnerungen in beiden Fällen.
+`form_reminder`; ohne `config.form` erinnert sie an jedes Formular, das für Veranstaltungen verlangt wird, mit `config.form` nur an
+dieses – und nur, solange es verlangt wird: Ausschalten beendet seine Erinnerungen in beiden Fällen.
 
 ## Grenzen
 

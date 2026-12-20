@@ -13,14 +13,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
- * Audit log, read only (AU05). Scope: audit:read. Only the categories the person of the token may see (Q6). The reason of a
- * login lock is free text of an administrator and not for a token for AI assistants (Q41), here as in GET /people/{id}/login.
+ * Audit log, read only. Scope: audit:read. Only the categories the person of the token may see. The reason of a
+ * login lock is free text of an administrator and not for a token for AI assistants, here as in GET /people/{id}/login.
  */
 class AuditController extends ApiController
 {
     /**
      * Filter by category (one or more keys, as a list or separated by commas), action (prefix, e.g. "login."), actor type
-     * and time range (from/to; "to" as a date alone includes that local day, 100B). Every entry has its category.
+     * and time range (from/to; "to" as a date alone includes that local day). Every entry has its category.
      */
     public function index(Request $request): JsonResponse
     {
@@ -37,13 +37,13 @@ class AuditController extends ApiController
             ->when($data['category'] ?? null, fn ($q, $c) => $q->whereIn('category', $c))
             ->when($data['action'] ?? null, fn ($q, $a) => $q->where('action', 'like', $a.'%'))
             ->when($data['actor_type'] ?? null, fn ($q, $t) => $q->where('actor_type', $t))
-            // Package 11: without an offset a local time of the settings, stored times are UTC.
+            // Without an offset a local time of the settings, stored times are UTC.
             ->when(LocalTime::parse($data['from'] ?? null), fn ($q, $f) => $q->where('occurred_at', '>=', $f))
             ->when(self::until($data['to'] ?? null), fn ($q, $t) => $q->where('occurred_at', $t[0], $t[1]))
             ->orderByDesc('id')->paginate($this->perPage(), ['id', 'occurred_at', 'actor_type', 'actor_id', 'action', 'category', 'subject_type', 'subject_id', 'meta']);
 
         $items = ApiContext::forAi() ? array_map(self::withoutLockReason(...), $page->items()) : $page->items();
-        // Package 11: the time with the offset of the time zone, as in every other answer (a model alone gives UTC with "Z").
+        // The time with the offset of the time zone, as in every other answer (a model alone gives UTC with "Z").
         $items = array_map(fn (AuditEvent $e) => [...$e->toArray(), 'occurred_at' => LocalTime::iso($e->occurred_at)], $items);
 
         return response()->json(['data' => $items, 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);

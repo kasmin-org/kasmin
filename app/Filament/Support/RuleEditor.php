@@ -35,7 +35,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * The editor for rules in blocks (N11, 37 and 38): groups with rules and the conditions of automations.
+ * The editor for rules in blocks: groups with rules and the conditions of automations.
  *
  *   People must fit [all rules (AND)]
  *   ┌ Age, from 18 ───────────────────────────┐
@@ -189,7 +189,7 @@ final class RuleEditor
                 ->placeholder(fn (Get $get): string => (string) __($get('field') === 'events' ? 'rules.any_role' : 'rules.choose'))
                 ->searchable()->live()->visible($on('membership', 'role', 'group', 'events', 'newsletter'))->columnSpan(fn (Get $get): array => ['md' => $get('field') === 'events' ? 3 : 5])
                 ->required($on('membership', 'role', 'group', 'newsletter'))->options(fn (Get $get): array => self::valueOptions($get('field'))),
-            // A custom field (V8): only fields the user may see, so a group never tells more than the person page.
+            // A custom field: only fields the user may see, so a group never tells more than the person page.
             Select::make('person_field')->label(__('person_fields.singular'))->placeholder(__('rules.choose'))->options(fn (): array => self::customFields()->pluck('name', 'id')->all())
                 ->required()->live()->visible($on('person_field'))->columnSpan(['md' => 4])
                 ->afterStateUpdated(function (Set $set) use ($empty): void {
@@ -303,7 +303,7 @@ final class RuleEditor
             'membership' => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all(),
             'role' => Role::query()->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->label()])->all(),
             'group' => GroupTree::options(),
-            'events' => EventRole::catalogue(), // the role across the events of a series (V4)
+            'events' => EventRole::catalogue(), // the role across the events of a series
             'newsletter' => array_filter((array) __('rules.newsletter'), is_string(...)),
             default => [],
         };

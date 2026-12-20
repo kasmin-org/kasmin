@@ -64,7 +64,7 @@ class PayersTest extends TestCase
         return $person;
     }
 
-    /** A child registered by the administration; its legal guardian pays (P38). */
+    /** A child registered by the administration; its legal guardian pays. */
     private function child(string $name, string $birth, Person $guardian, bool $register = true): Person
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $birth]);
@@ -155,7 +155,7 @@ class PayersTest extends TestCase
 
     public function test_children_of_different_legal_guardians_are_different_families(): void
     {
-        // P38: the family is a legal guardian and its children – no patchwork across legal guardians any more.
+        // The family is a legal guardian and its children – no patchwork across legal guardians any more.
         $kim = $this->child('Kim', '2014-01-01', $this->alex);
         $sam = $this->child('Sam', '2016-01-01', $this->robin);
         $lou = $this->child('Lou', '2017-01-01', $this->robin);
@@ -185,7 +185,7 @@ class PayersTest extends TestCase
         $this->issueAll('deposit');
         $deposit = $this->invoiceOf($this->alex, 'deposit') ?? throw new RuntimeException('no invoice');
 
-        // P38: the administration changes the legal guardian; issued invoices stay, the next ones go to the new one.
+        // The administration changes the legal guardian; issued invoices stay, the next ones go to the new one.
         $this->assertTrue(app(Guardianships::class)->change($sam, $this->robin, 'admin'));
         $this->assertSame(0, $this->invoiceRun('deposit'), 'Sam is on a valid invoice of the instalment already');
         $this->assertSame([], $this->proposals(), 'no change of the invoice that was sent: no splitting');
@@ -255,7 +255,7 @@ class PayersTest extends TestCase
         } catch (RuntimeException) {
             $this->assertTrue(Children::used());
         }
-        // Set directly (V6): even with links left from before, nobody is a sibling while the switch is off.
+        // Set directly: even with links left from before, nobody is a sibling while the switch is off.
         Settings::set('use_children', '0');
 
         $this->assertSame(1, $this->invoiceRun('balance'));
@@ -279,7 +279,7 @@ class PayersTest extends TestCase
         app(Payments::class)->record($balance, 68000, Carbon::now());
         $this->assertSame([$this->alex->id], Payment::query()->pluck('payer_id')->all());
 
-        // Robin is the legal guardian of Sam from now on (P38); Sam cancels. What Alex paid for Sam is Alex's credit.
+        // Robin is the legal guardian of Sam from now on; Sam cancels. What Alex paid for Sam is Alex's credit.
         app(Guardianships::class)->change($sam, $this->robin, 'admin');
         app(Registrations::class)->cancel(Participation::query()->where('person_id', $sam->id)->firstOrFail()->load('event'), 'ill');
         $new = app(Corrections::class)->correct($this->fresh(), $balance, 'Sam cancelled') ?? throw new RuntimeException('no new invoice');

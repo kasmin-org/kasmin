@@ -1,6 +1,6 @@
 <?php
 
-// Membership for the duration of an event (V3/P2) and the member discount (V5)
+// Membership for the duration of an event and the member discount
 return [
     'title' => 'Membership for the duration of the event', 'for_an_event' => 'for the duration of an event', 'to_event' => 'To the event',
     'fee' => 'Fee for the duration',
@@ -17,7 +17,7 @@ return [
     'filter_kind' => 'Memberships for the duration of an event', 'filter_kinds' => ['all' => 'count as well', 'lasting' => 'without them', 'event' => 'only them'],
     'list_consent' => 'Consented on', 'list_consent_missing' => 'Consent missing', 'list_consent_by' => 'Consented by', 'list_consent_text' => 'Text of the consent',
     'list_membership' => 'Membership', 'list_member' => 'member already', 'list_none' => '–',
-    // Member discount (V5)
+    // Member discount
     'member_discount' => 'Member discount', 'member_discount_cents' => 'Member discount (amount)', 'member_discount_percent' => 'Member discount (%)',
     'member_discount_help' => 'For everybody who is a member on the day of the registration (not for members only for the duration of an event). An amount or a percentage of the price; a line of its own on the invoice, also together with the sibling discount.',
     'member_discount_one' => 'Give either an amount or a percentage, not both.',

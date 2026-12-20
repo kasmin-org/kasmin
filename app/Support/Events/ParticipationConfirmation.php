@@ -10,7 +10,7 @@ use App\Support\Finance\InvoicePdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 /**
- * Confirmation of participation as a PDF (PA07): who took part in which event and when, and what was paid for it –
+ * Confirmation of participation as a PDF: who took part in which event and when, and what was paid for it –
  * for employers, insurers and tax offices that refund a part of the costs.
  */
 class ParticipationConfirmation

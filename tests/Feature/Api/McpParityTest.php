@@ -56,7 +56,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * AP01: everything the REST API offers for administrative use is also an MCP tool. The first test walks the routes
+ * Everything the REST API offers for administrative use is also an MCP tool. The first test walks the routes
  * of the API and fails for every route without a tool or a reason; the others show one way through every group of
  * tools, the refusal without the scope, and what an AI assistant must not do (approvals, roles, health data).
  */
@@ -90,7 +90,7 @@ class McpParityTest extends TestCase
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'list_own_lists', 'get_statistics', 'get_dashboard'],
         'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_places', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
             'delete_event_template', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
-            'cancel_event', 'preview_event_series_deletion', 'delete_event_series', 'reinstate_event'], // 0.42; 88B: reinstate_event
+            'cancel_event', 'preview_event_series_deletion', 'delete_event_series', 'reinstate_event'], // 0.42; Reinstate_event
         'finance:read' => ['list_payments', 'list_refunds', 'list_archived_invoices'],
         'finance:write' => ['create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'keep_refund_as_credit'],
         'automations:read' => ['get_automation_run'],
@@ -100,16 +100,16 @@ class McpParityTest extends TestCase
         'mail:write' => ['update_mail_template', 'restore_mail_template_version', 'clear_bad_address'],
         'settings:write' => ['create_sender_profile', 'update_sender_profile', 'get_settings', 'update_settings', 'list_webhooks', 'update_webhook', 'delete_webhook',
             'cost_centers_switch_on_preview', 'switch_on_cost_centers', // 0.42
-            'create_own_list', 'update_own_list', 'delete_own_list'], // N11, S1
+            'create_own_list', 'update_own_list', 'delete_own_list'],
         'audit:read' => ['list_consents', 'list_deletion_requests'],
         'audit:read,people:read' => ['export_person_data'],
         'events:read,people:read' => ['get_age_group_members'],
         'privacy:write' => ['anonymise_person'],
-        'finance:write,approvals:decide' => ['cancel_expense_claim_approval', 'cancel_cash_payout', 'mark_refund_done'], // package 08: BH4, BK8, PA2
+        'finance:write,approvals:decide' => ['cancel_expense_claim_approval', 'cancel_cash_payout', 'mark_refund_done'], // BH4, BK8, PA2
     ];
 
     /**
-     * The tools of the accounting (E1), by the scope they need.
+     * The tools of the accounting, by the scope they need.
      */
     private const array ACCOUNTING_TOOLS = [
         'finance:read' => ['list_accounts', 'list_account_groups', 'get_opening_balance', 'list_cost_centers', 'list_funds', 'list_periods', 'check_booking_date', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking',
@@ -144,7 +144,7 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools of 0.37 for the address book of organisations (V11) and the letters (V10), by the scopes they need via MCP.
+     * The tools of 0.37 for the address book of organisations and the letters, by the scopes they need via MCP.
      */
     private const array POST_TOOLS = [
         'finance:read' => ['list_organisations', 'get_organisation'],
@@ -154,7 +154,7 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools of 0.36 for recurring dates and calendar feeds (V14), by the scopes they need via MCP.
+     * The tools of 0.36 for recurring dates and calendar feeds, by the scopes they need via MCP.
      */
     private const array CALENDAR_TOOLS = [
         'events:read' => ['list_recurrences', 'get_recurrence', 'get_calendar_addresses'],
@@ -164,12 +164,12 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools of the files (package 05: every file of the REST API, with its rights), by the scopes they need via MCP.
+     * The tools of the files (every file of the REST API, with its rights), by the scopes they need via MCP.
      */
     private const array FILE_TOOLS = [
         'events:read' => ['download_event_document', 'export_event_list'],
         'events:read,health:read' => ['download_event_folder', 'download_event_folder_job'],
-        'finance:read' => ['download_invoice_pdf', 'download_receipt', 'preview_document_template'], // package 20: the PDF of a template
+        'finance:read' => ['download_invoice_pdf', 'download_receipt', 'preview_document_template'], // The PDF of a template
         'mail:read' => ['download_letters_part', 'download_letters_pdf'],
         'people:read' => ['download_labels'],
     ];
@@ -384,7 +384,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(92, $new);
-        $this->assertCount(291, $names); // N11: four of own lists, three of the mails that wait for an approval, seven an assistant missed (F44); N7: list_person_core_fields, update_person_core_field, list_update_history; N3: list_contact_points, add_contact_point and remove_contact_point gone (update_person); N1: propose_left_out_again; package 20: three of the templates of invoices and letters; package 19: four of the groups of the chart, two of the opening balance sheet; 88B: reinstate_event; package 08: cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; package 05: eight of the files
+        $this->assertCount(291, $names); // Four of own lists, three of the mails that wait for an approval, seven an assistant missed; List_person_core_fields, update_person_core_field, list_update_history; List_contact_points, add_contact_point and remove_contact_point gone (update_person); Propose_left_out_again; Three of the templates of invoices and letters; Four of the groups of the chart, two of the opening balance sheet; Reinstate_event; Cancel_expense_claim_approval, cancel_cash_payout; 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the event folder; 0.50: delete_group; Eight of the files
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -456,7 +456,7 @@ class McpParityTest extends TestCase
         $this->assertSame(['street' => 'Elm Road 1', 'postal_code' => null, 'city' => null, 'country' => 'AT'], $this->tool($token, 'get_person', ['id' => $robin->public_id])['data']['address'] ?? null);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_person', ['id' => $robin->public_id, 'country' => 'Austria'], 'two letters'));
 
-        // The legal guardian (P38): exactly one per child, who pays; only the administration changes it.
+        // The legal guardian: exactly one per child, who pays; only the administration changes it.
         $kim = $this->person('Kim', 'Birch', 45);
         $kim->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 02']);
         $this->assertSame($robin->public_id, $this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id])['data']['id'] ?? null);
@@ -471,7 +471,7 @@ class McpParityTest extends TestCase
         $this->assertSame($admin->id, AuditEvent::query()->where('action', 'guardian.changed')->sole()->meta['on_behalf_of'] ?? null);
 
         // Emergency contacts: health data – they also need health:read / health:write, and via MCP only when the organisation
-        // allows the AI processing of all data (MI12).
+        // allows the AI processing of all data.
         $this->assertStringContainsString('health:write', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []], 'health data'));
         $health = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
         $this->refused($health, 'get_emergency_contacts', ['person' => $ann->public_id], 'only with AI processing of all data');
@@ -749,7 +749,7 @@ class McpParityTest extends TestCase
                 $this->refused($none, $name, ['organisation' => 1, 'name' => 'x', 'ids' => [1], 'person' => 'x'], 'refused without its scope');
             }
         }
-        // The letters about invoices are the treasurer's too (F2, 0.37): with the finance scopes alone, as in REST (0.39.1).
+        // The letters about invoices are the treasurer's too (0.37): with the finance scopes alone, as in REST (0.39.1).
         $finance = $this->listed($this->token(['finance:read', 'finance:write']));
         $this->assertContains('list_letters', $finance);
         $this->assertContains('start_letters_pdf', $finance);
@@ -864,7 +864,7 @@ class McpParityTest extends TestCase
             ['account' => 'Bank', 'debit' => 10], ['account' => 'Donations', 'credit' => 9],
         ]], 'debit and credit must be equal'));
         $this->assertSame(1, $this->tool($reader, 'list_bookings', ['account' => 'Donations'])['meta']['total'] ?? null);
-        // Package 19b: origin and the accounts of each side, filtered by origin – as over REST.
+        // Origin and the accounts of each side, filtered by origin – as over REST.
         $typed = $this->tool($reader, 'list_bookings', ['origin' => 'manual']);
         $first = is_array($typed['data'] ?? null) && is_array($typed['data'][0] ?? null) ? $typed['data'][0] : [];
         $meta = is_array($typed['meta'] ?? null) ? $typed['meta'] : [];
@@ -1135,7 +1135,7 @@ class McpParityTest extends TestCase
         $this->assertNotContains('anonymise_person', $this->listed($this->token(['audit:read', 'people:read', 'people:write', 'health:read'])));
         $this->refused($this->token(['people:write', 'audit:read']), 'anonymise_person', $arguments + ['reason' => 'Asked for it']);
         $write = $this->token(['privacy:write']);
-        // Review 0.44, 4B: not while it is the legal guardian of Cleo; the guardianship ends first.
+        // Not while it is the legal guardian of Cleo; the guardianship ends first.
         $refused = $this->tool($write, 'anonymise_person', $arguments + ['preview' => true]);
         $this->assertStringContainsString('still the legal guardian of Cleo Ash', (string) json_encode($refused));
         DB::table('guardianships')->where('guardian_id', $ann->id)->update(['ends_on' => now()->subDay()->toDateString()]);

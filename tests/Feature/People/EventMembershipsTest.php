@@ -43,7 +43,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Membership for the duration of an event (V3/P2, decisions a–d): the example of the documentation, a vision quest of four
+ * Membership for the duration of an event (decisions a–d): the example of the documentation, a vision quest of four
  * days for 150.00 with a membership of 5.00 for whoever is no member.
  */
 class EventMembershipsTest extends TestCase

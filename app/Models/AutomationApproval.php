@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One of several approvals of a run (RO03).
+ * One of several approvals of a run.
  *
  * @property int $automation_run_id
  * @property int $person_id

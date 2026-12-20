@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Package 19b: the links of the list of bookings – an account to its ledger, a booking to the document it comes from (the invoice,
+ * The links of the list of bookings – an account to its ledger, a booking to the document it comes from (the invoice,
  * the expense claim, the supplier invoice …). A link is only given when the person may open the page it leads to.
  */
 final class BookingLinks
@@ -51,7 +51,7 @@ final class BookingLinks
 
     /**
      * The period of a day among all periods, read once per request: the list asks it for every account of every row, which
-     * was a query each (review of package 19b).
+     * was a query each.
      */
     private static function periodOf(Carbon $day): ?Period
     {

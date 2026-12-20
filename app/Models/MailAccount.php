@@ -7,7 +7,7 @@ use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * SMTP account for sending and optionally IMAP for copies of sent mails and for notices of undeliverable ones (MS02, MS03, MS06).
+ * SMTP account for sending and optionally IMAP for copies of sent mails and for notices of undeliverable ones.
  *
  * @property int $id
  * @property string $name
@@ -49,7 +49,7 @@ class MailAccount extends BaseModel
     }
 
     /**
-     * How mails leave Kasmin (feedback round 02e). Kasmin signs with DKIM itself only where nobody else does: an SMTP relay
+     * How mails leave Kasmin. Kasmin signs with DKIM itself only where nobody else does: an SMTP relay
      * that does not sign, and direct delivery. The server of a provider signs with its own key and selector – there Kasmin
      * neither signs nor checks DKIM; DKIM data kept from before stays stored but unused.
      */

@@ -12,7 +12,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 
 /**
- * Package 17: the invoice of the joining fee at once when somebody joins – started by a new membership (trigger "New
+ * The invoice of the joining fee at once when somebody joins – started by a new membership (trigger "New
  * membership": person page, REST/MCP, the confirmed application form). Only the first instalment; later instalments come
  * with the membership fees of the following years. Started by the button, it lists every membership whose first instalment is
  * not invoiced yet.

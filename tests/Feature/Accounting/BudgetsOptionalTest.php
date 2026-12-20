@@ -28,7 +28,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * 0.39 (Q3b): "Use budgets" in the global settings, only with the accounting. Off, nothing of the budgets is shown – no
+ * 0.39: "Use budgets" in the global settings, only with the accounting. Off, nothing of the budgets is shown – no
  * dialog, no taking over, no checkbox for a new period, no report, no columns, not in the report pack – and REST and MCP
  * answer 409; the stored budgets stay and are there again when it is switched on. Existing installations keep them on
  * when they have budgets.
@@ -110,7 +110,7 @@ class BudgetsOptionalTest extends TestCase
     public function test_switched_on_in_the_global_settings_the_budgets_are_back_and_it_is_logged(): void
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        // N5: in the accounting settings, at once (and the page is loaded again for the menu).
+        // In the accounting settings, at once (and the page is loaded again for the menu).
         Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible(Accounting::BUDGETS)->assertSchemaStateSet([Accounting::BUDGETS => false])
             ->set('data.'.Accounting::BUDGETS, true)->assertNotified(__('switches.saved_on'))->assertRedirect(AccountingSettingsPage::getUrl());
         Settings::flush();

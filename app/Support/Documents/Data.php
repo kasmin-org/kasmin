@@ -3,7 +3,7 @@
 namespace App\Support\Documents;
 
 /**
- * Package 20: typed reads of the settings of a block or a page after Blocks::normalise() / Page::normalise() – the values
+ * Typed reads of the settings of a block or a page after Blocks::normalise() / Page::normalise() – the values
  * are known to be of their type then; these helpers only say so to the code (and fall back to an empty value otherwise).
  */
 final class Data

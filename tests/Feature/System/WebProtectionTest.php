@@ -21,7 +21,7 @@ use Tests\TestCase;
 
 /**
  * P02 (0.46.2): when the domain points to the folder of Kasmin instead of public/, .htaccess files refuse everything
- * outside public/, and the system status checks over HTTP that nothing is delivered. P06: OPcache after an update.
+ * outside public/, and the system status checks over HTTP that nothing is delivered. OPcache after an update.
  */
 class WebProtectionTest extends TestCase
 {
@@ -57,7 +57,7 @@ class WebProtectionTest extends TestCase
     }
 
     /**
-     * Review of 0.46.2: with the domain on the folder of Kasmin, a hoster that renews the HTTPS certificate puts its
+     * With the domain on the folder of Kasmin, a hoster that renews the HTTPS certificate puts its
      * challenge into .well-known/acme-challenge/ of that folder. Passed on to public/, the hoster would get Kasmin's 404
      * and the certificate would expire. Files that exist in .well-known/ are delivered before the rule for public/.
      */
@@ -150,7 +150,7 @@ class WebProtectionTest extends TestCase
         $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'web_protection');
         $this->assertSame('error', $check['status'] ?? null);
         $this->assertStringContainsString('/.env, /storage/…', (string) $check['detail']);
-        // 02f: what to do when the web server ignores .htaccess, and the page that shows how.
+        // What to do when the web server ignores .htaccess, and the page that shows how.
         $this->assertStringContainsString('It ignores the .htaccess files of Kasmin (for example nginx', (string) $check['detail']);
         $this->assertStringContainsString('point the domain to the folder public/', (string) $check['detail']);
         $this->assertStringContainsString('Servers that ignore .htaccess', (string) $check['detail']);
@@ -176,7 +176,7 @@ class WebProtectionTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2: with http:// in APP_URL most servers answer 301 to https://, and the check took the 301 as "not
+     * With http:// in APP_URL most servers answer 301 to https://, and the check took the 301 as "not
      * delivered" – a green status while /.env could be read over HTTPS. Redirects of the same host are followed now
      * (also to or from "www."); a redirect to another host is not, and counts as not delivered.
      */

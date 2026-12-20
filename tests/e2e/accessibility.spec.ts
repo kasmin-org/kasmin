@@ -99,11 +99,11 @@ test('portal: overview, a child, profile and emergency contacts', async ({ page 
 
 // Needs one login link of an administrator per project (created by the CI job): KASMIN_A11Y_ADMIN_DESKTOP and
 // KASMIN_A11Y_ADMIN_PHONE. Skipped when not set.
-// Package 19: the overview of the chart of accounts, the view to edit it (drag and drop with buttons for the keyboard) and the
-// opening balance sheet. Package 19b: the list of the bookings (origin symbols, debit and credit to unfold, "Record a booking"),
-// a section with tabs (Bank) and the booking period at the top of the menu. Package 20: the templates of invoices and letters
+// The overview of the chart of accounts, the view to edit it (drag and drop with buttons for the keyboard) and the
+// opening balance sheet. The list of the bookings (origin symbols, debit and credit to unfold, "Record a booking"),
+// a section with tabs (Bank) and the booking period at the top of the menu. The templates of invoices and letters
 // and the editor of the standard invoice (1, made by the migration): blocks with buttons to move them, the preview, its notes.
-// N11: the functions of the global settings, mails that wait for an approval, letters to print, expense claims.
+// The functions of the global settings, mails that wait for an approval, letters to print, expense claims.
 const ADMIN_PAGES = ['', '/people', '/people/create', '/events', '/invoices', '/settings/organisation', '/accounts', '/accounts/edit', '/accounting/opening-balance',
     '/journal-entries', '/outgoing-payments', '/document-templates', '/document-templates/1/edit', '/settings/global', '/held-mails', '/letters', '/expense-claims'];
 
@@ -116,7 +116,7 @@ test('admin interface: dashboard, lists and forms', async ({ page }, testInfo) =
     test.skip(!link, 'no login link given');
 
     await login(page, link as string);
-    // The lists of an event are a tab of it (N11, 44).
+    // The lists of an event are a tab of it.
     await page.goto('/admin/events');
     const lists = new URL((await page.locator('a[href$="/lists"]').first().getAttribute('href')) as string).pathname.replace('/admin', '');
     for (const path of [...ADMIN_PAGES, lists]) {

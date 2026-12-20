@@ -19,7 +19,7 @@ class EditForm extends EditRecord
 
     protected ?bool $hasDatabaseTransactions = true;
 
-    /** The version of the form this window shows (N11, 47). */
+    /** The version of the form this window shows. */
     #[Locked]
     public ?int $openedVersion = null;
 
@@ -41,7 +41,7 @@ class EditForm extends EditRecord
         }
     }
 
-    /** Every change of the form definition creates a new version; existing answers keep their version (SF07). */
+    /** Every change of the form definition creates a new version; existing answers keep their version. */
     protected function afterSave(): void
     {
         $this->getRecord()->increment('version');

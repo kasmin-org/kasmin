@@ -6,7 +6,7 @@
     @if ($errors->any())<div class="mb-4 rounded-lg notice-error p-3 text-sm" role="alert">@foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>@endif
     <form method="post" action="{{ route('portal.child.store') }}" class="space-y-4">
         @csrf
-        {{-- N7 (204A): in the order and with the names of the page of the fields; date of birth and gender only when the portal shows them. --}}
+        {{-- In the order and with the names of the page of the fields; date of birth and gender only when the portal shows them. --}}
         @foreach (\App\Support\People\CoreFields::ordered(['first_name', 'last_name', 'birth_date', 'gender']) as $core)
             @switch($core)
                 @case('first_name')

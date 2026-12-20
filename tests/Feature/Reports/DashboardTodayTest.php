@@ -23,10 +23,10 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package N9b (GUI review 12/2026): the dashboard shows what is to do today (G25) with the warnings first, no empty tiles
- * (G15), no abbreviations (G22) and links to the registrations (G26); the system notices are one line on the other pages
- * and come back after "Remind me later" (G24); numbers in the menu say what they count (G23); the tabs of a section of the
- * finance stand below the title (G21).
+ * Package N9b (GUI review 12/2026): the dashboard shows what is to do today with the warnings first, no empty tiles,
+ * no abbreviations and links to the registrations; the system notices are one line on the other pages
+ * and come back after "Remind me later"; numbers in the menu say what they count; the tabs of a section of the
+ * finance stand below the title.
  */
 class DashboardTodayTest extends TestCase
 {
@@ -66,7 +66,7 @@ class DashboardTodayTest extends TestCase
         $this->assertLessThan(strpos($html, 'data-todo="submissions"'), strpos($html, 'data-warning'), 'the warning comes first');
         $this->assertStringContainsString(EventResource::getUrl('registrations', ['record' => $event]), $html);
 
-        // G15, G22, G26: the tile of the event – no dash for no registration, the roles written out, the way to the registrations.
+        // The tile of the event – no dash for no registration, the roles written out, the way to the registrations.
         $this->get('/admin')->assertSee('No registration yet.');
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2016-05-01']);
         app(Registrations::class)->register($event, $child, 'child');

@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FinanceController extends ApiController
 {
-    /** Invoices; filter by status (issued, partially_paid, paid, overdue …), event and organisation (id, V11). */
+    /** Invoices; filter by status (issued, partially_paid, paid, overdue …), event and organisation (id). */
     public function index(Request $request): JsonResponse
     {
         $this->scope('finance:read');
@@ -55,7 +55,7 @@ class FinanceController extends ApiController
     }
 
     /**
-     * A single invoice (AD24, R20), as "Single invoice" in the admin interface: a draft for one person (payer = public
+     * A single invoice, as "Single invoice" in the admin interface: a draft for one person (payer = public
      * id) or for one organisation of the address book (organisation = id or exact name, V11; it becomes a customer),
      * independent of events – exactly one of the two. Every line has a description, an amount and what it is booked on:
      * revenue_account (id or exact name of an income account; default "Other income") and cost_center (id or exact name;
@@ -114,7 +114,7 @@ class FinanceController extends ApiController
         $model = Invoice::query()->findOrFail($invoice);
         $service = app(InvoicePdf::class);
         $pdf = $service->render($model);
-        // 15B (package 12c): every download over REST and MCP is in the audit log – over MCP the file goes to the AI provider.
+        // Every download over REST and MCP is in the audit log – over MCP the file goes to the AI provider.
         Audit::record('invoice.pdf_downloaded', $model, null, ['number' => $model->number, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$service->fileName($model).'"']);
@@ -167,7 +167,7 @@ class FinanceController extends ApiController
 
     /**
      * Cancels an issued invoice with a credit note; the reason is required and printed on the credit note. Payments
-     * of the invoice become a credit of its payer with a refund proposal. The answer is the credit note. Package 18 (152B): an
+     * of the invoice become a credit of its payer with a refund proposal. The answer is the credit note. An
      * invoice of membership fees can waive the fee with `waive` true – its periods count as paid and are not invoiced again;
      * without it they are owed again and invoiced again. `waive` on another invoice answers 422.
      */
@@ -293,12 +293,12 @@ class FinanceController extends ApiController
             'reference' => $p->reference, 'note' => $p->note, 'match' => $p->match, 'unclear' => $p->invoice_id === null && in_array($p->match, Payment::UNCLEAR, true),
             'invoice' => $p->invoice_id, 'invoice_number' => $p->invoice?->number,
             'suggested_invoice' => $p->suggested_invoice_id, 'suggested_invoice_number' => $p->suggestedInvoice?->number, 'credit_of' => $p->payer?->public_id,
-            'credit_of_organisation' => $p->organisation_id, // the organisation of the address book whose credit it is (V11)
+            'credit_of_organisation' => $p->organisation_id, // the organisation of the address book whose credit it is
             'booked_elsewhere' => $p->match === 'other' && $p->bookedAccount !== null ? [
                 'account' => ['id' => $p->bookedAccount->id, 'name' => $p->bookedAccount->name], 'cost_center' => $p->booked_cost_center_id,
                 'date' => $p->booked_on?->toDateString(), 'text' => $p->booked_text,
             ] : null,
-            // 0.42 (Q28): a move of its money that waits for its period is booked with this day once the period exists.
+            // 0.42: a move of its money that waits for its period is booked with this day once the period exists.
             'move_due_on' => $p->move_due_on?->toDateString(),
         ];
     }

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Renderless;
 
 /**
- * The one field for choosing people in the administration (package 22): opened without a search it lists the groups kept by
+ * The one field for choosing people in the administration: opened without a search it lists the groups kept by
  * hand as headings with their people in alphabetical order (a person in several groups in each of them), "No group" at the
  * end and – choosing several people – the events on top; typing gives a flat list of hits, every person once, its groups in
  * grey and the found part of the name underlined. Choosing several people, a click on a group, an event, a status or a group

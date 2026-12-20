@@ -10,7 +10,7 @@ use Filament\Resources\Pages\Page as ResourcePage;
 use Filament\Resources\Resource;
 
 /**
- * The five areas of the admin interface (B11): People, Events, Communication, Accounting and Administration. The bar
+ * The five areas of the admin interface: People, Events, Communication, Accounting and Administration. The bar
  * at the top switches the area, the navigation on the left shows only the pages of the chosen area. This is the one
  * place where every page is put into an area, a group within it and an order.
  */
@@ -55,7 +55,7 @@ final class Areas
         Resources\Consents\ConsentResource::class => ['communication', null, 50],
         Pages\NewsletterSettingsPage::class => ['communication', null, 60],
 
-        // Package 19b: the area Accounting has its own menu of ten sections with tabs (FinanceMenu); here only which pages belong to it.
+        // The area Accounting has its own menu of ten sections with tabs (FinanceMenu); here only which pages belong to it.
         Resources\Accounts\AccountResource::class => ['finance', null, 10],
         Pages\OpeningBalancePage::class => ['finance', null, 15],
         Pages\AccountingReportsPage::class => ['finance', null, 20],
@@ -113,7 +113,7 @@ final class Areas
     }
 
     /**
-     * Whether the page or resource is gone because its part of the accounting is switched off (N5: cost centres, funds; N11: expense
+     * Whether the page or resource is gone because its part of the accounting is switched off (N5: cost centres, funds; Expense
      * claims, fixed assets and deferrals) – also when its address is typed in; the menu leaves it out anyway (FinanceMenu).
      */
     public static function switchedOff(string $class): bool
@@ -179,7 +179,7 @@ final class Areas
         $current = self::current();
         $areas = [];
         foreach (self::AREAS as $area => $icon) {
-            if ($area === 'finance') { // package 19b: the first section of its own menu the person may open
+            if ($area === 'finance') { // The first section of its own menu the person may open
                 $url = FinanceMenu::first();
                 if ($url !== null) {
                     $areas[$area] = ['label' => (string) __('admin.areas.'.$area), 'icon' => $icon, 'url' => $url, 'active' => $current === $area];

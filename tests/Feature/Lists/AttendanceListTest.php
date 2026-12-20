@@ -29,7 +29,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The attendance list with a column to sign (V12), for every event: chosen columns with the rights of each field, the proxy
+ * The attendance list with a column to sign, for every event: chosen columns with the rights of each field, the proxy
  * of the general meeting as an answer to a question, one part per group with the members who are not registered, empty rows;
  * PDF, XLSX and CSV, in the admin interface, the REST API and MCP.
  */
@@ -198,7 +198,7 @@ class AttendanceListTest extends TestCase
 
     public function test_the_role_is_the_own_role_of_the_event_by_its_name(): void
     {
-        // Own participant roles (V4): the column shows the name; the REST API takes the role by id or name.
+        // Own participant roles: the column shows the name; the REST API takes the role by id or name.
         $this->meeting->roles()->update(['name' => 'Voting member']);
         $this->meeting->roles()->create(['name' => 'Observers', 'registered_by' => 'self']);
         $this->login('board');
@@ -254,7 +254,7 @@ class AttendanceListTest extends TestCase
         $this->assertSame(1, substr_count(view('pdf.attendance', ['list' => $empty])->render(), '<table>'));
     }
 
-    /** The answers of all registrations are read once for all question columns, and so is a custom field (0.39.1, N11). */
+    /** The answers of all registrations are read once for all question columns, and so is a custom field (0.39.1). */
     public function test_the_answers_are_read_once_for_the_list(): void
     {
         $this->login('board');

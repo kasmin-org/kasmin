@@ -122,7 +122,7 @@ abstract class TestCase extends BaseTestCase
         // What once() remembers ends with the request, as at a web server: a test can send several.
         EventFacade::listen(RequestHandled::class, fn () => Once::flush());
         config(['kasmin.install_token' => self::INSTALL_TOKEN]);
-        // N10 (22): the state of an installation in stages in a file of the tests, never one left by a test before.
+        // The state of an installation in stages in a file of the tests, never one left by a test before.
         StagedInstallation::$path = storage_path('framework/testing/install-running.json');
         StagedInstallation::$budget = null;
         StagedInstallation::forget();
@@ -147,7 +147,7 @@ abstract class TestCase extends BaseTestCase
             $person->forceFill(['early_login_allowed_at' => now()])->saveQuietly();
         }
         $email = mb_strtolower(trim($email));
-        // N3: the one e-mail address of the person (replaces one it had).
+        // The one e-mail address of the person (replaces one it had).
         ContactPoint::withoutEvents(function () use ($person, $email, $confirmed): void {
             $point = $person->contactPoints()->where('type', 'email')->first();
             if ($point !== null) {
@@ -194,7 +194,7 @@ abstract class TestCase extends BaseTestCase
         Artisan::call('migrate:fresh', ['--force' => true, '--seed' => true]);
     }
 
-    /** Switches on the sign-up form that every installation has (switched off, B16) and returns it. */
+    /** Switches on the sign-up form that every installation has (switched off) and returns it. */
     protected function openSignUp(): PublicForm
     {
         $form = PublicForm::query()->where('kind', 'signup')->firstOrFail();

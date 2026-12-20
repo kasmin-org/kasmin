@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * One-time, expiring approval link of one approver for one run (AT04). Only the hash is stored.
+ * One-time, expiring approval link of one approver for one run. Only the hash is stored.
  *
  * @property int $id
  * @property int $automation_run_id

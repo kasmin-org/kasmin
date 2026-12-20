@@ -29,7 +29,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Package 17b (Felix's decisions 147C, 148B, 150B, 151B): joining in the middle of a shorter period by months or for the full
+ * Package 17b (Felix's decisions 147C): joining in the middle of a shorter period by months or for the full
  * first period, the approval of the invoices Kasmin makes by itself as a switch per membership type, one invoice per membership
  * type with its own payment term, and the automation "Joining fee invoice" switched off on an existing installation.
  */

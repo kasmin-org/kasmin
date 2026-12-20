@@ -1,4 +1,4 @@
-{{-- N11 (42): the name of a group in the list – in the tree indented, with a button for its subgroups; in a search or another order
+{{-- The name of a group in the list – in the tree indented, with a button for its subgroups; in a search or another order
      with the groups above it (App\Filament\Resources\Groups\Tables\GroupsTable). --}}
 <span class="kasmin-group" style="--level: {{ $tree ? $level : 0 }}">
     @if ($tree && $subgroups > 0)

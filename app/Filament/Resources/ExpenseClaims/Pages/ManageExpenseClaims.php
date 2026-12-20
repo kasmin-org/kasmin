@@ -36,7 +36,7 @@ class ManageExpenseClaims extends ManageRecords
     }
 
     /**
-     * A claim entered centrally for a person (E1d.3): the receipt is optional, approval and payout follow as usual.
+     * A claim entered centrally for a person: the receipt is optional, approval and payout follow as usual.
      */
     private function enterAction(): Action
     {

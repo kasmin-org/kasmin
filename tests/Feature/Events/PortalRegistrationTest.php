@@ -33,7 +33,7 @@ class PortalRegistrationTest extends TestCase
     public function test_public_sign_up_creates_person_and_login_after_the_confirmation(): void
     {
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // the sign-up asks for the newsletter only while it is on (R26)
+        Settings::set('newsletter_enabled', '1'); // the sign-up asks for the newsletter only while it is on
         $data = ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'Robin@Example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1', 'newsletter' => '1'];
         $people = Person::query()->count();
         $this->post('/f/sign-up', $data)->assertRedirect('/login/code');
@@ -47,7 +47,7 @@ class PortalRegistrationTest extends TestCase
         });
         $this->get('/register/confirm/'.$token)->assertOk();
         $this->assertSame($people, Person::query()->count(), 'opening the link (mail scanners) confirms nothing');
-        $this->post('/register/confirm/'.$token)->assertRedirect(route('portal')); // confirmed and logged in (02b)
+        $this->post('/register/confirm/'.$token)->assertRedirect(route('portal')); // confirmed and logged in
         $person = self::loginOf('robin@example.org');
         $this->assertAuthenticatedAs($person);
         auth()->logout();
@@ -102,7 +102,7 @@ class PortalRegistrationTest extends TestCase
 
     public function test_the_child_page_says_so_when_every_open_event_is_registered_already(): void
     {
-        // Review after 0.44: once the child was registered for the only open event, the page showed the heading "Open events"
+        // Once the child was registered for the only open event, the page showed the heading "Open events"
         // with nothing below it.
         $guardian = Person::factory()->create();
         $user = self::loginAddress($guardian->id, 'g@example.org');
@@ -126,7 +126,7 @@ class PortalRegistrationTest extends TestCase
 
         $this->actingAs($user)->get('/portal/children/'.$foreignChild->public_id)->assertNotFound();
 
-        // Only its legal guardian opens a child (P38: exactly one).
+        // Only its legal guardian opens a child (exactly one).
         $own = Person::factory()->create(['birth_date' => now()->subYears(8)]);
         app(Guardianships::class)->add($own, $guardian, 'portal'); // the guardian adds its own child in the portal
         $this->actingAs($user)->get('/portal/children/'.$own->public_id)->assertOk();

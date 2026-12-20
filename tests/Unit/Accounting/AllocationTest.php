@@ -5,7 +5,7 @@ namespace Tests\Unit\Accounting;
 use App\Support\Accounting\Allocation;
 use PHPUnit\Framework\TestCase;
 
-/** The examples of the documentation are tests (E1i). Cost centres: 1 Summer camp, 2 Weekend, 3 Youth group. */
+/** The examples of the documentation are tests. Cost centres: 1 Summer camp, 2 Weekend, 3 Youth group. */
 class AllocationTest extends TestCase
 {
     /** @return list<array{target: int, kind: string, value: int}> */

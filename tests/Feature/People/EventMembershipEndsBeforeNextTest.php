@@ -24,7 +24,7 @@ use Tests\TestCase;
 /**
  * Decision 4B: a membership for the duration of an event ends on the day before another membership of the person begins
  * during the event – when it is made, when the event is moved (with an audit entry), and once for older data by the update,
- * which reports the number. Other overlaps stay for the system status. 84B: when the other membership goes or begins later,
+ * which reports the number. Other overlaps stay for the system status. When the other membership goes or begins later,
  * the cut is taken back, also while the event is running.
  */
 class EventMembershipEndsBeforeNextTest extends TestCase
@@ -128,7 +128,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
     }
 
     /**
-     * Review after 0.61: the other membership is one for the duration of another event. When it goes (cancelled before the
+     * The other membership is one for the duration of another event. When it goes (cancelled before the
      * course begins) or moves away, the membership of the camp runs to its last day again – as after a yearly one goes.
      */
     public function test_the_earlier_event_follows_when_the_membership_of_the_other_event_goes_or_moves(): void
@@ -156,7 +156,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
     }
 
     /**
-     * 84B: the event is running already when the other membership goes or begins later – the membership for the duration runs
+     * The event is running already when the other membership goes or begins later – the membership for the duration runs
      * on to the last day of the event (or to the day before the membership that begins next), with an audit entry.
      */
     public function test_a_running_event_takes_back_the_cut_when_the_other_membership_goes_or_moves(): void
@@ -181,7 +181,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $this->assertEquals(['ends_on' => '2027-07-20', 'was' => '2027-07-17', 'event' => $p->event_id], $back->last()?->meta);
     }
 
-    /** 84B: a yearly membership added while the event runs ends it (change of the type); when it goes again, the cut goes too. */
+    /** A yearly membership added while the event runs ends it (change of the type); when it goes again, the cut goes too. */
     public function test_a_yearly_membership_added_and_removed_during_the_running_event(): void
     {
         $eli = $this->person('Eli');
@@ -197,7 +197,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
     }
 
     /**
-     * Review before 0.65 (84B): "running" means up to the end of the event in the local time zone – an event that ends at 00:30 in
+     * "running" means up to the end of the event in the local time zone – an event that ends at 00:30 in
      * Vienna on its last day still runs at 00:10, although the end is on the day before in UTC.
      */
     public function test_review_065_an_event_ending_after_local_midnight_still_takes_back_the_cut(): void
@@ -218,7 +218,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $this->assertSame(1, AuditEvent::query()->where('action', 'membership.cut_taken_back')->where('subject_id', $membership->id)->count());
     }
 
-    /** 84B: only a cut is taken back – not an end set by hand, not a cancellation, not an event that is over. */
+    /** Only a cut is taken back – not an end set by hand, not a cancellation, not an event that is over. */
     public function test_a_running_event_keeps_an_end_that_was_no_cut(): void
     {
         // Ended by hand by an administrator during the event, then the other membership goes: stays.

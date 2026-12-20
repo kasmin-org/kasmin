@@ -9,8 +9,8 @@ use App\Models\MembershipType;
 use App\Models\PersonField;
 
 /**
- * N10 (17): the base of the standard content, for adults – what every installation with standard content gets, with or without
- * children (before N10 the installation template "Club without children", V8): an example custom field (the member number),
+ * The base of the standard content, for adults – what every installation with standard content gets, with or without
+ * children (before N10 the installation template "Club without children"): an example custom field (the member number),
  * membership types of a club, the standard automations and event types without
  * children's roles. With children ChildrenDefaults adds what children need. Everything is an ordinary record afterwards and can
  * be changed or deleted. Texts in the language of the installation, never twice.
@@ -62,7 +62,7 @@ class ClubDefaults
         }
     }
 
-    /** Event types without children's roles and sibling discount; the general meeting is an event too (V12). */
+    /** Event types without children's roles and sibling discount; the general meeting is an event too. */
     private function eventTemplates(bool $de): void
     {
         if (EventTemplate::query()->exists()) {
@@ -71,7 +71,7 @@ class ClubDefaults
         $make = fn (string $title, array $more = []) => EventTemplate::query()->create($more + [
             'title' => $title, 'status' => 'draft', 'is_template' => true, 'starts_at' => '2027-07-03 09:00', 'ends_at' => '2027-07-04 16:00',
         ]);
-        // Own participant roles with free names (V4).
+        // Own participant roles with free names.
         $participant = ['name' => $de ? 'Teilnahme' : 'Participant', 'kind' => 'participant', 'registered_by' => 'self'];
         $event = $make($de ? 'Veranstaltung mit Anmeldung' : 'Event with registration');
         $event->roles()->createMany([

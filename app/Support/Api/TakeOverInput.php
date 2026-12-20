@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The people who come along into the copy of an event, for POST /events with copy_of (N11, S12) – the second step of "Copy" in the admin
+ * The people who come along into the copy of an event, for POST /events with copy_of – the second step of "Copy" in the admin
  * interface:
  *
  *   take_over       roles of the copied event (id or exact name): everybody in them whose age fits comes along

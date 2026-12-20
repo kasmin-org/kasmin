@@ -29,18 +29,18 @@ use Illuminate\Support\Facades\DB;
  * loan) only a move to or from an open item does that – a depreciation never turns money into an expense.
  *
  * Open items from before the start (the opening) stand for "before the start" – except the receivables of invoices from
- * before the start (Q9): they stand for the income accounts and cost centres of their invoices, so their payment is income
+ * before the start: they stand for the income accounts and cost centres of their invoices, so their payment is income
  * in the year the money comes in (cash basis), as if the invoice had been booked. The same for expense claims from before
- * the start that are paid out afterwards (BH3, package 08): what the opening owes the person stands for the expense account
+ * the start that are paid out afterwards (BH3): what the opening owes the person stands for the expense account
  * and cost centre of each claim, so its payout is expenditure in the year it is paid. A payment from before the start that is
  * recorded only after the opening was made (an old bank statement imported later) has its own opening booking: it settles
  * the invoice it was assigned to, not all open items of the person in proportion.
  *
- * Deposits for later events (Q37, 0.42) count on their real account: a line on a deferral account with its real income or
+ * Deposits for later events (0.42) count on their real account: a line on a deferral account with its real income or
  * expense account is that account here, so the deposit is income or expenditure of the year the money moves (cash basis),
  * while the balance sheet, the journal and the statistics per event keep the deferral.
  *
- * Money with an event follows the cost centre of its series (PR5, package 08): a move of the lines of events onto another
+ * Money with an event follows the cost centre of its series (PR5): a move of the lines of events onto another
  * cost centre (kind "cost_center_move": switching cost centres on, deleting a series, a series that gets a cost centre)
  * takes the money of those events with it – what moved in the period of the move, and what is still open (a receivable that
  * is paid later). So the income and expenditure account per cost centre shows what the income statement shows. Money and
@@ -57,7 +57,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class CashFlows
 {
-    /** The party of the outgoing lines of the statement on "Unclear payments" (Q29): their own open item, never a person. */
+    /** The party of the outgoing lines of the statement on "Unclear payments": their own open item, never a person. */
     private const int OUTGOING_LINES = -1;
 
     /** @var array<string, list<Chunk>> pool ("account:person") => what its balance stands for */
@@ -137,7 +137,7 @@ final class CashFlows
         $claimType = (new ExpenseClaim)->getMorphClass();
         foreach ($rows as $row) {
             $date = substr((string) $row->date, 0, 10);
-            // A deposit (Q37, 0.42): on a cash basis a line on "Prepaid expenses" or "Deferred income" counts on its real account
+            // A deposit (0.42): on a cash basis a line on "Prepaid expenses" or "Deferred income" counts on its real account
             // – the account it goes into the result on –, so its money is expenditure or income of the year it is paid. The
             // move into the period of the event later books the real account against the same real account: no movement.
             $account = (int) $row->account_id;
@@ -149,7 +149,7 @@ final class CashFlows
             $line = [
                 'account' => $account, 'value' => (int) $row->debit_cents - (int) $row->credit_cents,
                 'cost_center' => $row->cost_center_id !== null ? (int) $row->cost_center_id : 0, 'fund' => $row->fund_id !== null ? (int) $row->fund_id : 0,
-                // Outgoing lines of the statement on "Unclear payments" (Q29) wait apart from the incoming money there: settled
+                // Outgoing lines of the statement on "Unclear payments" wait apart from the incoming money there: settled
                 // against each other, a line would take the place of a payment that turns out to be income later.
                 'person' => $row->kind === BankReconciliation::UNCLEAR ? self::OUTGOING_LINES : ($row->person_id !== null ? (int) $row->person_id : 0),
                 'event' => is_numeric($row->event_id) ? (int) $row->event_id : 0, 'deferred' => $deferred,
@@ -413,7 +413,7 @@ final class CashFlows
     }
 
     /**
-     * The receivables of a payer in the opening (Q9): what is open of each invoice from before the start stands for the
+     * The receivables of a payer in the opening: what is open of each invoice from before the start stands for the
      * income accounts and cost centres of the invoice, under its number – so its payment is income. Open on the start day
      * is the invoice minus the payments assigned to it from before the start and its credit notes from before the start –
      * as the opening saw them: a payment added to the opening later settles the invoice with its own opening booking. If
@@ -462,7 +462,7 @@ final class CashFlows
     /**
      * What the opening owes a person for expense claims from before the start (BH3): each claim of the opening stands for its
      * expense account and cost centre, under its receipt number – so its payout is expenditure of the year it is paid (cash
-     * basis), as a paid invoice from before the start is income (Q9). The start states of the opening say which claims and how
+     * basis), as a paid invoice from before the start is income. The start states of the opening say which claims and how
      * much; if the opening holds less, every claim gets its share.
      *
      * @return int what is left of $cents (other open items of the opening; negative, as $cents)

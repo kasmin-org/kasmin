@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 
 /**
- * Public forms (PF01, PF03, PF04).
+ * Public forms.
  */
 class PublicFormResource extends Resource
 {
@@ -64,7 +64,7 @@ class PublicFormResource extends Resource
         $is = fn (string ...$kinds) => fn ($get) => in_array($get('kind'), $kinds, true);
 
         return $schema->components([
-            // N4: "Active" first, as in the internal forms.
+            // "Active" first, as in the internal forms.
             Checkbox::make('active')->label(__('admin.form.active'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_active_hint') : null),
             Select::make('kind')->label(__('public.kind'))->options(__('public.kinds'))->required()->live(),
             TextInput::make('title')->label(__('public.title'))->required()->maxLength(150)->live(onBlur: true)
@@ -89,29 +89,29 @@ class PublicFormResource extends Resource
             Textarea::make('intro')->label(__('public.intro'))->rows(3),
             Select::make('event_id')->searchable()->label(__('admin.event.singular'))->visible($is('event'))->required($is('event'))->live()
                 ->options(fn () => Event::query()->where('ends_at', '>=', now())->oldest('starts_at')->pluck('title', 'id')->all()),
-            // The roles of the chosen event (V4).
+            // The roles of the chosen event.
             Select::make('role_key')->label(__('admin.event.role'))->options(fn ($get) => EventRole::optionsOf(filled($get('event_id')) ? (int) $get('event_id') : null))->visible($is('event'))->required($is('event')),
             Select::make('form_id')->searchable()->label(__('public.questions'))->visible($is('application'))
                 ->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all()),
-            Select::make('group_id')->searchable()->label(__('public.group'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_group_hint') : null)->options(fn () => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->whereDoesntHave('roleAssignments'))), // never a group with roles (V17)
+            Select::make('group_id')->searchable()->label(__('public.group'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_group_hint') : null)->options(fn () => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->whereDoesntHave('roleAssignments'))), // never a group with roles
             Select::make('membership_type_id')->searchable()->label(__('admin.finance.membership_type'))->visible($is('application'))
                 ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
             Checkbox::make('needs_approval')->label(__('public.needs_approval'))->default(true)->visible($is('application')),
             DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false),
             DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at'),
             Checkbox::make('ask_newsletter')->label(__('public.ask_newsletter'))->visible($is('event', 'application', 'signup')),
-            // The address of the person (V9): it becomes the address of the person.
+            // The address of the person: it becomes the address of the person.
             Select::make('ask_address')->label(__('public_minors.ask_address'))->helperText(__('public_minors.ask_address_hint'))->visible($is('event', 'application'))
                 ->options(['no' => __('public_minors.address.no'), 'optional' => __('public_minors.address.optional'), 'required' => __('public_minors.address.required')])
                 ->default('no')->selectablePlaceholder(false),
-            // The minimum age (B1): younger people are not taken; their legal guardian registers them in the portal.
+            // The minimum age: younger people are not taken; their legal guardian registers them in the portal.
             TextInput::make('min_age')->label(__('public.min_age'))->helperText(fn () => __(Children::used() ? 'public.min_age_help' : 'public.min_age_help_adults'))->numeric()->integer()->minValue(0)->maxValue(99)->required()
                 ->default(fn () => PublicForms::defaultMinimumAge())->suffix(__('public.years')),
             Checkbox::make('on_start_page')->label(__('public.on_start_page'))->visible(fn ($get) => $get('kind') !== 'signup'),
         ]);
     }
 
-    /** The full address the form gets, while typing, with a button to copy it (B15). */
+    /** The full address the form gets, while typing, with a button to copy it. */
     public static function addressPreview(string $typed, ?PublicForm $record): HtmlString
     {
         $slug = PublicForm::slugFrom($typed);
@@ -131,7 +131,7 @@ class PublicFormResource extends Resource
             .' x-text="copied ? '.e((string) json_encode(__('public.copied'))).' : '.e((string) json_encode(__('public.copy'))).'">'.e(__('public.copy')).'</button>'.$moved);
     }
 
-    /** N5: the question before a public form with open submissions (link not confirmed yet, waiting for approval) is switched off. */
+    /** The question before a public form with open submissions (link not confirmed yet, waiting for approval) is switched off. */
     public static function switchOffQuestion(PublicForm $form): ?string
     {
         $open = PublicSubmission::query()->where('public_form_id', $form->id)
@@ -146,7 +146,7 @@ class PublicFormResource extends Resource
             TextColumn::make('title')->label(__('public.title'))->state(fn (PublicForm $record) => $record->titleText())->description(fn (PublicForm $record) => $record->url()),
             TextColumn::make('kind')->label(__('public.kind'))->formatStateUsing(fn (string $state) => __('public.kinds.'.$state))->badge(),
             TextColumn::make('min_age')->label(__('public.min_age'))->formatStateUsing(fn ($state) => (int) $state > 0 ? __('public.from_age', ['age' => (int) $state]) : __('public.everybody')),
-            // N5: one click; switching off a form with open submissions (unconfirmed links, waiting for approval) asks first.
+            // One click; switching off a form with open submissions (unconfirmed links, waiting for approval) asks first.
             SwitchColumn::make('active', __('admin.form.active'), self::class, fn (PublicForm $record) => $record->titleText(), fn (PublicForm $record) => self::switchOffQuestion($record)),
         ])->recordActions([
             Action::make('open')->label(__('public.open_page'))->icon('heroicon-o-arrow-top-right-on-square')->url(fn (PublicForm $record) => route('public.form', $record->slug), true)->visible(fn (PublicForm $record) => $record->active),

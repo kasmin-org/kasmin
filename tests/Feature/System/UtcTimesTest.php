@@ -34,7 +34,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Package 11 (P07): points in time are stored in UTC, shown and entered in the time zone of the settings; changing it
+ * Points in time are stored in UTC, shown and entered in the time zone of the settings; changing it
  * changes only what is shown. Dates (DATE columns) have no time zone.
  */
 class UtcTimesTest extends TestCase
@@ -254,7 +254,7 @@ class UtcTimesTest extends TestCase
     }
 
     /**
-     * 100B: "to" as a date alone (2027-08-01) includes that whole local day, as on the page of the admin interface; with a time
+     * "to" as a date alone (2027-08-01) includes that whole local day, as on the page of the admin interface; with a time
      * or an offset it stays the moment. REST and MCP answer alike.
      */
     public function test_the_audit_log_to_a_date_includes_that_local_day(): void

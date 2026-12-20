@@ -130,7 +130,7 @@ class WebUpgradeTest extends TestCase
         $this->getJson('/api/v1/public/events')->assertStatus(503);
     }
 
-    /** N11 (51): a database of a version before 0.66 is neither upgraded nor used, and nothing in it changes. */
+    /** A database of a version before 0.66 is neither upgraded nor used, and nothing in it changes. */
     public function test_a_database_of_a_version_before_0_66_is_refused(): void
     {
         DB::table('migrations')->insert(['migration' => SchemaGuard::FIRST_MIGRATION_BEFORE, 'batch' => 1]);

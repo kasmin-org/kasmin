@@ -1,7 +1,7 @@
 @extends('layouts.plain')
 @section('title', __('auth_link.other_title'))
 @section('content')
-    {{-- 02b: a login link opened where somebody else is logged in. Showing this page uses nothing (GET). --}}
+    {{-- A login link opened where somebody else is logged in. Showing this page uses nothing (GET). --}}
     <h1 class="mb-2 text-2xl font-semibold">{{ __('auth_link.other_title') }}</h1>
     <p class="mb-6 text-kasmin-muted" data-link-owner>{{ __($intro ?? 'auth_link.other_intro', ['owner' => $owner, 'current' => $current]) }}</p>
 
@@ -15,7 +15,7 @@
         <p class="mb-6 text-sm">{{ __('auth_link.other_link_hint') }}</p>
     @endif
 
-    {{-- 19B: switching only where the link was asked for; elsewhere, and for links of mails, the hint to log out first. --}}
+    {{-- Switching only where the link was asked for; elsewhere, and for links of mails, the hint to log out first. --}}
     @if ($switch ?? false)
         <section class="mb-6" aria-labelledby="other-switch">
             <h2 id="other-switch" class="mb-2 text-lg font-semibold">{{ __('auth_link.other_switch_title') }}</h2>

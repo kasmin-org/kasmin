@@ -17,7 +17,7 @@ use App\Support\Mail\Notifier;
 use Illuminate\Support\Carbon;
 
 /**
- * Package 18: ends the memberships whose fee is not paid some days after the last reminder (NonPayment) – always after the
+ * Ends the memberships whose fee is not paid some days after the last reminder (NonPayment) – always after the
  * approval of the approvers (Engine::CONFIRM_ONLY), like the payment reminders: the list names every membership with its last day
  * and what is cancelled; one click ends them all, single ones can be left out. The member, or its legal guardians, get the mail
  * "Membership ended on non-payment"; the administrators a summary of the run (notification "Memberships ended").
@@ -53,7 +53,7 @@ class MembershipNonpayment implements Action, Finishes, RemembersLeftOut
             $text .= ' · '.__('memberships.nonpayment.others', ['names' => implode(', ', $c['others'])]);
         }
         if ($c['paid_joining'] !== []) {
-            $text .= ' · '.__('memberships.nonpayment.paid_joining', ['numbers' => implode(', ', $c['paid_joining'])]); // N1 (164B)
+            $text .= ' · '.__('memberships.nonpayment.paid_joining', ['numbers' => implode(', ', $c['paid_joining'])]);
         }
 
         return $text;
@@ -78,7 +78,7 @@ class MembershipNonpayment implements Action, Finishes, RemembersLeftOut
     }
 
     /**
-     * The mail to the member, or to its legal guardians (P38) – by post for people who get letters.
+     * The mail to the member, or to its legal guardians – by post for people who get letters.
      *
      * @param  list<string>  $cancelled
      */

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * An expense somebody paid for the organisation and gets back (Auslage, E1d.3): submitted in the portal or entered by
+ * An expense somebody paid for the organisation and gets back (Auslage): submitted in the portal or entered by
  * the treasurer, approved, then paid out (or given as a donation).
  *
  * @property int $id
@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $cost_center_id
  * @property int|null $event_id
  * @property string|null $receipt_path
- * @property Carbon|null $receipt_deleted_at when the receipt file was deleted after the retention period (R38)
+ * @property Carbon|null $receipt_deleted_at when the receipt file was deleted after the retention period
  * @property string $status submitted, approved, rejected, paid, donated
  * @property string|null $iban
  * @property string|null $account_holder
@@ -30,7 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reason
  * @property int|null $paid_from_account_id
  * @property Carbon|null $paid_on the day of the payout as chosen (it can lie in the past or the future)
- * @property Carbon|null $paid_at when the payout was recorded in Kasmin; the retention of the IBAN copy counts from it (R38)
+ * @property Carbon|null $paid_at when the payout was recorded in Kasmin; the retention of the IBAN copy counts from it
  * @property bool $waived the person waives the refund already when submitting: a donation at the approval
  * @property Carbon $created_at
  */

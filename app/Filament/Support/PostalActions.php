@@ -19,7 +19,7 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Letters for people without e-mail on the pages of people and groups (V10): address labels for a selection or a group,
+ * Letters for people without e-mail on the pages of people and groups: address labels for a selection or a group,
  * "by post" switched on or off for a selection, and the filter that finds who has no e-mail address.
  */
 class PostalActions
@@ -47,7 +47,7 @@ class PostalActions
 
     /**
      * The filter of the list of people: by post, without e-mail address and not by post (the ones to look at), by e-mail; without letters
-     * (N11, 34) who can be reached at all.
+     * Who can be reached at all.
      */
     public static function filter(): SelectFilter
     {
@@ -70,7 +70,7 @@ class PostalActions
         return Action::make('labels')->label(__('letters.labels.action'))->modalSubmitActionLabel(__('admin.do.pdf'))->icon('heroicon-o-tag')->color('gray')
             ->visible(fn () => Letters::used() && Permissions::current('people'))
             ->schema(fn (Group $record) => LetterResource::labelFields(Labels::membersOf($record)->count(), Labels::$perPdf, people: true))
-            // A big group in parts (F10): "1–200", "201–400" …
+            // A big group in parts: "1–200", "201–400" …
             ->action(fn (Group $record, array $data) => self::labels(Letters::part(Labels::membersOf($record), (int) ($data['part'] ?? 1), Labels::$perPdf), $data, 'group '.$record->id));
     }
 

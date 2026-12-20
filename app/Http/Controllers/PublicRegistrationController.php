@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * The link of the mail that confirms a sign-up (RG01–RG03). Signing up itself is a public form of the kind "signup" (B16):
+ * The link of the mail that confirms a sign-up. Signing up itself is a public form of the kind "signup":
  * name and e-mail, then this link; the answer is the same whether or not the address already exists, people who are known
  * simply receive a login link.
  */
@@ -30,7 +30,7 @@ class PublicRegistrationController extends Controller
     }
 
     /**
-     * Confirms the address and logs the new person in (02b): the button on the page of the link is the click a login link
+     * Confirms the address and logs the new person in: the button on the page of the link is the click a login link
      * needs too. Somebody else logged in in this browser: confirmed anyway, then the choice of a link elsewhere.
      */
     public function confirm(Request $request, string $token, LoginController $login): View|RedirectResponse

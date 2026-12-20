@@ -43,7 +43,7 @@ use Throwable;
  * Web installer. Only reachable while the database is empty, and only with the one-time token (0.46.2, InstallToken):
  * /install?token=… keeps it in the session for the form.
  *
- * N2: a wizard in steps that goes on where the set-up script (steps 1–3: requirements, database, version) ended – 4 organisation,
+ * A wizard in steps that goes on where the set-up script (steps 1–3: requirements, database, version) ended – 4 organisation,
  * 5 mail server, 6 first person with administration rights, 7 standard content and accounting. Each step is checked when it is
  * left; forward only after a valid step, back at any time, a step whose steps before are not done cannot be opened. The answers
  * are kept in the session (the password of the mail server encrypted) until step 7 installs with all of them – through the
@@ -75,7 +75,7 @@ class InstallController extends Controller
         if (! $this->tokenValid($request)) {
             return $this->tokenNeeded($request);
         }
-        // N10 (22): the installation in stages has begun – the page shows its progress (also after a reload or in another browser).
+        // The installation in stages has begun – the page shows its progress (also after a reload or in another browser).
         if (StagedInstallation::running()) {
             return view('install.show', ['step' => 7, 'running' => true, 'done' => [4, 5, 6, 7], 'data' => [], 'given' => [],
                 'stepBar' => self::stepBar(7, [4, 5, 6, 7], locked: true), 'progress' => app(StagedInstallation::class)->progress()]);
@@ -83,9 +83,9 @@ class InstallController extends Controller
         $step = self::currentStep($request->integer('step') > 0 ? $request->integer('step') : null, $wizard['done']);
         $data = $wizard['data'];
         $publicUrl = self::text($data['public_url'] ?? EnvConfig::value('KASMIN_PUBLIC_URL') ?? PublicUrl::fromRequest($request));
-        $given = EnvConfig::form() + InstallMail::given(); // a container (0.39) or the set-up script (02b) fill the form
+        $given = EnvConfig::form() + InstallMail::given(); // a container (0.39) or the set-up script fill the form
         $server = app(DatabaseServer::class)->detect();
-        // N10 (9, 10): proposals that resolve, with their origin; "this server" by the addresses of this computer.
+        // Proposals that resolve, with their origin; "this server" by the addresses of this computer.
         $proposals = $step === 5 ? MailSuggestions::proposals($publicUrl, $request->server->all()) : [];
         $mail = $step === 5 ? self::mailValues($data, $given, $proposals) : [];
 
@@ -101,26 +101,26 @@ class InstallController extends Controller
             'server' => $server,
             'innodb' => app(DatabaseEngine::class)->innoDbAvailable() !== false,
             'databaseTooOld' => $server !== null && ! DatabaseServer::isSupported($server) ? $this->databaseTooOld() : null,
-            // 02e: the public address – the variable of a container, else the address this page was opened with.
+            // The public address – the variable of a container, else the address this page was opened with.
             'publicUrl' => $publicUrl,
-            // N11 (F37): the country from the language of the browser (de-AT), only as a proposal.
+            // The country from the language of the browser (de-AT), only as a proposal.
             'country' => self::text($data['country'] ?? $given['country'] ?? collect($request->getLanguages())->map(fn (string $l): string => Str::afterLast($l, '_'))->first(Countries::valid(...)) ?? ''),
             'publicUrlGiven' => isset($data['public_url']) || EnvConfig::value('KASMIN_PUBLIC_URL') !== null,
-            // N2: the mail server – given already (only shown), proposals for the server, the sender, the warning.
+            // The mail server – given already (only shown), proposals for the server, the sender, the warning.
             'mailGiven' => isset($given['smtp_host']) && ! $request->boolean('change_mail') && ! isset($data['mail_checked']),
             'mail' => $mail,
             'mailProposals' => $proposals,
-            // N10 (13): the check of step 5 holds while the fields are those that were checked (also after "Back" from step 6).
+            // The check of step 5 holds while the fields are those that were checked (also after "Back" from step 6).
             'mailChecked' => $step === 5 && isset($data['mail_checked']) && self::sameMail($data, $mail),
             'ownHosts' => $step === 5 ? MailSuggestions::ownHosts($proposals, $request->server->all()) : [],
             'mailWarning' => $step === 5 && MailSuggestions::warn($mail['smtp_encryption'], $mail['smtp_host'], $request->server->all()),
             'senderAddresses' => MailSuggestions::senderAddresses($publicUrl),
             'senderName' => MailSuggestions::senderName(self::text($data['organisation'] ?? $given['organisation'] ?? '')),
-            // N2: the disclaimer was confirmed in step 1 of the set-up script (KASMIN_DISCLAIMER_ACCEPTED in .env).
+            // The disclaimer was confirmed in step 1 of the set-up script (KASMIN_DISCLAIMER_ACCEPTED in .env).
             'disclaimerDone' => ($accepted = EnvConfig::value('KASMIN_DISCLAIMER_ACCEPTED')) !== null,
             'disclaimerAt' => $accepted !== null && ctype_digit($accepted) ? (int) $accepted : null,
-            // 96A: the prefix of the tables – proposed (kasmin_) where nobody set it, else shown; 83A: what the database holds.
-            // N10 (20): not shown at all when the set-up script chose it; else where it is set (.env or the environment).
+            // The prefix of the tables – proposed (kasmin_) where nobody set it, else shown; What the database holds.
+            // Not shown at all when the set-up script chose it; else where it is set (.env or the environment).
             'prefixChoosable' => TablePrefix::choosable(),
             'prefix' => $prefix = TablePrefix::proposed(),
             'prefixUsed' => TablePrefix::usesPrefix(),
@@ -131,9 +131,9 @@ class InstallController extends Controller
     }
 
     /**
-     * N10 (13): the fields of step 5 – what was just sent back (old input), else what was checked or entered before (the
+     * The fields of step 5 – what was just sent back (old input), else what was checked or entered before (the
      * session), else what the set-up script or a container gave, else the proposal: the first one (the MX of the domain), STARTTLS
-     * on port 587. The sender starts empty, with proposals (N10, 12).
+     * on port 587. The sender starts empty, with proposals.
      *
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $given
@@ -174,7 +174,7 @@ class InstallController extends Controller
     }
 
     /**
-     * N10 (22): one stage of the installation (StagedInstallation) – JSON for the page: how far, and at the end the last page.
+     * One stage of the installation (StagedInstallation) – JSON for the page: how far, and at the end the last page.
      * Only with the token in the session (the page that began it, or one opened with the token).
      */
     public function run(Request $request): JsonResponse|RedirectResponse
@@ -240,7 +240,7 @@ class InstallController extends Controller
     }
 
     /**
-     * The last page, with one login as the first administrator (N11, 29): only for the browser that installed, for an hour, until that login was used.
+     * The last page, with one login as the first administrator: only for the browser that installed, for an hour, until that login was used.
      * Until then it can be shown again – its first answer may be lost, and without JavaScript there is none –, each time with a new link in place of
      * the one before.
      */
@@ -266,7 +266,7 @@ class InstallController extends Controller
     }
 
     /**
-     * N10 (10): whether a mail server typed into step 5 is this server – resolved only for the warning about "no encryption"
+     * Whether a mail server typed into step 5 is this server – resolved only for the warning about "no encryption"
      * (the check of the mail server connects to it anyway). Only with the token in the session.
      */
     public function mailHost(Request $request): JsonResponse
@@ -299,7 +299,7 @@ class InstallController extends Controller
         if ($request->input('action') === 'back') {
             return redirect('/install?step='.max(4, $step - 1));
         }
-        // N10 (13): "Check" in step 5 checks the mail server and stays on the step (N11: without loading the page again).
+        // "Check" in step 5 checks the mail server and stays on the step (without loading the page again).
         if ($step === 5 && $request->input('action') === 'check') {
             return $this->checkMail($request, $wizard);
         }
@@ -308,7 +308,7 @@ class InstallController extends Controller
                 'locale' => ['required', 'in:de,en'],
                 'organisation' => ['required', 'string', 'max:200'],
                 'country' => ['nullable', 'string', Countries::rule()], 'currency' => ['nullable', Rule::in(Currency::CODES)],
-                // 02e: the public address the form shows for confirmation.
+                // The public address the form shows for confirmation.
                 'public_url' => ['required', 'string', 'max:200', function (string $attribute, mixed $value, \Closure $fail) {
                     if (($problem = PublicUrl::problem(self::text($value))) !== null) {
                         $fail($problem);
@@ -334,7 +334,7 @@ class InstallController extends Controller
     }
 
     /**
-     * Step 5: the mail server. N10 (13): "Check" (checkMail()) logs in to the server – and sends a test mail to the address of the
+     * Step 5: the mail server. "Check" (checkMail()) logs in to the server – and sends a test mail to the address of the
      * field "send a test mail to" – and shows the result on the step; "Continue" takes the fields when they are the ones that
      * were checked, else only after the warning "not checked" was confirmed ("Continue without a check", next_unchecked). A mail server given by the set-up
      * script or a container is only shown ("take it like this" or "change").
@@ -371,9 +371,9 @@ class InstallController extends Controller
     }
 
     /**
-     * N10 (13): "Check" – logs in to the mail server (with an address: sends the test mail); a check that worked is kept (with the
+     * "Check" – logs in to the mail server (with an address: sends the test mail); a check that worked is kept (with the
      * fields that were checked) until a field changes. The page asks for the result as JSON and shows it next to its buttons, with the
-     * password still in its field (N11); without JavaScript the step comes back with the result.
+     * password still in its field; without JavaScript the step comes back with the result.
      *
      * @param  array{done: list<int>, data: array<string, mixed>}  $wizard
      */
@@ -437,7 +437,7 @@ class InstallController extends Controller
     }
 
     /**
-     * Step 7: what the installation begins with (N11: one question – club, club with children, camp or nothing), the accounting (N2:
+     * Step 7: what the installation begins with (one question – club, club with children, camp or nothing), the accounting (N2:
      * "No, invoices only" is the answer to begin with; budgets, cost centres and funds only with "Yes"), the prefix of the tables
      * and – where the set-up script did not ask – the disclaimer.
      *
@@ -457,7 +457,7 @@ class InstallController extends Controller
     }
 
     /**
-     * N10 (22): the answers of all steps are complete – checked by the installation service before anything is created (a refusal
+     * The answers of all steps are complete – checked by the installation service before anything is created (a refusal
      * comes back to step 7), then the installation in stages begins and the page shows its progress.
      *
      * @param  array<string, mixed>  $data
@@ -505,7 +505,7 @@ class InstallController extends Controller
     }
 
     /**
-     * 02f: the set-up script sends the one-time token here in a POST request (and so does the form of the token page): it is kept
+     * The set-up script sends the one-time token here in a POST request (and so does the form of the token page): it is kept
      * in the session and /install opens without it in the address – so it is neither in the access log of the web server nor in
      * the history of the browser or a Referer. A wrong token shows the token page (403).
      */
@@ -596,7 +596,7 @@ class InstallController extends Controller
                     $fail(__('install.funds_need_cost_centers'));
                 }
             }],
-            // 96A: the prefix of the tables, where the installer may choose it (TablePrefix::choosable()).
+            // The prefix of the tables, where the installer may choose it (TablePrefix::choosable()).
             'db_prefix' => ['nullable', 'string', 'max:'.Tables::MAX_PREFIX, function (string $attribute, mixed $value, \Closure $fail) {
                 if (! is_string($value) || ! Tables::validPrefix($value)) {
                     $fail(__('install.prefix.invalid', ['max' => Tables::MAX_PREFIX]));
@@ -606,7 +606,7 @@ class InstallController extends Controller
     }
 
     /**
-     * The answers about the accounting (0.39, Q3b): without the accounting the parts are off.
+     * The answers about the accounting (0.39): without the accounting the parts are off.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, bool>

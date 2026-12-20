@@ -10,9 +10,9 @@ use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Payment reminders (RM01–RM04): a friendly reminder some days before the due date (default 3) and reminders
+ * Payment reminders: a friendly reminder some days before the due date (default 3) and reminders
  * after the due date (default after 7 and 21 days). Each reminder is sent once per invoice; paid invoices are skipped.
- * Invoices of a cancelled event get no reminder and no reminder fee while it is cancelled (V14); the invoices stay, and
+ * Invoices of a cancelled event get no reminder and no reminder fee while it is cancelled; the invoices stay, and
  * the reminders go on when it takes place after all.
  */
 class Reminders
@@ -79,7 +79,7 @@ class Reminders
     }
 
     /**
-     * Reminder fee of a level in cents (DU01a, off by default). The fees are listed in the same order as the days, as both
+     * Reminder fee of a level in cents (off by default). The fees are listed in the same order as the days, as both
      * were entered: days "21,7" with fees "0;5" are 5.00 after 7 days. Sorting the days first would give the fee to the
      * wrong reminder.
      */
@@ -94,7 +94,7 @@ class Reminders
 
     /**
      * The fee of a reminder of the invoice in cents: none on a fee, and none for a level whose fee was invoiced already – after
-     * *Extend deadline* the reminders are sent again (N1, 162B), their fees are not owed twice.
+     * *Extend deadline* the reminders are sent again, their fees are not owed twice.
      */
     public function feeCentsFor(Invoice $invoice, int $days): int
     {

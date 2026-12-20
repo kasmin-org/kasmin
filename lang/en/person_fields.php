@@ -17,7 +17,7 @@ return [
     'next_number' => 'Next number', 'next_number_hint' => 'The number the next person gets. A number already taken is skipped.',
     'auto_assign' => 'Given out', 'auto_assign_choices' => ['new' => 'to every new person', 'year_membership' => 'with the first membership (not one for the duration of an event)', 'any_membership' => 'with the first membership, also one for the duration of an event', 'manual' => 'only by hand (button, bulk action, API)'],
     'auto_assign_help' => 'With the first membership: the usual member number. Also for the duration of an event: who becomes a member only by registering for an event, e.g. for a tournament, gets a number as well. Only by hand: Kasmin gives out no number on its own.',
-    // N11 (36): a date that follows the memberships
+    // A date that follows the memberships
     'applies_to' => 'For whom', 'applies_to_options' => ['all' => 'All people', 'groups' => 'Only members of chosen groups'],
     'applies_to_hint' => 'For everybody else the field is hidden (person page, portal, lists, mails) and not required; values they have are kept. Subgroups do not count.',
     'groups' => 'Groups', 'groups_needed' => 'Choose at least one group.',
@@ -49,7 +49,7 @@ return [
     'portal' => 'In the portal', 'portal_options' => ['hidden' => 'not shown', 'visible' => 'shown to the person', 'editable' => 'changed by the person'],
     'portal_hint' => 'Whether the person sees the field under "My data" in the portal and may change it there; the legal guardian of a child sees and changes it on the page of the child. Automatic numbers are never changed in the portal.',
     'question_hint' => 'The answer goes into this custom field of the person when it is still empty. In the portal it also replaces a value, if the person may change the field there. Public forms never overwrite a value.',
-    // N7 (204A): the fixed fields of Kasmin on the same page as the own fields.
+    // The fixed fields of Kasmin on the same page as the own fields.
     'core' => [
         'type' => 'Fixed (Kasmin)',
         'locked' => 'Fixed field: Kasmin needs it. Its type stays, and it cannot be deleted.',

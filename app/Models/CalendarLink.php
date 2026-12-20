@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * The secret link of the personal calendar feed of a person (V14); only its hash is stored (App\Support\Calendar\CalendarLinks).
+ * The secret link of the personal calendar feed of a person; only its hash is stored (App\Support\Calendar\CalendarLinks).
  *
  * @property int $id
  * @property int $person_id

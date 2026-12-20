@@ -4,7 +4,7 @@
         <x-combobox wire:model.live="list" :options="$lists" :current="$key" :label="__('lists.list')" />
         <x-combobox wire:model.live="role" :options="['' => __('reports.all_roles')] + $roleOptions" :current="$this->role" :label="__('reports.role')" />
         @if ($attendance)
-            {{-- The attendance list (V12): columns, one part per group, members not registered, empty rows. --}}
+            {{-- The attendance list: columns, one part per group, members not registered, empty rows. --}}
             <label class="text-sm" data-attendance-columns>{{ __('calendar.attendance.choose') }}<br>
                 <select wire:model.live="columns" multiple size="{{ min(5, count($attendance['columns'])) }}" class="kasmin-input" style="min-width:12rem" title="{{ __('calendar.attendance.choose_hint') }}">
                     @foreach ($attendance['columns'] as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach

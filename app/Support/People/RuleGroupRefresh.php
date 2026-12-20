@@ -49,7 +49,7 @@ class RuleGroupRefresh
 
     /**
      * Automations of groups that change other people: so many rounds at most, then the normal hourly run of the cron job
-     * takes over (14B) – not its next call, so automations that keep triggering each other (a mistake in their settings)
+     * takes over – not its next call, so automations that keep triggering each other (a mistake in their settings)
      * run and send their mails at most once an hour, not at every call of the cron job.
      *
      *   round 1: joins R ─► automation: into M     round 2: leaves R ─► automation: out of M
@@ -68,7 +68,7 @@ class RuleGroupRefresh
 
     private bool $running = false;
 
-    /** @var array{ApiToken, string}|null token and way of the request that changed the people: the automations at its end still act for it (HeldMails, N11) */
+    /** @var array{ApiToken, string}|null token and way of the request that changed the people: the automations at its end still act for it (HeldMails) */
     private ?array $actor = null;
 
     /** Number of people handed over to the cron job in this process (tests, the message of the import). */
@@ -234,7 +234,7 @@ class RuleGroupRefresh
             $class::saved($mark);
             $class::deleted($mark);
         }
-        Consent::created(function (Consent $consent) use ($mark): void { // subscribed to the newsletter or unsubscribed (N11)
+        Consent::created(function (Consent $consent) use ($mark): void { // subscribed to the newsletter or unsubscribed
             if ($consent->getAttribute('kind') === 'newsletter') {
                 $mark($consent);
             }
@@ -247,7 +247,7 @@ class RuleGroupRefresh
                 app(self::class)->mark((int) $person->id);
             }
         });
-        // Roles through a group (V17): every member may now fit a rule "has role" or no longer.
+        // Roles through a group: every member may now fit a rule "has role" or no longer.
         $groupMembers = function (GroupRoleAssignment $assignment): void {
             app(self::class)->mark(self::membersOf((int) $assignment->getAttribute('group_id')));
         };

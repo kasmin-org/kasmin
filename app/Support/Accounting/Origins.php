@@ -6,7 +6,7 @@ use App\Models\JournalEntry;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Package 19b: where a booking comes from – typed in, an invoice, a payment, an expense claim, a supplier invoice, the bank
+ * Where a booking comes from – typed in, an invoice, a payment, an expense claim, a supplier invoice, the bank
  * statement, a fixed asset, a deposit for a later event (deferral), the opening or the closing. The list of the bookings shows
  * it as a symbol, filters by it, and opens the document behind it; REST and MCP give it as `origin`. Derived from the kind of the
  * booking (JournalEntry::KINDS) – only the purchase of a fixed asset is of the typed-in kind (JournalEntry::acquiredAsset). The page of

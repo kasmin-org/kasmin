@@ -32,7 +32,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Expense claims (E1d.3): submitted in the portal or entered centrally, approved (expense to "expenses to pay back"),
+ * Expense claims: submitted in the portal or entered centrally, approved (expense to "expenses to pay back"),
  * paid out by bank (SEPA file) or in cash, or waived as a donation. The numbers are those of the walkthrough in
  * docs/admin/expenses.md.
  */
@@ -128,7 +128,7 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame(1, NotificationEvent::query()->where('topic', 'expense_claims')->count());
         $this->assertFalse($claim->enteredCentrally());
 
-        // Review after 0.52: the link in the mail is on the address of the installation, whatever host the request named.
+        // The link in the mail is on the address of the installation, whatever host the request named.
         config(['app.url' => 'https://club.example.org']);
         app('url')->setRequest(Request::create('http://server.internal/admin'));
         $this->claims->approve($claim, $this->treasurer);

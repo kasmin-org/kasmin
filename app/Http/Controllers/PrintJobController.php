@@ -26,7 +26,7 @@ class PrintJobController extends Controller
         abort_if($job->status === 'expired' || ($job->status === 'done' && $job->expires_at?->isPast()), 410, (string) __('letters.jobs.expired'));
         abort_unless($job->status === 'done' && $job->file !== null && Storage::disk('local')->exists($job->file), 404);
         Notifier::unread($person)->where('url', route('admin.print-jobs.download', $job))->update(['read_at' => now()]); // the bell: seen
-        // 91B: in the admin interface as over REST and MCP (15B) – the file and its pages, no address.
+        // In the admin interface as over REST and MCP – the file and its pages, no address.
         Audit::record($job->kind === 'labels' ? 'labels.pdf_downloaded' : 'letters.pdf_downloaded', null, null, ['job' => $job->id,
             'pages' => $job->stats['pages'] ?? null, 'channel' => 'admin']);
 

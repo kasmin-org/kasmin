@@ -37,7 +37,7 @@ class EnsureSchemaIsCompatible
             return response()->json(['message' => __('system.schema.title.'.$status->value)], 503, ['Retry-After' => $status === SchemaStatus::Unreachable ? '60' : '300']);
         }
 
-        // 26B: the database does not answer – a page of its own, never the installer (that is only for an empty database that
+        // The database does not answer – a page of its own, never the installer (that is only for an empty database that
         // answers). Nothing is read from the database and nobody is mailed: it is mostly a short outage of the hoster.
         if ($status === SchemaStatus::Unreachable) {
             return $request->expectsJson()

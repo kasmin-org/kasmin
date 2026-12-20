@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Waitlists of manual groups (WL01, WL03): list, offer with a deadline, accept or decline.
+ * Waitlists of manual groups: list, offer with a deadline, accept or decline.
  */
 class GroupWaitlist
 {

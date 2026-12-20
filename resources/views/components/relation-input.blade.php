@@ -1,5 +1,5 @@
 {{--
-    Relation of an emergency contact (0.44 item 11, package 02c): suggestions plus free text. A native <datalist> offers the
+    Relation of an emergency contact (0.44 item 11): suggestions plus free text. A native <datalist> offers the
     suggestions without JavaScript; any other text can be typed.
 --}}
 @props(['name', 'value' => '', 'id'])

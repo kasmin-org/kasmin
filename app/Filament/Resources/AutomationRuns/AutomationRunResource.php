@@ -23,7 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 /**
- * Approvals inbox and run history (AD52, AT05–AT08).
+ * Approvals inbox and run history.
  */
 class AutomationRunResource extends Resource
 {
@@ -49,7 +49,7 @@ class AutomationRunResource extends Resource
         return __('automations.runs');
     }
 
-    /** G23: what the number counts, as its tooltip. */
+    /** What the number counts, as its tooltip. */
     public static function getNavigationBadgeTooltip(): ?string
     {
         return BadgeTooltip::for('approvals', static::getNavigationBadge());

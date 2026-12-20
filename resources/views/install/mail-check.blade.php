@@ -1,4 +1,4 @@
-{{-- N11 (26 to 28): step 5 checks the mail server without loading the page again, so the password stays in its field, and "Continue"
+{{-- Step 5 checks the mail server without loading the page again, so the password stays in its field, and "Continue"
      without a check asks first. Without JavaScript the buttons send the form, and the step comes back with the result. --}}
 <dialog class="ki-dialog" aria-labelledby="mail-dialog-title" data-mail-dialog>
     <h3 id="mail-dialog-title" class="mb-2 text-lg font-semibold">{{ __('install.mail.dialog_title') }}</h3>

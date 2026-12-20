@@ -20,7 +20,7 @@ class RoleAssignment extends BaseModel
     {
         static::saving(fn (RoleAssignment $assignment) => Permissions::guardAssignment($assignment, false));
         static::deleting(fn (RoleAssignment $assignment) => Permissions::guardAssignment($assignment, true));
-        // Fewer than two people who can approve expense claims while the four-eyes principle is on: a system notification (R34).
+        // Fewer than two people who can approve expense claims while the four-eyes principle is on: a system notification.
         static::saved(fn () => FourEyes::checkAfterCommit());
         static::deleted(fn () => FourEyes::checkAfterCommit());
     }

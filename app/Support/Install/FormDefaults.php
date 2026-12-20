@@ -8,20 +8,20 @@ use App\Support\Language;
 use App\Support\Settings;
 
 /**
- * The form with what one has to know of a child, in the language of the installation (N11, S15): short for every club with children
- * (ChildrenDefaults), with the rest of the safety sheet for a camp (CampDefaults). Every field has a help text (H02).
+ * The form with what one has to know of a child, in the language of the installation: short for every club with children
+ * (ChildrenDefaults), with the rest of the safety sheet for a camp (CampDefaults). Every field has a help text.
  */
 class FormDefaults
 {
     public const string KEY = 'safety_sheet';
 
-    /** The format of the insurance number by the country of the organisation (SF12); its health insurances are offered as well (SF04). */
+    /** The format of the insurance number by the country of the organisation; its health insurances are offered as well. */
     private const array NUMBERS = ['AT' => 'at_social_insurance', 'DE' => 'de_health_insurance', 'CH' => 'ch_ahv'];
 
     /** What only a camp asks for: the fields keep their places, so that they can be added later. */
     private const array CAMP_ONLY = ['co_insured_with', 'tetanus', 'tbe', 'swimmer'];
 
-    /** "None" has nothing to report, "Yes" asks what it is (N11, 47). */
+    /** "None" has nothing to report, "Yes" asks what it is. */
     private const array NONE_OR_WHICH = [
         ['de' => 'Keine', 'en' => 'None', 'means_none' => true],
         ['de' => 'Ja, und zwar:', 'en' => 'Yes, namely:', 'with_text' => true],
@@ -48,7 +48,7 @@ class FormDefaults
 
             return ['forms' => 0, 'fields' => array_values(array_map(fn (array $f): string => $f['key'], $missing))];
         }
-        // N4: it contains health data, is asked for for events and reminded of, with its own mails. A camp asks it of everybody up to
+        // It contains health data, is asked for for events and reminded of, with its own mails. A camp asks it of everybody up to
         // 15, also of somebody without a legal guardian in Kasmin.
         $form = Form::query()->create([
             'key' => self::KEY, 'name' => Language::text(['de' => 'Sicherheitsblatt', 'en' => 'Safety sheet']), 'description' => Language::text([
@@ -81,17 +81,17 @@ class FormDefaults
             ]], true],
             ['intolerances', 'choice', ['de' => 'Nahrungsmittel-Unverträglichkeiten', 'en' => 'Food intolerances'], ['de' => 'Wählen Sie „Keine“, wenn es keine gibt.', 'en' => 'Choose "None" if there are none.'], 'health', ['choices' => self::NONE_OR_WHICH], true],
             ['allergies', 'choice', ['de' => 'Bekannte Allergien', 'en' => 'Known allergies'], ['de' => 'Auch Insektenstiche, Pollen, Medikamente.', 'en' => 'Also insect stings, pollen, medication.'], 'health', ['choices' => self::NONE_OR_WHICH], true],
-            // One free text instead of rows (package 02c); the own list "Medication" shows it (OwnListDefaults).
+            // One free text instead of rows; the own list "Medication" shows it (OwnListDefaults).
             ['medication', 'text', ['de' => 'Dauerhafte Medikation', 'en' => 'Permanent medication'], ['de' => 'Medikament, Dosis, Zeitpunkt und wer es gibt, z. B. „Asthmaspray, 2 Hübe, morgens, selbst“. Leer lassen, wenn keine.', 'en' => 'Medication, dose, time and who gives it, e.g. "asthma spray, 2 puffs, mornings, self". Leave empty if none.'], 'health', ['multiline' => true]],
             ['medical_needs', 'choice', ['de' => 'Besondere medizinische Bedürfnisse', 'en' => 'Special medical needs'], ['de' => 'Z. B. Epilepsie, Asthma, Diabetes.', 'en' => 'E.g. epilepsy, asthma, diabetes.'], 'health', ['choices' => self::NONE_OR_WHICH], true],
-            // A choice of the years since the birth of the child, with its age then (package 02c).
+            // A choice of the years since the birth of the child, with its age then.
             ['tetanus', 'year_since_birth', ['de' => 'Tetanus-Impfung', 'en' => 'Tetanus vaccination'], ['de' => 'Jahr der letzten Impfung, „Nein“ oder „Unbekannt“.', 'en' => 'Year of the last vaccination, "No" or "Unknown".'], 'health', ['choices' => ReadyChoices::besidesYears()], true],
             ['tbe', 'year_since_birth', ['de' => 'FSME-Impfung (Zecken)', 'en' => 'Tick-borne encephalitis vaccination'], ['de' => 'Jahr der letzten Impfung, „Nein“ oder „Unbekannt“.', 'en' => 'Year of the last vaccination, "No" or "Unknown".'], 'health', ['choices' => ReadyChoices::besidesYears()], true],
             // "No" does have something to report here: a child that cannot swim has to stand out.
             ['swimmer', 'choice', ['de' => 'Mein Kind kann schwimmen', 'en' => 'My child can swim'], ['de' => 'Wichtig für Ausflüge ans Wasser.', 'en' => 'Important for trips to the water.'], 'normal', ['choices' => self::YES_NO], true],
             ['photos_internal', 'consent', ['de' => 'Fotos und Videos für interne Zwecke', 'en' => 'Photos and videos for internal use'], ['de' => 'Z. B. Fotoalbum für Teilnehmende und Erziehungsberechtigte.', 'en' => 'E.g. a photo album for participants and legal guardians.'], 'normal', null, true],
             ['photos_public', 'consent', ['de' => 'Veröffentlichung von Fotos', 'en' => 'Publishing photos'], ['de' => 'Auf der Website und in sozialen Medien.', 'en' => 'On the website and in social media.'], 'normal', null, true],
-            // Carried over and prefilled next time (package 02c); before, a note "for this year only".
+            // Carried over and prefilled next time; before, a note "for this year only".
             ['notes', 'text', ['de' => 'Sonstige wichtige Informationen, die Sie uns mitteilen möchten', 'en' => 'Other important information you would like to tell us'], ['de' => 'Wird beim nächsten Mal wieder vorausgefüllt – bitte dann prüfen, ob es noch stimmt.', 'en' => 'Prefilled again next time – please check then whether it is still right.'], 'health', ['multiline' => true]],
         ];
 

@@ -31,7 +31,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The newsletter (R26): switched on with a sign-up form, subscribing and unsubscribing everywhere, newsletter mailings only to
+ * The newsletter: switched on with a sign-up form, subscribing and unsubscribing everywhere, newsletter mailings only to
  * the subscribed people with a link to unsubscribe in every mail.
  */
 class NewsletterTest extends TestCase
@@ -102,7 +102,7 @@ class NewsletterTest extends TestCase
     public function test_settings_page(): void
     {
         $this->login('administrator');
-        // N5: switches that take effect at once; the sign-up form is the value of the switch (its dialog).
+        // Switches that take effect at once; the sign-up form is the value of the switch (its dialog).
         $page = Livewire::test(NewsletterSettingsPage::class)->set('data.'.Newsletter::ENABLED, true)->assertActionMounted('switchValues')
             ->setActionData([Newsletter::FORM => null])->callMountedAction()->assertHasActionErrors([Newsletter::FORM]);
         $this->assertFalse(Newsletter::enabled());

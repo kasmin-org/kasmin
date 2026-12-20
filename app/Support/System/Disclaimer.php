@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * The disclaimer (N4): the AGPL-3.0 already excludes warranty and liability as far as the law allows (sections 15 and
+ * The disclaimer: the AGPL-3.0 already excludes warranty and liability as far as the law allows (sections 15 and
  * 16); Kasmin says it once more, plainly and visibly – in the README, in the documentation of the installation, in the
  * web installer (confirmed before installing) and on the system page (About Kasmin). Who confirmed it, when and where
  * is stored with the installation (system_meta), with the version of the text: a new text would be confirmed again.

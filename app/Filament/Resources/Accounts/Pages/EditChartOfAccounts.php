@@ -15,7 +15,7 @@ use Filament\Resources\Pages\Page;
 use Illuminate\Validation\Rule;
 
 /**
- * Package 19: the view to edit the chart of accounts – per type its groups with their accounts. Groups and accounts are sorted by
+ * The view to edit the chart of accounts – per type its groups with their accounts. Groups and accounts are sorted by
  * drag and drop (an account also into another group of its type) or with the arrows (keyboard, phone); each account can be
  * switched on and off and shows how many bookings it has; "Create account" at the end of each group asks only for the name
  * (the type is that of the group), "Group" adds a group to a type. Only roles that may edit the accounting open it.

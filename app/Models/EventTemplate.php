@@ -3,7 +3,7 @@
 namespace App\Models;
 
 /**
- * Event type (ET01): an event that is never shown or registered for, only the source of new events. Same table and settings.
+ * Event type: an event that is never shown or registered for, only the source of new events. Same table and settings.
  */
 class EventTemplate extends Event
 {

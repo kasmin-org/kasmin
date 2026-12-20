@@ -1,7 +1,7 @@
 @props(['id', 'name' => '', 'state', 'withDate' => true, 'withTime' => false, 'birth' => false, 'min' => null, 'max' => null, 'disabled' => false, 'readonly' => false,
     'required' => false, 'autofocus' => false, 'valid' => true, 'message' => null, 'input' => null])
 {{--
-    A date of the administration (N11, 33): type it (18.12.2026, 18.12.26, 18122026 …) or pick it in the calendar of the device.
+    A date of the administration: type it (18.12.2026, 18.12.26, 18122026 …) or pick it in the calendar of the device.
     Every DatePicker, DateTimePicker and TimePicker uses it (views/vendor/filament-forms), and the pages built with Blade, e.g.
     <x-admin-date id="report-day" :name="__('…')" state="$wire.entangle('day', true)" :message="\App\Support\Input\DateText::message()" />
     Script: resources/js/date-admin.js. $state: the JavaScript that binds the value (2026-12-18). With $message a text that is no

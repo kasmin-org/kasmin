@@ -14,7 +14,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * N2: the set-up script in steps – which step may be opened, the requirements (requirements.json, built in at the release), the
+ * The set-up script in steps – which step may be opened, the requirements (requirements.json, built in at the release), the
  * download in pieces of 5 MB with resume, the check and the unpacking in blocks, the check of a package unpacked by hand, the
  * encrypted connection to the database and the copy public/setup.php of the ZIP way. The downloads are mocked.
  */
@@ -270,7 +270,7 @@ class SetupStagesTest extends TestCase
     }
 
     /**
-     * Review of N2: the ZIP way checks the files in the folder of Kasmin itself – going back to step 2 and checking the database
+     * The ZIP way checks the files in the folder of Kasmin itself – going back to step 2 and checking the database
      * again (or choosing again after the check) deleted that "working folder": the whole unpacked package. Only the folder of a
      * download is dropped now.
      */
@@ -294,7 +294,7 @@ class SetupStagesTest extends TestCase
         $this->assertStringNotContainsString("ks_remove_tree((string) \$state['job']['work'])", (string) file_get_contents(base_path('installer/kasmin-setup.php')));
     }
 
-    /** Review of N2: without the list of checksums every folder passed the check of the ZIP way. */
+    /** Without the list of checksums every folder passed the check of the ZIP way. */
     public function test_review_n2_the_files_of_the_zip_way_are_not_taken_without_their_list_of_checksums(): void
     {
         File::ensureDirectoryExists($this->dir.'/app');
@@ -315,7 +315,7 @@ class SetupStagesTest extends TestCase
     }
 
     /**
-     * Review of N2: PDO asks for TLS only with a CA file – "check the certificate" alone connected unencrypted (measured against
+     * PDO asks for TLS only with a CA file – "check the certificate" alone connected unencrypted (measured against
      * MariaDB 11.8: Ssl_cipher empty), so the set-up refused every TLS database without a CA file, and Kasmin (config/database.php,
      * the key default_cafile does not exist) ran unencrypted with DB_SSL=tls.
      */
@@ -351,7 +351,7 @@ class SetupStagesTest extends TestCase
     }
 
     /**
-     * Review of N2: public/setup.php was locked only by .env – a web space moved by FTP without hidden files (no .env, and a new
+     * Public/setup.php was locked only by .env – a web space moved by FTP without hidden files (no .env, and a new
      * modification time: the 60 minutes without access code again) opened the set-up of an installed Kasmin. ks_write_env() now
      * leaves a mark in storage/.
      */
@@ -367,7 +367,7 @@ class SetupStagesTest extends TestCase
         $this->assertTrue(\ks_setup_locked($this->dir, ''), 'locked without .env as well');
     }
 
-    /** Review of N2: the signature names only the file requirements.json – the one of another release is not taken. */
+    /** The signature names only the file requirements.json – the one of another release is not taken. */
     public function test_review_n2_the_requirements_of_a_release_must_name_its_version(): void
     {
         $release = ['tag' => 'v1.2.0', 'req' => \KASMIN_DOWNLOAD_PREFIX.'v1.2.0/requirements.json', 'reqsig' => null];
@@ -376,7 +376,7 @@ class SetupStagesTest extends TestCase
         $this->assertNull(\ks_release_requirements($release, $json('1.1.0')), 'the file of another release');
     }
 
-    /** N7 (212B): once a release key is configured, requirements.json counts only with a valid signature (fail closed). */
+    /** Once a release key is configured, requirements.json counts only with a valid signature (fail closed). */
     public function test_n7_with_a_release_key_the_requirements_count_only_with_a_valid_signature(): void
     {
         $key = Minisign::keyPair();

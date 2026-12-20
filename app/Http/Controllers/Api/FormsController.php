@@ -15,7 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Forms such as the safety sheet (SF28). A form is addressed by its id or its exact name; the fields of a form by
+ * Forms such as the safety sheet. A form is addressed by its id or its exact name; the fields of a form by
  * their key, which is made from the label once and never changes (values and placeholders refer to it). Status: people:read. Values: people:read, but confidential fields only with
  * health:read (writing: health:write); every read of confidential values is logged.
  */
@@ -86,7 +86,7 @@ class FormsController extends ApiController
         $status = $this->forms->status($f, $model);
         $health = ApiContext::allows('health:read');
         if ($status === 'not_applicable') {
-            return response()->json(['data' => ['form' => (int) $f->getKey(), 'name' => $f->label(), 'status' => $status, 'status_text' => $this->forms->statusText($f, $model, $status), 'values' => (object) [], 'versions' => []]]); // from the age limit on (SF20a)
+            return response()->json(['data' => ['form' => (int) $f->getKey(), 'name' => $f->label(), 'status' => $status, 'status_text' => $this->forms->statusText($f, $model, $status), 'values' => (object) [], 'versions' => []]]); // from the age limit on
         }
         if ($health) {
             $this->forms->logView($f, $model);

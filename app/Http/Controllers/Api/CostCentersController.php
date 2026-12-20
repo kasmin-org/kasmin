@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Cost centres (E1a, E1e, E1f, E1j): what a booking was for. Scopes: finance:read, finance:write. One over all years,
+ * Cost centres: what a booking was for. Scopes: finance:read, finance:write. One over all years,
  * active or not per period; it carries its result into a fund or is allocated to others. The rules are those of the
  * admin interface (CostCenters).
  */
@@ -33,7 +33,7 @@ class CostCentersController extends AccountingController
     public function index(): JsonResponse
     {
         $this->scope('finance:read');
-        $this->requireSwitch('cost_centers'); // N5: 409 while switched off
+        $this->requireSwitch('cost_centers'); // 409 while switched off
 
         return response()->json(['data' => CostCenter::query()->with('fund')->orderBy('sort')->orderBy('name')->get()->map(fn (CostCenter $c) => AccountingPresenter::costCenter($c))->values()]);
     }
@@ -45,7 +45,7 @@ class CostCentersController extends AccountingController
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('cost_centers'); // N5: 409 while switched off
+        $this->requireSwitch('cost_centers'); // 409 while switched off
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120', 'unique:cost_centers,name'], 'kind' => ['sometimes', Rule::in(['carries', 'allocated'])],
             'fund' => ['sometimes', 'nullable'], 'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
@@ -66,7 +66,7 @@ class CostCentersController extends AccountingController
     public function update(Request $request, string $center): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('cost_centers'); // N5: 409 while switched off
+        $this->requireSwitch('cost_centers'); // 409 while switched off
         $model = $this->find(CostCenter::class, $center, 'cost_center', true);
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:120', Rule::unique('cost_centers', 'name')->ignore($model->id)],
@@ -87,7 +87,7 @@ class CostCentersController extends AccountingController
     public function kind(Request $request, string $center): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('cost_centers'); // N5: 409 while switched off
+        $this->requireSwitch('cost_centers'); // 409 while switched off
         $model = $this->find(CostCenter::class, $center, 'cost_center', true);
         $data = $request->validate(['kind' => ['required', Rule::in(['carries', 'allocated'])], 'fund' => ['sometimes', 'nullable']]);
         $carries = $data['kind'] === 'carries';
@@ -103,7 +103,7 @@ class CostCentersController extends AccountingController
     public function active(Request $request, string $center, string $period): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('cost_centers'); // N5: 409 while switched off
+        $this->requireSwitch('cost_centers'); // 409 while switched off
         $model = $this->find(CostCenter::class, $center, 'cost_center', true);
         $in = $this->find(Period::class, $period, 'period', true);
         $active = (bool) $request->validate(['active' => ['required', 'boolean']])['active'];
@@ -116,7 +116,7 @@ class CostCentersController extends AccountingController
     public function makeDefault(string $center): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('cost_centers'); // N5: 409 while switched off
+        $this->requireSwitch('cost_centers'); // 409 while switched off
         $model = $this->find(CostCenter::class, $center, 'cost_center', true);
         app(CostCenters::class)->makeDefault($model);
 
@@ -132,7 +132,7 @@ class CostCentersController extends AccountingController
     public function destroy(Request $request, string $center): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('cost_centers'); // N5: 409 while switched off
+        $this->requireSwitch('cost_centers'); // 409 while switched off
         $model = $this->find(CostCenter::class, $center, 'cost_center', true);
         $data = $request->validate([
             'move_to' => ['sometimes', 'nullable'], 'delete_bookings' => ['sometimes', 'boolean'],
@@ -161,10 +161,10 @@ class CostCentersController extends AccountingController
     }
 
     /**
-     * What switching cost centres on later would do (0.42, Q38): every series with the cost centre it gets (create: true for a
+     * What switching cost centres on later would do (0.42): every series with the cost centre it gets (create: true for a
      * series without one; create is a list of series ids, default all of them), the booking lines with an event in open
      * periods that move from the standard cost centre onto it, with their sums (income, expense, deferred deposits).
-     * Changes nothing. Scope finance:write or settings:write (N5: a switch of the accounting settings).
+     * Changes nothing. Scope finance:write or settings:write (a switch of the accounting settings).
      */
     #[QueryParameter('create', description: 'ids of the series without a cost centre that get one (create[]=1&create[]=2); default all of them', type: 'array')]
     public function switchOnPreview(Request $request): JsonResponse
@@ -175,7 +175,7 @@ class CostCentersController extends AccountingController
     }
 
     /**
-     * Switches cost centres on (0.42, Q38): creates a cost centre for each series in create (ids of series without one,
+     * Switches cost centres on (0.42): creates a cost centre for each series in create (ids of series without one,
      * default all of them; [] none), moves the booking lines with an event in open periods onto the cost centre of their
      * series (bookings of the kind cost_center_move) and writes the audit log. 409 when they are on already. Scope
      * finance:write or settings:write.
@@ -216,7 +216,7 @@ class CostCentersController extends AccountingController
         ];
     }
 
-    /** N5: the switch is in the accounting settings – those who may change the accounting (finance:write) switch it, as settings:write. */
+    /** The switch is in the accounting settings – those who may change the accounting (finance:write) switch it, as settings:write. */
     private function switchScope(): void
     {
         if (! ApiContext::allows('finance:write')) {

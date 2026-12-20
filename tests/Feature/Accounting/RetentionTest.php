@@ -34,7 +34,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Retention of receipt files and IBAN copies (R38): the examples of the section "Retention" of docs/admin/accounting.md.
+ * Retention of receipt files and IBAN copies: the examples of the section "Retention" of docs/admin/accounting.md.
  * Periods 19 October to 18 October, receipt files 7 years after the end of the calendar year in which the period of the
  * booking ends, IBAN copies in the night after the payout.
  */
@@ -271,7 +271,7 @@ class RetentionTest extends TestCase
             ->assertFormSet(['retention_receipts' => true, 'retention_ibans' => false])->assertSee('after 7 years')
             ->assertSee('With the saved periods the next nightly run deletes no receipt files and no IBAN copies.');
 
-        // N5: a switch with a value – "change" opens the dialog. Longer or kept for good: nothing more is deleted, no question.
+        // A switch with a value – "change" opens the dialog. Longer or kept for good: nothing more is deleted, no question.
         $page->mountAction('switchValues', ['key' => 'retention_receipts'])->assertActionDataSet([Retention::RECEIPT_YEARS => 7])
             ->setActionData([Retention::RECEIPT_YEARS => 10])->callMountedAction()->assertHasNoActionErrors()->assertNotified(__('switches.saved_on'));
         $this->assertSame(10, Retention::receiptYears());
@@ -301,7 +301,7 @@ class RetentionTest extends TestCase
         $this->assertNotNull($docs['robin']->refresh()->receipt_path);
     }
 
-    /** N7 (230A): "Undo" back to a period that would delete more cannot send the typed sentence – the message says so. */
+    /** "Undo" back to a period that would delete more cannot send the typed sentence – the message says so. */
     public function test_n7_undo_back_to_a_period_that_deletes_more_says_why_and_where_to_confirm(): void
     {
         $this->documents();
@@ -345,7 +345,7 @@ class RetentionTest extends TestCase
         $this->assertTrue(Retention::inFolders('receipts/a.pdf'));
     }
 
-    /** Q42: the retention periods are changed only in the admin interface; REST and MCP read them and are refused alike. */
+    /** The retention periods are changed only in the admin interface; REST and MCP read them and are refused alike. */
     public function test_rest_and_mcp_read_the_periods_and_cannot_change_them(): void
     {
         $this->documents();
@@ -381,7 +381,7 @@ class RetentionTest extends TestCase
         $this->assertSame([7, null], [$read['data']['retention_receipt_years'] ?? null, $read['data']['retention_iban_days']]);
     }
 
-    /** Q17: MCP describes the IBAN copies as they are deleted now – once the bank statement confirms the payout. */
+    /** MCP describes the IBAN copies as they are deleted now – once the bank statement confirms the payout. */
     public function test_mcp_describes_the_deletion_after_the_bank_statement(): void
     {
         $admin = Person::factory()->create(['first_name' => 'Ada']);

@@ -36,7 +36,7 @@ return [
         'import_partial' => 'Im Zeitlimit des Servers nicht fertig geworden: :remaining Zeilen fehlen noch. Importieren Sie dieselbe Datei noch einmal – die erledigten Zeilen werden erkannt und übersprungen, der Import macht dort weiter, wo er aufgehört hat.',
         'import_ambiguous' => ':ambiguous Zeile(n) mit einem mehrdeutigen Betrag wie 0.125 (drei Stellen nach dem Trennzeichen: Tausender oder dritte Nachkommastelle?) wurden nicht importiert. Prüfen Sie das Format der Datei oder erfassen Sie diese Zahlungen von Hand.',
     ],
-    // N7 (229): the floating "Save" of forms and settings pages.
+    // The floating "Save" of forms and settings pages.
     // What the button of a dialog does, where the name of the action is a noun ("Rechnungslauf").
     'do' => [
         'cancel_mailing' => 'Aussendung abbrechen', 'drafts' => 'Entwürfe anlegen', 'draft' => 'Entwurf anlegen', 'read_file' => 'Datei einlesen', 'book' => 'Buchen',

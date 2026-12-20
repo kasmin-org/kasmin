@@ -11,7 +11,7 @@ use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
 
 /**
- * 96A: the prefix of the tables in /install and kasmin:install; 83A: the note on tables that are in the database already.
+ * The prefix of the tables in /install and kasmin:install; The note on tables that are in the database already.
  */
 class TablePrefixInstallTest extends TestCase
 {
@@ -115,10 +115,10 @@ class TablePrefixInstallTest extends TestCase
             return;
         }
         TablePrefix::$environmentUsing = fn () => $this->prefix; // DB_PREFIX in .env (the set-up script wrote it)
-        $this->wizardStep(7)->assertOk() // N2: the prefix is in the last step
+        $this->wizardStep(7)->assertOk() // The prefix is in the last step
             ->assertSeeHtml('data-db-prefix-given')->assertDontSeeHtml('name="db_prefix"')
             ->assertSee($this->prefix === '' ? 'no prefix' : $this->prefix);
-        // N10 (20): a prefix the set-up script wrote is not shown again (it was chosen in its step 2).
+        // A prefix the set-up script wrote is not shown again (it was chosen in its step 2).
         $_ENV['KASMIN_SETUP'] = 'script';
         try {
             $this->get('/install?step=7&lang=en')->assertOk()->assertDontSeeHtml('data-db-prefix-given')->assertDontSeeHtml('name="db_prefix"');
@@ -143,7 +143,7 @@ class TablePrefixInstallTest extends TestCase
         TablePrefix::$environmentUsing = fn () => null; // no DB_PREFIX anywhere: a .env written by hand
 
         $this->assertTrue(TablePrefix::choosable());
-        $this->wizardStep(7)->assertOk() // N2: the prefix is in the last step
+        $this->wizardStep(7)->assertOk() // The prefix is in the last step
             ->assertSeeHtml('name="db_prefix"')->assertSeeHtml('value="kasmin_"');
 
         $this->installInSteps(['db_prefix' => 'Bad-Prefix'])->assertSessionHasErrors('db_prefix');
@@ -157,7 +157,7 @@ class TablePrefixInstallTest extends TestCase
     }
 
     /**
-     * Review before 0.66: the container installs by itself only into a database without another installation of Kasmin
+     * The container installs by itself only into a database without another installation of Kasmin
      * and without tables in the way – otherwise an installation from before 0.66 (no prefix) that got DB_PREFIX with a newer
      * compose.yaml would start empty next to its data.
      */

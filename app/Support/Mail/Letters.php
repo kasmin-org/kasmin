@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Letters for people without e-mail (V10, 0.37). What Kasmin would mail to a person or an organisation "by post" – an
+ * Letters for people without e-mail (0.37). What Kasmin would mail to a person or an organisation "by post" – an
  * invoice, a reminder, an invitation, a mailing, a mail of an automation – is an entry of the mail log on the channel
  * "post" with the status "print": the page "To print" collects them. They are printed together as one PDF – every letter
  * on its own pages with the address in the window of a window envelope (DIN 5008 form B / ÖNORM A 1080: 20 mm from the
@@ -36,7 +36,7 @@ use RuntimeException;
  */
 class Letters
 {
-    /** N11 (34): "Use letters by post" in the global settings, off by default; off, Kasmin only writes e-mails. */
+    /** "Use letters by post" in the global settings, off by default; off, Kasmin only writes e-mails. */
     public const string SETTING = 'use_letters';
 
     public static function used(): bool
@@ -95,14 +95,14 @@ class Letters
     }
 
     /**
-     * At most this many letters in one PDF (F10): DomPDF on a web host has limits of time and memory. More are printed in
+     * At most this many letters in one PDF: DomPDF on a web host has limits of time and memory. More are printed in
      * parts ("1–40", "41–80" …). 200 letters, most with an invoice, took 70 s and 140 MB (0.39.1: 40, about 8 s). Address
      * labels have their own limit (Labels::$perPdf). A property, so that tests can lower it.
      */
     public static int $perPdf = 40;
 
     /**
-     * Package 20: the letters of one PDF, by the templates. When the template of the letters and those of the invoices share
+     * The letters of one PDF, by the templates. When the template of the letters and those of the invoices share
      * their page settings, a letter and its invoices are one DomPDF document as before ($perPdf, 40 letters in about 10 s).
      * Otherwise every letter and every invoice is a document of its own: 40 such letters took 31 s, so a PDF then holds 3/8
      * of them (15); with a payment part at the bottom (made twice, 40 letters 50 s) a quarter (10).
@@ -114,7 +114,7 @@ class Letters
         $letter = $html->signature($letterTemplate, DocumentContext::sample('letter'));
         $sample = DocumentContext::sample('invoice');
         // A header or footer with the date or the recipient differs between a letter and its invoice in real data, although
-        // the samples share them (review of package 20).
+        // the samples share them.
         $same = $letter !== null && ! DocumentHtml::variesPerDocument($letterTemplate);
         $bottom = false;
         foreach (array_keys(array_filter(DocumentTemplates::PURPOSES, fn (string $kind) => $kind === 'invoice')) as $purpose) {
@@ -130,11 +130,11 @@ class Letters
         });
     }
 
-    /** The mail templates about invoices (IN06, DU01, PY04): their letters belong to the finance – the treasurer prints them. */
+    /** The mail templates about invoices: their letters belong to the finance – the treasurer prints them. */
     public const FINANCE_TEMPLATES = ['invoice', 'payment_reminder', 'payment_overdue', 'payment_confirmation'];
 
     /**
-     * Only the letters somebody may see (F2, 0.36): who sees the mailings sees every letter; who has only the finance sees
+     * Only the letters somebody may see (0.36): who sees the mailings sees every letter; who has only the finance sees
      * the letters about invoices and those to organisations (they get no others) – not the texts and addresses of mailings,
      * invitations and automations.
      *
@@ -246,7 +246,7 @@ class Letters
     }
 
     /**
-     * Package 20: every letter with the template of letters, its invoices behind it with theirs (that of reminders when
+     * Every letter with the template of letters, its invoices behind it with theirs (that of reminders when
      * the letter is a payment reminder).
      *
      * @param  Collection<int, OutgoingMail>  $mails
@@ -288,7 +288,7 @@ class Letters
     }
 
     /**
-     * The parts of a number of letters or labels for one PDF each (F10): 1 => "1–200", 2 => "201–400" …
+     * The parts of a number of letters or labels for one PDF each: 1 => "1–200", 2 => "201–400" …
      *
      * @return array<int, string>
      */
@@ -304,7 +304,7 @@ class Letters
     }
 
     /**
-     * One part of a list for one PDF (F10), counted from 1.
+     * One part of a list for one PDF, counted from 1.
      *
      * @template TKey of array-key
      * @template TValue
@@ -319,7 +319,7 @@ class Letters
         return $items->values()->slice((max(1, $part) - 1) * $per, $per)->values();
     }
 
-    /** Refuses more than $perPdf letters (or $per labels) in one PDF (F10). */
+    /** Refuses more than $perPdf letters (or $per labels) in one PDF. */
     public static function fits(int $count, ?int $per = null): void
     {
         $per ??= self::perPdf();

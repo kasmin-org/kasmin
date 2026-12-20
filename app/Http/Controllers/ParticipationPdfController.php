@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Confirmation of participation (PA07): for the team in the admin interface, and for the person or the legal
+ * Confirmation of participation: for the team in the admin interface, and for the person or the legal
  * guardians in the portal.
  */
 class ParticipationPdfController extends Controller

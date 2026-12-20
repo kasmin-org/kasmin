@@ -51,7 +51,7 @@ class SetupScriptPrefixTest extends TestCase
         foreach (['', 'kasmin_', 'k2_', '_k', str_repeat('a', 20), 'Kasmin_', '2k_', 'k-_', "k'", 'a b', str_repeat('a', 21), "k_\n", "kasmin_\r\n"] as $prefix) {
             $this->assertSame(Tables::validPrefix($prefix), \ks_valid_prefix($prefix), var_export($prefix, true));
         }
-        // Review before 0.66: a line break at the end passed both ("$" without D) and was written to .env in quotes.
+        // A line break at the end passed both ("$" without D) and was written to .env in quotes.
         $this->assertFalse(\ks_valid_prefix("kasmin_\n"));
     }
 
@@ -112,7 +112,7 @@ class SetupScriptPrefixTest extends TestCase
         $this->assertStringContainsString('There is an installation of Kasmin without a prefix in this database already', $note);
         $note = (string) \ks_tables_notice(['migrations', 'people', 'system_meta'], 'kasmin_', 'de');
         $this->assertStringContainsString('Die Datenbank enthält auch eine andere Installation von Kasmin (Präfix: kein Präfix). Sie bleibt unberührt.', $note);
-        // Review before 0.66: the way back when that installation is the one meant.
+        // The way back when that installation is the one meant.
         $this->assertStringContainsString('Wenn Sie diese Installation verwenden wollen, tragen Sie stattdessen ihren Präfix ein (leer für keinen).', $note);
 
         $many = array_map(fn (int $i) => 'wp_t'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), range(1, 20));
@@ -152,7 +152,7 @@ class SetupScriptPrefixTest extends TestCase
         $this->assertStringContainsString('<input id="db_prefix" name="db_prefix" value="<?= $h($db[\'prefix\']) ?>"', $web);
         $this->assertStringContainsString('data-tables-notice', $web);
         $this->assertStringContainsString('name="tables_ack"', $web);
-        // N2: the note is part of step 2 ("Check and continue"): nothing is downloaded or unpacked until it was seen (the second click).
+        // The note is part of step 2 ("Check and continue"): nothing is downloaded or unpacked until it was seen (the second click).
         $notice = (int) strpos($web, 'throw new KasminTablesNotice($notice, $ack);');
         $this->assertGreaterThan(0, $notice);
         $this->assertLessThan((int) strpos($web, "header('Location: ?step=3', true, 303);"), $notice);

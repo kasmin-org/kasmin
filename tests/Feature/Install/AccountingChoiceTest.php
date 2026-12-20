@@ -14,7 +14,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * 0.39 (Q3b): the installers ask whether the accounting is used and, with it, for budgets, cost centres and funds (off unless
+ * 0.39: the installers ask whether the accounting is used and, with it, for budgets, cost centres and funds (off unless
  * chosen). On the command line without an answer: the accounting on, the others off.
  */
 class AccountingChoiceTest extends TestCase
@@ -61,7 +61,7 @@ class AccountingChoiceTest extends TestCase
 
     public function test_the_web_installer_asks_and_the_parts_are_off_unless_chosen(): void
     {
-        // N2: step 7 – "No, invoices only" first and chosen, the parts only under "Yes".
+        // Step 7 – "No, invoices only" first and chosen, the parts only under "Yes".
         $page = $this->wizardStep(7)->assertOk()->assertSee('Use accounting?')->assertSee('No, only invoices')->assertSee('Budgets')->assertSee('Cost centres')->assertSee('Funds');
         $this->assertMatchesRegularExpression('/name="accounting" value="no" checked/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/data-accounting-parts\s+style="display:none".*<noscript><style>\[data-accounting-parts\] \{ display: block !important; \}/s', (string) $page->getContent());

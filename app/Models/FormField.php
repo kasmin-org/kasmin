@@ -37,7 +37,7 @@ class FormField extends BaseModel
 
     public const TYPES = ['text', 'choice', 'number', 'date', YearSinceBirth::TYPE, 'phone', 'email', 'person', 'consent', 'repeater', 'person_field'];
 
-    /** What makes a field confidential: health data, identity and insurance numbers (FB08). */
+    /** What makes a field confidential: health data, identity and insurance numbers. */
     public const array CONFIDENTIAL = ['health', 'identity'];
 
     protected $guarded = ['id'];
@@ -62,7 +62,7 @@ class FormField extends BaseModel
         return $this->belongsTo(Form::class);
     }
 
-    /** Confidential fields never appear in mails, notifications or logs (FB08). */
+    /** Confidential fields never appear in mails, notifications or logs. */
     public function isConfidential(): bool
     {
         return in_array($this->sensitivity, self::CONFIDENTIAL, true);
@@ -113,7 +113,7 @@ class FormField extends BaseModel
 
     /**
      * Whether the question without an answer is open: it is required, or it offers a choice for "nothing to report" – who has nothing to say could
-     * have said so. Only then an empty answer is a missing one, never a "no" (N11, 47).
+     * have said so. Only then an empty answer is a missing one, never a "no".
      */
     public function expectsAnswer(): bool
     {
@@ -145,7 +145,7 @@ class FormField extends BaseModel
     }
 
     /**
-     * The custom field of a question that writes into one (V8, type person_field), also one that is switched off – its answers can still be read;
+     * The custom field of a question that writes into one (type person_field), also one that is switched off – its answers can still be read;
      * null when it is gone. Read once per question, with its choices: the lists of an event ask for every person.
      */
     public function customField(): ?PersonField

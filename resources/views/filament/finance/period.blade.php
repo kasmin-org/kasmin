@@ -1,4 +1,4 @@
-{{-- Package 19b: the booking period people work in, at the top of the menu of the accounting; another one is chosen for the
+{{-- The booking period people work in, at the top of the menu of the accounting; another one is chosen for the
      session from the list. A period in the past gets a warning, so nobody types this year's bookings into last year. --}}
 @php($active = \App\Support\Accounting\ActivePeriod::get())
 @php($today = \App\Models\Period::of(\App\Support\LocalTime::today()))

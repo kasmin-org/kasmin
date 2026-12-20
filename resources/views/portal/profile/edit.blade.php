@@ -7,8 +7,8 @@
     @if ($errors->any())<div class="mb-4 rounded-lg notice-error p-3 text-sm" role="alert">{{ $errors->first() }}</div>@endif
     @php($input = 'w-full rounded-lg border border-kasmin-field px-3 py-3')
 
-    {{-- N3: one e-mail address (login, information, invoices) and one mobile number; a new address counts once it is confirmed.
-         N7 (204A): in the order of the page of the fields, with their names; the mobile number and the address only when the
+    {{-- One e-mail address (login, information, invoices) and one mobile number; a new address counts once it is confirmed.
+         In the order of the page of the fields, with their names; the mobile number and the address only when the
          portal shows them (the e-mail address always: it is the login). --}}
     @foreach (\App\Support\People\CoreFields::ordered(['email', 'mobile', 'address']) as $core)
         @switch($core)
@@ -74,7 +74,7 @@
     <p class="mb-2 text-sm">{{ \App\Support\People\Children::text('portal.export_hint') }}</p>
     <a class="inline-block rounded-lg bg-white px-4 py-2 text-sm font-semibold ring-1 ring-kasmin-field" href="{{ route('portal.profile.export') }}">{{ __('portal.export') }}</a>
 
-    {{-- Asking for the deletion of the own data (V17), also possible by the link in every mail and by mail or letter. --}}
+    {{-- Asking for the deletion of the own data, also possible by the link in every mail and by mail or letter. --}}
     <h2 class="mb-2 mt-6 text-lg font-semibold">{{ __('portal.deletion_title') }}</h2>
     @if ($deletionRequested)
         <p class="mb-2 text-sm" data-deletion-requested>{{ __('portal.deletion_pending', ['date' => $deletionRequested->isoFormat('LL')]) }}</p>

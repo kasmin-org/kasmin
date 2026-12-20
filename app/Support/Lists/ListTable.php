@@ -3,7 +3,7 @@
 namespace App\Support\Lists;
 
 /**
- * A list ready for screen, XLSX, CSV or PDF. Marked cells changed since the last event (SF15).
+ * A list ready for screen, XLSX, CSV or PDF. Marked cells changed since the last event.
  */
 class ListTable
 {

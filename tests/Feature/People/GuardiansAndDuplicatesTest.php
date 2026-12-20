@@ -155,7 +155,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertSame($this->child->id, $invoice->fresh()?->payer_id);
         $this->assertSame($this->child->id, $invoice->lines()->sole()->person_id);
         $this->assertNull($login->fresh(), 'the duplicate is gone');
-        // N3: the address of the duplicate does not come along unless chosen (it would be a way into the kept person's login):
+        // The address of the duplicate does not come along unless chosen (it would be a way into the kept person's login):
         // it is in the notes. The mobile number comes along, as the kept person had none.
         $this->assertFalse($this->child->contactPoints()->where('value', 'kim@example.org')->exists());
         $this->assertFalse(self::canLogIn('kim@example.org'));
@@ -194,7 +194,7 @@ class GuardiansAndDuplicatesTest extends TestCase
 
     public function test_two_records_of_a_child_with_different_legal_guardians_are_not_merged(): void
     {
-        // P38: exactly one legal guardian per child – which one is a decision of the administration, not of a merge.
+        // Exactly one legal guardian per child – which one is a decision of the administration, not of a merge.
         $double = $this->person('Kim', 'Ash', '2012-06-01', null);
         $robin = $this->person('Robin', 'Birch', '1984-01-01', null);
         app(Guardianships::class)->add($double, $robin, 'test');
@@ -256,7 +256,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertNull(Person::query()->find($double->id));
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

@@ -25,7 +25,7 @@ return [
         'roles:write' => 'give and take roles, except administrator (careful)', 'privacy:write' => 'anonymise people – cannot be undone (careful)',
         'logins:write' => 'lock the login of a person and lift the lock (emergency action, careful)',
     ],
-    // 02e: the grid of the dialog "Create token" (areas × read / write / admin), presets and the summary in plain words.
+    // The grid of the dialog "Create token" (areas × read / write / admin), presets and the summary in plain words.
     'grid' => [
         'label' => 'Permissions by area', 'hint' => 'Writing includes reading, admin includes both. Unticking reading removes writing and admin. "Show single permissions" lists the scopes of an area.',
         'area' => 'Area', 'columns' => ['read' => 'Read', 'write' => 'Write', 'admin' => 'Admin'], 'global' => 'Global / everything',

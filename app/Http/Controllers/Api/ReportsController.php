@@ -26,7 +26,7 @@ class ReportsController extends ApiController
      * that name the event, per expense account – null without the accounting (finance:read),
      * and participants per year; with people:read the members on a day (members_on, default today) by type, members for the duration of an
      * event as rows of their own (for_event) only with event_members=true. role limits the ages: "participants" (default, the roles of the kind participant), "all", or one
-     * role of the event by its id or exact name (V4).
+     * role of the event by its id or exact name.
      */
     public function statistics(Request $request): JsonResponse
     {
@@ -47,7 +47,7 @@ class ReportsController extends ApiController
             'costs' => $event !== null && $finance ? $stats->costs($event) : null,
             'discounts' => $event !== null && $finance ? $stats->discounts($event) : null,
             'years' => $stats->years(),
-            // V3: members on a day by type (people:read); members for the duration of an event only with event_members=true.
+            // Members on a day by type (people:read); members for the duration of an event only with event_members=true.
             'members' => ApiContext::allows('people:read') ? $stats->members(isset($data['members_on']) ? Carbon::parse((string) $data['members_on']) : null, (bool) ($data['event_members'] ?? false)) : null,
         ]]);
     }
@@ -104,7 +104,7 @@ class ReportsController extends ApiController
             $data['automations'] = $dashboard->automations();
         }
 
-        // Package 11: points in time with the offset of the time zone, as in every other answer.
+        // Points in time with the offset of the time zone, as in every other answer.
         return response()->json(['data' => LocalTime::isoAll($data)]);
     }
 

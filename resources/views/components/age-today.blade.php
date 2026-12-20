@@ -1,6 +1,6 @@
 @props(['for', 'value' => null])
 {{--
-    The age as of today below a field of the birth date (package 12b, App\Support\People\AgeToday): the server writes it for the
+    The age as of today below a field of the birth date (App\Support\People\AgeToday): the server writes it for the
     value it knows (after sending the form), the script updates it at once while the date is typed. A date in the future gets
     a hint instead of an age. $for is the id of the input.
 --}}

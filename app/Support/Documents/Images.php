@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Package 20: the images of templates (an uploaded image block, the logo of the organisation). Only PNG, JPEG and GIF, kept
+ * The images of templates (an uploaded image block, the logo of the organisation). Only PNG, JPEG and GIF, kept
  * private on the local disk; in the PDF they are embedded as data URIs, so DomPDF never opens a file or an address itself
  * (no remote access, no paths from a template).
  */

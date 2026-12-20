@@ -32,7 +32,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 /**
- * Membership types with their yearly fee (PE, PR04).
+ * Membership types with their yearly fee (PE).
  */
 class MembershipTypeResource extends Resource
 {
@@ -179,7 +179,7 @@ class MembershipTypeResource extends Resource
             TextColumn::make('name')->label(__('admin.finance.membership_type'))->state(fn (MembershipType $record) => $record->label()),
             IconColumn::make('pays_fee')->label(__('admin.finance.membership_fee'))->boolean(),
             TextColumn::make('fee_cents')->label(__('memberships.fee'))->alignEnd()->formatStateUsing(fn ($state) => Invoice::money((int) $state)),
-            // Package 17: the period one fee is for and when its invoices are made.
+            // The period one fee is for and when its invoices are made.
             TextColumn::make('fee_interval')->label(__('memberships.fee_interval'))->toggleable()
                 ->formatStateUsing(fn (MembershipType $record) => ! $record->pays_fee ? '–' : __('memberships.fee_intervals.'.$record->fee_interval).' · '.__('memberships.fee_run_short.'.$record->fee_run, ['days' => $record->fee_run_days])),
             TextColumn::make('joining_fee_cents')->label(__('memberships.joining_fee'))->alignEnd()->toggleable()

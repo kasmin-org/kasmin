@@ -16,8 +16,8 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\ViewErrorBag;
 
 /**
- * Backups for administrators (ST05, B11): the nightly backups, a backup now, download, restore and decrypting a copy,
- * and saving the key of the installation (S1; here since 02e): a backup alone does not open safety sheets, IBANs and the
+ * Backups for administrators: the nightly backups, a backup now, download, restore and decrypting a copy,
+ * and saving the key of the installation (here since 02e): a backup alone does not open safety sheets, IBANs and the
  * passwords of the settings – they need the key, which is not part of any backup.
  */
 class BackupsPage extends Page

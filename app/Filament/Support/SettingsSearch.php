@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * The search over all settings pages (feedback round 02e, item 4). The field "Search in the settings" first filters the page
+ * The search over all settings pages (item 4). The field "Search in the settings" first filters the page
  * that is open; when nothing matches there, it looks in this index: the section headings, field labels, hints and helper
  * texts of every settings page, read from the page schemas – not by rendering the pages. The index is built once per
  * language, version and the two switches that change headings (children, accounting) and kept in the cache; the pages a

@@ -55,7 +55,7 @@ trait SavesSender
         }
         $before = Sender::testAddress();
         Settings::set('mail_test_address', $address);
-        // 46B: switched off, the address is remembered and offered again when the test mode is switched on.
+        // Switched off, the address is remembered and offered again when the test mode is switched on.
         $remember = $address !== '' ? $address : $before;
         if ($remember !== null) {
             Settings::set('mail_test_address_last', $remember);
@@ -73,7 +73,7 @@ trait SavesSender
 
         return $data + ['from_name' => $sender->from_name ?? (string) Settings::get('organisation_name'), 'from_address' => $sender->from_address ?? (string) Settings::get('organisation_email'), 'reply_to' => $sender?->reply_to]
             // An address stored before (global settings) is the test mode switched on with that address; switched off, the address
-            // last used waits in the field for switching it on again (46B). Only for administrators: the state of the form goes
+            // last used waits in the field for switching it on again. Only for administrators: the state of the form goes
             // to the browser, also that of a hidden section.
             + (Permissions::administrator() ? ['mail_test_mode' => Sender::testAddress() !== null, 'mail_test_address' => Sender::testAddress() ?? (filled(Settings::get('mail_test_address_last')) ? Settings::get('mail_test_address_last') : null)] : []);
     }

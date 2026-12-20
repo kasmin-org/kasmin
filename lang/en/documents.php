@@ -1,6 +1,6 @@
 <?php
 
-// Package 20: templates of invoices and letters with the block editor.
+// Templates of invoices and letters with the block editor.
 return [
     'template' => 'Template',
     'templates' => 'Invoice and letter templates',

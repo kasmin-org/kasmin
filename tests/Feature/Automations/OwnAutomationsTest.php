@@ -32,7 +32,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Own automations, change triggers, several approvals and the schedule (AT01, X09, RO03, EC02, AD05).
+ * Own automations, change triggers, several approvals and the schedule.
  */
 class OwnAutomationsTest extends TestCase
 {

@@ -26,7 +26,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * N11 (47): choices of custom fields wherever people are – rules of groups, filters, sorting, the person page, mails, import and merging. The id is stored, the label is shown.
+ * Choices of custom fields wherever people are – rules of groups, filters, sorting, the person page, mails, import and merging. The id is stored, the label is shown.
  */
 class ChoicesInRulesAndListsTest extends TestCase
 {

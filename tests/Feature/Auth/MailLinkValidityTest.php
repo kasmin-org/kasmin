@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Links in mails are valid until the end of the event the mail is about (B14). */
+/** Links in mails are valid until the end of the event the mail is about. */
 class MailLinkValidityTest extends TestCase
 {
     use RefreshDatabase;
@@ -65,7 +65,7 @@ class MailLinkValidityTest extends TestCase
     }
 
     /**
-     * Review after 0.52: the personal link of a queued mail is made when the mail is sent – also in the request of the web cron,
+     * The personal link of a queued mail is made when the mail is sent – also in the request of the web cron,
      * whose host and scheme the cron service chooses (e.g. http://): the link is on the address of the installation.
      */
     public function test_the_link_is_on_the_address_of_the_installation_whatever_host_the_request_named(): void

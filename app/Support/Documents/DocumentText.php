@@ -7,7 +7,7 @@ use App\Support\Mail\Twig\TwigLimits;
 use Twig\Error\Error as TwigError;
 
 /**
- * Package 20: the texts of a template with placeholders ("{{ invoice.number }}", "{% if invoice.overdue %}…{% endif %}").
+ * The texts of a template with placeholders ("{{ invoice.number }}", "{% if invoice.overdue %}…{% endif %}").
  * Like the mail templates they go through a sandboxed Twig: only if/for/set and a few filters, no functions, no methods or
  * properties of objects – the context is plain arrays (DocumentContext). A text is never HTML: everything outside the
  * placeholders is escaped before Twig sees it, and the values are escaped by Twig, so a template cannot bring HTML, CSS,

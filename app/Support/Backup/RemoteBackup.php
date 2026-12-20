@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Copy of the daily backup outside the server (N07): encrypted with the passphrase and sent by WebDAV (HTTPS PUT) to
+ * Copy of the daily backup outside the server: encrypted with the passphrase and sent by WebDAV (HTTPS PUT) to
  * a folder of a storage service, e.g. Nextcloud or a storage box. Nothing leaves the server unencrypted.
  */
 class RemoteBackup

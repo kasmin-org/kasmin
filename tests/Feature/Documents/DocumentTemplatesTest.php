@@ -33,7 +33,7 @@ use Sprain\SwissQrBill\Reference\QrPaymentReferenceGenerator;
 use Tests\TestCase;
 
 /**
- * Package 20: templates of invoices and letters – the designs, the placeholders and their sandbox, the payment codes
+ * Templates of invoices and letters – the designs, the placeholders and their sandbox, the payment codes
  * (GiroCode, Swiss QR-bill, Austrian slip), which template prints what, and what a template must never do.
  */
 class DocumentTemplatesTest extends TestCase
@@ -44,7 +44,7 @@ class DocumentTemplatesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->sampleSetUp();
     }
 
@@ -415,7 +415,7 @@ class DocumentTemplatesTest extends TestCase
         [$found, $certain] = app(Payments::class)->match($payment);
         $this->assertTrue($invoice->is($found));
         $this->assertTrue($certain);
-        // N1 (194B): also after the IBAN changed – the invoice was sent with the old QR-IBAN; also in blocks as printed.
+        // Also after the IBAN changed – the invoice was sent with the old QR-IBAN; also in blocks as printed.
         Settings::set('organisation_iban', 'CH9300762011623852957');
         $grouped = new Payment(['amount_cents' => $invoice->openCents(), 'reference' => SwissQr::paymentReference($invoice, 'CH4431999123000889012'), 'paid_on' => '2027-03-02']);
         foreach ([$payment, $grouped] as $p) {
@@ -425,7 +425,7 @@ class DocumentTemplatesTest extends TestCase
         }
     }
 
-    /** N1 (192B): with a QR-IBAN the QR reference everywhere – invoice details, payment block, {{ invoice.reference }}, portal, REST. */
+    /** With a QR-IBAN the QR reference everywhere – invoice details, payment block, {{ invoice.reference }}, portal, REST. */
     public function test_n1_with_a_qr_iban_the_qr_reference_is_shown_everywhere(): void
     {
         Settings::set('organisation_iban', 'CH4431999123000889012');

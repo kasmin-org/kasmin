@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * What the calendar feeds and the list of dates for websites show (V14).
+ * What the calendar feeds and the list of dates for websites show.
  *
  * - Public: events with a public page (never drafts, archived events or templates), also cancelled ones (marked), from
  *   PAST_DAYS ago on; filtered by series and by recurrence.

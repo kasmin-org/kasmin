@@ -20,9 +20,9 @@ return new class extends Migration
             $table->json('config')->nullable(); // parameters of the action (template, days, statuses …)
             $table->string('trigger', 32); // manual, daily, before_event, after_event, on:<event>
             $table->json('trigger_config')->nullable(); // time, days
-            $table->string('mode', 12)->default('confirm'); // automatic, confirm, manual (AT02)
+            $table->string('mode', 12)->default('confirm'); // automatic, confirm, manual
             $table->json('approver_roles')->nullable(); // default: board, administrator
-            $table->unsignedInteger('max_items')->default(200); // above this, even automatic runs need approval (AT10)
+            $table->unsignedInteger('max_items')->default(200); // above this, even automatic runs need approval
             $table->boolean('active')->default(false);
             $table->boolean('is_standard')->default(false);
             $table->dateTime('last_run_at')->nullable();

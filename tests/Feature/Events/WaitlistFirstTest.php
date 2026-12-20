@@ -33,7 +33,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Who waits comes first (N11): a new registration takes a place only while nobody waits for the role and new registrations do not
+ * Who waits comes first: a new registration takes a place only while nobody waits for the role and new registrations do not
  * go to the waitlist anyway (tick of the role); only the team gives a place directly. Every page and the API say the same.
  */
 class WaitlistFirstTest extends TestCase

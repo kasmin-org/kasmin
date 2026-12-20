@@ -23,10 +23,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Checks changes to an automation that come in via the API, with the rules of the automation form in the admin
- * interface (AP01). Key, action and "standard" cannot be changed.
+ * interface. Key, action and "standard" cannot be changed.
  *
- * Mail templates, forms and approver roles are given by their id or exact name (B8); participant roles by their exact name
- * (V4). The automation stores the internal key of the template, form or role, so standard automations
+ * Mail templates, forms and approver roles are given by their id or exact name; participant roles by their exact name.
+ * The automation stores the internal key of the template, form or role, so standard automations
  * keep working; the API shows ids (see Presenter::automation()).
  */
 class AutomationInput
@@ -61,7 +61,7 @@ class AutomationInput
         'notify_team' => ['text'], 'webhook' => ['name'], 'invoice' => ['description', 'amount', 'revenue_account', 'cost_center'],
     ];
 
-    /** Settings of a step that may be left out: the recipients of a mail; what an invoice draft is booked on (Q2, default the suggestion). */
+    /** Settings of a step that may be left out: the recipients of a mail; what an invoice draft is booked on (default the suggestion). */
     private const array OPTIONAL_STEP_KEYS = ['to', 'revenue_account', 'cost_center'];
 
     /**
@@ -89,7 +89,7 @@ class AutomationInput
             'trigger_config' => ['sometimes', 'nullable', 'array'],
             'config' => ['sometimes', 'nullable', 'array'],
         ])->validate();
-        // Package 18: some actions always ask the approvers (Engine::CONFIRM_ONLY) – they cannot be switched to "automatic".
+        // Some actions always ask the approvers (Engine::CONFIRM_ONLY) – they cannot be switched to "automatic".
         if (($data['mode'] ?? null) === 'automatic' && in_array($automation->action, Engine::CONFIRM_ONLY, true)) {
             throw ValidationException::withMessages(['mode' => [(string) __('automations.confirm_only')]]);
         }
@@ -111,7 +111,7 @@ class AutomationInput
     }
 
     /**
-     * Roles of all events (V4): given by their exact name, stored by their internal key; a name that fits none fails the
+     * Roles of all events: given by their exact name, stored by their internal key; a name that fits none fails the
      * validation.
      *
      * @param  array<array-key, mixed>  $refs
@@ -123,10 +123,10 @@ class AutomationInput
     }
 
     /**
-     * An AI assistant must not switch an approval off (X05, MI12): a token for AI assistants without the scope
+     * An AI assistant must not switch an approval off: a token for AI assistants without the scope
      * approvals:decide cannot change who approves and when (mode, max_items, approvals_needed, approver_roles), and
      * cannot change what an automation does or switch it on while it runs without approval (mode automatic) – on REST
-     * as on MCP (Q41).
+     * as on MCP.
      * Call it with the changes filled in and not yet saved.
      *
      * @throws AuthorizationException
@@ -278,7 +278,7 @@ class AutomationInput
         if ($source === 'event' && ! in_array($trigger, self::EVENT_TRIGGERS, true)) {
             $errors['config.target.source'][] = 'This trigger has no event.';
         }
-        // The same rules in blocks as for groups (N11, 37). Stored ones stay as they are, also those the token may not see.
+        // The same rules in blocks as for groups. Stored ones stay as they are, also those the token may not see.
         $conditions = $given ? RuleInput::check($config['conditions'] ?? [], 'config.conditions') : RuleInput::clean((array) ($config['conditions'] ?? []));
         if ($source === 'people' && $conditions['rules'] === []) {
             $errors['config.conditions.rules'][] = 'All people need at least one condition.';
@@ -317,7 +317,7 @@ class AutomationInput
     }
 
     /**
-     * The income account and the cost centre of an invoice step (Q2), each given by its id or exact name, as the ids: an
+     * The income account and the cost centre of an invoice step, each given by its id or exact name, as the ids: an
      * income account that can be chosen in the form (active, not "Discounts given"), any cost centre. Empty for the
      * suggestion (Other income, the standard cost centre of the account).
      *

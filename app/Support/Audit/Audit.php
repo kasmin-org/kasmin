@@ -25,7 +25,7 @@ class Audit
         $personId = Auth::id();
         $token = ApiContext::token();
         if ($token !== null && $actorType === null) {
-            // API and MCP calls: the token is the actor, the person it acts for is kept in the meta data (AU02, AU03).
+            // API and MCP calls: the token is the actor, the person it acts for is kept in the meta data.
             $actorType = ApiContext::viaMcp() ? 'mcp' : 'api';
             $actorId = $token->id;
             $meta = ($meta ?? []) + ['on_behalf_of' => $personId];
@@ -38,7 +38,7 @@ class Audit
             'actor_type' => $actorType ?? ($personId !== null ? 'person' : 'system'),
             'actor_id' => $actorId ?? (is_int($personId) ? $personId : null),
             'action' => $action,
-            'category' => AuditCategories::of($action, $meta), // Q6: one category, derived from the action
+            'category' => AuditCategories::of($action, $meta), // One category, derived from the action
             'subject_type' => $subject?->getMorphClass(),
             'subject_id' => $subject?->getKey(),
             'changes' => $changes,

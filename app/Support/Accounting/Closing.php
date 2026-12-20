@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Closing of a period (E1d.8, E1e–E1h): first the deposits for events of the period are moved into it and the
+ * Closing of a period: first the deposits for events of the period are moved into it and the
  * depreciation of the fixed assets is booked (0.33), then every cost centre that is allocated is spread over others by
  * the key of the period; then the result of every cost centre goes into its fund and income and expense accounts start
  * again at 0. The preview shows everything before – the results already with the deposits and the depreciation, and the

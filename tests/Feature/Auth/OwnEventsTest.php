@@ -24,7 +24,7 @@ use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 
 /**
- * Camp leaders and counsellors only see their own events and their people (RO01).
+ * Camp leaders and counsellors only see their own events and their people.
  */
 class OwnEventsTest extends TestCase
 {

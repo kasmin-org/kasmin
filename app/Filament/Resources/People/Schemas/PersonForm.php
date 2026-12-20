@@ -34,7 +34,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 
 /**
- * The form of a person. N7 (204A): the fixed fields (CoreFields) and the own fields (V8) in the one order of the page of the
+ * The form of a person. The fixed fields (CoreFields) and the own fields in the one order of the page of the
  * fields – first those without a section under "Person", then each section; a fixed field hidden for the administration is
  * left out (its value stays as it is), its name comes from the page of the fields, and "required" counts as set there.
  */
@@ -55,22 +55,22 @@ class PersonForm
         usort($items, fn (array $a, array $b) => $a['sort'] <=> $b['sort']);
         $in = fn (?int $section): array => array_merge([], ...array_map(fn (array $i) => $i['components'], array_values(array_filter($items, fn (array $i) => $i['section'] === $section))));
 
-        // G11: every section over the whole width, like "Notes" – long addresses and hints are not cut off.
+        // Every section over the whole width, like "Notes" – long addresses and hints are not cut off.
         $sections = [Section::make(__('admin.person.section_person'))->columnSpanFull()->columns(['default' => 1, 'md' => 2])->schema($in(null))];
         $ids = array_values(array_unique(array_filter(array_map(fn (array $i) => $i['section'], $items), fn (?int $id) => $id !== null)));
         foreach (PersonFieldSection::query()->whereIn('id', $ids)->orderBy('sort')->orderBy('id')->get() as $section) {
             $sections[] = Section::make($section->name)->columnSpanFull()->columns(['default' => 1, 'md' => 2])->schema($in($section->id))
-                // an own field for some groups only is hidden for everybody else (P8); a section with nothing left is hidden too
+                // an own field for some groups only is hidden for everybody else; a section with nothing left is hidden too
                 ->visible(fn (Section $component) => collect($component->getChildComponents())->contains(fn (mixed $c) => $c instanceof Component && $c->isVisible()));
         }
 
         return $schema->components([
             ...$sections,
-            // N3: notes of the administration, e.g. a second address or number that the update to one of each removed.
+            // Notes of the administration, e.g. a second address or number that the update to one of each removed.
             Section::make(__('admin.person.notes'))->columnSpanFull()->collapsible()->schema([
                 Textarea::make('notes')->hiddenLabel()->rows(3)->maxLength(5000)->helperText(__('admin.person.notes_hint')),
             ]),
-            PersonFieldsSchema::saver(), // the own fields (V8), saved after the person
+            PersonFieldsSchema::saver(), // the own fields, saved after the person
             self::membership(), // after the own fields: a member number typed in is there before the membership would give one
         ]);
     }
@@ -108,7 +108,7 @@ class PersonForm
         $help = CoreFields::help($key);
         $first = $inputs[0] ?? null;
         if ($help !== null && $first instanceof Field) {
-            $first->belowLabel($help); // the own help text (N11, S6); below the input some fields have a hint of Kasmin
+            $first->belowLabel($help); // the own help text; below the input some fields have a hint of Kasmin
         } elseif ($help !== null && $first !== null) {
             array_unshift($inputs, Text::make($help)->columnSpanFull()); // the address is a group of inputs
         }
@@ -126,35 +126,35 @@ class PersonForm
         return match ($key) {
             'first_name' => [TextInput::make('first_name')->label($label)->required()->maxLength(120)],
             'last_name' => [TextInput::make('last_name')->label($label)->required()->maxLength(120)],
-            // G12: e-mail address, mobile number, postcode and date of birth are checked when the field is left.
+            // E-mail address, mobile number, postcode and date of birth are checked when the field is left.
             'birth_date' => [CheckOnBlur::apply(DateField::birthDate('birth_date'))->label($label)->required($required)->maxDate(LocalTime::today())
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.person.birth_date_hint'))
-                // Package 12b: the age as of today, at once while the date is chosen (a date in the future: a hint).
+                // The age as of today, at once while the date is chosen (a date in the future: a hint).
                 ->helperText(fn (DatePicker $component, mixed $state) => new HtmlString(view('filament.age-today', ['path' => $component->getStatePath(), 'value' => $state])->render()))],
             'gender' => [Select::make('gender')->label($label)->options(__('admin.genders'))->placeholder('–')->required($required)],
-            // N3 (200B): one e-mail address and one mobile number, used for the login, information and invoices.
+            // One e-mail address and one mobile number, used for the login, information and invoices.
             'email' => [
                 CheckOnBlur::apply(TextInput::make('email'))->label($label)->email()->maxLength(254)->required($required)
                     ->formatStateUsing(fn (?Person $record) => $record?->email)
                     ->disabled($locked)
                     ->helperText(Children::text('admin.person.email_hint'))
-                    // "By post" follows the address of a new person until it is saved: on without one, off with one (V10).
+                    // "By post" follows the address of a new person until it is saved: on without one, off with one.
                     ->live(onBlur: true)->afterStateUpdated(fn (mixed $state, Set $set, string $operation) => $operation === 'create' && Letters::used() ? $set('postal_mail', blank($state)) : null)
                     ->rule(fn (?Person $record) => ContactDetails::emailRule($record))->rule(new EmailWithDomain),
-                // Letters instead of mails (V10); suggested for a new person as long as it has no e-mail address.
+                // Letters instead of mails; suggested for a new person as long as it has no e-mail address.
                 Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))->default(true)->visible(fn (): bool => Letters::used()),
             ],
             'mobile' => [CheckOnBlur::apply(TextInput::make('mobile'))->label($label)->type('tel')->maxLength(ContactDetails::MOBILE_MAX)->required($required)
-                ->formatStateUsing(fn (?Person $record) => $record?->mobile)->rules(ContactDetails::mobileRules()) // N7 (215A)
+                ->formatStateUsing(fn (?Person $record) => $record?->mobile)->rules(ContactDetails::mobileRules())
                 ->disabled($locked)],
-            // Address of the person (R2): a child takes the one of its legal guardian when it is created.
+            // Address of the person: a child takes the one of its legal guardian when it is created.
             'address' => [Fieldset::make($label)->columnSpanFull()->columns(['default' => 1, 'md' => 4])->schema([
                 TextInput::make('street')->label(__('admin.person.street'))->placeholder(__('admin.person.street_example'))->maxLength(200)->columnSpan(['md' => 2])->required($required),
                 CheckOnBlur::apply(TextInput::make('postal_code'))->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/')->required($required),
                 TextInput::make('city')->label(__('admin.person.city'))->maxLength(120)->required($required),
             ])],
-            // N3: only valid ISO codes, searchable by code and name ("AT – Austria").
-            // G6: a new person gets the country of the organisation as a proposal.
+            // Only valid ISO codes, searchable by code and name ("AT – Austria").
+            // A new person gets the country of the organisation as a proposal.
             'country' => [Select::make('country')->label($label)->searchable()->placeholder('–')->required($required)
                 ->default(fn () => Countries::valid(is_string($c = Settings::get('organisation_country')) ? $c : null) ? $c : null)
                 ->options(fn () => Countries::options())

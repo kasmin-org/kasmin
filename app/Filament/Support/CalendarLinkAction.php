@@ -9,7 +9,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 
 /**
- * Ends the secret link of the personal calendar feed of a person on the person page (V14), e.g. because it was passed on.
+ * Ends the secret link of the personal calendar feed of a person on the person page, e.g. because it was passed on.
  * People (edit) only; the person makes a new one in the portal. The link itself is never shown here.
  */
 final class CalendarLinkAction

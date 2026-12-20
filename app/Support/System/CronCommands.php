@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * N2: the ready commands of the cron job of this installation – the line for the crontab with the real path of PHP and of
+ * The ready commands of the cron job of this installation – the line for the crontab with the real path of PHP and of
  * Kasmin, and the address for a web cron service with the token. Shown with a copy button on the system status page, at the
  * end of the installer and linked from the system notice "cron job not set up".
  */
@@ -56,7 +56,7 @@ final class CronCommands
 
     /**
      * On web hosting: a token for the web cron where none is set, written to .env (KASMIN_CRON_TOKEN). In a container the
-     * scheduler runs by itself – nothing to do. Review of N2: never KASMIN_HOOK_TOKEN – the address goes to a cron service, and
+     * scheduler runs by itself – nothing to do. Never KASMIN_HOOK_TOKEN – the address goes to a cron service, and
      * that token would also let it start updates; it switched the hooks on in every installation. Returns whether there is one now.
      */
     public static function ensureToken(): bool

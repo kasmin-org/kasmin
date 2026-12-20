@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Package 20: which template is used for what, the standard templates, and what a template still needs (IBAN, currency,
+ * Which template is used for what, the standard templates, and what a template still needs (IBAN, currency,
  * the address for a Swiss QR-bill) – shown in the editor.
  *
  * The purposes and their settings: "invoice" (every invoice without a template of its own), "membership" (membership
@@ -26,7 +26,7 @@ final class DocumentTemplates
     /** @var array<string, string> purpose => kind of template */
     public const array PURPOSES = ['invoice' => 'invoice', 'membership' => 'invoice', 'event' => 'invoice', 'reminder' => 'invoice', 'credit_note' => 'invoice', 'letter' => 'letter'];
 
-    /** @return list<string> the kinds there is something to print for: no letters while they are not used (N11, 34) */
+    /** @return list<string> the kinds there is something to print for: no letters while they are not used */
     public static function kinds(): array
     {
         return Letters::used() ? ['invoice', 'letter'] : ['invoice'];
@@ -243,7 +243,7 @@ final class DocumentTemplates
         return $problems;
     }
 
-    /** A name not used by another template ("Invoice", "Invoice (2)" …), not longer than the column (review of package 20). */
+    /** A name not used by another template ("Invoice", "Invoice (2)" …), not longer than the column. */
     private static function freeName(string $name, ?int $except = null): string
     {
         $candidate = mb_substr($name, 0, self::NAME_MAX);

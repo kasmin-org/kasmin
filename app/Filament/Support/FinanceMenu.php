@@ -12,7 +12,7 @@ use Filament\Resources\Pages\Page as ResourcePage;
 use Filament\Resources\Resource;
 
 /**
- * Package 19b: the menu of the area Accounting – ten entries instead of about twenty. Each entry is a section; the pages of a
+ * The menu of the area Accounting – ten entries instead of about twenty. Each entry is a section; the pages of a
  * section are tabs at the top of each of its pages (e.g. Bank: incoming and outgoing payments). The addresses of the pages stay
  * as they were, so links and bookmarks keep working; the entry of the section is marked on every page of it.
  *
@@ -84,7 +84,7 @@ final class FinanceMenu
                 ->visible(fn (): bool => Areas::current() === 'finance' && self::url($section) !== null)
                 ->isActiveWhen(fn (): bool => self::current() === $section)
                 ->badge(fn (): ?string => self::badge($section))
-                ->badgeTooltip(fn (): ?string => self::badgeTooltip($section)) // G23: what the number counts
+                ->badgeTooltip(fn (): ?string => self::badgeTooltip($section)) // What the number counts
                 ->extraAttributes(['data-finance-section' => $section]);
         }
 
@@ -205,7 +205,7 @@ final class FinanceMenu
         return $sum > 0 ? (string) $sum : null;
     }
 
-    /** G23: what the number of a section counts – the texts of its tabs ("1 refund is waiting · 2 payments to assign"). */
+    /** What the number of a section counts – the texts of its tabs ("1 refund is waiting · 2 payments to assign"). */
     private static function badgeTooltip(string $section): ?string
     {
         $texts = array_values(array_filter(array_map(fn (array $tab) => $tab['tooltip'], self::tabs($section, true)), fn (?string $text) => $text !== null));

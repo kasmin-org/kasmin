@@ -19,14 +19,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Form definitions as JSON, for exchange between installations and editing by API and MCP (SF09). Contains no answers.
+ * Form definitions as JSON, for exchange between installations and editing by API and MCP. Contains no answers.
  *
- * The file carries the internal keys of the form and its fields (B8): ids differ between installations, the keys stay
+ * The file carries the internal keys of the form and its fields: ids differ between installations, the keys stay
  * the same. On import a form is found by its key, otherwise by its exact name; fields are found by their key, a field
  * without a key is new (its key is made from the label). A form for groups names them by name ("groups"), as ids differ
  * too; every group must exist in the installation.
  *
- * The choices of a field are a list beside its options (N11, 47, ChoiceList). REST and MCP show them with their ids, so that a choice can be renamed; a
+ * The choices of a field are a list beside its options (ChoiceList). REST and MCP show them with their ids, so that a choice can be renamed; a
  * file has none, there the labels say which choice is meant.
  */
 class FormDefinitions
@@ -45,10 +45,10 @@ class FormDefinitions
      */
     public function export(Form $form, bool $ids = false): array
     {
-        // Groups by their names: ids differ between installations (P8, 0.43).
+        // Groups by their names: ids differ between installations (0.43).
         $groups = $form->applies_to === 'groups' ? ['groups' => Group::query()->whereIn('id', Audience::groupIds($form))->orderBy('name')->pluck('name')->all()] : [];
 
-        // The mail templates of the form by their internal keys (N4); null = the general templates.
+        // The mail templates of the form by their internal keys; null = the general templates.
         $mails = [];
         foreach (array_keys(Form::MAILS) as $kind) {
             $id = $form->getAttribute($kind.'_template_id');
@@ -73,7 +73,7 @@ class FormDefinitions
         }
         /** @var array<array-key, array<string, mixed>> $fields */
         $fields = $data['fields'];
-        // A label only once per form (R14).
+        // A label only once per form.
         if (($double = FieldLabels::duplicates(array_column($fields, 'label'))) !== []) {
             throw ValidationException::withMessages(['fields' => [FieldLabels::message($double)]]);
         }
@@ -182,7 +182,7 @@ class FormDefinitions
     }
 
     /**
-     * Questions on custom fields (V8): only in questions of an event, on a custom field that exists here (by its internal
+     * Questions on custom fields: only in questions of an event, on a custom field that exists here (by its internal
      * key), is no automatic number, and that whoever saves the form may change.
      *
      * @param  array<array-key, array<string, mixed>>  $fields
@@ -213,7 +213,7 @@ class FormDefinitions
     }
 
     /**
-     * The groups of a form for groups (P8, 0.43): ids or exact names; every one must exist here.
+     * The groups of a form for groups (0.43): ids or exact names; every one must exist here.
      *
      * @param  array<string, mixed>  $data
      * @return list<int>|null null when the definition names none
@@ -250,7 +250,7 @@ class FormDefinitions
             'max_age' => ['nullable', 'integer', 'min:0', 'max:120'],
             'health_data' => ['boolean'], 'send_reminders' => ['boolean'], 'track_missing' => ['boolean'],
             'mail_templates' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(Form::MAILS))],
-            // N7 (225B): only templates of the groups the admin interface offers (Forms, Event); others are refused with 422.
+            // Only templates of the groups the admin interface offers (Forms, Event); others are refused with 422.
             'mail_templates.*' => ['nullable', 'string', Rule::exists('mail_templates', 'key')->whereIn('group', Form::MAIL_TEMPLATE_GROUPS)],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'family_emergency_contacts' => ['boolean'], 'active' => ['boolean'],

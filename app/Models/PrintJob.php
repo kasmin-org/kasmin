@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A PDF of many letters or of their address labels, made in blocks in the background (0.46, B10): by the page "To print",
+ * A PDF of many letters or of their address labels, made in blocks in the background (0.46): by the page "To print",
  * the API or the cron job, joined into one file at the end. Keeps only the ids of the letters, never addresses or texts.
  * Since 0.49 also the event folder of an event (kind "folder"): the ids of its people, never names or health data.
  *

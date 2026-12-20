@@ -75,12 +75,12 @@ class OutgoingPaymentsController extends AccountingController
      * overpaid (Q15: more was transferred than is booked – bookings: ids of the bookings that are part of the line, e.g. the
      * payout, may be empty; the difference goes on "Other receivables" until it comes back, with text).
      * supplier_invoice and expense_claims mark money as paid out like the payments of supplier invoices and the payout of
-     * expense claims: they also need approvals:decide (Q43), for every token; refund and overpaid as well (PA2).
+     * expense claims: they also need approvals:decide, for every token; refund and overpaid as well (PA2).
      */
     public function book(Request $request, int $line): JsonResponse
     {
         $this->scope('finance:write');
-        // Q43: marking claims as paid out or a supplier invoice as paid releases money, on this way as on the others.
+        // Marking claims as paid out or a supplier invoice as paid releases money, on this way as on the others.
         match ($request->string('kind')->toString()) {
             'expense_claims' => ApiContext::requireMoneyRelease('booking an outgoing line as the payout of expense claims'),
             'supplier_invoice' => ApiContext::requireMoneyRelease('booking an outgoing line as the payment of a supplier invoice'),
@@ -95,7 +95,7 @@ class OutgoingPaymentsController extends AccountingController
             'text' => ['sometimes', 'nullable', 'string', 'max:250'], 'supplier_invoice' => ['required_if:kind,supplier_invoice', 'nullable', 'integer'],
             'expense_claims' => ['required_if:kind,expense_claims', 'nullable', 'array', 'max:200'], 'expense_claims.*' => ['integer'],
             'refund' => ['required_if:kind,refund', 'nullable', 'integer'],
-            // Q15: paid too much – the bookings that are part of the line.
+            // Paid too much – the bookings that are part of the line.
             'bookings' => ['sometimes', 'nullable', 'array', 'max:50'], 'bookings.*' => ['integer'],
         ]);
         $kind = (string) $data['kind'];

@@ -3,7 +3,7 @@
 namespace App\Support\Documents;
 
 /**
- * Package 20: the page settings of a template – font, size, margins, header and footer, fold marks. The paper is A4.
+ * The page settings of a template – font, size, margins, header and footer, fold marks. The paper is A4.
  *
  * @phpstan-type PageSettings array{font: string, font_size: float, margin_top: float, margin_right: float, margin_bottom: float, margin_left: float, header: bool, header_text: string, header_logo: bool, header_align: string, footer: bool, footer_text: string, footer_align: string, fold_marks: bool}
  */

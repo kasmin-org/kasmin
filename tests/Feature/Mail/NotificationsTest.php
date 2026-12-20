@@ -16,7 +16,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Notifications for people with administrative roles (NT01–NT05).
+ * Notifications for people with administrative roles.
  */
 class NotificationsTest extends TestCase
 {

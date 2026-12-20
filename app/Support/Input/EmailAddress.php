@@ -5,7 +5,7 @@ namespace App\Support\Input;
 use Normalizer;
 
 /**
- * One spelling of an e-mail address (N3, N6): without spaces at its ends, in Unicode NFC and in small letters, on every way
+ * One spelling of an e-mail address: without spaces at its ends, in Unicode NFC and in small letters, on every way
  * in. "Max.Muster@Example.org" and "max.muster@example.org" are the same mailbox at every common provider (the part before
  * the @ may be case-sensitive by the standard, but none of them makes use of it), and in NFC "jürgen@…" typed with a combining
  * umlaut is the same address as with the precomposed "ü". Small letters with mb_strtolower(): "ÄNNE@…" becomes "änne@…",

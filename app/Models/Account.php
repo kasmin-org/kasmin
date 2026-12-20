@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * An account of the chart of accounts (E1): what was booked. Bank and cash accounts are where the money is.
+ * An account of the chart of accounts: what was booked. Bank and cash accounts are where the money is.
  *
  * @property int $id
  * @property string|null $number
@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $default_cost_center_id
  * @property string|null $system_key
  * @property bool $active
- * @property int $sort set from the order of the chart (package 19: never typed in)
- * @property int|null $account_group_id the group of the chart (package 19), always one of the type of the account
+ * @property int $sort set from the order of the chart (never typed in)
+ * @property int|null $account_group_id the group of the chart, always one of the type of the account
  */
 class Account extends BaseModel
 {
@@ -37,7 +37,7 @@ class Account extends BaseModel
 
     protected static function booted(): void
     {
-        // Package 19: every account is in a group of its type – the first one of the type unless another one is given, at its
+        // Every account is in a group of its type – the first one of the type unless another one is given, at its
         // end. A change of the type takes it into the first group of the new type; the chart is numbered again after it.
         static::saving(function (Account $account): void {
             $group = $account->account_group_id !== null ? AccountGroup::query()->find($account->account_group_id) : null;
@@ -76,7 +76,7 @@ class Account extends BaseModel
         return self::query()->where('system_key', $key)->firstOrFail();
     }
 
-    /** The name, with the number in front while "Use account numbers" is on (package 19). */
+    /** The name, with the number in front while "Use account numbers" is on. */
     public function label(): string
     {
         return trim(($this->number !== null && $this->number !== '' && Chart::numbers() ? $this->number.' ' : '').$this->name);

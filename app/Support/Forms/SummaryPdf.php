@@ -11,7 +11,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 
 /**
- * Summary of a confirmed safety sheet that a legal guardian sends to themselves (SF19): everything except insurance
+ * Summary of a confirmed safety sheet that a legal guardian sends to themselves: everything except insurance
  * and identity numbers. Made when the mail is sent, so the values are never stored with the mail.
  */
 class SummaryPdf

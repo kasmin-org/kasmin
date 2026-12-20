@@ -1,4 +1,4 @@
-{{-- Package 19: the bank and cash accounts compared with the statement, on the page of the bank import (MoneyAccountsWidget). --}}
+{{-- The bank and cash accounts compared with the statement, on the page of the bank import (MoneyAccountsWidget). --}}
 <x-filament-widgets::widget>
     <x-filament::section :heading="__('accounting.money_accounts')" :description="__('accounting.money_compare_hint')" collapsible data-money-accounts>
         <div class="grid gap-4 md:grid-cols-2">

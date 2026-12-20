@@ -22,13 +22,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Statistics (AD60–AD65). Only aggregated figures; the age groups list names because they are meant as group lists
+ * Statistics. Only aggregated figures; the age groups list names because they are meant as group lists
  * for activities.
  */
 class Statistics
 {
     /**
-     * The roles a choice of the statistics means (V4): "participants" (the default) the roles of the kind participant,
+     * The roles a choice of the statistics means: "participants" (the default) the roles of the kind participant,
      * "all" or empty every role, else one role of the event: the page gives its internal key, the API its id or exact name.
      *
      * @return list<string> keys; empty = every role
@@ -59,7 +59,7 @@ class Statistics
     }
 
     /**
-     * Age distribution at the start of the event (AD62).
+     * Age distribution at the start of the event.
      *
      * @param  list<string>  $roles
      * @return array<int|string, int> age => count ("?" without date of birth)
@@ -79,7 +79,7 @@ class Statistics
     }
 
     /**
-     * Splits the participants into $count age groups of about equal size (AD63), youngest group first, with the
+     * Splits the participants into $count age groups of about equal size, youngest group first, with the
      * birth-date and age boundaries of each group.
      *
      * @param  list<string>  $roles
@@ -107,7 +107,7 @@ class Statistics
     public const AGE_GROUP_FIELDS = ['group', 'first_name', 'last_name', 'age', 'birth_date', 'gender', 'role'];
 
     /**
-     * The members of the age groups as a list for XLSX, CSV and PDF (AD63): one row per person with the chosen
+     * The members of the age groups as a list for XLSX, CSV and PDF: one row per person with the chosen
      * fields, in the order of the groups (youngest first).
      *
      * @param  list<string>  $roles
@@ -168,7 +168,7 @@ class Statistics
     }
 
     /**
-     * Income, costs and result per participant (AD64). Income: the invoices that are valid – a cancelled or corrected
+     * Income, costs and result per participant. Income: the invoices that are valid – a cancelled or corrected
      * invoice does not count, and neither does the credit note that cancels it (it would take its amount and its discounts
      * off a second time). Costs (0.33): from the bookings – every line on an expense account that names the event
      * (expense claims, supplier invoices, typed bookings, a deposit once it is moved into the period of the
@@ -228,7 +228,7 @@ class Statistics
     }
 
     /**
-     * Sibling and member discounts of an event (AD65, V5): how many participants got which discount, and the sums.
+     * Sibling and member discounts of an event: how many participants got which discount, and the sums.
      *
      * @return array{sibling: array<int, array{count: int, cents: int}>, member: array{count: int, cents: int}}
      */
@@ -276,7 +276,7 @@ class Statistics
     }
 
     /**
-     * Participants per year and series, returning vs. new (AD60).
+     * Participants per year and series, returning vs. new.
      *
      * @return list<array{series: string, year: int, title: string, participants: int, returning: int, new: int}>
      */

@@ -14,7 +14,7 @@ use Filament\Tables\Filters\Filter;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Participations in the list of people (N11): a filter by the number of past events – of one series or all, as a participant or in
+ * Participations in the list of people: a filter by the number of past events – of one series or all, as a participant or in
  * the team – and a column that counts the same events as the filter. E.g. who took part in the holiday camp at least twice.
  */
 final class PastEventColumns

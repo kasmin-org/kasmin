@@ -1,6 +1,6 @@
 <?php
 
-// Package 19: the chart of accounts with groups, its overview and its editing view, the opening balance sheet.
+// The chart of accounts with groups, its overview and its editing view, the opening balance sheet.
 return [
     'groups' => [
         'money' => 'Cash and bank', 'current_assets' => 'Current assets', 'fixed_assets' => 'Fixed assets',

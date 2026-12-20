@@ -171,7 +171,7 @@ class InvoicesTest extends TestCase
         $this->assertEquals([['invoice_id' => $invoice->id, 'paid' => false]], $mail->attachments); // MySQL sorts JSON keys
     }
 
-    /** Follow-up N1 (175B): a line of the bank file with an ambiguous amount (0.125) is counted and not imported; 1.234 is a thousand. */
+    /** A line of the bank file with an ambiguous amount (0.125) is counted and not imported; 1.234 is a thousand. */
     public function test_n1_bank_import_refuses_ambiguous_amounts(): void
     {
         $csv = tempnam(sys_get_temp_dir(), 'bank');
@@ -184,7 +184,7 @@ class InvoicesTest extends TestCase
         $this->assertEqualsCanonicalizing([123400, 1250], Payment::query()->pluck('amount_cents')->all());
     }
 
-    /** N1 (175B): the one reading of typed amounts. */
+    /** The one reading of typed amounts. */
     public function test_n1_amount_text(): void
     {
         $cases = ['1234' => 123400, '1.234,5' => 123450, '1,234.50' => 123450, '-20' => -2000, '+12,50' => 1250, '250,00 €' => 25000, '1.234' => 123400,
@@ -323,7 +323,7 @@ class InvoicesTest extends TestCase
         $ann = $this->child('Ann', '2014-01-01');
         $invoice = $this->issuedDeposit();
         $this->assertSame($this->guardian->id, $invoice->payer_id);
-        // Ann gets another legal guardian afterwards (P38, by the administration): the issued invoice stays with its payer.
+        // Ann gets another legal guardian afterwards (by the administration): the issued invoice stays with its payer.
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1984-01-01']);
         app(Guardianships::class)->change(Person::query()->findOrFail($ann->person_id), $robin, 'admin');
         $this->assertSame($this->guardian->id, $invoice->refresh()->payer_id);

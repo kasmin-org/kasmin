@@ -13,7 +13,7 @@ use Filament\Resources\Pages\ManageRecords;
 
 class ManagePersonFields extends ManageRecords
 {
-    use UndoesSwitchColumns; // N5: "Undo" of the switches in the column Active
+    use UndoesSwitchColumns; // "Undo" of the switches in the column Active
 
     protected static string $resource = PersonFieldResource::class;
 
@@ -23,7 +23,7 @@ class ManagePersonFields extends ManageRecords
     }
 
     /**
-     * N7 (204A): hiding a fixed field that Kasmin uses (date of birth → age limits, …) names what stops working first (the
+     * Hiding a fixed field that Kasmin uses (date of birth → age limits, …) names what stops working first (the
      * switch "Active" of the list); confirmed, it is switched off like a click, with "Undo".
      */
     public function confirmSwitchOffAction(): Action

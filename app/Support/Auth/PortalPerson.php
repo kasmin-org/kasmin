@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 /**
  * The person whose portal is shown: the logged-in person, or – for administrators in the read-only preview
- * "view as legal guardian" (AD25) – the chosen person.
+ * "view as legal guardian" – the chosen person.
  */
 class PortalPerson
 {

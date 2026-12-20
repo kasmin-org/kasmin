@@ -6,7 +6,7 @@ use App\Models\FormField;
 use App\Models\PersonField;
 
 /**
- * Choices in tests (N11, 47): given by their labels, as REST and MCP take them; what is stored holds ids.
+ * Choices in tests: given by their labels, as REST and MCP take them; what is stored holds ids.
  */
 trait AnswersChoices
 {

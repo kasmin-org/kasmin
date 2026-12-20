@@ -42,7 +42,7 @@ interface PrintJobKind
     public function notification(PrintJob $job): array;
 
     /**
-     * The job is done, its file written (feedback round 02e): e.g. the file of an earlier event folder of the same event is
+     * The job is done, its file written: e.g. the file of an earlier event folder of the same event is
      * deleted at once.
      */
     public function finished(PrintJob $job): void;

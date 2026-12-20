@@ -18,7 +18,7 @@ class MarkLettersPdfPrinted extends ApiTool
 
     protected string $scope = 'mail:write';
 
-    /** The letters about invoices with the finance scope alone (F2), as in REST. */
+    /** The letters about invoices with the finance scope alone, as in REST. */
     protected string $orScope = 'finance:write';
 
     public function handle(Request $request): Response

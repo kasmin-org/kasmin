@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The demo data show the reworked safety sheet (package 02c): filled in sheets that pass the rules of the form, and
+ * The demo data show the reworked safety sheet: filled in sheets that pass the rules of the form, and
  * relations of emergency contacts from the suggestions.
  */
 class SafetySheetDemoTest extends TestCase

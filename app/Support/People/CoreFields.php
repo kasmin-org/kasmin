@@ -10,8 +10,8 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * N7 (204A): the fixed fields of a person – first and last name, date of birth, gender, e-mail address, mobile number,
- * address and country – on the page of the fields next to the own fields (V8), in one order. Each is a row of person_fields
+ * The fixed fields of a person – first and last name, date of birth, gender, e-mail address, mobile number,
+ * address and country – on the page of the fields next to the own fields, in one order. Each is a row of person_fields
  * of the type "core" (key "core:<field>"), which the model hides from everything that works with own fields (a global
  * scope): values, exports, placeholders, filters, forms and the REST endpoints of the own fields never see it.
  *
@@ -109,7 +109,7 @@ final class CoreFields
         return $name !== '' ? $name : self::defaultLabel($key);
     }
 
-    /** The own help text, shown below the field wherever somebody fills it in (N11, S6); null: none. */
+    /** The own help text, shown below the field wherever somebody fills it in; null: none. */
     public static function help(string $key): ?string
     {
         $help = trim((string) self::field($key)->help);
@@ -117,7 +117,7 @@ final class CoreFields
         return $help !== '' ? $help : null;
     }
 
-    /** N8 (241B): the fixed field a column of people belongs to ("street" → "address"); null for any other column. */
+    /** The fixed field a column of people belongs to ("street" → "address"); null for any other column. */
     public static function fieldOf(string $column): ?string
     {
         foreach (self::COLUMNS as $key => $columns) {
@@ -130,7 +130,7 @@ final class CoreFields
     }
 
     /**
-     * N8 (241B): the name of a column of a fixed field – the name of the field; a part of the address is named by its part
+     * The name of a column of a fixed field – the name of the field; a part of the address is named by its part
      * ("City"), after the own name of the address when it has one ("Home address – City").
      */
     public static function columnLabel(string $column): string
@@ -165,13 +165,13 @@ final class CoreFields
         return in_array($key, self::ALWAYS_REQUIRED, true) || (! self::neverRequired($key) && self::field($key)->required);
     }
 
-    /** N11 (31): children often have no address of their own, so it is never required while they are used; the setting stays for later. */
+    /** Children often have no address of their own, so it is never required while they are used; the setting stays for later. */
     private static function neverRequired(string $key): bool
     {
         return $key === 'email' && Children::used();
     }
 
-    /** Why "required" or "shown" of a fixed field cannot be changed (N11, 31: said where the setting stands); null when it can. */
+    /** Why "required" or "shown" of a fixed field cannot be changed (said where the setting stands); null when it can. */
     public static function whyLocked(string $key, string $setting): ?string
     {
         $why = match (true) {

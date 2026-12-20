@@ -77,21 +77,21 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SchemaGuard::class);
-        // 96A: with a prefix of the tables, generated names of indexes stay within the 64 characters of MariaDB and MySQL.
+        // With a prefix of the tables, generated names of indexes stay within the 64 characters of MariaDB and MySQL.
         $this->app->bind(Blueprint::class, TableBlueprint::class);
-        // 02g: the compiled proxy settings, read once per request.
+        // The compiled proxy settings, read once per request.
         $this->app->singleton(Proxy::class);
         // What this request or job has asked the database about rights and counters, until something is written (RequestMemo).
         $this->app->scoped(RequestMemo::STORE, fn () => new \ArrayObject);
         // G3 (0.50): the people whose groups with rules are recalculated at the end of this request or command.
         $this->app->singleton(RuleGroupRefresh::class);
-        // N5: "Saved" for about five seconds, errors until they are closed (TimedNotification).
+        // "Saved" for about five seconds, errors until they are closed (TimedNotification).
         $this->app->bind(Notification::class, TimedNotification::class);
         // N10 (colours): filled primary buttons dark green with white text, darker on hover (PrimaryButtons).
         $this->app->bind(ButtonComponent::class, PrimaryButtons::class);
         // The pages of the API description are our own (ApiDescription): those of the package work it out anew for every visitor.
         Scramble::ignoreDefaultRoutes();
-        // Package 11: points in time go to the database in UTC, whatever time zone the Carbon has (BindsTimesInUtc).
+        // Points in time go to the database in UTC, whatever time zone the Carbon has (BindsTimesInUtc).
         Connection::resolverFor('mysql', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MySqlConnection($pdo, $database, $prefix, $config));
         Connection::resolverFor('mariadb', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new MariaDbConnection($pdo, $database, $prefix, $config));
         Connection::resolverFor('sqlite', fn (\PDO|\Closure $pdo, string $database, string $prefix, array $config) => new SQLiteConnection($pdo, $database, $prefix, $config));
@@ -128,7 +128,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * 02e: every website may embed the public pages in embed mode. The session cookie must never reach such a frame, so an
+     * Every website may embed the public pages in embed mode. The session cookie must never reach such a frame, so an
      * embedded page always acts as a guest: SameSite is "lax" or "strict", never "none" (or unset) from .env.
      */
     public static function keepTheSessionOutOfFrames(): void
@@ -150,7 +150,7 @@ class AppServiceProvider extends ServiceProvider
         self::defineRateLimiters();
         RuntimeSettings::apply();
 
-        // Webhook events of participations and people (AD81).
+        // Webhook events of participations and people.
         Participation::created(fn (Participation $p) => app(Webhooks::class)->emit('participation.created', fn (): array => Presenter::participation($p->loadMissing('event', 'person'))));
         Participation::created(fn (Participation $p) => Triggers::status($p));
         Person::updated(fn (Person $p) => Triggers::personChanged($p));
@@ -162,7 +162,7 @@ class AppServiceProvider extends ServiceProvider
         });
         Person::created(fn (Person $p) => Triggers::personCreated($p));
         Person::created(fn (Person $p) => app(Webhooks::class)->emit('person.created', Presenter::person($p)));
-        PersonFields::listen(); // own fields of people (V8): values relation, automatic numbers
+        PersonFields::listen(); // own fields of people: values relation, automatic numbers
         // G3 (0.50): groups with rules at once – changes mark people; after every action of a page (so the page shows the new
         // groups) and at the end of every request and command their groups are recalculated, after the commit.
         RuleGroupRefresh::listen();
@@ -172,7 +172,7 @@ class AppServiceProvider extends ServiceProvider
         // English dates day first ("8 December 2026"), never the ambiguous American order.
         $dates = fn (string $locale) => Date::setLocale($locale === 'en' ? 'en_GB' : $locale);
         $dates(app()->getLocale());
-        // N11 (30): the logo in a mail about a login or an address is part of the mail, as in all others (Sender embeds theirs itself).
+        // The logo in a mail about a login or an address is part of the mail, as in all others (Sender embeds theirs itself).
         Event::listen(MessageSending::class, function (MessageSending $event): void {
             if (is_string($html = $event->message->getHtmlBody())) {
                 $event->message->html(MailImages::embed($event->message, $html));
@@ -186,7 +186,7 @@ class AppServiceProvider extends ServiceProvider
             ->defaultDateDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y' : 'j M Y')
             ->defaultDateTimeDisplayFormat(fn (): string => app()->getLocale() === 'de' ? 'd.m.Y H:i' : 'j M Y H:i');
         Table::configureUsing($formats);
-        // G14: an empty list is no error – a neutral symbol instead of Filament's "X".
+        // An empty list is no error – a neutral symbol instead of Filament's "X".
         Table::configureUsing(fn (Table $table) => $table->emptyStateIcon('heroicon-o-inbox'));
         // The button of a dialog says what happens: the name of the action, never "Submit" or "Confirm" (ui-guidelines.md, section 2).
         // Filament's own actions (create, edit, delete …) bring their names along.
@@ -195,24 +195,24 @@ class AppServiceProvider extends ServiceProvider
         // N9c (G16-G18): every list keeps search, filters and sorting for the session; neutral reset; bulk actions name the count.
         ListDefaults::configure();
         Schema::configureUsing($formats);
-        // G7, N11 (33): dates of the administration are typed or picked, in the format of the language (31.12.2026).
+        // Dates of the administration are typed or picked, in the format of the language (31.12.2026).
         DateField::configure();
-        // Package 11: times are stored in UTC; date-time fields and columns show and take them in the time zone of the settings.
+        // Times are stored in UTC; date-time fields and columns show and take them in the time zone of the settings.
         FilamentTimezone::set(fn (): string => LocalTime::timezone());
-        // Package 07: text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
+        // Text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
         TrimInput::configureAdmin();
         // Security review of the uploads (12/2026): every upload field takes only a new upload or a file of its record.
         Uploads::configure();
         // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.
-        // Package 11: a time of a model is in the local time zone already and stays in it, also where only its date is shown
+        // A time of a model is in the local time zone already and stays in it, also where only its date is shown
         // (a date column would otherwise show the day in UTC); dates (midnight UTC) and other values follow Filament's defaults.
         $ownZone = fn (mixed $state): ?string => LocalTime::zoneOf($state);
         TextColumn::configureUsing(fn (TextColumn $column) => $column->placeholder('–')->timezone($ownZone));
         TextEntry::configureUsing(fn (TextEntry $entry) => $entry->timezone($ownZone));
 
-        // OpenAPI description of the REST API (X02): what it says beyond the code. ApiDescription hands it out.
+        // OpenAPI description of the REST API: what it says beyond the code. ApiDescription hands it out.
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
-            // The endpoints of the accounting and of its parts (0.33, N11), and those of the letters, answer 409 while they are switched off.
+            // The endpoints of the accounting and of its parts (0.33), and those of the letters, answer 409 while they are switched off.
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
                 foreach ($route->route->gatherMiddleware() as $middleware) {
                     if (is_string($middleware) && in_array(Str::before($middleware, ':'), [RequiresAccounting::class, RequiresLetters::class], true)) {

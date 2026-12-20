@@ -20,7 +20,7 @@ return [
     'bounce_without_reason' => 'Der Mailserver hat die Mail ohne Angabe eines Grundes zurückgeschickt.',
     'notify_deletion' => 'Löschantrag von :name',
     'digest_subject' => 'Kasmin: :count neue Ereignisse',
-    // N11 (F43): Mails, die ein Zugang (meist eines KI-Assistenten) auslöst, warten auf eine Freigabe.
+    // Mails, die ein Zugang (meist eines KI-Assistenten) auslöst, warten auf eine Freigabe.
     // Warum die Prüfung eines Mailservers fehlschlug (SmtpProblem): was man tun kann.
     'smtp_problem' => [
         'host' => 'Den Server „:host“ gibt es nicht. Bitte prüfen Sie die Schreibweise.',
@@ -84,7 +84,7 @@ return [
             'group' => 'Gruppe', 'group.name' => 'Name der Gruppe', 'group.offer_until' => 'Angebot gültig bis',
             'event' => 'Veranstaltung', 'event.title' => 'Titel', 'event.starts_at' => 'Beginn', 'event.ends_at' => 'Ende', 'event.location' => 'Ort',
             'registration' => 'Anmeldung', 'registration.status' => 'Status', 'registration.waitlist_position' => 'Platz auf der Warteliste', 'registration.waitlist_total' => 'Personen auf der Warteliste', 'registration.child' => 'Name der angemeldeten Person', 'registration.offer_until' => 'Angebot gültig bis',
-            'registration.role' => 'Rolle', // the name of the participant role (V4)
+            'registration.role' => 'Rolle', // the name of the participant role
             'invoice' => 'Rechnung', 'invoice.number' => 'Nummer', 'invoice.total' => 'Gesamtbetrag', 'invoice.open' => 'Offener Betrag', 'invoice.paid' => 'Bezahlter Betrag', 'invoice.due_on' => 'Fällig am', 'invoice.reference' => 'Zahlungsreferenz', 'invoice.iban' => 'IBAN', 'invoice.overdue' => 'Ist überfällig', 'invoice.children' => 'Namen auf der Rechnung',
             'form' => 'Formular', 'form.title' => 'Titel des Formulars', 'form.link' => 'Link zum Formular im Portal', 'form.due' => 'Gebraucht bis (Beginn der Veranstaltung)', 'membership' => 'Mitgliedschaft', 'membership.member' => 'Mitglied', 'membership.type' => 'Mitgliedsart', 'membership.starts_on' => 'Beginn', 'membership.ends_on' => 'Ende', 'membership.invoice' => 'Unbezahlte Rechnung', 'membership.cancelled' => 'Stornierte Rechnungen', 'membership.never_paid' => 'Nie bezahlt (nicht zustande gekommen)',
             'links' => 'Links', 'links.portal' => 'Link zum Portal', 'links.login' => 'Anmeldelink', 'links.preferences' => 'Link zu den E-Mail-Einstellungen',

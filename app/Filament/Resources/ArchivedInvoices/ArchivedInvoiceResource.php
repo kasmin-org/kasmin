@@ -17,7 +17,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Invoices from the time before Kasmin (MI07): a read-only archive with the PDFs.
+ * Invoices from the time before Kasmin: a read-only archive with the PDFs.
  */
 class ArchivedInvoiceResource extends Resource
 {

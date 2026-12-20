@@ -7,9 +7,9 @@
     <h1 class="text-2xl font-semibold">{{ $child->fullName() }}</h1>
     <p class="mb-6 text-sm text-kasmin-muted">@if ($child->birth_date && \App\Support\People\CoreFields::shownInPortal('birth_date')){{ $child->birth_date->isoFormat('LL') }} · {{ \App\Support\People\AgeToday::text($child->birth_date) }}@endif</p>
 
-    {{-- The legal guardian (the only one, P38) changes the address and the data of the child; the child itself does not here. --}}
+    {{-- The legal guardian (the only one) changes the address and the data of the child; the child itself does not here. --}}
     @if (! $self)
-        @if (\App\Support\People\CoreFields::shownInPortal('address')) {{-- N7 (204A) --}}
+        @if (\App\Support\People\CoreFields::shownInPortal('address')) {{-- N7 --}}
             <details class="mb-6 text-sm"><summary class="cursor-pointer underline">{{ \App\Support\People\CoreFields::label('address') }}</summary>
                 <div class="mt-2">@include('portal.profile.address', ['action' => route('portal.child.address', $child->public_id), 'subject' => $child])</div>
             </details>
@@ -117,7 +117,7 @@
         {{-- Events the child is registered for already are left out; if that leaves none, the page says so. --}}
         @forelse (collect($open)->reject(fn ($i) => in_array($i['event']->id, $registeredIds, true)) as $item)
             <article class="rounded-xl border border-kasmin-line p-4">
-                {{-- Several roles fit (V4): each is its own offer with its name. --}}
+                {{-- Several roles fit: each is its own offer with its name. --}}
                 <h3 class="font-semibold">{{ $item['event']->title }}@if (($rolesPerEvent[$item['event']->id] ?? 1) > 1) · {{ $item['role']->label() }}@endif</h3>
                 <p class="text-sm text-kasmin-muted">{{ $item['event']->starts_at->isoFormat('LL') }} – {{ $item['event']->ends_at->isoFormat('LL') }}@if ($item['event']->location) · {{ $item['event']->location }}@endif</p>
                 @php($left = $item['role']->directLeft())
@@ -130,7 +130,7 @@
     </div>
     @if ($childInvoices->isNotEmpty())
         <h2 class="mb-2 mt-6 text-lg font-semibold">{{ __('finance.invoices') }}</h2>
-        {{-- G38: the link says that it opens a PDF; G33: the whole row can be tapped. --}}
+        {{-- The link says that it opens a PDF; The whole row can be tapped. --}}
         <ul class="divide-y divide-kasmin-line text-sm">@foreach ($childInvoices as $i)<li><a class="flex min-h-11 flex-wrap items-center gap-x-1 py-2" href="{{ route('portal.invoice.pdf', $i) }}" target="_blank" rel="noopener" data-invoice-pdf><span class="underline">{{ __('finance.type.'.$i->type) }} {{ $i->number }} (PDF)</span> · {{ \App\Models\Invoice::money($i->total_cents, $i->currency) }} · {{ __('finance.status.'.($i->isOverdue() ? 'overdue' : $i->status)) }}</a></li>@endforeach</ul>
     @endif
     @if ($consents->isNotEmpty())

@@ -38,8 +38,8 @@ use Illuminate\Support\HtmlString;
 use RuntimeException;
 
 /**
- * Global settings (S01, B11), for administrators only: at the top the switches that take effect at once (N5) – children and
- * legal guardians, automatic updates, the reverse proxy (02g, a switch with values) –, below them language, public address,
+ * Global settings, for administrators only: at the top the switches that take effect at once – children and
+ * legal guardians, automatic updates, the reverse proxy (a switch with values) –, below them language, public address,
  * times, approvals, backups and AI, each section with its own "Save". Cost centres, funds and budgets are switched in the
  * accounting settings since N5 (a hint with a link stays here).
  */
@@ -84,23 +84,23 @@ class GlobalSettingsPage extends SettingsPage
         $admin = fn () => Permissions::administrator();
 
         return [
-            // V6: "Use children and legal guardians"; off only while nobody has a running legal guardian (checked by Children::set).
+            // "Use children and legal guardians"; off only while nobody has a running legal guardian (checked by Children::set).
             Children::SETTING => InstantSwitch::make(Children::SETTING, fn () => Children::used(), fn (bool $on) => Children::set($on, 'global'))
                 ->confirm(fn (bool $on) => __($on ? 'switches.children.on' : 'switches.children.off').($on && CoreFields::required('email') ? ' '.__('switches.children.email') : ''))->allowed($admin)->reloads(),
-            // N11 (34): letters by post; off only while no letter waits (checked by Letters::set).
+            // Letters by post; off only while no letter waits (checked by Letters::set).
             Letters::SETTING => InstantSwitch::make(Letters::SETTING, fn () => Letters::used(), fn (bool $on) => Letters::set($on, 'global'))
                 ->confirm(fn (bool $on) => $on ? null : Letters::consequences())->allowed($admin)->reloads(),
-            // 02g, N5: a switch with values – the kind of proxy and its addresses in a dialog.
+            // A switch with values – the kind of proxy and its addresses in a dialog.
             Proxy::ENABLED => InstantSwitch::make(Proxy::ENABLED, fn () => Settings::bool(Proxy::ENABLED), fn (bool $on, array $values) => $this->storeProxy($on, $values))
                 ->values(fn () => $this->proxyFields(), fn () => [Proxy::TYPE => Settings::get(Proxy::TYPE), Proxy::ADDRESSES => Settings::get(Proxy::ADDRESSES)],
                     fn () => self::proxySummary(), __('switches.proxy.off'))->allowed($admin),
-            // Only where Kasmin can update itself (not in the Docker image); there it shows "off" (G31), whatever is stored.
+            // Only where Kasmin can update itself (not in the Docker image); there it shows "off", whatever is stored.
             'auto_update' => InstantSwitch::make('auto_update', fn () => Settings::bool('auto_update') && app(Updater::class)->available(), fn (bool $on) => Settings::setSwitch('auto_update', $on, 'global'))->allowed(fn () => Permissions::administrator() && app(Updater::class)->available()),
         ];
     }
 
     /**
-     * N10 (18), N11 (S20): "Create children content" and "Create camp content" – what the installer adds with "Club with children"
+     * "Create children content" and "Create camp content" – what the installer adds with "Club with children"
      * (ChildrenDefaults) and "Camp" (CampDefaults): only what is missing, nothing is changed or created twice.
      */
     private static function contentAction(string $name): Action
@@ -135,19 +135,19 @@ class GlobalSettingsPage extends SettingsPage
         return [
             $this->switchesSection([
                 Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint')),
-                // N10 (18): switched on after an installation without children – the children content can be added at any time.
+                // Switched on after an installation without children – the children content can be added at any time.
                 Actions::make([self::contentAction('children_content'), self::contentAction('camp_content')])->key('children-content')->visible(fn () => Children::used()),
                 Toggle::make(Letters::SETTING)->label(__('letters.switch.use'))->helperText(__('letters.switch.use_hint')),
                 Toggle::make('auto_update')->label(__('system.auto_update.enabled'))
                     ->helperText(fn () => app(Updater::class)->available() ? __('system.auto_update.hint') : __('system.auto_update.docker')),
                 Toggle::make(Proxy::ENABLED)->label(__('proxy.enabled'))->helperText(__('proxy.section_hint')),
             ])->id('proxy')->visible(fn () => Permissions::administrator()),
-            // N11 (S4): what is switched on and off on other pages, with its state.
+            // What is switched on and off on other pages, with its state.
             $this->withoutSave(Section::make(__('switches.elsewhere.title'))->description(__('switches.elsewhere.hint'))->visible(fn (): bool => Functions::elsewhere() !== [])
                 ->schema([View::make('filament.functions')])),
             Section::make(__('admin.settings.system'))->visible(fn () => Permissions::administrator())->columns(3)->schema([
                 Select::make('default_locale')->label(__('admin.settings.language'))->options(['de' => 'Deutsch', 'en' => 'English'])->required()->selectablePlaceholder(false)->hintIcon(...$hint('language')),
-                // 02e: required – every link of a mail depends on it; without one so far, the proposal is filled in for confirmation.
+                // Required – every link of a mail depends on it; without one so far, the proposal is filled in for confirmation.
                 TextInput::make('public_url')->label(__('admin.settings.public_url'))->required()->maxLength(200)->placeholder('https://club.example.org')->hintIcon(...$hint('public_url'))
                     ->helperText(fn () => PublicUrl::missing() ? __('system.public_url.proposed') : null)
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
@@ -264,7 +264,7 @@ class GlobalSettingsPage extends SettingsPage
     {
         $data['default_locale'] = Language::current();
         if (PublicUrl::get() === null) {
-            $data['public_url'] = PublicUrl::proposal(); // 02e: confirmed by saving the page
+            $data['public_url'] = PublicUrl::proposal(); // Confirmed by saving the page
         }
     }
 
@@ -275,7 +275,7 @@ class GlobalSettingsPage extends SettingsPage
 
     protected function saved(array $data): void
     {
-        if (PublicUrl::get() !== null) { // 02e: confirmed – the proposal and the notification are done
+        if (PublicUrl::get() !== null) { // Confirmed – the proposal and the notification are done
             Settings::set(PublicUrl::SEEN, null);
             app(SystemNotifications::class)->resolve('public_url_missing');
         }

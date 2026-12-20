@@ -39,7 +39,7 @@ return [
     'reason_hint' => 'Für das Team; nie in der Mail, aber in der Datenauskunft der Person. Bitte keine Gesundheitsdaten.',
     'waitlist_skip' => 'Überspringen', 'waitlist_unskip' => 'Nicht mehr überspringen', 'waitlist_skipped' => 'Übersprungen', 'waitlist_skip_hint' => 'Bleibt am selben Platz auf der Warteliste, bekommt aber kein Angebot, bis das zurückgenommen wird.',
     'waitlist_place' => 'Platz :position auf der Warteliste', 'offered_until' => 'Angeboten bis :date', 'offered_to' => ':name wurde ein Platz angeboten.',
-    // Platz anbieten für mehrere Personen (N11)
+    // Platz anbieten für mehrere Personen
     'offer_many' => [
         'label' => 'Platz anbieten', 'hint' => 'Jede Person bekommt ein eigenes Angebot bis zum gewählten Tag. Die Mail geht an die Erziehungsberechtigten bzw. an die Person selbst; angenommen oder abgesagt wird im Portal.', 'hint_without_children' => 'Jede Person bekommt per Mail ein eigenes Angebot bis zum gewählten Tag; angenommen oder abgesagt wird im Portal.',
         'choose_event' => 'Veranstaltung wählen', 'choose_role' => 'Rolle wählen', 'no_event' => 'Es gibt keine angekündigte oder laufende Veranstaltung, die Sie bearbeiten dürfen.',
@@ -56,7 +56,7 @@ return [
     'offer_skipped' => ['already' => 'schon angemeldet', 'offered' => 'hat schon ein offenes Angebot', 'declined' => 'hat abgesagt oder storniert', 'age' => 'Alter passt nicht zur Rolle', 'anonymised' => 'anonymisiert', 'no_place' => 'kein Platz mehr frei', 'no_role' => 'die Rolle gibt es nicht mehr', 'not_open' => 'die Veranstaltung nimmt niemanden mehr auf'],
     'group_waitlist' => 'Warteliste', 'group_waitlists' => 'Wartelisten',
     'reserve_places_left' => 'freie Reserveplätze: :count', 'reserve_release' => 'Reserveplätze freigeben', 'reserve_release_hint' => 'Freie Reserveplätze werden zu normalen Plätzen; danach läuft die Automatisierung für freie Plätze.', 'reserve_count' => 'Anzahl', 'reserve_released' => ':count Reserveplätze freigegeben.',
-    // N11 (S12): the participants come along into the copy of an event.
+    // The participants come along into the copy of an event.
     'take_over' => [
         'title' => 'Teilnehmende übernehmen', 'roles' => 'Wer soll in der neuen Veranstaltung gleich angemeldet sein?', 'hint' => 'Ohne Häkchen wird niemand übernommen. Es gelten die Preise und Raten der neuen Veranstaltung.',
         'role' => ':role (:took mit Platz, :waited auf der Warteliste)', 'years' => '{1} :count Jahr|[0,*] :count Jahre', 'waited' => 'Warteliste seit :date',

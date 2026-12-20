@@ -20,7 +20,7 @@ use Illuminate\Support\Collection;
 /**
  * What a paying person has to pay for one instalment of an event: the single source for new invoices and corrections.
  *
- * Who pays (P38, 0.44): for a minor registered by its legal guardian that legal guardian, otherwise the person itself.
+ * Who pays (0.44): for a minor registered by its legal guardian that legal guardian, otherwise the person itself.
  * Everything one person pays for in an event is one invoice per instalment. The sibling discount counts the children of
  * the family – the children of the same legal guardian – as it was on the first day of the event.
  */
@@ -33,7 +33,7 @@ class Billing
 
     /**
      * Whether a legal guardian pays: a minor registered by legal guardians. Who registered itself, or is of legal age,
-     * pays itself (PE05, PE05a).
+     * pays itself.
      */
     public static function byGuardian(Participation $participation): bool
     {
@@ -43,7 +43,7 @@ class Billing
         return $person !== null && ! $participation->isOwn() && ! $adult;
     }
 
-    /** Who pays for a participation: the legal guardian of the child (P38) or the person itself. */
+    /** Who pays for a participation: the legal guardian of the child or the person itself. */
     public static function payer(Participation $participation): ?Person
     {
         $person = $participation->person;
@@ -59,8 +59,8 @@ class Billing
 
     /**
      * The participations of the event that count for the sibling discount of these participants: the minors registered by
-     * legal guardians in the same families (the children of one legal guardian, P38). Without children and legal guardians
-     * (V6) there are no siblings.
+     * legal guardians in the same families (the children of one legal guardian). Without children and legal guardians
+     * There are no siblings.
      *
      * @param  Collection<int, Participation>  $participations
      * @param  Collection<int, Participation>|null  $all  the invoiced participations of the event, if already loaded
@@ -86,7 +86,7 @@ class Billing
             ->concat($mine)->unique('id')->values();
     }
 
-    /** Price of a participant before discounts (PR01, PR02). */
+    /** Price of a participant before discounts. */
     public function price(Event $event, Participation $participation): int
     {
         if ($participation->price_cents !== null) {
@@ -102,7 +102,7 @@ class Billing
     }
 
     /**
-     * The fee of the membership for the duration of the event (V3), on the invoice of the first instalment; 0 for members,
+     * The fee of the membership for the duration of the event, on the invoice of the first instalment; 0 for members,
      * for a place of 0 and without such a membership.
      */
     public function eventMembershipFee(Event $event, Participation $participation): int
@@ -114,7 +114,7 @@ class Billing
     public function base(Event $event, EventInstallment $installment, Participation $participation): int
     {
         $left = $this->price($event, $participation);
-        // A membership fee that is part of the price (V3): the rest of the price is what is left after it.
+        // A membership fee that is part of the price: the rest of the price is what is left after it.
         if ($event->getAttribute('membership_fee') !== 'extra') {
             $left = max(0, $left - $this->eventMembershipFee($event, $participation));
         }
@@ -138,7 +138,7 @@ class Billing
 
     /**
      * Lines of a paying person for an instalment. Cancelled participants only appear if they were invoiced before and
-     * the amount is not refunded (RF01).
+     * the amount is not refunded.
      *
      * @param  Collection<int, Participation>  $participations  all that this person pays for in this event
      * @param  Collection<int, Participation>|null  $all  the invoiced participations of the event, if already loaded
@@ -157,7 +157,7 @@ class Billing
             if ($installment->kind === 'member' && $this->feeAlreadyBilled($event, $installment, $p)) {
                 continue;
             }
-            // The fee of a membership for the duration of the event, below the line of the person (V3).
+            // The fee of a membership for the duration of the event, below the line of the person.
             $membership = $first ? $this->membershipLine($event, $p, $locale) : null;
             $base = $this->base($event, $installment, $p);
             if ($base === 0 && $p->price_cents === null) {
@@ -170,9 +170,9 @@ class Billing
             $d = $discounts[$p->id] ?? ['discount' => 0, 'position' => 0];
             [$discount, $memberDiscount] = $this->share($event, $installment, $p, $d['discount']);
             $description = trans('finance.line', ['installment' => $installment->labelText($locale), 'name' => $p->person?->fullName()], $locale);
-            // The discount is its own position on the invoice (B10).
+            // The discount is its own position on the invoice.
             $label = $discount > 0 ? (string) trans('finance.discount_sibling', ['position' => $d['position']], $locale) : null;
-            // The member discount (V5): on the same instalments as the sibling discount, as a position of its own after it.
+            // The member discount: on the same instalments as the sibling discount, as a position of its own after it.
             $role = $event->roles->firstWhere('role_key', $p->role_key);
             $memberLabel = $role !== null && $role->member_discount_cents === 0 && $role->member_discount_percent > 0
                 ? (string) trans('event_memberships.discount_line_percent', ['percent' => $role->member_discount_percent], $locale) : (string) trans('event_memberships.discount_line', [], $locale);
@@ -184,7 +184,7 @@ class Billing
         }
         foreach ($participations->where('status', 'cancelled') as $p) {
             $billed = $this->billedLine($installment, $p);
-            // The fee of a membership for the duration stays as long as the instalment is not paid back (V3) – unless the
+            // The fee of a membership for the duration stays as long as the instalment is not paid back – unless the
             // registration was cancelled before the first day (RL7): then the membership never applied and is deleted, and its
             // fee goes with it, also from an instalment that is not refundable.
             $membership = $this->billedLine($installment, $p, 'event_membership');
@@ -264,7 +264,7 @@ class Billing
         return [0, 0];
     }
 
-    /** Is the instalment paid back after a cancellation (RF01)? */
+    /** Is the instalment paid back after a cancellation? */
     public function refunded(Event $event, EventInstallment $installment, Participation $participation): bool
     {
         if (! $installment->refundable) {
@@ -297,7 +297,7 @@ class Billing
 
     private function feeAlreadyBilled(Event $event, EventInstallment $installment, Participation $p): bool
     {
-        // The yearly fee only: a joining fee (V18) is a line of its own. Review of package 18 (152B): a fee waived counts as paid.
+        // The yearly fee only: a joining fee is a line of its own. Review of package 18: a fee waived counts as paid.
         return InvoiceLine::query()->where('person_id', $p->person_id)->where('membership_type_id', $installment->membership_type_id)
             ->where('period', (int) $event->starts_at->format('Y'))->whereNull('kind')
             ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->where(fn ($q) => $q->whereNotIn('status', ['cancelled', 'corrected'])->orWhere('fee_waived', true))
@@ -313,14 +313,14 @@ class Billing
             ->latest('id')->first();
     }
 
-    /** The first instalment of the payment plan: its invoice carries the fee of a membership for the duration (V3). */
+    /** The first instalment of the payment plan: its invoice carries the fee of a membership for the duration. */
     private function isFirst(Event $event, EventInstallment $installment): bool
     {
         return $event->installments->sortBy([['sort', 'asc'], ['id', 'asc']])->first()?->is($installment) === true;
     }
 
     /**
-     * The fee of the membership for the duration of the event as its own line (V3), booked on the income account of the type.
+     * The fee of the membership for the duration of the event as its own line, booked on the income account of the type.
      *
      * @return array{participation_id: int, person_id: int, description: string, amount_cents: int, discount_cents: int, discount_label: string|null, discount_position: int|null, membership_type_id: int|null, period: int|null, kind: string|null, member_discount_cents: int, member_discount_label: string|null}|null
      */
@@ -347,12 +347,12 @@ class Billing
             'participation_id' => $p->id, 'person_id' => $p->person_id, 'description' => $description, 'amount_cents' => $amount,
             'discount_cents' => $discount, 'discount_label' => $label, 'discount_position' => $position, 'membership_type_id' => $member ? $installment->membership_type_id : null,
             'period' => $member ? (int) $event->starts_at->format('Y') : null, 'kind' => $kind,
-            'member_discount_cents' => $memberDiscount, 'member_discount_label' => $memberDiscount !== 0 ? $memberLabel : null, // V5
+            'member_discount_cents' => $memberDiscount, 'member_discount_label' => $memberDiscount !== 0 ? $memberLabel : null,
         ];
     }
 
     /**
-     * The member discount of a participation (V5): for whom has a running membership of a yearly type on the day of the
+     * The member discount of a participation: for whom has a running membership of a yearly type on the day of the
      * registration – an amount, or a percentage of the price. None for a reduced place, whose price is set by hand.
      */
     public function memberDiscount(Event $event, Participation $participation): int

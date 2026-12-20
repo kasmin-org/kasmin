@@ -22,7 +22,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** N11 (33): dates are typed or picked – in the administration, the portal and the public forms. */
+/** Dates are typed or picked – in the administration, the portal and the public forms. */
 class DateFieldTest extends TestCase
 {
     use RefreshDatabase;

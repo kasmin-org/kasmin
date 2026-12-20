@@ -46,7 +46,7 @@ class MailTestModeTest extends TestCase
 
     public function test_the_toggle_shows_the_address_and_needs_a_valid_one(): void
     {
-        // N5: on the mail page a switch that takes effect at once, with the address in its dialog.
+        // On the mail page a switch that takes effect at once, with the address in its dialog.
         $page = Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->assertFormSet(['mail_test_mode' => false])->assertFormFieldDoesNotExist('mail_test_address')
             ->set('data.mail_test_mode', true)->assertActionMounted('switchValues');
         $page->setActionData(['mail_test_address' => null])->callMountedAction()->assertHasActionErrors(['mail_test_address' => 'required'])
@@ -61,7 +61,7 @@ class MailTestModeTest extends TestCase
         $this->get('/admin')->assertSee('Test mode: all mails go to test@example.org.');
         $this->assertSame(['warning', 'test@example.org'], collect(app(SystemStatus::class)->checks())->where('key', 'test_mode')->map(fn ($c) => [$c['status'], $c['detail']])->first());
 
-        // Off (after a short question): the address is no longer used (only remembered for switching it on again, 46B), no bar, no warning.
+        // Off (after a short question): the address is no longer used (only remembered for switching it on again), no bar, no warning.
         Livewire::test(EditMailAccount::class, ['record' => $this->account->id])->assertFormSet(['mail_test_mode' => true])
             ->set('data.mail_test_mode', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.saved_off'));
         $this->assertNull(Sender::testAddress());
@@ -74,7 +74,7 @@ class MailTestModeTest extends TestCase
         $this->assertNull(Sender::testAddress());
     }
 
-    /** 46B: switched off, the address is remembered: switching on again offers it; it is not used while off. */
+    /** Switched off, the address is remembered: switching on again offers it; it is not used while off. */
     public function test_the_address_is_remembered_when_the_test_mode_is_switched_off(): void
     {
         $on = function (?string $address = null): void {

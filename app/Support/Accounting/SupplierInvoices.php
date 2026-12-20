@@ -30,7 +30,7 @@ use Throwable;
  *   supplier;
  * - paid in one or more payments from a bank or cash account – several at once with a SEPA file, or recorded after a
  *   transfer elsewhere (online banking, direct debit): payables to the money account on the day of the payment. As for
- *   expense claims, a payment counts as made when it is recorded (R35); the bank import later confirms it;
+ *   expense claims, a payment counts as made when it is recorded; the bank import later confirms it;
  * - what is still open can be cancelled (a credit note or a cash discount of the supplier): payables back to the
  *   expense. That is final;
  * - a payment that did not happen is reversed (a counter-booking), while it is not confirmed by the bank statement.
@@ -108,7 +108,7 @@ class SupplierInvoices
                     throw AccountingException::because('supplier_twice', ['number' => $number, 'supplier' => $locked->name]);
                 }
                 if (! $locked->is_supplier) {
-                    $locked->forceFill(['is_supplier' => true])->save(); // an organisation of the address book that sends an invoice is a supplier (V11)
+                    $locked->forceFill(['is_supplier' => true])->save(); // an organisation of the address book that sends an invoice is a supplier
                 }
                 $invoice = SupplierInvoice::query()->create([
                     'supplier_id' => $locked->id, 'number' => $number, 'issued_on' => $issued->toDateString(), 'due_on' => $due->toDateString(),
@@ -312,7 +312,7 @@ class SupplierInvoices
         }
         $date = Carbon::parse($on)->startOfDay();
         DB::transaction(function () use ($invoice, $date, $reason, $by) {
-            CostCenterMoves::lockSeries([$invoice->event_id]); // the series first (95A), then the invoice
+            CostCenterMoves::lockSeries([$invoice->event_id]); // the series first, then the invoice
             $this->lock($invoice);
             $open = $invoice->openCents();
             if ($open <= 0) {
@@ -415,7 +415,7 @@ class SupplierInvoices
             return null;
         }
 
-        // The series first, then the invoice (95A, the order of cancel()) – also when the backfill books it (review of package 15):
+        // The series first, then the invoice (95A, the order of cancel()) – also when the backfill books it:
         // the cost centre the expense is on now is read and booked in one transaction, a move of the series waits or is seen.
         return DB::transaction(function () use ($invoice, $by) {
             CostCenterMoves::lockSeries([$invoice->event_id]);
@@ -435,7 +435,7 @@ class SupplierInvoices
         });
     }
 
-    /** The cost centre the expense of the invoice is on now (94A): its booking followed through the moves, else the invoice's. */
+    /** The cost centre the expense of the invoice is on now: its booking followed through the moves, else the invoice's. */
     private function costCenterNow(SupplierInvoice $invoice): ?int
     {
         $entry = $this->booking($invoice);

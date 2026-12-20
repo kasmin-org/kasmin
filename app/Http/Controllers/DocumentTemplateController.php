@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Package 20: the PDFs of the editor of templates – the live preview (made by the editor, kept for its person) and a sample
+ * The PDFs of the editor of templates – the live preview (made by the editor, kept for its person) and a sample
  * PDF of a saved template. Both contain made-up sample data only.
  */
 class DocumentTemplateController extends Controller

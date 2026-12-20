@@ -21,7 +21,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * N11 (F30): the oldest version a release can be installed over ("minimum_from" in requirements.json). The updaters of versions
+ * The oldest version a release can be installed over ("minimum_from" in requirements.json). The updaters of versions
  * before 0.66 do not know it – for them the published file has a line among the extensions, which they refuse.
  */
 class MinimumVersionTest extends TestCase

@@ -26,7 +26,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * R20: every line of a single invoice is booked on its own income account and cost centre – by default "Other income"
+ * Every line of a single invoice is booked on its own income account and cost centre – by default "Other income"
  * and the standard cost centre of that account, else the standard cost centre; in the form, REST and MCP.
  */
 class SingleInvoicesTest extends TestCase

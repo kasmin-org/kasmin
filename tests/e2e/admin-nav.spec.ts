@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// 02d: the top bar of the admin interface fits on every common screen width – the areas never scroll sideways, the
+// The top bar of the admin interface fits on every common screen width – the areas never scroll sideways, the
 // search shrinks to a button where it would not fit, and the logo leads to the dashboard. The CI instance is English
 // (the longer names for the areas in most places); German was checked by hand with the same widths.
 // Needs one login link of an administrator per project: KASMIN_NAV_DESKTOP and KASMIN_NAV_PHONE. Skipped when not set.

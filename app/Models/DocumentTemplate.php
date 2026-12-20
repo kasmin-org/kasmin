@@ -8,7 +8,7 @@ use App\Support\Documents\Page;
 use Illuminate\Support\Carbon;
 
 /**
- * Package 20: a template of invoices or letters – its page settings and its blocks (see App\Support\Documents). Which
+ * A template of invoices or letters – its page settings and its blocks (see App\Support\Documents). Which
  * template is used for what (membership fees, events, reminders, credit notes, letters) is set in the invoice settings.
  *
  * @property int $id

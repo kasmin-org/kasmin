@@ -17,8 +17,8 @@ use App\Support\Settings;
 use Illuminate\Support\Carbon;
 
 /**
- * Turns a template into queued mails for a recipient (MS01, MT03, MT06): placeholders, layout with the footer links
- * (CO03), plain-text part.
+ * Turns a template into queued mails for a recipient: placeholders, layout with the footer links,
+ * plain-text part.
  */
 class Composer
 {
@@ -26,15 +26,15 @@ class Composer
 
     /**
      * @param  array{event?: Event|null, participation?: Participation|null, participations?: list<Participation>, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null, membership?: Membership|null, membership_end?: array{invoice?: string, cancelled?: list<string>}, form?: Form|null}  $about
-     * @param  list<array<string, mixed>>|null  $attachments  generated attachments, e.g. [['invoice_id' => 1, 'paid' => false]] (MT08)
+     * @param  list<array<string, mixed>>|null  $attachments  generated attachments, e.g. [['invoice_id' => 1, 'paid' => false]]
      */
     public function queue(string|MailTemplate $template, Person $recipient, array $about = [], string $kind = 'transactional', string $status = 'queued', ?int $mailingId = null, ?array $attachments = null, ?bool $letter = null): ?OutgoingMail
     {
         $template = is_string($template) ? MailTemplate::query()->where('key', $template)->where('active', true)->first() : $template;
         $address = $recipient->primaryEmail();
-        // By post (V10): the mail becomes a letter of the print queue instead – also without an e-mail address. A newsletter is
+        // By post: the mail becomes a letter of the print queue instead – also without an e-mail address. A newsletter is
         // never a letter (it is subscribed to with an address and unsubscribed by its link).
-        // A mailing decides the way itself (package 21: e-mail, post or both) and passes it.
+        // A mailing decides the way itself (e-mail, post or both) and passes it.
         $letter = Letters::used() && ($letter ?? $recipient->postal_mail) && $kind !== 'newsletter' && $recipient->getAttribute('anonymised_at') === null;
         if ($template === null || ($address === null && ! $letter)) {
             return null;
@@ -48,13 +48,13 @@ class Composer
             return $this->letter($template, $rendered, ['person_id' => $recipient->id, 'to_name' => $recipient->fullName(),
                 'event_id' => $about['event']->id ?? $about['participation']->event_id ?? $about['invoice']->event_id ?? null], $kind, $status, $mailingId, $attachments);
         }
-        // A personal link says how long it is valid; the date is set when the mail is sent (B14).
+        // A personal link says how long it is valid; the date is set when the mail is sent.
         if (MailLinks::has($rendered['html'].$rendered['text'])) {
             $until = __('mail.link_valid_until', ['date' => MailLinks::UNTIL_PLACEHOLDER], $locale);
             $rendered['html'] .= '<p style="font-size:13px;color:#57534e;">'.e($until).'</p>';
             $rendered['text'] .= "\n\n".$until;
         }
-        // Every newsletter carries its own link to unsubscribe, signed and without login (R26).
+        // Every newsletter carries its own link to unsubscribe, signed and without login.
         $unsubscribe = $kind === 'newsletter' ? Newsletter::unsubscribeUrl($recipient) : null;
 
         return OutgoingMail::query()->create([
@@ -78,8 +78,8 @@ class Composer
     }
 
     /**
-     * A mail to an organisation of the address book (V11): an invoice, a reminder or a payment confirmation, to its
-     * e-mail address – or a letter of the print queue when it gets them by post or has no address (V10). Null without an
+     * A mail to an organisation of the address book: an invoice, a reminder or a payment confirmation, to its
+     * e-mail address – or a letter of the print queue when it gets them by post or has no address. Null without an
      * active template.
      *
      * @param  array{event?: Event|null, invoice?: Invoice|null}  $about
@@ -89,7 +89,7 @@ class Composer
     {
         $model = MailTemplate::query()->where('key', $template)->where('active', true)->first();
         $address = trim((string) $recipient->email);
-        $letter = Letters::used() && ($recipient->postal_mail || $address === ''); // by post, or without an e-mail address (V10)
+        $letter = Letters::used() && ($recipient->postal_mail || $address === ''); // by post, or without an e-mail address
         if ($model === null || ($address === '' && ! $letter)) {
             return null;
         }
@@ -113,7 +113,7 @@ class Composer
     }
 
     /**
-     * A letter instead of a mail (V10): an entry of the mail log on the channel "post", waiting on the page "To print"
+     * A letter instead of a mail: an entry of the mail log on the channel "post", waiting on the page "To print"
      * (held with its mailing until the mailing is sent). Its body is the body of the mail, without the frame, the links of
      * the footer and the link to unsubscribe – paper has none.
      *
@@ -152,12 +152,12 @@ class Composer
     }
 
     /**
-     * The standard colour of the buttons (package 09): the dark green of the buttons of the portal (kasmin-600). White text on
+     * The standard colour of the buttons: the dark green of the buttons of the portal (kasmin-600). White text on
      * it has a contrast of 5.1:1 – WCAG 2.2 AA needs 4.5:1; the Kasmin green of the logo (#1da029) has only 3.4:1.
      */
     public const string COLOUR = '#187f22';
 
-    /** Colour of buttons and of the line on top (MT06). */
+    /** Colour of buttons and of the line on top. */
     public static function colour(): string
     {
         $colour = (string) Settings::get('mail_color');

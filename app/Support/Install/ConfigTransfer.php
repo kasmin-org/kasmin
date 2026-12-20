@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Export and import of mail templates and automations as JSON (AP03), e.g. to share them between organisations or
+ * Export and import of mail templates and automations as JSON, e.g. to share them between organisations or
  * keep them in version control. Import creates what is missing; existing entries are only replaced with $update
  * (templates get a new version). Templates are validated with the sandbox before anything is saved; automations
  * are always imported switched off.

@@ -21,7 +21,7 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Letters for people without e-mail (V10): the print queue ("To print"), its PDF for window envelopes, marking letters as
+ * Letters for people without e-mail: the print queue ("To print"), its PDF for window envelopes, marking letters as
  * printed, and address labels. Scopes: mail:read or finance:read (the letters and their PDF – as in the admin interface,
  * the treasurer prints the invoices; with finance:* alone only the letters about invoices and to organisations), mail:write or
  * finance:write (marking); labels need people:read. The PDFs of more than 40 letters are made in the background (0.46): start,
@@ -47,7 +47,7 @@ class LettersController extends ApiController
 
     /**
      * One PDF of the letters (ids, comma-separated or as a list; default: all waiting), as "To print" makes it. Marks nothing.
-     * At most 40 letters in one PDF (F10): part (from 1) chooses which 40; the headers X-Letters-Total and X-Letters-Parts say
+     * At most 40 letters in one PDF: part (from 1) chooses which 40; the headers X-Letters-Total and X-Letters-Parts say
      * how many there are.
      */
     public function pdf(Request $request): Response
@@ -62,7 +62,7 @@ class LettersController extends ApiController
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422, $parts);
         }
-        // 15B (package 12c): every download over REST and MCP is in the audit log (the number of letters and the part, no address).
+        // Every download over REST and MCP is in the audit log (the number of letters and the part, no address).
         Audit::record('letters.pdf_downloaded', null, null, ['letters' => $chosen->count(), 'part' => $part,
             'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
@@ -70,7 +70,7 @@ class LettersController extends ApiController
     }
 
     /**
-     * How many there are and in how many parts of one PDF (F10).
+     * How many there are and in how many parts of one PDF.
      *
      * @return array<string, string>
      */
@@ -94,7 +94,7 @@ class LettersController extends ApiController
     /**
      * Address labels as PDF: people (public ids, comma-separated or a list), group (id: its members with subgroups) or
      * letters (true: the letters waiting to be printed, needs mail:read as well); layout 3x8 (default), 3x7, 2x8, 2x7;
-     * start (the first free label of a sheet used in part). People without an address are left out. merge (B3): one label
+     * start (the first free label of a sheet used in part). People without an address are left out. merge: one label
      * per address with all names, a child's label goes to its legal guardian – people and groups only.
      */
     public function labels(Request $request): Response
@@ -105,8 +105,8 @@ class LettersController extends ApiController
             'layout' => ['sometimes', 'nullable', Rule::in(array_keys(Labels::LAYOUTS))], 'start' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:24'],
             'part' => ['sometimes', 'nullable', 'integer', 'min:1'], 'merge' => ['sometimes', 'boolean'],
         ]);
-        $merge = $request->boolean('merge'); // B3: one label per address (people and groups; letters keep one each)
-        // At most 200 labels of people or a group in one PDF (F10), those of the letters by the parts of the letters (40): part
+        $merge = $request->boolean('merge'); // One label per address (people and groups; letters keep one each)
+        // At most 200 labels of people or a group in one PDF, those of the letters by the parts of the letters (40): part
         // (from 1) chooses which; X-Labels-Total and X-Labels-Parts say how many.
         $part = (int) ($data['part'] ?? 1);
         if ((bool) ($data['letters'] ?? false)) {
@@ -188,7 +188,7 @@ class LettersController extends ApiController
     {
         $model = $this->printJob($job);
         if ($model->status === 'expired' || ($model->status === 'done' && $model->expires_at?->isPast())) {
-            // 0.47.1 (13B): its letters may have been printed and still wait for the mark – the status says so as the page does.
+            // 0.47.1: its letters may have been printed and still wait for the mark – the status says so as the page does.
             return response()->json(['message' => 'The file was deleted after '.PrintJobs::KEEP_HOURS.' hours; start the PDF again.'
                 .(PrintJobs::awaitsMarking($model) ? ' Its letters are not marked as printed yet: if the file was printed, POST /letters/jobs/'.$model->id.'/printed.' : ''),
                 'data' => PrintJobs::data($model)], 410);
@@ -197,7 +197,7 @@ class LettersController extends ApiController
             return response()->json(['message' => $model->status === 'failed' ? 'The PDF failed: '.$model->error : 'The PDF is still being made.', 'data' => PrintJobs::data($model)], 409);
         }
 
-        // 15B (package 12c): every download over REST and MCP is in the audit log, letters and address labels alike.
+        // Every download over REST and MCP is in the audit log, letters and address labels alike.
         Audit::record($model->kind === 'labels' ? 'labels.pdf_downloaded' : 'letters.pdf_downloaded', null, null, ['job' => $model->id,
             'pages' => $model->stats['pages'] ?? null, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
@@ -248,7 +248,7 @@ class LettersController extends ApiController
     }
 
     /**
-     * The letters the token may see (F2, 0.36): with mail:read or mail:write all, with the finance scopes alone those about invoices and to
+     * The letters the token may see (0.36): with mail:read or mail:write all, with the finance scopes alone those about invoices and to
      * organisations.
      *
      * @param  Builder<OutgoingMail>  $query

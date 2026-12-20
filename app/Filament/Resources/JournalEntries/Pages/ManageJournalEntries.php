@@ -23,9 +23,9 @@ class ManageJournalEntries extends ManageRecords
     {
         return [
             ...$this->listTools(),
-            // Package 19b: print the list as it is shown (the menu and the buttons are left out); Export → PDF has all rows.
+            // Print the list as it is shown (the menu and the buttons are left out); Export → PDF has all rows.
             Action::make('print')->label(__('bookings.print'))->icon('heroicon-o-printer')->color('gray')->alpineClickHandler('window.print()'),
-            // Package 19b: every kind of booking from one place – a simple booking here, the documents on their pages with their form open.
+            // Every kind of booking from one place – a simple booking here, the documents on their pages with their form open.
             ActionGroup::make([
                 $this->bookAction(),
                 self::link('supplier_invoice', 'heroicon-o-inbox-arrow-down', SupplierInvoiceResource::class, 'enter'),

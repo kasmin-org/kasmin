@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * 96A: the prefix of the tables. The whole suite also runs with DB_PREFIX=kasmin_ on MariaDB (CI); these tests check the
+ * The prefix of the tables. The whole suite also runs with DB_PREFIX=kasmin_ on MariaDB (CI); these tests check the
  * rules themselves on every database.
  */
 class TablePrefixTest extends TestCase
@@ -81,7 +81,7 @@ class TablePrefixTest extends TestCase
         }
     }
 
-    /** Review before 0.66: "$" also matched before a line break at the end – "kasmin_\n" passed and went into .env. */
+    /** "$" also matched before a line break at the end – "kasmin_\n" passed and went into .env. */
     public function test_review_066_a_prefix_or_env_value_with_a_line_break_at_the_end_is_refused(): void
     {
         foreach (["kasmin_\n", "k_\r\n", "\n"] as $prefix) {

@@ -56,7 +56,7 @@ class ListToolsTest extends TestCase
         $this->assertSame(3, AuditEvent::query()->where('action', 'table.exported')->count());
     }
 
-    /** N8 (241B): the list and its export name the fixed fields by their own names; a field hidden in the administration has no column. */
+    /** The list and its export name the fixed fields by their own names; a field hidden in the administration has no column. */
     public function test_the_list_and_its_export_follow_the_names_and_the_hiding_of_the_fixed_fields(): void
     {
         $this->actAs('administrator', 'a@example.org');

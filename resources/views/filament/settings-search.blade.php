@@ -1,5 +1,5 @@
 {{--
-    Search in the settings (S01, 02e). First the page that is open: fields and sections that do not match are hidden, nothing is
+    Search in the settings. First the page that is open: fields and sections that do not match are hidden, nothing is
     sent to the server. When nothing matches here, the index of the other settings pages (SettingsSearch, only the pages this
     person may open) gives "Found in: page → section" with the field, each a link that opens the page at the section and
     highlights the field (#in=…&find=…). That part of the link is read here, too, also on pages without the field ($search false).

@@ -12,7 +12,7 @@ use Filament\Resources\Pages\ManageRecords;
 
 class ListPublicForms extends ManageRecords
 {
-    use UndoesSwitchColumns; // N5: "Undo" of the switches in the column Active
+    use UndoesSwitchColumns; // "Undo" of the switches in the column Active
 
     protected static string $resource = PublicFormResource::class;
 
@@ -22,7 +22,7 @@ class ListPublicForms extends ManageRecords
     }
 
     /**
-     * N5: switching off a public form with open submissions asks first (SwitchColumn); confirmed, it is switched off like a
+     * Switching off a public form with open submissions asks first (SwitchColumn); confirmed, it is switched off like a
      * click, with "Undo".
      */
     public function confirmSwitchOffAction(): Action

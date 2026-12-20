@@ -13,7 +13,7 @@
             return [...$root.closest('.fi-page')?.querySelectorAll('form') ?? []].find((f) => f.hasAttribute('wire:submit')) ?? null
         },
         data() {
-            // G1: switches take effect at once – their fields count as saved, also while a dialog asks first.
+            // Switches take effect at once – their fields count as saved, also while a dialog asks first.
             const data = { ...$wire.data }
             const keys = Array.isArray($wire.instantSwitchKeys) ? $wire.instantSwitchKeys : []
             const saved = keys.length > 0 && typeof $wire.savedData === 'object' && $wire.savedData !== null ? $wire.savedData : {}

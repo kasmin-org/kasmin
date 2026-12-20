@@ -8,7 +8,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Mail\Newsletter;
 
 /**
- * What can be switched on and off outside the global settings, with its state and the way to its switch (N11, S4): "What can I switch
+ * What can be switched on and off outside the global settings, with its state and the way to its switch: "What can I switch
  * off?" has one answer, while every switch stays with its own settings.
  */
 final class Functions

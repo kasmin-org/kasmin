@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** R13: the standard invoice runs choose the instalment by its position in the payment plan: the 1st and the last one. */
+/** The standard invoice runs choose the instalment by its position in the payment plan: the 1st and the last one. */
 class StandardInvoiceRunsTest extends TestCase
 {
     use RefreshDatabase;

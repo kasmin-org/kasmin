@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $person_id
  * @property int $membership_type_id
- * @property int $joining_fee_cents what the member owes for joining, taken from the type when the membership is added (V18)
+ * @property int $joining_fee_cents what the member owes for joining, taken from the type when the membership is added
  * @property int $joining_fee_installments
  * @property int|null $participation_id the registration a membership for the duration of an event belongs to; without one the
  *                                      membership lasts until it is ended. The type says nothing about it: the same type can be
@@ -31,15 +31,15 @@ class Membership extends BaseModel
      */
     public array $replaced = [];
 
-    /** Whether Memberships::add() left out the joining fee of the type because the type changed (3B); not stored. */
+    /** Whether Memberships::add() left out the joining fee of the type because the type changed; not stored. */
     public bool $joiningFeeWaived = false;
 
     protected static function booted(): void
     {
-        // A member on the first day of an event needs no membership for its duration (V3).
+        // A member on the first day of an event needs no membership for its duration.
         static::saved(fn (Membership $m) => app(EventMemberships::class)->memberChanged($m));
         static::deleted(fn (Membership $m) => app(EventMemberships::class)->memberChanged($m));
-        // A new membership owes the joining fee of its type as it is today (V18); changing the type later changes nothing.
+        // A new membership owes the joining fee of its type as it is today; changing the type later changes nothing.
         static::creating(function (Membership $membership): void {
             // A membership for the duration of an event owes no joining fee.
             if ($membership->isForEvent()) {
@@ -48,7 +48,7 @@ class Membership extends BaseModel
             }
             if ($membership->getAttribute('joining_fee_cents') === null) {
                 $type = MembershipType::query()->find((int) $membership->getAttribute('membership_type_id'));
-                // Package 17: the joining fee has its own switch, independent of the membership fee.
+                // The joining fee has its own switch, independent of the membership fee.
                 $membership->setAttribute('joining_fee_cents', $type !== null ? (int) $type->getAttribute('joining_fee_cents') : 0);
                 $membership->setAttribute('joining_fee_installments', max(1, (int) ($type?->getAttribute('joining_fee_installments') ?? 1)));
             }
@@ -93,7 +93,7 @@ class Membership extends BaseModel
         return $this->belongsTo(Person::class);
     }
 
-    /** @return BelongsTo<Participation, $this> the registration of a membership for the duration of an event (V3) */
+    /** @return BelongsTo<Participation, $this> the registration of a membership for the duration of an event */
     public function participation(): BelongsTo
     {
         return $this->belongsTo(Participation::class);

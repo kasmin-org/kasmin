@@ -6,7 +6,7 @@ use App\Support\LocalTime;
 use Illuminate\Http\Request;
 
 /**
- * A date as people type it (N11, 33): the portal and the public forms take the same texts as the date field does in the
+ * A date as people type it: the portal and the public forms take the same texts as the date field does in the
  * browser (resources/js/date-text.js), so that they also work without JavaScript. Both are tested with
  * tests/Fixtures/date-texts.json.
  *

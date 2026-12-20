@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * The order of every waitlist – of an event role and of a group: first who has priority, then the date of the registration (WL02).
+ * The order of every waitlist – of an event role and of a group: first who has priority, then the date of the registration.
  * Priority is given by the team, with a reason of its own words. That a brother or sister takes part is only shown: whether it
  * means priority is decided by people.
  *
@@ -67,8 +67,8 @@ class Waitlist
     }
 
     /**
-     * Who of these people has a brother or sister with a place in the event (P38: a child of the same legal guardian); what
-     * somebody registered itself stays private (PE05a).
+     * Who of these people has a brother or sister with a place in the event (a child of the same legal guardian); what
+     * somebody registered itself stays private.
      *
      * @param  array<array-key, int>  $people
      * @return list<int> person ids

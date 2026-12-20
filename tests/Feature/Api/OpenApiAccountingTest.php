@@ -27,7 +27,7 @@ class OpenApiAccountingTest extends TestCase
         foreach (['use_accounting', 'expense_four_eyes'] as $field) {
             $this->assertContains($field, $body('/settings', 'patch'));
         }
-        // Q42: the retention periods are changed only in the admin interface.
+        // The retention periods are changed only in the admin interface.
         foreach (['retention_receipt_years', 'retention_iban_days', 'confirm_receipt_files', 'confirm_iban_copies'] as $field) {
             $this->assertNotContains($field, $body('/settings', 'patch'));
         }
@@ -36,7 +36,7 @@ class OpenApiAccountingTest extends TestCase
         $this->assertArrayNotHasKey('409', $paths['/invoices']['get']['responses'] ?? [], 'invoices work without the accounting');
     }
 
-    /** Review after 0.43.0: the arguments of the endpoints of 0.42 that were read in helper methods are documented. */
+    /** The arguments of the endpoints of 0.42 that were read in helper methods are documented. */
     public function test_the_arguments_of_series_deletion_switching_on_and_cancelling_are_documented(): void
     {
         $paths = OpenApiDocument::paths($this);

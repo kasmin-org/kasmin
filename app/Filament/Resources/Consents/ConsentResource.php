@@ -15,7 +15,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 /**
- * Consents and opt-outs with date and source (AD73, CO05).
+ * Consents and opt-outs with date and source.
  */
 class ConsentResource extends Resource
 {

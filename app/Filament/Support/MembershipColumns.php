@@ -95,7 +95,7 @@ final class MembershipColumns
     private static function label(Person $person, ?Membership $m): ?string
     {
         if ($m === null) {
-            return NewsletterColumns::only($person) ? (string) __('newsletter.states.only') : null; // N11
+            return NewsletterColumns::only($person) ? (string) __('newsletter.states.only') : null;
         }
         $status = Memberships::status($m);
         // For the duration of an event: which one, so that it is not taken for a lasting membership of the type.
@@ -204,7 +204,7 @@ final class MembershipColumns
         };
     }
 
-    /** Up to this many selected people are named in the dialog (G4). */
+    /** Up to this many selected people are named in the dialog. */
     private const int NAMED = 5;
 
     /** @param  Collection<int, Model>  $records */
@@ -218,7 +218,7 @@ final class MembershipColumns
     {
         return BulkAction::make('end_membership')->label(__('memberships.bulk_end'))->icon('heroicon-o-stop-circle')->color('warning')
             ->visible(fn () => Permissions::current('people', 'edit'))->requiresConfirmation()
-            // G4: the dialog names how many people (and, for a few, who) and the button what it does.
+            // The dialog names how many people (and, for a few, who) and the button what it does.
             ->modalHeading(fn (Collection $records) => trans_choice('memberships.bulk_end_heading', $records->count(), ['count' => $records->count(), 'name' => self::names($records)]))
             ->modalDescription(fn (Collection $records) => trim(($records->count() > 1 && $records->count() <= self::NAMED ? __('memberships.bulk_end_names', ['names' => self::names($records)]).' ' : '').__('memberships.bulk_end_hint')))
             ->modalSubmitActionLabel(fn (Collection $records) => trans_choice('memberships.bulk_end_submit', $records->count(), ['count' => $records->count()]))

@@ -11,7 +11,7 @@ use Illuminate\View\View;
 use PragmaRX\Google2FAQRCode\Google2FA;
 
 /**
- * Second factor (TOTP app) for administrative roles (L06). Set up on first login, asked after every login.
+ * Second factor (TOTP app) for administrative roles. Set up on first login, asked after every login.
  */
 class TwoFactorController extends Controller
 {

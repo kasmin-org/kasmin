@@ -6,7 +6,7 @@ use Dedoc\Scramble\CacheableGenerator;
 use stdClass;
 
 /**
- * The OpenAPI description of the REST API (X02), public at /docs/api and /docs/api.json. To work it out takes the server
+ * The OpenAPI description of the REST API, public at /docs/api and /docs/api.json. To work it out takes the server
  * many seconds, so the release package and the Docker image bring it along (scramble:export) and the web server only
  * hands it out; it is worked out on demand only while somebody develops Kasmin.
  */

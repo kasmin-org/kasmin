@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
-/** Package 19: the groups of the chart of accounts, their order, the switch "Use account numbers" and the lock of the type (145B). */
+/** The groups of the chart of accounts, their order, the switch "Use account numbers" and the lock of the type. */
 class AccountGroupsTest extends TestCase
 {
     use RefreshDatabase;
@@ -171,7 +171,7 @@ class AccountGroupsTest extends TestCase
     }
 
     /**
-     * Review of package 19 (145B): an own bank account without bookings keeps its type while a line of a bank statement not matched
+     * An own bank account without bookings keeps its type while a line of a bank statement not matched
      * yet names it – turned into an expense account, matching the line would book the bank side on an expense account.
      */
     public function test_review_p19_145b_the_type_stays_while_a_bank_statement_line_names_the_account(): void

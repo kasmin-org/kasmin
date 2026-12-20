@@ -6,7 +6,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 /**
- * A translation with some of its values in bold (P16, 0.46.2). The text of the translation is escaped like every other
+ * A translation with some of its values in bold (0.46.2). The text of the translation is escaped like every other
  * output – translations come from Weblate, and a translation must never bring its own markup into a page or mail. Only the
  * markup of this class is added, around the escaped values named in $strong.
  */

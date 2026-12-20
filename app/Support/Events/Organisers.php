@@ -9,7 +9,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * The organiser of an event (V14). Administrators and whoever may edit all events (Events: edit, counting for everything)
+ * The organiser of an event. Administrators and whoever may edit all events (Events: edit, counting for everything)
  * enter any person. Everybody else who saves an event – with the right "create own events", or a role for the own events –
  * enters only itself: a new event gets the person as organiser, and an existing one may get it as organiser, but its
  * organiser is never given to somebody else or taken away. The rule holds wherever an event is saved by a person: the admin

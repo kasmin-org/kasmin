@@ -7,7 +7,7 @@
     </div>
     @if (session('status'))<div class="mb-4 rounded-lg notice-success p-3 text-sm" role="status">{{ session('status') }}</div>@endif
     @if ($errors->any())<div class="mb-4 rounded-lg notice-error p-3 text-sm" role="alert">{{ $errors->first() }}</div>@endif
-    {{-- G27: "Please do" at the top – every missing form and open invoice of the person and each child, most urgent first. --}}
+    {{-- "Please do" at the top – every missing form and open invoice of the person and each child, most urgent first. --}}
     @if ($tasks !== [])
         <section class="mb-6 rounded-xl bg-summer-500/15 p-4" aria-labelledby="tasks" data-tasks>
             <h2 id="tasks" class="mb-2 text-lg font-semibold">{{ __('portal.tasks') }}</h2>
@@ -25,7 +25,7 @@
             <h2 id="children" class="mb-3 text-lg font-semibold">{{ __('portal.children') }}</h2>
             <div class="grid gap-3">
                 @foreach ($children as $child)
-                    {{-- G27: the card looks like what it is – a link to the page of the child ("Details →"), with its missing forms. --}}
+                    {{-- The card looks like what it is – a link to the page of the child ("Details →"), with its missing forms. --}}
                     <a href="{{ route('portal.child', $child->public_id) }}" class="block rounded-xl border border-kasmin-field p-4 hover:border-kasmin-600" data-child>
                         <div class="flex items-baseline justify-between gap-2">
                             <h3 class="font-semibold">{{ $child->fullName() }}</h3>
@@ -48,7 +48,7 @@
         <p class="mb-2">{{ __('portal.no_family_admin') }}</p>
         <a href="/admin" class="mb-4 block w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 text-center font-semibold text-white">{{ __('portal.to_admin') }}</a>
     @endif
-    {{-- G27: with children, the own registrations of the adult are named so and shown only when there are some or some are open; G33: 44 px high. --}}
+    {{-- With children, the own registrations of the adult are named so and shown only when there are some or some are open; 44 px high. --}}
     @if ($person)<p class="mb-4 flex flex-wrap gap-x-6"><a class="inline-flex min-h-11 items-center underline" href="{{ route('portal.profile') }}">{{ __('portal.profile') }}</a>@if ($ownRegistrations)<a class="inline-flex min-h-11 items-center underline" href="{{ route('portal.child', $person->public_id) }}" data-own-registrations>{{ __($children->isEmpty() ? 'public.own' : 'portal.own_adult') }}</a>@endif @if ($children->isEmpty() && \App\Support\People\EmergencyContacts::offered($person))<a class="inline-flex min-h-11 items-center underline" href="{{ route('portal.emergency') }}">{{ __('forms.emergency_contacts') }}</a>@endif@if ($expenses)<a class="inline-flex min-h-11 items-center underline" href="{{ route('portal.expenses') }}" data-expenses-link>{{ __('accounting.expenses.portal.title') }}</a>@endif</p>@endif
     @if (\App\Support\People\SignUps::mayAddChildren($person))
         <a href="{{ route('portal.child.create') }}" class="mt-2 block w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 text-center font-semibold text-white">{{ __('portal.add_child') }}</a>
@@ -69,7 +69,7 @@
             <ul class="divide-y divide-kasmin-line text-sm">
                 @foreach ($invoices as $invoice)
                     @php($state = $invoice->isOverdue() ? 'overdue' : $invoice->status)
-                    {{-- G38: the link says that it opens a PDF; G33: it covers the whole row (the payment data stay above it). --}}
+                    {{-- The link says that it opens a PDF; It covers the whole row (the payment data stay above it). --}}
                     <li class="relative flex min-h-11 flex-wrap items-baseline justify-between gap-2 py-2">
                         <span>
                             <a class="underline after:absolute after:inset-0 after:content-['']" href="{{ route('portal.invoice.pdf', $invoice) }}" target="_blank" rel="noopener" data-invoice-pdf>{{ __('finance.type.'.$invoice->type) }} {{ $invoice->number }} (PDF)</a>

@@ -6,7 +6,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
- * Why a check of the mail server failed, in one plain sentence (N11, 26 and 27): what people can do about it. What the server said
+ * Why a check of the mail server failed, in one plain sentence: what people can do about it. What the server said
  * stays next to it as "technical details". The kinds come from the messages of PHP, OpenSSL and the mail library for the way to the
  * server, and from the codes and words of the usual servers (Postfix, Exim, Exchange and Microsoft 365, Google) after that.
  */

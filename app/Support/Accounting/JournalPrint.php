@@ -76,7 +76,7 @@ class JournalPrint
     }
 
     /**
-     * The lines of the print, the first two are the header. A part of a longer journal (review 0.45) starts with what was
+     * The lines of the print, the first two are the header. A part of a longer journal starts with what was
      * brought forward from $since (the start of the period) up to the day before $from and ends with the sum of the part and
      * what is carried forward – the last part with the total of the period.
      *

@@ -15,17 +15,17 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 /**
- * Package 20: templates within the limits of a web host – the letters PDF when the letter template and the invoice templates
+ * Templates within the limits of a web host – the letters PDF when the letter template and the invoice templates
  * cannot share one document (every letter and invoice on its own, a Swiss payment part made twice), with as many letters as
  * Letters::perPdf() allows then, and one refresh of the live preview of the editor; 40 letters with a logo of 1 MB in the
- * letterhead (review of package 20: the logo was in the HTML 80 times, 115 MB).
+ * letterhead (the logo was in the HTML 80 times, 115 MB).
  */
 class DocumentTemplatesTest extends WebhosterTestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
     }
 
     public function test_letters_with_templates_of_their_own_and_the_live_preview(): void

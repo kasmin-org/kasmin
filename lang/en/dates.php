@@ -1,6 +1,6 @@
 <?php
 
-// N11 (33): the date field of the administration, the portal and the public forms.
+// The date field of the administration, the portal and the public forms.
 return [
     'placeholder' => 'DD/MM/YYYY',
     'time_placeholder' => 'HH:MM',

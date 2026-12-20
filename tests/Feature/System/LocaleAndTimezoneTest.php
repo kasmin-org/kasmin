@@ -86,7 +86,7 @@ class LocaleAndTimezoneTest extends TestCase
     {
         Settings::set('timezone', 'Europe/Vienna');
         RuntimeSettings::apply();
-        // Package 11: PHP and the database stay in UTC; the setting is the zone in which times are shown and entered.
+        // PHP and the database stay in UTC; the setting is the zone in which times are shown and entered.
         $this->assertSame('UTC', now()->getTimezone()->getName());
         $this->assertSame('UTC', date_default_timezone_get());
         $this->assertSame('Europe/Vienna', LocalTime::timezone());

@@ -120,8 +120,8 @@ class EventsController extends ApiController
      * stays, null empties a field) and the roles that are not listed are removed; a role with registrations cannot
      * be removed. "prices" replaces all prices by age or date. "installments" works like roles: an instalment is
      * found by its id (or, without an id, by its exact name); the ones that are not listed are removed, but not once
-     * they have invoices. "status" "cancelled" is refused (422, 45B): cancel with POST /events/{id}/cancel, which tells the
-     * people registered; an event cancelled already keeps it – another status for it is refused as well (422, 88B): POST
+     * they have invoices. "status" "cancelled" is refused (422): cancel with POST /events/{id}/cancel, which tells the
+     * people registered; an event cancelled already keeps it – another status for it is refused as well (422): POST
      * /events/{id}/reinstate.
      */
     public function update(Request $request, string $event): JsonResponse
@@ -132,7 +132,7 @@ class EventsController extends ApiController
     }
 
     /**
-     * Cancels the event (status cancelled; 0.42, Q36): Kasmin holds the deposits deferred for it, and books those named in
+     * Cancels the event (status cancelled; 0.42): Kasmin holds the deposits deferred for it, and books those named in
      * deposits_into_result into the result now – "all", or a list of {real_account, cost_center}: the real account and cost
      * centre (ids, or the objects; cost_center null for none) of a deposit as GET /accounting/deferrals lists it ("account" is
      * taken as the real account too) – on date (default today, in an open
@@ -141,7 +141,7 @@ class EventsController extends ApiController
      * Feedback round 02e (BREAKING): confirm true is required, the people registered get the message "Event
      * cancelled" unless notify is false, and the answer names mails_queued and letters_queued; dry_run answers with the
      * consequences (registrations, mails, letters, open invoices) and changes nothing – what the dialog of the admin shows.
-     * Review 0.35, K2: cancel_registrations true also cancels the registrations and the open invoices (credit notes; with open
+     * Cancel_registrations true also cancels the registrations and the open invoices (credit notes; with open
      * invoices finance:write); the answer names registrations_cancelled and invoices_cancelled.
      */
     #[BodyParameter('deposits_into_result', 'deposits booked into the result now: "all" (or ["all"]), or a list of {real_account, cost_center} – ids or the objects of GET /accounting/deferrals ("account" is taken as the real account too); needs finance:write and approvals:decide', type: 'string|array')]
@@ -209,7 +209,7 @@ class EventsController extends ApiController
                 $consequences['registrations'], $consequences['mails'], $consequences['letters'], $notify ? ' (notify: false sends none)' : '')]]);
         }
         if ($withRegistrations && $consequences['open_invoices'] > 0) {
-            $this->scope('finance:write'); // K2: cancelling the open invoices with a credit note
+            $this->scope('finance:write'); // Cancelling the open invoices with a credit note
         }
         $person = auth()->user();
         $done = app(Cancellation::class)->cancel($model, $keys, $data['date'] ?? null, $data['reason'] ?? null, $person instanceof Person ? $person : null, $notify, $withRegistrations);
@@ -223,7 +223,7 @@ class EventsController extends ApiController
     }
 
     /**
-     * 88B: a cancelled event takes place after all – the action *Take place after all* of the admin interface. "status" is the
+     * A cancelled event takes place after all – the action *Take place after all* of the admin interface. "status" is the
      * status it gets (any but cancelled; default announced). Its deposits are no longer held and the reminders of its open
      * invoices go on; registrations and invoices cancelled with it stay cancelled, and no mail goes out. Audit log:
      * event.reinstated. 422 when the event is not cancelled.
@@ -328,7 +328,7 @@ class EventsController extends ApiController
     {
         $this->scope('events:read');
         $model = $this->event($event);
-        $role = filled($request->query('role')) ? EventRole::requireIn($model, $request->query('role'))->role_key : null; // id or exact name (V4)
+        $role = filled($request->query('role')) ? EventRole::requireIn($model, $request->query('role'))->role_key : null; // id or exact name
         $items = Participation::query()->where('event_id', $model->id)->with('person', 'event.roles')
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
             ->when($role, fn ($q, $r) => $q->where('role_key', $r))->oldest('registered_at')->get();
@@ -346,10 +346,10 @@ class EventsController extends ApiController
         $data = $request->validate(['person' => ['required', 'string'], 'role' => ['required', 'max:100'], 'membership_consent' => ['sometimes', 'boolean']]);
         $person = $this->person($data['person']);
         $model = $this->event($event);
-        $role = EventRole::requireIn($model, $data['role']); // id or exact name (V4)
+        $role = EventRole::requireIn($model, $data['role']); // id or exact name
         try {
             $participation = app(Registrations::class)->register($model, $person, $role->role_key);
-            // V3: the consent to the membership for the duration, given elsewhere (e.g. on paper) and recorded here.
+            // The consent to the membership for the duration, given elsewhere (e.g. on paper) and recorded here.
             $type = ($data['membership_consent'] ?? false) ? EventMemberships::forRegistration($model->load('roles'), $role->role_key, $person) : null;
             if ($type !== null) {
                 EventMemberships::recordConsent($participation, $type->consentText(), $person);
@@ -522,12 +522,12 @@ class EventsController extends ApiController
     {
         $need = $event === null ? 'required' : 'sometimes';
         $text = fn (int $max) => ['sometimes', 'nullable', 'string', 'max:'.$max];
-        // Package 11: a time without an offset is local time (the time zone of the settings); stored in UTC.
+        // A time without an offset is local time (the time zone of the settings); stored in UTC.
         LocalTime::requestInputs($request, ['starts_at', 'ends_at', 'announce_at', 'registration_opens_at', 'registration_closes_at']);
         $data = $request->validate([
             'title' => [$need, 'string', 'max:200'],
             'series_id' => ['sometimes', 'nullable', 'integer', 'exists:event_series,id'],
-            'organiser' => ['sometimes', 'nullable', 'string', 'max:40'], // id of a person (V14)
+            'organiser' => ['sometimes', 'nullable', 'string', 'max:40'], // id of a person
             'status' => $template ? ['sometimes', Rule::in(['draft'])] : ['sometimes', Rule::in(Event::STATUSES)],
             'starts_at' => [$need, 'date'],
             'ends_at' => [$need, 'date'],
@@ -546,7 +546,7 @@ class EventsController extends ApiController
             'roles.*.kind' => ['sometimes', Rule::in(EventRole::KINDS)],
             'roles.*.event_membership_type' => ['sometimes', 'nullable'], // id or exact name of the type non-members get for the duration of the event
             'roles.*.event_membership_fee' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
-            'roles.*.member_discount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'roles.*.member_discount_percent' => ['nullable', 'integer', 'between:0,100'], // V5
+            'roles.*.member_discount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'roles.*.member_discount_percent' => ['nullable', 'integer', 'between:0,100'],
             'membership_fee' => ['sometimes', Rule::in(['included', 'extra'])],
             'roles.*.capacity' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.reserve_places' => ['nullable', 'integer', 'min:0', 'max:100000'],
@@ -566,7 +566,7 @@ class EventsController extends ApiController
             'currency' => ['prohibited'],
             'cost_center' => ['sometimes', 'nullable'], // id or exact name
             'prices' => ['sometimes', 'array', 'max:100'],
-            'prices.*.role' => ['required'], // id or exact name of a role of the event (V4), see savePrices()
+            'prices.*.role' => ['required'], // id or exact name of a role of the event, see savePrices()
             'prices.*.min_age' => ['nullable', 'integer', 'between:0,120'], 'prices.*.max_age' => ['nullable', 'integer', 'between:0,120'],
             'prices.*.from_date' => ['nullable', 'date'], 'prices.*.until_date' => ['nullable', 'date'],
             'prices.*.price' => ['required', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
@@ -722,7 +722,7 @@ class EventsController extends ApiController
     }
 
     /**
-     * What an instalment is booked on (E1): income account and cost centre, each by id or exact name.
+     * What an instalment is booked on: income account and cost centre, each by id or exact name.
      *
      * @param  array<string, mixed>  $item
      * @return array<string, mixed>
@@ -740,7 +740,7 @@ class EventsController extends ApiController
     }
 
     /**
-     * The role of the event each item of "roles" means (V4): by its id or its exact name; else a new role, which needs a
+     * The role of the event each item of "roles" means: by its id or its exact name; else a new role, which needs a
      * name. Two items never mean the same role or have the same name. Adds "_key" (the internal key, also for a new role) and
      * "_name".
      *
@@ -810,7 +810,7 @@ class EventsController extends ApiController
                     $values[$column] = Amount::cents($role[$key]);
                 }
             }
-            // The member discount is an amount or a percentage, never both (V5): the one given replaces the other, as the form
+            // The member discount is an amount or a percentage, never both: the one given replaces the other, as the form
             // asks to empty it; null empties it.
             foreach (['member_discount' => 'member_discount_cents', 'member_discount_percent' => 'member_discount_percent'] as $key => $column) {
                 if (array_key_exists($key, $role) && $role[$key] === null) {

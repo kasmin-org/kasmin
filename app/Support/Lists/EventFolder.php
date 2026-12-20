@@ -11,7 +11,7 @@ use Carbon\CarbonInterface;
 use RuntimeException;
 
 /**
- * Event folder (SF26): one page per child with emergency contacts and safety sheet, confidential.
+ * Event folder: one page per child with emergency contacts and safety sheet, confidential.
  *
  * DomPDF builds a PDF in memory as a whole, so a folder grows with the camp: in one piece it took more than 30 seconds from
  * about 200 children, and 0.48 asked for 256 MB. Since 0.49 the folder of more than EventFolderJobs::$perBlock children is

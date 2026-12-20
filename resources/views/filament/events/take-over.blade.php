@@ -1,4 +1,4 @@
-{{-- What becomes of the people ticked in a role of a copied event (S12): places, waitlist, and who cannot come along and why (CopyEventAction). --}}
+{{-- What becomes of the people ticked in a role of a copied event: places, waitlist, and who cannot come along and why (CopyEventAction). --}}
 @php
     $named = 30;
     $entries = collect($part['entries']);

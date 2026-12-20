@@ -1,6 +1,6 @@
 <?php
 
-// Memberships of people (V2) and the fees of the first year (V18).
+// Memberships of people and the fees of the first year.
 return [
     'title' => 'Memberships', 'singular' => 'membership', 'plural' => 'memberships', 'add' => 'Add membership', 'end' => 'End membership', 'ends_on' => 'Last day', 'starts_on' => 'First day', 'type' => 'Membership type',
     'status' => 'Status', 'statuses' => ['running' => 'running', 'future' => 'begins later', 'ended' => 'ended'], 'all_types' => 'All types',
@@ -24,7 +24,7 @@ return [
     'bulk_end_heading' => '{1} End the membership of :name|[2,*] End the membership of :count people',
     'bulk_end_submit' => '{1} End membership|[2,*] End :count memberships', 'bulk_end_names' => 'Concerns: :names.',
     'bulk_ended' => '{0} No membership ended.|{1} One membership ended.|[2,*] :count memberships ended.', 'bulk_later' => ':count begin after this day and were left alone.',
-    // V18: joining fee and the fee of the first year
+    // Joining fee and the fee of the first year
     'joining_fee' => 'Joining fee',
     'joining_fee_installments' => 'In yearly instalments',
     'first_year' => 'Fee in the year of joining',
@@ -34,7 +34,7 @@ return [
     'line_joining' => 'Joining fee – :name', 'line_joining_part' => 'Joining fee – :name (instalment :number of :count)',
     'joining_fee_membership_hint' => 'What this membership owes for joining; the type proposes it. 0 = none, e.g. for somebody who joins again.',
     'day_format' => 'D MMMM',
-    // 02b (review 0.50 / 3B): at most one membership per person on any day.
+    // At most one membership per person on any day.
     'overlap_other' => 'The person has the membership :type from :from to :until in this period. A person has one membership on any day: end that one first (the day before), correct its days or choose other days.',
     'open' => 'open',
     'type_changed' => 'Change of the type: the membership :type ends on :date.',
@@ -50,7 +50,7 @@ return [
         'notification_title' => 'Memberships at the same time',
         'notification' => '{1} One person has memberships at the same time. A person has only one membership on any day; Kasmin changes nothing by itself. The system status lists the person with a link.|[2,*] :count people have memberships at the same time. A person has only one membership on any day; Kasmin changes nothing by itself. The system status lists them with a link.',
     ],
-    // Package 17: interval of the fee, when its invoices are made, the joining fee with its own switch, days until due.
+    // Interval of the fee, when its invoices are made, the joining fee with its own switch, days until due.
     'membership_fee_hint' => 'Members of this type pay a fee, usually once a year. Who is a member only for the duration of an event does not pay it.',
     'fee_section' => 'Fee interval and invoice run', 'nonpayment_title' => 'End on non-payment', 'booking_title' => 'Income account and cost centre', 'fee' => 'Fee', 'days' => 'days',
     'fee_interval' => 'Fee interval', 'fee_intervals' => ['month' => 'monthly', 'quarter' => 'quarterly', 'half_year' => 'half-yearly', 'year' => 'yearly'],
@@ -79,7 +79,7 @@ return [
     'fee_of_period' => 'Membership fee :period',
     'fee_run_manual_yearly' => 'By hand works only with the yearly interval; shorter periods are invoiced by Kasmin (start or before).',
     'interval_event_instalment' => 'The fee of this type is an instalment of the event :event – only a yearly type can be one. Change the instalment of the event first, or use a new type for the shorter interval.',
-    // Package 18: ending a membership whose fee is not paid.
+    // Ending a membership whose fee is not paid.
     'nonpayment_end_days' => 'End on non-payment after', 'nonpayment_suffix' => 'days after the last reminder',
     'nonpayment_hint' => 'When an invoice of the fee is still open this many days after its last reminder, the automation "End memberships on non-payment" proposes to end the membership on the last day of the last period paid (yearly 31 December, monthly the end of the month; never paid: the day before its first day). Later open fee invoices are cancelled, and the member is told by mail. Nothing happens without an approval.',
     'nonpayment' => [
@@ -92,7 +92,6 @@ return [
         'summary_line' => ':name (:type) on :date, cancelled: :numbers',
         'summary' => '{1} 1 membership ended on non-payment: :list|[2,*] :count memberships ended on non-payment: :list',
     ],
-    // Package 17b.
     'first_period' => 'Joining in the middle of a period', 'first_periods' => ['months' => 'by months', 'full' => 'full first period'],
     'first_period_hints' => [
         'months' => 'The months from the month of joining count, that month in full. Example quarterly 30.00, joining on 15 May: May and June = 2 of 3 months = 20.00.',

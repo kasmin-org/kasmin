@@ -32,7 +32,7 @@ class MailTemplate extends BaseModel
     /**
      * What a mail is about. The group decides which placeholders exist in the template: a mail to everybody knows no
      * invoice number. Recipient, family, children, organisation and links exist in every group. A mailing with a
-     * template of the group "newsletter" is proposed as a newsletter (R26).
+     * template of the group "newsletter" is proposed as a newsletter.
      */
     public const GROUPS = ['general', 'newsletter', 'event', 'form', 'registration', 'invoice', 'membership'];
 
@@ -124,7 +124,7 @@ class MailTemplate extends BaseModel
         return $this->only(['name', 'locale', 'subject', 'html', 'text']);
     }
 
-    /** Every change is a new version with a snapshot for restoring (MT07). */
+    /** Every change is a new version with a snapshot for restoring. */
     public function newVersion(): void
     {
         $this->increment('version');

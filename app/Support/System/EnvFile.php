@@ -39,7 +39,7 @@ class EnvFile
     }
 
     /**
-     * Sets a variable to a value (96A: DB_PREFIX, chosen in the installer): the first line that sets it is replaced, further
+     * Sets a variable to a value (DB_PREFIX, chosen in the installer): the first line that sets it is replaced, further
      * ones are removed; without one, a line is added at the end. Only for plain values (letters, digits, "_", "-", "."), which
      * need no quotes. Returns whether the file was written.
      */
@@ -90,7 +90,7 @@ class EnvFile
     }
 
     /**
-     * The lock of every change of .env (review before 0.47.1): the cron job, an update in the browser and the installer may
+     * The lock of every change of .env: the cron job, an update in the browser and the installer may
      * change it at the same moment – each reads the file and writes it back whole, so without the lock one of them would
      * write back what it read before the other one's change, and that change would be lost.
      */
@@ -139,7 +139,7 @@ class EnvFile
 
     private function write(string $content): bool
     {
-        // Review before 0.47.1: a link (a deployment that keeps .env in a shared folder) stays a link – the file it points to
+        // A link (a deployment that keeps .env in a shared folder) stays a link – the file it points to
         // is changed; and a file made read-only on purpose stays as it is (the rename below would replace it all the same).
         $path = realpath($this->path);
         if ($path === false || ! is_writable($path)) {

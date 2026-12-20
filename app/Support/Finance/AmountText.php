@@ -3,7 +3,7 @@
 namespace App\Support\Finance;
 
 /**
- * Follow-up N1 (175B): an amount as people type it or as a file holds it – 1234,50 · 1.234,50 · 1,234.50 · 1’234.50 · 250 € · -20 – read into
+ * An amount as people type it or as a file holds it – 1234,50 · 1.234,50 · 1,234.50 · 1’234.50 · 250 € · -20 – read into
  * cents. The last point or comma with one or two digits after it separates the cents; three digits after the only kind of separator
  * are a thousands separator only when a digit other than 0 stands before it (1.234 = 1,234 = 1234.00). Everything else is
  * ambiguous or no amount and gives null – the caller refuses it with a clear message instead of guessing:

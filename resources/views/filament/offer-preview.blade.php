@@ -1,4 +1,4 @@
-{{-- N11: what "Offer places" would do now – free places, who gets an offer, who is left out and why (App\Filament\Support\OfferPlacesAction). --}}
+{{-- What "Offer places" would do now – free places, who gets an offer, who is left out and why (App\Filament\Support\OfferPlacesAction). --}}
 @php($named = 30)
 <div role="status" class="rounded-lg border border-gray-200 p-3 text-sm dark:border-white/10" data-offer-preview>
     @if ($count > \App\Support\Events\Offers::MAX)

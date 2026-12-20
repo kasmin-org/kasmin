@@ -13,7 +13,7 @@ use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * The dates of a recurrence (V14): its rule, every date with its status and registrations, and the changes for several dates.
+ * The dates of a recurrence: its rule, every date with its status and registrations, and the changes for several dates.
  */
 class EventRecurrencePage extends Page
 {
@@ -42,7 +42,7 @@ class EventRecurrencePage extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPath;
 
-    /** G26: the tab in the sub-navigation of the event. */
+    /** The tab in the sub-navigation of the event. */
     public static function getNavigationLabel(): string
     {
         return __('calendar.recurrence.open');
@@ -55,7 +55,7 @@ class EventRecurrencePage extends Page
 
     protected function getHeaderActions(): array
     {
-        // Changing the rule creates and removes dates: only who may edit every date of it (V14).
+        // Changing the rule creates and removes dates: only who may edit every date of it.
         $editable = fn () => ($recurrence = $this->recurrence()) !== null && app(Recurrences::class)->mayChange($recurrence);
 
         return [

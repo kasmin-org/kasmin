@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Families whose forms asked for for events (with "Send reminders") are missing or not confirmed, and the reminder to
- * selected ones (SF19a, N4).
+ * selected ones.
  */
 class MissingSheets
 {
@@ -31,7 +31,7 @@ class MissingSheets
     }
 
     /**
-     * One mail per recipient and missing form, with the reminder template of the form (N4).
+     * One mail per recipient and missing form, with the reminder template of the form.
      *
      * @param  list<string>  $keys
      * @return array{sent: int, skipped: int}
@@ -41,7 +41,7 @@ class MissingSheets
         $sent = $skipped = 0;
         $reminded = [];
         // The pause counts the mails sent before this reminder: two forms with the same template (e.g. the general one) each
-        // get their mail now (review N4).
+        // get their mail now.
         $before = is_numeric($max = OutgoingMail::query()->max('id')) ? (int) $max : 0;
         $done = []; // recipient:form, once per call
         $forms = array_values(array_filter($this->lists->trackedForms(), fn (Form $form) => $form->send_reminders));

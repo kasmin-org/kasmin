@@ -83,7 +83,7 @@ class SupplierInvoicesController extends AccountingController
      * Pays one invoice: amount (default what is open; a part is possible), account (a bank or cash account: id, name, or
      * "bank" / "cash"), date, sepa (from a bank account: answer with the SEPA file in sepa_xml; false: the money was
      * transferred elsewhere, e.g. by direct debit). No money is moved here. sepa needs the scope finance:sepa (403 without it,
-     * on REST as on MCP): only a token a human gave this scope gets a SEPA file. Releases money: also needs approvals:decide (Q43).
+     * on REST as on MCP): only a token a human gave this scope gets a SEPA file. Releases money: also needs approvals:decide.
      */
     public function pay(Request $request, int $invoice): JsonResponse
     {
@@ -139,7 +139,7 @@ class SupplierInvoicesController extends AccountingController
     }
 
     /**
-     * A SEPA file only with the scope finance:sepa (Q41), which a human gives a token in the admin interface; without it a
+     * A SEPA file only with the scope finance:sepa, which a human gives a token in the admin interface; without it a
      * token only records a payment a human made (sepa false), on REST as on MCP.
      *
      * @param  array<string, mixed>  $data

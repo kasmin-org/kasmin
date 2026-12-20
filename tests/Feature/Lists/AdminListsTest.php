@@ -30,10 +30,10 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package N9c (GUI review 12/2026): the lists of the administration keep search, filters and sorting (G16), show their filters
- * plainly (G17), name the selection at the bulk actions (G18), leave a "no" that is normal empty (G30) and show the essentials on
- * a phone (G32); the tabs below a person are a select list there (G34); the theme has the focus ring, readable placeholders
- * and large enough touch targets (G28, G29, G33).
+ * Package N9c (GUI review 12/2026): the lists of the administration keep search, filters and sorting, show their filters
+ * plainly, name the selection at the bulk actions, leave a "no" that is normal empty and show the essentials on
+ * a phone; the tabs below a person are a select list there; the theme has the focus ring, readable placeholders
+ * and large enough touch targets.
  */
 class AdminListsTest extends TestCase
 {
@@ -74,7 +74,7 @@ class AdminListsTest extends TestCase
             $this->assertTrue($table->persistsSortInSession(), $page);
         }
 
-        // G16: searched, filtered and sorted – the list opened again (reloaded, or back from a person) shows the same.
+        // Searched, filtered and sorted – the list opened again (reloaded, or back from a person) shows the same.
         Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Miller', 'birth_date' => '2015-01-01']);
         Livewire::test(ListPeople::class)->searchTable('Miller')->filterTable('age', ['min' => 10, 'max' => 14])->sortTable('first_name', 'desc');
         $again = Livewire::test(ListPeople::class);
@@ -85,7 +85,7 @@ class AdminListsTest extends TestCase
         $this->assertSame('Other', Livewire::withQueryParams(['search' => 'Other'])->test(ListPeople::class)->get('tableSearch'));
     }
 
-    /** N11: "No person yet" only when there is none; when the search or a filter leaves nobody over, the list says so and shows everything again. */
+    /** "No person yet" only when there is none; when the search or a filter leaves nobody over, the list says so and shows everything again. */
     public function test_an_empty_list_says_whether_there_is_nothing_or_nothing_fits(): void
     {
         Livewire::test(ListEvents::class)->assertSee('No event yet')->assertDontSee('No entry matches the search and the filters');
@@ -233,20 +233,19 @@ class AdminListsTest extends TestCase
     public function test_the_theme_has_the_focus_ring_readable_placeholders_and_large_touch_targets(): void
     {
         $css = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
-        // G28, N10: one focus ring of 3 px in the focus colour, also around a field.
+        // One focus ring of 3 px in the focus colour, also around a field.
         $this->assertMatchesRegularExpression('/:focus-visible\s*\{\s*outline:\s*3px solid var\(--kasmin-focus\)/', $css);
         $this->assertMatchesRegularExpression('/\.fi-input-wrp[^{]*:focus-within[^{]*\{\s*outline:\s*3px solid var\(--kasmin-focus\)/', $css);
         $this->assertStringContainsString('outline-offset: 2px', $css);
-        // G29: gray-500 on white is about 4.8:1.
+        // Gray-500 on white is about 4.8:1.
         $this->assertMatchesRegularExpression('/::placeholder[^{]*\{\s*color:\s*var\(--color-gray-500\)/', $css);
-        // G33 and G34: below 768 px.
+        // Below 768 px.
         $phone = substr($css, (int) strpos($css, '@media (width < 48rem)'));
         $this->assertStringContainsString('min-height: 2.75rem', $phone);
         $this->assertStringContainsString('.kasmin-relation-tabs > .fi-tabs', $phone);
         // The cross that empties a select: an area of 24 px, on a phone of 44 px, instead of 16 px.
         $this->assertMatchesRegularExpression('/\.fi-select-input-value-remove-btn \{\s*width: 1\.5rem;\s*height: 1\.5rem;/', $css);
         $this->assertMatchesRegularExpression('/\.fi-select-input-value-remove-btn \{\s*width: 2\.75rem;\s*height: 2\.75rem;/', $phone);
-        // G17 and G18.
         $this->assertStringContainsString("[data-active-filters='0'] .fi-icon-btn-badge-ctn", $css);
         $this->assertStringContainsString('.fi-ta-header-toolbar .fi-dropdown-list-item-label', $css);
         // The bell of the notifications is 44 px as well.

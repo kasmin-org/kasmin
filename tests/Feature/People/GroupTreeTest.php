@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** N11 (42): groups as a tree – list, choices with their path, no circles, REST and MCP. */
+/** Groups as a tree – list, choices with their path, no circles, REST and MCP. */
 class GroupTreeTest extends TestCase
 {
     use RefreshDatabase;

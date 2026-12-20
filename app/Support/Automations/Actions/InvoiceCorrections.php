@@ -10,7 +10,7 @@ use App\Support\Finance\Corrections;
 use App\Support\Finance\Invoices;
 
 /**
- * SD07, RF03: invoices that no longer fit (cancellation, siblings, prices) are corrected with credit note and new invoice.
+ * Invoices that no longer fit (cancellation, siblings, prices) are corrected with credit note and new invoice.
  */
 class InvoiceCorrections implements Action
 {

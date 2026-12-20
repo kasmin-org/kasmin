@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Q3: a new period starts with no budget. It takes over the budget of the period before only when asked – with the
+ * A new period starts with no budget. It takes over the budget of the period before only when asked – with the
  * checkbox when it is created (off by default) or with the button "Budget from previous period": at once while the
  * period has no budget, otherwise after a dialog with the number of values and the box "Yes, I want to overwrite X
  * values" (REST/MCP: confirm_overwrite, else 422 with the number). Never into a closed period. The example of
@@ -139,7 +139,7 @@ class BudgetCopyTest extends TestCase
         $next->costCenters()->syncWithoutDetaching([$other->id]);
         app(Budgets::class)->save($next, [$this->office->id => -40000, $other->id => 10000], []);
         $this->actAsAdmin();
-        // The dialog lists the values that change (P31) and asks for the box; without it nothing changes.
+        // The dialog lists the values that change and asks for the box; without it nothing changes.
         Livewire::test(ManagePeriods::class)->mountTableAction('copy_budget', $next)->assertMountedActionModalSee(['These 2 values change:',
             'Administration / Planned result: '.Money::format(-40000).' → '.Money::format(-30000), 'Youth group / Planned result: '.Money::format(10000).' → removed',
             'Yes, I want to overwrite 2 values'])
@@ -152,7 +152,7 @@ class BudgetCopyTest extends TestCase
         $this->assertEquals(['from' => '2027', 'from_id' => $this->period->id, 'copied' => 4], AuditEvent::query()->where('action', 'period.budgets_copied')->sole()->meta);
         $this->assertSame(2, AuditEvent::query()->where('action', 'Budget.deleted')->count(), 'every value that goes is in the audit log');
 
-        // Taking over again changes nothing that is there: at once, without the dialog (only values that change count, P31).
+        // Taking over again changes nothing that is there: at once, without the dialog (only values that change count).
         Livewire::test(ManagePeriods::class)->callTableAction('copy_budget', $next)->assertHasNoTableActionErrors()->assertNotified('4 budget values taken over from 2027.');
         $this->assertSame($this->plan2027(), $this->budget($next));
         // Only new values (none of 2028 changes): at once as well.
@@ -241,7 +241,7 @@ class BudgetCopyTest extends TestCase
         // Values there: 422 with their number, nothing changes.
         app(Budgets::class)->save($next, [$this->office->id => -50000], []);
         $before = $this->budget($next);
-        // Only the value that changes counts (P31): the administration, −500.00 → −300.00.
+        // Only the value that changes counts: the administration, −500.00 → −300.00.
         $change = [['cost_center' => 'Administration', 'account' => null, 'old' => -500, 'new' => -300]];
         $this->withToken($token)->postJson($url)->assertUnprocessable()->assertJsonPath('values', 1)->assertJsonPath('changes', $change)
             ->assertJsonPath('message', 'Taking over the budget would overwrite values of the period 2028 (1). Confirm that they are to be overwritten. Send confirm_overwrite true to replace them.');

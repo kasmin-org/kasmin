@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The personal calendar feed in the portal (V14): make the secret link (shown once; a new one ends the old one) or revoke it.
+ * The personal calendar feed in the portal: make the secret link (shown once; a new one ends the old one) or revoke it.
  * Only the person itself, never in the preview of the administration.
  */
 class PortalCalendarController extends Controller

@@ -32,7 +32,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * 02b (review 0.50 / 3B): at most one membership per person on any day, whatever its type. A change of the type ends the
+ * At most one membership per person on any day, whatever its type. A change of the type ends the
  * running membership the day before; everything else that would overlap is refused. The same rules for the admin interface,
  * REST, MCP, the import and the application forms; memberships for the duration of an event only for non-members, as before.
  * Overlaps from before are listed on the system status page, never changed.
@@ -53,7 +53,7 @@ class MembershipsOnePerPersonTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-15 10:00'));
         app()->setLocale('en');
         app(Defaults::class)->install('en');
-        MembershipType::query()->whereIn('key', ['associate', 'honorary'])->delete(); // N10: of the standard content; these tests make their own
+        MembershipType::query()->whereIn('key', ['associate', 'honorary'])->delete(); // Of the standard content; these tests make their own
         Mail::fake();
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->member = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 4000]);

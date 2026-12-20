@@ -18,7 +18,7 @@ use Filament\Resources\Pages\ViewRecord;
 
 class ViewPerson extends ViewRecord
 {
-    use RelationTabsAsSelect; // G34: the tabs below the person as a select list on a phone
+    use RelationTabsAsSelect; // The tabs below the person as a select list on a phone
 
     protected static string $resource = PersonResource::class;
 
@@ -33,7 +33,7 @@ class ViewPerson extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            // Read-only preview of the portal as this person sees it (AD25), logged.
+            // Read-only preview of the portal as this person sees it, logged.
             Action::make('view_as')->label(__('portal.view_as'))->icon('heroicon-o-eye')->color('gray')
                 ->visible(fn () => auth()->user() instanceof Person && PortalPerson::mayPreview(auth()->user()) && $this->getRecord() instanceof Person && $this->getRecord()->getAttribute('anonymised_at') === null)
                 ->requiresConfirmation()->modalDescription(__('portal.view_as_hint'))
@@ -44,8 +44,8 @@ class ViewPerson extends ViewRecord
                     Audit::record('portal.view_as_started', $person);
                     $this->redirect(route('portal'));
                 }),
-            NewsletterAction::make(), // R26
-            CalendarLinkAction::make(), // V14: end the link of the personal calendar feed
+            NewsletterAction::make(),
+            CalendarLinkAction::make(), // End the link of the personal calendar feed
             Action::make('timeline')->label(__('people.timeline'))->icon('heroicon-o-clock')->color('gray')->url(fn () => PersonResource::getUrl('timeline', ['record' => $this->getRecord()])),
             // Login link, links in mails, child before the minimum age, emergency lock (0.34).
             ...LoginActions::all(),

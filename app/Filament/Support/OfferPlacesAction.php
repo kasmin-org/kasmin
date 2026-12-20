@@ -28,7 +28,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
 /**
- * "Offer places" for selected people (N11): event, role, deadline and reason. The dialog shows before anything is sent who gets an
+ * "Offer places" for selected people: event, role, deadline and reason. The dialog shows before anything is sent who gets an
  * offer, who is left out and why, and how many places are free; more offers than free places only with a tick. The offers are made
  * by App\Support\Events\Offers, as over REST and MCP.
  */

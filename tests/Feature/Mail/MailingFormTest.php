@@ -33,7 +33,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 21: the form "Create mailing" – AND/OR of groups and event, the ways e-mail and post, who is left out and why,
+ * The form "Create mailing" – AND/OR of groups and event, the ways e-mail and post, who is left out and why,
  * "siblings in one mail", the statuses of the chosen event, the quick choice of "send from" and the documents of an event.
  */
 class MailingFormTest extends TestCase
@@ -47,7 +47,7 @@ class MailingFormTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-03-05 17:30', 'UTC')); // a Friday; 18:30 in Vienna
         app(Defaults::class)->install('en');
         app()->setLocale('en');
@@ -215,7 +215,7 @@ class MailingFormTest extends TestCase
         foreach ([$kim, $kai, $kat] as $child) {
             GroupMembers::join($this->group, $child->id, 'admin', trigger: false);
         }
-        // The guardian is a participant too: still one mail (N3).
+        // The guardian is a participant too: still one mail.
         $this->participate($guardian);
         $both = ['group_ids' => [$this->group->id], 'event_id' => $this->event->id];
 
@@ -369,7 +369,7 @@ class MailingFormTest extends TestCase
 
     public function test_the_recipients_are_said_in_words_and_the_buttons_say_what_they_do(): void
     {
-        // G36: below the choice, in words who gets the mailing; fields have their own placeholder.
+        // Below the choice, in words who gets the mailing; fields have their own placeholder.
         $this->admin();
         $this->participate($this->person('Ann'), 'confirmed');
         $template = MailTemplate::query()->where('key', 'newsletter')->value('id');
@@ -381,7 +381,7 @@ class MailingFormTest extends TestCase
             ->fillForm(['recipients.combine' => 'and'])
             ->assertSee('Goes to: people registered for "Summer camp" (Confirmed) who are also members of "Choir"');
 
-        // G35: the button saves a draft – nothing is sent – and there is no "create another".
+        // The button saves a draft – nothing is sent – and there is no "create another".
         $page->assertSee(__('admin.mail.save_draft'));
         $instance = $page->instance();
         $this->assertInstanceOf(CreateMailing::class, $instance);
@@ -392,7 +392,7 @@ class MailingFormTest extends TestCase
 
     public function test_an_empty_list_of_mailings_explains_and_offers_the_first_one(): void
     {
-        // G14: a sentence what for, a fitting symbol and the button.
+        // A sentence what for, a fitting symbol and the button.
         $this->admin();
         Livewire::test(ListMailings::class)
             ->assertSee(__('admin.mail.empty_heading'))->assertSee(__('admin.mail.empty_description'))

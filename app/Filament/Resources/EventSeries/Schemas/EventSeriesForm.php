@@ -37,7 +37,7 @@ class EventSeriesForm
                     ->default(self::NEW)->required(fn () => self::shown())->searchable()->visible(fn () => self::shown())->live()
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.fields.series_cost_center_hint')),
                 // PR2: a series without a cost centre that gets one – its lines in open periods move onto it, after the preview; 73B
-                // (package 12c): the same when it changes its cost centre from A to B.
+                // The same when it changes its cost centre from A to B.
                 Text::make(function (Get $get, ?EventSeries $record) {
                     $preview = self::preview($get, $record);
                     $key = $record?->cost_center_id !== null ? 'series_change_preview' : 'series_assign_preview';
@@ -54,7 +54,7 @@ class EventSeriesForm
     }
 
     /**
-     * The lines that move when an existing series gets the cost centre chosen (PR2; 73B: also from another one), or null when
+     * The lines that move when an existing series gets the cost centre chosen (PR2; Also from another one), or null when
      * none moves. "A new cost centre with the name of the series" is the one of that name when there is one (as saving does).
      *
      * @return array{from: CostCenter, to: string, events: int, moves: list<array<string, mixed>>, sums: array{lines: int, income: int, expense: int, deferred: int}}|null

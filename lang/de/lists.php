@@ -5,23 +5,23 @@ return [
     'form' => 'Formular', 'field' => 'Feld', 'new_value' => 'Neuer Wert', 'outward' => 'Hinfahrt', 'return' => 'Rückfahrt', 'empty' => 'Keine Einträge.',
     'none' => 'Für diese Veranstaltung gibt es keine Liste, die Sie sehen dürfen.',
     'confidential' => 'Vertraulich', 'confidential_hint' => 'Vertraulich – Ansicht und Export werden protokolliert.', 'changed' => 'Seit der letzten Veranstaltung geändert', 'folder' => 'Mappe der Veranstaltung',
-    // Teilnahmen in der Personenliste (N11)
+    // Teilnahmen in der Personenliste
     'past_events' => [
         'label' => 'Teilnahmen', 'series' => 'Reihe', 'all_series' => 'alle Reihen', 'kind' => 'Teilgenommen als', 'all_kinds' => 'Teilnahme oder Team', 'kinds' => ['participant' => 'Teilnahme', 'team' => 'Team'],
         'as' => ['participant' => 'als Teilnahme', 'team' => 'im Team'], 'min' => 'Teilnahmen mindestens', 'max' => 'Teilnahmen höchstens', 'at_least' => 'mindestens :count', 'at_most' => 'höchstens :count',
         'counted' => 'Gezählt werden vergangene Veranstaltungen:',
     ],
     'views' => 'Ansichten', 'view' => 'Ansicht', 'save_view' => 'Diese Ansicht speichern', 'share_view' => 'Für alle mit Zugriff auf diese Seite sichtbar', 'delete_view' => 'Ansicht löschen', 'view_saved' => 'Ansicht gespeichert.', 'export' => 'Export', 'too_many' => ':count Einträge sind für diesen Export zu viele (höchstens :limit). Bitte zuerst filtern.', 'age_at' => 'Alter am (leer: heute)', 'age_from' => 'Alter von', 'age_to' => 'Alter bis', 'age_on' => 'Alter am :date', 'event_status' => 'Status bei einer Veranstaltung',
-    // N11: a list that is empty only because of its search or filters (ListTable)
+    // A list that is empty only because of its search or filters (ListTable)
     'nothing_fits' => 'Kein Eintrag passt zu Suche und Filtern', 'show_all' => 'Suche und Filter zurücksetzen',
-    // N9c (G18): the button of the bulk actions names the selection; :count is filled in by the browser.
+    // The button of the bulk actions names the selection; :count is filled in by the browser.
     'bulk_actions_for' => 'Aktionen für 1 :one|Aktionen für :count :many', 'bulk_record' => 'Eintrag', 'bulk_records' => 'Einträge', 'registration' => 'Anmeldung', 'registrations' => 'Anmeldungen',
     'titles' => [
         'groups' => 'Gruppen, Zimmer, Dienste', 'figures' => 'Kennzahlen für die Teambesprechung', 'participants' => 'Teilnehmende', 'attendance' => 'Anwesenheitsliste (zum Unterschreiben)', 'contacts' => 'Kontakte', 'bus' => 'Busliste', 'not_on_bus' => 'Nicht im Bus', 'birthdays' => 'Geburtstage während der Veranstaltung', 'answers' => 'Antworten (z. B. Anreise)',
         'missing' => 'Fehlende Formulare', 'emergency' => 'Notfallkontakte', 'changes' => 'Änderungen seit der letzten Veranstaltung',
-        'event_members' => 'Mitglieder für die Dauer der Veranstaltung', // V3: who became a member for the duration and who consented when
+        'event_members' => 'Mitglieder für die Dauer der Veranstaltung', // Who became a member for the duration and who consented when
     ],
-    // N11 (S1): lists an organisation puts together itself, for every event
+    // Lists an organisation puts together itself, for every event
     'own' => [
         'idle' => ':name (hier ohne Inhalt)', 'create' => 'Eigene Liste anlegen', 'edit' => 'Liste bearbeiten', 'edit_heading' => '„:name“ bearbeiten', 'delete' => 'Liste löschen', 'delete_heading' => '„:name“ löschen',
         'delete_hint' => 'Die Liste verschwindet bei allen Veranstaltungen. Felder und Antworten bleiben.',
@@ -41,7 +41,7 @@ return [
         'open' => '{1} Eine Person hat noch nicht alles angegeben („Fehlt noch“).|[2,*] :count Personen haben noch nicht alles angegeben („Fehlt noch“).',
         'not_asked' => '{1} Eine Person steht nicht auf der Liste: Keine dieser Fragen gilt für sie.|[2,*] :count Personen stehen nicht auf der Liste: Keine dieser Fragen gilt für sie.',
     ],
-    // N11: a list without a basis in the event, and one without rows, say why.
+    // A list without a basis in the event, and one without rows, say why.
     'not_here' => ['bus' => 'Für diese Veranstaltung ist kein Bus gebucht.', 'groups' => 'Diese Veranstaltung ist nicht in Gruppen, Zimmer oder Dienste eingeteilt.', 'answers' => 'Niemand wird etwas gefragt: Die Anmeldung hat keine Fragen, und es gibt kein Formular ohne Gesundheitsdaten.', 'missing' => 'Für Veranstaltungen wird kein Formular verlangt.', 'emergency' => 'Niemand wird nach Notfallkontakten gefragt, und niemand hat welche.', 'changes' => 'Niemand war schon bei einer früheren Veranstaltung dabei, oder es gibt kein Formular mit Gesundheitsdaten.', 'event_members' => 'Keine Rolle dieser Veranstaltung macht jemanden für die Dauer zum Mitglied.'],
     'nothing' => ['bus' => 'Niemand fährt mit dem Bus.', 'not_on_bus' => 'Alle fahren mit dem Bus.', 'groups' => 'Noch ist niemand eingeteilt.', 'birthdays' => 'Niemand hat während der Veranstaltung Geburtstag, soweit das Geburtsdatum bekannt ist.', 'missing' => 'Kein Formular fehlt.', 'changes' => 'Keine Antwort hat sich seit der letzten Veranstaltung geändert.', 'event_members' => 'Niemand nimmt in so einer Rolle teil.'],
     'nobody' => 'Noch nimmt niemand teil. Angeführt wird, wer angemeldet oder bestätigt ist oder teilgenommen hat.', 'nobody_in_role' => 'In dieser Rolle nimmt niemand teil.',
@@ -49,7 +49,7 @@ return [
     'remind_confirm' => 'Den Ausgewählten bzw. ihren Erziehungsberechtigten eine Erinnerung senden?', 'remind_confirm_without_children' => 'Den Ausgewählten eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
     'total' => 'Gesamt', 'returning' => 'Schon dabei gewesen', 'new' => 'Neu',
     'custom_fields' => 'Stammdatenfelder als Spalten',
-    // 0.49: the event folder of a larger camp in the background (review 0.48 / 1A)
+    // 0.49: the event folder of a larger camp in the background
     'folder_jobs' => [
         'start' => 'Mappe der Veranstaltung erstellen',
         'start_again' => 'Neu erstellen',

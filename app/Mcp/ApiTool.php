@@ -13,10 +13,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * An MCP tool that calls the REST API v1 internally with the same token (X04): same scopes, validation and audit
+ * An MCP tool that calls the REST API v1 internally with the same token: same scopes, validation and audit
  * log. The internal call is marked as MCP (request attribute, cannot be set by clients), so the audit log shows
- * "mcp" and the setting "AI processing allowed" applies (MI12). A tool is only listed if the token has its scope.
- * Every tool names the endpoint it calls in ENDPOINT, so that a test can show that no endpoint is forgotten (AP01).
+ * "mcp" and the setting "AI processing allowed" applies. A tool is only listed if the token has its scope.
+ * Every tool names the endpoint it calls in ENDPOINT, so that a test can show that no endpoint is forgotten.
  */
 abstract class ApiTool extends Tool
 {
@@ -123,7 +123,7 @@ abstract class ApiTool extends Tool
     }
 
     /**
-     * Records are named by their id or exact name in the argument $name (B8).
+     * Records are named by their id or exact name in the argument $name.
      *
      * @param  array<string, mixed>  $args
      * @return array<string, mixed>
@@ -163,7 +163,7 @@ abstract class ApiTool extends Tool
     protected function call(string $method, string $path, array $data = []): Response
     {
         $response = $this->send($method, $path, $data);
-        // A tool that is not made for files refuses one instead of reading it into memory (review 0.46); the tools of the
+        // A tool that is not made for files refuses one instead of reading it into memory; the tools of the
         // files ($givesFile) call callFileEndpoint().
         if (self::isFile($response) && $response->getStatusCode() < 400) {
             return Response::error('The API answered with a file. This tool does not give files over MCP: use the tool made for the file, the admin interface or REST.');
@@ -219,7 +219,7 @@ abstract class ApiTool extends Tool
     }
 
     /**
-     * A file of the API for a tool made for it (package 05): a text with file_name, content_type, size, encoding and the
+     * A file of the API for a tool made for it: a text with file_name, content_type, size, encoding and the
      * REST address (uri), then the file as an embedded resource – a CSV as text, everything else as base64. A file over
      * $maxFileBytes is refused before it is read into memory (from the disk or streamed) with a hint to REST.
      */

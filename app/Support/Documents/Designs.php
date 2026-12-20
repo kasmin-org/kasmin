@@ -3,7 +3,7 @@
 namespace App\Support\Documents;
 
 /**
- * Package 20: the designs a new template starts from. "invoice_girocode" and "letter_window_left" are the invoice and the
+ * The designs a new template starts from. "invoice_girocode" and "letter_window_left" are the invoice and the
  * letter as Kasmin printed them before package 20 (the standard templates of an update); the others are starting points.
  * Texts of a design (labels, the text of a letter) are written in the language of the installation when it is made – an
  * installation has one language, a template one text.

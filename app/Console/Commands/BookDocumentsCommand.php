@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 
 /**
- * Books invoices, credit notes, payments and refunds that have no booking yet (E1): after the accounting has started
+ * Books invoices, credit notes, payments and refunds that have no booking yet: after the accounting has started
  * with its first period, or after a booking failed. Safe to run again: documents are booked once.
  *
  * On the command line to the end. In a call of the cron job (every night) within the time of the call: it asks for the

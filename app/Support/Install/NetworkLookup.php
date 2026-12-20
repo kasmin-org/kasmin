@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * N10 (9, 10): the questions to the DNS and to this computer behind the proposals for the mail server (MailSuggestions) – one
+ * The questions to the DNS and to this computer behind the proposals for the mail server (MailSuggestions) – one
  * class, so that the tests answer them without a network (a subclass or app()->instance()). The answers of the DNS are kept for
  * ten minutes. Resolving and the interfaces are the functions of the set-up script (ks_resolve(), ks_interface_addresses()),
  * one implementation for both parts of the installer.

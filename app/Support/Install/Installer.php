@@ -32,14 +32,14 @@ class Installer
         return $this->guard->status(fresh: true) !== SchemaStatus::NotInstalled;
     }
 
-    /** 26B: whether the database answers at all – one that does not is never installed into (it is no empty one). */
+    /** Whether the database answers at all – one that does not is never installed into (it is no empty one). */
     public function databaseAnswers(): bool
     {
         return $this->guard->status(fresh: true) !== SchemaStatus::Unreachable;
     }
 
     /**
-     * What the installers ask about the accounting (0.39, Q3b) and their answers when nothing is chosen: the accounting
+     * What the installers ask about the accounting (0.39) and their answers when nothing is chosen: the accounting
      * on (as before), budgets, cost centres and funds off. Everything can be changed later in the settings.
      */
     public const ACCOUNTING = ['accounting' => true, 'budgets' => false, 'cost_centers' => false, 'funds' => false];
@@ -48,7 +48,7 @@ class Installer
      * @param  string  $template  the content to begin with, in the language of the installation (Defaults::TEMPLATES)
      * @param  array<string, bool>  $accounting  "use accounting" and, only with it, "use budgets", "use cost centres" and
      *                                           "use funds" (keys of ACCOUNTING; what is left out has its default)
-     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail  the mail server the installer tested (InstallMail), stored as the mail account of the installation; null: none yet (02b)
+     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail  the mail server the installer tested (InstallMail), stored as the mail account of the installation; null: none yet
      */
     public function install(string $organisation, string $locale, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null, ?string $country = null, ?string $currency = null): Person
     {
@@ -86,7 +86,7 @@ class Installer
     }
 
     /**
-     * N10 (22): what install() does after the migrations – the settings, the roles and the standard content, the first person with
+     * What install() does after the migrations – the settings, the roles and the standard content, the first person with
      * administration rights and the mail server. One part of the web installer in stages, there in one transaction.
      *
      * @param  array<string, bool>  $accounting
@@ -106,7 +106,7 @@ class Installer
             'installed_template' => $template,
             'timezone' => $zone,
             'installed_at' => now()->toIso8601String(),
-            // N11 (F37): the country of the organisation says which currency it uses, unless another one was chosen.
+            // The country of the organisation says which currency it uses, unless another one was chosen.
             'organisation_country' => (string) Countries::normalise($country),
             Currency::SETTING => $currency ?? Currency::ofCountry(Countries::normalise($country)),
             ...$switches,
@@ -122,12 +122,12 @@ class Installer
         $person = Person::query()->create(['first_name' => $first, 'last_name' => $last, 'email' => $email]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id'), 'starts_on' => LocalTime::today()->toDateString()]);
 
-        // 02b: the mail server, so that the mail with the login link reaches the first administrator.
+        // The mail server, so that the mail with the login link reaches the first administrator.
         if ($mail !== null) {
             app(InstallMail::class)->store($mail);
         }
 
-        // In a container: the remaining environment variables, once (DK02).
+        // In a container: the remaining environment variables, once.
         if (config('kasmin.runtime') === 'docker') {
             app(EnvConfig::class)->store($email);
         }
@@ -155,7 +155,7 @@ class Installer
     }
 
     /**
-     * N10 (22): what complete() checks before anything is created – also the web installer in stages, before its first stage:
+     * What complete() checks before anything is created – also the web installer in stages, before its first stage:
      * the requirements, the database server, the tables in the way and the prefix of the tables (written to .env).
      *
      * @throws InstallationRefused
@@ -168,7 +168,7 @@ class Installer
         if ($this->isInstalled()) {
             throw new InstallationRefused('installed', 'Kasmin is already installed. Use kasmin:upgrade for upgrades.');
         }
-        // R26: without InnoDB nothing is installed; 0.46.2: MariaDB/MySQL as new as requirements.json says (N2: one check).
+        // Without InnoDB nothing is installed; 0.46.2: MariaDB/MySQL as new as requirements.json says (one check).
         if (app(DatabaseEngine::class)->innoDbAvailable() === false) {
             throw new InstallationRefused('database', (string) __('install.innodb_missing'));
         }
@@ -184,7 +184,7 @@ class Installer
         } catch (RuntimeException $e) {
             throw new InstallationRefused('defaults', $e->getMessage());
         }
-        // 96A/83A: tables of other applications are left alone; a table that Kasmin is about to create stops the installation
+        // Tables of other applications are left alone; a table that Kasmin is about to create stops the installation
         // half way – said before anything happens, with the way out.
         $prefix = $request->prefix ?? Tables::prefix();
         if (($conflicting = Tables::conflicting($prefix)) !== []) {
@@ -203,7 +203,7 @@ class Installer
     }
 
     /**
-     * N10 (22): what complete() does after the installation – the public address, the disclaimer, and what is no longer needed
+     * What complete() does after the installation – the public address, the disclaimer, and what is no longer needed
      * (the one-time token, the lines of the set-up script in .env); the token of the web cron and the mark of the configuration.
      */
     public function conclude(InstallationRequest $request): void
@@ -216,8 +216,8 @@ class Installer
         }
         app(InstallToken::class)->forget(); // the token of /install opens nothing any more
         InstallMail::forgetEnv(); // the data of the set-up script are in the database now
-        CronCommands::ensureToken(); // N2: the address of the web cron is ready on the last page
-        ConfiguredMarker::ensure('installation'); // N7 (211B): the set-up script opens nothing any more, also without .env
+        CronCommands::ensureToken(); // The address of the web cron is ready on the last page
+        ConfiguredMarker::ensure('installation'); // The set-up script opens nothing any more, also without .env
     }
 
     /**

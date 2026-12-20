@@ -23,7 +23,7 @@ trait UndoesSwitchColumns
         if (! is_string($model) || ! is_subclass_of($model, Model::class) || ! is_string($resource) || ! is_subclass_of($resource, Resource::class) || ! is_string($column)) {
             return;
         }
-        // N7: a resource whose list shows more than the model's own query (the fixed fields of the person fields) names it.
+        // A resource whose list shows more than the model's own query (the fixed fields of the person fields) names it.
         $query = method_exists($resource, 'switchQuery') ? $resource::switchQuery() : null;
         $record = ($query instanceof Builder ? $query : $model::query())->find($entry['id'] ?? null);
         if ($record instanceof Model) {

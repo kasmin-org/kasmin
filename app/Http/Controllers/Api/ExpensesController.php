@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Expense claims (E1d.3). Scopes: finance:read, finance:write. IBANs are shown masked; the SEPA file of a
+ * Expense claims. Scopes: finance:read, finance:write. IBANs are shown masked; the SEPA file of a
  * payout comes back only to a token with the scope finance:sepa (on REST as on MCP).
  */
 class ExpensesController extends ApiController
@@ -73,9 +73,9 @@ class ExpensesController extends ApiController
 
     /**
      * Approves a submitted claim; account and cost centre (ids) can be corrected. Without cost_center the claim of an event
-     * books on the cost centre of its series as it is at the moment of the booking (read under a lock of the series, 95A), else
+     * books on the cost centre of its series as it is at the moment of the booking (read under a lock of the series), else
      * on the one it was entered on. With the four-eyes setting not by the one who entered it. date: the day of the booking, by default the date of the receipt (today when its period is closed);
-     * it must lie in an open period (else 422 with the period and its dates). Releases money: also needs approvals:decide (Q43).
+     * it must lie in an open period (else 422 with the period and its dates). Releases money: also needs approvals:decide.
      */
     public function approve(Request $request, int $claim): JsonResponse
     {
@@ -123,13 +123,13 @@ class ExpensesController extends ApiController
     }
 
     /**
-     * Pays approved claims out of a bank or cash account (id, or "bank"/"cash" for the standard ones) on a day. way (Q34):
+     * Pays approved claims out of a bank or cash account (id, or "bank"/"cash" for the standard ones) on a day. way:
      * sepa (from a bank account; the answer has the SEPA file, pain.001, as text in sepa_xml), transferred (from a bank
      * account, already transferred in online banking: no file, a day up to today) or cash (from a cash account, a day up
      * to today); without it, it follows from the account. No money is moved here; the file is uploaded in online banking
-     * by a human. The SEPA file needs the scope finance:sepa (Q41): way sepa without it is refused (403); without a way, a
+     * by a human. The SEPA file needs the scope finance:sepa: way sepa without it is refused (403); without a way, a
      * payout from a bank account is then only recorded as already transferred (a day up to today) – on REST as on MCP.
-     * Releases money: also needs approvals:decide (Q43).
+     * Releases money: also needs approvals:decide.
      */
     public function pay(Request $request): JsonResponse
     {
@@ -144,9 +144,9 @@ class ExpensesController extends ApiController
         abort_unless($claims->count() === count(array_unique($data['claims'])), 404, 'Unknown expense claim.');
         $way = $data['way'] ?? null;
         if ($way === 'sepa') {
-            ApiContext::require('finance:sepa'); // the SEPA file only for a token a human gave finance:sepa (Q41)
+            ApiContext::require('finance:sepa'); // the SEPA file only for a token a human gave finance:sepa
         } elseif ($way === null && $account->money !== 'cash' && ! ApiContext::allows('finance:sepa')) {
-            $way = 'transferred'; // no file without finance:sepa: only recorded, with the rules of "already transferred" (Q34)
+            $way = 'transferred'; // no file without finance:sepa: only recorded, with the rules of "already transferred"
         }
         try {
             $result = app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['date'], $way, (bool) ($data['per_person'] ?? false), $this->user());
@@ -162,7 +162,7 @@ class ExpensesController extends ApiController
     }
 
     /**
-     * A payout that came back (Q33): the bank did not carry it out or sent the money back. reason (required); payment: the
+     * A payout that came back: the bank did not carry it out or sent the money back. reason (required); payment: the
      * id of the incoming payment with which the money came back (not assigned yet, the same amount, on the bank account
      * of the payout) – needed when the statement shows the payout, it is then taken off Unclear payments. The payout is
      * booked back, the claim is approved again and can be paid out anew (also to a corrected IBAN). 422 otherwise (with claims,

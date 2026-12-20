@@ -58,7 +58,7 @@ class PeopleImporterTest extends TestCase
             ->roles()->createMany([EventRole::template('staff') + ['sort' => 1], EventRole::template('child') + ['sort' => 2]]);
     }
 
-    /** V4: the role by its exact name; without one the first role for participants; a role the event does not have is named in the row. */
+    /** The role by its exact name; without one the first role for participants; a role the event does not have is named in the row. */
     public function test_past_participations_take_the_role_of_the_event_by_its_name(): void
     {
         $row = fn (string $first, string $participations) => ['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => '2012-01-01', 'participations' => $participations];
@@ -97,7 +97,7 @@ class PeopleImporterTest extends TestCase
         $this->assertSame(0, Person::query()->where('first_name', 'Dana')->count(), 'a second legal guardian is no person of its own');
         $this->assertSame('2015-04-03', $ann->birth_date?->toDateString());
         $this->assertSame(['Chris'], $ann->guardians()->pluck('first_name')->all());
-        // P38: the first legal guardian of the row is the legal guardian, the second one an emergency contact of the child.
+        // The first legal guardian of the row is the legal guardian, the second one an emergency contact of the child.
         $this->assertSame(['Chris'], $ben->guardians()->pluck('first_name')->all());
         $this->assertSame([['Dana Stone', 'legal guardian', '+43 660 7654321', 'dana@example.org']], $ben->emergencyContacts()->get()->map(fn ($c) => [$c->name, $c->relation, $c->phone, $c->email])->all());
         // No families are stored: the same legal guardian makes the siblings one family.
@@ -134,7 +134,7 @@ class PeopleImporterTest extends TestCase
 
     public function test_a_second_legal_guardian_without_first_name_or_phone_is_no_emergency_contact(): void
     {
-        // Review after 0.44: the import made an emergency contact without a phone number (only an e-mail address), which
+        // The import made an emergency contact without a phone number (only an e-mail address), which
         // the portal, the person page, REST and MCP refuse – the legal guardian could not save the contacts of the child
         // again. A second legal guardian given only by its e-mail address was left out without a word.
         $rows = [
@@ -182,7 +182,7 @@ class PeopleImporterTest extends TestCase
 
     public function test_a_row_naming_a_group_with_rules_is_refused(): void
     {
-        // 62B (package 12c): the members of "Juniors" (by rules) and "Camp 2027 participants" (of an event) are calculated, so the
+        // The members of "Juniors" (by rules) and "Camp 2027 participants" (of an event) are calculated, so the
         // import refuses a row that names one, with a message per row; a group by hand (or a new one) is fine.
         Group::query()->create(['name' => 'Juniors', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => []]]);
         $event = Event::query()->firstOrFail();
@@ -209,7 +209,7 @@ class PeopleImporterTest extends TestCase
     }
 
     /**
-     * 93B: from Webling the column of the groups cannot be left out. A Webling group with the name of a group with rules is
+     * From Webling the column of the groups cannot be left out. A Webling group with the name of a group with rules is
      * skipped with a note in the row, and the person is imported or updated all the same – in the dry run, the import (also in
      * blocks of the cron job) and the wizard. Files, REST and MCP stay with 62B (the test above).
      */
@@ -252,7 +252,7 @@ class PeopleImporterTest extends TestCase
     }
 
     /** 93B in the wizard: Webling as the source skips the group with a note; a file with the source name "webling" does not. */
-    /** N11 (35): the street is recognised under its usual names. */
+    /** The street is recognised under its usual names. */
     public function test_the_wizard_recognises_the_column_of_the_street(): void
     {
         $person = Person::factory()->create();
@@ -309,7 +309,7 @@ Ula;Vogt;Juniors
     }
 
     /**
-     * Review 0.44, 12A: the legal guardians of one family in another order in the next row (row 1: Alex, Sam; row 2: Sam, Alex)
+     * The legal guardians of one family in another order in the next row (row 1: Alex, Sam; row 2: Sam, Alex)
      * – the guardian chosen for the family before comes first: both children get Alex (one family, sibling discount), Sam is
      * the emergency contact of both. Also by name within the column "family".
      */
@@ -411,7 +411,7 @@ Ula;Vogt;Juniors
     }
 
     /**
-     * N8 (241B): the wizard names the fixed fields by their own names and guesses a column by it; a fixed field hidden in the
+     * The wizard names the fixed fields by their own names and guesses a column by it; a fixed field hidden in the
      * administration is not offered, but a column named like it is still read.
      */
     public function test_the_wizard_follows_the_names_and_the_hiding_of_the_fixed_fields(): void

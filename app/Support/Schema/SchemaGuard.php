@@ -16,7 +16,7 @@ use Throwable;
  * this code does not know, or its recorded schema version is higher than the code version), the application
  * refuses to run, to prevent malfunction after an accidental downgrade.
  *
- * N11 (51): version 0.66 begins the migrations anew (BASELINE). A database built by a version before it is recognised by the
+ * Version 0.66 begins the migrations anew (BASELINE). A database built by a version before it is recognised by the
  * first migration those had; the application refuses to run on it as well.
  */
 class SchemaGuard
@@ -92,19 +92,19 @@ class SchemaGuard
 
     private function determine(): SchemaStatus
     {
-        // 26B: only a database that answers and has no table of the migrations is empty (the installer); one that does not
+        // Only a database that answers and has no table of the migrations is empty (the installer); one that does not
         // answer at all (connection refused, wrong password, unknown database server) is Unreachable – before, every error
         // here sent the visitors to /install.
         try {
             if (! $this->migrator->repositoryExists()) {
                 return SchemaStatus::NotInstalled;
             }
-            // N10 (22): the web installer is creating the database in stages – not installed until its last stage (installed_at).
+            // The web installer is creating the database in stages – not installed until its last stage (installed_at).
             if (StagedInstallation::running() && (! Schema::hasTable('system_meta') || ! DB::table('system_meta')->where('key', 'installed_at')->exists())) {
                 return SchemaStatus::NotInstalled;
             }
         } catch (Throwable $e) {
-            UnreachableLog::report($e); // 85B: the reason in the error log, at most every 10 minutes, without host or user
+            UnreachableLog::report($e); // The reason in the error log, at most every 10 minutes, without host or user
 
             return SchemaStatus::Unreachable;
         }
@@ -125,7 +125,7 @@ class SchemaGuard
         // A version without changes to the database needs no upgrade; only the number is written down.
         if ($dbVersion !== null && version_compare($dbVersion, $this->codeVersion(), '<')) {
             rescue(fn () => $this->recordCodeVersion(), report: false);
-            // N7 (238): an update without migrations is noticed here – no kasmin:upgrade may follow (files replaced by hand).
+            // An update without migrations is noticed here – no kasmin:upgrade may follow (files replaced by hand).
             if (! UpdateHistory::$upgrading) {
                 rescue(fn () => UpdateHistory::record($dbVersion, $this->codeVersion(), true, [], false), report: false);
             }

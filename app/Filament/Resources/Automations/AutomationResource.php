@@ -60,7 +60,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 /**
- * Automations (AD53): mode, trigger, settings, dry run and "run now".
+ * Automations: mode, trigger, settings, dry run and "run now".
  */
 class AutomationResource extends Resource
 {
@@ -113,7 +113,7 @@ class AutomationResource extends Resource
                 TextInput::make('name')->label(__('automations.name'))->required()->maxLength(200)->rule(fn (?Automation $record) => new UniqueName(Automation::query(), $record?->getKey())),
                 Select::make('action')->label(__('automations.action'))->options(__('automations.actions'))->default('custom')->disabled()->dehydrated(false),
                 Checkbox::make('active')->label(__('automations.active'))->inline(false)->hiddenOn('create'),
-                // Package 18: some actions always ask the approvers (Engine::CONFIRM_ONLY) – no "automatic" for them.
+                // Some actions always ask the approvers (Engine::CONFIRM_ONLY) – no "automatic" for them.
                 Select::make('mode')->label(__('automations.mode'))->default('confirm')->required()
                     ->options(fn (?Automation $record) => array_filter((array) __('automations.modes'), fn ($key) => $key !== 'automatic' || ! in_array($record?->action, Engine::CONFIRM_ONLY, true), ARRAY_FILTER_USE_KEY))
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: fn (?Automation $record) => in_array($record?->action, Engine::CONFIRM_ONLY, true) ? __('automations.confirm_only') : __('automations.mode_hint')),
@@ -172,7 +172,7 @@ class AutomationResource extends Resource
                 TextInput::make('config.days')->label(__('automations.release_days'))->numeric()->minValue(0)->placeholder('14')->visible($is('payment_followup')),
                 TextInput::make('config.year')->label(__('automations.year'))->numeric()->minValue(2000)->maxValue(2100)->placeholder(LocalTime::now()->format('Y'))->visible($is('membership_invoices')),
                 TextInput::make('config.offer_days')->label(__('automations.offer_days'))->numeric()->minValue(1)->visible($is('waitlist_offer', 'group_waitlist_offer')),
-                // N4: without a form, every form with "Send reminders".
+                // Without a form, every form with "Send reminders".
                 Select::make('config.form')->searchable()->label(__('automations.form_name'))->visible($is('form_reminder'))->placeholder(__('automations.form_all'))
                     ->options(fn () => Form::query()->where('kind', 'person')->orderBy('sort')->get()->mapWithKeys(fn (Form $f) => [$f->key => $f->label()])->all()),
                 TextInput::make('config.interval_days')->label(__('automations.interval_days'))->numeric()->minValue(1)->visible($is('form_reminder')),
@@ -191,7 +191,7 @@ class AutomationResource extends Resource
                 TextColumn::make('trigger')->label(__('automations.trigger'))->formatStateUsing(fn (string $state) => __('automations.triggers.'.$state))->toggleable(),
                 TextColumn::make('mode')->label(__('automations.mode'))->badge()->formatStateUsing(fn (string $state) => __('automations.modes.'.$state))
                     ->color(fn (string $state) => $state === 'automatic' ? 'warning' : 'gray'),
-                SwitchColumn::make('active', __('automations.active'), self::class, fn (Automation $record) => $record->label()), // N5: one click
+                SwitchColumn::make('active', __('automations.active'), self::class, fn (Automation $record) => $record->label()), // One click
                 TextColumn::make('last_run_at')->label(__('automations.last_run'))->since()->placeholder('–')->toggleable(),
             ])
             ->recordActions([
@@ -203,7 +203,7 @@ class AutomationResource extends Resource
     }
 
     /**
-     * Who a mail of an automation goes to; without children and legal guardians (V6) only the person itself (a choice made
+     * Who a mail of an automation goes to; without children and legal guardians only the person itself (a choice made
      * before stays, so that the automation can still be saved).
      *
      * @return array<string, string>
@@ -229,14 +229,14 @@ class AutomationResource extends Resource
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
                 Select::make('to')->label(__('automations.to'))->visible($is('send_mail'))->options(fn ($state) => self::recipients('automations.step_to', $state))->default('template'),
                 Select::make('group_id')->searchable()->label(__('admin.group.singular'))->visible($is('add_group', 'remove_group'))->required($is('add_group', 'remove_group'))
-                    // An automation never adds anybody to a group with roles (V17); it may remove.
+                    // An automation never adds anybody to a group with roles; it may remove.
                     ->options(fn ($get) => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->when($get('type') === 'add_group', fn (Builder $q) => $q->whereDoesntHave('roleAssignments')))),
                 Select::make('status')->label(__('admin.event.status'))->visible($is('set_status'))->required($is('set_status'))->options(fn () => collect(__('events.status'))->only(Custom::STATUSES)->all()),
                 TextInput::make('text')->label(__('automations.task'))->visible($is('notify_team'))->required($is('notify_team'))->maxLength(250),
                 TextInput::make('name')->label(__('automations.webhook_name'))->visible($is('webhook'))->required($is('webhook'))->alphaDash()->maxLength(60),
                 TextInput::make('description')->label(__('finance.description'))->visible($is('invoice'))->required($is('invoice'))->maxLength(250),
                 TextInput::make('amount')->label(__('finance.amount'))->visible($is('invoice'))->required($is('invoice'))->numeric()->minValue(0.01)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule()),
-                // What the draft is booked on (Q2), as a line of a single invoice (R20): suggested Other income and its standard
+                // What the draft is booked on, as a line of a single invoice: suggested Other income and its standard
                 // cost centre; empty means the suggestion. The cost centre follows the account until another one is chosen.
                 AccountingFields::revenueAccount(__('automations.invoice_account_hint'))->live()
                     ->visible(fn (Get $get) => $get('type') === 'invoice' && Accounting::used())

@@ -10,11 +10,11 @@ use App\Support\Audit\Audit;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A series that gets a cost centre later (PR2, package 08): while cost centres are used, a series without one (created
+ * A series that gets a cost centre later (PR2): while cost centres are used, a series without one (created
  * while they were off, and not ticked when they were switched on) books its events on the standard cost centre. When it
  * gets a cost centre, the booking lines with an event of the series in **open** periods move from the standard cost centre
- * onto it – as when switching cost centres on (Q38) –, by bookings of the kind "cost_center_move" (CostCenterMoves); lines
- * without an event and closed periods stay as they are. Since package 12c (73B) the same when a series changes its cost
+ * onto it – as when switching cost centres on –, by bookings of the kind "cost_center_move" (CostCenterMoves); lines
+ * without an event and closed periods stay as they are. Since package 12c the same when a series changes its cost
  * centre from A to B: its lines on A move onto B (lines it has on another cost centre stay). Because booking lines move, it
  * needs a confirmation after the preview ("N lines, sums"); without lines to move it happens at once. Written in the audit
  * log.

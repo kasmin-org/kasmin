@@ -82,7 +82,7 @@ class TemplateProblems
         if (preg_match('/Key "([^"]+)" for (?:array|sequence\/mapping) with keys "([^"]*)" does not exist/', $message, $m) === 1) {
             return (string) __('mail.problems.unknown_field', ['name' => $m[1], 'known' => $m[2]]);
         }
-        // Review of package 20: the limits of what a template may cost (TwigLimits).
+        // The limits of what a template may cost (TwigLimits).
         if (str_starts_with($message, TwigLimits::TOO_BIG)) {
             return (string) __('mail.problems.too_big');
         }

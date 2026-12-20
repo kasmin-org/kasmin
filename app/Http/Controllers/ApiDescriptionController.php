@@ -7,7 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 use stdClass;
 
-/** The description of the REST API for everybody: it contains no data (X02). */
+/** The description of the REST API for everybody: it contains no data. */
 class ApiDescriptionController extends Controller
 {
     public function page(): View

@@ -47,7 +47,7 @@ class CampOf400PeopleTest extends WebhosterTestCase
         $this->assertGreaterThan(0, OutgoingMail::query()->where('status', 'sent')->count());
     }
 
-    /** N11 (S12): everybody comes along into the copy for the next year – the dialog with all names, and the copy with a confirmation for each. */
+    /** Everybody comes along into the copy for the next year – the dialog with all names, and the copy with a confirmation for each. */
     public function test_copy_with_everybody_who_takes_part(): void
     {
         [$event] = $this->camp();

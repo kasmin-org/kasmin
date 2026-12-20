@@ -58,7 +58,7 @@ class TemplateCatalogue
     }
 
     /**
-     * The own fields of people (V8), by their name; the internal key is in the placeholder, and with "default" the mail
+     * The own fields of people, by their name; the internal key is in the placeholder, and with "default" the mail
      * also works after a field was removed.
      *
      * @param  array<array-key, mixed>  $value
@@ -77,7 +77,7 @@ class TemplateCatalogue
     }
 
     /**
-     * The answers to the questions of the event, listed by the label of the question (B8). The key of the field is in
+     * The answers to the questions of the event, listed by the label of the question. The key of the field is in
      * the placeholder; with "default" the mail also works for an event whose form does not have this question.
      *
      * @param  array<array-key, mixed>  $value

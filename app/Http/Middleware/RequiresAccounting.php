@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * bookings, reports, expense claims, suppliers, fixed assets, deposits and the outgoing payments
  * answer 409 with the reason, also through MCP. Invoices, payments, refunds and the invoice archive stay.
  *
- * With a part ("expenses", "balance_sheet") the endpoints also need the switch of that part (N11).
+ * With a part ("expenses", "balance_sheet") the endpoints also need the switch of that part.
  */
 class RequiresAccounting
 {

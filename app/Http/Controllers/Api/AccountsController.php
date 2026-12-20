@@ -14,10 +14,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The chart of accounts (E1): what is booked. Scopes: finance:read, finance:write. As in the admin interface, system
+ * The chart of accounts: what is booked. Scopes: finance:read, finance:write. As in the admin interface, system
  * accounts (bank, receivables, funds …) keep their type, the type of an account with bookings – or one that a membership type,
  * an instalment, a budget, an open document, a bank statement line or a SEPA file names (145B, Chart::
- * whyTypeLocked) – cannot change, and only own accounts without bookings can be deleted. Package 19: every account is in a group of its type (`group`); the type comes from the group when only the
+ * whyTypeLocked) – cannot change, and only own accounts without bookings can be deleted. Every account is in a group of its type (`group`); the type comes from the group when only the
  * group is sent.
  */
 class AccountsController extends AccountingController
@@ -96,7 +96,7 @@ class AccountsController extends AccountingController
             'active' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);
-        // Package 19: the group decides the type; a type that does not match the group is refused.
+        // The group decides the type; a type that does not match the group is refused.
         $sentType = isset($data['type']) && is_string($data['type']) ? $data['type'] : null;
         $group = isset($data['group']) && $data['group'] !== '' ? $this->group($data['group'], $sentType) : null;
         unset($data['group']);
@@ -111,7 +111,7 @@ class AccountsController extends AccountingController
         if ($account !== null && $type !== $account->type && ($why = Chart::whyTypeLocked($account)) !== null) {
             throw ValidationException::withMessages(['type' => [$why]]);
         }
-        // N1 (171): a new account, or one that changes its type, names its group; else the groups of the type are listed.
+        // A new account, or one that changes its type, names its group; else the groups of the type are listed.
         if ($group === null && ($account === null || $type !== $account->type)) {
             $groups = AccountGroup::query()->where('type', $type)->orderBy('sort')->orderBy('id')->get(['id', 'name']);
             $message = (string) __('api.account_group_missing', ['type' => $type, 'groups' => $groups->pluck('name')->implode(', ')]);

@@ -29,7 +29,7 @@ return [
         'precheck_failed' => 'Der Server erfüllt die Voraussetzungen der neuen Version nicht – siehe Liste.', 'up_to_date' => 'Kasmin ist aktuell.',
         'minimum_title' => 'Das Update ist nicht in einem Schritt möglich', 'minimum_from' => 'Kasmin :release lässt sich nur über Version :minimum oder neuer installieren; diese Installation hat :version. Aktualisieren Sie zuerst auf eine Version dazwischen, danach auf :release.',
         'running' => 'Gerade läuft schon ein Update – bitte in ein paar Minuten noch einmal versuchen.',
-        // N2 (3): das Update in Etappen mit Fortschrittsbalken; nach einem Abbruch geht es weiter.
+        // Das Update in Etappen mit Fortschrittsbalken; nach einem Abbruch geht es weiter.
         'no_job' => 'Es ist kein Update begonnen (oder es wurde abgebrochen). Bitte starten Sie es neu.',
         'progress' => ['download' => 'Herunterladen: :done von :total', 'verify' => 'Prüfsumme und Signatur werden geprüft …', 'extract' => 'Entpacken: :done von :total Dateien', 'unpacked' => 'Dateien werden ausgetauscht …'],
         'resume' => 'Ein Update auf :version wurde begonnen und nicht beendet (:percent %).', 'resume_button' => 'Weitermachen', 'discard' => 'Verwerfen',
@@ -95,7 +95,7 @@ return [
         'too_old' => 'Diese Sicherung stammt von einer Version von Kasmin vor :version. Diese Version kann die Datenbank daraus nicht auf den neuen Stand bringen, deshalb wird die Sicherung hier nicht eingespielt. Sie lässt sich nur mit der Version einspielen, mit der sie erstellt wurde. Es wurde nichts geändert.',
         'other_database' => 'Diese Sicherung stammt aus einer anderen Art von Datenbank (:backup) als diese Installation nutzt (:here).', 'only_mysql' => 'Das Wiederherstellen im Browser geht mit MySQL und MariaDB.',
         'failed' => 'Das Wiederherstellen wurde mit einem Fehler abgebrochen: :error. Der Stand davor ist als :backup gespeichert – stellen Sie diese Sicherung wieder her.',
-        // 96A: der Präfix der Tabellen und die Tabellen anderer Anwendungen in einer geteilten Datenbank.
+        // Der Präfix der Tabellen und die Tabellen anderer Anwendungen in einer geteilten Datenbank.
         'foreign_reference' => 'Die Tabelle :table dieser Sicherung verweist auf die Tabelle :other, die keine Tabelle von Kasmin in dieser Installation ist (Fremdschlüssel). So eine Sicherung schreibt Kasmin nie – sie würde die Tabellen einer anderen Anwendung an die von Kasmin binden. Es wurde nichts geändert.',
         'other_prefix' => 'Diese Sicherung gehört zu einer Installation mit einem anderen Präfix der Tabellen (:backup) als diese (:here), oder sie ist keine Sicherung von Kasmin. Kasmin stellt eine Sicherung nur in einer Installation mit demselben Präfix wieder her. Es wurde nichts geändert.',
         'no_prefix' => 'kein Präfix',
@@ -121,7 +121,7 @@ return [
         'label' => 'Dateien außerhalb von public/',
         'ok' => 'werden vom Webserver nicht ausgeliefert (geprüft über die Adresse der Installation)',
         'notification_title' => 'Dateien von Kasmin sind herunterladbar',
-        // 02f: Die Domain zeigt normalerweise auf den Ordner von Kasmin; dann liefert nur ein Webserver, der .htaccess nicht beachtet, diese Dateien aus.
+        // Die Domain zeigt normalerweise auf den Ordner von Kasmin; dann liefert nur ein Webserver, der .htaccess nicht beachtet, diese Dateien aus.
         'ignored' => 'Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen: :files. Er beachtet die .htaccess-Dateien von Kasmin nicht (zum Beispiel nginx, oder Apache mit „AllowOverride None“), die jede Anfrage an den Ordner public/ weitergeben und alles andere abweisen. Jede Person kann den Schlüssel der Installation und das Passwort der Datenbank lesen. Tun Sie jetzt eines davon: Stellen Sie die Domain in der Verwaltung Ihres Hostings auf den Ordner public/ von Kasmin, oder übernehmen Sie – auf einem eigenen Server mit nginx – die Regeln aus der Dokumentation (Typische Probleme bei der Installation → Server, die .htaccess nicht beachten). Legen Sie danach bei Ihrem Hoster ein neues Passwort für die Datenbank an und tragen Sie es in die Datei .env ein.',
     ],
     // Paket 10: Signaturen der Release-Pakete (ReleaseSignature).
@@ -153,7 +153,7 @@ return [
         'on' => 'APP_DEBUG ist eingeschaltet: Ein Fehler zeigt allen seine Details – mit dem SQL und Daten von Personen. Setzen Sie APP_DEBUG=false in der Datei .env der Installation (per FTP oder im Dateimanager Ihres Hostings).',
         'notification_title' => 'Fehlerdetails sind eingeschaltet (APP_DEBUG)',
     ],
-    // G38: die Datenschutzerklärung der öffentlichen Formulare.
+    // Die Datenschutzerklärung der öffentlichen Formulare.
     'privacy_policy' => [
         'label' => 'Datenschutzerklärung',
         'missing' => 'Keine Adresse der Datenschutzerklärung: Öffentliche Formulare und die Registrierung fragen, ob sie gelesen wurde, können sie aber nicht verlinken. Tragen Sie die Adresse unter Administration → Organisation ein.',
@@ -163,7 +163,7 @@ return [
         'single' => 'Das Protokoll ist eine einzige Datei, die ohne Grenze wächst (LOG_STACK=single). Setzen Sie LOG_STACK=daily und LOG_DAILY_DAYS=14 in der Datei .env: eine Datei pro Tag, 14 Tage aufbewahrt.',
         'level' => 'Das Protokoll schreibt auch Informationen und Debug-Meldungen (LOG_LEVEL). Setzen Sie LOG_LEVEL=warning in der Datei .env: nur Warnungen und Fehler.',
     ],
-    // 0.47.1 (Review 0.46.2 / 1B, 3B): was ein Update selbst in der .env ändert – im Bericht des Updates.
+    // 0.47.1: was ein Update selbst in der .env ändert – im Bericht des Updates.
     // 0.47.1: die Abfragen neuer Versionen bei GitHub; 0.47.2: durch den Cronjob einmal täglich, kurz vor der Uhrzeit der
     // automatischen Updates.
     'github' => [
@@ -233,7 +233,7 @@ return [
         'admin' => 'Die Verwaltung von Kasmin braucht JavaScript: Ohne funktionieren Knöpfe, Formulare und Listen nicht. Bitte schalten Sie JavaScript in Ihrem Browser ein (oder erlauben Sie es für diese Seite) und laden Sie die Seite neu.',
         'hint' => 'JavaScript ist in Ihrem Browser ausgeschaltet. Die Anmeldung zum Portal funktioniert auch ohne; die Verwaltung braucht JavaScript.',
     ],
-    // 0.48: one shared time budget per call of the cron job, measured at the hoster (review 0.45 / 1A, 13B)
+    // 0.48: one shared time budget per call of the cron job, measured at the hoster
     'cron_budget' => [
         'title' => 'Cronjob: Zeitbudget je Aufruf',
         'label' => 'Cronjob: Zeitbudget',
@@ -309,7 +309,7 @@ return [
         'badge' => '{1} 1 ausgeblendete Systemmeldung ist noch offen|[2,*] :count ausgeblendete Systemmeldungen sind noch offen',
         'new_tab' => '(öffnet in einem neuen Tab)',
     ],
-    // N2: die fertigen Befehle des Cronjobs dieser Installation (Systemstatus, Schluss des Installers, Systemmeldung).
+    // Die fertigen Befehle des Cronjobs dieser Installation (Systemstatus, Schluss des Installers, Systemmeldung).
     'cron_commands' => [
         'title' => 'Cronjob einrichten',
         'intro' => 'Kasmin braucht einen Cronjob, der alle 5 Minuten läuft: Er verschickt Mails, Erinnerungen und Automatisierungen. Richten Sie einen der beiden Wege ein – die Befehle sind fertig für diese Installation.',
@@ -326,7 +326,7 @@ return [
         'copy' => 'Kopieren', 'copied' => 'Kopiert ✓',
         'notice_command' => 'Befehl für die Kommandozeile: :command – die Adresse für einen Web-Cron steht unter Administration → Systemstatus.',
     ],
-    // N7 (238): the history of the updates on the page Updates.
+    // The history of the updates on the page Updates.
     'update_history' => [
         'title' => 'Update-Verlauf',
         'intro' => 'Jedes Update dieser Installation – automatisch, in Kasmin gestartet oder mit von Hand ersetzten Dateien – mit Datum, Versionen und vollständigem Bericht. Der Bericht kann Namen von Personen enthalten; nur Administrator:innen sehen ihn.',

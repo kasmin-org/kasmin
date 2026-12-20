@@ -58,7 +58,7 @@ class SetupScriptTest extends TestCase
 
     public function test_the_public_address_is_detected_from_the_page_and_checked(): void
     {
-        // 02e: filled in with the address of the page, only to be confirmed; https behind a proxy as well.
+        // Filled in with the address of the page, only to be confirmed; https behind a proxy as well.
         $this->assertSame('https://club.example.org', \ks_detected_url(['HTTPS' => 'on', 'HTTP_HOST' => 'club.example.org']));
         $this->assertSame('https://club.example.org', \ks_detected_url(['HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_HOST' => 'club.example.org']));
         $this->assertSame('http://localhost:8080', \ks_detected_url(['HTTP_HOST' => 'localhost:8080']));
@@ -76,7 +76,7 @@ class SetupScriptTest extends TestCase
 
     public function test_wrong_access_codes_are_delayed_per_address_and_never_lock_the_script(): void
     {
-        // 0.47.1 (review 0.46.2 / 5B): before, 5 wrong codes of anybody locked the script for everybody.
+        // 0.47.1: before, 5 wrong codes of anybody locked the script for everybody.
         $slept = [];
         $sleep = function (int $seconds) use (&$slept): void {
             $slept[] = $seconds;
@@ -119,7 +119,7 @@ class SetupScriptTest extends TestCase
 
     public function test_behind_cloudflare_the_delay_counts_per_visitor_and_the_header_of_anybody_else_is_ignored(): void
     {
-        // 02g: the ranges are asked from Cloudflare only for a request with CF-Connecting-IP, and kept a day next to the script.
+        // The ranges are asked from Cloudflare only for a request with CF-Connecting-IP, and kept a day next to the script.
         $asked = 0;
         $answer = json_encode(['success' => true, 'result' => ['ipv4_cidrs' => ['173.245.48.0/20'], 'ipv6_cidrs' => ['2400:cb00::/32']]]);
         $get = function (string $url) use (&$asked, &$answer): string {
@@ -163,7 +163,7 @@ class SetupScriptTest extends TestCase
 
     public function test_many_wrong_codes_at_once_hold_only_a_few_php_workers(): void
     {
-        // Review before 0.47.1: every waiting answer holds a PHP worker; 100 wrong codes at once held 100 of them.
+        // Every waiting answer holds a PHP worker; 100 wrong codes at once held 100 of them.
         $slept = [];
         $sleep = function (int $seconds) use (&$slept): void {
             $slept[] = $seconds;
@@ -191,7 +191,7 @@ class SetupScriptTest extends TestCase
 
     public function test_the_release_list_is_kept_ten_minutes_in_the_session_and_fetched_once(): void
     {
-        // 0.47.1 (review 0.46.2 / 9B): GitHub allows 60 requests an hour per IP address, shared on a web host.
+        // 0.47.1: GitHub allows 60 requests an hour per IP address, shared on a web host.
         $prefix = 'https://github.com/kasmin-org/kasmin/releases/download/';
         $calls = 0;
         $get = function (string $url) use (&$calls, $prefix): string {
@@ -251,7 +251,7 @@ class SetupScriptTest extends TestCase
 
     public function test_a_reset_of_the_github_limit_far_away_waits_at_most_an_hour(): void
     {
-        // Review before 0.47.1: GitHub counts per hour; a reset days away comes from a wrong clock of the server.
+        // GitHub counts per hour; a reset days away comes from a wrong clock of the server.
         $now = 1_800_000_000;
         try {
             \ks_check_rate_limit(403, ['x-ratelimit-remaining' => '0', 'x-ratelimit-reset' => (string) ($now + 30 * 86400)], $now);
@@ -263,7 +263,7 @@ class SetupScriptTest extends TestCase
 
     public function test_the_session_that_keeps_the_release_list_has_a_safe_cookie(): void
     {
-        // Review before 0.47.1: the session decides which releases are offered; its cookie was PHP's default.
+        // The session decides which releases are offered; its cookie was PHP's default.
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $web = substr($script, (int) strpos($script, '// Web'));
         $this->assertSame(1, preg_match('/session_name\(\'kasmin_setup\'\);\s*session_start\(\[(.*?)\]\);/s', $web, $start), 'a cookie of its own');
@@ -277,7 +277,7 @@ class SetupScriptTest extends TestCase
     {
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $web = substr($script, (int) strpos($script, '// Web'));
-        // N2: one call in step 3 only (after the database answered in step 2), shared by the list and the choice.
+        // One call in step 3 only (after the database answered in step 2), shared by the list and the choice.
         $this->assertSame(1, substr_count($web, 'ks_web_releases('), 'one request per call, shared by the installation and the list');
         $this->assertMatchesRegularExpression('/if \(\$showStep === 3 && \$unpacked === null\) \{\s*\[\$githubReleases, \$githubError\] = ks_web_releases\(/', $web);
         $this->assertSame(0, substr_count($web, 'ks_github_releases('), 'only through ks_web_releases(), after the access code');
@@ -286,7 +286,7 @@ class SetupScriptTest extends TestCase
 
     public function test_the_release_list_is_loaded_only_after_the_right_access_code(): void
     {
-        // 0.47.2 (review 0.47.1 / 9B): before, every call of the page asked GitHub – also a stranger's, using up one of the 60
+        // 0.47.2: before, every call of the page asked GitHub – also a stranger's, using up one of the 60
         // requests per hour of the IP address that the customers of a hoster share.
         $calls = 0;
         $get = function () use (&$calls): string {
@@ -313,7 +313,7 @@ class SetupScriptTest extends TestCase
         \ks_web_releases($session, 'en', $code, $get, $now + 5);
         $this->assertSame(1, $calls, 'then kept in the session');
 
-        // Review before 0.47.2: a new code (kasmin-setup-code.php deleted via FTP, e.g. because the old one was seen by
+        // A new code (kasmin-setup-code.php deleted via FTP, e.g. because the old one was seen by
         // somebody) also closes the pages opened with the old one – before, they stayed open for up to 30 minutes.
         $this->assertTrue(\ks_unlocked($session, $code, $now));
         $this->assertFalse(\ks_unlocked($session, 'NPQR-STUV-WXYZ', $now));
@@ -334,10 +334,10 @@ class SetupScriptTest extends TestCase
         $this->assertSame(1, substr_count($web, 'ks_check_access_code('));
         $this->assertLessThan(strpos($web, 'ks_web_releases('), strpos($web, 'ks_check_access_code('), 'the code before the list');
         $this->assertMatchesRegularExpression('/ks_check_access_code\(.*?session_regenerate_id\(true\);\s*ks_unlock\(\$_SESSION, \$accessCode\);/s', $web);
-        // 02f: without the code only in the first 60 minutes after the upload – then also the database must be local.
+        // Without the code only in the first 60 minutes after the upload – then also the database must be local.
         $this->assertStringContainsString('} elseif (! $unlocked && $window === 0) {', $web);
         $this->assertSame(substr_count($web, 'ks_unlocked($_SESSION'), substr_count($web, 'ks_unlocked($_SESSION, $accessCode)'), 'every check with the current code');
-        // 5B: in the 60 minutes only once the database has answered in this session.
+        // In the 60 minutes only once the database has answered in this session.
         $this->assertStringContainsString('$databaseChecked = in_array(2, $done, true) && ($unlocked || ks_database_checked($_SESSION));', $web);
         $this->assertStringContainsString('ks_web_releases($_SESSION, $lang, $accessCode, null, null, $databaseChecked)', $web);
     }
@@ -414,13 +414,13 @@ class SetupScriptTest extends TestCase
         $this->assertStringContainsString("\nLOG_LEVEL=warning\n", $env);
         $this->assertStringContainsString("\nAPP_DEBUG=false\n", $env);
         $this->assertStringContainsString("\nAPP_ENV=production\n", $env);
-        // N10 (20): /install knows that the set-up script wrote the configuration (and with it the prefix of the tables).
+        // /install knows that the set-up script wrote the configuration (and with it the prefix of the tables).
         $this->assertMatchesRegularExpression('/^KASMIN_SETUP=script$/m', $env);
     }
 
     public function test_a_password_with_backslashes_or_dollars_is_written_so_that_kasmin_reads_it(): void
     {
-        // Review after 0.47.1: the line replaced the one of .env.example as a preg_replace() replacement string, where "\\"
+        // The line replaced the one of .env.example as a preg_replace() replacement string, where "\\"
         // and "$1" mean something – "a\\b" became "a\b" in quotes, which phpdotenv refuses: Kasmin did not start.
         file_put_contents($this->dir.'/.env.example', "APP_KEY=\nDB_PASSWORD=\nDB_USERNAME=\n");
         foreach (['a\\b', 'x\\1y', 'p$1q\\', 'pw${HOME}', 'q"r # s', "tab\tend"] as $password) {
@@ -433,7 +433,7 @@ class SetupScriptTest extends TestCase
 
     public function test_a_value_that_kasmin_would_read_back_differently_is_refused_before_anything_is_done(): void
     {
-        // Review before 0.47.2: phpdotenv turns a carriage return into a line break and drops a NUL byte, a line break lets
+        // Phpdotenv turns a carriage return into a line break and drops a NUL byte, a line break lets
         // the line of a later key match inside the value, and Laravel's env() turns "null", "true" or "(empty)" into null,
         // true or "" and takes the quotes off '…' – the database was checked with the real value, and Kasmin then could not
         // connect (error 500 after the set-up, without saying why).
@@ -466,7 +466,7 @@ class SetupScriptTest extends TestCase
             $this->assertFileDoesNotExist($this->dir.'/.env');
         }
         $this->assertCount(2, array_unique($messages), 'one text for control characters, one for the rest: the value is never shown');
-        // 0.48 (review 0.47.2 / 5B): the message says what to do – a new password at the hoster, then the setup again.
+        // 0.48: the message says what to do – a new password at the hoster, then the setup again.
         foreach ($messages as $message) {
             $this->assertStringContainsString('What to do: change the password of the database at your hoster – in the database administration of the panel of your web hosting', $message);
             $this->assertStringContainsString('then run the setup again and enter the new password', $message);
@@ -544,7 +544,7 @@ class SetupScriptTest extends TestCase
     }
 
     /**
-     * Review of package 10: the signature names the file, so the set-up script must take the file name from the tag, not
+     * The signature names the file, so the set-up script must take the file name from the tag, not
      * from the asset. A package of an older version, uploaded with its valid signature to a newer release, is no package of
      * that release (a rollback to a version with known holes).
      */
@@ -562,7 +562,7 @@ class SetupScriptTest extends TestCase
     }
 
     /**
-     * Review before 0.65 (97B): pre-releases are not signed and may be installed without a signature after the warning – so the
+     * Pre-releases are not signed and may be installed without a signature after the warning – so the
      * list outside the development mode takes only stable tags vX.Y.Z, also when a release with a suffix lacks the pre-release
      * flag of GitHub (otherwise it would be offered, unsigned, as the newest version).
      */
@@ -615,7 +615,7 @@ class SetupScriptTest extends TestCase
     }
 
     /**
-     * Package 10: the set-up script with a public key – a copy of it with KASMIN_RELEASE_KEYS and KASMIN_SIGNED_SINCE set,
+     * The set-up script with a public key – a copy of it with KASMIN_RELEASE_KEYS and KASMIN_SIGNED_SINCE set,
      * run in a process of its own (the constants of the real script are empty until the first key).
      */
     public function test_package_10_with_a_public_key_a_package_needs_a_valid_signature(): void
@@ -654,7 +654,7 @@ class SetupScriptTest extends TestCase
                 'allowed' => array_map('ks_unsigned_allowed', ['old' => 'v0.47.2', 'first signed' => 'v0.48.0', 'newer' => 'v1.2.0', 'development' => 'dev-develop',
                     'pre-release' => 'v1.3.0-rc.1', 'old pre-release' => 'v0.47.0-beta.2', 'not a tag' => 'v1.2.0;rm', 'dev of nothing' => 'dev-', 'suffix only' => 'v1.2.0-']),
                 'requirements' => array_column(ks_requirements($dir), 'label'),
-                // Review after 0.63: a local package (--source) must have the name its signature gives – the package of 1.2.0,
+                // A local package (--source) must have the name its signature gives – the package of 1.2.0,
                 // renamed to kasmin-v1.3.0.zip, is no package of 1.3.0.
                 'local' => ks_download_and_verify($dir.'/kasmin-v1.2.0.zip', hash('sha256', 'package'), $dir.'/tmp', $dir.'/good.minisig', ks_source_name($dir.'/kasmin-v1.2.0.zip')) !== '' ? 'installed' : '',
                 'local, renamed' => (function () use ($dir): string {
@@ -681,7 +681,7 @@ class SetupScriptTest extends TestCase
         $this->assertStringStartsWith('Signature invalid', $text('bad, allowed unsigned'), 'a signature that is there must verify');
         $this->assertStringStartsWith('The package has no signature', $text('unsigned'));
         $this->assertSame('installed', $result['unsigned, allowed'], 'after the warning (the caller asks ks_unsigned_allowed())');
-        // 97B: only stable releases are signed – a development build and a pre-release are installed after the warning.
+        // Only stable releases are signed – a development build and a pre-release are installed after the warning.
         $this->assertSame(['old' => true, 'first signed' => false, 'newer' => false, 'development' => true, 'pre-release' => true, 'old pre-release' => true,
             'not a tag' => false, 'dev of nothing' => false, 'suffix only' => false], $result['allowed']);
         $this->assertContains('PHP extension sodium (signature of the package)', (array) $result['requirements']);

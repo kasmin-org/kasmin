@@ -27,7 +27,7 @@ class MailingsTable
 
     public static function configure(Table $table): Table
     {
-        // G14: an empty list says what a mailing is for and offers to create one.
+        // An empty list says what a mailing is for and offers to create one.
         return $table->defaultSort('id', 'desc')
             ->emptyStateIcon('heroicon-o-envelope')->emptyStateHeading(__('admin.mail.empty_heading'))->emptyStateDescription(__('admin.mail.empty_description'))
             ->emptyStateActions([CreateAction::make()->visible(fn () => MailingResource::canCreate())])

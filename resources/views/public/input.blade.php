@@ -1,5 +1,5 @@
 {{--
-    A text field of a public form (G2, G9): its label with the red star when it is required, the message below it
+    A text field of a public form: its label with the red star when it is required, the message below it
     (public.field-error, aria-describedby/aria-invalid). $name, $label, $required; optional $type, $max, $autocomplete, $placeholder, $wrapper,
     $core (the fixed field it asks for: its own help text).
 --}}

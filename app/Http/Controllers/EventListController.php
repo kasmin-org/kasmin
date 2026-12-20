@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Downloads of event lists and the event folder (also the one made in the background, 0.49); every export is logged (AD13, SF26).
+ * Downloads of event lists and the event folder (also the one made in the background, 0.49); every export is logged.
  */
 class EventListController extends Controller
 {
@@ -29,7 +29,7 @@ class EventListController extends Controller
         abort_unless($user instanceof Person && EventLists::mayView($user, $key, $event->id), 403);
         abort_unless(in_array($format, ListExport::FORMATS, true) && EventLists::applies($key, $event), 404);
         $role = $request->string('role')->toString() ?: null;
-        // Custom fields as further columns of the list of participants (V8), only those the user may see.
+        // Custom fields as further columns of the list of participants, only those the user may see.
         $fields = array_values(array_map(fn ($id) => (string) $id, array_filter((array) $request->input('fields', []), fn ($id) => is_int($id) || is_string($id))));
         $list = $key === 'attendance' ? app(AttendanceList::class)->build($event, $role, self::attendance($request, Permissions::allows($user, 'people')))
             : app(EventLists::class)->build($event, $key, $role, $key === 'participants' ? $fields : []);
@@ -39,7 +39,7 @@ class EventListController extends Controller
     }
 
     /**
-     * The choices of the attendance list (V12) from a request: columns, groups (one part each), members (who are not
+     * The choices of the attendance list from a request: columns, groups (one part each), members (who are not
      * registered), blank (empty rows). Groups and members only for who may see people.
      *
      * @return array{columns: list<string>, groups: list<int>, members: bool, blank: int}

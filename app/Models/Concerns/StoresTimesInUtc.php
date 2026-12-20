@@ -7,7 +7,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Points in time are stored in UTC and come out of the model in the time zone of the installation (package 11, P07).
+ * Points in time are stored in UTC and come out of the model in the time zone of the installation.
  *
  * - Reading: a date-time attribute (the timestamps and the casts datetime / immutable_datetime) is the same point in time,
  *   in the local time zone – what Blade, mails, PDFs and Filament show is local time without converting it again.

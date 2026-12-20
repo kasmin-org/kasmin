@@ -24,7 +24,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * N11: a draft is issued once. What a request knows of it may be old – two people, a double click –, so it is locked and read again:
+ * A draft is issued once. What a request knows of it may be old – two people, a double click –, so it is locked and read again:
  * no second number, no gap, and nobody deletes or recalculates an invoice that is being issued.
  */
 class IssueOnceTest extends TestCase

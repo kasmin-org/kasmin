@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\Mime\Email;
 
 /**
- * Images in mails (MT02, MT06): stored with a random name, shown by a public address in previews and embedded in the
+ * Images in mails: stored with a random name, shown by a public address in previews and embedded in the
  * mail when it is sent, so mail programs show them without loading anything from the internet.
  */
 class MailImages

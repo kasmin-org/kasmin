@@ -31,11 +31,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Expense claims (Auslagen, E1d.3): somebody pays for the organisation and gets the money back. Submitted in the
+ * Expense claims (Auslagen): somebody pays for the organisation and gets the money back. Submitted in the
  * portal or entered centrally by the treasurer, approved (expense to "expenses to pay back" of the person), paid out
  * by bank transfer (SEPA file, payment code) or in cash, or waived as a donation.
  *
- * A receipt from before the start of the accounting that is still owed on the start day is part of the opening (R36): it
+ * A receipt from before the start of the accounting that is still owed on the start day is part of the opening: it
  * is in the opening booking as "expenses to pay back" of the person, the expense stays in the time before the start.
  * Approving it books nothing, paying it out (or waiving it) books only the payment (or the donation) – from the start on;
  * rejecting it takes it out of the opening again.
@@ -148,9 +148,9 @@ class ExpenseClaims
     }
 
     /**
-     * The cost centre an approval books on when none is chosen in it (95A, package 15): the one of the series of the event as
+     * The cost centre an approval books on when none is chosen in it: the one of the series of the event as
      * it is now ($series: read under the lock by approve(), else read here) – a claim entered before its series changed its
-     * cost centre follows the series, as its other lines moved along (73B); else the cost centre the claim was entered on, else
+     * cost centre follows the series, as its other lines moved along; else the cost centre the claim was entered on, else
      * the account's, else the standard one. The form of the approval proposes it.
      */
     public function approvalCostCenter(ExpenseClaim $claim, ?Account $account = null, ?int $series = null, bool $read = false): int
@@ -176,7 +176,7 @@ class ExpenseClaims
     }
 
     /**
-     * Whether a claim belongs to the opening (R36): a receipt from before the start that is in the opening or will be once it
+     * Whether a claim belongs to the opening: a receipt from before the start that is in the opening or will be once it
      * is made. Approving it books nothing; the expense belongs to the time before.
      */
     public function fromBeforeStart(ExpenseClaim $claim): bool
@@ -195,7 +195,7 @@ class ExpenseClaims
      * bookingDay() unless another one is given (it needs an open period). A claim of the opening books nothing.
      *
      * Without a cost centre chosen, the one of approvalCostCenter() – read inside the transaction, with the series of the event
-     * locked first (95A, package 15): a change of the cost centre of the series at the same moment (73B) either waits until the
+     * locked first: a change of the cost centre of the series at the same moment either waits until the
      * expense is booked and then moves it along, or is saved first and the expense books on the new cost centre.
      */
     public function approve(ExpenseClaim $claim, Person $by, mixed $accountId = null, mixed $costCenterId = null, \DateTimeInterface|string|null $date = null): ExpenseClaim
@@ -214,7 +214,7 @@ class ExpenseClaims
         $opening = $this->fromBeforeStart($claim);
 
         DB::transaction(function () use ($claim, $by, $account, $chosen, $day, $opening) {
-            // 95A: the series first – the order of a change of its cost centre (73B/76B) –, then the claim.
+            // The series first – the order of a change of its cost centre –, then the claim.
             $event = $claim->event_id;
             $series = CostCenterMoves::lockSeries([$event])[$event ?? 0] ?? null;
             $this->lockAndExpect($claim, ['submitted']);
@@ -236,7 +236,7 @@ class ExpenseClaims
      * Takes back the approval of a claim that is not paid out yet (BH4), e.g. approved by mistake or on the wrong account:
      * the expense is booked the other way round today (it needs an open period) and the claim is submitted again – to be
      * approved anew (also on another account or cost centre) or rejected. The rule of the approval applies: with the
-     * four-eyes principle on, not by the person who entered it or whose it is. A claim of the opening (R36) books nothing,
+     * four-eyes principle on, not by the person who entered it or whose it is. A claim of the opening books nothing,
      * as its approval did not. Logged.
      */
     public function cancelApproval(ExpenseClaim $claim, Person $by, ?string $reason = null): ExpenseClaim
@@ -247,7 +247,7 @@ class ExpenseClaims
         }
         $reason = trim((string) $reason);
         $number = DB::transaction(function () use ($claim, $by) {
-            // 95A: the series first (the order of a change of its cost centre), then the claim and its booking.
+            // The series first (the order of a change of its cost centre), then the claim and its booking.
             $event = $claim->event_id;
             $series = CostCenterMoves::lockSeries([$event])[$event ?? 0] ?? null;
             $this->lockAndExpect($claim, ['approved']);
@@ -262,7 +262,7 @@ class ExpenseClaims
                     + $this->entry($claim, 'expense', LocalTime::today(), 'approved', $by), $lines);
                 $reversal->forceFill(['reverses_id' => $entry->id])->save();
             }
-            // 78B (package 12c): a claim of an event forgets the cost centre of the first approval, so the new approval follows the
+            // A claim of an event forgets the cost centre of the first approval, so the new approval follows the
             // series of the event as it is now (it may have got its own cost centre since, PR2/73B); the account stays. A series
             // without a cost centre has nothing to follow: the claim keeps the one it was entered or approved on (review 12c).
             $follow = $event !== null && $series !== null;
@@ -271,7 +271,7 @@ class ExpenseClaims
             return $entry?->number;
         });
         Audit::record('expense_claim.approval_cancelled', $claim, null, ['booking' => $number, 'reason' => $reason !== '' ? mb_substr($reason, 0, 250) : null, 'by' => $by->id]);
-        $this->mail($claim, 'approval_cancelled'); // 74B (package 12c): a short note, without the reason (it may be internal)
+        $this->mail($claim, 'approval_cancelled'); // A short note, without the reason (it may be internal)
 
         return $claim;
     }
@@ -366,11 +366,11 @@ class ExpenseClaims
         return ['claims' => array_values($list->all()), 'sepa' => $sepa];
     }
 
-    /** How approved claims are paid out (Q34): a SEPA file, already transferred in online banking, or handed over in cash. */
+    /** How approved claims are paid out: a SEPA file, already transferred in online banking, or handed over in cash. */
     public const WAYS = ['sepa', 'transferred', 'cash'];
 
     /**
-     * Pays approved claims out in one of the WAYS (Q34): "sepa" from a bank account with the SEPA file, "transferred" from a
+     * Pays approved claims out in one of the WAYS: "sepa" from a bank account with the SEPA file, "transferred" from a
      * bank account without a file (the money was transferred in online banking already; the bank reconciliation matches the
      * line of the statement with the payout), "cash" from a cash account. Without a way it follows from the account (bank:
      * SEPA file, cash: in cash). Already transferred or handed over means a day up to today. Otherwise as pay(): the same
@@ -393,7 +393,7 @@ class ExpenseClaims
     }
 
     /**
-     * A payout that came back (Q33), as "Reverse" for a supplier payment: the bank did not carry it out (a SEPA file never
+     * A payout that came back, as "Reverse" for a supplier payment: the bank did not carry it out (a SEPA file never
      * uploaded, a transfer refused) or sent the money back (wrong IBAN, account closed). The payout is booked back – on the
      * day of the money that came back, else of the payout, while that period is open, else today –, the claim is approved
      * again (open, without the copied IBAN) and can be paid out anew, also to a corrected IBAN. Logged; the person gets a
@@ -586,7 +586,7 @@ class ExpenseClaims
             return $entry->number;
         });
         Audit::record('expense_claim.cash_payout_cancelled', $claim, null, ['booking' => $number, 'reason' => $reason !== '' ? mb_substr($reason, 0, 250) : null, 'by' => $by->id]);
-        $this->mail($claim, 'payout_cancelled'); // 74B (package 12c): a short note, without the reason (it may be internal)
+        $this->mail($claim, 'payout_cancelled'); // A short note, without the reason (it may be internal)
 
         return $claim;
     }
@@ -619,7 +619,7 @@ class ExpenseClaims
         $opening = app(Opening::class);
         $opening->ensure();
         DB::transaction(function () use ($claim, $by, $date, $opening) {
-            CostCenterMoves::lockSeries([$claim->event_id]); // 95A/94A: the series first, the donation follows the expense
+            CostCenterMoves::lockSeries([$claim->event_id]); // The series first, the donation follows the expense
             $this->lockAndExpect($claim, ['approved']);
             // A claim of the opening waived before the start: it belongs to the time before, nothing is booked.
             $before = $this->fromBeforeStart($claim) && $opening->before($date);
@@ -718,7 +718,7 @@ class ExpenseClaims
         }
 
         return DB::transaction(function () use ($claim, $opening) {
-            CostCenterMoves::lockSeries([$claim->event_id]); // the series first (95A)
+            CostCenterMoves::lockSeries([$claim->event_id]); // the series first
             $this->lockAndExpect($claim, ['approved', 'paid', 'donated']);
             $by = $claim->decided_by_id !== null ? Person::query()->find($claim->decided_by_id) : null;
             $made = 0;
@@ -764,8 +764,8 @@ class ExpenseClaims
     }
 
     /**
-     * The donation: "expenses to pay back" to donations, on the cost centre the expense is on now (94A, package 15) – a series
-     * that changed its cost centre since the approval moved the expense (73B), the donation goes with it, so both cost centres
+     * The donation: "expenses to pay back" to donations, on the cost centre the expense is on now – a series
+     * that changed its cost centre since the approval moved the expense, the donation goes with it, so both cost centres
      * end at zero. Without a booked expense (a claim of the opening) the one of the claim.
      */
     private function postDonation(ExpenseClaim $claim, Carbon $date, ?Person $by): void

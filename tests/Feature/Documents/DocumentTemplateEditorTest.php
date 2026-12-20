@@ -22,7 +22,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 20: the editor of templates (variant A: blocks on the left, the live preview of the real PDF on the right), who may
+ * The editor of templates (variant A: blocks on the left, the live preview of the real PDF on the right), who may
  * use it, the assignment in the invoice settings and the API (read and preview, as in the editor).
  */
 class DocumentTemplateEditorTest extends TestCase
@@ -33,7 +33,7 @@ class DocumentTemplateEditorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->sampleSetUp();
         $this->withoutMiddleware(AuthenticateSession::class);
         Filament::setCurrentPanel('admin');

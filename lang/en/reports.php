@@ -11,7 +11,7 @@ return [
     'years' => 'Participants per event', 'series' => 'Series', 'participants' => 'Participants', 'returning' => 'returning', 'new' => 'new',
     'returning_hint' => 'Returning: was already at an earlier event of this series – in any year, not only the year before. New: at this series for the first time.',
     'export' => 'Export', 'export_fields' => 'Fields per person', 'export_as' => 'Export as', 'export_note' => 'The export follows the event, the role and the number of groups chosen above. It is recorded in the log.', 'fields' => ['group' => 'Group', 'first_name' => 'First name', 'last_name' => 'Last name', 'age' => 'Age at the start', 'birth_date' => 'Date of birth', 'gender' => 'Gender', 'role' => 'Role'],
-    // Members on a day (V3)
+    // Members on a day
     'members' => 'Members', 'members_hint' => 'On a day – or with "until" everybody who was a member at any time in this period, e.g. in the whole year 2015.', 'members_on' => 'Day or from (empty = today)', 'members_until' => 'until (empty = the day only)', 'members_year' => 'Whole year',
     'members_total' => 'Members in all', 'members_event_only' => 'in addition only for the duration of an event',
 ];

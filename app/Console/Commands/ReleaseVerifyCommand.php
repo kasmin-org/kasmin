@@ -9,7 +9,7 @@ use App\Support\System\SignatureFailure;
 use Illuminate\Console\Command;
 
 /**
- * Package 10: verifies the minisign signature of a release package with the public keys of this version – what the
+ * Verifies the minisign signature of a release package with the public keys of this version – what the
  * self-update does before it installs a package. Admins can check a package they downloaded by hand. (The release workflow
  * checks its signature with ks_minisign_verify() of the set-up script instead: the signing job runs no dependency.)
  */
@@ -26,7 +26,7 @@ class ReleaseVerifyCommand extends Command
         $signature = $signature === null || $signature === '' ? $package.'.minisig' : $signature;
         $name = $this->option('name');
         if (! ReleaseSignature::required()) {
-            // Review after 0.63: code 1, not 0 – a script that relies on the code must not take "nothing was checked" for a
+            // Code 1, not 0 – a script that relies on the code must not take "nothing was checked" for a
             // valid signature.
             $this->components->error('This version has no public key for release signatures (config/kasmin.php, release_keys): the package was not verified.');
 

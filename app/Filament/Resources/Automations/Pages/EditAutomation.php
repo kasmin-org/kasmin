@@ -34,7 +34,7 @@ class EditAutomation extends EditRecord
         return [
             AutomationResource::dryRunAction(),
             AutomationResource::runNowAction(),
-            // Follow-up N1 (163B): the items left out of an approval come again in the next list.
+            // The items left out of an approval come again in the next list.
             Action::make('propose_left_out_again')->label(__('automations.left_out_again'))->icon('heroicon-o-arrow-uturn-left')->color('gray')
                 ->visible(fn (Automation $record) => Permissions::current('automations', 'edit') && app(Engine::class)->leftOutCount($record) > 0)
                 ->requiresConfirmation()->modalDescription(fn (Automation $record) => __('automations.left_out_again_hint', ['count' => app(Engine::class)->leftOutCount($record)]))

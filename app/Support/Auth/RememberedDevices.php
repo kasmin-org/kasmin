@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * How long a full portal login is remembered (02b): 30 days from the last use of the device, not Laravel's 400 days.
+ * How long a full portal login is remembered: 30 days from the last use of the device, not Laravel's 400 days.
  *
  *   day 0   login with link or code  → device remembered until day 30
  *   day 12  portal opened            → renewed: until day 42 (new secret in the cookie)
@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
  * accepted for two more minutes, for requests that were already on their way. Because of the daily step, a device stays
  * logged in between 29 and 30 days after its last use.
  *
- * Never remembered, as before: administrative people (every login of theirs is reported, LG02) and limited logins with a
+ * Never remembered, as before: administrative people (every login of theirs is reported) and limited logins with a
  * link from a mail (LoginController).
  */
 final class RememberedDevices

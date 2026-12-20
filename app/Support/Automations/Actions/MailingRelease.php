@@ -9,7 +9,7 @@ use App\Support\Automations\Action;
 use App\Support\Mail\Mailings;
 
 /**
- * MM07: large mailings are sent after an approval.
+ * Large mailings are sent after an approval.
  */
 class MailingRelease implements Action
 {

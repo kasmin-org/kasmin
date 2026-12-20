@@ -13,7 +13,7 @@ use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 
 /**
- * Package 20: what a template is filled with – one invoice (also a credit note or the invoice of a reminder) or one letter,
+ * What a template is filled with – one invoice (also a credit note or the invoice of a reminder) or one letter,
  * with the organisation. "vars" are the placeholders of the texts: plain arrays and texts only, never models (the sandbox of
  * DocumentText allows no access to objects anyway). The other entries are for the blocks that Kasmin draws itself (the
  * positions of an invoice, the payment codes, the body of a letter).
@@ -43,7 +43,7 @@ final class DocumentContext
         $recipient = ['name' => (string) $invoice->payer_name, 'lines' => $lines];
         $context = [
             'kind' => 'invoice', 'locale' => $locale, 'org' => $org, 'invoice' => $invoice,
-            // A credit note is not paid: it cancels its invoice (R5); those made before keep the stamp they had.
+            // A credit note is not paid: it cancels its invoice; those made before keep the stamp they had.
             'paid' => $invoice->type === 'invoice' && ($paid || $invoice->status === 'paid'),
             'qr' => null, 'recipient' => $recipient, 'letter' => null, 'sample' => $sample, 'vars' => [],
         ];
@@ -159,7 +159,7 @@ final class DocumentContext
             'total' => Invoice::money($invoice->total_cents, $invoice->currency),
             'paid' => Invoice::money(is_numeric($paid = $invoice->getAttribute('paid_cents')) ? (int) $paid : 0, $invoice->currency), // a credit note just made has none yet
             'open' => Invoice::money($invoice->openCents(), $invoice->currency),
-            'reference' => SwissQr::paymentReference($invoice), // N1 (192B): with a QR-IBAN the QR reference
+            'reference' => SwissQr::paymentReference($invoice), // With a QR-IBAN the QR reference
             'event' => (string) ($invoice->relationLoaded('event') || $invoice->event_id !== null ? $invoice->event?->title : ''),
             'for' => $invoice->id === PHP_INT_MAX ? '' : (string) $invoice->installmentName(),
             'currency' => $invoice->currency,

@@ -29,7 +29,7 @@ use Tests\TestCase;
  * GitHub's limit headers and waits until the reset, counts its requests of 24 hours for the system status, and "Check for
  * updates" asks once more, also counted and never while the limit lasts. 0.47.2 (confirmed design): the cron job asks once a
  * day, a few minutes before the time of the automatic update (05:00 for new installations), with an offset per installation;
- * a failure once more that day. The update hook always asks (review 0.47.1 / 8B).
+ * a failure once more that day. The update hook always asks.
  */
 class ReleaseCheckTest extends TestCase
 {
@@ -245,7 +245,7 @@ class ReleaseCheckTest extends TestCase
 
     public function test_the_update_hook_always_asks_github_and_only_its_limit_stops_it(): void
     {
-        // Review 0.47.1 / 8B: before, the hook asked at most once a minute – a check of the cron job in the minute before
+        // Before, the hook asked at most once a minute – a check of the cron job in the minute before
         // hid a release published right then ("Nothing newer to install").
         config(['kasmin.hook_token' => $this->token]);
         $headers = ['Authorization' => 'Bearer '.$this->token];
@@ -279,7 +279,7 @@ class ReleaseCheckTest extends TestCase
             ->assertJsonPath('github', 'GitHub rate limit reached until '.$reset->toIso8601String().'; the list of the last check was used.');
         $this->assertSame(4, $this->requests());
 
-        // 0.48 (review 0.47.2 / 6B): every other failed check is named as well.
+        // 0.48: every other failed check is named as well.
         $this->travelTo($reset->copy()->addMinute());
         $this->answer = [500, []];
         $this->postJson('/system/hooks/update', [], $headers)->assertOk()->assertJson(['updated' => false])
@@ -302,7 +302,7 @@ class ReleaseCheckTest extends TestCase
         $this->assertSame(1, $this->requests());
         $check = $this->githubCheck();
         $this->assertSame('warning', $check['status']);
-        // The next check of the cron job: after the reset, and its retry not before an hour (review before 0.47.1, 0.47.2).
+        // The next check of the cron job: after the reset, and its retry not before an hour (0.47.2).
         $this->assertStringContainsString('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time(now()->addHour()).'.', (string) $check['detail']);
         $this->assertStringContainsString('1 request in the last 24 hours.', (string) $check['detail']);
         app()->setLocale('de');
@@ -355,7 +355,7 @@ class ReleaseCheckTest extends TestCase
 
     public function test_a_check_by_hand_counts_as_the_nightly_one_only_after_its_time(): void
     {
-        // As upgrading.md says (review before 0.47.2: it said "counts as the check of that night" without "after"): an answered
+        // As upgrading.md says (it said "counts as the check of that night" without "after"): an answered
         // check by hand in the evening does not replace the check right before the automatic update.
         $this->actingAs($this->admin());
         $this->cronRun();
@@ -381,7 +381,7 @@ class ReleaseCheckTest extends TestCase
 
     public function test_an_answer_that_is_no_list_keeps_the_last_list(): void
     {
-        // Review after 0.47.1: a proxy or captive portal of the hoster answering 200 with HTML or {} emptied the stored list.
+        // A proxy or captive portal of the hoster answering 200 with HTML or {} emptied the stored list.
         $releases = app(Releases::class);
         $this->assertTrue($releases->check());
         $this->assertSame('1.1.0', $this->latestVersion());
@@ -396,7 +396,7 @@ class ReleaseCheckTest extends TestCase
 
     public function test_a_wrong_clock_or_a_reset_far_away_never_stops_the_checks_for_long(): void
     {
-        // Review before 0.47.1: GitHub's window is one hour. A reset days away (the clock of the server is wrong) waited days.
+        // GitHub's window is one hour. A reset days away (the clock of the server is wrong) waited days.
         $this->answer = [403, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) now()->addDays(30)->getTimestamp()]];
         $releases = app(Releases::class);
         $this->assertFalse($releases->check());

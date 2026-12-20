@@ -3,7 +3,7 @@
 namespace App\Support\Forms;
 
 /**
- * A label appears only once in a form (R14): two fields "Allergies" in one form cannot be told apart in lists, exports, mail
+ * A label appears only once in a form: two fields "Allergies" in one form cannot be told apart in lists, exports, mail
  * placeholders and the summary. Labels count as the same without regard to case and spaces at the ends or in between.
  */
 final class FieldLabels

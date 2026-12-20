@@ -34,13 +34,13 @@ class EditGroup extends EditRecord
     {
         /** @var Group $group */
         $group = $this->getRecord();
-        app(GroupMembers::class)->updateWithDependents($group); // and the groups that read it (G3)
+        app(GroupMembers::class)->updateWithDependents($group); // and the groups that read it
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            PostalActions::groupLabels(), // address labels of the members (V10)
+            PostalActions::groupLabels(), // address labels of the members
             DeleteAction::make()->modalDescription(fn (Group $record) => new HtmlString(Str::markdown(GroupDeletion::message($record), ['html_input' => 'escape']))),
         ];
     }

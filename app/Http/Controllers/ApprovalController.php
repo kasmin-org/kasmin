@@ -12,7 +12,7 @@ use Illuminate\View\View;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * Decision page of an approval link (AT03, AT04): GET only shows the plan; the decision needs a button press (POST),
+ * Decision page of an approval link: GET only shows the plan; the decision needs a button press (POST),
  * and approvers with a second factor confirm it with their code (step-up).
  */
 class ApprovalController extends Controller
@@ -38,7 +38,7 @@ class ApprovalController extends Controller
     public function decide(Request $request, string $token): RedirectResponse
     {
         $model = $this->approvals->findByToken($token);
-        // A person who may no longer log in (locked, anonymised) cannot decide with an older link either (V17).
+        // A person who may no longer log in (locked, anonymised) cannot decide with an older link either.
         if ($model === null || $model->run === null || $model->person === null || ! $model->person->mayLogIn()) {
             Audit::record('automation.approval_link_invalid', null, null, null, 'system');
 

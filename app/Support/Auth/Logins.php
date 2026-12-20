@@ -17,9 +17,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Who may log in (V17, R26; 0.34). There is no switch "can log in": every person may log in who
+ * Who may log in (0.34). There is no switch "can log in": every person may log in who
  *
- *   - has a login address: its e-mail address (N3: every person has one, used for everything),
+ *   - has a login address: its e-mail address (every person has one, used for everything),
  *   - is not anonymised,
  *   - is not locked (emergency lock by an administrator, LoginLock),
  *   - and, while children and legal guardians are used, has reached the minimum age (setting min_login_age) – or the
@@ -96,7 +96,7 @@ final class Logins
         return LocalTime::today()->subYears(self::minimumAge())->toDateString();
     }
 
-    /** The minimum age for an own login of a child (global setting, PE04). */
+    /** The minimum age for an own login of a child (global setting). */
     public static function minimumAge(): int
     {
         return Settings::int('min_login_age');
@@ -136,7 +136,7 @@ final class Logins
     }
 
     /**
-     * The login address of a person (N3: at most one; a collection for the callers that list them).
+     * The login address of a person (at most one; a collection for the callers that list them).
      *
      * @return Collection<int, ContactPoint>
      */
@@ -216,7 +216,7 @@ final class Logins
     }
 
     /**
-     * The login address of the person as long as nobody has opened a login mail there: after the installation (N11), or when somebody
+     * The login address of the person as long as nobody has opened a login mail there: after the installation, or when somebody
      * else changed it. Without a mail that arrives, the next login fails.
      */
     public static function unconfirmed(Person $person): ?string

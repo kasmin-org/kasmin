@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * Headers that the dynamic scan of the running application checks (Q05, CI job "dast", tests/zap).
+ * Headers that the dynamic scan of the running application checks (CI job "dast", tests/zap).
  */
 class SecurityHeadersTest extends TestCase
 {

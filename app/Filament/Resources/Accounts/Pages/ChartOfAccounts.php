@@ -14,7 +14,7 @@ use Filament\Actions\Action;
 use Filament\Resources\Pages\Page;
 
 /**
- * Package 19: the overview of the chart of accounts for a period – income statement (expenses | income, the result below) and
+ * The overview of the chart of accounts for a period – income statement (expenses | income, the result below) and
  * balance sheet on the last day of the period (assets | liabilities, funds and equity), grouped, with a total per group. A
  * click on an account opens its ledger for the period. Replaces the page "Bank and cash accounts": the balances of the money
  * accounts are among the assets.
@@ -32,12 +32,12 @@ class ChartOfAccounts extends Page
 
     public function mount(): void
     {
-        $this->period = ActivePeriod::get()?->id; // package 19b: the booking period chosen at the top of the menu
+        $this->period = ActivePeriod::get()?->id; // The booking period chosen at the top of the menu
     }
 
     public function getTitle(): string
     {
-        return __('finance_nav.overview_title'); // package 19b: the entry "Overview" of the menu
+        return __('finance_nav.overview_title'); // The entry "Overview" of the menu
     }
 
     /** @return list<Action> */

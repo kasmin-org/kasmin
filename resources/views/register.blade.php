@@ -6,17 +6,17 @@
     @if ($state !== 'open')
     <div class="rounded-lg bg-summer-500/20 p-4" role="status">{{ $state === 'early' ? __('public.early', ['date' => $form->opens_at?->isoFormat('LLL')]) : __('public.closed') }}</div>
     @else
-    {{-- G2: the messages stand at their fields; above only a short note and the message of the spam check. --}}
+    {{-- The messages stand at their fields; above only a short note and the message of the spam check. --}}
     @include('public.error-summary')
     <p class="mb-4 text-sm text-kasmin-muted">{{ __('public.required_note') }}</p>
-    {{-- 02e: embedded on another website, the sign-up continues with the page of the code, which needs the session – so the form
+    {{-- Embedded on another website, the sign-up continues with the page of the code, which needs the session – so the form
          is sent in the whole window (target _top), where Kasmin is the website itself; a frame never gets its cookie. --}}
     <form method="post" action="{{ $action }}" class="space-y-4" @if (request()->boolean('embed')) target="_top" data-embed-top @endif>
         @csrf
         <div class="hidden" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
         @include('public.name-fields')
         @include('public.input', ['name' => 'email', 'label' => __('auth_link.email'), 'type' => 'email', 'required' => true, 'max' => 254, 'autocomplete' => 'email'])
-        {{-- The minimum age of the sign-up form (B1): a tick, as the form has no date of birth (G37: its message asks to confirm). --}}
+        {{-- The minimum age of the sign-up form: a tick, as the form has no date of birth (its message asks to confirm). --}}
         @if (($form ?? null) !== null && \App\Support\Events\PublicForms::asksAgeConfirmation($form))
             @include('public.checkbox', ['name' => 'age_confirmed', 'text' => __('public.age_confirmation', ['age' => \App\Support\Events\PublicForms::minimumAge($form)]), 'required' => \App\Support\Events\PublicForms::ageConfirmationMessage($form)])
         @endif

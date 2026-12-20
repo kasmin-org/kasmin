@@ -32,7 +32,7 @@ class EditEventSeries extends EditRecord
     }
 
     /**
-     * Deleting a series (0.42, Q45), with confirmation: its events go to no series (standard cost centre, preselected) or
+     * Deleting a series (0.42), with confirmation: its events go to no series (standard cost centre, preselected) or
      * into another series; the preview names the lines of open periods that move onto that cost centre.
      */
     private function deleteSeriesAction(): Action
@@ -74,7 +74,7 @@ class EditEventSeries extends EditRecord
 
     /**
      * PR2: a series without a cost centre that gets one – its booking lines in open periods move onto it (the form showed the
-     * preview and asked for the box); the service locks the series and moves them once. 76B (package 12c): the new cost centre
+     * preview and asked for the box); the service locks the series and moves them once. The new cost centre
      * "with the name of the series", the name and the cost centre with its moves are saved in one transaction – a refused move
      * keeps the old name and creates no cost centre.
      *
@@ -84,7 +84,7 @@ class EditEventSeries extends EditRecord
     {
         $person = auth()->user();
         $saved = CostCenterResource::attempt(fn () => DB::transaction(function () use ($record, $data, $person): Model {
-            // The series locked before anything is read (review of package 15): a booking of its events in progress is waited
+            // The series locked before anything is read: a booking of its events in progress is waited
             // for and then seen by the move – a read before would fix the snapshot of the transaction (MariaDB/MySQL) before it.
             EventSeries::query()->whereKey($record->getKey())->lockForUpdate()->first();
             $data = EventSeriesForm::resolve($data);

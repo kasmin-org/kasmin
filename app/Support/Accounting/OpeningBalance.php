@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The opening balance sheet (package 19, 118): what the organisation had and owed on the first day of the accounting – the
+ * The opening balance sheet: what the organisation had and owed on the first day of the accounting – the
  * balances of bank and cash, fixed assets, debts, the funds – typed in as one form while the first period is open. Every
  * save books only the difference to what the opening holds already, as a booking of the kind "Opening" on the start day (in
  * the journal and the audit log, never a silent change); a difference between assets and liabilities, funds and equity goes to
@@ -85,7 +85,7 @@ class OpeningBalance
     /**
      * What the opening would be with these values: the totals of both sides and the difference that goes to the general fund.
      *
-     * Review of package 19: what the opening holds on accounts that are no row (an opening booking typed in by hand before, e.g.
+     * What the opening holds on accounts that are no row (an opening booking typed in by hand before, e.g.
      * on an income account, or a line on the funds account without a fund) stays as it is – it is neither a difference nor
      * booked again. Without this, every save of unchanged values booked a pointless entry (the general fund once credited and
      * once debited) and the page showed a general fund the books do not hold.
@@ -129,7 +129,7 @@ class OpeningBalance
      */
     public function save(array $values, ?int $by): ?JournalEntry
     {
-        // Review of package 19: the row of the marker is made before the transaction. Two saves that both found it missing and
+        // The row of the marker is made before the transaction. Two saves that both found it missing and
         // inserted it inside their transactions held gap locks against each other on MariaDB/MySQL (a deadlock, one save failed).
         DB::table('system_meta')->insertOrIgnore(['key' => 'accounting_opening_on', 'value' => '', 'created_at' => now(), 'updated_at' => now()]);
 
@@ -213,7 +213,7 @@ class OpeningBalance
     /**
      * @param  array<int, int>  $held  what the opening holds per fund
      * @return list<Fund> the general fund first; only it while "Use funds" is off – unless others hold something in the opening
-     *                    (review of package 19: a fund switched off later stays visible, its amount is not counted twice)
+     *                    (a fund switched off later stays visible, its amount is not counted twice)
      */
     private function funds(array $held): array
     {

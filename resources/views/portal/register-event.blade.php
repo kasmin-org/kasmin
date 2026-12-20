@@ -26,7 +26,7 @@
             @include('portal.forms.field', ['field' => $field, 'values' => $values])
         @endforeach
         @if ($participation === null && ($membership ?? null))
-            {{-- Membership for the duration of the event (V3): required, kept with the registration. --}}
+            {{-- Membership for the duration of the event: required, kept with the registration. --}}
             <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="membership_consent" value="1" required class="mt-1" @checked(old('membership_consent'))> <span>{{ $membership->consentText() }}</span></label>
         @endif
         @if ($editable)

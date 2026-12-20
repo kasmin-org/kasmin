@@ -44,9 +44,9 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Kasmin 0.41 – bank and payouts: outgoing lines not matched yet wait on "Unclear payments" (Q29), a line with the total
- * of exactly one open SEPA file is matched (Q30), a payout of an expense claim that came back is booked back (Q33),
- * expense claims are paid out without a SEPA file (Q34) and an incoming payment is ignored via REST and MCP (Q27).
+ * Kasmin 0.41 – bank and payouts: outgoing lines not matched yet wait on "Unclear payments", a line with the total
+ * of exactly one open SEPA file is matched, a payout of an expense claim that came back is booked back,
+ * expense claims are paid out without a SEPA file and an incoming payment is ignored via REST and MCP.
  */
 class BankAndPayoutsTest extends TestCase
 {
@@ -55,7 +55,7 @@ class BankAndPayoutsTest extends TestCase
 
     private const array MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
 
-    /** Paying out releases money: finance:write and approvals:decide (Q43). */
+    /** Paying out releases money: finance:write and approvals:decide. */
     private const array PAYOUT = ['finance:read', 'finance:write', 'approvals:decide'];
 
     private BankReconciliation $bank;
@@ -351,7 +351,7 @@ class BankAndPayoutsTest extends TestCase
 
         $token = $this->token(self::PAYOUT);
         $this->withToken($this->token(['finance:read']))->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'transferred'])->assertForbidden();
-        // Paying out releases money, also without a file (Q43): finance:write alone is not enough.
+        // Paying out releases money, also without a file: finance:write alone is not enough.
         $this->withToken($this->token())->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'transferred'])->assertForbidden();
         $this->withToken($token)->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'cash', 'date' => '2027-07-10', 'way' => 'transferred'])->assertStatus(422);
         $this->withToken($token)->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'wire'])->assertStatus(422);
@@ -364,7 +364,7 @@ class BankAndPayoutsTest extends TestCase
 
     /**
      * Without finance:sepa a payout from a bank account is recorded as already transferred, and way sepa is refused – the
-     * token decides, on REST as on MCP (Q34, Q41). With finance:sepa the SEPA file comes back on both ways.
+     * token decides, on REST as on MCP. With finance:sepa the SEPA file comes back on both ways.
      */
     public function test_without_finance_sepa_a_payout_is_recorded_with_the_rules_of_already_transferred(): void
     {
@@ -490,7 +490,7 @@ class BankAndPayoutsTest extends TestCase
 
     public function test_one_transfer_of_a_sepa_file_booked_as_its_total_comes_back_alone(): void
     {
-        // A SEPA file holds one transfer per claim (or per person); the bank books the file as one line with its total (Q30).
+        // A SEPA file holds one transfer per claim (or per person); the bank books the file as one line with its total.
         // When Robin's transfer of 18.30 bounces (wrong IBAN), only Robin's 18.30 come back – Kim's money arrived. The line
         // is not one transfer: only the claims of the same person in it come back together; Kim can come back later as well.
         $kim = $this->claim('Kim', 'AT483200000012345864', 1000);
@@ -709,7 +709,7 @@ class BankAndPayoutsTest extends TestCase
         $this->assertSame(0, $this->bank->backfill(), 'nothing left to book');
     }
 
-    /** The comparison with the statement (package 19: on the page of the bank import) counts the outgoing lines that are on Unclear payments, not the old ones that never were. */
+    /** The comparison with the statement (on the page of the bank import) counts the outgoing lines that are on Unclear payments, not the old ones that never were. */
     public function test_the_money_page_counts_only_the_outgoing_lines_on_unclear_payments(): void
     {
         $this->import(['30.12.2026;-20,00;Fees of the old year;Bank;', '02.07.2027;-12,50;Fees;Bank;']);
@@ -783,7 +783,7 @@ class BankAndPayoutsTest extends TestCase
     }
 
     /**
-     * In the income and expenditure account an outgoing line waiting on Unclear payments (Q29) is kept apart from incoming
+     * In the income and expenditure account an outgoing line waiting on Unclear payments is kept apart from incoming
      * money that waits there: an incoming payment assigned to an invoice later is income, the line stays "unclear".
      */
     public function test_an_open_outgoing_line_does_not_take_the_place_of_waiting_incoming_money_in_the_cash_report(): void

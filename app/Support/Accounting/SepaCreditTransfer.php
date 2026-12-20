@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  * from the account of the organisation with one transfer per payee. Names and texts are reduced to the SEPA character
  * set, because banks refuse files with other characters.
  *
- * In Swiss francs (N11, F37) it is the same message as a domestic payment of the Swiss Payment Standards (SPS 2026, version 2.3,
+ * In Swiss francs it is the same message as a domestic payment of the Swiss Payment Standards (SPS 2026, version 2.3,
  * payment type D): without the service level SEPA and the charges, the amount in CHF, and only to accounts in Switzerland and
  * Liechtenstein. A QR-IBAN needs the QR reference of its bill, which Kasmin does not know: such a bill is paid by scanning it.
  */

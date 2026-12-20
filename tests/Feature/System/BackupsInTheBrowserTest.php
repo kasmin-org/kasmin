@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Backups without a shell (AD83, N07): made, downloaded and opened in the browser; an encrypted copy leaves the server.
+ * Backups without a shell: made, downloaded and opened in the browser; an encrypted copy leaves the server.
  */
 class BackupsInTheBrowserTest extends TestCase
 {
@@ -71,7 +71,7 @@ class BackupsInTheBrowserTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2: the MAC was computed over a copy of the file, and the encrypted part was copied once more –
+     * The MAC was computed over a copy of the file, and the encrypted part was copied once more –
      * three times the size of the backup on top of it, on servers with 128 MB for PHP. Now twice (the result and the
      * encrypted or decrypted data). A file of the format made once opens unchanged: the format must not change unnoticed.
      */

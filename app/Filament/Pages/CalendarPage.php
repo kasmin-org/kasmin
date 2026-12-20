@@ -10,7 +10,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Calendar and website (V14): the addresses of the public calendar feed and of the list of dates for the website of the
+ * Calendar and website: the addresses of the public calendar feed and of the list of dates for the website of the
  * organisation – for all public events and per series – with the code to embed the list.
  */
 class CalendarPage extends Page

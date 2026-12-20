@@ -29,7 +29,7 @@ return [
         'precheck_failed' => 'The server does not meet the requirements of the new version – see the list.', 'up_to_date' => 'Kasmin is up to date.',
         'minimum_title' => 'The update is not possible in one step', 'minimum_from' => 'Kasmin :release can only be installed over version :minimum or newer; this installation has :version. Update to a version in between first, then to :release.',
         'running' => 'Another update is running right now – try again in a few minutes.',
-        // N2 (3): the update in stages with a progress bar; after a stop it goes on.
+        // The update in stages with a progress bar; after a stop it goes on.
         'no_job' => 'No update was started (or it was cancelled). Please start it again.',
         'progress' => ['download' => 'Downloading: :done of :total', 'verify' => 'Checking the checksum and the signature …', 'extract' => 'Unpacking: :done of :total files', 'unpacked' => 'Swapping the files …'],
         'resume' => 'An update to :version was started and not finished (:percent %).', 'resume_button' => 'Go on', 'discard' => 'Discard',
@@ -95,7 +95,7 @@ return [
         'too_old' => 'This backup was made by a version of Kasmin before :version. This version cannot bring its database up to date, so the backup is not restored here. It can only be restored with the version that made it. Nothing was changed.',
         'other_database' => 'This backup comes from another kind of database (:backup) than this installation uses (:here).', 'only_mysql' => 'Restoring in the browser works with MySQL and MariaDB.',
         'failed' => 'The restore stopped with an error: :error. The state before is saved as :backup – restore that one.',
-        // 96A: the prefix of the tables and the tables of other applications in a shared database.
+        // The prefix of the tables and the tables of other applications in a shared database.
         'foreign_reference' => 'The table :table of this backup refers to the table :other, which is not one of Kasmin in this installation (a foreign key). Kasmin never writes such a backup – it would tie the tables of another application to those of Kasmin. Nothing was changed.',
         'other_prefix' => 'This backup belongs to an installation with another prefix of the tables (:backup) than this one (:here), or it is no backup of Kasmin. Kasmin restores a backup only into an installation with the same prefix. Nothing was changed.',
         'no_prefix' => 'no prefix',
@@ -121,10 +121,10 @@ return [
         'label' => 'Files outside public/',
         'ok' => 'not delivered by the web server (checked over the address of the installation)',
         'notification_title' => 'Files of Kasmin can be downloaded',
-        // 02f: the domain normally points to the folder of Kasmin; then only a web server that ignores .htaccess delivers these files.
+        // The domain normally points to the folder of Kasmin; then only a web server that ignores .htaccess delivers these files.
         'ignored' => 'The web server delivers files that must never be public: :files. It ignores the .htaccess files of Kasmin (for example nginx, or Apache with "AllowOverride None"), which pass every request to the folder public/ and refuse everything else. Anybody can read the key of the installation and the password of the database. Do one of these now: point the domain to the folder public/ of Kasmin in the control panel of your hoster, or – on a server of your own with nginx – add the rules from the documentation (Common installation problems → Servers that ignore .htaccess). Then create a new password for the database at your hoster and put it into the file .env.',
     ],
-    // Package 10: signatures of the release packages (ReleaseSignature).
+    // Signatures of the release packages (ReleaseSignature).
     'signature' => [
         'label' => 'Signature of updates',
         'no_key' => 'not checked yet: this version has no public key for the signatures of the release packages. An update checks the SHA-256 checksum of the package only (it finds damaged downloads, not a replaced package).',
@@ -153,7 +153,7 @@ return [
         'on' => 'APP_DEBUG is switched on: an error shows its details to everybody – with the SQL and data of people. Set APP_DEBUG=false in the file .env of the installation (via FTP or the file manager of your hoster).',
         'notification_title' => 'Error details are switched on (APP_DEBUG)',
     ],
-    // G38: the privacy policy of the public forms.
+    // The privacy policy of the public forms.
     'privacy_policy' => [
         'label' => 'Privacy policy',
         'missing' => 'No address of the privacy policy: public forms and the sign-up ask whether it was read but cannot link it. Enter the address under Administration → Organisation.',
@@ -163,7 +163,7 @@ return [
         'single' => 'The log is one file that grows without limit (LOG_STACK=single). Set LOG_STACK=daily and LOG_DAILY_DAYS=14 in the file .env: one file per day, kept for 14 days.',
         'level' => 'The log also records information and debug messages (LOG_LEVEL). Set LOG_LEVEL=warning in the file .env: only warnings and errors.',
     ],
-    // 0.47.1 (review 0.46.2 / 1B, 3B): what an update changes in .env by itself – in the report of the update.
+    // 0.47.1: what an update changes in .env by itself – in the report of the update.
     // 0.47.1: the requests to GitHub for new releases; 0.47.2: by the cron job once a day, shortly before the time of the
     // automatic update.
     'github' => [
@@ -233,7 +233,7 @@ return [
         'admin' => 'The administration of Kasmin needs JavaScript: without it, buttons, forms and lists do not work. Please switch JavaScript on in your browser (or allow it for this site) and reload the page.',
         'hint' => 'JavaScript is switched off in your browser. Logging in to the portal works without it; the administration needs JavaScript.',
     ],
-    // 0.48: one shared time budget per call of the cron job, measured at the hoster (review 0.45 / 1A, 13B)
+    // 0.48: one shared time budget per call of the cron job, measured at the hoster
     'cron_budget' => [
         'title' => 'Cron job: time budget per call',
         'label' => 'Cron job: time budget',
@@ -290,7 +290,7 @@ return [
         'notification_invalid' => 'The public URL :url cannot be used: :problem Correct it in the global settings, section System.',
         'proposed' => 'Proposed from the address used so far – please check it and save the page to confirm it.',
     ],
-    // Package 16: the buttons of the system notifications name their goal (NotificationTargets); dismissed notifications can be shown again.
+    // The buttons of the system notifications name their goal (NotificationTargets); dismissed notifications can be shown again.
     'notification_actions' => [
         'proxy_settings' => 'Open the proxy settings', 'public_url' => 'Check the public URL', 'key_backup' => 'Save the key',
         'system_status' => 'Open the system status', 'accounting_settings' => 'Open the accounting settings', 'periods' => 'Open the periods',
@@ -309,7 +309,7 @@ return [
         'badge' => '{1} 1 dismissed system notification is still open|[2,*] :count dismissed system notifications are still open',
         'new_tab' => '(opens in a new tab)',
     ],
-    // N2: the ready commands of the cron job of this installation (system status, end of the installer, system notice).
+    // The ready commands of the cron job of this installation (system status, end of the installer, system notice).
     'cron_commands' => [
         'title' => 'Set up the cron job',
         'intro' => 'Kasmin needs a cron job that runs every 5 minutes: it sends mails, reminders and automations. Set up one of the two ways – the commands are ready for this installation.',
@@ -326,7 +326,7 @@ return [
         'copy' => 'Copy', 'copied' => 'Copied ✓',
         'notice_command' => 'Command for the command line: :command – the address for a web cron is under Administration → System status.',
     ],
-    // N7 (238): the history of the updates on the page Updates.
+    // The history of the updates on the page Updates.
     'update_history' => [
         'title' => 'Update history',
         'intro' => 'Every update of this installation – automatic, started in Kasmin or with files replaced by hand – with its date, versions and full report. The report can name people; only administrators see it.',

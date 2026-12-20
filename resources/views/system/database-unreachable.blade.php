@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{{-- 26B: the database does not answer. The language of the installation is stored in the database, so the page speaks both. --}}
+{{-- The database does not answer. The language of the installation is stored in the database, so the page speaks both. --}}
 @php($locales = app()->getLocale() === 'de' ? ['de', 'en'] : ['en', 'de'])
 <html lang="{{ $locales[0] }}">
 <head>

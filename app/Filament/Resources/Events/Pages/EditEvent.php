@@ -18,19 +18,19 @@ class EditEvent extends EditRecord
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
 
-    /** G26: in the sub-navigation of the event (registrations · edit · schedule · groups). */
+    /** In the sub-navigation of the event (registrations · edit · schedule · groups). */
     public static function getNavigationLabel(): string
     {
         return __('admin.event.edit_tab');
     }
 
     /**
-     * G5: the actions that change much – cancel the event, delete it – are in "More actions", not as two red buttons above
-     * the form; schedule and groups are in the sub-navigation (G26).
+     * The actions that change much – cancel the event, delete it – are in "More actions", not as two red buttons above
+     * the form; schedule and groups are in the sub-navigation.
      */
     protected function getHeaderActions(): array
     {
-        $actions = RecurrenceActions::forEvent($this); // V14: recurring dates and cancelling
+        $actions = RecurrenceActions::forEvent($this); // Recurring dates and cancelling
         $danger = ['cancel_event', 'reinstate_event'];
 
         return [
@@ -42,7 +42,7 @@ class EditEvent extends EditRecord
         ];
     }
 
-    /** G26: the registrations and the waitlist have their own page. */
+    /** The registrations and the waitlist have their own page. */
     public function getRelationManagers(): array
     {
         return [];

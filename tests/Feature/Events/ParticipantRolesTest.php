@@ -29,7 +29,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Own participant roles (V4): a free name, several per event, each with its kind, price, ages and places; four templates for
+ * Own participant roles: a free name, several per event, each with its kind, price, ages and places; four templates for
  * new roles; logic reads the properties of a role, and REST/MCP address roles by id or name.
  */
 class ParticipantRolesTest extends TestCase
@@ -270,7 +270,7 @@ class ParticipantRolesTest extends TestCase
             ->assertJsonPath('data.roles.0.registered_by', 'self')->assertJsonPath('data.roles.1.registered_by', 'admin')->assertJsonPath('data.roles.2.registered_by', 'self');
     }
 
-    /** P42: without children and legal guardians the form offers no templates a legal guardian registers. */
+    /** Without children and legal guardians the form offers no templates a legal guardian registers. */
     public function test_without_children_the_form_offers_no_templates_of_children(): void
     {
         $this->assertSame(['Child', 'Junior counsellor', 'Team', 'Guest'], array_values(EventRole::offeredTemplates()));

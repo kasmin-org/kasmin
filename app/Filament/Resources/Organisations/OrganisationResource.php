@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The address book of organisations (V11, 0.37): firms, organisers and municipalities – suppliers of the supplier invoices,
+ * The address book of organisations (0.37): firms, organisers and municipalities – suppliers of the supplier invoices,
  * customers of invoices and credit notes, or both. Kept apart from the people on purpose; the IBAN is stored encrypted and
  * shown only masked. An organisation with documents or bookings is switched off instead of deleted. Also without the
  * accounting: invoices to organisations are part of the invoicing.
@@ -65,13 +65,13 @@ class OrganisationResource extends Resource
         return false; // changed through the action "edit", which checks like REST and MCP
     }
 
-    /** N5: the switch "Active" of the list – for those who may use the action "edit". */
+    /** The switch "Active" of the list – for those who may use the action "edit". */
     public static function canSwitch(Model $record): bool
     {
         return self::canCreate();
     }
 
-    /** N5: the switch "Active" of the list changes the organisation through the service, like the action "edit". */
+    /** The switch "Active" of the list changes the organisation through the service, like the action "edit". */
     public static function switchColumn(Model $record, string $column, bool $on): void
     {
         if ($record instanceof Organisation && $column === 'active') {
@@ -164,7 +164,7 @@ class OrganisationResource extends Resource
                 ->state(fn (Organisation $record) => $record->is_customer ? Money::format(Organisations::open($record)['receivable']) : null)->placeholder('–'),
             TextColumn::make('payable')->label(__('organisations.payable'))->alignEnd()
                 ->state(fn (Organisation $record) => $record->is_supplier ? Money::format(Organisations::open($record)['payable']) : null)->placeholder('–'),
-            SwitchColumn::make('active', __('accounting.suppliers.active'), self::class), // N5: one click
+            SwitchColumn::make('active', __('accounting.suppliers.active'), self::class), // One click
         ])->filters([
             SelectFilter::make('kind')->label(__('organisations.kind'))
                 ->options(['customer' => __('organisations.customers'), 'supplier' => __('organisations.suppliers')])

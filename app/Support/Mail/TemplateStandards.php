@@ -6,7 +6,7 @@ use App\Models\MailTemplate;
 use App\Support\Install\MailTemplateDefaults;
 
 /**
- * Compares the mail templates of the organisation with the shipped ones (MT01, TP01): a new standard is only offered.
+ * Compares the mail templates of the organisation with the shipped ones: a new standard is only offered.
  */
 class TemplateStandards
 {

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Registers people for events: age rule, capacity, reserve places, waitlist (RG05, EE03, EE04, WL04–WL07).
+ * Registers people for events: age rule, capacity, reserve places, waitlist.
  *
  *   new registration ──► lock of the roles ──► EventRole::directLeft() ──┬─ a place is free and nobody waits ─► registered
  *                                                                        └─ else ───────────────────────────► waitlist
@@ -55,7 +55,7 @@ class Registrations
             $registrations = Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->get();
             $existing = $registrations->firstWhere('role_key', $role->role_key);
             $running = $registrations->whereNotIn('status', ['cancelled', 'declined']);
-            // Who registers in the portal or a public form takes one role of the event (V4: several roles can fit), never a second
+            // Who registers in the portal or a public form takes one role of the event (several roles can fit), never a second
             // place, invoice and membership fee. The team may register somebody in a second role on purpose.
             if ($team ? $running->contains('role_key', $role->role_key) : $running->isNotEmpty()) {
                 throw RegistrationException::because('already');
@@ -74,7 +74,7 @@ class Registrations
         return $participation;
     }
 
-    /** Confirmation mail with status and waitlist position (A01), and an admin notification (NT02). */
+    /** Confirmation mail with status and waitlist position, and an admin notification. */
     private function confirm(Participation $participation): void
     {
         $person = $participation->person;
@@ -99,7 +99,7 @@ class Registrations
         $mails = $this->tell('registration_confirmation', $participation);
         $person = $participation->person;
         if ($person !== null && $participation->isOwn() && Settings::get('own_registrations') === 'informed') {
-            foreach ($person->guardians()->get() as $guardian) { // only that there is a registration (PE05a)
+            foreach ($person->guardians()->get() as $guardian) { // only that there is a registration
                 app(Composer::class)->queue('own_registration_notice', $guardian, ['children' => [$person]]);
             }
         }
@@ -108,7 +108,7 @@ class Registrations
     }
 
     /**
-     * Gives a free reserve place to someone on the waitlist (only administrators; reason required, WL05).
+     * Gives a free reserve place to someone on the waitlist (only administrators; reason required).
      */
     public function assignReservePlace(Participation $participation, string $reason): Participation
     {
@@ -142,7 +142,7 @@ class Registrations
     }
 
     /**
-     * Tells the legal guardians (or the person itself) what happened to a registration (CA01): confirmed, cancelled, declined, or an offer
+     * Tells the legal guardians (or the person itself) what happened to a registration: confirmed, cancelled, declined, or an offer
      * that ran out.
      *
      * @return int mails (or letters) in the queue
@@ -160,7 +160,7 @@ class Registrations
     }
 
     /**
-     * The legal guardians accept or decline an offered place (A05): once, and before the offer runs out. The places of the event are
+     * The legal guardians accept or decline an offered place: once, and before the offer runs out. The places of the event are
      * locked meanwhile, so that a place whose offer runs out at this moment is not given to somebody else as well.
      */
     public function answerOffer(Participation $participation, bool $accept): Participation
@@ -240,7 +240,7 @@ class Registrations
     }
 
     /**
-     * Events a person can register for now, with every role that fits (age and who registers), in the order of the roles (V4).
+     * Events a person can register for now, with every role that fits (age and who registers), in the order of the roles.
      *
      * @return list<array{event: Event, role: EventRole}>
      */

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Lang;
 
 /**
- * Consent or opt-out with proof (CO05).
+ * Consent or opt-out with proof.
  *
  * @property int $person_id
  * @property string $kind

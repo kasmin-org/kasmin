@@ -20,7 +20,7 @@ class CancelCashPayout extends ApiTool
 
     protected string $scope = 'finance:write';
 
-    /** As paying out (Q43, BK8), as in the REST API. */
+    /** As paying out (BK8), as in the REST API. */
     protected array $alsoNeeds = ['approvals:decide'];
 
     public function handle(Request $request): Response

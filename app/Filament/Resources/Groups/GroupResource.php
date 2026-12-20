@@ -31,10 +31,10 @@ class GroupResource extends Resource
 
     protected static ?string $model = Group::class;
 
-    /** A group with roles is deleted only by administrators: it takes the roles of its members (V17). */
+    /** A group with roles is deleted only by administrators: it takes the roles of its members. */
     public static function canDelete(Model $record): bool
     {
-        // A group that custom fields or forms are for may go as well: it drops out of their setting (G2, 0.50; the dialog says which).
+        // A group that custom fields or forms are for may go as well: it drops out of their setting (0.50; the dialog says which).
         return static::mayEdit() && (! $record instanceof Group || ! GroupRoles::grantsRoles($record) || Permissions::administrator());
     }
 

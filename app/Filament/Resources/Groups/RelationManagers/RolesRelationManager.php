@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Roles of a group kept by hand (V17): everybody in the group has them while a member, optionally only for one event. Only
+ * Roles of a group kept by hand: everybody in the group has them while a member, optionally only for one event. Only
  * administrators give and take them; the role administrator is never given to a group.
  */
 class RolesRelationManager extends RelationManager

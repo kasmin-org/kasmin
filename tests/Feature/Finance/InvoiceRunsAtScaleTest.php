@@ -39,7 +39,7 @@ class InvoiceRunsAtScaleTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 100, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'discounts_apply' => true, 'sort' => 2]);
-        // Eight pairs of children; in the last one the children have different legal guardians – two families (P38).
+        // Eight pairs of children; in the last one the children have different legal guardians – two families.
         for ($f = 0; $f < 8; $f++) {
             $a = Person::factory()->create(['first_name' => 'A'.$f, 'last_name' => 'Family'.$f, 'birth_date' => '1985-01-01']);
             $b = Person::factory()->create(['first_name' => 'B'.$f, 'last_name' => 'Family'.$f, 'birth_date' => '1986-01-01']);

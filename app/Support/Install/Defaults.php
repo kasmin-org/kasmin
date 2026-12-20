@@ -8,9 +8,9 @@ use App\Support\People\Children;
 use App\Support\Settings;
 
 /**
- * The content an installation begins with (H01). Always created, whatever is chosen: the built-in roles – at least one administrator
+ * The content an installation begins with. Always created, whatever is chosen: the built-in roles – at least one administrator
  * must exist – and BaseContent (the chart of accounts, the templates of invoices and letters, the fixed fields, the sign-up form for
- * legal guardians …). The rest by the template (N11, S15 and S20), each with everything of the one before it:
+ * legal guardians …). The rest by the template, each with everything of the one before it:
  *
  * - club: for adults (ClubDefaults: membership types, fields, mail templates, automations, event types);
  * - children: switches children and legal guardians on and adds what every club with children needs (ChildrenDefaults);
@@ -26,13 +26,13 @@ class Defaults
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
         'treasurer' => ['de' => 'Finanzen', 'en' => 'Treasurer', 'admin' => true],
         'health_officer' => ['de' => 'Gesundheitsdaten', 'en' => 'Health officer', 'admin' => true],
-        // Sees the changes of the registrations of its events in the timeline of a person (P40); never the audit log page.
+        // Sees the changes of the registrations of its events in the timeline of a person; never the audit log page.
         'leader' => ['de' => 'Leitung', 'en' => 'Leader', 'admin' => true, 'own' => true, 'audit' => ['events']],
         'team' => ['de' => 'Team', 'en' => 'Team', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
-        // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
+        // The auditor with the part of the audit log about the accounting: its permission "Audit log" counts for that category only.
         'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],
-        // Enters own events and edits only these, with itself as organiser (V14).
+        // Enters own events and edits only these, with itself as organiser.
         'event_organiser' => ['de' => 'Veranstalter:in', 'en' => 'Event organiser', 'admin' => true, 'own' => true, 'create' => true],
     ];
 
@@ -66,7 +66,7 @@ class Defaults
     }
 
     /**
-     * The texts are written in the language in use: that of the standard content, unless the installation has another one. 136A: the
+     * The texts are written in the language in use: that of the standard content, unless the installation has another one. The
      * installers have just stored the language of the installation – the same – so it counts as well.
      *
      * @template T

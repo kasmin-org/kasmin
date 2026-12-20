@@ -17,7 +17,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * The newsletter (R26): switched on for the installation with its sign-up form, and whether other public forms ask for it.
+ * The newsletter: switched on for the installation with its sign-up form, and whether other public forms ask for it.
  * Since N5 both take effect at once; the sign-up form is the value of the switch (a dialog).
  */
 class NewsletterSettingsPage extends SettingsPage
@@ -58,7 +58,7 @@ class NewsletterSettingsPage extends SettingsPage
     protected function instantSwitches(): array
     {
         return [
-            // N5: a switch with a value – on needs the sign-up form (Newsletter::configure checks it and logs the change).
+            // A switch with a value – on needs the sign-up form (Newsletter::configure checks it and logs the change).
             Newsletter::ENABLED => InstantSwitch::make(Newsletter::ENABLED, fn () => Newsletter::enabled(), function (bool $on, array $values): void {
                 $form = $on ? (filled($values[Newsletter::FORM] ?? null) ? (int) $values[Newsletter::FORM] : null) : Newsletter::form()?->id;
                 Newsletter::configure($on, $form, 'admin');
@@ -69,7 +69,7 @@ class NewsletterSettingsPage extends SettingsPage
                 fn () => ($form = Newsletter::form()) !== null ? __('switches.newsletter.form', ['form' => $form->titleText()]) : null,
                 __('switches.newsletter.off'),
             ),
-            // G10: depends on the newsletter – locked (and its hint says why) while the newsletter is off.
+            // Depends on the newsletter – locked (and its hint says why) while the newsletter is off.
             'newsletter_ask' => InstantSwitch::make('newsletter_ask', fn () => Settings::bool('newsletter_ask'), fn (bool $on) => Settings::setSwitch('newsletter_ask', $on, 'newsletter'))
                 ->allowed(fn () => Newsletter::enabled()),
         ];

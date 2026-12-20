@@ -26,7 +26,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The organiser of an event and the right "create own events" (V14): who has it enters events with itself as organiser and
+ * The organiser of an event and the right "create own events": who has it enters events with itself as organiser and
  * edits only these; administrators and whoever may edit all events enter any person. The same rules in the admin interface,
  * through roles of groups, the REST API and MCP.
  */

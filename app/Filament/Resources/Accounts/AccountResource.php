@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 
 /**
- * Chart of accounts (E1): what is booked. Package 19: an overview with the balances of a period, grouped (ChartOfAccounts), and
+ * Chart of accounts: what is booked. An overview with the balances of a period, grouped (ChartOfAccounts), and
  * a view to edit it – groups and accounts sorted by drag and drop or by steps, switched on and off, created and changed
  * (EditChartOfAccounts). System accounts (receivables, open expenses, funds …) keep their type.
  */

@@ -28,7 +28,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Memberships in the admin interface (V2): add, end and see the history on the person page, columns and a filter in the
+ * Memberships in the admin interface: add, end and see the history on the person page, columns and a filter in the
  * list of people, the bulk action "End membership on …", and the group rule that checks the first and the last day.
  */
 class MembershipsTest extends TestCase
@@ -109,7 +109,7 @@ class MembershipsTest extends TestCase
             ->assertSee('Keine Rollen der Gruppe')->assertDontSee('Group Role Assignment');
     }
 
-    /** Follow-up N1 (165B): a membership that never came into effect (last day = day before the first) can be saved – nothing earlier. */
+    /** A membership that never came into effect (last day = day before the first) can be saved – nothing earlier. */
     public function test_n1_a_membership_never_valid_can_be_saved_in_the_form_and_over_rest(): void
     {
         $this->login('board');
@@ -160,7 +160,7 @@ class MembershipsTest extends TestCase
 
     public function test_a_membership_on_the_person_page_gives_the_member_number_shown_beside_the_membership(): void
     {
-        // Memberships (V2) and custom fields (V8) together: the automatic number "with the first membership" and both columns.
+        // Memberships and custom fields together: the automatic number "with the first membership" and both columns.
         $this->login('administrator');
         $number = new PersonField;
         $number->fill(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'year_membership', 'next_number' => 7])->save();

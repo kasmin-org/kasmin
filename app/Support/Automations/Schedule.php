@@ -10,7 +10,7 @@ use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 
 /**
- * When what happens: the schedule of one event (EC02) and the next runs of all automations (AD05).
+ * When what happens: the schedule of one event and the next runs of all automations.
  */
 class Schedule
 {

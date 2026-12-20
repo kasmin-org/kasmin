@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * The storage engine of MariaDB and MySQL (R26): Kasmin needs InnoDB – transactions, row locks (numbers of invoices,
+ * The storage engine of MariaDB and MySQL: Kasmin needs InnoDB – transactions, row locks (numbers of invoices,
  * bookings and members are given out under a lock) and foreign keys. MyISAM has none of them and silently ignores
  * them, so a table that is MyISAM (for example after a move to another server with another default) can lose data or
  * hand out a number twice. The configuration creates every table with InnoDB; the installer refuses a server without
@@ -67,7 +67,7 @@ class DatabaseEngine
         $prefix = Tables::prefix();
         foreach ($rows as $row) {
             $name = (string) $row->name;
-            // 96A: only the tables of Kasmin – those of other applications in the same database are none of its business.
+            // Only the tables of Kasmin – those of other applications in the same database are none of its business.
             if (Tables::isOwn($name, $prefix)) {
                 $tables[$name] = (string) ($row->engine ?? '?');
             }

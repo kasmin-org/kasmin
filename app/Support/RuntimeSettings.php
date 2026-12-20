@@ -11,7 +11,7 @@ use Illuminate\Database\QueryException;
 
 /**
  * Applies settings from the database to the running application: public URL, time zone, digest time, approval days, and the default
- * mail account for mails sent directly (login links). The database wins over environment variables (DK02).
+ * mail account for mails sent directly (login links). The database wins over environment variables.
  */
 class RuntimeSettings
 {
@@ -24,7 +24,7 @@ class RuntimeSettings
     public static function apply(): void
     {
         try {
-            // 02e: the public address wins over APP_URL (kept as kasmin.app_url for the system status). Until it is confirmed,
+            // The public address wins over APP_URL (kept as kasmin.app_url for the system status). Until it is confirmed,
             // links of commands and mails go to APP_URL (never to the proposal), and the system status shows a red line.
             config(['kasmin.app_url' => config('kasmin.app_url', config('app.url'))]);
             $url = PublicUrl::get();
@@ -32,11 +32,11 @@ class RuntimeSettings
                 config(['app.url' => $url]);
             }
             // Links in mails and commands go to the address of the installation (the public address, else APP_URL – never an
-            // unconfirmed proposal), with its scheme; web requests use their own address (review after 0.52, 02e).
+            // unconfirmed proposal), with its scheme; web requests use their own address.
             if (app()->runningInConsole()) {
                 MailLinks::useInstallationAddress();
             }
-            // Package 11 (P07): PHP and the database work in UTC; the time zone of the settings is the one times are shown and
+            // PHP and the database work in UTC; the time zone of the settings is the one times are shown and
             // entered in (LocalTime), and the one of the scheduler (daily times such as 05:00 are local).
             $zone = Settings::get('timezone');
             if ($zone === null || $zone === '' || LocalTime::valid($zone)) {
@@ -49,7 +49,7 @@ class RuntimeSettings
                     config([$config => $key === 'approval_days' ? (int) $value : $value]);
                 }
             }
-            // Test mode (MS08) for mails sent directly, e.g. login links; the queue does the same in Sender.
+            // Test mode for mails sent directly, e.g. login links; the queue does the same in Sender.
             if (Sender::testAddress() !== null) {
                 config(['mail.to' => ['address' => Sender::testAddress(), 'name' => 'Kasmin test mode']]);
             }

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Retention of receipt files and IBAN copies (R38), in the accounting settings:
+ * Retention of receipt files and IBAN copies, in the accounting settings:
  * - receipt files – the photos and PDFs of expense claims that are done (paid, donated or rejected)
  *   and of typed bookings – are kept for a number of years (default 7), counted from the end of the calendar
  *   year in which the accounting period of their booking ends (as the legal retention of accounting documents);
@@ -119,12 +119,12 @@ final class Retention
         ];
     }
 
-    /** The days IBAN copies are kept at the latest when nothing else is chosen (Q17). */
+    /** The days IBAN copies are kept at the latest when nothing else is chosen. */
     public const int IBAN_DEFAULT_DAYS = 60;
 
     /**
      * The IBAN copies the nightly run deletes with this number of days (null: none): those whose payout a line of the bank
-     * statement confirms (Q17: the money has arrived, the copy is no longer needed to check it), and at the latest those
+     * statement confirms (the money has arrived, the copy is no longer needed to check it), and at the latest those
      * paid out more than the days ago – counted from the day the payout was recorded, not from the day of the payout typed
      * in, which can lie in the past: 0 deletes it in the night after.
      *
@@ -142,7 +142,7 @@ final class Retention
             ->where(fn ($q) => $q->where('paid_at', '<', $today->copy()->subDays($days))
                 ->orWhereExists(fn ($e) => $e->selectRaw('1')->from('journal_entries')->join('outgoing_payment_entries', 'outgoing_payment_entries.journal_entry_id', '=', 'journal_entries.id')
                     ->where('journal_entries.kind', 'expense_payout')->where('journal_entries.source_type', $claim)->whereColumn('journal_entries.source_id', 'expense_claims.id')
-                    // The payout of now: one that came back (Q33) stays confirmed by its line, but it did not pay this IBAN.
+                    // The payout of now: one that came back stays confirmed by its line, but it did not pay this IBAN.
                     ->whereNull('journal_entries.reverses_id')
                     ->whereNotExists(fn ($r) => $r->selectRaw('1')->from('journal_entries as reversals')->whereColumn('reversals.reverses_id', 'journal_entries.id'))))
             ->orderBy('id')->get();

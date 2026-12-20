@@ -7,7 +7,7 @@
     --font-sans: 'Lexend', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Kasmin colours, variant 1 "green stays, clean" (N10, docs/development/ui-guidelines.md, Colours). The same values as the
+    /* Kasmin colours, variant 1 "green stays, clean" (docs/development/ui-guidelines.md, Colours). The same values as the
        primary colour of the admin panel (AdminPanelProvider) and the installer (ks_palette_css() in installer/kasmin-setup.php).
        The Kasmin green #1da029 (500) is for the logo and decoration only: white text on it has 3.4:1, WCAG 2.2 AA needs 4.5:1.
        Buttons are bg-kasmin-600 (white text 5.1:1) with hover:bg-kasmin-700 (9.4:1; 1.8:1 against the normal state). */
@@ -51,7 +51,7 @@
 /* G33 (GUI review 12/2026): on a phone every control of the portal and the public forms is at least 44 px high (WCAG 2.5.5,
    Apple/Google guidelines). Ticks and radio buttons are 20 px instead of the browser's 13 px, and their whole row (the label
    around them) can be tapped and is 44 px high. Buttons get the height from their padding (py-3 = 48 px); a link that stands
-   on its own gets "inline-flex min-h-11 items-center" in the view. Fields marked wrong (G2: aria-invalid) get a red frame. */
+   on its own gets "inline-flex min-h-11 items-center" in the view. Fields marked wrong (aria-invalid) get a red frame. */
 @layer base {
     input[type='checkbox'],
     input[type='radio'] {
@@ -117,7 +117,7 @@
     border-inline-start: 4px solid var(--color-notice-error-edge);
 }
 
-/* N11 (33): the date field (component x-date-input): the script adds the button and the calendar of the device, which stays invisible. */
+/* The date field (component x-date-input): the script adds the button and the calendar of the device, which stays invisible. */
 .date-field {
     position: relative;
     display: block;

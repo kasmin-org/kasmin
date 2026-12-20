@@ -333,7 +333,7 @@ class OneLegalGuardianTest extends TestCase
 
     public function test_texts_name_the_one_legal_guardian_of_a_child(): void
     {
-        // Review after 0.44: texts of the interface and of MCP that still spoke of several legal guardians of one child, of
+        // Texts of the interface and of MCP that still spoke of several legal guardians of one child, of
         // their order or of a number of legal guardians per child.
         $phrases = ['legal guardians of a child', 'legal guardians as emergency contacts', 'legal guardians per child', 'A other legal guardian',
             'Has legal guardians', 'their legal guardians fill', 'keep seeing everything', 'hidden from the legal guardians',
@@ -351,7 +351,7 @@ class OneLegalGuardianTest extends TestCase
 
     public function test_the_emergency_list_reads_the_legal_guardians_once_and_by_an_index(): void
     {
-        // Review after 0.44: the list of emergency contacts of an event looked up the legal guardian, its e-mail address and the
+        // The list of emergency contacts of an event looked up the legal guardian, its e-mail address and the
         // contacts of every participant again (3 queries each; 2,000 children: 6,000 queries, 8.7 s on SQLite), although the
         // list loads them with the participants; on SQLite guardianships.child_id had no index.
         $this->assertTrue(Schema::hasIndex('guardianships', ['child_id']));
@@ -377,7 +377,7 @@ class OneLegalGuardianTest extends TestCase
 
             return $queries;
         };
-        CoreFields::all(); // N8: the names of the fixed fields, read once per request – not per participant
+        CoreFields::all(); // The names of the fixed fields, read once per request – not per participant
         $add(2);
         $two = $count();
         $add(4);

@@ -10,7 +10,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Schemas\Components\StateCasts\DateTimeStateCast;
 
 /**
- * N11 (33): every date field of the administration – DatePicker, DateTimePicker, TimePicker, also in filters – is a text to type
+ * Every date field of the administration – DatePicker, DateTimePicker, TimePicker, also in filters – is a text to type
  * into with a calendar next to it (view filament-forms::components.date-time-picker, resources/js/date-admin.js). The fields are
  * declared as before. The browser turns what is typed into 2026-12-18 or "2026-12-18 14:00"; anything else is no date and is
  * refused here with an example.

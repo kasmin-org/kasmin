@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\IpUtils;
 use Throwable;
 
 /**
- * Kasmin behind a reverse proxy (02g). The global settings name the kind of proxy (Cloudflare or a proxy of the server:
+ * Kasmin behind a reverse proxy. The global settings name the kind of proxy (Cloudflare or a proxy of the server:
  * nginx, Apache, Caddy, Traefik, HAProxy, another one) and, for a proxy of the server, its addresses. Kasmin then takes the
  * address of the browser and the scheme (https) from exactly the headers this kind of proxy sends – and only when the
  * request comes from one of its addresses (for Cloudflare: the list of its address ranges, CloudflareIps). Headers from
@@ -40,13 +40,13 @@ final class Proxy
     public const string SEEN_AT = 'proxy_cloudflare_seen_at';
 
     /**
-     * Package 16: requests to these paths never count for the checks of the setting (seen through Cloudflare, seen directly) –
+     * Requests to these paths never count for the checks of the setting (seen through Cloudflare, seen directly) –
      * the cron job by its web address and the hooks are often called past Cloudflare on purpose, or through it by a service.
      */
     public const array NOT_COUNTED = ['system/cron', 'system/hooks/*', 'system/update/finish'];
 
     /**
-     * Package 16: addresses that are never "directly from outside": loopback, the private networks, link-local, the shared
+     * Addresses that are never "directly from outside": loopback, the private networks, link-local, the shared
      * address space of providers (CGNAT) and the unspecified ones – a request from them comes from the server itself or its own
      * network (a proxy of its own, a container, a health check).
      */
@@ -54,7 +54,7 @@ final class Proxy
         '::1/128', '::/128', 'fc00::/7', 'fe80::/10'];
 
     /**
-     * Review of package 16: the user agent of Kasmin's own requests to its public address (WebProtection). On a webhoster they
+     * The user agent of Kasmin's own requests to its public address (WebProtection). On a webhoster they
      * may leave through another address than the one of the server and come back directly (its DNS knows its own domains) –
      * never "directly from outside". Through Cloudflare they count: they show that the address still leads there.
      */
@@ -157,7 +157,7 @@ final class Proxy
         $type = $config['type'];
         $trusted = [...($type === 'cloudflare' ? $config['cloudflare'] : $config['addresses']), ...$env];
         $remote = (string) $request->server->get('REMOTE_ADDR', '');
-        // Package 16: decided before the headers are normalised (that removes the X-Forwarded-For of a request past Cloudflare).
+        // Decided before the headers are normalised (that removes the X-Forwarded-For of a request past Cloudflare).
         $counted = $type === 'cloudflare' && $config['cloudflare'] !== [] && ! $request->is(...self::NOT_COUNTED);
         $direct = $counted && $request->headers->get('User-Agent') !== self::SELF_CHECK && self::direct($request, $config['cloudflare'], $env);
         if ($trusted !== [] && $remote !== '' && IpUtils::checkIp($remote, $trusted)) {
@@ -172,7 +172,7 @@ final class Proxy
     }
 
     /**
-     * Package 16: whether a request reached Kasmin directly from outside, past Cloudflare – the address it came from is no
+     * Whether a request reached Kasmin directly from outside, past Cloudflare – the address it came from is no
      * address of Cloudflare and not local (LOCAL, the address of the server itself), and it names the host of the installation
      * (forThisSite()). Behind a proxy of KASMIN_TRUSTED_PROXIES the address that proxy saw counts (the last one it added to
      * X-Forwarded-For); without one nothing can be said.
@@ -193,7 +193,7 @@ final class Proxy
         if (($cloudflare !== [] && IpUtils::checkIp($address, $cloudflare)) || IpUtils::checkIp($address, self::LOCAL)) {
             return false;
         }
-        // The server itself, also in another notation (an IPv4 address mapped to IPv6, ::ffff:192.0.2.80, review of package 16).
+        // The server itself, also in another notation (an IPv4 address mapped to IPv6, ::ffff:192.0.2.80).
         $server = $request->server->get('SERVER_ADDR');
         if (is_string($server) && filter_var($server, FILTER_VALIDATE_IP) !== false && (IpUtils::checkIp($address, $server) || IpUtils::checkIp($server, $address))) {
             return false;
@@ -203,7 +203,7 @@ final class Proxy
     }
 
     /**
-     * Review of package 16: whether a request names the host of the installation (the public address or APP_URL). Robots that
+     * Whether a request names the host of the installation (the public address or APP_URL). Robots that
      * scan the internet call every address of a server and name that address (or nothing) as the host – they say nothing about
      * Cloudflare and would warn an installation that is seldom used every night. A browser past Cloudflare (the DNS record no
      * longer proxied) names the host of the website. Behind a proxy of KASMIN_TRUSTED_PROXIES that sets its own host, the last
@@ -302,7 +302,7 @@ final class Proxy
     }
 
     /**
-     * Notes that a request came through Cloudflare, or directly past it (package 16), for the nightly check of the setting: the
+     * Notes that a request came through Cloudflare, or directly past it, for the nightly check of the setting: the
      * time of a small file next to the compiled one, touched at most once an hour – no database on a request.
      */
     private function touchMarker(?string $marker): void
@@ -318,7 +318,7 @@ final class Proxy
         }
     }
 
-    /** Package 16: the last time a request came directly from outside, past Cloudflare (Cloudflare chosen), if known. */
+    /** The last time a request came directly from outside, past Cloudflare (Cloudflare chosen), if known. */
     public static function directSeenAt(): ?Carbon
     {
         $marker = self::directFile();

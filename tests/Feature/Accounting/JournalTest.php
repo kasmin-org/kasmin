@@ -19,7 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/** The core of the accounting (E1): periods as date ranges, balanced bookings, closing into the funds. */
+/** The core of the accounting: periods as date ranges, balanced bookings, closing into the funds. */
 class JournalTest extends TestCase
 {
     use RefreshDatabase;
@@ -77,7 +77,7 @@ class JournalTest extends TestCase
     {
         $this->periods->create('2027', '2027-01-01', '2027-12-31');
         $first = $this->book('2027-12-30', ['bank' => 500, 'donations' => -500]);
-        // Kasmin never makes a period by itself (R12): a day after the last period is refused with its dates.
+        // Kasmin never makes a period by itself: a day after the last period is refused with its dates.
         try {
             $this->book('2028-01-02', ['bank' => 700, 'donations' => -700]);
             $this->fail('no period');

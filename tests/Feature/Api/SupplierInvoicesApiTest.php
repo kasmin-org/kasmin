@@ -181,7 +181,7 @@ class SupplierInvoicesApiTest extends TestCase
         $this->tool($decider, 'update_organisation', ['organisation' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
         $this->assertSame('DE89370400440532013000', Organisation::query()->where('name', 'Rapid Coaches')->value('iban'));
 
-        // A SEPA file only with the scope finance:sepa (Q41), the same on REST and MCP; paying at all needs approvals:decide (Q43).
+        // A SEPA file only with the scope finance:sepa, the same on REST and MCP; paying at all needs approvals:decide.
         $house = $this->invoice($token, 'Hillside Lodge', '2027-118', 2400)->assertCreated()->json('data');
         $payOne = ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true];
         foreach ([['pay_supplier_invoice', $payOne], ['pay_supplier_invoices', ['invoices' => [$house['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true, 'per_supplier' => true]]] as [$tool, $arguments]) {

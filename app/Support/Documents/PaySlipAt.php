@@ -6,7 +6,7 @@ use App\Models\Invoice;
 use App\Support\Finance\Iban;
 
 /**
- * Package 20: the Austrian payment slip ("Zahlungsanweisung"). Kasmin does not print the form – it prints only its content
+ * The Austrian payment slip ("Zahlungsanweisung"). Kasmin does not print the form – it prints only its content
  * (recipient, IBAN, BIC, amount, payment reference or purpose) into the fields of slips that are already printed (sheets of
  * A4 with the slip at the bottom, as printers and banks sell them). The fields of the slip lie on a grid of a typewriter:
  * 10 characters per inch (2.54 mm) and 6 lines per inch (4.233 mm); every character is placed on its own position of the

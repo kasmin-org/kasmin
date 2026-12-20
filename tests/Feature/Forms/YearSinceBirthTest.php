@@ -22,7 +22,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * Field type "Year since birth" (package 02c): the choices of the field ("No", "Unknown"), then the years from this year back to the birth
+ * Field type "Year since birth": the choices of the field ("No", "Unknown"), then the years from this year back to the birth
  * year with the age then; stored as {"year": 2010} or {"option": id}; in the builder, the portal, REST/MCP definitions and answers, lists.
  */
 class YearSinceBirthTest extends TestCase
@@ -83,7 +83,7 @@ class YearSinceBirthTest extends TestCase
         $this->assertSame(['2026', '2025'], $years('2025-12-31'));
         // A birth date in the future (typing error) still offers this year.
         $this->assertSame(['2026'], $years('2030-05-05'));
-        // Unknown birth date: the last 100 years (40B), without an age.
+        // Unknown birth date: the last 100 years, without an age.
         $this->assertCount(YearSinceBirth::YEARS_WITHOUT_BIRTH_DATE, $years(null));
         $this->assertSame(100, YearSinceBirth::YEARS_WITHOUT_BIRTH_DATE);
         $this->assertSame('1927', (string) array_key_last($this->offered($this->child(null))));

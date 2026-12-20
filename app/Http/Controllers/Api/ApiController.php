@@ -14,7 +14,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Base of the REST API v1 (X01–X05). Every request acts for the person of the token (an administrator), limited to the token's scopes.
+ * Base of the REST API v1. Every request acts for the person of the token (an administrator), limited to the token's scopes.
  */
 abstract class ApiController extends Controller
 {
@@ -24,7 +24,7 @@ abstract class ApiController extends Controller
     }
 
     /**
-     * N5: a part of the accounting that is switched off is not there – also not through REST and MCP: 409 with the reason
+     * A part of the accounting that is switched off is not there – also not through REST and MCP: 409 with the reason
      * while "Use cost centres" or "Use funds" is off (checked after the scope).
      */
     protected function requireSwitch(string $switch): void

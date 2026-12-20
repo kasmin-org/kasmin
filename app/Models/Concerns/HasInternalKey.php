@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * An internal key (column "key") that is never shown and never edited (B8). Records the software itself knows – the
+ * An internal key (column "key") that is never shown and never edited. Records the software itself knows – the
  * role administrator, the standard templates, automations and forms – bring their own key. For every other record the
  * key is made once from the name when it is created: a slug, unique (with _2, _3 … if needed), and it does not change
  * when the name changes later. Answers to form fields, placeholders of mail templates and form files for other

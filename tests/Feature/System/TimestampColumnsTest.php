@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Times are DATETIME columns with values in UTC (package 11), never TIMESTAMP: it ends on 19 January 2038, depends on the time
+ * Times are DATETIME columns with values in UTC, never TIMESTAMP: it ends on 19 January 2038, depends on the time
  * zone of the session, and with explicit_defaults_for_timestamp off (MariaDB before 10.10, or set so by a hoster) the first one
  * of a table changes with every update of the row (0.46.2) – every connection sets the variable.
  */
@@ -81,7 +81,7 @@ class TimestampColumnsTest extends TestCase
         if (! $this->onMariaDbOrMySql()) {
             $this->markTestSkipped('MariaDB and MySQL only: SQLite has one date-time type');
         }
-        // Package 11: DATETIME everywhere – TIMESTAMP ends on 19 January 2038 and depends on the time zone of the session.
+        // DATETIME everywhere – TIMESTAMP ends on 19 January 2038 and depends on the time zone of the session.
         $left = DB::select("select TABLE_NAME as t, COLUMN_NAME as c from information_schema.COLUMNS where TABLE_SCHEMA = database() and DATA_TYPE = 'timestamp'");
         $this->assertSame([], $left);
         $this->assertSame(['z' => '+00:00'], (array) DB::selectOne('select @@session.time_zone as z'), 'the session works in UTC');

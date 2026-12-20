@@ -28,7 +28,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Sent public forms: decide about applications (PA04a). Unconfirmed ones are not shown.
+ * Sent public forms: decide about applications. Unconfirmed ones are not shown.
  */
 class PublicSubmissionResource extends Resource
 {
@@ -56,7 +56,7 @@ class PublicSubmissionResource extends Resource
         return __('public.submissions');
     }
 
-    /** G23: what the number counts, as its tooltip. */
+    /** What the number counts, as its tooltip. */
     public static function getNavigationBadgeTooltip(): ?string
     {
         return BadgeTooltip::for('submissions', static::getNavigationBadge());
@@ -114,7 +114,7 @@ class PublicSubmissionResource extends Resource
         foreach (['first_name' => __('admin.person.first_name'), 'last_name' => __('admin.person.last_name'), 'email' => __('lists.email'), 'birth_date' => __('admin.person.birth_date'), 'phone' => __('lists.phone')] as $key => $label) {
             $entries[] = TextEntry::make($key)->label($label)->state($data[$key] ?? null)->placeholder('–');
         }
-        // The address (V9).
+        // The address.
         $address = trim(implode("\n", array_filter([(string) ($data['street'] ?? ''), trim(($data['postal_code'] ?? '').' '.($data['city'] ?? '')), (string) ($data['country'] ?? '')])));
         if ($address !== '') {
             $entries[] = TextEntry::make('address')->label(__('admin.person.address'))->state($address)->extraAttributes(['style' => 'white-space: pre-line']);
@@ -124,7 +124,7 @@ class PublicSubmissionResource extends Resource
         $form = $record->publicForm !== null ? app(PublicForms::class)->questions($record->publicForm) : null;
         foreach ($form->fields ?? [] as $field) {
             /** @var FormField $field */
-            // A question that is a custom field shows its answer only to who may see the field (V8).
+            // A question that is a custom field shows its answer only to who may see the field.
             if ((! $field->isConfidential() || $health) && EventLists::visibleQuestion($field, $record->publicForm?->event_id)) {
                 $entries[] = TextEntry::make('v_'.$field->key)->label($field->labelText())->state(FormValue::text($field, $data['values'][$field->key] ?? null))->placeholder('–');
             }

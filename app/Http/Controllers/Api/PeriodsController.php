@@ -27,7 +27,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Periods of the accounting (E1d.1, E1f, E1g, E1h): date ranges without gaps; dates of open periods can change and the
+ * Periods of the accounting: date ranges without gaps; dates of open periods can change and the
  * bookings move along; allocation keys; closing with a preview; reopening, which also reopens all later periods.
  * Scopes: finance:read, finance:write.
  */
@@ -75,7 +75,7 @@ class PeriodsController extends AccountingController
     /**
      * Creates a period. The first one starts the accounting; every further one follows the last without a gap
      * (starts_on may be left out then) and takes over its active cost centres and allocation keys. It starts with no
-     * budget; with copy_budgets true (default false) it takes over the budget of the last period (Q3) – only while
+     * budget; with copy_budgets true (default false) it takes over the budget of the last period – only while
      * "Use budgets" is on (0.39), otherwise 409.
      */
     public function store(Request $request): JsonResponse
@@ -219,7 +219,7 @@ class PeriodsController extends AccountingController
      * with cost_center, account (an income or expense account) and amount sets the budget of the account – the planned
      * income or the planned costs as the income statement shows them, usually positive. Amount 0 removes one; what is not
      * listed stays. A cost centre with account budgets has their sum as its planned result: a planned result typed in
-     * before is removed, and a different one is refused (422). The budget of a closed period stays as it was closed (P30):
+     * before is removed, and a different one is refused (422). The budget of a closed period stays as it was closed:
      * refused (422) – reopen the period to correct it. While "Use budgets" is off (0.39): 409.
      */
     public function saveBudgets(Request $request, string $period): JsonResponse
@@ -255,9 +255,9 @@ class PeriodsController extends AccountingController
     }
 
     /**
-     * Takes over the budget of the period before (Q3), as the button *Budget from previous period*: the planned results
+     * Takes over the budget of the period before, as the button *Budget from previous period*: the planned results
      * and budgets per account of every cost centre active in the period; it replaces the whole budget of the period. At
-     * once while that overwrites no value; when values of the period change or go (P31), only with confirm_overwrite true
+     * once while that overwrites no value; when values of the period change or go, only with confirm_overwrite true
      * – without it the answer is 422 with their number (values) and the list (changes: cost_center, account – null for a
      * planned result –, old and new as the dialog shows them, new null for a value that goes), and nothing changes. The
      * answer names from, copied, replaced (the values overwritten) and changes. Refused (422) for a closed period, without

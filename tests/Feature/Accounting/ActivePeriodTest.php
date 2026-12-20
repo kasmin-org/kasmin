@@ -19,7 +19,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 19b: the booking period people work in stands at the top of the menu of the accounting; another one is chosen for the
+ * The booking period people work in stands at the top of the menu of the accounting; another one is chosen for the
  * session, the overview, the reports and the bookings open with it, and a period in the past is marked with a warning.
  */
 class ActivePeriodTest extends TestCase
@@ -78,7 +78,7 @@ class ActivePeriodTest extends TestCase
     public function test_a_period_in_the_past_is_marked_and_the_pages_open_with_it(): void
     {
         [$old, $current] = $this->periods();
-        $old->forceFill(['status' => 'closed'])->save(); // the standard is 2027 (N1, 180)
+        $old->forceFill(['status' => 'closed'])->save(); // the standard is 2027
         $this->login('treasurer');
         $this->from('/admin/accounts')->post('/admin/accounting/active-period/'.$old->id)->assertRedirect('/admin/accounts');
         $this->assertSame($old->id, session(ActivePeriod::SESSION));
@@ -98,7 +98,7 @@ class ActivePeriodTest extends TestCase
     public function test_only_roles_of_the_finance_switch_the_period(): void
     {
         [$old] = $this->periods();
-        $old->forceFill(['status' => 'closed'])->save(); // not the standard (N1, 180)
+        $old->forceFill(['status' => 'closed'])->save(); // not the standard
         $auditor = $this->person('auditor');
         $this->login('leader');
         $this->post('/admin/accounting/active-period/'.$old->id)->assertForbidden();
@@ -131,7 +131,7 @@ class ActivePeriodTest extends TestCase
         $this->get('/admin/invoices')->assertOk()->assertDontSeeHtml('data-active-period');
     }
 
-    /** Review of package 19b: a period that has not begun yet opened the reports up to today – before its first day, so they were empty. */
+    /** A period that has not begun yet opened the reports up to today – before its first day, so they were empty. */
     public function test_review_p19b_a_period_that_has_not_begun_opens_the_reports_with_its_whole_time(): void
     {
         $this->periods();

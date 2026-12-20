@@ -7,7 +7,7 @@ use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Package 19b: a text column that shows HTML on the page (links, a list to unfold) and gives plain text to the export of the
+ * A text column that shows HTML on the page (links, a list to unfold) and gives plain text to the export of the
  * list (ListTools), e.g. the accounts of a booking as "Bank, Cash" instead of the text of the links.
  */
 class ExportableColumn extends TextColumn
@@ -23,7 +23,7 @@ class ExportableColumn extends TextColumn
         return $this;
     }
 
-    /** Not on the page, but in the export: what the page shows in another way, e.g. the indentation of the groups (N11). */
+    /** Not on the page, but in the export: what the page shows in another way, e.g. the indentation of the groups. */
     public function onlyInExport(): static
     {
         $this->onlyInExport = true;

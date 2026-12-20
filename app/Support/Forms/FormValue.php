@@ -138,7 +138,7 @@ class FormValue
      */
     private static function person(array $value, array $names): ?string
     {
-        // The name follows the person (SF10); the stored name is used once the person is deleted.
+        // The name follows the person; the stored name is used once the person is deleted.
         $id = is_string($value['person'] ?? null) ? $value['person'] : '';
         $name = $id === '' ? '' : ($names[$id] ?? Person::query()->where('public_id', $id)->first()?->fullName() ?? '');
         $name = $name !== '' ? $name : (is_string($value['name'] ?? null) ? $value['name'] : '');

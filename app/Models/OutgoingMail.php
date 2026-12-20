@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Queue entry and mail log at the same time (MS01, ML01). Content is stored as sent.
+ * Queue entry and mail log at the same time. Content is stored as sent.
  *
  * @property int $id
  * @property string $uuid
@@ -32,8 +32,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $send_after
  * @property Carbon|null $sent_at
  * @property string|null $message_id
- * @property int|null $organisation_id a mail to an organisation of the address book (V11)
- * @property string $channel "mail", or "post": a letter of the print queue (V10), never sent by the queue
+ * @property int|null $organisation_id a mail to an organisation of the address book
+ * @property string $channel "mail", or "post": a letter of the print queue, never sent by the queue
  * @property Carbon|null $printed_at
  * @property int|null $printed_by_id
  */
@@ -49,7 +49,7 @@ class OutgoingMail extends BaseModel
 
     protected static function booted(): void
     {
-        static::creating(HeldMails::hold(...)); // every mail and letter, whoever makes it (N11, F43)
+        static::creating(HeldMails::hold(...)); // every mail and letter, whoever makes it
         static::created(HeldMails::announce(...));
     }
 
@@ -82,7 +82,7 @@ class OutgoingMail extends BaseModel
         return $this->belongsTo(ApiToken::class, 'held_by_token_id');
     }
 
-    /** A letter of the print queue (V10). */
+    /** A letter of the print queue. */
     public function isLetter(): bool
     {
         return $this->channel === 'post';
@@ -96,7 +96,7 @@ class OutgoingMail extends BaseModel
 
     /**
      * The mails that could not be delivered (bounced or failed) in the last 30 days: the row "Mail log: undeliverable (30 days)"
-     * of the dashboard counts them, and its link opens the mail log with the same filter (G19, B4).
+     * of the dashboard counts them, and its link opens the mail log with the same filter.
      *
      * @param  Builder<self>  $query
      * @return Builder<self>

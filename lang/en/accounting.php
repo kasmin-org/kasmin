@@ -86,7 +86,7 @@ return [
         'budget_overwrite_changes' => 'Taking over the budget would overwrite values of the period :period (:count). Confirm that they are to be overwritten.',
         'budget_overwrite' => 'The period :period already has budget values (:count). Confirm that they are to be overwritten.',
         'sepa_debtor' => 'For a SEPA file the bank account needs a valid IBAN: enter it at the account or in the invoice settings.',
-        // N11 (F37): transfer file in Swiss francs.
+        // Transfer file in Swiss francs.
         'francs_debtor' => 'For a transfer file in Swiss francs the bank account needs an IBAN of Switzerland or Liechtenstein that is no QR-IBAN.',
         'francs_abroad' => 'A transfer in Swiss francs only goes to accounts in Switzerland and Liechtenstein, not to: :names. Transfer the money in online banking and record the payment as already transferred.',
         'francs_qr_iban' => ':names: a QR-IBAN is stored. It needs the reference of the QR-bill, which Kasmin does not know: scan the bill in online banking and record the payment as already transferred.',
@@ -149,7 +149,7 @@ return [
         'supplier_confirmed' => 'The bank statement shows this payment (Finance → Payments → Outgoing). Reset the line there first if the payment really did not happen.',
         'bank_line_done' => 'This line of the statement is already matched or ignored. Reset it first.',
         'bank_line_open' => 'This line is still open.',
-        // Q33: a payout that came back; Q34: paid out without a SEPA file.
+        // A payout that came back; Paid out without a SEPA file.
         'expense_return_none' => 'This payout is not in the books (it was paid before the start of the accounting): nothing to book back.',
         'expense_return_confirmed' => 'The bank statement shows this payout: the money left the account. Choose the incoming payment with which the bank sent it back (import the statement with it first).',
         'expense_return_suggested' => 'A line of the bank statement is suggested for this payout. If it is this payout, confirm it under Payments → Outgoing first and then choose the money that came back; if it is not, match it otherwise or ignore it first.',
@@ -313,7 +313,7 @@ return [
         'off_api' => 'The accounting is switched off (“Use accounting” in the accounting settings, use_accounting in PATCH /settings): Kasmin only invoices. Invoices, payments and refunds work as usual.',
         'budgets' => 'Use budgets', 'budgets_hint' => 'A plan per period and cost centre, compared with what was booked (report “Budget (plan and actual)”). Off: no budget dialog, no report and no budget columns; budgets entered before are kept and are back when it is switched on again.',
         'budgets_switched_off_api' => 'Budgets are switched off (“Use budgets” in the settings of the accounting, use_budgets in PATCH /settings). The budgets stored are kept; switched on, they are back.',
-        // N11: expense claims, and what only a balance sheet needs.
+        // Expense claims, and what only a balance sheet needs.
         'expenses' => 'Use expense claims',
         'expenses_hint' => 'The team sends in receipts in the portal, the treasurer approves and pays them. Off: no expense claims in the portal and in the finances; claims that were decided stay stored and are back when it is switched on. Without expense claims you enter a reimbursement with “Enter booking”.',
         'expenses_open' => '{1} One expense claim still waits for its approval or payout. Decide it first.|[2,*] :count expense claims still wait for their approval or payout. Decide them first.',
@@ -497,7 +497,6 @@ return [
             'paid' => ':count expense claims paid out.', 'qr' => 'Payment code', 'qr_hint' => 'Scan the code with a banking app: it fills in IBAN, amount and text.',
             'donate' => 'Waived (donation)', 'donate_hint' => 'The person waives the refund: the amount is booked as a donation in the same cost centre.',
             'entered_by' => 'Entered by', 'centrally' => 'entered centrally', 'decided' => 'Decided by', 'all' => 'All',
-            // Q33, Q34
             'way' => 'How', 'ways' => ['sepa' => 'Create a SEPA file', 'transferred' => 'Already transferred (online banking)', 'cash' => 'Paid in cash'],
             'way_hint' => 'Already transferred or paid in cash: no file is made; the claims are booked and marked as paid on the day given. The bank reconciliation matches the line of the statement with the payout.',
             'cancel_cash_payout' => 'Cancel cash payout', 'cash_payout_cancelled' => 'The cash payout was cancelled. The claim is open again.',
@@ -599,7 +598,7 @@ return [
         'bell_done' => 'Done',
         'bell_done_label' => 'Done: remove the entry “:summary”',
         'bell_incomplete' => '{1} Bank import of :date incomplete, 1 row missing – import the same file again|[2,*] Bank import of :date incomplete, :count rows missing – import the same file again',
-        // Q29: an outgoing line not matched yet is booked on "Unclear payments" and back once it is matched, booked or ignored.
+        // An outgoing line not matched yet is booked on "Unclear payments" and back once it is matched, booked or ignored.
         'entry' => ['unclear' => 'Outgoing payment of the statement, not matched yet', 'cleared' => 'Outgoing payment matched', 'ignored' => 'Outgoing payment ignored'],
     ],
 ];

@@ -22,7 +22,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Webhooks (AD81): URL, subscribed events, signing secret (shown once), delivery log.
+ * Webhooks: URL, subscribed events, signing secret (shown once), delivery log.
  */
 class WebhookResource extends Resource
 {
@@ -49,7 +49,7 @@ class WebhookResource extends Resource
         return $person instanceof Person && $person->isAdministrator();
     }
 
-    /** N5: changed (also with the switch "Active" of the list, SwitchColumn) only by administrators, as the page is seen. */
+    /** Changed (also with the switch "Active" of the list, SwitchColumn) only by administrators, as the page is seen. */
     public static function canEdit(Model $record): bool
     {
         return self::canViewAny();
@@ -72,7 +72,7 @@ class WebhookResource extends Resource
         return $table->columns([
             TextColumn::make('name')->label(__('webhooks.name'))->description(fn (Webhook $r) => $r->url),
             TextColumn::make('events')->label(__('webhooks.events'))->badge()->separator(','),
-            SwitchColumn::make('active', __('webhooks.active'), self::class), // N5: one click
+            SwitchColumn::make('active', __('webhooks.active'), self::class), // One click
         ])->recordActions([EditAction::make()]);
     }
 

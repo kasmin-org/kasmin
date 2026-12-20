@@ -8,7 +8,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * Every list of the administration (bound in the container, ListDefaults): an empty one says why it is empty (N11). "No person yet",
+ * Every list of the administration (bound in the container, ListDefaults): an empty one says why it is empty. "No person yet",
  * with the button to add the first one, only when there is none – not when the search or the filters leave nobody over; then it says
  * so, and one click shows everything again.
  */

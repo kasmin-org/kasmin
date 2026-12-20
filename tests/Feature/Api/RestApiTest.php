@@ -153,7 +153,7 @@ class RestApiTest extends TestCase
         $this->assertSame(['events:read'], $token->scopes);
         $this->assertSame($admin->id, $token->person_id);
         $this->assertFalse($token->health_data);
-        // 0.40: health data and the scope finance:sepa are chosen in the dialog; 02e: the switch "Health data" follows
+        // 0.40: health data and the scope finance:sepa are chosen in the dialog; The switch "Health data" follows
         // the ticked health scopes, and admin (SEPA) brings reading with it.
         Livewire::test(ListApiTokens::class)
             ->callAction('create', data: ['name' => 'Camp doctor', 'scopes' => ['people:read', 'health:read', 'finance:sepa'], 'mcp' => false,

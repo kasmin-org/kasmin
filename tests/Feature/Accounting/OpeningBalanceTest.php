@@ -30,7 +30,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Package 19 (118): the opening balance sheet – typed in as one form while the first period is open, each change booked as the
+ * The opening balance sheet – typed in as one form while the first period is open, each change booked as the
  * difference (kind "opening", audit log), a difference between the sides on the general fund, the open items from the
  * documents read only, locked once the first period is closed, moved with the start of the accounting; REST and MCP alike.
  */
@@ -182,7 +182,7 @@ class OpeningBalanceTest extends TestCase
     }
 
     /**
-     * Review of package 19: an opening typed in by hand before on an account that is no row (an income account) and a fund that
+     * An opening typed in by hand before on an account that is no row (an income account) and a fund that
      * was switched off later. Saving unchanged books nothing (before: a pointless booking, the general fund credited and debited
      * at once, on every save), the page shows the general fund the books hold, and a correction books only its difference.
      */
@@ -219,7 +219,7 @@ class OpeningBalanceTest extends TestCase
     }
 
     /**
-     * Review of package 19: the opening balance sheet typed in before the first day of the accounting (the marker of the opening
+     * The opening balance sheet typed in before the first day of the accounting (the marker of the opening
      * is made by the save, empty); on the first day Kasmin makes the automatic opening of the open items as before – both add up
      * on the general fund, the open items are read only, and saving the form again books nothing.
      */
@@ -241,7 +241,7 @@ class OpeningBalanceTest extends TestCase
         $this->assertNull($balance->save($values, $this->admin->id));
     }
 
-    /** Review of package 19: a field that is no amount is refused by its name; nothing is booked (before: it was left out silently). */
+    /** A field that is no amount is refused by its name; nothing is booked (before: it was left out silently). */
     public function test_review_p19_a_field_that_is_no_amount_is_refused(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');

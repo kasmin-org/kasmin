@@ -1,4 +1,4 @@
-{{-- G34 (N9c): the tabs below a record as a select list on a phone (App\Filament\Support\RelationTabsAsSelect). --}}
+{{-- The tabs below a record as a select list on a phone (App\Filament\Support\RelationTabsAsSelect). --}}
 @php($id = 'kasmin-relation-tab-'.$this->getId())
 <div class="kasmin-relation-select md:hidden" data-relation-select>
     <label for="{{ $id }}" class="fi-fo-field-label-content mb-1 block text-sm font-medium">{{ __('admin.relation_tabs') }}</label>

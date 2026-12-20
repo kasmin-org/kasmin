@@ -12,7 +12,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 
 /**
- * Manual actions on waitlists of events and groups: priority with a reason, skip with a reason (AD31, WL02).
+ * Manual actions on waitlists of events and groups: priority with a reason, skip with a reason.
  */
 class WaitlistActions
 {

@@ -1,5 +1,5 @@
-{{-- Package 16: the button of a system notification (its goal in Kasmin) and the small second link (guide or system status).
-     Review of package 16: a link to the documentation says to screen readers that it opens in a new tab. --}}
+{{-- The button of a system notification (its goal in Kasmin) and the small second link (guide or system status).
+     A link to the documentation says to screen readers that it opens in a new tab. --}}
 @php $links = $notification->links(); @endphp
 @if ($links !== [])
     <p class="mt-2 flex flex-wrap items-center gap-3" data-notification-links>

@@ -16,12 +16,12 @@ class ListPayments extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        // Bank import (PY02, AD41): incoming lines here, outgoing ones on the page of the outgoing payments (0.33).
+        // Bank import: incoming lines here, outgoing ones on the page of the outgoing payments (0.33).
         return [...$this->listTools(), BankImportAction::make()];
     }
 
     /**
-     * Package 19: the balances of the bank and cash accounts compared with the statement, and the unclear payments – where the
+     * The balances of the bank and cash accounts compared with the statement, and the unclear payments – where the
      * page "Bank and cash accounts" was before. Only with the accounting (MoneyAccountsWidget::canView).
      */
     protected function getHeaderWidgets(): array

@@ -9,7 +9,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * N2: the web installer shows one step at a time (4 organisation, 5 mail server, 6 administrator, 7 content); a test opens a
+ * The web installer shows one step at a time (4 organisation, 5 mail server, 6 administrator, 7 content); a test opens a
  * later step as if the steps before were done.
  */
 trait OpensWizardSteps
@@ -26,7 +26,7 @@ trait OpensWizardSteps
         $token ??= self::INSTALL_TOKEN;
         $this->withoutMiddleware(ThrottleRequests::class); // the installer allows 10 requests a minute per address
         if (! app()->bound(NetworkLookup::class)) {
-            app()->instance(NetworkLookup::class, new FakeNetwork); // N10: the proposals of step 5 without the DNS
+            app()->instance(NetworkLookup::class, new FakeNetwork); // The proposals of step 5 without the DNS
         }
         $answers = [
             4 => ['locale' => $lang, 'organisation' => 'Example Camp', 'public_url' => 'https://club.example.org'],
@@ -81,7 +81,7 @@ trait OpensWizardSteps
     }
 
     /**
-     * N10 (22): runs the stages of the installation as the page does (POST /install/run) until it is done; the last answer holds
+     * Runs the stages of the installation as the page does (POST /install/run) until it is done; the last answer holds
      * the last page.
      *
      * @return TestResponse<Response>

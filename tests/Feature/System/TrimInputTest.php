@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * Package 07: spaces, line breaks and invisible characters at the beginning and end of what people enter are removed on every
+ * Spaces, line breaks and invisible characters at the beginning and end of what people enter are removed on every
  * way in – the admin interface (where Livewire skips TrimStrings), the portal, public forms, REST, MCP, the people import, the
  * bank import and the own fields of people. Text inside a value stays; secrets are never changed.
  */
@@ -69,7 +69,7 @@ class TrimInputTest extends TestCase
             ->set('data.first_name', '  Robin'.self::NBSP)
             ->set('data.last_name', "Example\n")
             ->set('data.street', "\t Elm road 1 ")
-            ->set('data.country', 'AT') // N3: a choice of the list of countries
+            ->set('data.country', 'AT') // A choice of the list of countries
             ->set('data.email', ' Robin.New@example.org ')
             ->set('data.mobile', "\t+43 664 2 ")
             ->set('data.person_fields.f'.$field->id, " Swift  Otter \u{200B}")

@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** N11 (F44): what an assistant could not do before – a new mail template, a draft changed or deleted, a bank statement, a reduced place. */
+/** What an assistant could not do before – a new mail template, a draft changed or deleted, a bank statement, a reduced place. */
 class AssistantToolsTest extends TestCase
 {
     use RefreshDatabase;

@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Package 18: memberships end when their fee is not paid. A membership of a type with days for it (nonpayment_end_days) is
+ * Memberships end when their fee is not paid. A membership of a type with days for it (nonpayment_end_days) is
  * proposed for ending when an invoice of its membership fee is still unpaid that many days after its last reminder:
  *
  *   due date ── last reminder (highest level of "Reminders after the due date") ── + X days ── proposed (approval list)
@@ -29,12 +29,12 @@ use Illuminate\Support\Facades\DB;
  * - Not affected: an invoice with a payment (a partial payment, also on a later period – a human decides), a fee as an instalment
  *   of an event or of the joining fee (they never start it), an invoice whose due date was moved (it counts from the new one),
  *   cancelled (waived) invoices – they are not open –, an invoice an unclear payment of the bank import is suggested for, and a
- *   membership that has ended already (review of package 18).
+ *   membership that has ended already.
  *
  * Without reminders after the due date in the settings, the X days count from the due date. An invoice without anybody to send
  * it to gets no reminder and so never ends a membership.
  *
- * Follow-up N1 (164B): never paid, but the joining fee is paid – the paid joining fee counts as a payment. The membership is still
+ * Never paid, but the joining fee is paid – the paid joining fee counts as a payment. The membership is still
  * listed, with a hint naming the paid joining fee ("paid_joining"): a human decides – approve (it never came into effect, the joining
  * fee paid stays) or leave it out and decide by hand. It is never ended as "never valid" without that hint.
  *
@@ -86,7 +86,7 @@ class NonPayment
         $days = $type->nonpayment_end_days ?? 0;
         $starts = self::day($membership->getAttribute('starts_on'));
         $ends = self::day($membership->getAttribute('ends_on'));
-        // Review of package 18: a membership that has ended already (before today) is not ended again – its last day is not moved
+        // A membership that has ended already (before today) is not ended again – its last day is not moved
         // back and its claims stay; a human decides.
         if (! $type instanceof MembershipType || $days <= 0 || $membership->isForEvent() || ! (bool) $type->getAttribute('pays_fee') || $starts === null
             || ($ends !== null && ($ends < $starts || $ends < $today->toDateString())) || $membership->person === null || $membership->person->getAttribute('anonymised_at') !== null) {
@@ -128,7 +128,7 @@ class NonPayment
                 $cancel[$i->id] = $i;
             }
         }
-        // Never valid: the joining fee is not owed either. N1 (164B): a joining fee paid (in part) counts as a payment – it stays,
+        // Never valid: the joining fee is not owed either. A joining fee paid (in part) counts as a payment – it stays,
         // and the list names it so that a human decides.
         $paidJoining = [];
         if ($endsOn < $starts) {
@@ -145,7 +145,7 @@ class NonPayment
                 $cancelled[$i->id] = (string) $i->number;
             }
         }
-        // The reminder fees of what is cancelled (DU01a): no fee for a claim that no longer exists.
+        // The reminder fees of what is cancelled: no fee for a claim that no longer exists.
         $fees = $cancelled === [] ? [] : Invoice::query()->where('type', 'invoice')->whereIn('fee_for_id', array_keys($cancelled))->where('status', 'issued')->where('paid_cents', 0)->orderBy('id')->get()->all();
         foreach ($fees as $i) {
             $cancel[$i->id] = $i;
@@ -153,7 +153,7 @@ class NonPayment
         }
         ksort($cancel);
         ksort($cancelled);
-        // Review of package 18: an unclear payment of the bank import suggested for one of these invoices may be the payment – it
+        // An unclear payment of the bank import suggested for one of these invoices may be the payment – it
         // is assigned (or booked elsewhere) first, then the next list shows how it is.
         if (Payment::query()->whereNull('invoice_id')->whereIn('match', Payment::UNCLEAR)->whereIn('suggested_invoice_id', [$invoice->id, ...array_keys($cancel)])->exists()) {
             return null;

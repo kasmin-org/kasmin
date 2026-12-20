@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * The four-eyes principle of expense claims (E1d.3, R34): with "approval by a second person" on, nobody approves a
+ * The four-eyes principle of expense claims: with "approval by a second person" on, nobody approves a
  * claim they entered or that is their own. That only works with at least two logins that can approve – administrators and people whose roles give Finance (edit). It
  * cannot be switched on with fewer, and when later fewer remain (a role ends or is removed, a login is removed) the
  * administrators get a system notification until there are two again or the principle is switched off.
@@ -58,7 +58,7 @@ final class FourEyes
             return collect();
         }
 
-        // Directly or through a group (V17).
+        // Directly or through a group.
         return Logins::scope(Person::query())->whereIn('id', GroupRoles::holders($roles))
             ->orderBy('id')->get()->sortBy(fn (Person $person) => mb_strtolower($person->fullName()))->values();
     }

@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Reports of the accounting (E1), as on the page Accounting → Reports: balance sheet, income statement, income and
+ * Reports of the accounting, as on the page Accounting → Reports: balance sheet, income statement, income and
  * expenditure account, statement of assets, cost centres, budget and actual per account, statement of funds, ledger of
  * an account, open items, open supplier invoices, the fixed assets and the journal. Scope: finance:read.
  */

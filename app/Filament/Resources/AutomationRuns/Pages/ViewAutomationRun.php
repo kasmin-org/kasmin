@@ -13,7 +13,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 
 /**
- * Decision in the approvals inbox: approve all, approve with changes (untick items) or deny with a comment (AT06).
+ * Decision in the approvals inbox: approve all, approve with changes (untick items) or deny with a comment.
  */
 class ViewAutomationRun extends ViewRecord
 {

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 /**
- * Outgoing webhooks (AD81, I04): events are queued per subscribed webhook and delivered by the scheduler as HTTPS
+ * Outgoing webhooks (I04): events are queued per subscribed webhook and delivered by the scheduler as HTTPS
  * POST with an HMAC-SHA256 signature over "<timestamp>.<body>" (header X-Kasmin-Signature: sha256=…). Failed
  * deliveries are retried with growing pauses (1 min … 12 h, 6 attempts). Certificates are always checked.
  */

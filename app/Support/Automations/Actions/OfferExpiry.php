@@ -9,7 +9,7 @@ use App\Support\Automations\Action;
 use App\Support\Events\Registrations;
 
 /**
- * A05: offers without an answer expire after their deadline; the place goes back to the waitlist automations. The cron job
+ * Offers without an answer expire after their deadline; the place goes back to the waitlist automations. The cron job
  * does the same without this automation, so switching it on changes nothing but the list of its runs.
  */
 class OfferExpiry implements Action

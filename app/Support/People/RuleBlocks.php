@@ -5,7 +5,7 @@ namespace App\Support\People;
 use Closure;
 
 /**
- * Rules in blocks (N11, 37) – of groups with rules and of the conditions of automations:
+ * Rules in blocks – of groups with rules and of the conditions of automations:
  *
  *   {"match": "all" | "any", "not": false, "rules": [ rule or block, … ]}
  *

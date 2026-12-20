@@ -12,14 +12,14 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * Issues and redeems one-time login links and codes (L01–L04). Only hashes are stored.
+ * Issues and redeems one-time login links and codes. Only hashes are stored.
  *
- * The code people type has six Base32H digits (B12, about a billion possibilities). Against guessing (B13): failed
+ * The code people type has six Base32H digits (about a billion possibilities). Against guessing: failed
  * codes are counted per person over all open codes – after five within 30 minutes the code entry is closed for that
  * person (the link in the mail still works) –, a new code ends the codes of older mails, and login mails to one
  * address are limited, whatever the IP address of the requests.
  *
- * 02b: the code stands in the subject of the mail, so it shows in notifications on a locked phone. It therefore only
+ * The code stands in the subject of the mail, so it shows in notifications on a locked phone. It therefore only
  * works in the browser that asked for the mail (a secret of that browser in its session, BROWSER_KEY; the token keeps its
  * hash). The link in the same mail works in every browser. Mails nobody asked for in a browser (sent by the
  * administration, a legal guardian, the API or on the server) carry only the link, no code. The code is derived from the
@@ -31,7 +31,7 @@ class LoginLinks
 
     public const MAIL_LINK_DAYS = 30;
 
-    /** A link in a mail about an event is valid until the event has ended, but never longer than this (B14). */
+    /** A link in a mail about an event is valid until the event has ended, but never longer than this. */
     public const MAIL_LINK_MAX_DAYS = 365;
 
     /** Statuses in which somebody counts as signed up for an event: registered, on the waitlist or with an open offer. */
@@ -82,7 +82,7 @@ class LoginLinks
     /**
      * A link for the person, and a code if a browser asked for it ($browser: its secret, see browser()). $sentTo is the
      * address of a login mail: a login with it confirms the address. $browserHash instead of $browser: the hash of the secret
-     * of a browser that asked earlier (a confirmed sign-up, 02b).
+     * of a browser that asked earlier (a confirmed sign-up).
      *
      * @return array{token: string, code: string|null, model: LoginToken}
      */
@@ -137,7 +137,7 @@ class LoginLinks
             return null;
         }
         // Beyond the usual 30 days a link about an event counts only while the person is still signed up for it: a
-        // cancellation, a cancelled event or the end of the guardianship shortens it at once (B14).
+        // cancellation, a cancelled event or the end of the guardianship shortens it at once.
         if ($model->purpose === 'mail_link' && $model->event_id !== null && now()->gt($model->created_at->copy()->addDays(self::MAIL_LINK_DAYS))) {
             $person = $model->person;
             $event = Event::query()->find($model->event_id);
@@ -150,7 +150,7 @@ class LoginLinks
     }
 
     /**
-     * How long a link in a mail is valid (B14): until the end of the event the mail is about, if the person or one of
+     * How long a link in a mail is valid: until the end of the event the mail is about, if the person or one of
      * their children is signed up for it – never shorter than 30 days and never longer than a year; otherwise 30 days.
      */
     public function mailLinkMinutes(Person $person, ?Event $event): int
@@ -175,7 +175,7 @@ class LoginLinks
         return $event->participations()->whereIn('person_id', $people)->whereIn('status', self::SIGNED_UP)->exists();
     }
 
-    /** Ends all links in older mails of this person (B14); login links of the last 30 minutes stay. */
+    /** Ends all links in older mails of this person; login links of the last 30 minutes stay. */
     public function revokeMailLinks(Person $person): int
     {
         $count = $person->loginTokens()->where('purpose', 'mail_link')->where('expires_at', '>', now())->update(['expires_at' => now()]);

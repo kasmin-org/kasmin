@@ -22,7 +22,7 @@ use Tests\Support\TakesOver;
 use Tests\TestCase;
 
 /**
- * N11 (S12): the participants of an event come along into its copy – by the places there are, quietly, all or nothing.
+ * The participants of an event come along into its copy – by the places there are, quietly, all or nothing.
  */
 class TakeOverTest extends TestCase
 {
@@ -186,7 +186,7 @@ class TakeOverTest extends TestCase
         $this->assertSame([2, 2], [Event::query()->count(), Participation::query()->count()], 'all or nothing');
     }
 
-    /** What somebody registered for itself stays hidden from its legal guardians (PE05a), also in the next event. */
+    /** What somebody registered for itself stays hidden from its legal guardians, also in the next event. */
     public function test_an_own_registration_stays_its_own(): void
     {
         $sam = $this->join('Sam', '2017-01-01');

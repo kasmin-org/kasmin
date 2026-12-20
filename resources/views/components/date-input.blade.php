@@ -1,6 +1,6 @@
 @props(['name', 'id' => $name, 'value' => null, 'label' => '', 'birth' => false, 'min' => null, 'max' => null])
 {{--
-    A date in the portal and the public forms (N11, 33): typed (18.12.2026, 18.12.26, 18122026 …) or picked. A plain text field that
+    A date in the portal and the public forms: typed (18.12.2026, 18.12.26, 18122026 …) or picked. A plain text field that
     also works without JavaScript; resources/js/date-page.js adds the calendar. The controller turns the text into 2026-12-18 with
     App\Support\Input\DateText::merge() before it checks it. $birth: a year of two digits is never in the future.
 --}}

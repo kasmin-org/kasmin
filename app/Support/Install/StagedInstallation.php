@@ -11,7 +11,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * N10 (22): the web installer creates the database in stages, like the set-up script downloads the package in step 3: each
+ * The web installer creates the database in stages, like the set-up script downloads the package in step 3: each
  * request runs the migrations for a few seconds (BUDGET; at least one), the page shows "Setting up the database 5/9", then one
  * request creates the content (settings, roles, standard content, the first person with administration rights, the mail server –
  * in one transaction). Before, one request did everything and took minutes on shared hosting; Cloudflare and many proxies stop

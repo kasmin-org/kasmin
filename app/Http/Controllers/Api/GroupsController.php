@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Groups and their members. Scopes: people:read, people:write. The members of a group with roles (V17) are changed only
+ * Groups and their members. Scopes: people:read, people:write. The members of a group with roles are changed only
  * with a token of an administrator that also has roles:write (a token for AI assistants also approvals:decide), else 403.
  */
 class GroupsController extends ApiController
@@ -64,10 +64,10 @@ class GroupsController extends ApiController
     }
 
     /**
-     * Deletes a group; its members leave it, groups with the rule "is in group X" follow at once. A group with roles (V17)
+     * Deletes a group; its members leave it, groups with the rule "is in group X" follow at once. A group with roles
      * only with a token of an administrator that also has roles:write (a token for AI assistants also approvals:decide).
      *
-     * A group that custom fields or person forms are only for (G2): 409 with these fields and forms – "last": the group is
+     * A group that custom fields or person forms are only for: 409 with these fields and forms – "last": the group is
      * their only one, so they apply to everybody afterwards – until the request is sent again with confirm=true; then the
      * group drops out of their setting and the answer names them the same way.
      */
@@ -133,9 +133,9 @@ class GroupsController extends ApiController
             'filter.statuses' => ['nullable', 'array'],
             'filter.statuses.*' => ['string', 'max:20'],
             'filter.roles' => ['nullable', 'array'],
-            'filter.roles.*' => ['max:100'], // id or exact name of a role of the event (V4)
+            'filter.roles.*' => ['max:100'], // id or exact name of a role of the event
         ]);
-        // The rules in blocks (N11, 37); the statuses and roles of a group of an event are checked here.
+        // The rules in blocks; the statuses and roles of a group of an event are checked here.
         $filter = $request->input('filter');
         if (is_array($filter)) {
             $data['filter'] = array_intersect_key((array) ($data['filter'] ?? []), ['statuses' => true, 'roles' => true])
@@ -144,7 +144,7 @@ class GroupsController extends ApiController
         if (array_key_exists('event', $data)) {
             $data['event_id'] = $data['event'] !== null ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null;
         }
-        // Participant roles (V4): of the event by id or name; in the rule "number of past events" of all events by name.
+        // Participant roles: of the event by id or name; in the rule "number of past events" of all events by name.
         $event = isset($data['event_id']) ? Event::query()->whereKey((int) $data['event_id'])->first() : null;
         foreach ((array) ($data['filter']['roles'] ?? []) as $i => $ref) {
             $data['filter']['roles'][$i] = $event !== null ? EventRole::requireIn($event, $ref, "filter.roles.{$i}")->role_key
@@ -158,7 +158,7 @@ class GroupsController extends ApiController
     }
 
     /**
-     * The filter with the names of participant roles instead of their internal keys (V4), and without the values the token may not see.
+     * The filter with the names of participant roles instead of their internal keys, and without the values the token may not see.
      *
      * @return array<array-key, mixed>|null
      */
@@ -181,6 +181,6 @@ class GroupsController extends ApiController
     {
         return ['id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'parent' => $g->parent_id, 'path' => GroupTree::path($g), 'event' => $g->event?->public_id,
             'filter' => self::filterWithNames($g), 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count'),
-            'roles' => GroupRolesController::present($g)]; // V17: roles everybody in the group has
+            'roles' => GroupRolesController::present($g)]; // Roles everybody in the group has
     }
 }

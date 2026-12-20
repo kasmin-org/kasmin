@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * The time zone of the installation (package 11, P07). Kasmin stores every point in time in UTC – PHP, the database
+ * The time zone of the installation. Kasmin stores every point in time in UTC – PHP, the database
  * connections and the columns all work in UTC – and shows and reads times in the time zone of the settings. Changing that
  * setting only changes what is shown; the stored values stay.
  *

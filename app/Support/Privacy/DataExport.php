@@ -21,7 +21,7 @@ use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 
 /**
- * Copy of the data of a person and the children it is a legal guardian of (N03, Art. 15 and 20 GDPR).
+ * Copy of the data of a person and the children it is a legal guardian of (Art. 15 and 20 GDPR).
  */
 class DataExport
 {
@@ -54,7 +54,7 @@ class DataExport
             'address' => ['street' => $person->street, 'postal_code' => $person->postal_code, 'city' => $person->city, 'country' => $person->country],
             'legal_guardian' => Guardianships::guardianOf($person)?->fullName(),
             'emergency_contacts' => $person->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'email' => $c->email, 'note' => $c->note])->values()->all(),
-            'contacts' => ['email' => $person->email, 'mobile' => $person->mobile], // N3: one of each
+            'contacts' => ['email' => $person->email, 'mobile' => $person->mobile], // One of each
             'notes' => $person->notes,
             // The login (0.34): with which addresses, since when confirmed, the last login, second factor, a lock and its reason.
             'login' => [
@@ -64,7 +64,7 @@ class DataExport
                 'locked_at' => $person->login_locked_at?->toIso8601String(), 'locked_reason' => $person->is($viewer) ? $person->login_locked_reason : null,
                 'early_login_allowed_at' => $person->early_login_allowed_at?->toIso8601String(),
             ],
-            'fields' => app(PersonFields::class)->export($person), // own fields (V8), also those switched off
+            'fields' => app(PersonFields::class)->export($person), // own fields, also those switched off
             // One for the duration of an event names the event; the days of joining and leaving follow from these.
             'memberships' => $person->memberships()->with('type', 'participation.event')->get()->map(fn (Membership $m) => ['type' => $m->type?->label(), 'from' => (string) $m->getAttribute('starts_on'),
                 'to' => $m->getAttribute('ends_on') !== null ? (string) $m->getAttribute('ends_on') : null] + ($m->isForEvent() ? ['event' => $m->participation?->event?->title] : []))->values()->all(),
@@ -78,13 +78,13 @@ class DataExport
                     'offer_reason' => $p->offer_reason, 'reserve_reason' => $p->reserve_reason, 'skip_reason' => $p->skip_reason,
                     'price_reason' => $p->price_reason, 'cancel_reason' => $p->cancel_reason, 'answers' => $form !== null ? self::texts($form, $answers->values($p, $form)) : []];
             })->values()->all(),
-            // Only forms that still apply; from the age limit on, legal guardians no longer see the safety sheet (SF20a).
+            // Only forms that still apply; from the age limit on, legal guardians no longer see the safety sheet.
             'forms' => FormResponse::query()->where('person_id', $person->id)->with('form.fields')->orderBy('id')->get()
                 ->filter(fn (FormResponse $r) => $r->form !== null && ($person->is($viewer) || $forms->status($r->form, $person) !== 'not_applicable'))
                 ->map(fn (FormResponse $r) => ['form' => $r->form?->label(), 'saved_at' => $r->created_at->toIso8601String(), 'confirmed_at' => $r->confirmed_at?->toIso8601String(), 'values' => $r->form !== null ? self::texts($r->form, $r->values) : []])->values()->all(),
             'consents' => [
                 ...Consent::query()->where('person_id', $person->id)->orderBy('id')->get()->map(fn (Consent $c) => ['kind' => $c->kind, 'granted' => $c->granted, 'at' => $c->created_at?->toIso8601String(), 'source' => $c->getAttribute('source'), 'text' => $c->getAttribute('text')])->values()->all(),
-                // The consents to a membership for the duration of an event (V3), kept with the registration: the text as it was
+                // The consents to a membership for the duration of an event, kept with the registration: the text as it was
                 // shown, when, and whether the person or somebody else (a legal guardian, the team) gave it.
                 ...$person->participations()->whereNotNull('membership_consent_at')->with('event')->orderBy('membership_consent_at')->get()
                     ->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(fn (Participation $p) => [

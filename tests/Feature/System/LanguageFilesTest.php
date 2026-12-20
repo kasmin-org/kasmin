@@ -37,7 +37,7 @@ class LanguageFilesTest extends TestCase
     ];
 
     /**
-     * N11 (D4): every text is used. Unused ones cost translators work and mislead whoever looks for a text. A text counts as used
+     * Every text is used. Unused ones cost translators work and mislead whoever looks for a text. A text counts as used
      * when its key, or that of a group around it, stands in the code – or when the code begins its key ('forms.types.'.$type,
      * "mail.{$key}_hint") and the rest is a word of the code.
      */

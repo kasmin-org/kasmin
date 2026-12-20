@@ -9,7 +9,7 @@ use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use Illuminate\Support\Carbon;
 
-/** A camp of 2027 with three places for children, a team and a deposit, whose people come along into its copy (N11, S12). */
+/** A camp of 2027 with three places for children, a team and a deposit, whose people come along into its copy. */
 trait TakesOver
 {
     protected Event $event;

@@ -5,7 +5,7 @@ namespace App\Support\Mail;
 use Illuminate\Support\HtmlString;
 
 /**
- * The building blocks of every mail (N11, 30): the button, the box with a code, a list of facts. Mail programs show only a part
+ * The building blocks of every mail: the button, the box with a code, a list of facts. Mail programs show only a part
  * of HTML and CSS, the classic Outlook (which draws mails with Word) the smallest one: no padding on links, no rounded corners,
  * no widths of div, and a visited link in violet. So everything with a background or a width is a table cell with the old
  * attributes (bgcolor, width), and the colour of a button stands on the text itself. The frame around them: <x-mail.frame>.

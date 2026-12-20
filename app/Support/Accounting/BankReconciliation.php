@@ -33,7 +33,7 @@ use Throwable;
 /**
  * Bank reconciliation of outgoing payments (0.33). The bank import keeps the outgoing lines of a statement and matches
  * them with the bookings that already paid that money out – a payout of expense claims, a payment of a supplier invoice,
- * a refund, a typed booking. A payout counts as paid when it is triggered in Kasmin (R35): the booking is
+ * a refund, a typed booking. A payout counts as paid when it is triggered in Kasmin: the booking is
  * made then, and a matched line only confirms it – nothing is booked a second time. A line without a booking (bank fees,
  * a direct debit, a transfer made in online banking only) is booked from the list; the bookings that no imported
  * statement shows are listed as well.
@@ -46,12 +46,12 @@ use Throwable;
  *    one transfer per person or supplier) – certain;
  * 3. the reference names the numbers of supplier invoices whose payments add up to the amount – certain;
  * 4. the amount is the total of one SEPA file whose payouts are all still open – certain when it is the only one (no single
- *    booking has the amount, and the line names no other payee, transfer or file), else the nearest file is a suggestion (Q30);
+ *    booking has the amount, and the line names no other payee, transfer or file), else the nearest file is a suggestion;
  * 5. only the amount is the same as of one booking – a suggestion (the payee named in the line first, else the nearest).
  * Each booking is confirmed by one line only. A line that was reset is never matched by itself again, only suggested.
  *
  * A line that is open (not matched, not ignored) is booked on "Unclear payments" at once, like an incoming payment that is not
- * assigned (Q29, R18): the bank in Kasmin then always follows the statement. Matching, booking or ignoring it books it back
+ * assigned: the bank in Kasmin then always follows the statement. Matching, booking or ignoring it books it back
  * from there; resetting it, or reversing the booking it confirmed, puts it there again (settle()).
  */
 class BankReconciliation
@@ -73,12 +73,12 @@ class BankReconciliation
 
     /**
      * Bookings that never confirm a line: what the closing books, the opening, and the bookings of incoming payments – also
-     * an incoming payment that "Ignore" books back from the bank (R18) takes no money out of the account. A move of a
+     * an incoming payment that "Ignore" books back from the bank takes no money out of the account. A move of a
      * payment (kind "credit") can: booked on another own bank account it is a transfer that leaves that account.
      */
     private const array NEVER = ['closing', 'allocation', 'depreciation', 'opening', 'payment', self::UNCLEAR];
 
-    /** The kind of the bookings that keep an open line on "Unclear payments" and take it off again (Q29). */
+    /** The kind of the bookings that keep an open line on "Unclear payments" and take it off again. */
     public const UNCLEAR = 'bank_line';
 
     /** @var list<string> lines that could not be booked by the last backfill, with the reason */
@@ -159,7 +159,7 @@ class BankReconciliation
         try {
             $line = OutgoingPayment::query()->create([
                 'bank_import_id' => $import->id, 'account_id' => $account->id, 'booked_on' => $date->toDateString(), 'amount_cents' => $cents,
-                // stored without spaces and invisible characters at the ends (package 07); the key above keeps the texts as given
+                // stored without spaces and invisible characters at the ends; the key above keeps the texts as given
                 'reference' => Str::limit(TrimInput::text($reference), 245) ?: null, 'name' => Str::limit(TrimInput::text($name), 245) ?: null, 'iban' => $iban !== '' ? $iban : null, 'hash' => $hash,
                 'status' => 'unmatched', 'auto_match' => true,
             ]);
@@ -261,7 +261,7 @@ class BankReconciliation
             return [$ids($mentioned), true];
         }
 
-        // 4. The total of one SEPA file whose payouts are all still open (Q30): certain when it is the only such file and no
+        // 4. The total of one SEPA file whose payouts are all still open: certain when it is the only such file and no
         // single booking has the amount as well; with several such files (or a booking of the same amount) the nearest file
         // is only suggested.
         $files = $candidates->filter(fn (array $c) => $c['batch'] !== null)->groupBy('batch')
@@ -344,7 +344,7 @@ class BankReconciliation
      * - expense_claims: the payout of approved expense claims that were transferred in online banking (expense_claim_ids;
      *   together exactly the amount; no SEPA file);
      * - refund: a proposed refund paid back in online banking (refund_id; the same amount);
-     * - overpaid (Q15): more was transferred than is booked (e.g. 80.00 for a claim of 50.00): the bookings that are part of
+     * - overpaid: more was transferred than is booked (e.g. 80.00 for a claim of 50.00): the bookings that are part of
      *   the line (entry_ids, e.g. the payout; may be none), and the difference on "Other receivables" (with text) until it
      *   comes back.
      *
@@ -398,7 +398,7 @@ class BankReconciliation
                 throw AccountingException::because('bank_line_done');
             }
             $line->forceFill(['status' => 'ignored', 'note' => mb_substr($reason, 0, 250), 'suggestion' => null, 'matched_by_id' => $by?->id, 'matched_at' => now()])->save();
-            $this->settle($line, $by); // off "Unclear payments" again (Q29)
+            $this->settle($line, $by); // off "Unclear payments" again
         });
         Audit::record('bank_line.ignored', $line, null, ['reason' => mb_substr($reason, 0, 250), 'by' => $by?->id]);
 
@@ -418,7 +418,7 @@ class BankReconciliation
             }
             DB::table('outgoing_payment_entries')->where('outgoing_payment_id', $line->id)->delete();
             $line->forceFill(['status' => 'unmatched', 'match' => null, 'note' => null, 'suggestion' => null, 'matched_by_id' => null, 'matched_at' => null, 'auto_match' => false])->save();
-            $this->settle($line, $by); // open again: on "Unclear payments" again (Q29)
+            $this->settle($line, $by); // open again: on "Unclear payments" again
         });
         Audit::record('bank_line.reset', $line, null, ['by' => $by?->id]);
         $this->matchLine($line, certain: false);
@@ -459,14 +459,14 @@ class BankReconciliation
         DB::table('outgoing_payment_entries')->whereIn('outgoing_payment_id', $lines)->delete();
         OutgoingPayment::query()->whereKey($lines)->update(['status' => 'unmatched', 'match' => null, 'suggestion' => null, 'matched_by_id' => null, 'matched_at' => null, 'updated_at' => now()]);
         Audit::record('bank_line.released', null, null, ['booking' => $entry->number, 'lines' => $lines]);
-        // Open again: on "Unclear payments" again (Q29) – if that day has no open period, the backfill books it later.
+        // Open again: on "Unclear payments" again – if that day has no open period, the backfill books it later.
         $reconciliation = app(self::class);
         OutgoingPayment::query()->whereKey($lines)->orderBy('id')->lockForUpdate()->get()->each(fn (OutgoingPayment $line) => $reconciliation->settleQuietly($line));
     }
 
     /**
-     * Q29: an open line is booked on "Unclear payments" ("Unclear payments to bank", the money left the account and whose it
-     * is, is open), like an incoming payment that is not assigned (R18) – so the bank in Kasmin follows the statement. Once
+     * An open line is booked on "Unclear payments" ("Unclear payments to bank", the money left the account and whose it
+     * is, is open), like an incoming payment that is not assigned – so the bank in Kasmin follows the statement. Once
      * it is matched, booked or ignored, it is booked back ("bank to Unclear payments"): what it paid is in the bookings it
      * confirms (or, ignored, nothing). Reset or released, it is booked there again. Works out what is missing from what is
      * booked, so it is safe to call again; on the day of the line while its period is open, else today. A line from before
@@ -503,7 +503,7 @@ class BankReconciliation
     }
 
     /**
-     * Whether a line waits on "Unclear payments" (Q29): open, from the start of the accounting on, and its day lies in an open
+     * Whether a line waits on "Unclear payments": open, from the start of the accounting on, and its day lies in an open
      * period – or it was there before (then it goes back there today, e.g. reset after its period was closed). A line of a
      * closed period that was never there (an old statement imported late, a line from before 0.41) is not booked into it.
      */
@@ -522,7 +522,7 @@ class BankReconciliation
     }
 
     /**
-     * Books what is missing on "Unclear payments" for every line (Q29) – the open lines of the time before this was built,
+     * Books what is missing on "Unclear payments" for every line – the open lines of the time before this was built,
      * lines whose period was created later, a booking that failed. Safe to run again. One step of the walk of the backfill
      * (DocumentBookings::backfill()); without one, everything at once. Returns the number of bookings made.
      */
@@ -805,12 +805,12 @@ class BankReconciliation
     {
         DB::table('outgoing_payment_entries')->insert(array_map(fn (int $id) => ['outgoing_payment_id' => $line->id, 'journal_entry_id' => $id], $ids));
         $line->forceFill(['status' => 'matched', 'match' => $how, 'suggestion' => null, 'matched_by_id' => $by?->id, 'matched_at' => now()])->save();
-        $this->settle($line, $by); // what it paid is in the bookings now: off "Unclear payments" (Q29)
+        $this->settle($line, $by); // what it paid is in the bookings now: off "Unclear payments"
         Audit::record('bank_line.matched', $line, null, ['bookings' => $ids, 'how' => $how]);
     }
 
     /**
-     * More money was transferred than is booked (Q15, e.g. a claim paid twice by a typo): the bookings that are part of the line
+     * More money was transferred than is booked (e.g. a claim paid twice by a typo): the bookings that are part of the line
      * stay, and the difference goes on "Other receivables" – owed back until it comes back. The line then confirms both.
      *
      * @param  array<string, mixed>  $data

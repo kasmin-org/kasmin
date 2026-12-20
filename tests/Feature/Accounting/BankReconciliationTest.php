@@ -180,7 +180,7 @@ class BankReconciliationTest extends TestCase
 
     /**
      * A transfer the bank sent back, as the documentation says: the outgoing line is reset and ignored, the incoming line
-     * is ignored under Payments – which books it back from "Unclear payments" (R18). That book-back takes money out of
+     * is ignored under Payments – which books it back from "Unclear payments". That book-back takes money out of
      * the bank in the books, but it is no payout: the transfer made again matches the payout, and the payout stays booked
      * once.
      */
@@ -499,7 +499,7 @@ class BankReconciliationTest extends TestCase
     }
 
     /**
-     * More was transferred than is booked (Q15, docs/admin/correcting-mistakes.md): 80.00 for a claim of 50.00. The line confirms
+     * More was transferred than is booked (docs/admin/correcting-mistakes.md): 80.00 for a claim of 50.00. The line confirms
      * the payout and the difference on "Other receivables"; the money that comes back closes it.
      */
     public function test_more_transferred_than_booked_waits_on_other_receivables_until_it_comes_back(): void

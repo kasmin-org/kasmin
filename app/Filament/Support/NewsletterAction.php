@@ -9,7 +9,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 
 /**
- * Subscribe a person to the newsletter or unsubscribe it on the person page (R26). People (edit) only; subscribing only while
+ * Subscribe a person to the newsletter or unsubscribe it on the person page. People (edit) only; subscribing only while
  * the newsletter is on and with the consent of the person, saved with the source admin. Unsubscribing is always possible.
  */
 final class NewsletterAction

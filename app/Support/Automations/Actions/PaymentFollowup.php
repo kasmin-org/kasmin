@@ -13,7 +13,7 @@ use App\Support\LocalTime;
 use App\Support\Settings;
 
 /**
- * DU03, A04: some days after the last reminder, the place of an unpaid invoice is released (proposal). Not while the event
+ * Some days after the last reminder, the place of an unpaid invoice is released (proposal). Not while the event
  * is cancelled: its reminders wait too (0.36).
  */
 class PaymentFollowup implements Action
@@ -47,7 +47,7 @@ class PaymentFollowup implements Action
         }
         $reason = (string) __('automations.items.release_reason');
         app(Registrations::class)->cancel($participation, $reason);
-        // Nothing was paid and nobody on the invoice takes part any more: the claim ends with the place (IN12).
+        // Nothing was paid and nobody on the invoice takes part any more: the claim ends with the place.
         $invoice = $line->invoice->refresh()->load('lines.participation');
         $active = $invoice->lines->contains(fn (InvoiceLine $l) => $l->participation !== null && ! in_array($l->participation->status, ['cancelled', 'declined'], true));
         if ($invoice->paid_cents === 0 && ! $active) {

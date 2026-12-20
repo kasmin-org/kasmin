@@ -20,7 +20,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * N7 (204A): the fixed fields of a person on the page of the fields – one order with the own fields, rename, hide (admin and
+ * The fixed fields of a person on the page of the fields – one order with the own fields, rename, hide (admin and
  * portal apart), required, a lock on what Kasmin needs; the person form, the portal, REST and MCP follow.
  */
 class CoreFieldsTest extends TestCase
@@ -33,7 +33,7 @@ class CoreFieldsTest extends TestCase
     {
         parent::setUp();
         app(Defaults::class)->install('en');
-        PersonField::query()->delete(); // N10: the fields of the standard content (member number …); these tests make their own
+        PersonField::query()->delete(); // The fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
@@ -84,7 +84,7 @@ class CoreFieldsTest extends TestCase
         $page->callTableAction('edit', $this->core('mobile'), data: ['name' => ''])->assertHasNoTableActionErrors();
         $this->assertSame('Mobile number', CoreFields::label('mobile'), 'empty: the standard name');
 
-        // N11 (S6): a help text of its own, shown with the field in the form of a person, in the portal and in public forms.
+        // A help text of its own, shown with the field in the form of a person, in the portal and in public forms.
         $this->assertNull(CoreFields::help('mobile'));
         $page->callTableAction('edit', $this->core('mobile'), data: ['help' => ' Only for emergencies. '])->assertHasNoTableActionErrors();
         $this->assertSame('Only for emergencies.', CoreFields::help('mobile'));
@@ -141,7 +141,7 @@ class CoreFieldsTest extends TestCase
         $this->assertSame(['Birch', '2015-03-04', '+43 664 1'], [$person->fresh()?->last_name, $person->fresh()?->birth_date?->toDateString(), $person->fresh()?->mobile], 'a hidden field keeps its value');
     }
 
-    /** N11 (31): what is locked says why, and without children the e-mail address can be required. */
+    /** What is locked says why, and without children the e-mail address can be required. */
     public function test_locked_settings_say_why_and_the_email_address_can_be_required_without_children(): void
     {
         $this->actingAs($this->admin);
@@ -170,7 +170,7 @@ class CoreFieldsTest extends TestCase
         $this->assertTrue(CoreFields::required('email'));
     }
 
-    /** N11 (35): one line for the street with the number, named so everywhere. */
+    /** One line for the street with the number, named so everywhere. */
     public function test_the_street_is_asked_with_its_number(): void
     {
         $this->actingAs($this->admin);

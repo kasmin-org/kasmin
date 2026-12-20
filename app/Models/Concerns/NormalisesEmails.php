@@ -5,7 +5,7 @@ namespace App\Models\Concerns;
 use App\Support\Input\EmailAddress;
 
 /**
- * The e-mail fields of a model are stored in one spelling (N6, App\Support\Input\EmailAddress): trimmed, NFC, small letters –
+ * The e-mail fields of a model are stored in one spelling (App\Support\Input\EmailAddress): trimmed, NFC, small letters –
  * on every way in (admin interface, portal, public forms, import, REST, MCP, installer), because all of them save the model.
  * Only a new or changed value is touched: a value nobody changed stays as it is.
  *

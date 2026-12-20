@@ -24,11 +24,11 @@ use Illuminate\Support\Facades\DB;
  *   open request or an offer), but it begins only on the first day.
  * - Cancelled before the first day it is deleted (it never applied); cancelled later it ends on the day of the cancellation.
  * - When the event is moved, the membership moves with it.
- * - Every event makes its own membership: who comes twice is a member twice and pays twice. Never two at the same time (02b):
+ * - Every event makes its own membership: who comes twice is a member twice and pays twice. Never two at the same time:
  *   when another membership covers the first day (of any type, e.g. a second event at the same time) none is made; the fee
- *   is charged all the same (RL3). Another membership that begins during the event cuts it: it ends the day before (4B), also
+ *   is charged all the same (RL3). Another membership that begins during the event cuts it: it ends the day before, also
  *   when the event is moved, with an audit entry (membership.ended_before_other). When that other membership goes away or
- *   begins later, the cut is taken back – also while the event is running (84B, audit entry membership.cut_taken_back).
+ *   begins later, the cut is taken back – also while the event is running (audit entry membership.cut_taken_back).
  * - The fee is entered with the role (event_roles.event_membership_fee_cents), not taken from the type: the type has the fee of a
  *   lasting membership. It is a line of its own on the invoice of the first instalment (Billing); none for members and for a
  *   place of 0.
@@ -38,7 +38,7 @@ class EventMemberships
     /** Registrations that are accepted. */
     public const ACCEPTED = ['registered', 'confirmed', 'attended', 'no_show'];
 
-    /** Audit entries of another membership cutting one for the duration; extendCut() takes back only these (84B). */
+    /** Audit entries of another membership cutting one for the duration; extendCut() takes back only these. */
     private const array CUTS = ['membership.ended_before_other', 'membership.type_changed'];
 
     /** @var array<string, mixed>|null what typeOf() and isMember() found during a run of the invoices (remembering()) */
@@ -164,7 +164,7 @@ class EventMemberships
     }
 
     /**
-     * The type a registration in the role would make the person a member of, to ask for the consent in the form (V3); null
+     * The type a registration in the role would make the person a member of, to ask for the consent in the form; null
      * when the role names none or the person is a member on the first day. Unknown people (public forms) are asked.
      */
     public static function forRegistration(Event $event, string $roleKey, ?Person $person = null): ?MembershipType
@@ -179,7 +179,7 @@ class EventMemberships
     }
 
     /**
-     * Keeps the consent with the registration (V3): when, by whom, and the text as it was shown – instead of a list on paper.
+     * Keeps the consent with the registration: when, by whom, and the text as it was shown – instead of a list on paper.
      */
     public static function recordConsent(Participation $participation, string $text, ?Person $by, ?Carbon $at = null): void
     {
@@ -213,7 +213,7 @@ class EventMemberships
                 if ($membership === null) {
                     $person = Person::query()->find($participation->person_id);
                     // Already a membership on the first day (e.g. two events at the same time): no second one – a person has at
-                    // most one membership on any day, whatever its type (02b).
+                    // most one membership on any day, whatever its type.
                     if ($person === null || $days === null) {
                         return;
                     }
@@ -253,7 +253,7 @@ class EventMemberships
     }
 
     /**
-     * The days of the membership for the duration of $event (4B): from the first to the last day of the event, but ending the
+     * The days of the membership for the duration of $event: from the first to the last day of the event, but ending the
      * day before another membership of the person (any type, except $except) begins during the event – a person has one
      * membership on any day. Null when another membership covers the first day: then none is made.
      *
@@ -281,7 +281,7 @@ class EventMemberships
     }
 
     /**
-     * The audit entry when another membership cuts the one for the duration (4B).
+     * The audit entry when another membership cuts the one for the duration.
      *
      * @param  array{dates: array{starts_on: string, ends_on: string}, before: ?Membership}  $days
      */
@@ -302,7 +302,7 @@ class EventMemberships
     /**
      * A membership of the person changed: the registrations of the person for events that have not begun follow (who is a
      * member on the first day needs no membership for the duration). Also after a membership for the duration of another
-     * event (review after 0.61, 4B): when it goes or moves away, one it cut runs to its last day again. Its own registration
+     * event: when it goes or moves away, one it cut runs to its last day again. Its own registration
      * is left out (sync() made the change).
      */
     public function memberChanged(Membership $membership): void
@@ -310,21 +310,21 @@ class EventMemberships
         $registrations = fn () => Participation::query()->where('person_id', $membership->person_id)->whereIn('status', self::ACCEPTED)
             ->when($membership->participation_id !== null, fn ($q) => $q->whereKeyNot($membership->participation_id));
         $registrations()->whereHas('event', fn ($q) => $q->where('starts_at', '>', now()))->get()->each(fn (Participation $p) => $this->sync($p));
-        // 84B: an event that is running already – only the cut is taken back (extendCut()), nothing else changes.
+        // An event that is running already – only the cut is taken back (extendCut()), nothing else changes.
         // Ends today or later: from the local midnight (a point in time, bound in UTC) – LocalTime::today() is midnight UTC of the
-        // local day, east of UTC hours after the local midnight (review before 0.65).
+        // local day, east of UTC hours after the local midnight.
         $registrations()->whereHas('event', fn ($q) => $q->where('starts_at', '<=', now())->where('ends_at', '>=', LocalTime::now()->startOfDay()))
             ->get()->each(fn (Participation $p) => $this->extendCut($p));
     }
 
     /**
-     * 84B: an event that has begun and not ended yet. Its membership for the duration had been cut by another membership that
-     * began during the event (4B: it ended the day before). When that other membership goes away or begins later, the
+     * An event that has begun and not ended yet. Its membership for the duration had been cut by another membership that
+     * began during the event (it ended the day before). When that other membership goes away or begins later, the
      * membership runs on to the last day of the event again (or to the day before the next membership) – otherwise the person
      * would take part without a membership for the rest of the event.
      *
      * Only a cut is taken back: the membership must end exactly where the last cut left it – an audit entry
-     * membership.ended_before_other (4B) or membership.type_changed (a yearly membership added during the event). A membership that an administrator ended by hand, or that ended with a cancellation, stays as it is; nothing is
+     * membership.ended_before_other or membership.type_changed (a yearly membership added during the event). A membership that an administrator ended by hand, or that ended with a cancellation, stays as it is; nothing is
      * made, deleted or moved to other days once the event is running (MembershipOverlaps lists conflicts in the system status).
      */
     public function extendCut(Participation $participation): void
@@ -358,8 +358,8 @@ class EventMemberships
 
     /**
      * The event was moved: its memberships move with it (sync()), those that ended with a cancellation stay as they are. Who
-     * is a member on the new first day needs none before it begins (02b); another membership that begins during the new days
-     * ends it the day before (4B).
+     * is a member on the new first day needs none before it begins; another membership that begins during the new days
+     * ends it the day before.
      */
     public function moved(Event $event): void
     {

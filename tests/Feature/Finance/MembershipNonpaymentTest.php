@@ -45,7 +45,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Package 18: a membership whose fee is not paid ends some days after the last reminder (days per membership type) – on the last
+ * A membership whose fee is not paid ends some days after the last reminder (days per membership type) – on the last
  * day of the last period paid, never paid at all on the day before its first day; later unpaid fee invoices are cancelled with a
  * credit note. Always after an approval (one click for all, single ones left out), a mail to the member or its legal guardians, a
  * summary to the administrators, an audit entry; partial payments, moved due dates and cancelled invoices are not affected; the
@@ -293,7 +293,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame([], MembershipOverlaps::personIds());
     }
 
-    /** Follow-up N1 (164B): a joining fee paid counts as a payment – listed with a hint, never cancelled; a human decides. */
+    /** A joining fee paid counts as a payment – listed with a hint, never cancelled; a human decides. */
     public function test_n1_a_joining_fee_paid_is_named_in_the_list_and_stays(): void
     {
         Settings::set('invoice_overdue_days', '7');
@@ -448,7 +448,7 @@ class MembershipNonpaymentTest extends TestCase
         $token = ApiToken::issue($user, 'rest', ['automations:read', 'automations:write', 'approvals:decide'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'automatic'])->assertUnprocessable()->assertJsonValidationErrors('mode');
         $this->withToken($token)->patchJson('/api/v1/automations/'.$automation->id, ['mode' => 'manual'])->assertOk();
-        // Review of package 18: MCP passes the refusal through.
+        // MCP passes the refusal through.
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue($user, 'assistant', ['automations:read', 'automations:write', 'approvals:decide'], true)['plain'];
         $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
@@ -538,7 +538,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame(['2026-12-31', null], [$this->endsOn($kim), $this->endsOn($lia)]);
     }
 
-    /** 152B: a membership left out of the list is not proposed again day after day – until something changes. */
+    /** A membership left out of the list is not proposed again day after day – until something changes. */
     public function test_a_membership_left_out_is_not_proposed_again(): void
     {
         $type = $this->type('Member');
@@ -559,7 +559,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame(['Lou 2026-12-31'], $this->names(), 'the service still knows it; only the automation leaves it out');
     }
 
-    /** Follow-up N1 (163B): "Propose the ones left out again" – in the admin interface, over REST and over MCP. */
+    /** "Propose the ones left out again" – in the admin interface, over REST and over MCP. */
     public function test_n1_the_ones_left_out_can_be_proposed_again(): void
     {
         $type = $this->type('Member');
@@ -615,7 +615,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame(0, $engine->leftOutCount($automation));
     }
 
-    /** 152B: cancelling an invoice of membership fees invoices the fee again – or waives it, and the period counts as paid. */
+    /** Cancelling an invoice of membership fees invoices the fee again – or waives it, and the period counts as paid. */
     public function test_cancelling_a_fee_invoice_invoices_it_again_or_waives_it(): void
     {
         $type = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000, 'fee_approval' => false]);
@@ -663,7 +663,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame([], $this->firstNames($fees->pendingPeriods()), 'January of Mia invoiced again; the waived months are done');
     }
 
-    /** 153B: in January the last period of the previous year, for memberships added in the last 31 days only. */
+    /** In January the last period of the previous year, for memberships added in the last 31 days only. */
     public function test_in_january_the_last_period_of_last_year_for_new_memberships(): void
     {
         $type = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000]);
@@ -680,7 +680,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertNotContains('2027-12|type:'.$type->id.'|payer:'.$new->person_id.'|late', $fees->pendingPeriods()->keys()->all(), 'only in January');
     }
 
-    /** Review of package 18: a membership that has ended already is not ended again – its claims stay, a human decides. */
+    /** A membership that has ended already is not ended again – its claims stay, a human decides. */
     public function test_review_p18_a_membership_ended_already_is_not_ended_again(): void
     {
         $type = $this->type('Member');
@@ -696,7 +696,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame('issued', $this->invoiceOf($kim, 'membership-2027')->status);
     }
 
-    /** Review of package 18: an unclear payment of the bank import suggested for the invoice holds the end until it is cleared. */
+    /** An unclear payment of the bank import suggested for the invoice holds the end until it is cleared. */
     public function test_review_p18_an_unclear_payment_suggested_for_the_invoice_holds_the_end(): void
     {
         $type = $this->type('Member');
@@ -723,7 +723,7 @@ class MembershipNonpaymentTest extends TestCase
         $this->assertSame(['Kim 2026-12-31'], $this->names());
     }
 
-    /** Review of package 18 (152B): an item left out comes again when it changes – here another child of the paying person. */
+    /** An item left out comes again when it changes – here another child of the paying person. */
     public function test_review_p18_an_item_left_out_comes_again_when_it_changes(): void
     {
         $type = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1000]);
@@ -754,7 +754,7 @@ class MembershipNonpaymentTest extends TestCase
     }
 
     /**
-     * Review of package 18 (153B): the last period of the previous year only for memberships that began in it – members imported
+     * The last period of the previous year only for memberships that began in it – members imported
      * in January (joined years ago) are not invoiced for December, also not with a new member of the same paying person.
      */
     public function test_review_p18_in_january_only_memberships_begun_in_the_last_period_of_last_year(): void
@@ -783,7 +783,7 @@ class MembershipNonpaymentTest extends TestCase
     }
 
     /**
-     * Follow-up N1 (162B): *Extend deadline* resets the reminders after the due date – they come again from the new date, ending
+     * *Extend deadline* resets the reminders after the due date – they come again from the new date, ending
      * counts from a real new last reminder, and a reminder fee invoiced already is not invoiced twice.
      */
     public function test_n1_extending_the_due_date_resets_the_reminders(): void

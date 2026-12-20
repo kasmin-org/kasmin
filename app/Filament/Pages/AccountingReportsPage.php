@@ -31,8 +31,8 @@ use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Reports of the accounting (E1): balance sheet, income statement, income and expenditure account, statement of assets,
- * cost centres with budget, budget and actual per account (R41), statement of funds, ledger of an account, open items,
+ * Reports of the accounting: balance sheet, income statement, income and expenditure account, statement of assets,
+ * cost centres with budget, budget and actual per account, statement of funds, ledger of an account, open items,
  * open supplier invoices, the fixed assets and the journal – shown and exported as Excel, CSV or PDF.
  */
 class AccountingReportsPage extends Page
@@ -93,7 +93,7 @@ class AccountingReportsPage extends Page
             $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
         }
         $this->account = request()->integer('account') ?: null;
-        // Package 19b: the booking period chosen at the top of the menu; up to today while it runs, else (a period in the past, or
+        // The booking period chosen at the top of the menu; up to today while it runs, else (a period in the past, or
         // one that has not begun yet – review of 19b: it ended before it began) up to its last day.
         $current = ActivePeriod::get();
         $this->period = $current?->id;
@@ -103,7 +103,7 @@ class AccountingReportsPage extends Page
         $this->day = $last;
         $this->from = $current?->starts_on->toDateString() ?? LocalTime::today()->startOfYear()->toDateString();
         $this->to = $last;
-        // Package 19: a click on an account of the chart opens its ledger for the period shown there.
+        // A click on an account of the chart opens its ledger for the period shown there.
         foreach (['from', 'to'] as $key) {
             $value = request()->query($key);
             if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
@@ -119,7 +119,7 @@ class AccountingReportsPage extends Page
 
         return array_filter($all, fn (string $key) => match ($key) {
             'cost_centers' => Accounting::costCenters(),
-            'fixed_assets' => Accounting::balanceSheet(), // N11
+            'fixed_assets' => Accounting::balanceSheet(),
             'budget' => Accounting::budgets(), // 0.39: "Use budgets"
             'funds' => Accounting::funds(),
             default => true,
@@ -199,7 +199,7 @@ class AccountingReportsPage extends Page
                         $period = Period::query()->find((int) $get('period'));
                         $missing = $period !== null ? app(JournalExport::class)->withoutNumber($period->starts_on, $period->ends_on) : 0;
 
-                        // Review of package 19: while "Use account numbers" is off, the field Number is hidden – say where to switch it on.
+                        // While "Use account numbers" is off, the field Number is hidden – say where to switch it on.
                         return $missing > 0 ? __(Chart::numbers() ? 'statements.export.no_number' : 'statements.export.no_number_switch', ['count' => $missing]) : '';
                     }),
                 ])

@@ -41,7 +41,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Bookings from invoices, credit notes, payments, credits and refunds (E1). Price 450, deposit 100, balance 350 with a
+ * Bookings from invoices, credit notes, payments, credits and refunds. Price 450, deposit 100, balance 350 with a
  * sibling discount of 20 per position, as in the finance tests.
  */
 class DocumentBookingsTest extends TestCase
@@ -137,7 +137,7 @@ class DocumentBookingsTest extends TestCase
         $this->assertSame(2000, $this->balance('discounts', $this->camp->id));
     }
 
-    /** The example of docs/admin/invoices.md, "Bookings" (E1i: every example of the documentation is a test). */
+    /** The example of docs/admin/invoices.md, "Bookings" (every example of the documentation is a test). */
     public function test_the_example_of_the_documentation(): void
     {
         $this->start();

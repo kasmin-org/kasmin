@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** The address of a public form (B15): normalised, shown in full while typing, earlier addresses forward. */
+/** The address of a public form: normalised, shown in full while typing, earlier addresses forward. */
 class PublicFormAddressTest extends TestCase
 {
     use RefreshDatabase;

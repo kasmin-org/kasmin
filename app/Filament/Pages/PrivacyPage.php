@@ -13,7 +13,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Data protection (AD71, AD72): deletion requests with a preview of what is deleted and what must be kept, and the
+ * Data protection: deletion requests with a preview of what is deleted and what must be kept, and the
  * retention run for confidential form answers.
  */
 class PrivacyPage extends Page

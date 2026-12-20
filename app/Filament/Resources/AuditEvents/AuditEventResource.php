@@ -26,8 +26,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Audit log viewer (AD70, AU05): read only, filters by category, action, actor, object and date. A role whose permission
- * "Audit log" counts for some categories only sees the entries of these – in the list, the details and the exports (Q6).
+ * Audit log viewer: read only, filters by category, action, actor, object and date. A role whose permission
+ * "Audit log" counts for some categories only sees the entries of these – in the list, the details and the exports.
  */
 class AuditEventResource extends Resource
 {
@@ -96,11 +96,11 @@ class AuditEventResource extends Resource
             SelectFilter::make('category')->label(__('privacy.category'))->multiple()->options(fn () => self::categories()),
             Filter::make('action')->schema([TextInput::make('prefix')->label(__('privacy.action_prefix'))->placeholder('login.')])
                 ->query(fn (Builder $query, array $data) => $query->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%')))
-                // G17: an active filter is a chip above the list that removes it.
+                // An active filter is a chip above the list that removes it.
                 ->indicateUsing(fn (array $data) => is_string($data['prefix'] ?? null) && $data['prefix'] !== '' ? __('privacy.action_prefix').': '.$data['prefix'] : null),
             SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['person' => 'person', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
             Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))])
-                // Package 11: the local days of the settings (the connection compares them in UTC, as the times are stored). The
+                // The local days of the settings (the connection compares them in UTC, as the times are stored). The
                 // parameter must be called $query: Filament hands a closure its arguments by name.
                 ->query(fn (Builder $query, array $data) => $query->when($data['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())))
                     ->when($data['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<', Carbon::parse(substr(is_string($d) ? $d : '', 0, 10), LocalTime::timezone())->addDay())))

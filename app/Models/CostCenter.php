@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * A cost centre (Kostenstelle, E1a/E1j): what a booking was for. One over all years, active or not per period. It
+ * A cost centre (Kostenstelle): what a booking was for. One over all years, active or not per period. It
  * either carries its result into a fund or is allocated to others at the end of a period.
  *
  * @property int $id

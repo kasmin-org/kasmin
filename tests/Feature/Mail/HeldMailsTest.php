@@ -30,7 +30,7 @@ use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** N11 (F43): what a token "Send mails only after approval" would send waits for a human. */
+/** What a token "Send mails only after approval" would send waits for a human. */
 class HeldMailsTest extends TestCase
 {
     use RefreshDatabase;

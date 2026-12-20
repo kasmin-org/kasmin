@@ -1,5 +1,5 @@
 {{--
-    Emergency contacts on the safety sheet (package 02c) as a numbered list: 1. the legal guardian filling in (fixed, from its
+    Emergency contacts on the safety sheet as a numbered list: 1. the legal guardian filling in (fixed, from its
     profile), then further contacts with name, relation (suggestions + free text), phone and optional e-mail address. Without
     JavaScript "Add another contact" sends the form back with one more empty row; with JavaScript it shows a prepared row.
     An adult filling in its own sheet starts with its own contacts at 1.
@@ -39,7 +39,7 @@
                         <input id="contact_{{ $i }}_email" name="{{ $base }}[email]" value="{{ $row['email'] ?? '' }}" maxlength="254" type="email" placeholder="{{ __('forms.contact_email') }}" aria-label="{{ __('forms.contact_email') }}" aria-describedby="contact_{{ $i }}_email_hint" class="w-full rounded-lg border border-kasmin-field px-3 py-2">
                         <p id="contact_{{ $i }}_email_hint" class="mt-1 text-xs text-kasmin-muted">{{ __('forms.contact_email_hint') }}</p>
                     </div>
-                    {{-- The note of the administration is never sent to the portal; it stays when the sheet is confirmed (P44). --}}
+                    {{-- The note of the administration is never sent to the portal; it stays when the sheet is confirmed. --}}
                     @if ($fixed && $severalChildren)
                         <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="{{ $base }}[all]" value="1" @checked($row === null || ! empty($row['all']))> {{ __('forms.contact_for_all') }}</label>
                     @elseif ($fixed)

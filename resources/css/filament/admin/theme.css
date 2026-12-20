@@ -7,7 +7,7 @@
 @source '../../../views/livewire/**/*';
 
 /*
- * 02d: the top bar fits on every common screen width without scrolling. From 1024 px (where the areas move into the
+ * The top bar fits on every common screen width without scrolling. From 1024 px (where the areas move into the
  * bar) up to 1439 px the search field is a button that opens it as an overlay; the field stays in the page, visually
  * hidden, so Ctrl+K / Cmd+K and the Tab key still reach it and open it.
  */
@@ -50,7 +50,7 @@
 }
 
 /*
- * 02d: a tighter navigation on the left on computers, so that the pages of an area fit on a laptop screen
+ * A tighter navigation on the left on computers, so that the pages of an area fit on a laptop screen
  * (1366 × 768) without a scroll bar. Only an area with more pages than fit (e.g. Accounting) still scrolls.
  */
 @media (width >= 64rem) {
@@ -143,7 +143,7 @@
 }
 
 /*
- * Package 19b: "Print" on a list (e.g. the bookings) prints the table as shown – without the menu, the top bar, the buttons, the
+ * "Print" on a list (e.g. the bookings) prints the table as shown – without the menu, the top bar, the buttons, the
  * tabs and the search and filter bar; the open lists of several accounts stay open.
  */
 @media print {
@@ -168,7 +168,7 @@
 }
 
 /*
- * N7 (229): the floating "Save" (filament/floating-save.blade.php) – bottom right, above the content, clear of the safe area
+ * The floating "Save" (filament/floating-save.blade.php) – bottom right, above the content, clear of the safe area
  * of phones; it moves along while scrolling.
  */
 .kasmin-floating-save {
@@ -179,7 +179,7 @@
     max-width: calc(100vw - 2rem);
 }
 
-/* G31: a locked switch looks locked – pale and grey, so that "on" or "off" is not mistaken for something one can change. */
+/* A locked switch looks locked – pale and grey, so that "on" or "off" is not mistaken for something one can change. */
 .fi-toggle:disabled,
 .fi-toggle[disabled] {
     opacity: 0.45;
@@ -190,12 +190,12 @@
  * Package N9c (GUI review 12/2026): lists, phones, accessibility. Explained in docs/operations/admin-lists.md.
  */
 
-/* G17: the number at the filter button only while filters are on (ListDefaults sets data-active-filters). */
+/* The number at the filter button only while filters are on (ListDefaults sets data-active-filters). */
 [data-active-filters='0'] .fi-icon-btn-badge-ctn {
     display: none;
 }
 
-/* G18: the menu of the bulk actions is 24 rem wide (ListDefaults); an entry wraps instead of being cut off. */
+/* The menu of the bulk actions is 24 rem wide (ListDefaults); an entry wraps instead of being cut off. */
 .fi-ta-header-toolbar .fi-dropdown-list-item-label {
     white-space: normal;
 }
@@ -215,7 +215,7 @@
 }
 
 /*
- * G28, N10: one focus ring for the keyboard on links, buttons, menus, tabs, check boxes and fields – 3 px in the focus colour
+ * One focus ring for the keyboard on links, buttons, menus, tabs, check boxes and fields – 3 px in the focus colour
  * with a gap of 2 px (as in the portal, the public forms and the installer). Links, buttons: only :focus-visible, a click with
  * the mouse shows no ring; a field shows it while one types in it (its frame turns green as before).
  */
@@ -230,7 +230,7 @@
 }
 
 /*
- * N10: the frame of a field, a check box and a radio button has 3:1 against white (WCAG 1.4.11; Filament's gray-950/10 has
+ * The frame of a field, a check box and a radio button has 3:1 against white (WCAG 1.4.11; Filament's gray-950/10 has
  * about 1.3:1): #6f7a70, 4.5:1. Only in the light mode, and not while the field has the focus or is marked wrong.
  */
 :root:not(.dark) .fi-input-wrp:not(.fi-invalid):not(.fi-disabled):not(:focus-within),
@@ -238,7 +238,7 @@
     --tw-ring-color: var(--kasmin-field);
 }
 
-/* G29: placeholders readable – gray-500 on white (about 4.8:1), gray-400 on the dark background, instead of about 2.6:1. */
+/* Placeholders readable – gray-500 on white (about 4.8:1), gray-400 on the dark background, instead of about 2.6:1. */
 .fi-body input::placeholder,
 .fi-body textarea::placeholder,
 .fi-body .fi-select-input-placeholder {
@@ -261,7 +261,7 @@
 }
 
 /*
- * G33: on a phone (below 768 px) everything to tap is at least 44 × 44 px: buttons, icon buttons (menu, bell, user menu, the
+ * On a phone (below 768 px) everything to tap is at least 44 × 44 px: buttons, icon buttons (menu, bell, user menu, the
  * actions of a row), entries of the menu on the left and of drop-down menus, tabs, pages; check boxes 22 px.
  */
 @media (width < 48rem) {
@@ -304,7 +304,7 @@
         min-height: 2.75rem;
     }
 
-    /* G32: a long badge in a list wraps instead of pushing the list sideways (e.g. the type of a membership). */
+    /* A long badge in a list wraps instead of pushing the list sideways (e.g. the type of a membership). */
     .fi-ta-cell .fi-badge {
         white-space: normal;
         overflow: visible;
@@ -313,18 +313,18 @@
         justify-content: flex-start;
     }
 
-    /* G32: a button of a row that the row itself repeats (the row opens the record) is left out on a phone. */
+    /* A button of a row that the row itself repeats (the row opens the record) is left out on a phone. */
     .kasmin-phone-hidden {
         display: none;
     }
 
-    /* G34: the tabs below a record are a select list (RelationTabsAsSelect); the row of tabs only from 768 px on. */
+    /* The tabs below a record are a select list (RelationTabsAsSelect); the row of tabs only from 768 px on. */
     .kasmin-relation-tabs > .fi-tabs {
         display: none;
     }
 }
 
-/* N11 (33): the date field – a text to type into, the calendar button at its end, the time next to it (views/vendor/filament-forms). */
+/* The date field – a text to type into, the calendar button at its end, the time next to it (views/vendor/filament-forms). */
 .kasmin-date {
     display: flex;
     flex-wrap: wrap;
@@ -397,7 +397,7 @@
     pointer-events: none;
 }
 
-/* Rules in blocks (RuleEditor, N11): a rule is one row with the bin at its end; only a block has a heading. */
+/* Rules in blocks (RuleEditor): a rule is one row with the bin at its end; only a block has a heading. */
 .kasmin-rules .fi-fo-repeater-item:not(:has(> .fi-fo-repeater-item-header > .fi-fo-repeater-item-header-label)) {
     position: relative;
 }
@@ -425,7 +425,7 @@
 }
 
 /*
- * The choices of a field (ChoicesEditor, N11): a table where there is room for it. Below its width (Filament changes at the same 36rem) a choice
+ * The choices of a field (ChoicesEditor): a table where there is room for it. Below its width (Filament changes at the same 36rem) a choice
  * is two lines instead of five: handle, label and bin, then the two check boxes side by side.
  */
 .kasmin-choices > table > thead > tr > th:nth-of-type(2) {
@@ -486,7 +486,7 @@
     }
 }
 
-/* The tree of the groups (N11): a name is indented by its level, less on a phone; the groups above it stand before it in a search. */
+/* The tree of the groups: a name is indented by its level, less on a phone; the groups above it stand before it in a search. */
 .kasmin-group {
     display: flex;
     align-items: center;

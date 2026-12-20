@@ -23,7 +23,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * People and their legal guardian (P38: exactly one per child, who also pays). Scopes: people:read, people:write.
+ * People and their legal guardian (exactly one per child, who also pays). Scopes: people:read, people:write.
  */
 class PeopleController extends ApiController
 {
@@ -44,7 +44,7 @@ class PeopleController extends ApiController
             'field' => ['nullable', 'string', 'max:150'], 'field_value' => ['nullable', 'string', 'max:255'], 'field_from' => ['nullable', 'string', 'max:40'], 'field_to' => ['nullable', 'string', 'max:40'],
         ]);
         $query = Person::query();
-        if (filled($data['field'] ?? null)) { // own fields (V8): value, or from/to
+        if (filled($data['field'] ?? null)) { // own fields: value, or from/to
             $field = app(PersonFields::class)->findActive($data['field']) ?? throw ValidationException::withMessages(['field' => 'Unknown field: give its id or its exact name, see GET /person-fields.']);
             PersonFields::apiMayView($field) ?: throw new AuthorizationException('The token lacks the scope '.PersonFields::apiScope($field->view_area).' for this field.');
             app(PersonFields::class)->filter($query, $field, $data['field_value'] ?? null, $data['field_from'] ?? null, $data['field_to'] ?? null);
@@ -60,7 +60,7 @@ class PeopleController extends ApiController
         $page = Newsletter::limit($query, is_string($data['newsletter'] ?? null) ? $data['newsletter'] : '')->whereNull('anonymised_at')
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('first_name', 'like', "%{$s}%")->orWhere('last_name', 'like', "%{$s}%")))
             ->when($data['group'] ?? null, fn ($q, $g) => $q->whereHas('groups', fn ($q) => $q->where('groups.id', $g)))
-            ->when(LocalTime::parse($data['updated_since'] ?? null), fn ($q, $d) => $q->where('updated_at', '>=', $d)) // package 11: local input, UTC stored
+            ->when(LocalTime::parse($data['updated_since'] ?? null), fn ($q, $d) => $q->where('updated_at', '>=', $d)) // Local input, UTC stored
             ->orderBy('last_name')->orderBy('first_name')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Person $p) => Presenter::person($p) + ($counted ? ['past_events' => $p->getAttribute('past_events')] : []))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
@@ -77,9 +77,9 @@ class PeopleController extends ApiController
 
     /**
      * Create a person (with address, legal guardian, groups) – the same fields as one import row; guardian2_… becomes an
-     * emergency contact of the child (P38). Recorded as an import batch with source "api", so it can be rolled back.
+     * emergency contact of the child. Recorded as an import batch with source "api", so it can be rolled back.
      *
-     * P43: the country (two letters) and custom fields (fields: field id, internal key or exact name => value, as
+     * The country (two letters) and custom fields (fields: field id, internal key or exact name => value, as
      * PATCH /people/{id}/fields) are taken over as well; a field needs the scope of its area. A membership_type creates the
      * membership as an import does: without a joining fee – the fee comes with POST /people/{id}/memberships.
      */
@@ -120,8 +120,8 @@ class PeopleController extends ApiController
     }
 
     /**
-     * Change name, date of birth, gender, address (R2: every person has its own address), "by post" (postal_mail, V10), the
-     * e-mail address and the mobile number (N3: one each; null removes it) or the notes. The address is the login of this
+     * Change name, date of birth, gender, address (every person has its own address), "by post" (postal_mail), the
+     * e-mail address and the mobile number (one each; null removes it) or the notes. The address is the login of this
      * one person (422 when another person has it); a confirmed one only the person changes in the portal (422).
      */
     #[BodyParameter('first_name', 'First name (at most 120 characters).', type: 'string')]
@@ -153,7 +153,7 @@ class PeopleController extends ApiController
         if (array_key_exists('email', $data)) {
             validator($data, ['email' => [ContactDetails::emailRule($model)]])->validate(); // on its own: the API description cannot read a rule that needs the person
         }
-        CoreFields::refuseEmptying($data); // N7 (204A): a required fixed field is not emptied
+        CoreFields::refuseEmptying($data); // A required fixed field is not emptied
         if (array_key_exists('country', $data)) {
             $data['country'] = Countries::normalise($data['country']);
         }

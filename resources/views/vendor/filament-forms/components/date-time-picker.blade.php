@@ -1,4 +1,4 @@
-{{-- N11 (33): replaces Filament's own picker for every DatePicker, DateTimePicker and TimePicker; rules: App\Filament\Support\DateField. --}}
+{{-- Replaces Filament's own picker for every DatePicker, DateTimePicker and TimePicker; rules: App\Filament\Support\DateField. --}}
 @php
     $input = $getExtraInputAttributeBag();
     $aria = array_map(fn ($value) => $value === null ? null : html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $getAccessibilityAttributes());

@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Five areas at the top, the navigation on the left only of the open area (B11). */
+/** Five areas at the top, the navigation on the left only of the open area. */
 class AreasTest extends TestCase
 {
     use RefreshDatabase;
@@ -88,7 +88,7 @@ class AreasTest extends TestCase
         $this->assertStringContainsString(url('/admin/notifications'), $html);
     }
 
-    /** 02d: the dashboard has no entry among the areas at the top; the logo leads to it and says so. */
+    /** The dashboard has no entry among the areas at the top; the logo leads to it and says so. */
     public function test_the_logo_leads_to_the_dashboard_and_the_top_bar_has_only_the_areas(): void
     {
         $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get('/admin/people')->assertOk()->getContent();
@@ -120,7 +120,7 @@ class AreasTest extends TestCase
         $this->assertSame(1, $menu->length);
     }
 
-    /** 02d: next to the search field there is a button for small screens; Ctrl+K / Cmd+K opens the search. */
+    /** Next to the search field there is a button for small screens; Ctrl+K / Cmd+K opens the search. */
     public function test_the_search_can_shrink_to_a_button(): void
     {
         $html = (string) $this->actingAs($this->user('administrator'))->withSession(['two_factor_passed' => true])->get('/admin/people')->assertOk()->getContent();

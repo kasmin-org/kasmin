@@ -3,7 +3,7 @@
 @section('content')
     @if (session('status'))<div class="mb-4 rounded-lg notice-success p-3 text-sm" role="status">{{ session('status') }}</div>@endif
     @if ($signUp)
-        {{-- 02b: after the sign-up form – link OR code, whether or not the address was known. --}}
+        {{-- After the sign-up form – link OR code, whether or not the address was known. --}}
         <h1 class="mb-2 text-2xl font-semibold">{{ __('auth_link.sign_up_code_title') }}</h1>
         <p class="mb-2 text-lg" data-sign-up-intro>{{ \App\Support\View\StrongTrans::make('auth_link.sign_up_code_intro', [], ['either' => __('auth_link.sign_up_either'), 'or' => __('auth_link.sign_up_or')]) }}</p>
         <p class="mb-6 text-sm text-kasmin-muted">{{ __('auth_link.sign_up_code_browser') }}</p>

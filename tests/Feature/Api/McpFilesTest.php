@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
 
 /**
- * Package 05 (review 0.46, 2B → A): every file of the REST API is also an MCP tool, with exactly the rights of REST – the
+ * Package 05 (2B → A): every file of the REST API is also an MCP tool, with exactly the rights of REST – the
  * tool passes the call on and the API decides (scopes, the switch "Health data", the AI setting of the
  * organisation), the audit log records the export as "mcp". The file comes as an embedded resource of MCP (a CSV as text,
  * everything else as base64) after a text with its data, up to ApiTool::$maxFileBytes; a larger one is refused with a hint
@@ -76,7 +76,7 @@ class McpFilesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-06-01 12:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
@@ -359,7 +359,7 @@ class McpFilesTest extends TestCase
 
     public function test_the_invoice_pdf_the_documents_and_the_letters_are_logged_on_both_ways(): void
     {
-        // 15B (package 12c): like receipts and the event folder – over MCP the file goes to the AI provider.
+        // Like receipts and the event folder – over MCP the file goes to the AI provider.
         $actions = ['download_event_document' => 'event.document_downloaded', 'download_invoice_pdf' => 'invoice.pdf_downloaded',
             'download_letters_part' => 'letters.pdf_downloaded', 'download_letters_pdf' => 'letters.pdf_downloaded'];
         $scopes = ['events:read', 'finance:read', 'mail:read', 'people:read'];
@@ -394,7 +394,7 @@ class McpFilesTest extends TestCase
     }
 
     /**
-     * 91B: the same downloads in the admin interface are logged with the same actions and the channel "admin" – the number of
+     * The same downloads in the admin interface are logged with the same actions and the channel "admin" – the number of
      * the invoice, the title of the document, the number of letters or pages; no name, address or amount.
      */
     public function test_the_downloads_of_the_admin_interface_are_logged_as_admin(): void

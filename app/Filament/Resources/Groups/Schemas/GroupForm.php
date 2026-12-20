@@ -19,7 +19,7 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 /**
- * Groups: by hand, by rules, or the participants of an event (GR02, GR03).
+ * Groups: by hand, by rules, or the participants of an event.
  */
 class GroupForm
 {
@@ -32,7 +32,7 @@ class GroupForm
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(150),
                 Select::make('parent_id')->searchable()->label(__('admin.group.parent'))->placeholder(__('admin.group.no_parent'))->helperText(__('admin.group.parent_hint'))
                     ->options(fn (?Group $record): array => GroupTree::parentsFor($record)),
-                // A group with roles stays kept by hand and without waitlist (V17).
+                // A group with roles stays kept by hand and without waitlist.
                 Select::make('kind')->label(__('admin.form.kind'))->options(__('admin.group.kinds'))->default('manual')->required()->live()
                     ->disabled(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record))->helperText(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record) ? __('roles.group_keeps_manual') : null),
                 Select::make('event_id')->searchable()->label(__('admin.event.singular'))->options(fn () => Event::query()->latest('starts_at')->limit(100)->pluck('title', 'id')->all())->live()

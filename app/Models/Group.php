@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Group of people; a person can be in any number of groups at the same time (GR01).
+ * Group of people; a person can be in any number of groups at the same time.
  *
  * @property string $name
  * @property int $id
@@ -34,12 +34,12 @@ class Group extends BaseModel
 
     protected static function booted(): void
     {
-        // A group with roles stays kept by hand and without waitlist; deleting it takes the roles, logged one by one (V17).
+        // A group with roles stays kept by hand and without waitlist; deleting it takes the roles, logged one by one.
         static::saving(function (Group $group): void {
             GroupRoles::guardGroup($group);
-            GroupTree::guard($group); // no circle of subgroups (N11)
+            GroupTree::guard($group); // no circle of subgroups
         });
-        // Custom fields and forms only for this group: it drops out of their setting, the last one makes them for everybody (G2).
+        // Custom fields and forms only for this group: it drops out of their setting, the last one makes them for everybody.
         // Nothing is returned: a "deleting" listener that returns something ends the listeners after it.
         static::deleting(function (Group $group): void {
             $group->roleAssignments()->get()->each(fn (GroupRoleAssignment $assignment) => $assignment->delete());
@@ -53,7 +53,7 @@ class Group extends BaseModel
         return $key === 'filter' && is_array($value) ? RuleInput::logged($value) : $value;
     }
 
-    /** @return HasMany<GroupRoleAssignment, $this> roles everybody in the group has (V17) */
+    /** @return HasMany<GroupRoleAssignment, $this> roles everybody in the group has */
     public function roleAssignments(): HasMany
     {
         return $this->hasMany(GroupRoleAssignment::class);
@@ -89,7 +89,7 @@ class Group extends BaseModel
     }
 
     /**
-     * Current members; ended memberships stay as history (GR04).
+     * Current members; ended memberships stay as history.
      *
      * @return BelongsToMany<Person, $this>
      */

@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * The opening balance sheet (package 19, 118): what the organisation had and owed on the first day of the accounting. Scopes:
+ * The opening balance sheet: what the organisation had and owed on the first day of the accounting. Scopes:
  * finance:read, finance:write. As in the admin interface: changeable while the first period is open; each change books only
  * the difference as a booking of the kind "opening" on the start day; a difference between the sides goes to the general fund;
  * the open items from the documents (`automatic`) are read only.

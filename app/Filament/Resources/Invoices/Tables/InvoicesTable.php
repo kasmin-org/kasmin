@@ -27,10 +27,10 @@ class InvoicesTable
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['event.installments', 'payer.contactPoints', 'organisation']))
             ->defaultSort('id', 'desc')
             ->columns([
-                // G32: on a phone the payer, the open amount and the status; the other columns from a tablet on.
+                // On a phone the payer, the open amount and the status; the other columns from a tablet on.
                 TextColumn::make('number')->label(__('admin.finance.number'))->searchable()->sortable()->placeholder(__('finance.status.draft'))->visibleFrom('md'),
                 TextColumn::make('payer_name')->label(__('admin.finance.payer'))->searchable()->wrap()
-                    ->description(fn (Invoice $record): ?string => self::unreachable($record)), // N11 (34)
+                    ->description(fn (Invoice $record): ?string => self::unreachable($record)),
                 TextColumn::make('event.title')->label(__('finance.event'))->toggleable()->wrap()->visibleFrom('md'),
                 TextColumn::make('installment')->label(__('admin.finance.installment'))->toggleable()->badge()->color('gray')->visibleFrom('md')
                     ->state(fn (Invoice $record) => $record->installmentName()),
@@ -49,11 +49,11 @@ class InvoicesTable
                     ->query(fn (Builder $query) => $query->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', LocalTime::today()->toDateString())),
                 SelectFilter::make('event_id')->searchable()->label(__('finance.event'))->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id')->all()),
                 SelectFilter::make('type')->label(__('admin.finance.type'))->options(__('finance.type')),
-                // Invoices to an organisation of the address book (V11).
+                // Invoices to an organisation of the address book.
                 SelectFilter::make('organisation_id')->label(__('organisations.singular'))->searchable()
                     ->options(fn () => Organisation::query()->customers()->orderBy('name')->pluck('name', 'id')->all()),
             ])
-            ->recordActions([ViewAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden'])]) // G32: on a phone the row opens the invoice
+            ->recordActions([ViewAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden'])]) // On a phone the row opens the invoice
             ->toolbarActions([
                 BulkAction::make('issue_send')->label(__('admin.finance.issue_and_send'))->icon('heroicon-o-paper-airplane')
                     ->visible(fn () => Money::canManage())->requiresConfirmation()
@@ -78,7 +78,7 @@ class InvoicesTable
             ]);
     }
 
-    /** N11 (34): the mails about an open invoice reach nobody – said where the invoice stands. */
+    /** The mails about an open invoice reach nobody – said where the invoice stands. */
     public static function unreachable(Invoice $invoice): ?string
     {
         return in_array($invoice->status, ['draft', 'issued', 'partially_paid'], true) && ! InvoiceMail::reaches($invoice) ? (string) __('letters.not_reachable') : null;

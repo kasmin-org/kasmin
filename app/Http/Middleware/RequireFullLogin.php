@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Login links in mails (invoice, newsletter …) are valid for weeks and can be forwarded, so they only give a limited
- * session (L03). The admin interface, health data, contacts and changes need a fresh login link or code (step-up).
+ * session. The admin interface, health data, contacts and changes need a fresh login link or code (step-up).
  */
 class RequireFullLogin
 {

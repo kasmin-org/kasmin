@@ -7,7 +7,7 @@ use App\Models\Concerns\NormalisesEmails;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * From name/address and reply-to, bound to a mail account; templates choose a profile (MS03).
+ * From name/address and reply-to, bound to a mail account; templates choose a profile.
  *
  * @property int $id
  * @property string $name

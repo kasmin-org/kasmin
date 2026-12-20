@@ -129,7 +129,7 @@ class EventTemplatesTest extends TestCase
         $this->event->update(['public_page' => true, 'map_url' => 'https://example.org/map']);
         $this->get($url)->assertOk()->assertSee('Camp 2027')->assertSee('Places left: 2')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $this->assertStringEndsWith("; frame-ancestors 'self'", (string) $this->get($url)->headers->get('Content-Security-Policy'));
-        // 02e: in embed mode any website may show the page – no list of websites to set up any more.
+        // In embed mode any website may show the page – no list of websites to set up any more.
         $embedded = $this->get($url.'?embed=1')->assertOk()->assertHeaderMissing('X-Frame-Options');
         $this->assertStringEndsWith('; frame-ancestors *', (string) $embedded->headers->get('Content-Security-Policy'));
         foreach (['/login?embed=1', '/admin?embed=1', '/portal?embed=1', $url] as $other) {
@@ -142,7 +142,7 @@ class EventTemplatesTest extends TestCase
     public function test_embedded_form_works_without_cookies_and_shows_errors(): void
     {
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true]);
         $this->post('/f/news?embed=1', ['first_name' => '', 'locale' => 'en'])->assertOk()->assertSee('first name')->assertDontSee('Thank you');
         $this->assertSame(0, PublicSubmission::query()->count());

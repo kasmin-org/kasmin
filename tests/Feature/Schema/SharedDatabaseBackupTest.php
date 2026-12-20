@@ -17,7 +17,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * 96A: backups and restores in a database shared with other applications touch only the tables of Kasmin – with the prefix
+ * Backups and restores in a database shared with other applications touch only the tables of Kasmin – with the prefix
  * of the tables (the CI runs the suite with DB_PREFIX=kasmin_ as well) and without one (only the tables Kasmin knows).
  * MariaDB and MySQL: restoring in the browser is for them.
  */
@@ -101,7 +101,7 @@ class SharedDatabaseBackupTest extends TestCase
         $this->assertSame(1, (int) self::cell('SELECT @@FOREIGN_KEY_CHECKS AS c', 'c'));
     }
 
-    /** 107B: a backup with tables of other applications is refused as a whole, nothing changes. */
+    /** A backup with tables of other applications is refused as a whole, nothing changes. */
     public function test_107b_a_backup_with_tables_of_other_applications_is_refused_and_changes_nothing(): void
     {
         $person = Person::factory()->create(['first_name' => 'Before']);
@@ -181,7 +181,7 @@ class SharedDatabaseBackupTest extends TestCase
     }
 
     /**
-     * Review before 0.66: a prepared backup whose table of Kasmin has a foreign key to a table of the other application (or
+     * A prepared backup whose table of Kasmin has a foreign key to a table of the other application (or
      * of another database) is refused before anything changes – Kasmin never writes one.
      */
     public function test_review_066_a_foreign_key_to_a_table_of_another_application_is_refused(): void

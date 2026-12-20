@@ -1,6 +1,6 @@
 <?php
 
-// Package 19b: the menu of the accounting (ten sections with tabs) and the booking period at the top of the sidebar.
+// The menu of the accounting (ten sections with tabs) and the booking period at the top of the sidebar.
 return [
     'sections' => [
         'overview' => 'Overview', 'chart' => 'Chart of accounts', 'budget' => 'Budget', 'journal' => 'Bookings', 'invoices' => 'Invoices',

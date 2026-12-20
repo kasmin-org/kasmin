@@ -28,7 +28,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Member discount per event and role (V5): for members of a yearly type on the day of the registration, an amount or a
+ * Member discount per event and role: for members of a yearly type on the day of the registration, an amount or a
  * percentage of the price, a position of its own on the invoice – also together with the sibling discount. The examples of
  * the documentation.
  */

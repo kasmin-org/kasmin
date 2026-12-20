@@ -28,7 +28,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R12: Kasmin never creates a period by itself. A document whose day lies in no open period waits (system notification);
+ * Kasmin never creates a period by itself. A document whose day lies in no open period waits (system notification);
  * creating the period, or moving one so that it covers the day, books it. What is typed in, approved or handed out is
  * refused at once with the period in the way and its dates (also via REST).
  */

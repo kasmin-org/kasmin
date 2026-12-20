@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
 /**
- * Personal login and approval links of mails (L02–L04, AT04). Stored mails only contain a placeholder; the link is made when the mail is
+ * Personal login and approval links of mails. Stored mails only contain a placeholder; the link is made when the mail is
  * sent, so nobody can use the link of somebody else from the mail log, the review of a mailing or a backup.
  */
 class MailLinks
@@ -26,7 +26,7 @@ class MailLinks
     public const UNTIL_PLACEHOLDER = '[[link-valid-until]]';
 
     /**
-     * The address of a link in a mail sent during a request (review before 0.52): on the address of the installation (the public
+     * The address of a link in a mail sent during a request: on the address of the installation (the public
      * address of the settings, else APP_URL – the one queued mails use as well), never on the host the request named. Whoever
      * asks for a login or confirmation mail chooses the Host header; on a server that answers for any host name the link would
      * otherwise lead to their server, with the token of the person in it.
@@ -41,7 +41,7 @@ class MailLinks
     }
 
     /**
-     * Every address built from now on is on the address of the installation, with its scheme (review after 0.52): for the command
+     * Every address built from now on is on the address of the installation, with its scheme: for the command
      * line and the web cron, whose own host and scheme are not the public ones. useOrigin() alone keeps the scheme of the request,
      * so "https://club.example.org" became "http://club.example.org" when APP_URL or the cron service said http.
      */
@@ -58,7 +58,7 @@ class MailLinks
 
     /**
      * An address of this installation that was built from the request (url(), route()) moved onto the address of the installation
-     * (review after 0.52): links that others get by mail – the notifications of the administrators, written during the request of
+     * Links that others get by mail – the notifications of the administrators, written during the request of
      * whoever confirmed a sign-up or sent a form – never lead to the host that request named. Other addresses stay as they are.
      */
     public static function absolute(string $url): string

@@ -18,9 +18,9 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * System status for administrators (ST01, ST02): checks, PHP configuration, mail DNS records, system notifications.
- * Backups and the update have their own pages since B11; saving the key of the installation is on the backups page
- * (02e), next to what it is needed for.
+ * System status for administrators: checks, PHP configuration, mail DNS records, system notifications.
+ * Backups and the update have their own pages since B11; saving the key of the installation is on the backups page,
+ * next to what it is needed for.
  */
 class SystemStatusPage extends Page
 {
@@ -42,7 +42,7 @@ class SystemStatusPage extends Page
         return __('system.status.title');
     }
 
-    /** Package 16: how many open notifications the person has dismissed – they are still open (counter at the menu item). */
+    /** How many open notifications the person has dismissed – they are still open (counter at the menu item). */
     public static function getNavigationBadge(): ?string
     {
         $person = auth()->user();
@@ -88,7 +88,7 @@ class SystemStatusPage extends Page
         ];
     }
 
-    /** Package 16: "Dismiss" on this page – hides the card for the person itself; the notification stays open. */
+    /** "Dismiss" on this page – hides the card for the person itself; the notification stays open. */
     public function dismissNotification(int $id): void
     {
         abort_unless(self::canAccess(), 403);
@@ -98,7 +98,7 @@ class SystemStatusPage extends Page
         }
     }
 
-    /** Package 16: "Show again" – a normal card for the person itself again. */
+    /** "Show again" – a normal card for the person itself again. */
     public function restoreNotification(int $id): void
     {
         abort_unless(self::canAccess(), 403);

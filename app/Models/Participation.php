@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A person taking part in an event in a role, with status and history (PA01).
+ * A person taking part in an event in a role, with status and history.
  *
  * @property int $id
  * @property int $event_id
@@ -32,7 +32,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $skip_reason
  * @property Carbon|null $cancelled_at
  * @property string|null $cancel_reason
- * @property Carbon|null $membership_consent_at when the consent to the membership for the duration of the event was given (V3)
+ * @property Carbon|null $membership_consent_at when the consent to the membership for the duration of the event was given
  * @property string|null $membership_consent_text the consent as it was shown
  * @property int|null $membership_consent_by_id who gave it (the person or a legal guardian)
  */
@@ -51,7 +51,7 @@ class Participation extends BaseModel
 
     protected static function booted(): void
     {
-        // A membership for the duration of the event follows the registration (V3).
+        // A membership for the duration of the event follows the registration.
         static::saved(function (Participation $participation): void {
             if ($participation->wasRecentlyCreated || $participation->wasChanged(['status', 'role_key'])) {
                 app(EventMemberships::class)->sync($participation);
@@ -76,7 +76,7 @@ class Participation extends BaseModel
         return $this->belongsTo(Person::class);
     }
 
-    /** The role of the participation in its event (V4), if the event still has it. */
+    /** The role of the participation in its event, if the event still has it. */
     public function eventRole(): ?EventRole
     {
         return $this->event?->roles->firstWhere('role_key', $this->role_key);
@@ -94,7 +94,7 @@ class Participation extends BaseModel
         return $this->registered_by_id !== null && $this->registered_by_id === $this->person_id;
     }
 
-    /** What a child registers for itself is not shown to its legal guardians, unless the organisation allows it (PE05a). */
+    /** What a child registers for itself is not shown to its legal guardians, unless the organisation allows it. */
     public function visibleInPortal(Person $viewer): bool
     {
         return ! $this->isOwn() || $viewer->id === $this->person_id || Settings::get('own_registrations') === 'visible';
@@ -106,7 +106,7 @@ class Participation extends BaseModel
         return (! $this->quiet || $this->event?->status !== 'draft') && $this->visibleInPortal($viewer);
     }
 
-    /** Position on the waitlist (1-based) by the rules of the role, or null if not waiting (WL02). */
+    /** Position on the waitlist (1-based) by the rules of the role, or null if not waiting. */
     public function waitlistPosition(): ?int
     {
         return $this->status !== 'waitlist' ? null : app(Waitlist::class)->position($this);

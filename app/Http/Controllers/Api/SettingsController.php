@@ -22,9 +22,9 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Settings, also "Use children and legal guardians" (V6), the switches of the accounting ("Use accounting", "Use cost centres", "Use funds", "Use budgets") and the four-eyes principle of
- * expense claims. Scope: settings:write. The settings in INTERFACE_ONLY are changed only in the admin interface: bank data, public address, mail test mode, time zone, reverse proxy (02g) and
- * AI settings could be misused to redirect payments, logins or data, and the retention periods let the nightly run delete data (Q42). The retention periods of receipt files and
+ * Settings, also "Use children and legal guardians", the switches of the accounting ("Use accounting", "Use cost centres", "Use funds", "Use budgets") and the four-eyes principle of
+ * expense claims. Scope: settings:write. The settings in INTERFACE_ONLY are changed only in the admin interface: bank data, public address, mail test mode, time zone, reverse proxy and
+ * AI settings could be misused to redirect payments, logins or data, and the retention periods let the nightly run delete data. The retention periods of receipt files and
  * IBAN copies are part of the answer (read only).
  */
 class SettingsController extends ApiController
@@ -45,7 +45,7 @@ class SettingsController extends ApiController
     ];
 
     /**
-     * Settings that are changed only in the admin interface (Q42), with the reason; PATCH answers 422 for them. The
+     * Settings that are changed only in the admin interface, with the reason; PATCH answers 422 for them. The
      * retention periods and the other settings that let Kasmin delete something belong here, as do the settings that
      * could redirect payments, logins or data.
      */
@@ -57,7 +57,7 @@ class SettingsController extends ApiController
         'retention_health_years' => 'deletes health data', 'retention_invoice_years' => 'deletes invoices and payments of anonymised people',
         'retention_audit_years' => 'deletes the audit log', 'audit_ip_days' => 'deletes IP addresses of the audit log', 'retention_mail_years' => 'deletes the mail log',
         'backup_keep' => 'deletes backups', 'backup_remote_url' => 'address of backups', 'backup_remote_user' => 'address of backups',
-        // 02g: which headers give the address of the browser – a wrong value would let anybody claim any address (limits, audit log).
+        // Which headers give the address of the browser – a wrong value would let anybody claim any address (limits, audit log).
         'proxy_enabled' => 'trusted proxy headers', 'proxy_type' => 'trusted proxy headers', 'proxy_addresses' => 'trusted proxy headers',
     ];
 
@@ -68,13 +68,13 @@ class SettingsController extends ApiController
     private const array APPROVALS = ['mailing_approval_above', 'expense_four_eyes'];
 
     /**
-     * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface (Q47): the
-     * switches of the page of the accounting settings – "Use accounting", "Use account numbers" (package 19) and, since N5,
+     * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface: the
+     * switches of the page of the accounting settings – "Use accounting", "Use account numbers" and, since N5,
      * "Use cost centres", "Use funds" and "Use budgets", since N11 "Use expense claims" and "Fixed assets and deferrals".
      */
     public const FINANCE = ['use_accounting', 'use_account_numbers', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET];
 
-    /** The settings that can be changed with the API, and the retention periods of receipt files and IBAN copies (read only, Q42). */
+    /** The settings that can be changed with the API, and the retention periods of receipt files and IBAN copies (read only). */
     public function index(): JsonResponse
     {
         $this->scope('settings:write');
@@ -85,7 +85,7 @@ class SettingsController extends ApiController
     private function current(): JsonResponse
     {
         $data = array_map(fn (string $key) => Settings::get($key), array_combine(array_keys(self::RULES), array_keys(self::RULES)));
-        $data[PublicLogo::SETTING] = PublicLogo::url(); // 247B: its public address (PATCH takes base64 data)
+        $data[PublicLogo::SETTING] = PublicLogo::url(); // Its public address (PATCH takes base64 data)
 
         return response()->json(['data' => [...$data, ...array_combine(self::RETENTION, [Retention::receiptYears(), Retention::ibanDays()])]]);
     }
@@ -97,30 +97,30 @@ class SettingsController extends ApiController
      * changed only in the admin interface (bank data, retention periods …, BREAKING 0.40 for the retention periods of
      * receipt files and IBAN copies) answer 422 with the list. A request that only changes the switches of the
      * accounting settings (use_accounting, use_account_numbers, use_cost_centers, use_funds, use_budgets, use_expenses, use_balance_sheet) needs settings:write
-     * or finance:write (Q47, N5: as treasurers in the admin interface); its answer is the
+     * or finance:write (as treasurers in the admin interface); its answer is the
      * settings as well.
      *
      * @throws AuthorizationException
      */
-    #[BodyParameter('currency', 'The currency of every amount, EUR or CHF (N11): only until something is invoiced, paid or booked (422). Nothing is converted.', type: 'string')]
-    #[BodyParameter('use_children', 'Use children and legal guardians (V6, 0.34): off only while nobody has a running legal guardian (422 with the number of links).', type: 'boolean')]
-    #[BodyParameter('use_letters', 'Use letters by post for people without e-mail (N11): off only while no letter waits (422 with their number).', type: 'boolean')]
+    #[BodyParameter('currency', 'The currency of every amount, EUR or CHF: only until something is invoiced, paid or booked (422). Nothing is converted.', type: 'string')]
+    #[BodyParameter('use_children', 'Use children and legal guardians (0.34): off only while nobody has a running legal guardian (422 with the number of links).', type: 'boolean')]
+    #[BodyParameter('use_letters', 'Use letters by post for people without e-mail: off only while no letter waits (422 with their number).', type: 'boolean')]
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
     #[BodyParameter('use_cost_centers', 'Use cost centres. Switched on later while series have no cost centre or booking lines with an event would move (0.42): 422 – use POST /accounting/cost-centers/switch-on with its preview.', type: 'boolean')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
     #[BodyParameter('use_budgets', 'Use budgets (0.39): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
-    #[BodyParameter('use_expenses', 'Use expense claims (N11): off, the endpoints of the expense claims answer 409 and the portal has no page for them. Off only while no claim waits for a decision or its payout.', type: 'boolean')]
-    #[BodyParameter('use_balance_sheet', 'Fixed assets and deferrals, for a balance sheet (N11): off, their endpoints answer 409 and amounts for events and membership fees of a later period count when they are booked. Off only while there is neither a fixed asset nor a deferred amount.', type: 'boolean')]
-    #[BodyParameter('use_account_numbers', 'Use account numbers (package 19): off, the numbers of the accounts are kept but not shown; on for the export to accounting software (layout bmd_datev). Also with finance:write.', type: 'boolean')]
+    #[BodyParameter('use_expenses', 'Use expense claims: off, the endpoints of the expense claims answer 409 and the portal has no page for them. Off only while no claim waits for a decision or its payout.', type: 'boolean')]
+    #[BodyParameter('use_balance_sheet', 'Fixed assets and deferrals, for a balance sheet: off, their endpoints answer 409 and amounts for events and membership fees of a later period count when they are booked. Off only while there is neither a fixed asset nor a deferred amount.', type: 'boolean')]
+    #[BodyParameter('use_account_numbers', 'Use account numbers: off, the numbers of the accounts are kept but not shown; on for the export to accounting software (layout bmd_datev). Also with finance:write.', type: 'boolean')]
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. A token for AI assistants needs approvals:decide.', type: 'boolean')]
     public function update(Request $request): JsonResponse
     {
         $keys = array_keys($request->all());
-        // Q47, N5: the switches of the accounting settings alone also with finance:write; everything else needs settings:write.
+        // The switches of the accounting settings alone also with finance:write; everything else needs settings:write.
         if ($keys === [] || array_diff($keys, self::FINANCE) !== [] || ! ApiContext::allows('finance:write')) {
             $this->scope('settings:write');
         }
-        // Q42: settings that delete something (retention periods) or redirect payments, logins or data: interface only.
+        // Settings that delete something (retention periods) or redirect payments, logins or data: interface only.
         $interfaceOnly = array_values(array_intersect($keys, array_keys(self::INTERFACE_ONLY)));
         if ($interfaceOnly !== []) {
             return response()->json(['message' => (string) __('api.interface_only', ['keys' => implode(', ', $interfaceOnly)]), 'interface_only' => $interfaceOnly], 422);
@@ -128,7 +128,7 @@ class SettingsController extends ApiController
         $unknown = array_diff($keys, array_keys(self::RULES));
         abort_if($unknown !== [], 422, 'Not available: '.implode(', ', $unknown));
         $data = $request->validate(array_map(fn (array $rules) => ['sometimes', ...$rules], self::RULES));
-        // An AI assistant must not switch an approval off (X05, MI12; see AutomationInput::protect).
+        // An AI assistant must not switch an approval off (see AutomationInput::protect).
         foreach (self::APPROVALS as $key) {
             // A switch is compared as a switch: false sent again is no change of the stored "0".
             $changed = array_key_exists($key, $data) && (in_array('boolean', self::RULES[$key], true)
@@ -138,7 +138,7 @@ class SettingsController extends ApiController
             }
         }
         $this->accountingSwitches($data);
-        // G6: an ISO code of a country, as in the admin interface.
+        // An ISO code of a country, as in the admin interface.
         if (array_key_exists('organisation_country', $data)) {
             $country = Countries::normalise($data['organisation_country']);
             if ($country !== null && ! Countries::valid($country)) {
@@ -146,23 +146,23 @@ class SettingsController extends ApiController
             }
             $data['organisation_country'] = $country;
         }
-        // N11 (F37): one currency for every amount, until the first one is there.
+        // One currency for every amount, until the first one is there.
         if (array_key_exists(Currency::SETTING, $data) && $data[Currency::SETTING] !== Currency::code() && ($why = Currency::whyStays()) !== null) {
             throw ValidationException::withMessages([Currency::SETTING => [$why]]);
         }
-        // 247B: the public logo as base64 (PNG, JPEG or WebP, at most 1 MB) or null to remove it; checked like an upload.
+        // The public logo as base64 (PNG, JPEG or WebP, at most 1 MB) or null to remove it; checked like an upload.
         if (array_key_exists(PublicLogo::SETTING, $data)) {
             PublicLogo::setFromBase64(is_string($data[PublicLogo::SETTING]) ? $data[PublicLogo::SETTING] : null);
             unset($data[PublicLogo::SETTING]);
         }
-        // "Use children and legal guardians" (V6): switched off only while no person has a running legal guardian.
+        // "Use children and legal guardians": switched off only while no person has a running legal guardian.
         if (array_key_exists(Children::SETTING, $data) && ! $data[Children::SETTING] && Children::used() && ($why = Children::whyStays()) !== null) {
             throw ValidationException::withMessages([Children::SETTING => [$why]]);
         }
         if (array_key_exists(Letters::SETTING, $data) && ! (bool) $data[Letters::SETTING] && Letters::used() && ($why = Letters::whyStays()) !== null) {
             throw ValidationException::withMessages([Letters::SETTING => [$why]]);
         }
-        // The four-eyes principle of expense claims needs two people who can approve (R34).
+        // The four-eyes principle of expense claims needs two people who can approve.
         if (($data['expense_four_eyes'] ?? false) && ! FourEyes::on() && ($why = FourEyes::whyNot()) !== null) {
             throw ValidationException::withMessages(['expense_four_eyes' => [$why]]);
         }
@@ -202,7 +202,7 @@ class SettingsController extends ApiController
     }
 
     /**
-     * The switches of the accounting follow the rules of the global settings (E1e.5, E1f.1, E1h.2): cost centres can
+     * The switches of the accounting follow the rules of the global settings: cost centres can
      * be switched off only with one cost centre that carries its result and without funds; funds need cost centres
      * and can be switched off only with the general fund alone.
      *

@@ -9,7 +9,7 @@ use App\Support\Audit\Audit;
 use App\Support\Automations\Action;
 
 /**
- * A10: after the event, registered and confirmed participations become "attended" (history and statistics).
+ * After the event, registered and confirmed participations become "attended" (history and statistics).
  */
 class CloseEvent implements Action
 {

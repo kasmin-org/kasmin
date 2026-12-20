@@ -64,7 +64,7 @@ class HookTest extends TestCase
         $this->app['env'] = 'demo';
         $this->postJson('/system/hooks/demo', [], $headers)->assertOk()->assertJson(['installed' => true]);
         $this->assertTrue(self::canLogIn('admin@demo.example.org'));
-        // Families of the demo: children with exactly one legal guardian, who pays (P38); every person has its own address.
+        // Families of the demo: children with exactly one legal guardian, who pays; every person has its own address.
         $child = Person::query()->whereHas('guardians')->firstOrFail();
         $this->assertSame(1, $child->guardians()->count());
         $this->assertTrue($child->hasAddress());
@@ -86,7 +86,7 @@ class HookTest extends TestCase
     }
 
     /**
-     * Review of N2: the installation wrote KASMIN_HOOK_TOKEN for the web cron – the address a cron service gets then also started
+     * The installation wrote KASMIN_HOOK_TOKEN for the web cron – the address a cron service gets then also started
      * updates and upgrades, and the hooks were on in every installation. The token of the web cron opens only the web cron.
      */
     public function test_review_n2_the_token_of_the_web_cron_opens_only_the_web_cron(): void

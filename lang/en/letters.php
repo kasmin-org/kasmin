@@ -1,6 +1,6 @@
 <?php
 
-// Letters for people without e-mail (V10): "by post", the print queue "To print", the letters PDF and address labels.
+// Letters for people without e-mail: "by post", the print queue "To print", the letters PDF and address labels.
 return [
     'singular' => 'Letter',
     'plural' => 'To print',

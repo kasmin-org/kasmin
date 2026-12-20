@@ -26,7 +26,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Roles and their permissions (AD80, RO04); only administrators.
+ * Roles and their permissions; only administrators.
  */
 class RoleResource extends Resource
 {
@@ -74,7 +74,7 @@ class RoleResource extends Resource
             TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(80)->rule(fn (?Role $record) => new UniqueName(Role::query(), $record?->getKey())),
             Checkbox::make('is_admin')->label(__('roles.is_admin'))->live()->default(true)->disabled($admin),
             Select::make('scope')->label(__('roles.scope'))->options(__('roles.scopes'))->default('all')->required()->visible(fn (?Role $record) => $record?->key !== 'administrator')->hintIcon('heroicon-m-question-mark-circle', tooltip: __('roles.scope_hint')),
-            // V14: enter events with oneself as organiser and edit only these.
+            // Enter events with oneself as organiser and edit only these.
             Checkbox::make('create_own_events')->label(__('calendar.role.create_own_events'))->default(false)->inline(false)
                 ->visible(fn ($get, ?Role $record) => (bool) $get('is_admin') && $record?->key !== 'administrator')->dehydrateStateUsing(fn ($state, $get) => (bool) $state && (bool) $get('is_admin'))
                 ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('calendar.role.create_own_events_hint')),
@@ -86,7 +86,7 @@ class RoleResource extends Resource
     }
 
     /**
-     * The permission "Audit log" counts for all categories or for the ones chosen (Q6); entries of the others stay hidden.
+     * The permission "Audit log" counts for all categories or for the ones chosen; entries of the others stay hidden.
      *
      * @return list<Radio|CheckboxList>
      */

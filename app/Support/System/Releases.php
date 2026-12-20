@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Kasmin releases from GitHub (SN03, UP01): the latest one, all newer ones to choose from, and what changes.
+ * Kasmin releases from GitHub: the latest one, all newer ones to choose from, and what changes.
  *
  * Asking GitHub: GitHub answers at most 60 requests per hour from one IP address without a login – and on shared hosting
  * many installations of many customers leave through the same address. So only check() asks GitHub, with one request for
@@ -22,7 +22,7 @@ use Throwable;
  *   runs, if one is due. A check that failed is tried once more that day (RETRY_MINUTES later), then the next day. An
  *   installation that never asked asks at the next run of the cron job;
  * - "Check for updates" on the update page once more (BY_HAND), at most once a minute;
- * - the update hook of a pipeline (BY_HOOK) always (0.47.2, review 0.47.1 / 8B): a release published a minute ago is found;
+ * - the update hook of a pipeline (BY_HOOK) always: a release published a minute ago is found;
  * - never while the limit of GitHub is reached: its headers (X-RateLimit-Remaining, X-RateLimit-Reset) say until when.
  * Everything else – the system status, the automatic update, the update page, the notifications – reads the list of the
  * last successful check, stored in the database. Every request is counted (24 hours) for the system status.
@@ -33,7 +33,7 @@ class Releases
 
     /**
      * Packages, checksums, signatures and requirements are only taken from the releases of the Kasmin repository, over HTTPS – the
-     * same rule as in the set-up script (P04, 0.46.2; the self-update since 0.46.3).
+     * same rule as in the set-up script (0.46.2; the self-update since 0.46.3).
      */
     public const DOWNLOAD_PREFIX = 'https://github.com/'.self::REPOSITORY.'/releases/download/';
 
@@ -95,7 +95,7 @@ class Releases
             $state = $this->state();
             $now = now()->getTimestamp();
             $last = (int) ($state['at'] ?? 0);
-            // A check stored in the future – the clock of the server was set back – is not waited for (review before 0.47.1).
+            // A check stored in the future – the clock of the server was set back – is not waited for.
             $fromThePast = $last <= $now;
             if ($fromThePast && (int) ($state['limited_until'] ?? 0) > $now) {
                 return false;
@@ -136,7 +136,7 @@ class Releases
 
                 return false;
             }
-            // Review after 0.47.1: a 200 that is no list (a proxy of the hoster, a captive portal, "{}") would have stored an
+            // A 200 that is no list (a proxy of the hoster, a captive portal, "{}") would have stored an
             // empty list as a good answer – no versions offered, no automatic update. The last list stays.
             $json = $response->json();
             if (! is_array(json_decode($response->body())) || ! is_array($json)) { // a JSON array; "{}" is an object
@@ -345,7 +345,7 @@ class Releases
             'url' => (string) ($r['html_url'] ?? ''),
             'zip' => $find('.zip'),
             'sha256' => $find('.zip.sha256'),
-            // Package 10: the signature of the package (minisign), mandatory once a public key is configured (ReleaseSignature).
+            // The signature of the package (minisign), mandatory once a public key is configured (ReleaseSignature).
             'minisig' => $find('.zip.minisig'),
             'requirements' => $find('requirements.json'),
             'published_at' => is_string($r['published_at'] ?? null) ? $r['published_at'] : null,

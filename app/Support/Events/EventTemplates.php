@@ -10,7 +10,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Carbon;
 
 /**
- * "Template (optional)" in the form "Create event" (N4): choosing a template fills the form with its settings; its dates
+ * "Template (optional)" in the form "Create event": choosing a template fills the form with its settings; its dates
  * move with the start of the new event, as a copy moves them (EventCopier). Without a start yet, the dates are left
  * empty and follow once the start is chosen. Roles, prices, payment plan and documents are copied when the event is
  * created (CreateEvent).
@@ -53,7 +53,7 @@ final class EventTemplates
             if ($field === 'starts_at' || ! $date instanceof Carbon) {
                 continue;
             }
-            $moved = DayShift::column($template, $field, $days); // N7 (226B): the local time of day stays, as EventCopier
+            $moved = DayShift::column($template, $field, $days); // The local time of day stays, as EventCopier
             if ($moved === null) {
                 continue;
             }

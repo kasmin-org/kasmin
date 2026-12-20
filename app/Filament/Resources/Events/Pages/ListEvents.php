@@ -36,7 +36,7 @@ class ListEvents extends ListRecords
     }
 
     /**
-     * N4: one button "Create event" with a choice – start empty, from a template, or an existing event as the template
+     * One button "Create event" with a choice – start empty, from a template, or an existing event as the template
      * (as "Copy": all dates move with the new start, and participants can come along).
      */
     protected function getHeaderActions(): array
@@ -54,7 +54,7 @@ class ListEvents extends ListRecords
                         $event = app(EventCopier::class)->copy(EventTemplate::query()->findOrFail((int) $data['template']), (string) $data['title'], Carbon::parse((string) $data['starts_on']));
                         $this->redirect(EventResource::getUrl('edit', ['record' => $event]));
                     }),
-                CopyEventAction::ofList(), // S12: as "Copy" at an event
+                CopyEventAction::ofList(), // As "Copy" at an event
             ])->label(__('admin.event.create'))->icon('heroicon-m-plus')->button()->visible(fn () => EventResource::canCreate()),
         ];
     }

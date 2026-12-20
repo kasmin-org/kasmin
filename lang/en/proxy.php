@@ -1,6 +1,6 @@
 <?php
 
-// Reverse proxies and Cloudflare (02g): global settings, system status, warnings.
+// Reverse proxies and Cloudflare: global settings, system status, warnings.
 return [
     'section_hint' => 'Whether requests reach Kasmin through a reverse proxy or Cloudflare. Kasmin then takes the address of the visitor from the headers of the proxy – only for requests from the proxy itself – for the limits of logins, codes and forms and for the audit log.',
     'enabled' => 'Running behind a proxy?',
@@ -49,7 +49,7 @@ return [
     'warning' => [
         'unset_title' => 'Requests come through Cloudflare',
         'unset' => 'Requests reach Kasmin through Cloudflare (addresses of Cloudflare seen: :count), but the proxy setting is not "Cloudflare". So every visitor seems to come from a server of Cloudflare: the limits of logins, codes and forms count for many visitors together, and the audit log shows Cloudflare instead of the visitor. Choose "Cloudflare" in the global settings, section Proxy – or, with a proxy of your own behind Cloudflare, let it pass on the address of the visitor.',
-        // Package 16: no request at all is no fault any more; the warning comes only when requests come directly instead of through Cloudflare.
+        // No request at all is no fault any more; the warning comes only when requests come directly instead of through Cloudflare.
         'direct_title' => 'Requests come directly instead of through Cloudflare',
         'direct' => 'Requests come directly instead of through Cloudflare – is the website no longer behind Cloudflare? The proxy setting is "Cloudflare", but during the last day no request came through Cloudflare, while requests from outside came directly to the server. If the website is no longer behind Cloudflare, switch the setting off or choose the right kind of proxy: otherwise the headers of Cloudflare are trusted needlessly. If it is still behind it, the server can also be reached past Cloudflare – let only Cloudflare in (firewall).',
         'none_title' => 'No address list of Cloudflare',

@@ -41,16 +41,16 @@ class PeopleTable
     public static function configure(Table $table): Table
     {
         return $table
-            // G14: an empty list says what to do.
+            // An empty list says what to do.
             ->emptyStateHeading(__('admin.person.empty_heading'))->emptyStateDescription(__('admin.person.empty_description'))
             ->emptyStateActions([CreateAction::make()->visible(fn () => PersonResource::canCreate())])
             ->defaultSort('last_name')
             ->modifyQueryUsing(fn (Builder $query, HasTable $livewire) => PastEventColumns::select(MembershipColumns::eagerLoad(NewsletterColumns::hide($query, $livewire)), $livewire))
-            ->description(fn (HasTable $livewire) => NewsletterColumns::notice($livewire)) // N11
+            ->description(fn (HasTable $livewire) => NewsletterColumns::notice($livewire))
             ->columns([
-                // N8 (241B): the fixed fields by their own names; a field hidden in the administration has no column (and no
+                // The fixed fields by their own names; a field hidden in the administration has no column (and no
                 // column in the export, which takes the columns of the list), no filter.
-                // G32: on a phone one column with the name and the age below it; the membership badge next to it. Only there – the
+                // On a phone one column with the name and the age below it; the membership badge next to it. Only there – the
                 // export leaves it out (ListTools), as it shows what the columns of a computer show.
                 TextColumn::make('full_name')->label(__('admin.person.singular'))->hiddenFrom('md')
                     ->state(fn (Person $record) => trim($record->last_name.' '.$record->first_name))
@@ -58,15 +58,15 @@ class PeopleTable
                     ->searchable(['last_name', 'first_name'])->sortable(['last_name', 'first_name']),
                 TextColumn::make('last_name')->label(fn () => CoreFields::label('last_name'))->searchable()->sortable()->visibleFrom('md'),
                 TextColumn::make('first_name')->label(fn () => CoreFields::label('first_name'))->searchable()->sortable()->visibleFrom('md'),
-                // G32: fewer columns at first – the age instead of the date of birth; the date and the city can be switched on.
+                // Fewer columns at first – the age instead of the date of birth; the date and the city can be switched on.
                 TextColumn::make('birth_date')->label(fn () => CoreFields::label('birth_date'))->date()->placeholder('–')->sortable()->toggleable(isToggledHiddenByDefault: true)
                     ->visible(fn () => CoreFields::shownInAdmin('birth_date'))->visibleFrom('md'),
                 TextColumn::make('age')->label(__('admin.person.age'))->state(fn (Person $record) => $record->ageAt())->placeholder('–')
                     ->visible(fn () => CoreFields::shownInAdmin('birth_date'))->visibleFrom('md'),
                 TextColumn::make('city')->label(fn () => CoreFields::columnLabel('city'))->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true)
                     ->visible(fn () => CoreFields::shownInAdmin('address'))->visibleFrom('md'),
-                ...MembershipColumns::columns(), // V2
-                PastEventColumns::column(), // N11
+                ...MembershipColumns::columns(),
+                PastEventColumns::column(),
             ])
             ->filters([
                 Filter::make('children')->label(__('admin.person.filter_children'))->visible(fn () => Children::used())
@@ -74,15 +74,15 @@ class PeopleTable
                 Filter::make('guardians')->label(__('admin.person.filter_guardians'))->visible(fn () => Children::used())
                     ->query(fn (Builder $query) => $query->whereHas('wards')),
                 MembershipColumns::filter(), MembershipColumns::yearsFilter(),
-                // Package 16: the button of the system notification about overlapping memberships opens the list with this filter;
+                // The button of the system notification about overlapping memberships opens the list with this filter;
                 // offered while there are any (or while it is on).
                 Filter::make(MembershipOverlaps::FILTER)->label(__('memberships.overlaps.filter'))
                     ->visible(fn ($livewire) => once(fn () => MembershipOverlaps::personIds()) !== [] || (bool) data_get($livewire, 'tableFilters.'.MembershipOverlaps::FILTER.'.isActive'))
                     ->query(fn (Builder $query) => $query->whereIn('id', MembershipOverlaps::personIds())),
-                PostalActions::filter(), // V10
-                PastEventColumns::filter(), // N11
-                NewsletterColumns::filter(), // N11
-                // Age at a date (AD11), e.g. "14 to 15 at the start of the camp".
+                PostalActions::filter(),
+                PastEventColumns::filter(),
+                NewsletterColumns::filter(),
+                // Age at a date, e.g. "14 to 15 at the start of the camp".
                 Filter::make('age')->visible(fn () => CoreFields::shownInAdmin('birth_date'))->schema([
                     DatePicker::make('at')->label(__('lists.age_at')),
                     TextInput::make('min')->label(__('lists.age_from'))->numeric()->minValue(0)->maxValue(120),
@@ -91,7 +91,7 @@ class PeopleTable
                     self::day($data['at'] ?? null)))
                     ->indicateUsing(fn (array $data) => filled($data['min'] ?? null) || filled($data['max'] ?? null)
                         ? (($at = self::day($data['at'] ?? null)) !== null ? __('lists.age_on', ['date' => $at->isoFormat('L')]) : __('admin.person.age')).': '.($data['min'] ?? '').'–'.($data['max'] ?? '') : null),
-                // Any combination with AND, OR and NOT (AD11).
+                // Any combination with AND, OR and NOT.
                 QueryBuilder::make()->constraints(array_values(array_filter([
                     TextConstraint::make('last_name')->label(CoreFields::label('last_name')),
                     TextConstraint::make('first_name')->label(CoreFields::label('first_name')),
@@ -113,7 +113,7 @@ class PeopleTable
                         ->relationship('participations', 'status'),
                 ]))),
             ])
-            // G32: on a phone the row itself opens the person; the two buttons would push the list sideways.
+            // On a phone the row itself opens the person; the two buttons would push the list sideways.
             ->recordActions([ViewAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden']), EditAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden'])])
             ->toolbarActions([BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction(), ...PostalActions::bulk()])]);
     }

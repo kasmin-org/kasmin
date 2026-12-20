@@ -37,7 +37,7 @@ class EditMailAccount extends EditRecord
     }
 
     /**
-     * N5: the mail test mode – a switch that takes effect at once, with the address as its value (administrators only).
+     * The mail test mode – a switch that takes effect at once, with the address as its value (administrators only).
      *
      * @return array<string, InstantSwitch>
      */
@@ -113,7 +113,7 @@ class EditMailAccount extends EditRecord
                         Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->getMessage()))->danger()->send();
                     }
                 }),
-            // 02e: only where Kasmin signs (as saved: after choosing another way of sending, save first).
+            // Only where Kasmin signs (as saved: after choosing another way of sending, save first).
             Action::make('dkim')->label(__('admin.mail.dkim_generate'))->icon('heroicon-o-key')->color('gray')->requiresConfirmation()
                 ->visible(fn () => $this->account()->signsDkim())
                 ->modalDescription(__('admin.mail.dkim_generate_hint'))

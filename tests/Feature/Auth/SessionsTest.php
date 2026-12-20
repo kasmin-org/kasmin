@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * List of logins and "log out everywhere else" (AD84).
+ * List of logins and "log out everywhere else".
  */
 class SessionsTest extends TestCase
 {

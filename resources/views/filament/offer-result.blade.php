@@ -1,4 +1,4 @@
-{{-- N11: the result of "Offer places" for each person that needs a look: left out (and why), or without an address for the mail. --}}
+{{-- The result of "Offer places" for each person that needs a look: left out (and why), or without an address for the mail. --}}
 @php($named = 30)
 @php($skipped = $results->whereNotNull('reason')->values())
 @php($unreached = $results->filter(fn ($r) => $r['reason'] === null && $r['mails'] === 0)->values())

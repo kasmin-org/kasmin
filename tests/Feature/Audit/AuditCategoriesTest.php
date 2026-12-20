@@ -30,7 +30,7 @@ use RecursiveIteratorIterator;
 use Tests\TestCase;
 
 /**
- * Q6: every entry of the audit log has exactly one category, derived from its action when it is written; the migration
+ * Every entry of the audit log has exactly one category, derived from its action when it is written; the migration
  * gives it to the entries that are there. The permission "Audit log" of a role counts for all or for chosen categories –
  * entries of the others are not shown, also not in the exports or through REST/MCP. The standard role "Auditor with audit
  * log" sees the category Finance and accounting. See docs/admin/privacy.md, "Categories of the audit log".
@@ -313,7 +313,7 @@ class AuditCategoriesTest extends TestCase
 
     public function test_time_filters_take_local_times_and_days(): void
     {
-        // Package 11: stored in UTC, filtered in the time zone of the settings (REST, MCP and the page).
+        // Stored in UTC, filtered in the time zone of the settings (REST, MCP and the page).
         Settings::set('timezone', 'Europe/Vienna');
         RuntimeSettings::apply();
         DB::table('audit_events')->delete();

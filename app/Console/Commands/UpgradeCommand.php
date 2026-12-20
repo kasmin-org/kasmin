@@ -22,7 +22,7 @@ class UpgradeCommand extends Command
 
     public function handle(SchemaGuard $guard, DatabaseBackup $backup): int
     {
-        // N7 (238): the version before the update – read first, the check of the status writes the new one when nothing migrates.
+        // The version before the update – read first, the check of the status writes the new one when nothing migrates.
         $from = $guard->databaseVersion();
         UpdateHistory::$upgrading = true;
         try {
@@ -42,7 +42,7 @@ class UpgradeCommand extends Command
             return self::FAILURE;
         }
         if ($status === SchemaStatus::NotInstalled || $status === SchemaStatus::Unreachable) {
-            $this->error(__('system.schema.text.'.$status->value)); // 26B: a database that does not answer is no empty one
+            $this->error(__('system.schema.text.'.$status->value)); // A database that does not answer is no empty one
 
             return self::FAILURE;
         }
@@ -54,7 +54,7 @@ class UpgradeCommand extends Command
             return self::FAILURE;
         }
 
-        // N7 (238): the entry of the update in the history – from which version, the lines of its report, done or failed.
+        // The entry of the update in the history – from which version, the lines of its report, done or failed.
         $migrated = $guard->pendingMigrations() !== [];
         $report = [];
         $say = function (string $line) use (&$report): void {
@@ -70,9 +70,9 @@ class UpgradeCommand extends Command
 
             $this->call('migrate', ['--force' => true]);
             $guard->recordCodeVersion();
-            ConfiguredMarker::ensure('update'); // N7 (211B): also for an installation that lost the file
+            ConfiguredMarker::ensure('update'); // Also for an installation that lost the file
             $say('Database is at version '.$guard->codeVersion().'.');
-            // Package 07: what the migrations changed in the data (e.g. how many values were trimmed).
+            // What the migrations changed in the data (e.g. how many values were trimmed).
             $changed = UpgradeReport::pull();
             foreach ($changed as $line) {
                 $say($line);

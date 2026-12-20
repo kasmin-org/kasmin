@@ -7,11 +7,11 @@ use App\Support\Audit\Audit;
 use Illuminate\Support\Carbon;
 
 /**
- * Changes the status of events by date (EE02, PF04). Every date acts once, so a change by hand afterwards stays.
+ * Changes the status of events by date. Every date acts once, so a change by hand afterwards stays.
  */
 class EventStatus
 {
-    /** Statuses the status by date leaves alone; set back by hand to an active one, the event counts as checked then (105A). */
+    /** Statuses the status by date leaves alone; set back by hand to an active one, the event counts as checked then. */
     public const array STOPPED = ['finished', 'archived', 'cancelled'];
 
     public function tick(): int

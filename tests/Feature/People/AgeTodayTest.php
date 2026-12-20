@@ -17,7 +17,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 12b: next to the birth date of the master data the age as of today – in the administration, the portal and the
+ * Next to the birth date of the master data the age as of today – in the administration, the portal and the
  * public forms; at once by a small script, without JavaScript once the page comes back from the server. A date in the
  * future gets a hint instead of an age.
  */

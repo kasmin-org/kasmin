@@ -1,4 +1,4 @@
-{{-- Address labels (V10): A4 sheets of labels without margins, every label placed absolutely; empty cells are skipped labels. --}}
+{{-- Address labels: A4 sheets of labels without margins, every label placed absolutely; empty cells are skipped labels. --}}
 <!DOCTYPE html>
 <html>
 <head>

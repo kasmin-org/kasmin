@@ -94,7 +94,7 @@ class DatabaseUnreachableTest extends TestCase
     }
 
     /**
-     * 85B: the reason goes into the error log – class, SQLSTATE and error number of the driver, never host, port, user or
+     * The reason goes into the error log – class, SQLSTATE and error number of the driver, never host, port, user or
      * password – at most one line every 10 minutes.
      */
     public function test_the_reason_is_logged_without_the_access_data_at_most_every_ten_minutes(): void
@@ -128,7 +128,7 @@ class DatabaseUnreachableTest extends TestCase
         $this->assertCount(2, $lines);
     }
 
-    /** Review before 0.65 (85B): requests at the same moment – only the one that holds the lock checks and writes. */
+    /** Requests at the same moment – only the one that holds the lock checks and writes. */
     public function test_review_065_only_one_request_at_a_time_writes_the_line(): void
     {
         $count = 0;

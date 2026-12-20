@@ -40,7 +40,7 @@ use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
- * N4: what the form with the key "safety_sheet" did by its key are settings of every person form (health data, reminders,
+ * What the form with the key "safety_sheet" did by its key are settings of every person form (health data, reminders,
  * asked for for events, mail templates, minimum and maximum age); the person page shows only forms that apply.
  */
 class FormSettingsTest extends TestCase
@@ -226,7 +226,7 @@ class FormSettingsTest extends TestCase
         $saved = $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', $own)->assertOk()->json('data');
         $this->assertSame([15, true, 'form_reminder'], [$saved['max_age'], $saved['track_missing'], $saved['mail_templates']['reminder']]);
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['min_age' => 10, 'max_age' => 8] + $own)->assertStatus(422);
-        // A file of an installation before 0.66 still names the lists of a question: it is read, without them (N11, S1).
+        // A file of an installation before 0.66 still names the lists of a question: it is read, without them.
         $old = $own['fields'][0] + ['list_use' => ['kitchen']];
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$old]] + $own)->assertOk()->assertJsonPath('data.fields.0.label', 'A')->assertJsonMissingPath('data.fields.0.list_use');
 
@@ -238,7 +238,7 @@ class FormSettingsTest extends TestCase
         $viaMcp = (array) json_decode((string) $mcp->json('result.content.0.text'), true);
         $this->assertSame([15, true, 'form_reminder'], [$viaMcp['data']['max_age'] ?? null, $viaMcp['data']['track_missing'] ?? null, $viaMcp['data']['mail_templates']['reminder'] ?? null]);
 
-        // N7 (225B): only templates of the groups the admin interface offers (Forms, Event) – an invoice template is refused.
+        // Only templates of the groups the admin interface offers (Forms, Event) – an invoice template is refused.
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['reminder' => 'payment_reminder']] + $own)->assertStatus(422)
             ->assertJsonValidationErrors('mail_templates.reminder');
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['reminder' => 'event_information']] + $own)->assertOk();

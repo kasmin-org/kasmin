@@ -9,9 +9,9 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Confirmation of a sign-up (RG02). Since 02b like the login mail: a link that works anywhere and – for a sign-up made in a
+ * Confirmation of a sign-up. Since 02b like the login mail: a link that works anywhere and – for a sign-up made in a
  * browser – a code in the subject and in a large block, valid only in that browser (SignUps). A sign-up without a browser (the
- * API) gets only the link; its subject names the host the same way (30B): "Confirmation link for demo.example.org".
+ * API) gets only the link; its subject names the host the same way: "Confirmation link for demo.example.org".
  */
 class ConfirmSignUpMail extends Mailable
 {

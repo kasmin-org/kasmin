@@ -153,7 +153,7 @@ class AuditorTest extends TestCase
         Livewire::test(ManagePeriods::class)->assertActionHidden('create')->assertActionHidden('book_documents')
             ->assertTableActionHidden('move', $this->period)->assertTableActionHidden('keys', $this->period)->assertTableActionHidden('budget', $this->period)
             ->assertTableActionHidden('close', $this->period)->assertTableActionHidden('reopen', $this->period);
-        // Package 19: the overview of the chart without the way to edit it, and no opening balance sheet to book.
+        // The overview of the chart without the way to edit it, and no opening balance sheet to book.
         Livewire::test(ChartOfAccounts::class)->assertActionHidden('editChart')->assertSee($account->name);
         $this->get('/admin/accounts/edit')->assertForbidden();
         $this->get('/admin/accounting/opening-balance')->assertOk()->assertDontSee('Book opening balance sheet');

@@ -7,7 +7,7 @@ use App\Support\Calendar\CalendarLinks;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Calendars (V14). The addresses of the public feed and of the list of dates for websites, in all and per series (scope
+ * Calendars. The addresses of the public feed and of the list of dates for websites, in all and per series (scope
  * events:read); the personal feed of a person: whether it has a link and when it was last used (people:read), revoking it
  * (people:write). The secret link itself is made only by the person in the portal and never shown here: whoever has it
  * reads the person's registrations without logging in.

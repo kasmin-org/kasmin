@@ -9,7 +9,7 @@ use Sprain\SwissQrBill\DataGroup\Element\PaymentReference;
 use Sprain\SwissQrBill\PaymentPart\Translation\Translation;
 
 /**
- * Package 20: the HTML of a template filled with an invoice or a letter, for DomPDF. Everything that comes from a template
+ * The HTML of a template filled with an invoice or a letter, for DomPDF. Everything that comes from a template
  * or from data is escaped (texts through DocumentText); images are data URIs Kasmin made itself. The standard templates
  * give exactly the HTML of the fixed invoice and letter of the versions before (a test compares them), so an update does
  * not change what is printed.
@@ -65,7 +65,7 @@ final class DocumentHtml
     }
 
     /**
-     * The same HTML with every image named once (review of package 20): src="kasmin-image:<key>", the data URIs by key.
+     * The same HTML with every image named once: src="kasmin-image:<key>", the data URIs by key.
      * A letters PDF of 40 letters and their invoices with a logo of 1 MB in the letterhead held it 80 times – 115 MB of
      * HTML, more than a web host gives a request (128 MB). DocumentRenderer writes each image once to a file for DomPDF.
      *
@@ -378,9 +378,9 @@ final class DocumentHtml
         if ((string) $invoice->payer_vat_id !== '') {
             $rows .= '<tr><td>'.e(__('organisations.recipient_vat_id')).'</td><td>'.e($invoice->payer_vat_id).'</td></tr>';
         }
-        // Nobody pays a credit note: it mirrors its invoice (R5) and has no payment reference.
+        // Nobody pays a credit note: it mirrors its invoice and has no payment reference.
         if ((string) $invoice->reference !== '' && ! $creditNote) {
-            $rows .= '<tr><td>'.e(__('finance.reference')).'</td><td>'.e(SwissQr::paymentReference($invoice)).'</td></tr>'; // N1 (192B)
+            $rows .= '<tr><td>'.e(__('finance.reference')).'</td><td>'.e(SwissQr::paymentReference($invoice)).'</td></tr>';
         }
 
         return '<table class="meta">'.$rows.'</table>'."\n";

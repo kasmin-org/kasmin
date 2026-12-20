@@ -1,5 +1,5 @@
-{{-- The five areas at the top (B11); on phones they are at the top of the menu instead. The dashboard has no entry
-     here (02d): it opens with the logo, so that the areas fit next to the search on every common screen width. --}}
+{{-- The five areas at the top; on phones they are at the top of the menu instead. The dashboard has no entry
+     here: it opens with the logo, so that the areas fit next to the search on every common screen width. --}}
 @php($areas = \App\Filament\Support\Areas::visible())
 @if ($areas !== [])
     <x-filament::tabs :label="__('admin.areas.label')" class="hidden lg:flex ms-2" data-areas>

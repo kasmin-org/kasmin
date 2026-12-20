@@ -35,7 +35,7 @@ use Throwable;
  * Nothing is stored besides the lines: what is deferred is the balance of the two accounts per event, real account and
  * cost centre, so a reversal or a credit note with the event takes it out by itself.
  *
- * Package 17: a membership fee for a period that lies in a later accounting period (e.g. January's fee invoiced in December)
+ * A membership fee for a period that lies in a later accounting period (e.g. January's fee invoiced in December)
  * is deferred the same way, without an event: the line names the first day of the period of the fee (deferred_until), and the
  * fee is moved into the result on the first day of the accounting period of that day (periodMoves()). Per day, real account and
  * cost centre, like an event; a credit note with the same day takes it out by itself.
@@ -73,7 +73,7 @@ final class Deferrals
         return array_values(Account::query()->whereIn('system_key', array_values(self::ACCOUNTS))->pluck('id')->map(fn ($id) => (int) $id)->all());
     }
 
-    /** A line with the event is deferred when the event starts after the end of the period of the booking (N11: only with the switch). */
+    /** A line with the event is deferred when the event starts after the end of the period of the booking (only with the switch). */
     public static function later(Event $event, Period $period): bool
     {
         return self::after($event->starts_at->toDateString(), $period);
@@ -101,7 +101,7 @@ final class Deferrals
     }
 
     /**
-     * The day what is deferred for $day is moved (package 17: also the first day of the period of a membership fee): the first
+     * The day what is deferred for $day is moved (also the first day of the period of a membership fee): the first
      * day of the accounting period of $day (before the first period: the first day of the first period), or null while that
      * period does not exist.
      */
@@ -288,7 +288,7 @@ final class Deferrals
     public function run(?array $events = null): int
     {
         $this->failures = [];
-        // Package 17: membership fees for later periods first – they have no event (all of them, also when only some events run).
+        // Membership fees for later periods first – they have no event (all of them, also when only some events run).
         $made = $events === null ? $this->runPeriods() : 0;
         $seen = [];
         foreach ($this->plan($events) as $planned) {
@@ -326,7 +326,7 @@ final class Deferrals
     }
 
     /**
-     * Package 17: what is deferred without an event – membership fees for a period in a later accounting period – per first day
+     * What is deferred without an event – membership fees for a period in a later accounting period – per first day
      * of the period of the fee (deferred_until), real account and cost centre: the balance on the system accounts and the day of
      * the latest line.
      *
@@ -361,7 +361,7 @@ final class Deferrals
     }
 
     /**
-     * 154B (package 19): the membership fees deferred into a later period, one row per first day of the period of the fee – for
+     * The membership fees deferred into a later period, one row per first day of the period of the fee – for
      * the page "Deposits", the closing and REST: the day they are moved (null while that accounting period does not exist), what
      * is on "Prepaid expenses" and on "Deferred income". $upTo: as on that day (the end of a period that is closed).
      *
@@ -381,7 +381,7 @@ final class Deferrals
     }
 
     /**
-     * Package 17: the moves of membership fees that are due – once the first day of the accounting period of their period has
+     * The moves of membership fees that are due – once the first day of the accounting period of their period has
      * come, dated on that day (or on the latest line if that is later; today if that day lies in a closed period).
      *
      * @return list<array{day: string, date: Carbon, lines: list<array{deferral_id: int, account_id: int, cost_center_id: int|null, cents: int}>}>
@@ -416,7 +416,7 @@ final class Deferrals
     }
 
     /**
-     * Package 17: books the moves of membership fees that are due, one booking per first day of a period. Worked out again under
+     * Books the moves of membership fees that are due, one booking per first day of a period. Worked out again under
      * a lock of the accounting period the move is booked in (taken before the numbering, as a closing does), so two runs at once
      * move them once.
      *
@@ -465,7 +465,7 @@ final class Deferrals
         return $made;
     }
 
-    /** Package 17: the moves of membership fees after a booking of a fee whose period has begun; a failure waits for the nightly run. */
+    /** The moves of membership fees after a booking of a fee whose period has begun; a failure waits for the nightly run. */
     public function safelyForPeriods(): void
     {
         try {
@@ -506,7 +506,7 @@ final class Deferrals
 
     /**
      * Books everything that is deferred for the event into the result now, on its real accounts and cost centres – e.g.
-     * the deposit of a cancelled event that is lost. Final: later automatic moves leave it alone. $only (0.42, Q36): just
+     * the deposit of a cancelled event that is lost. Final: later automatic moves leave it alone. $only (0.42): just
      * these deposits, as keys "real account:cost centre" (key()); the others stay deferred.
      *
      * @param  list<string>|null  $only
@@ -624,7 +624,7 @@ final class Deferrals
             }
         }
 
-        // 154B (package 19): the membership fees that stay deferred at the end of the period – moved only in a later one.
+        // The membership fees that stay deferred at the end of the period – moved only in a later one.
         $fees = array_values(array_filter($this->feeOverview($period->ends_on->copy()), fn (array $row) => $row['due'] === null || $row['due']->gt($period->ends_on)));
 
         return ['moved' => $moved, 'carried' => $carried, 'fees' => $fees, 'pending' => $pending, 'warnings' => $warnings];

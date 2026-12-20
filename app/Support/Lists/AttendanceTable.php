@@ -3,7 +3,7 @@
 namespace App\Support\Lists;
 
 /**
- * The attendance list (V12) as one table for screen, XLSX and CSV (with the group as first column when it is split), and
+ * The attendance list as one table for screen, XLSX and CSV (with the group as first column when it is split), and
  * in parts for the PDF: one part per group, each on a page of its own, with a column to sign.
  */
 class AttendanceTable extends ListTable

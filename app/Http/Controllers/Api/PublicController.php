@@ -20,7 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Public events and forms without a token (PF02, RG09), for own websites. Sending a form only sends the confirmation mail.
+ * Public events and forms without a token, for own websites. Sending a form only sends the confirmation mail.
  */
 class PublicController extends Controller
 {
@@ -28,7 +28,7 @@ class PublicController extends Controller
 
     /**
      * Events with a public page, upcoming, also cancelled ones (status cancelled); filter by series (ids, comma-separated)
-     * and recurrence (id), as the list of dates for websites (V14).
+     * and recurrence (id), as the list of dates for websites.
      *
      * @unauthenticated
      */
@@ -57,17 +57,17 @@ class PublicController extends Controller
         $form = $this->find($slug);
 
         return response()->json(['data' => ['slug' => $form->slug, 'kind' => $form->kind, 'title' => $form->title, 'intro' => $form->intro, 'state' => $form->state(), 'challenge' => ProofOfWork::enabled() ? ProofOfWork::challenge() : null,
-            // A question on a custom field is described like a question of its type (V8). Only the choices that are offered, with their ids; an answer
-            // names one by its id or label, with its text as {"option": …, "text": …} (N11, 47).
+            // A question on a custom field is described like a question of its type. Only the choices that are offered, with their ids; an answer
+            // names one by its id or label, with its text as {"option": …, "text": …}.
             'fields' => ($this->forms->questions($form)->fields ?? collect())->map(fn (FormField $f) => $f->asAsked())->map(fn (FormField $f) => ['key' => $f->key, 'type' => $f->type, 'label' => $f->label, 'help' => $f->help, 'required' => $f->required,
                 'multiple' => $f->isMultiple(), 'choices' => $f->choices->where('active', true)->map(fn (FieldChoice $c) => $c->only(['id', 'label', 'with_text']))->values()->all()])->values()->all(),
-            // V3: the text of the required consent (membership_consent) when the role makes people members for the duration.
+            // The text of the required consent (membership_consent) when the role makes people members for the duration.
             'membership_consent' => $this->consent($form),
-            // V9: the address (no, optional, required: street, postal_code, city, country).
+            // The address (no, optional, required: street, postal_code, city, country).
             'ask_address' => $form->asksAddress() ? $form->ask_address : 'no',
-            // N8 (241B): phone and country are not taken while their fixed field is hidden in the portal.
+            // Phone and country are not taken while their fixed field is hidden in the portal.
             'asks_phone' => PublicForms::asksPhone($form), 'asks_country' => PublicForms::asksCountry($form),
-            // B1: the minimum age (0: everybody). Younger people are refused (422, error too_young: their legal guardian registers
+            // The minimum age (0: everybody). Younger people are refused (422, error too_young: their legal guardian registers
             // them in the portal, login_url); a form without a date of birth needs age_confirmed instead.
             'min_age' => PublicForms::minimumAge($form), 'asks_birth_date' => PublicForms::asksBirthDate($form),
             'asks_age_confirmation' => PublicForms::asksAgeConfirmation($form), 'login_url' => route('login')]]);
@@ -96,15 +96,15 @@ class PublicController extends Controller
         $form = $this->find($slug);
         abort_unless($form->state() === 'open', 403, 'This form is closed.');
         $questions = $this->forms->questions($form);
-        // The same answers as the page of the form: the address as the form says (V9), the minimum age (B1).
+        // The same answers as the page of the form: the address as the form says, the minimum age.
         $data = app(PublicFormController::class)->data($request, $questions, true, PublicForms::asksBirthDate($form), $form);
         if (($consent = $this->consent($form)) !== null) {
             $request->validate(['membership_consent' => ['accepted']]);
-            $data['membership_consent'] = $consent; // the text as it is shown (V3)
+            $data['membership_consent'] = $consent; // the text as it is shown
         }
         abort_unless(ProofOfWork::valid($request->input('pow')), 422, 'The proof of work is missing, wrong or already used.');
         if ($form->kind === 'signup') {
-            // An account (B16): the confirmation link creates the person.
+            // An account: the confirmation link creates the person.
             $this->signUps->request([
                 'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'],
                 'newsletter' => Newsletter::asks($form) && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,

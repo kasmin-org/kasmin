@@ -8,8 +8,8 @@ use Illuminate\Support\Str;
 use Symfony\Component\Mime\Crypto\DkimSigner;
 
 /**
- * DNS check of the sender domains (ST02): SPF and DMARC for every account, with concrete suggestions; warning if DMARC
- * is not "p=reject". DKIM only where Kasmin signs itself (02e: SMTP relay without signature, direct delivery): whether
+ * DNS check of the sender domains: SPF and DMARC for every account, with concrete suggestions; warning if DMARC
+ * is not "p=reject". DKIM only where Kasmin signs itself (SMTP relay without signature, direct delivery): whether
  * PHP can sign and whether the TXT record at <selector>._domainkey.<domain> holds exactly the public key of the account.
  * The server of a provider signs with its own key and selector, which Kasmin neither knows nor needs: no DKIM line.
  */
@@ -66,7 +66,7 @@ class MailDns
             'detail' => $spf ? '' : __('system.dns.spf_missing'),
         ];
 
-        // DKIM: only where Kasmin signs (02e). The record of exactly the configured selector, compared with the key.
+        // DKIM: only where Kasmin signs. The record of exactly the configured selector, compared with the key.
         if ($account !== null && $account->signsDkim()) {
             $checks[] = $this->dkim($domain, $account);
         }

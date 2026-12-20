@@ -16,7 +16,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 /**
- * API and MCP tokens (AD81, X03): create with scopes and expiry (the token is shown once), revoke, last use.
+ * API and MCP tokens: create with scopes and expiry (the token is shown once), revoke, last use.
  */
 class ApiTokenResource extends Resource
 {

@@ -38,7 +38,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Recurring dates (V14): the rule, the dates as copies with everything configured, single dates moved or cancelled alone,
+ * Recurring dates: the rule, the dates as copies with everything configured, single dates moved or cancelled alone,
  * changes for the following or all dates, a new rule from a day on, single events again – in the admin interface, the
  * REST API and MCP, with the rights of the person.
  */
@@ -151,7 +151,7 @@ class RecurrencesTest extends TestCase
     public function test_the_dates_keep_the_own_roles_the_membership_for_the_duration_and_the_member_discount(): void
     {
         $this->admin();
-        // Own roles (V4), a membership for the duration of the event (V3) and a member discount (V5) on the first date.
+        // Own roles, a membership for the duration of the event and a member discount on the first date.
         $type = MembershipType::query()->create(['name' => 'Evening member', 'pays_fee' => true, 'fee_cents' => 100]);
         $yearly = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 3000]);
         $this->evening->update(['membership_fee' => 'extra']);

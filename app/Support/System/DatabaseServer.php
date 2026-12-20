@@ -42,7 +42,7 @@ class DatabaseServer
      */
     public static function parse(string $version): array
     {
-        // N2 (4): the same reading as the set-up script (ks_database_version()) – one implementation.
+        // The same reading as the set-up script (ks_database_version()) – one implementation.
         SetupFunctions::load();
         [$kind, $number] = \ks_database_version($version);
 
@@ -51,7 +51,7 @@ class DatabaseServer
 
     public static function minimum(string $kind): string
     {
-        return Requirements::spec()['database'][$kind === 'MariaDB' ? 'mariadb' : 'mysql']; // N2: requirements.json
+        return Requirements::spec()['database'][$kind === 'MariaDB' ? 'mariadb' : 'mysql']; // Requirements.json
     }
 
     /** @param  array{kind: string, version: string}  $server */

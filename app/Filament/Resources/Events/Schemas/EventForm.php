@@ -55,7 +55,7 @@ class EventForm
 {
     public static function configure(Schema $schema): Schema
     {
-        // G8: the form in tabs – general, roles and places, prices and instalments; the registrations have their own page (G26). N11 (S3): each tab shows
+        // The form in tabs – general, roles and places, prices and instalments; the registrations have their own page. Each tab shows
         // what every event needs, rare functions come with a button (MoreFunctions). The open tab stays in the address (?tab=…), Filament opens the
         // tab of the first error. The key of a tab is never the name of a list in it: the buttons of the list would not be found.
         $edit = fn (?Event $record): bool => self::mayEdit($record);
@@ -65,7 +65,7 @@ class EventForm
             Tabs::make(__('admin.event.singular'))->key('event-tabs', isInheritable: false)->columnSpanFull()->persistTabInQueryString()->tabs([
                 Tab::make(__('admin.event.tabs.general'))->key('tab-general', isInheritable: false)->icon('heroicon-o-information-circle')->schema([
                     Section::make()->disabled(fn (?Event $record) => ! self::mayEdit($record))->columnSpanFull()->columns(['md' => 2])->schema(self::general()),
-                    // G8: what is needed rarely, collapsed – the title, dates and registration stay at the top.
+                    // What is needed rarely, collapsed – the title, dates and registration stay at the top.
                     Section::make(__('admin.event.more_details'))->disabled(fn (?Event $record) => ! self::mayEdit($record))->collapsible()->collapsed()->columnSpanFull()->columns(['md' => 2])
                         ->description(__('admin.event.more_details_hint'))->schema(self::details()),
                     ...MoreFunctions::make('general_functions', [
@@ -105,7 +105,7 @@ class EventForm
     private static function general(): array
     {
         return [
-            // N4: "Template (optional)" prefills the new event; roles, prices, payment plan and documents are copied
+            // "Template (optional)" prefills the new event; roles, prices, payment plan and documents are copied
             // when it is created (EventTemplates::fill(), CreateEvent).
             Select::make('template')->label(__('admin.event.template_optional'))->placeholder(__('admin.event.placeholders.template'))->searchable()->columnSpanFull()->dehydrated(false)->live()
                 ->options(fn () => EventTemplate::query()->orderBy('title')->pluck('title', 'id')->all())
@@ -115,7 +115,7 @@ class EventForm
             Select::make('event_series_id')->searchable()->preload()->label(__('admin.event.series'))->placeholder(__('admin.event.placeholders.series'))->relationship('series', 'name')->createOptionForm([
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200),
             ]),
-            // 45B: "Cancelled" only with the action "Cancel the event", which tells the people registered; 88B: back from it only
+            // "Cancelled" only with the action "Cancel the event", which tells the people registered; Back from it only
             // with the action "Take place after all" (audit entry) – a cancelled event shows only "Cancelled" here.
             Select::make('status')->label(__('admin.event.status'))->default('draft')->required()
                 ->options(fn (?Event $record) => $record?->status === 'cancelled'
@@ -126,7 +126,7 @@ class EventForm
                         $fail($record?->status === 'cancelled' ? __('events.reinstate_only_by_action') : __('events.cancel_only_by_action'));
                     }
                 })
-                // G36: one short sentence; the message of the check names the action in full.
+                // One short sentence; the message of the check names the action in full.
                 ->helperText(fn (?Event $record) => $record === null ? null : ($record->status === 'cancelled' ? __('admin.event.status_hint_cancelled') : __('admin.event.status_hint'))),
             DateTimePicker::make('starts_at')->label(__('admin.event.starts_at'))->required()->seconds(false)
                 ->live(onBlur: true)->afterStateUpdated(function (DateTimePicker $component, ?string $state, mixed $oldRaw, Get $get, Set $set, ?Event $record): void {
@@ -163,7 +163,7 @@ class EventForm
             DateTimePicker::make('announce_at')->label(__('admin.event.announce_at'))->seconds(false)->helperText(__('admin.event.announce_hint')),
             DatePicker::make('answers_until')->label(__('admin.event.answers_until'))->helperText(__('admin.event.answers_until_hint')),
             DatePicker::make('age_reference_date')->label(__('admin.event.age_reference'))->helperText(__('admin.event.age_reference_hint')),
-            // S17: only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
+            // Only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
             TextInput::make('forms_confirm_days')->label(__('admin.event.forms_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.forms_confirm_hint'))
                 ->visible(fn (mixed $state) => filled($state) || self::healthDataAsked()),
             Checkbox::make('registration_binding')->label(__('admin.event.binding'))->default(true)->helperText(__('admin.event.binding_hint'))->columnSpanFull(),
@@ -181,12 +181,12 @@ class EventForm
     {
         return Repeater::make('roles')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.event.roles'))->hiddenLabel()->columns(['md' => 2])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_role'))
             ->itemLabel(fn (array $state) => self::roleSummary($state))->truncateItemLabel(false)->collapsible()
-            // G8: a saved role is collapsed with its summary ("Child · 20 places · 8–13 years · 420.00 €"); a new one is open.
+            // A saved role is collapsed with its summary ("Child · 20 places · 8–13 years · 420.00 €"); a new one is open.
             ->collapsed(fn (?Schema $item): bool => self::saved($item))
             // A role with registrations stays: they refer to it.
             ->deleteAction(fn (Action $action) => $action->hidden(fn (array $arguments, Repeater $component, ?Event $record): bool => in_array(self::row($component, $arguments)['role_key'] ?? null, self::rolesInUse($record), true)))
             ->schema([
-                // Templates (V4): they fill in name, kind and who registers.
+                // Templates: they fill in name, kind and who registers.
                 Select::make('template')->label(__('participant_roles.template'))->placeholder(__('admin.event.placeholders.role_template'))->options(fn () => EventRole::offeredTemplates())->dehydrated(false)->live()->columnSpanFull()
                     ->visible(fn (Get $get) => blank($get('id')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.template_hint'))
                     ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
@@ -216,7 +216,7 @@ class EventForm
                 Money::input('price_cents', __('admin.finance.price')),
                 TextInput::make('min_age')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
                 TextInput::make('max_age')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
-                // Without children and legal guardians (V6) nobody registers for somebody else.
+                // Without children and legal guardians nobody registers for somebody else.
                 Select::make('registered_by')->label(__('admin.event.registered_by'))->required()
                     ->options(fn () => Children::used() ? __('admin.event.registered_by_options') : collect(__('admin.event.registered_by_options'))->except('guardian')->all())
                     ->default(fn () => EventRole::usuallyRegisteredBy('participant')),
@@ -257,7 +257,7 @@ class EventForm
                     TextInput::make('refund_until_days')->label(__('admin.finance.refund_until_days'))->numeric()->minValue(0)->visible(fn (Get $get) => (bool) $get('refundable'))
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.refund_until_hint')),
                     Checkbox::make('confirms_place')->label(__('admin.finance.confirms_place'))->inline(false),
-                    Select::make('paid_add_group_id')->searchable()->label(__('admin.finance.paid_add_group'))->placeholder(__('admin.event.placeholders.group'))->options(fn () => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->whereDoesntHave('roleAssignments'))), // never a group with roles (V17)
+                    Select::make('paid_add_group_id')->searchable()->label(__('admin.finance.paid_add_group'))->placeholder(__('admin.event.placeholders.group'))->options(fn () => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->whereDoesntHave('roleAssignments'))), // never a group with roles
                     Select::make('paid_remove_group_id')->searchable()->label(__('admin.finance.paid_remove_group'))->placeholder(__('admin.event.placeholders.group'))->options(fn () => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual'))),
                     Checkbox::make('discounts_apply')->label(__('admin.finance.discounts_apply'))->default(true)->inline(false)
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.discounts_apply_hint')),
@@ -282,7 +282,7 @@ class EventForm
     }
 
     /**
-     * V5: the member discount is stored with each role, as an amount or a percentage. It is entered here for all roles together: these fields have
+     * The member discount is stored with each role, as an amount or a percentage. It is entered here for all roles together: these fields have
      * the state of the hidden ones of the roles(), which store it, and belong to who may change the roles.
      */
     private static function memberDiscount(): FormFunction
@@ -423,7 +423,7 @@ class EventForm
     }
 
     /**
-     * Two roles of an event (V4) and two instalments of its payment plan (B8) never have the same name, regardless of upper and lower case.
+     * Two roles of an event and two instalments of its payment plan never have the same name, regardless of upper and lower case.
      */
     private static function uniqueInRepeater(Field $component, string $field, string $message): Closure
     {
@@ -444,7 +444,7 @@ class EventForm
     }
 
     /**
-     * G8: the label of a role in the form – its name and what matters at a glance: places, ages and price.
+     * The label of a role in the form – its name and what matters at a glance: places, ages and price.
      *
      * @param  array<array-key, mixed>  $state  the role as it would be saved: the price in cents
      */

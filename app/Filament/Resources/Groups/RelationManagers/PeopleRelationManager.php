@@ -35,7 +35,7 @@ class PeopleRelationManager extends RelationManager
         return $group;
     }
 
-    /** Members of a group with roles are added and removed by administrators only (V17). */
+    /** Members of a group with roles are added and removed by administrators only. */
     private function mayChange(): bool
     {
         return $this->group()->kind === 'manual' && Permissions::current('people', 'edit') && (Permissions::administrator() || ! GroupRoles::grantsRoles($this->group()));

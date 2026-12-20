@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
- * What people chose (N11, 47) – in questions of forms and in custom fields alike: the one place that reads it, checks it and shows it, whether
+ * What people chose – in questions of forms and in custom fields alike: the one place that reads it, checks it and shows it, whether
  * it comes from the portal, a public form, the admin interface, REST, MCP or an import.
  *
  *   one choice          {"option": 12}      with the text it asks for   {"option": 12, "text": "Nuts"}

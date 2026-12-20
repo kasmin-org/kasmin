@@ -15,7 +15,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * A label only once per form (R14) and portal addresses of forms by their number (R15).
+ * A label only once per form and portal addresses of forms by their number.
  */
 class FieldLabelsTest extends TestCase
 {

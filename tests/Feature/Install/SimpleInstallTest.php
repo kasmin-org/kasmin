@@ -152,7 +152,7 @@ class SimpleInstallTest extends TestCase
 
     public function test_a_semicolon_cannot_add_a_host_to_the_connection(): void
     {
-        // Review after 0.52: PDO takes the last "host=" of its DSN. A local host with "kasmin;host=203.0.113.66" as the name of the
+        // PDO takes the last "host=" of its DSN. A local host with "kasmin;host=203.0.113.66" as the name of the
         // database (or a socket path with ";host=…", which counts as local) connected to 203.0.113.66 – without the access code.
         $base = ['port' => '3306', 'user' => 'kasmin', 'password' => 'pw'];
         $socket = '/var/run/mysqld/mysqld.sock;host=203.0.113.66;port=3306';
@@ -175,7 +175,7 @@ class SimpleInstallTest extends TestCase
         $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20'], $resolve, 'unknown.host', fn () => []));
         $this->assertSame(['198.51.100.20'], \ks_own_addresses([], $resolve, 'webserver.local', fn () => []), 'the name of the computer');
         $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local', fn () => []));
-        // The Host header proves nothing (review before 0.52): whoever calls the page chooses it, also a name of their own.
+        // The Host header proves nothing: whoever calls the page chooses it, also a name of their own.
         $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Club.Example.org:443'], $resolve, '', fn () => []));
         $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'club.example.org'], $resolve, '', fn () => []), 'without an address of the server itself, the Host header proves nothing');
         $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, '', fn () => []), 'one spelling of IPv6');
@@ -247,7 +247,7 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * Review after 0.52: an old .htaccess that delivers existing files as they are (left over from a CMS) came before Kasmin's rules
+     * An old .htaccess that delivers existing files as they are (left over from a CMS) came before Kasmin's rules
      * and delivered .env and the logs (checked with Apache: 200 with the content of .env). Kasmin's rules come first now, and the
      * rewrite lines of the old file are comments – also "RewriteEngine Off" and "RewriteBase", which would switch Kasmin's off.
      */
@@ -345,11 +345,11 @@ class SimpleInstallTest extends TestCase
         $this->assertStringNotContainsString("\$_POST['target']", $web, 'no other target folder in the browser');
         $this->assertStringNotContainsString('install?token=', $web, 'the token is never shown or put into an address');
         $this->assertStringContainsString('<meta name="referrer" content="no-referrer">', $web);
-        // N2: step 2 checks the database ("Check and continue"); step 3 – the list of GitHub, the download – only after it.
+        // Step 2 checks the database ("Check and continue"); step 3 – the list of GitHub, the download – only after it.
         $locality = (int) strpos($web, 'ks_database_locality($db[\'host\'], ks_own_addresses($_SERVER))');
         $this->assertGreaterThan(0, $locality);
         $tested = (int) strpos($web, '$server = ks_test_database($db, $address);');
-        // 86B: counted (and refused when used up) before the database is asked.
+        // Counted (and refused when used up) before the database is asked.
         $this->assertLessThan($tested, (int) strpos($web, '$until = ks_database_test_allowed($dir, ks_client_address($_SERVER, $dir), $accessCode);'));
         $this->assertGreaterThan($locality, $tested);
         $loaded = (int) strpos($web, '[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode, null, null, $databaseChecked);');
@@ -359,7 +359,7 @@ class SimpleInstallTest extends TestCase
         $this->assertStringContainsString("\$address = \$locality !== null && \$locality['kind'] === 'name' ? (string) array_key_first(\$locality['addresses']) : null;", $web);
         // Step 3 only for the browser that checked the database (its state file), and only after it answered.
         $this->assertStringContainsString("if (! \$databaseChecked || ! \$owned) {\n            throw new RuntimeException(ks_t('steps.locked', \$lang));", $web);
-        // Package 10: the signature of the release follows the package into the job.
+        // The signature of the release follows the package into the job.
         $this->assertStringContainsString("['zip' => \$release['zip'], 'sha' => \$release['sha'], 'sig' => \$release['sig'],", $web);
         // At the end: the files moved, .env with the token, the script and its files deleted, the token handed over in a POST.
         $this->assertMatchesRegularExpression('/ks_move_unpacked\(\$job\[\'work\'\]\.\'\/unpack\', \$target\);.*?\$token = ks_write_env\(\$target, \$state\[\'db\'\], \(string\) \$state\[\'app_url\'\], true\);.*?\$left = ks_cleanup\(.*?ks_handover_form\(/s', $web);
@@ -393,7 +393,7 @@ class SimpleInstallTest extends TestCase
 
     public function test_within_the_60_minutes_github_is_asked_only_after_the_database_answered(): void
     {
-        // 5B: the session remembers a database that answered for the rest of the 60 minutes – then, and only then, the list.
+        // The session remembers a database that answered for the rest of the 60 minutes – then, and only then, the list.
         $now = 1_800_000_000;
         $session = [];
         $this->assertFalse(\ks_database_checked($session, $now));
@@ -427,7 +427,7 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * The page in the 60 minutes after the upload (5B), served by the development server of PHP – N2: in steps. Step 1 shows the
+     * The page in the 60 minutes after the upload, served by the development server of PHP – N2: in steps. Step 1 shows the
      * requirements and the disclaimer, step 2 the database; a database that does not answer is refused before GitHub is asked
      * (this test has no access to GitHub: a request would show "GitHub is not reachable"), and step 3 cannot be opened.
      */
@@ -468,7 +468,7 @@ class SimpleInstallTest extends TestCase
             $this->assertStringNotContainsString('name="release"', $get('?step=3'), 'no version without a database that answered');
             $this->assertFileDoesNotExist($site.'/.env');
 
-            // 86B: 10 tests of the database in 5 minutes per address – the 11th is refused before the database is asked.
+            // 10 tests of the database in 5 minutes per address – the 11th is refused before the database is asked.
             for ($i = 2; $i <= 10; $i++) {
                 $this->assertStringNotContainsString('Too many tests of the database', $send($post, '?step=2'), "test {$i}");
             }
@@ -520,7 +520,7 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * 86B: tests of the database without the access code – at most 10 within 5 minutes per address, counted in a PHP file that
+     * Tests of the database without the access code – at most 10 within 5 minutes per address, counted in a PHP file that
      * shows nothing over HTTP, with a hash of the address instead of the address.
      */
     public function test_the_tests_of_the_database_are_limited_per_address(): void
@@ -554,7 +554,7 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * Review before 0.65 (86B): an IPv6 network counts as one address (/64 – whoever has one can use 2^64 addresses), and all
+     * An IPv6 network counts as one address (/64 – whoever has one can use 2^64 addresses), and all
      * addresses together get at most 30 tests within 5 minutes; the access code lifts both limits.
      */
     public function test_review_065_the_tests_of_the_database_count_an_ipv6_network_and_all_addresses_together(): void
@@ -597,13 +597,13 @@ class SimpleInstallTest extends TestCase
             @file_get_contents($url.'?step=1', false, stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true,
                 'header' => "Content-Type: application/x-www-form-urlencoded\r\nCookie: {$cookie}\r\n", 'content' => http_build_query(['csrf' => $csrf[1] ?? '', 'step' => '1', 'action' => 'next', 'disclaimer' => '1', 'server_configured' => '1'])]]));
             $step2 = (string) @file_get_contents($url.'?step=2', false, stream_context_create(['http' => ['header' => "Cookie: {$cookie}\r\n"]]));
-            // N2: the banner of step 2 says where the code is and that the file is fetched via FTP.
+            // The banner of step 2 says where the code is and that the file is fetched via FTP.
             $this->assertStringContainsString('data-code-needed', $step2, $this->serverOutput($server));
             $this->assertStringContainsString('This script was uploaded more than 60 minutes ago', $step2);
             $this->assertStringContainsString('download the file kasmin-setup-code.php and open it with a text editor', $step2);
             $this->assertMatchesRegularExpression('/<input id="code" name="code" autocomplete="off" required>/', $step2);
             $this->assertFileExists($site.'/kasmin-setup-code.php');
-            // N2: the code file opened in the browser says that it can only be read via FTP – never the code.
+            // The code file opened in the browser says that it can only be read via FTP – never the code.
             $file = (string) @file_get_contents('http://127.0.0.1:'.$port.'/kasmin-setup-code.php', false, stream_context_create(['http' => ['ignore_errors' => true]]));
             $this->assertStringContainsString('This file can only be read via FTP.', $file);
             $this->assertStringNotContainsString(\ks_access_code($site)['code'], $file);
@@ -613,7 +613,7 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * Follow-up N1 (184B): the development server of PHP on a port the system gives (port 0: free for sure, not a random guess
+     * The development server of PHP on a port the system gives (port 0: free for sure, not a random guess
      * that another process – a parallel test, a service of the CI runner – may hold), started again on a new port if it stops,
      * and returned once it accepts connections (up to 15 s on slow CI runners).
      *

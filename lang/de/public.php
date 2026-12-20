@@ -24,14 +24,14 @@ return [
     'signup_active_hint' => 'Nur wenn dieses Formular eingeschaltet und offen ist, können sich Erziehungsberechtigte selbst registrieren; dann zeigt auch die Startseite „Zum ersten Mal registrieren“.',
     'signup_group_hint' => 'Die Person, die sich registriert, kommt nach der Bestätigung in diese Gruppe.',
     'on_start_page' => 'Auf der Startseite zeigen', 'no_signup_title' => 'Registrierung derzeit nicht möglich', 'no_signup' => 'Derzeit können sich keine neuen Erziehungsberechtigten selbst registrieren. Bitte wenden Sie sich direkt an uns.',
-    // Mindestalter eines öffentlichen Formulars (B1, 0.44).
+    // Mindestalter eines öffentlichen Formulars (0.44).
     'min_age' => 'Mindestalter', 'years' => 'Jahre', 'from_age' => 'ab :age', 'everybody' => 'alle',
     'min_age_help' => 'Wer jünger ist, wird nicht angenommen; die erziehungsberechtigte Person meldet im Portal an. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
     'min_age_hint' => 'Dieses Formular ist für Personen ab :age Jahren. Kinder meldet ihre erziehungsberechtigte Person im Portal an.',
     'too_young' => 'Dieses Formular ist für Personen ab :age Jahren. Bitte lassen Sie sich von Ihrer erziehungsberechtigten Person anmelden.',
     'too_young_link' => 'Zur Anmeldung im Portal (für Ihre erziehungsberechtigte Person)',
     'age_confirmation' => 'Ich bin mindestens :age Jahre alt.',
-    // Without children and legal guardians (V6): only the minimum age (review after 0.44).
+    // Without children and legal guardians: only the minimum age.
     'for_age' => 'Dieses Formular ist für Personen ab :age Jahren.',
     'min_age_help_adults' => 'Wer jünger ist, wird nicht angenommen. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
     // G2, G9, G12, G37 (GUI-Review 12/2026): Meldungen am Feld, Pflichtfelder, Prüfung beim Verlassen, Anrede „Sie“.

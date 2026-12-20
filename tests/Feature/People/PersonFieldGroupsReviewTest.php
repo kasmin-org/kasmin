@@ -33,7 +33,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Review before 0.43: findings on custom fields for groups (P8) and the modes of automatic numbers (P7).
+ * Findings on custom fields for groups and the modes of automatic numbers.
  */
 class PersonFieldGroupsReviewTest extends TestCase
 {
@@ -46,7 +46,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         parent::setUp();
         $this->travelTo(Carbon::parse('2027-03-01 10:00'));
         app(Defaults::class)->install('en');
-        PersonField::query()->delete(); // N10: the fields of the standard content (member number …); these tests make their own
+        PersonField::query()->delete(); // The fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
         $this->team = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
     }
@@ -67,7 +67,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F1: an automatic number only for some groups with a number in the file – the membership of the row gave out the next
+     * An automatic number only for some groups with a number in the file – the membership of the row gave out the next
      * automatic number first (and the counter moved on), as the fields for groups are set after the membership. A number from
      * the file is taken as it is; a person the field is not for gets the number the membership gives, as without the file.
      */
@@ -89,7 +89,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F3: recalculating the groups by rules for one person (API, import) read the values of the rule's field and the roles
+     * Recalculating the groups by rules for one person (API, import) read the values of the rule's field and the roles
      * through groups of everybody – for every person written, an import of many rows read the whole table each row.
      */
     public function test_recalculating_for_one_person_reads_only_that_person(): void
@@ -128,7 +128,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F4: merging two people kept the value of the kept person also where it was hidden (the field is not for it) and the
+     * Merging two people kept the value of the kept person also where it was hidden (the field is not for it) and the
      * duplicate's value was the one shown – after the merge the person is in the group and showed the old, hidden value.
      */
     public function test_merging_keeps_the_value_that_was_shown(): void
@@ -154,7 +154,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F5: the status of a person form for groups read the groups of the form again for every person – a list of 200
+     * The status of a person form for groups read the groups of the form again for every person – a list of 200
      * participants with a form for groups asked 200 times.
      */
     public function test_the_groups_of_a_form_are_read_once_for_a_list(): void
@@ -176,7 +176,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F6: the German setting read "Vergabe: erster Jahres-Mitgliedschaft"; the description of assign_person_numbers and of
+     * The German setting read "Vergabe: erster Jahres-Mitgliedschaft"; the description of assign_person_numbers and of
      * POST /person-fields/{field}/numbers still named the mode "members", which the API refuses since 0.43.
      */
     public function test_the_modes_of_numbers_are_named_as_they_are(): void
@@ -228,7 +228,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertTrue($welcomed->people()->whereKey($gina->id)->exists(), 'the automation of the group ran');
     }
 
-    /** F2: through REST/MCP the person is put into the group at once – and the automation of the group runs. */
+    /** Through REST/MCP the person is put into the group at once – and the automation of the group runs. */
     public function test_the_api_puts_the_person_into_the_group_and_runs_its_automation(): void
     {
         $adults = Group::query()->create(['name' => 'Adults', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18]]]]);
@@ -246,7 +246,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F8: two requests at the same moment put a person into a group twice (two running rows, the automation twice). The
+     * Two requests at the same moment put a person into a group twice (two running rows, the automation twice). The
      * database keeps one running membership per group and person; ended ones stay as history.
      */
     public function test_a_person_has_one_running_membership_of_a_group_also_at_the_same_moment(): void
@@ -277,7 +277,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F8: whether a person has a number was read without a lock – on MariaDB/MySQL from the snapshot of a transaction that
+     * Whether a person has a number was read without a lock – on MariaDB/MySQL from the snapshot of a transaction that
      * began earlier, so two requests at the same moment could give one person two numbers. The person and its number are
      * read under a lock now (SQLite has no row locks: there the rule is checked, MariaDB/MySQL see the SQL).
      */
@@ -300,7 +300,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         }
     }
 
-    /** Review after 0.43.0: the bulk action "Remove from group" ends the membership like leave() – it is no longer the running one. */
+    /** The bulk action "Remove from group" ends the membership like leave() – it is no longer the running one. */
     public function test_the_bulk_removal_ends_the_running_membership(): void
     {
         $ann = Person::factory()->create();
@@ -312,7 +312,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertSame(1, DB::table('group_memberships')->where('person_id', $ann->id)->where('ended_id', 0)->count());
     }
 
-    /** Review after 0.43.0: the import read the groups of a field for groups again for every row and value (2,000 rows: 31,000 queries). */
+    /** The import read the groups of a field for groups again for every row and value (2,000 rows: 31,000 queries). */
     public function test_the_import_reads_the_groups_of_a_field_once(): void
     {
         $fields = [$this->field('Car', 'text', [], [$this->team->id]), $this->field('Licence', 'text', [], [$this->team->id])];
@@ -330,7 +330,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertSame([$fields[0]->id => 'VW', $fields[1]->id => 'B'], app(PersonFields::class)->values(Person::query()->where('first_name', 'P7')->sole()));
     }
 
-    /** Review after 0.43.0: the list of people worked out all values of a person for every column (all people, 40 fields: 252 s). */
+    /** The list of people worked out all values of a person for every column (all people, 40 fields: 252 s). */
     public function test_the_list_of_people_works_out_the_values_of_a_row_once(): void
     {
         foreach (['Car', 'Licence', 'Seats'] as $name) {

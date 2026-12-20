@@ -44,7 +44,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * 0.49 (review 0.48 / 1A): the event folder of a larger camp is made in the background in blocks, like the letters PDF (0.46)
+ * 0.49: the event folder of a larger camp is made in the background in blocks, like the letters PDF (0.46)
  * and by the same engine – by the lists page (it asks by itself), REST/MCP (continue) and the cron job, each block with the
  * rights of who started it. One job per event; the file is private, for who may see the health data of the event, deleted
  * after a day, and every download is in the audit log. Here 2 children make a block (EventFolderJobs::$perBlock), and the
@@ -65,7 +65,7 @@ class EventFolderInBackgroundTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-06-01 12:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
@@ -172,7 +172,7 @@ class EventFolderInBackgroundTest extends TestCase
     public function test_the_page_makes_the_folder_in_blocks_polls_and_offers_the_download(): void
     {
         $this->actAs($this->admin);
-        // The message goes by itself after 10 s (as the letters PDF, review after 0.46.0).
+        // The message goes by itself after 10 s (as the letters PDF).
         $part = Livewire::test(EventFolderJob::class, ['event' => $this->event->id])->call('start')->assertDispatched('print-jobs-changed')
             ->assertNotified(Notification::make()->title(__('lists.folder_jobs.started', ['count' => 5, 'blocks' => 3]))->body(__('lists.folder_jobs.started_hint'))->info()->duration(10000));
         $job = PrintJob::query()->sole();
@@ -368,7 +368,7 @@ class EventFolderInBackgroundTest extends TestCase
     }
 
     /**
-     * Review before 0.49: every page of a child names its legal guardian with phone and e-mail (and their emergency
+     * Every page of a child names its legal guardian with phone and e-mail (and their emergency
      * contacts). Anonymising only the guardian left them in the finished file for a day, and a running folder printed them
      * on the blocks made before.
      */
@@ -389,7 +389,7 @@ class EventFolderInBackgroundTest extends TestCase
 
         $this->actAs($this->admin);
         $alex = Person::query()->where('first_name', 'Alex')->firstOrFail();
-        // A legal guardian of children is anonymised only after its guardianships ended (review 0.44, 4B).
+        // A legal guardian of children is anonymised only after its guardianships ended.
         $alex->wards()->get()->each(fn (Person $kid) => app(Guardianships::class)->end($kid, $alex, 'test'));
         app(Privacy::class)->anonymise($alex, 'request');
         $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status);
@@ -408,7 +408,7 @@ class EventFolderInBackgroundTest extends TestCase
         return PrintJob::query()->findOrFail($id);
     }
 
-    /** Review 0.49 / 7B (feedback round 02e): the people of a job are kept only while it is made, then only their number. */
+    /** The people of a job are kept only while it is made, then only their number. */
     public function test_a_job_forgets_its_people_when_it_ends_and_keeps_their_number(): void
     {
         $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
@@ -429,7 +429,7 @@ class EventFolderInBackgroundTest extends TestCase
         $this->assertSame('expired', PrintJob::query()->findOrFail($id)->status, 'the finished one goes too: the child is registered for its event');
     }
 
-    /** Review 0.49 / 8B: "Make it again" – the file of the folder before goes as soon as the new one is done, not a day later. */
+    /** "Make it again" – the file of the folder before goes as soon as the new one is done, not a day later. */
     public function test_a_new_folder_of_the_event_deletes_the_file_of_the_one_before_once_it_is_done(): void
     {
         $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
@@ -453,7 +453,7 @@ class EventFolderInBackgroundTest extends TestCase
         $this->assertSame(['done', 'done'], [PrintJob::query()->findOrFail($own)->status, $new->refresh()->status]);
     }
 
-    /** Review 0.49 / 9B: deleting the event deletes the files of its event folders at once, not at the next run of the cron job. */
+    /** Deleting the event deletes the files of its event folders at once, not at the next run of the cron job. */
     public function test_deleting_the_event_deletes_the_files_of_its_folders_at_once(): void
     {
         $token = ApiToken::issue($this->admin, 'script', ['events:read', 'health:read'])['plain'];
@@ -487,7 +487,7 @@ class EventFolderInBackgroundTest extends TestCase
     }
 
     /**
-     * Review before 0.49: a database error in the template of a block comes wrapped (ViewException) and repeats the SQL with
+     * A database error in the template of a block comes wrapped (ViewException) and repeats the SQL with
      * its values. The job kept that message as its error – on the lists page, in REST and MCP –; now only the SQLSTATE, as for
      * a database error that comes by itself (letters PDF, 0.46).
      */

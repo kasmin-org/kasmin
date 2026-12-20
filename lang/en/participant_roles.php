@@ -1,6 +1,6 @@
 <?php
 
-// Own participant roles of an event (V4)
+// Own participant roles of an event
 return [
     'roles_hint' => 'Who can take part: per role a free name, a price, places and age limits of its own. Without a role nobody registers, e.g. for a general assembly.',
     'template' => 'Template', 'template_hint' => 'Fills in name, kind and who registers of a usual role; everything can be changed.',

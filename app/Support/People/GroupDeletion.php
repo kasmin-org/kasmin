@@ -11,7 +11,7 @@ use App\Support\System\Docs;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Deleting a group that custom fields or person forms are "only for" (G2, 0.50): the group drops out of their setting. A
+ * Deleting a group that custom fields or person forms are "only for" (0.50): the group drops out of their setting. A
  * field or form whose last group it was applies to everybody from then on. The admin interface (the delete dialog) and
  * REST/MCP (409 with the same list until the deletion is confirmed) name the fields and forms before.
  *
@@ -77,7 +77,7 @@ final class GroupDeletion
                 Audience::setGroups($form, $rest === [] ? 'all' : 'groups', $rest);
             }
             // A field for everybody now: the values of people outside the group count from now on, also for groups with rules
-            // on the field (G3); the members of the group are marked by the deletion itself.
+            // on the field; the members of the group are marked by the deletion itself.
             $everybody = array_column(array_filter($affected['fields'], fn (array $r) => $r['last']), 'id');
             if ($everybody !== []) {
                 app(RuleGroupRefresh::class)->mark(DB::table('person_field_values')->whereIn('person_field_id', $everybody)->distinct()->pluck('person_id')->all());

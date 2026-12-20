@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * X07: a write request with the same "Idempotency-Key" is carried out once; a repetition gets the first answer.
+ * A write request with the same "Idempotency-Key" is carried out once; a repetition gets the first answer.
  */
 class Idempotency
 {

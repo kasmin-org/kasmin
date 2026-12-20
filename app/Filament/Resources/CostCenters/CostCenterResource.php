@@ -29,7 +29,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 /**
- * Cost centres (E1a, E1e, E1f, E1j): what a booking was for. One over all years, active or not per period; carries its
+ * Cost centres: what a booking was for. One over all years, active or not per period; carries its
  * result into a fund or is allocated to others.
  */
 class CostCenterResource extends Resource

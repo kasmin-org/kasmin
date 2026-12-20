@@ -8,7 +8,7 @@ use App\Models\Person;
 use Illuminate\Support\Carbon;
 
 /**
- * What a membership costs in a year (V18): the yearly fee, in the year of joining by the rule of the membership type, and the
+ * What a membership costs in a year: the yearly fee, in the year of joining by the rule of the membership type, and the
  * joining fee in yearly instalments. Only the first day of the membership counts; the last day changes nothing (a fee is per
  * started year). All amounts in cents.
  *
@@ -16,10 +16,10 @@ use Illuminate\Support\Carbon;
  *   full     the whole fee
  *   cutoff   joining on or after a day of the year (first_year_from, MM-DD) pays first_year_percent of it, e.g. half from 1 July
  *   monthly  the months from the month of joining to December: joining on 15 March pays 10/12
- *   none     nothing in the year of joining, the fee from the next full year (package 17)
+ *   none     nothing in the year of joining, the fee from the next full year
  *
  * The rules are for the yearly interval; a type that invoices per month, quarter or half year charges the months from the
- * month of joining in its first period (MembershipFees, package 17).
+ * month of joining in its first period (MembershipFees).
  */
 final class FirstYearFees
 {

@@ -23,7 +23,7 @@ use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Groups, rooms and duties of an event (EC04): divisions with units, a proposal that spreads the people, and moving
+ * Groups, rooms and duties of an event: divisions with units, a proposal that spreads the people, and moving
  * people by hand.
  */
 class EventDivisions extends Page
@@ -49,7 +49,7 @@ class EventDivisions extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
-    /** G26: the tab in the sub-navigation of the event. */
+    /** The tab in the sub-navigation of the event. */
     public static function getNavigationLabel(): string
     {
         return __('events.divisions.title');
@@ -86,7 +86,7 @@ class EventDivisions extends Page
                     Checkbox::make('balance_gender')->label(__('events.divisions.balance_gender'))->default($defaults('balance_gender'))->disabled(fn ($get) => (bool) $get('separate_gender')),
                     Checkbox::make('separate_gender')->label(__('events.divisions.separate_gender'))->default($defaults('separate_gender'))->live(),
                     Select::make('siblings')->label(__('events.divisions.siblings'))->options(__('events.divisions.siblings_options'))->default($defaults('siblings'))->required()
-                        ->visible(fn () => Children::used())->dehydratedWhenHidden(), // siblings only with children and legal guardians (V6)
+                        ->visible(fn () => Children::used())->dehydratedWhenHidden(), // siblings only with children and legal guardians
                 ])
                 ->action(function (array $data) {
                     $options = ['balance_age' => (bool) $data['balance_age'], 'balance_gender' => (bool) ($data['balance_gender'] ?? false) && ! $data['separate_gender'],
@@ -164,7 +164,7 @@ class EventDivisions extends Page
             $people = $service->people($division);
             $placed = $service->placed($division);
             $row = fn (Participation $p) => ['id' => $p->id, 'name' => $p->person?->fullName(), 'age' => $p->person?->ageAt($event->starts_at), 'gender' => (string) $p->person?->getAttribute('gender'), 'role' => $p->role_key,
-                // The role is named for care and team (V4).
+                // The role is named for care and team.
                 'role_name' => EventRole::kindIn($event, $p->role_key) !== 'participant' ? EventRole::nameIn($event, $p->role_key) : null, 'unit' => $placed[$p->id] ?? null];
             $divisions[] = [
                 'model' => $division,

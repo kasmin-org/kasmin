@@ -15,7 +15,7 @@ class CreateMailing extends CreateRecord
 
     protected static string $resource = MailingResource::class;
 
-    /** G35: a new mailing is a draft – nothing is sent yet – and "create another" makes no sense for it. */
+    /** A new mailing is a draft – nothing is sent yet – and "create another" makes no sense for it. */
     protected static bool $canCreateAnother = false;
 
     protected function getCreateFormAction(): Action

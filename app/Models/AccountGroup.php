@@ -8,7 +8,7 @@ use App\Support\Accounting\Chart;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A group of the chart of accounts (package 19): one level under the five fixed types – e.g. Expenses → "Events" →
+ * A group of the chart of accounts: one level under the five fixed types – e.g. Expenses → "Events" →
  * Accommodation, Food, Travel. Every account belongs to exactly one group of its type; the overview adds up every group. The
  * standard groups carry an internal key (never shown) so that a later version can put new accounts of Kasmin into them; their
  * names can be changed like any other.

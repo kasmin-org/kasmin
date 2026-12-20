@@ -8,9 +8,9 @@ use PDOException;
 use Throwable;
 
 /**
- * 85B: why the database does not answer, in the error log – at most one line every 10 minutes.
+ * Why the database does not answer, in the error log – at most one line every 10 minutes.
  *
- * The page "Database currently not reachable" (26B) says nothing about the cause, on purpose. The administrators find it in the
+ * The page "Database currently not reachable" says nothing about the cause, on purpose. The administrators find it in the
  * error log (storage/logs, or the log page of the system status): the class of the error, the SQLSTATE and the error number of
  * the driver (e.g. 2002 = connection refused, 1045 = access denied, 1049 = unknown database). Never the message of the driver:
  * it names the host, the port, the user and sometimes the database – the password never, but the line must not help anybody

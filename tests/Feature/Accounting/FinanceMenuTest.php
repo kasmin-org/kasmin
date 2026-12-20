@@ -25,7 +25,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Package 19b: the menu of the area Accounting – ten sections instead of about twenty entries, the pages of a section as tabs, every
+ * The menu of the area Accounting – ten sections instead of about twenty entries, the pages of a section as tabs, every
  * old address still opens and marks its section, and every role sees exactly the pages it may open (the rights are unchanged).
  */
 class FinanceMenuTest extends TestCase
@@ -114,7 +114,7 @@ class FinanceMenuTest extends TestCase
         // The area at the top leads to the overview.
         $this->assertSame(url('/admin/accounts'), Areas::visible()['finance']['url']);
 
-        // Bank: incoming payments with the bank import, outgoing payments; Settings: five tabs (package 20: the templates).
+        // Bank: incoming payments with the bank import, outgoing payments; Settings: five tabs (the templates).
         $bank = $this->dom((string) $this->get('/admin/outgoing-payments')->assertOk()->getContent());
         $this->assertSame('bank', $this->active($bank));
         $this->assertCount(2, $this->nodes($bank, '//*[@data-finance-tabs="bank"]//a'));

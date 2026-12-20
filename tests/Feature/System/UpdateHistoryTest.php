@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\Lang;
 use Tests\TestCase;
 
 /**
- * N7 (238): the history of the updates – one entry per update from kasmin:upgrade (every way of updating ends there), with
- * from → to, how, the report; nothing for a run that changed nothing; only administrators see it (page, REST, MCP). N7 (211B):
+ * The history of the updates – one entry per update from kasmin:upgrade (every way of updating ends there), with
+ * from → to, how, the report; nothing for a run that changed nothing; only administrators see it (page, REST, MCP). N7:
  * kasmin:upgrade leaves the marker that locks the set-up script.
  */
 class UpdateHistoryTest extends TestCase
@@ -58,7 +58,7 @@ class UpdateHistoryTest extends TestCase
         $this->assertSame(['1.1.0', '1.2.0', 'manual', 'done'], [$run->from_version, $run->to_version, $run->kind, $run->status]);
         $this->assertContains('Database is at version 1.2.0.', $run->report ?? []);
         $this->assertContains('Example: 3 values changed.', $run->report ?? []);
-        // 211B: an installation without the marker of the set-up script gets it from the update.
+        // An installation without the marker of the set-up script gets it from the update.
         $this->assertFileExists(ConfiguredMarker::path());
         $this->assertSame('storage/app/private/kasmin-configured.txt', ConfiguredMarker::PATH);
 

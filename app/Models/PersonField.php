@@ -17,14 +17,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * An own field for people (V8): text, number, date, a choice (of one or several) or an automatic number (auto_number, e.g. the
+ * An own field for people: text, number, date, a choice (of one or several) or an automatic number (auto_number, e.g. the
  * member number). Administration decides the name, whether it is required, the order and
  * who sees and edits it (an area of the permissions). Unencrypted: confidential data belong into forms.
  *
  * @property int $id
  * @property string $key
  * @property string $name
- * @property string $type text, number, date, choice, auto_number – or core: a fixed field of Kasmin (N7, CoreFields)
+ * @property string $type text, number, date, choice, auto_number – or core: a fixed field of Kasmin (CoreFields)
  * @property bool $multiple a choice of several at once
  * @property-read Collection<int, FieldChoice> $choices
  * @property string|null $help
@@ -40,7 +40,7 @@ use Illuminate\Validation\ValidationException;
  * @property array{all?: bool, people?: list<int>}|null $numbers_pending whom numbers are still to be given (0.45, in blocks)
  * @property string|null $auto_assign when the field gets its value by itself (AUTO_ASSIGN)
  * @property string $portal hidden, visible or editable: what the person and its legal guardians do with it in the portal
- * @property string $applies_to all, or groups: only for the members of its groups (P8, 0.43)
+ * @property string $applies_to all, or groups: only for the members of its groups (0.43)
  * @property int|null $section_id the section (heading) it is shown under, null: "More details"
  * @property Carbon|null $created_at
  */
@@ -61,7 +61,7 @@ class PersonField extends BaseModel
 
     public const array DEFAULT_AUTO_ASSIGN = ['auto_number' => 'year_membership'];
 
-    /** For whom the field is (P8, 0.43): everybody, or only the members of the chosen groups. */
+    /** For whom the field is (0.43): everybody, or only the members of the chosen groups. */
     public const APPLIES_TO = ['all', 'groups'];
 
     public const DEFAULT_FORMAT = '{number}';
@@ -73,7 +73,7 @@ class PersonField extends BaseModel
 
     protected $attributes = ['multiple' => false, 'view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden', 'applies_to' => 'all'];
 
-    /** N7 (204A): the global scope that leaves out the fixed fields (type "core", CoreFields) – everything else sees own fields only. */
+    /** The global scope that leaves out the fixed fields (type "core", CoreFields) – everything else sees own fields only. */
     public const string CUSTOM = 'custom';
 
     protected static function booted(): void
@@ -87,7 +87,7 @@ class PersonField extends BaseModel
             }
         });
         static::saved(fn (PersonField $field) => $field->isCore() ? CoreFields::flush() : null);
-        // N7: a new own field without a place goes to the end of the one order of fixed and own fields (not before the names).
+        // A new own field without a place goes to the end of the one order of fixed and own fields (not before the names).
         static::creating(function (PersonField $field): void {
             if (! $field->isCore() && $field->sort === 0) {
                 $max = PersonField::query()->withoutGlobalScope(self::CUSTOM)->max('sort');
@@ -114,7 +114,7 @@ class PersonField extends BaseModel
         return ['multiple' => 'boolean', 'required' => 'boolean', 'is_unique' => 'boolean', 'active' => 'boolean', 'sort' => 'integer', 'reminder_days' => 'integer', 'next_number' => 'integer', 'numbers_pending' => 'array'];
     }
 
-    /** N7 (204A): a fixed field of Kasmin (first name, …), not an own field. */
+    /** A fixed field of Kasmin (first name, …), not an own field. */
     public function isCore(): bool
     {
         return $this->type === CoreFields::TYPE;

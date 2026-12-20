@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * The categories of the audit log (Q6): every entry has exactly one, derived from its action when it is written and
+ * The categories of the audit log: every entry has exactly one, derived from its action when it is written and
  * stored with it. The permission "Audit log" of a role counts for all categories or for the ones chosen; entries of other
  * categories are not shown – in the admin interface, its exports and REST/MCP.
  *
@@ -65,7 +65,7 @@ final class AuditCategories
         'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'AccountGroup' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',
         'AllocationRule' => 'finance', 'Fund' => 'finance', 'Period' => 'finance', 'ExpenseClaim' => 'finance',
         'FixedAsset' => 'finance', 'Supplier' => 'finance', 'Organisation' => 'finance', 'SupplierInvoice' => 'finance', 'SupplierPayment' => 'finance',
-        'OutgoingPayment' => 'finance', 'DocumentTemplate' => 'finance', // package 20: templates of invoices and letters
+        'OutgoingPayment' => 'finance', 'DocumentTemplate' => 'finance', // Templates of invoices and letters
         'MailAccount' => 'mail', 'MailTemplate' => 'mail', 'Mailing' => 'mail', 'SenderProfile' => 'mail',
         'Automation' => 'automations',
         'Consent' => 'privacy',
@@ -135,7 +135,7 @@ final class AuditCategories
      * The categories a person sees in the audit log: null = all (administrators, and every role whose permission counts
      * for all), else the ones its roles with the permission choose together; empty when none.
      *
-     * With $ownEvents the roles for the own events count as well (P40): for entries the caller has already limited to the
+     * With $ownEvents the roles for the own events count as well: for entries the caller has already limited to the
      * own events of the person, e.g. the registrations in the timeline of a person page.
      *
      * @return list<string>|null

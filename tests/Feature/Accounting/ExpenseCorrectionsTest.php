@@ -30,7 +30,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Corrections of expense claims (package 08): taking back an approval (BH4) and a cash payout recorded by mistake (BK8),
+ * Corrections of expense claims: taking back an approval (BH4) and a cash payout recorded by mistake (BK8),
  * a payout that came back for several claims of one transfer (BK6). The numbers are those of docs/admin/expenses.md.
  */
 class ExpenseCorrectionsTest extends TestCase
@@ -190,7 +190,7 @@ class ExpenseCorrectionsTest extends TestCase
 
     public function test_after_taking_back_an_approval_a_claim_of_an_event_follows_its_series(): void
     {
-        // 78B (package 12c): Kim's claim for the alumni weekend was approved while its series had no cost centre ("General").
+        // Kim's claim for the alumni weekend was approved while its series had no cost centre ("General").
         // The series got "Alumni" since; the approval is taken back – the new approval books on "Alumni", not on "General" again.
         // A claim without an event keeps the cost centre of its first approval.
         Settings::set('use_cost_centers', '1');
@@ -211,7 +211,7 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertSame([null, $general->id], [$claim->refresh()->cost_center_id, $plain->refresh()->cost_center_id]);
         $this->assertSame(Account::query()->where('name', 'Material')->value('id'), $claim->account_id, 'the account stays');
 
-        // The form of the approval proposes the cost centre of the series (95A, package 15); approved without one, the claim follows it.
+        // The form of the approval proposes the cost centre of the series; approved without one, the claim follows it.
         $this->actingAs($this->bo)->withSession(['two_factor_passed' => true]);
         Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->mountTableAction('approve', $claim)->assertTableActionDataSet(['cost_center_id' => $alumni->id]);
         $this->claims->approve($claim->refresh(), $this->bo);
@@ -224,7 +224,7 @@ class ExpenseCorrectionsTest extends TestCase
 
     public function test_a_claim_of_an_event_without_a_cost_centre_of_its_series_keeps_the_one_chosen(): void
     {
-        // Review of package 12c (78B): the series of the event has no cost centre, so the claim was entered on "Workshop" by hand.
+        // The series of the event has no cost centre, so the claim was entered on "Workshop" by hand.
         // Nothing for the new approval to follow – after Cancel approval the claim keeps "Workshop" instead of falling back to
         // the standard cost centre.
         Settings::set('use_cost_centers', '1');
@@ -247,7 +247,7 @@ class ExpenseCorrectionsTest extends TestCase
     {
         // Review of package 12c (78B with PR2/73B): Kim's claim was approved on "General" while the series had no cost centre; the
         // series then got "Alumni" through the preview, which moved the line onto "Alumni". Taking the approval back must reverse
-        // it where it is now ("Alumni") – reversed on "General", the new approval (on "Alumni", 78B) left General at -61.70 and
+        // it where it is now ("Alumni") – reversed on "General", the new approval (on "Alumni") left General at -61.70 and
         // Alumni at 123.40.
         Settings::set('use_cost_centers', '1');
         $series = EventSeries::query()->create(['name' => 'Alumni weekend']);
@@ -272,8 +272,8 @@ class ExpenseCorrectionsTest extends TestCase
 
     public function test_an_approval_on_the_cost_centre_a_series_moves_onto_is_taken_back_there(): void
     {
-        // Review after 0.62.0: the series "Camp" books on "Camp A". Kim's claim of 61.70 was approved on "Camp B" by hand, Toni's
-        // claim of 20.00 on "Camp A". The series changes to "Camp B" (73B): the move takes Toni's 20.00 from A onto B – Kim's line
+        // The series "Camp" books on "Camp A". Kim's claim of 61.70 was approved on "Camp B" by hand, Toni's
+        // claim of 20.00 on "Camp A". The series changes to "Camp B": the move takes Toni's 20.00 from A onto B – Kim's line
         // was on B already and does not move. Taking Kim's approval back must reverse it on B, not follow the move "back" to A.
         Settings::set('use_cost_centers', '1');
         $a = CostCenter::query()->create(['name' => 'Camp A', 'carries' => true]);
@@ -300,8 +300,8 @@ class ExpenseCorrectionsTest extends TestCase
 
     public function test_a_deposit_moved_into_the_result_and_then_onto_another_cost_centre_is_taken_back_there(): void
     {
-        // Review after 0.62.0: Kim's claim for the camp of 2028 was approved in 2027 on "Camp A" – a deposit (Prepaid expenses).
-        // The camp begins, the deposit moves into the result of 2028 (still "Camp A"); then the series changes to "Camp B" (73B),
+        // Kim's claim for the camp of 2028 was approved in 2027 on "Camp A" – a deposit (Prepaid expenses).
+        // The camp begins, the deposit moves into the result of 2028 (still "Camp A"); then the series changes to "Camp B",
         // which moves the expense of 2028 onto B. Taking the approval back must reverse it on B.
         Settings::set('use_cost_centers', '1');
         app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
@@ -329,7 +329,7 @@ class ExpenseCorrectionsTest extends TestCase
 
     public function test_an_approval_taken_back_twice_follows_a_chain_of_moves(): void
     {
-        // Review after 0.62.0: approved on A; the series moves A → B → A; taken back (on A), approved again (A); the series moves
+        // Approved on A; the series moves A → B → A; taken back (on A), approved again (A); the series moves
         // A → C; taken back again (on C) and approved again – every cost centre but C ends at zero.
         Settings::set('use_cost_centers', '1');
         [$a, $b, $c] = array_map(fn (string $n) => CostCenter::query()->create(['name' => $n, 'carries' => true]), ['Camp A', 'Camp B', 'Camp C']);
@@ -359,7 +359,7 @@ class ExpenseCorrectionsTest extends TestCase
 
     public function test_the_person_gets_a_short_mail_when_an_approval_or_a_cash_payout_is_cancelled(): void
     {
-        // 74B (package 12c): Kim was told "approved" and "paid back"; a cancellation is told as well – without the reason.
+        // Kim was told "approved" and "paid back"; a cancellation is told as well – without the reason.
         self::loginAddress($this->kim->id, 'kim@example.org');
         $claim = $this->claim();
         $this->claims->approve($claim, $this->bo);

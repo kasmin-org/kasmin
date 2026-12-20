@@ -1,5 +1,5 @@
 {{--
-    The choices of a question or of a custom field (N11, 47). One of up to five stands open to choose from, of more it is a list; several are ticked. The text a choice asks
+    The choices of a question or of a custom field. One of up to five stands open to choose from, of more it is a list; several are ticked. The text a choice asks
     for stands right below it. Without JavaScript every text field is there, and the server refuses a text without its choice;
     resources/js/choice-page.js shows only the one of what is chosen.
     $id, $name; $texts: the name of the texts; $label: of the question; $choices: to offer (Choices::offered()); $answer: the one so far; $typed: texts typed before (id => text), else null;

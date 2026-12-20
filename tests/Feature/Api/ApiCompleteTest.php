@@ -145,10 +145,10 @@ class ApiCompleteTest extends TestCase
             $this->assertArrayNotHasKey($key, (array) $this->withToken($token)->getJson('/api/v1/settings')->json('data'));
         }
         $this->assertSame('15', Settings::get('invoice_due_days'));
-        $this->withToken($token)->patchJson('/api/v1/settings', ['max_guardians' => 4])->assertUnprocessable(); // gone in 0.44 (P38)
+        $this->withToken($token)->patchJson('/api/v1/settings', ['max_guardians' => 4])->assertUnprocessable(); // gone in 0.44
         $this->withToken($token)->patchJson('/api/v1/settings', ['embed_origins' => 'https://www.example.org'])->assertUnprocessable(); // gone in 02e
 
-        // "Use children and legal guardians" (V6) is switched off only while nobody has a running legal guardian.
+        // "Use children and legal guardians" is switched off only while nobody has a running legal guardian.
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1');
         $child = Person::factory()->create(['birth_date' => now()->subYears(9)->toDateString()]);
         $guardian = Person::factory()->create(['birth_date' => '1980-02-02']);
@@ -166,7 +166,7 @@ class ApiCompleteTest extends TestCase
     public function test_public_endpoints_show_only_public_things(): void
     {
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on
         $event = Event::query()->create(['title' => 'Public', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open', 'public_page' => true]);
         $event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 5, 'registered_by' => 'admin']);
         Event::query()->create(['title' => 'Hidden', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open']);

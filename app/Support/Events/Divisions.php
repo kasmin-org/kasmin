@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Groups, rooms and duties within an event (EC04). The proposal spreads the people over the units: equal sizes,
+ * Groups, rooms and duties within an event. The proposal spreads the people over the units: equal sizes,
  * mixed or separated by gender, mixed ages, team roles spread evenly, siblings apart or together – as set for the
  * division. It is a proposal: everybody can be moved by hand afterwards, and a new proposal never moves people who
  * are already placed unless asked to start again.
@@ -106,7 +106,7 @@ class Divisions
                 $members[$unitId][] = $participationId;
             }
         }
-        // Care and team first (one per unit before a second one, V4), then the oldest: the hard cases get the free choice.
+        // Care and team first (one per unit before a second one), then the oldest: the hard cases get the free choice.
         $todo = $people->reject(fn (Participation $p) => isset($placed[$p->id]))
             ->sortBy(fn (Participation $p) => [$facts[$p->id]['team'] ? 0 : 1, -($facts[$p->id]['age'] ?? 0), $facts[$p->id]['gender'], $p->id])->values();
         /** @var list<int> $new */
@@ -172,7 +172,7 @@ class Divisions
     public function facts(Participation $participation, Event $event): array
     {
         $person = $participation->person;
-        // Siblings: the same family, i.e. children of the same legal guardian (P38); not without children and legal guardians (V6).
+        // Siblings: the same family, i.e. children of the same legal guardian; not without children and legal guardians.
         $families = $person !== null && Children::used() ? ['f'.($this->families[$person->id] ??= Families::key($person->id))] : [];
 
         return ['age' => $person?->ageAt($event->starts_at), 'gender' => (string) $person?->getAttribute('gender'), 'role' => $participation->role_key,

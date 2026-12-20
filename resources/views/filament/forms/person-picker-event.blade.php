@@ -1,4 +1,4 @@
-{{-- Package 22: one event in the field "Choose people" (inside x-for, `event`): the row takes all participants, the arrow shows statuses and groups. --}}
+{{-- One event in the field "Choose people" (inside x-for, `event`): the row takes all participants, the arrow shows statuses and groups. --}}
 <div class="flex items-stretch gap-1">
     <button type="button" data-pick x-on:click="takeAll('event', event.id)"
         class="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 rounded px-2 py-1 text-start text-gray-950 hover:bg-gray-50 focus:bg-gray-100 focus:outline-none dark:text-white dark:hover:bg-white/5 dark:focus:bg-white/10">

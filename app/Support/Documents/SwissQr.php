@@ -16,7 +16,7 @@ use Sprain\SwissQrBill\QrCode\QrCode;
 use Symfony\Component\Intl\Countries;
 
 /**
- * Package 20: the payment part of a Swiss QR-bill (SIX, Implementation Guidelines QR-bill 2.3). The data, its checks and the
+ * The payment part of a Swiss QR-bill (SIX, Implementation Guidelines QR-bill 2.3). The data, its checks and the
  * QR code with the Swiss cross come from sprain/swiss-qr-bill (MIT licence); Kasmin draws the receipt and the payment part
  * itself (DomPDF), with the measures of the style guide: 210 × 105 mm at the bottom of an A4 page, receipt 62 mm wide, the
  * QR code 46 × 46 mm.
@@ -30,7 +30,7 @@ use Symfony\Component\Intl\Countries;
  *   payment part then shows the empty box "Payable by (name/address)"), as is one with an unknown country.
  * - Characters: only those of the QR-bill (Latin, SIX IG 2.3 4.1.1). The library leaves the others out of the QR code only, so
  *   "Иван" would be an empty name there and stay in the text beside it; Kasmin writes them in Latin letters first
- *   ("Ivan"), so the code and the text say the same (review of package 20).
+ *   ("Ivan"), so the code and the text say the same.
  */
 final class SwissQr
 {
@@ -68,7 +68,7 @@ final class SwissQr
     }
 
     /**
-     * Follow-up N1 (192B): the reference to pay an invoice with, as it is shown – in the details and the payment block of the PDF,
+     * The reference to pay an invoice with, as it is shown – in the details and the payment block of the PDF,
      * `{{ invoice.reference }}`, the portal, the admin page and REST (`payment_reference`). With a QR-IBAN of the organisation the
      * bank accepts only the QR reference (the payment part carries it), so it is shown everywhere, in blocks as on the payment part
      * (21 00000 00003 13947 14300 09017); otherwise the RF reference of the invoice. Empty for a draft.

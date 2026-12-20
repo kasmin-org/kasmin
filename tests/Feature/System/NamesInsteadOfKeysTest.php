@@ -39,7 +39,7 @@ use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
- * B8: records are shown and edited with their name; the key is internal, made by the system, never shown and never
+ * Records are shown and edited with their name; the key is internal, made by the system, never shown and never
  * edited. References use the database id; REST and MCP accept the id or the exact name.
  */
 class NamesInsteadOfKeysTest extends TestCase

@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Form on a public address (PF01): register for an event, apply for the team, or subscribe to the newsletter (R26).
+ * Form on a public address: register for an event, apply for the team, or subscribe to the newsletter.
  *
  * @property int $id
  * @property string $slug
@@ -30,8 +30,8 @@ use Illuminate\Support\Str;
  * @property bool $active
  * @property bool $on_start_page
  * @property list<string>|null $old_slugs
- * @property string $ask_address "no", "optional" or "required": the address of the person (V9)
- * @property int $min_age younger people are not taken (B1, 0.44); 0: everybody. New forms: the age at which guardianships end
+ * @property string $ask_address "no", "optional" or "required": the address of the person
+ * @property int $min_age younger people are not taken (0.44); 0: everybody. New forms: the age at which guardianships end
  */
 class PublicForm extends BaseModel
 {
@@ -39,7 +39,7 @@ class PublicForm extends BaseModel
 
     public const KINDS = ['event', 'application', 'newsletter', 'signup'];
 
-    /** The active sign-up form for family accounts (B16), the open one first. */
+    /** The active sign-up form for family accounts, the open one first. */
     public static function signUp(): ?self
     {
         return self::query()->where('kind', 'signup')->where('active', true)->orderBy('id')->get()
@@ -67,7 +67,7 @@ class PublicForm extends BaseModel
     }
 
     /**
-     * The part of the address as it is saved (B15): trimmed, lower case, umlauts written out (ä → ae, ß → ss), other
+     * The part of the address as it is saved: trimmed, lower case, umlauts written out (ä → ae, ß → ss), other
      * accents removed, everything else a single hyphen, no hyphen at the ends; only a–z, 0–9 and "-", at most 64.
      */
     public static function slugFrom(?string $value): string
@@ -92,9 +92,9 @@ class PublicForm extends BaseModel
     protected static function booted(): void
     {
         // Always save the normalised address; an earlier address keeps forwarding to the form (links on websites).
-        // The sign-up form of the newsletter stays active and of its kind while the newsletter is on (R26).
+        // The sign-up form of the newsletter stays active and of its kind while the newsletter is on.
         static::deleting(fn (PublicForm $form) => Newsletter::guardForm($form, true));
-        // A new form starts with the age of majority of the installation as its minimum age (B1).
+        // A new form starts with the age of majority of the installation as its minimum age.
         static::creating(fn (PublicForm $form) => $form->getAttribute('min_age') === null ? $form->setAttribute('min_age', PublicForms::defaultMinimumAge()) : null);
         static::saving(function (PublicForm $form) {
             Newsletter::guardForm($form);
@@ -120,7 +120,7 @@ class PublicForm extends BaseModel
 
     /**
      * Whether the form asks for an address: only forms with a person of their own (event, application), and not while the
-     * fixed field is hidden in the portal (N8, 241B).
+     * fixed field is hidden in the portal.
      */
     public function asksAddress(): bool
     {
@@ -137,14 +137,14 @@ class PublicForm extends BaseModel
         return $this->intro ?: null;
     }
 
-    /** open, early or closed (PF04) */
+    /** open, early or closed */
     public function state(): string
     {
         if ($this->opens_at !== null && $this->opens_at->isFuture()) {
             return 'early';
         }
         if (($this->closes_at !== null && $this->closes_at->isPast()) || ($this->kind === 'event' && $this->event?->isOpenForRegistration() !== true)
-            || ($this->kind === 'newsletter' && ! Newsletter::enabled())) { // without the newsletter nobody subscribes (R26)
+            || ($this->kind === 'newsletter' && ! Newsletter::enabled())) { // without the newsletter nobody subscribes
             return 'closed';
         }
 

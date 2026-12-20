@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Compares issued invoices with what their payer has to pay now – after cancellations, changed siblings, new children or
- * prices (SD07, RF03). Drafts are recalculated at once; issued invoices only after a decision: the old invoice is cancelled
+ * prices. Drafts are recalculated at once; issued invoices only after a decision: the old invoice is cancelled
  * with a credit note, a new one replaces it, payments move over, and the rest becomes a credit with refund proposal.
  */
 class Corrections
@@ -179,7 +179,7 @@ class Corrections
     }
 
     /**
-     * The families an invoice is compared with (P38, 0.44): those of the first day of the event – for an invoice issued
+     * The families an invoice is compared with (0.44): those of the first day of the event – for an invoice issued
      * before that day, those of the day it was issued. A change of the legal guardian after the invoice was issued
      * proposes no correction of it (its sibling discount stays as it was issued); only the next invoices count the new
      * family. A cancellation, a new child or a new price still does.
@@ -199,7 +199,7 @@ class Corrections
 
     /**
      * What the invoice is for now: its registrations, and those its payer pays for now that are not on another valid
-     * invoice of the instalment (a new child, a child whose payer changed to this person). R2: one invoice per paying
+     * invoice of the instalment (a new child, a child whose payer changed to this person). One invoice per paying
      * person and instalment.
      *
      * @return Collection<int, Participation>

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * An invoice from the system used before (MI07): read-only.
+ * An invoice from the system used before: read-only.
  *
  * @property int $id
  * @property string $number

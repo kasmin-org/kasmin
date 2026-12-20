@@ -17,7 +17,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * Invoices from the system used before are kept as a read-only archive with their PDFs (MI07).
+ * Invoices from the system used before are kept as a read-only archive with their PDFs.
  */
 class InvoiceArchiveTest extends TestCase
 {

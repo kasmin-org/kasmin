@@ -27,8 +27,8 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Invoice runs per paying person and instalment (IN01, IN02; R2: one invoice for everything a person pays for), issuing with number and RF reference (IN03, IN05),
- * cancellation by credit note (IN10, RF02).
+ * Invoice runs per paying person and instalment (One invoice for everything a person pays for), issuing with number and RF reference,
+ * cancellation by credit note.
  */
 class Invoices
 {
@@ -73,9 +73,9 @@ class Invoices
     }
 
     /**
-     * Participations grouped by the paying person (R2) that are not invoiced for this instalment yet, for people who have
+     * Participations grouped by the paying person that are not invoiced for this instalment yet, for people who have
      * no invoice for it yet. A participation that comes later for somebody who already has one is added by a
-     * correction of that invoice (SD07).
+     * correction of that invoice.
      *
      * @return Collection<string, Collection<int, Participation>>
      */
@@ -154,8 +154,8 @@ class Invoices
     }
 
     /**
-     * A draft for one person or one organisation of the address book (V11), independent of events (AD24). Every line is
-     * booked on its own income account and cost centre (R20). An organisation must be active; it becomes a customer.
+     * A draft for one person or one organisation of the address book, independent of events. Every line is
+     * booked on its own income account and cost centre. An organisation must be active; it becomes a customer.
      *
      * @param  list<array{description: string, amount_cents: int, person_id?: int|null, revenue_account_id?: int|null, cost_center_id?: int|null}>  $lines
      */
@@ -177,7 +177,7 @@ class Invoices
     }
 
     /**
-     * What an invoice to an organisation says of its recipient (V11): name, address with the contact person and the VAT
+     * What an invoice to an organisation says of its recipient: name, address with the contact person and the VAT
      * number, as they are now – an issued invoice keeps them. Under a lock of the organisation: one switched off at the
      * same moment gets no invoice.
      *
@@ -197,7 +197,7 @@ class Invoices
     }
 
     /**
-     * The income account and the cost centre a line of a single invoice is booked on (R20): the ones given, by default
+     * The income account and the cost centre a line of a single invoice is booked on: the ones given, by default
      * "Other income" and the standard cost centre of that account, else the standard cost centre.
      *
      * @param  array{description: string, amount_cents: int, person_id?: int|null, revenue_account_id?: int|null, cost_center_id?: int|null}  $line
@@ -269,7 +269,7 @@ class Invoices
             $number = self::takeNumber($now->format('Y'));
 
             $installment = $invoice->installment;
-            // Package 17: membership fees and joining fees by the days of their types (else the setting of the invoices).
+            // Membership fees and joining fees by the days of their types (else the setting of the invoices).
             $fees = $invoice->event_id === null && ($invoice->installment_key === 'joining-fee' || str_starts_with((string) $invoice->installment_key, 'membership-')) ? MembershipFees::dueDays($invoice) : null;
             $due = $installment->due_date ?? $today->copy()->addDays($installment->due_days ?? $fees ?? Settings::int('invoice_due_days'));
             $invoice->forceFill([
@@ -284,7 +284,7 @@ class Invoices
     }
 
     /**
-     * The next invoice number: one range, or one per year (IN03). Its row stays locked until the invoice is saved, so the numbers have
+     * The next invoice number: one range, or one per year. Its row stays locked until the invoice is saved, so the numbers have
      * no gaps. The row is only inserted while it is missing, for the same reason as in Journal::lockNumbering(): two requests at
      * once waited for each other, and one failed.
      *
@@ -321,7 +321,7 @@ class Invoices
             ->max(fn (mixed $number): int => is_string($number) && preg_match($pattern, $number, $found) === 1 ? (int) $found[1] : 0);
     }
 
-    /** Queues the invoice mail with the PDF to the payer (IN06) or the organisation it is to (V11). */
+    /** Queues the invoice mail with the PDF to the payer or the organisation it is to. */
     public function send(Invoice $invoice): bool
     {
         if ($invoice->status === 'draft') {
@@ -332,10 +332,10 @@ class Invoices
     }
 
     /**
-     * Cancels an issued invoice with a credit note (IN10). The credit note mirrors the invoice (R5): every line with its
+     * Cancels an issued invoice with a credit note. The credit note mirrors the invoice: every line with its
      * amount before the discount and the reason, then its discount as its own position with the opposite sign – it reads
      * like the invoice, and its total is the total of the invoice, negative. The invoice is locked and checked again, so
-     * that two cancellations at once give one credit note. 152B (package 18): with $waive an invoice of membership fees waives the
+     * that two cancellations at once give one credit note. With $waive an invoice of membership fees waives the
      * fee – its periods (and instalments of a joining fee) count as paid and are never invoiced again; without it they are owed
      * again and invoiced again.
      */
@@ -366,9 +366,9 @@ class Invoices
                     'description' => Str::limit($line->description, 254 - mb_strlen($suffix), '…').$suffix,
                     'amount_cents' => -$line->amount_cents, 'discount_cents' => -$line->discount_cents,
                     'discount_label' => $line->discount_label, 'discount_position' => $line->discount_position, 'sort' => $line->getAttribute('sort'),
-                    'member_discount_cents' => -(int) $line->member_discount_cents, 'member_discount_label' => $line->member_discount_label, // V5
+                    'member_discount_cents' => -(int) $line->member_discount_cents, 'member_discount_label' => $line->member_discount_label,
                     'kind' => $line->kind, 'membership_type_id' => $line->membership_type_id, 'period' => $line->period,
-                    'period_starts_on' => $line->period_starts_on?->toDateString(), 'period_ends_on' => $line->period_ends_on?->toDateString(), // package 17
+                    'period_starts_on' => $line->period_starts_on?->toDateString(), 'period_ends_on' => $line->period_ends_on?->toDateString(),
                     'revenue_account_id' => $line->revenue_account_id, 'cost_center_id' => $line->cost_center_id,
                 ]);
             }
@@ -382,7 +382,7 @@ class Invoices
     }
 
     /**
-     * Extend deadline: the new due date of an open invoice. Follow-up N1 (162B): a due date moved later resets the reminders after
+     * Extend deadline: the new due date of an open invoice. Follow-up N1: a due date moved later resets the reminders after
      * the due date – they are sent again from the new date, and ending a membership on non-payment counts from a real new last
      * reminder. Reminder fees already invoiced are not invoiced twice (Reminders::feeCentsFor()). An earlier date keeps them.
      */
@@ -406,14 +406,14 @@ class Invoices
         });
     }
 
-    /** 152B: an invoice of the fee runs (membership-…) or of a joining fee, not of an event. */
+    /** An invoice of the fee runs (membership-…) or of a joining fee, not of an event. */
     public static function isMembershipFee(Invoice $invoice): bool
     {
         return $invoice->type === 'invoice' && $invoice->event_id === null
             && ($invoice->installment_key === 'joining-fee' || str_starts_with((string) $invoice->installment_key, 'membership-'));
     }
 
-    /** Payments of an invoice that is no longer valid become a credit of its payer (R22), with a refund proposal (RF02). */
+    /** Payments of an invoice that is no longer valid become a credit of its payer, with a refund proposal. */
     private function release(Invoice $invoice, ?string $refundReason): void
     {
         foreach ($invoice->payments()->get() as $payment) {

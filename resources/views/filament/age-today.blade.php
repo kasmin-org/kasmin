@@ -1,5 +1,5 @@
 {{--
-    The age as of today below the birth date in the person form (package 12b): written by the server for the value it knows,
+    The age as of today below the birth date in the person form: written by the server for the value it knows,
     updated by Alpine at once from the state of the field on the page (no request) – the same rule as AgeToday::text() and
     the component x-age-today of the portal.
 --}}

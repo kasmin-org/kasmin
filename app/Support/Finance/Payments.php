@@ -35,9 +35,9 @@ use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use RuntimeException;
 
 /**
- * Payments (PY01–PY07): manual booking, bank import from CSV/XLSX with saved column mapping, matching by reference.
+ * Payments: manual booking, bank import from CSV/XLSX with saved column mapping, matching by reference.
  * A fully paid invoice triggers the payment confirmation (with the paid invoice attached, configurable). A payment that
- * is not assigned yet is an unclear payment (R18): booked from the bank to "Unclear payments" until it is assigned,
+ * is not assigned yet is an unclear payment: booked from the bank to "Unclear payments" until it is assigned,
  * becomes a credit, is booked on another account (a donation, a grant, a transfer between own accounts) or is ignored.
  */
 class Payments
@@ -64,8 +64,8 @@ class Payments
     }
 
     /**
-     * Assigns a payment to an invoice. More than the open amount is split off as a credit of the payer (R22) with a refund
-     * proposal (PY05). The payment is locked and read again first (then the invoice): of two people assigning it at the
+     * Assigns a payment to an invoice. More than the open amount is split off as a credit of the payer with a refund
+     * proposal. The payment is locked and read again first (then the invoice): of two people assigning it at the
      * same moment, the second one is refused instead of moving it – the first invoice would count it as paid.
      */
     public function assign(Payment $payment, Invoice $invoice, string $match = 'manual', bool $quiet = false, ?string $refundReason = null): void
@@ -90,7 +90,7 @@ class Payments
     }
 
     /**
-     * One transfer for several invoices (PY02): invoice id => cents. What is left stays unassigned.
+     * One transfer for several invoices: invoice id => cents. What is left stays unassigned.
      *
      * @param  array<int, int>  $amounts
      */
@@ -141,7 +141,7 @@ class Payments
     }
 
     /**
-     * Books a payment that is no invoice payment on another account (R18), e.g. a donation, a grant or a transfer from an
+     * Books a payment that is no invoice payment on another account, e.g. a donation, a grant or a transfer from an
      * own savings account: from "Unclear payments" to that account (for income and expenses on a cost centre) on the day
      * given – by default the day of the payment, or today when its period is closed. The day needs an open period once
      * the accounting has started. Assigning it to an invoice later books it back.
@@ -161,7 +161,7 @@ class Payments
                 throw new RuntimeException(__('finance.elsewhere_before_paid', ['date' => $fresh->paid_on->isoFormat('L')]));
             }
             if (Period::query()->exists()) {
-                app(Periods::class)->open($day); // refused at once, with the period in the way (R12)
+                app(Periods::class)->open($day); // refused at once, with the period in the way
             }
             // The cost centre as it is now (chosen, else the account's, else the standard one) is kept: a later change of
             // a standard does not move what was booked.
@@ -233,7 +233,7 @@ class Payments
         }
     }
 
-    /** After the payment, as configured in the payment plan: place confirmed, groups changed (PY07, A03). */
+    /** After the payment, as configured in the payment plan: place confirmed, groups changed. */
     private function followUps(Invoice $invoice): void
     {
         $installment = $invoice->installment;
@@ -256,7 +256,7 @@ class Payments
                     GroupMembers::leave($group, $person->id);
                 }
             }
-            // Never into a group with roles (V17): GroupMembers::join refuses it.
+            // Never into a group with roles: GroupMembers::join refuses it.
             $group = $installment->paid_add_group_id !== null ? Group::query()->find($installment->paid_add_group_id) : null;
             if ($group !== null) {
                 GroupMembers::join($group, $person->id, 'payment', trigger: false);
@@ -273,7 +273,7 @@ class Payments
      * row imported again is skipped; identical rows within one file are all imported (e.g. two fees of the same amount
      * on one day).
      *
-     * $seconds (review after 0.43.0): a web hoster stops a request after 30 s, a statement of 2,000 lines takes longer. With
+     * $seconds: a web hoster stops a request after 30 s, a statement of 2,000 lines takes longer. With
      * a limit, the import stops after the row at which it is reached and "remaining" counts the rows not looked at; the
      * same file imported again goes on where it stopped (the rows done are recognised as already imported).
      *
@@ -303,7 +303,7 @@ class Payments
             $this->open = null;
         }
         $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
-        // The bell (G7): an incomplete file stays there until it is imported completely; only the number is kept.
+        // The bell: an incomplete file stays there until it is imported completely; only the number is kept.
         $person = auth()->user();
         app(BankImportNotice::class)->record(BankImportNotice::ref($path, $account), $result['remaining'], $person instanceof Person ? $person : null);
         if ($result['outgoing'] > 0 && $result['remaining'] === 0) {
@@ -355,7 +355,7 @@ class Payments
             $text = (string) ($row[(int) $mapping['amount']] ?? '');
             $amount = $this->amount($text);
             if ($amount === null || $amount === 0) {
-                // N1 (175B): a number that is ambiguous (0.125) is counted and named, not guessed; a heading is no number.
+                // A number that is ambiguous (0.125) is counted and named, not guessed; a heading is no number.
                 $result['ambiguous'] += $amount === null && AmountText::looksLikeNumber(str_replace(Currency::CODES, '', $text)) ? 1 : 0;
 
                 continue;
@@ -369,7 +369,7 @@ class Payments
             $date = $this->date($row[(int) $mapping['date']] ?? null, (string) ($mapping['date_format'] ?? 'd.m.Y'));
             $rawReference = (string) ($row[(int) ($mapping['reference'] ?? -1)] ?? '');
             $rawName = (string) ($row[(int) ($mapping['name'] ?? -1)] ?? '');
-            // Purpose and name without spaces, line breaks and invisible characters at their ends (package 07) …
+            // Purpose and name without spaces, line breaks and invisible characters at their ends …
             $reference = TrimInput::text($rawReference);
             $name = TrimInput::text($rawName);
             $iban = Str::upper(str_replace(' ', '', (string) ($row[(int) ($mapping['iban'] ?? -1)] ?? '')));
@@ -426,7 +426,7 @@ class Payments
                 $payment->forceFill(['match' => 'suggested', 'suggested_invoice_id' => $invoice->id])->save();
                 $result['suggested']++;
             }
-            // In the bank now, but whose it is, is open: from the bank to "Unclear payments" on the day it was paid (R18).
+            // In the bank now, but whose it is, is open: from the bank to "Unclear payments" on the day it was paid.
             $this->bookings->paymentChanged($payment);
         }
     }
@@ -475,8 +475,8 @@ class Payments
             $this->haystacks = [$reference, $text, str_replace(' ', '', $text)];
         }
         [, $text, $compact] = $this->haystacks;
-        // Package 20: a Swiss QR-bill to a QR-IBAN carries the 27-digit QR reference made from the invoice instead of the RF one.
-        // Follow-up N1 (194B): always looked for, also after the IBAN changed – invoices sent with the old QR-IBAN are still paid
+        // A Swiss QR-bill to a QR-IBAN carries the 27-digit QR reference made from the invoice instead of the RF one.
+        // Always looked for, also after the IBAN changed – invoices sent with the old QR-IBAN are still paid
         // with their QR reference (27 digits with a check digit, as a whole word: a wrong match is practically impossible).
         foreach (array_filter([$invoice->reference, $invoice->number, SwissQr::qrReference($invoice)]) as $value) {
             $value = Str::upper(str_replace(' ', '', $value));
@@ -497,7 +497,7 @@ class Payments
 
     /**
      * Finds the invoice of a payment: certain when the reference contains the RF reference or invoice number and
-     * the amount fits the open amount; a suggestion when only one of both fits (PY02, PY03).
+     * the amount fits the open amount; a suggestion when only one of both fits.
      *
      * @return array{0: ?Invoice, 1: bool}
      */
@@ -543,7 +543,7 @@ class Payments
         $reader->close();
     }
 
-    /** The amount of a line of the bank file; ambiguous amounts like 0.125 are not guessed (N1, 175B). */
+    /** The amount of a line of the bank file; ambiguous amounts like 0.125 are not guessed. */
     private function amount(string $value): ?int
     {
         return AmountText::cents(str_replace(Currency::CODES, '', $value));

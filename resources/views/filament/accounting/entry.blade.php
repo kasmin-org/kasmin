@@ -1,7 +1,7 @@
 @php($money = fn (int $c) => \App\Support\Accounting\Money::format($c))
 <div class="space-y-3 text-sm" data-entry>
     <p><strong>{{ __('accounting.number_short') }} {{ $entry->number }}</strong> · {{ $entry->date->isoFormat('L') }} · {{ $entry->text }}@if ($entry->receipt) · {{ __('accounting.receipt') }}: {{ $entry->receipt }}@endif</p>
-    {{-- Package 19b: where the booking comes from, with a link to the document. --}}
+    {{-- Where the booking comes from, with a link to the document. --}}
     @php($document = \App\Filament\Support\BookingLinks::document($entry))
     <p data-origin>{{ __('bookings.origin') }}: {{ \App\Support\Accounting\Origins::label(\App\Support\Accounting\Origins::of($entry)) }}@if ($document) · <a class="underline" href="{{ $document['url'] }}">{{ $document['label'] }}</a>@endif</p>
     @php($created = $entry->getAttribute('created_at'))

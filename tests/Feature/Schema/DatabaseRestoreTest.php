@@ -20,7 +20,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * A backup is brought back in the browser, without phpMyAdmin or a shell (no-shell rule, N07).
+ * A backup is brought back in the browser, without phpMyAdmin or a shell (no-shell rule).
  */
 class DatabaseRestoreTest extends TestCase
 {
@@ -72,7 +72,7 @@ class DatabaseRestoreTest extends TestCase
         Schema::create('left_over', fn ($table) => $table->id());
         $before = $restore->restore($file);
         $this->assertSame($name, Person::query()->findOrFail($person->id)->first_name);
-        // 96A: a table that is not one of Kasmin's stays (it belongs to another application of a shared database).
+        // A table that is not one of Kasmin's stays (it belongs to another application of a shared database).
         $this->assertTrue(Schema::hasTable('left_over'), 'a table that is not one of Kasmin\'s is never dropped');
         Schema::drop('left_over');
         $this->assertStringContainsString('before-restore', $before);

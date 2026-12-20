@@ -74,11 +74,11 @@ class Forms
             fn (string $key): bool => ! FormValue::same($before->values[$key] ?? null, $now->values[$key] ?? null)));
     }
 
-    /** @var Collection<int, Event>|null upcoming events with an own confirmation period (SF16) */
+    /** @var Collection<int, Event>|null upcoming events with an own confirmation period */
     private ?Collection $periods = null;
 
     /**
-     * The status as text (G9, 0.50; 61B): a form only for groups, only for children or only for adults that never was meant
+     * The status as text (0.50): a form only for groups, only for children or only for adults that never was meant
      * for the person "does not apply"; a form that applied once (the person left the groups, grew up, or reached the age
      * limit) is "no longer needed".
      *
@@ -99,7 +99,7 @@ class Forms
     }
 
     /**
-     * Whether the form was meant for the person once: a member of one of its groups (ended memberships are kept, GR04), a
+     * Whether the form was meant for the person once: a member of one of its groups (ended memberships are kept), a
      * child once (an ended guardianship), or the person has answers to it.
      */
     private function appliedOnce(Form $form, Person $person): bool
@@ -146,7 +146,7 @@ class Forms
     }
 
     /**
-     * The age of the person is within the minimum and maximum age of the form (N4; both included). Without a birth date
+     * The age of the person is within the minimum and maximum age of the form (both included). Without a birth date
      * the form applies.
      *
      *   min 6, max 15:   age 5 ──► not applicable   6 … 15 ──► applies   16 ──► not applicable
@@ -164,7 +164,7 @@ class Forms
         if ($form->confirm_every_days !== null && $confirmedAt->lt(now()->subDays($form->confirm_every_days))) {
             return true;
         }
-        // Upcoming events may ask for a newer confirmation, from that number of days before the start (SF16).
+        // Upcoming events may ask for a newer confirmation, from that number of days before the start.
         if ($form->track_missing && $this->periods()->isNotEmpty()) {
             $people = $this->people?->has($person) === true ? $this->people : new FormsOfPeople([$person]);
             foreach ($people->events($person) as $id) {
@@ -250,7 +250,7 @@ class Forms
     {
         $custom = $field->personField();
         if ($custom !== null) {
-            $value = $custom->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed (N11, 33)
+            $value = $custom->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed
             // A choice the person has already – in the field or as an answer – stays possible when it is no longer offered.
             $current = $person?->exists === true && $custom->takesChoices() ? app(PersonFields::class)->values($person, all: true)[$custom->id] ?? null : null;
 
@@ -271,7 +271,7 @@ class Forms
 
     /**
      * The legal guardians that can be picked in a person field, with the number already given for another child of the
-     * person filling in the form (SF12).
+     * person filling in the form.
      *
      * @return list<array{id: string, name: string, number: string|null}>
      */
@@ -295,7 +295,7 @@ class Forms
      * "person" that names somebody who is no longer the legal guardian (a change, or the other legal guardian after the upgrade
      * to 0.44) names that person as "another person" with its stored name: the choice offers the legal guardian only.
      *
-     * Whether the period is over follows the last confirmed version (12B): a change without a confirmation (the
+     * Whether the period is over follows the last confirmed version: a change without a confirmation (the
      * administration, REST/MCP) does not bring last year's notes back. Such a field stays when its value was changed after
      * that confirmation – then it is new.
      *
@@ -476,7 +476,7 @@ class Forms
                 $value = array_values(array_filter($value, fn ($row) => is_array($row) && array_filter($row, fn ($v) => $v !== null && $v !== '') !== []));
             }
             if ($field->type === 'email') {
-                $value = EmailAddress::value($value); // an address in one spelling (N6), as everywhere
+                $value = EmailAddress::value($value); // an address in one spelling, as everywhere
             }
             if ($field->type === 'person' && is_array($value)) {
                 $value = array_filter(array_intersect_key($value, array_flip(['person', 'name', 'number'])), fn ($v) => $v !== null && $v !== '');
@@ -492,7 +492,7 @@ class Forms
         $this->holdChoices($form, $clean, $previous->values ?? []);
 
         $changed = [];
-        // Only questions of the form count: an answer to a question that was removed since is no change (package 02c).
+        // Only questions of the form count: an answer to a question that was removed since is no change.
         foreach ($form->fields as $field) {
             if (! FormValue::same($previous->values[$field->key] ?? null, $clean[$field->key] ?? null)) {
                 $changed[] = $field->key;
@@ -509,13 +509,13 @@ class Forms
             'confirmed_by_id' => $confirm ? $by?->id : null,
         ]);
 
-        // Only field keys are logged; confidential values never reach the audit log (FB08, SF21).
-        // A form with confidential fields (the safety sheet) is health data: its entries are in that category (Q6).
+        // Only field keys are logged; confidential values never reach the audit log.
+        // A form with confidential fields (the safety sheet) is health data: its entries are in that category.
         Audit::record($action ?? ($changed === [] ? 'form.confirmed_unchanged' : 'form.saved'), $person, null, [
             'form' => $form->key, 'response_id' => $response->id, 'changed_fields' => $changed,
         ] + ($form->fields->contains(fn (FormField $f) => $f->isConfidential()) ? ['confidential' => true] : []));
 
-        // Never values or field names: the receiver asks the API, with its own scopes (X06, SF28).
+        // Never values or field names: the receiver asks the API, with its own scopes.
         if ($confirm) {
             app(Webhooks::class)->emit('form.confirmed', [
                 'form' => $form->key, 'person' => $person->public_id, 'changed' => $changed !== [],
@@ -523,7 +523,7 @@ class Forms
             ]);
         }
 
-        // Admin notification with field labels only, never values (NT03).
+        // Admin notification with field labels only, never values.
         if ($changed !== []) {
             $labels = $form->fields->whereIn('key', $changed)->map(fn (FormField $f) => $f->labelText())->implode(', ');
             app(Notifier::class)->event($form->health_data ? 'health_updates' : 'profile_updates',
@@ -541,7 +541,7 @@ class Forms
     }
 
     /**
-     * Emergency contacts of a person (SF10, SF11, P38): its legal guardian first (automatically, with its phone numbers),
+     * Emergency contacts of a person: its legal guardian first (automatically, with its phone numbers),
      * then the further contacts of the person itself (e.g. the other legal guardian, with phone and e-mail), then those its legal
      * guardian entered (they apply to its children). A contact entered twice appears once.
      *

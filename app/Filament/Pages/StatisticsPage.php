@@ -16,7 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 
 /**
- * Reports per event (AD60, AD62–AD65): age distribution, age groups for activities, costs and income, discounts,
+ * Reports per event: age distribution, age groups for activities, costs and income, discounts,
  * participants per year.
  */
 class StatisticsPage extends Page

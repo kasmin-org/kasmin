@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/** The one-time code that confirms an administrator again before the key of the installation is shown (S1). */
+/** The one-time code that confirms an administrator again before the key of the installation is shown. */
 class ConfirmationCodeMail extends Mailable
 {
     use Queueable, SerializesModels;

@@ -23,9 +23,9 @@ class NotificationSubscription extends BaseModel
     public const AREAS = [
         'registrations' => 'events', 'profile_updates' => 'people', 'health_updates' => 'health', 'waitlist' => 'events', 'payments' => 'finance',
         'bounces' => 'mailings', 'approvals' => 'automations', 'deletion_requests' => 'privacy', 'automation_errors' => 'automations', 'tasks' => 'automations', 'expense_claims' => 'finance',
-        'field_reminders' => 'people', // V8: a date of an own field expires; also needs the right to see the field
-        'membership_ends' => 'people', // package 18: memberships ended on non-payment
-        'held_mails' => 'mailings', // N11: mails of a token wait for an approval
+        'field_reminders' => 'people', // A date of an own field expires; also needs the right to see the field
+        'membership_ends' => 'people', // Memberships ended on non-payment
+        'held_mails' => 'mailings', // Mails of a token wait for an approval
     ];
 
     /**

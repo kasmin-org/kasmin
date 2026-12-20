@@ -136,7 +136,7 @@ class JournalExportTest extends TestCase
     }
 
     /**
-     * Review of package 19: while "Use account numbers" is off the field Number is hidden – the hint of the export says to switch
+     * While "Use account numbers" is off the field Number is hidden – the hint of the export says to switch
      * it on instead of only asking for numbers that cannot be typed in.
      */
     public function test_review_p19_the_export_says_to_switch_on_account_numbers(): void

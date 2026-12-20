@@ -18,15 +18,15 @@ use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 
 /**
- * The legal guardian and its child: own login address of a child (GP22, PE04), end at the legal age (PE05). Since 0.44 (P38)
+ * The legal guardian and its child: own login address of a child, end at the legal age. Since 0.44
  * a child has exactly one legal guardian; further legal guardians are neither invited in the portal nor named by minors on
- * public forms (B1) – the other legal guardian is an emergency contact of the child.
+ * public forms – the other legal guardian is an emergency contact of the child.
  */
 class Guardians
 {
     /**
-     * May this child get an own login address now (PE04)? From the minimum age, if it has none yet and may log in
-     * otherwise (not locked, not anonymised). Only the administration can allow a login before that age (R26).
+     * May this child get an own login address now? From the minimum age, if it has none yet and may log in
+     * otherwise (not locked, not anonymised). Only the administration can allow a login before that age.
      */
     public function mayHaveLogin(Person $child): bool
     {
@@ -50,7 +50,7 @@ class Guardians
         Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($child->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
     }
 
-    /** Guardianships end at the configured age; both sides are told (PE05). */
+    /** Guardianships end at the configured age; both sides are told. */
     public function endAtAge(): int
     {
         if (! Children::used()) {

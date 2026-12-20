@@ -19,7 +19,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Package 19 (118): the opening balance sheet – what the organisation had and owed on the first day of the accounting, typed in
+ * The opening balance sheet – what the organisation had and owed on the first day of the accounting, typed in
  * as one form: every account of the assets and the liabilities, the funds and the equity. The page adds up both sides while
  * typing and shows the difference that goes to the general fund. Saving books only the change (OpeningBalance). The open items
  * Kasmin finds itself are read only. Changeable while the first period is open; afterwards the page only shows the opening.
@@ -91,7 +91,7 @@ class OpeningBalancePage extends Page
     public function save(): void
     {
         abort_unless(self::mayEdit(), 403);
-        // Review of package 19: a field that is no amount (e.g. "6.000,00 EUR") is refused by name – before, it kept what the
+        // A field that is no amount (e.g. "6.000,00 EUR") is refused by name – before, it kept what the
         // opening held and the rest was booked as if it had been typed in.
         $wrong = $this->notAmounts();
         if ($wrong !== []) {
@@ -145,7 +145,7 @@ class OpeningBalancePage extends Page
 
     /**
      * An amount as people type it (AmountText): 1234,50 or 1.234,50 or 1,234.50 or -20; empty counts as 0. Null when it is no
-     * amount or ambiguous, like 0.125 (N1, 175B).
+     * amount or ambiguous, like 0.125.
      */
     public static function parse(string $text): ?int
     {

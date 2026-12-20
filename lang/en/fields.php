@@ -1,6 +1,6 @@
 <?php
 
-// N11 (47): the choices of a field, the same for forms and custom fields.
+// The choices of a field, the same for forms and custom fields.
 return [
     'choices' => 'Choices',
     'choices_hint' => 'What can be chosen, e.g. "None" and "Yes, namely:". With a text field: asks for a text as well. Nothing to report: answered, but not on lists with "Only people with something to report".',

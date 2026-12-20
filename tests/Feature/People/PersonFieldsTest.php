@@ -34,7 +34,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * V8: own fields of people – managed by administration, on the person page, in the list (column, filter, export),
+ * Own fields of people – managed by administration, on the person page, in the list (column, filter, export),
  * in mails, the data export, anonymising and merging, with reminders before a date expires and automatic numbers that
  * are never given twice.
  */
@@ -47,7 +47,7 @@ class PersonFieldsTest extends TestCase
     {
         parent::setUp();
         app(Defaults::class)->install('en');
-        PersonField::query()->delete(); // N10: the fields of the standard content (member number …); these tests make their own
+        PersonField::query()->delete(); // The fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
     }
 
@@ -276,7 +276,7 @@ class PersonFieldsTest extends TestCase
         Livewire::test(ListPeople::class)->set('tableFilters.queryBuilder.rules', ['r' => $rule('isMin', ['number' => 40], 'person_field_'.$size->id)])
             ->assertCanSeeTableRecords([$ben])->assertCanNotSeeTableRecords([$ann]);
 
-        // The last filter stays for the session (G16): removed first.
+        // The last filter stays for the session: removed first.
         Livewire::test(ListPeople::class)->removeTableFilters()->toggleAllTableColumns()->sortTable('person_field_'.$spirit->id)->assertCanSeeTableRecords([$ben, $ann], inOrder: true)
             ->sortTable('person_field_'.$spirit->id, 'desc')->assertCanSeeTableRecords([$ann, $ben], inOrder: true);
         $component = Livewire::test(ListPeople::class)->toggleAllTableColumns()->callAction('export_csv');

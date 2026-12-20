@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
 /**
- * One period of a membership fee (package 17): a calendar month, quarter, half year or year. Periods follow the calendar –
+ * One period of a membership fee: a calendar month, quarter, half year or year. Periods follow the calendar –
  * a quarter is January to March, April to June …, a half year January to June or July to December –, whatever day a member
  * joined. The fee of the type is the fee of one period.
  *
@@ -119,7 +119,7 @@ final readonly class FeePeriod
     }
 
     /**
-     * Whether a membership from $startsOn to $endsOn (null = open) runs on at least one day of the period. Package 18: one that
+     * Whether a membership from $startsOn to $endsOn (null = open) runs on at least one day of the period. One that
      * ended on the day before its first day (never paid) runs on no day.
      */
     public function runs(Carbon|string $startsOn, Carbon|string|null $endsOn): bool

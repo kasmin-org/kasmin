@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Questions and consents of an event (FB01–FB05).
+ * Questions and consents of an event.
  */
 class RegistrationAnswers
 {

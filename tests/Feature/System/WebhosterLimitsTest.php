@@ -228,7 +228,7 @@ class WebhosterLimitsTest extends TestCase
             $html = (string) $this->get($url)->assertOk()->getContent();
             $this->assertStringContainsString('data-needs-javascript', $html, $url);
             $this->assertStringContainsString('The administration of Kasmin needs JavaScript', $html, $url);
-            // 0.48 (review 0.45 / 2B): not "the portal works without": some of its forms need JavaScript.
+            // 0.48: not "the portal works without": some of its forms need JavaScript.
             $this->assertStringContainsString('only the self-registration and forms with an e-mail field need it', $html, $url);
         }
         auth()->logout();
@@ -304,7 +304,7 @@ class WebhosterLimitsTest extends TestCase
 
     public function test_the_help_text_of_proc_open_says_that_the_tasks_then_run_in_the_call_itself(): void
     {
-        // 0.48 (review 0.45 / 1A): without proc_open() the cron job runs its tasks in the call itself – not only the heartbeat.
+        // 0.48: without proc_open() the cron job runs its tasks in the call itself – not only the heartbeat.
         $purpose = collect(app(Requirements::class)->details())->firstWhere('name', 'proc_open()')['purpose'] ?? '';
         $this->assertStringContainsString('all tasks run one after the other in the call itself', $purpose);
         $this->assertStringNotContainsString('only the heartbeat runs:', $purpose);

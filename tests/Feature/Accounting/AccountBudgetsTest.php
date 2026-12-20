@@ -28,7 +28,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * R41: a budget per account within a cost centre and period; the planned result of the cost centre is then their sum
+ * A budget per account within a cost centre and period; the planned result of the cost centre is then their sum
  * (planned income minus planned costs). The report "Budget" compares plan and actual per account. The examples of
  * docs/admin/accounting.md, "Budget".
  */
@@ -102,7 +102,7 @@ class AccountBudgetsTest extends TestCase
         $this->assertSame([
             ['Summer camp', '', '', ''],
             ['  Income', '', '', ''],
-            ['    Events', '', '', ''], // package 19: by the groups of the chart
+            ['    Events', '', '', ''], // By the groups of the chart
             ['      Income from events', $f(900000), $f(935000), $f(35000)],
             ['      Discounts given', $f(0), $f(-15000), $f(-15000)],
             ['    Total Events', $f(900000), $f(920000), $f(20000)],

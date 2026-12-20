@@ -35,7 +35,7 @@ class AnnualReports
         $sums = [];
         foreach (['income' => 1, 'expense' => -1] as $type => $sign) {
             $rows[] = [(string) __('statements.cash.'.$type), ''];
-            // Package 19: by the groups of the chart, each with its total.
+            // By the groups of the chart, each with its total.
             $grouped = Reports::grouped($type, fn (Account $account) => [$sign * ($totals['r:'.$account->id] ?? 0)]);
             array_push($rows, ...$grouped['rows']);
             $sums[$type] = $grouped['totals'][0];
@@ -152,7 +152,7 @@ class AnnualReports
         $accounts = Account::query()->orderBy('sort')->orderBy('name')->get();
         $balances = array_map($this->balances->accounts(...), $days);
         $held = array_map($this->balances->funds(...), $days);
-        // Package 19: the assets and the debts by the groups of the chart, each group with its total.
+        // The assets and the debts by the groups of the chart, each group with its total.
         $sums = [];
         foreach (['asset' => 'assets', 'liability' => 'debts'] as $type => $section) {
             $rows[] = [(string) __('statements.assets.'.$section), ...array_fill(0, count($days), '')];

@@ -20,7 +20,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Groups, rooms and duties within an event (EC04): the proposal and changes by hand.
+ * Groups, rooms and duties within an event: the proposal and changes by hand.
  */
 class DivisionsTest extends TestCase
 {
@@ -35,7 +35,7 @@ class DivisionsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
-        $this->event->roles()->createMany([['role_key' => 'child', 'name' => 'Child'], ['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'team', 'registered_by' => 'guardian'], ['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team']]); // V4: the templates
+        $this->event->roles()->createMany([['role_key' => 'child', 'name' => 'Child'], ['role_key' => 'junior_counsellor', 'name' => 'Junior counsellor', 'kind' => 'team', 'registered_by' => 'guardian'], ['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team']]); // The templates
     }
 
     /** @param  list<Person>  $guardians */
@@ -67,7 +67,7 @@ class DivisionsTest extends TestCase
 
     public function test_groups_are_equal_mixed_and_keep_siblings_apart(): void
     {
-        // Siblings: the same legal guardian – the same family (P38).
+        // Siblings: the same legal guardian – the same family.
         $shared = $this->guardian('Ash');
         $this->join('Ann', 9, 'female', guardians: [$shared]);
         $this->join('Ben', 11, 'male', guardians: [$shared]);

@@ -2,7 +2,7 @@ includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
     - vendor/spaze/phpstan-disallowed-calls/extension.neon
-    # Errors of the code before level 10 and the strict rules (package 06). Only shrinks: an entry that no longer matches
+    # Errors of the code before level 10 and the strict rules. Only shrinks: an entry that no longer matches
     # fails the run (reportUnmatchedIgnoredErrors), new code is checked in full. docs/development/guidelines.md, section 3.
     - phpstan-baseline.neon
 

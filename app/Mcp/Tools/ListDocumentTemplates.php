@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_document_templates')]
-#[Description('The templates of invoices and letters (package 20): id, name, kind (invoice or letter), design, what each is used for (invoice, membership, event, reminder, credit_note, letter) and whether it is a standard template as Kasmin made it.')]
+#[Description('The templates of invoices and letters: id, name, kind (invoice or letter), design, what each is used for (invoice, membership, event, reminder, credit_note, letter) and whether it is a standard template as Kasmin made it.')]
 #[IsReadOnly]
 class ListDocumentTemplates extends ApiTool
 {

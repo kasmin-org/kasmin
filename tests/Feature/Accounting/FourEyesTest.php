@@ -23,7 +23,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R34: the four-eyes principle of expense claims is switched on only while at least two people can approve them
+ * The four-eyes principle of expense claims is switched on only while at least two people can approve them
  * (administrators and roles with Finance – Edit); when fewer remain, the administrators get a system notification.
  * The examples of docs/admin/expenses.md, section 1.
  */

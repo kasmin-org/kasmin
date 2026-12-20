@@ -23,7 +23,7 @@ class NotificationBell extends Component
     public const POLL_SECONDS = 15;
 
     /**
-     * A PDF was started on this page (review 0.46): the bell renders again and polls from now on. Before, it was rendered
+     * A PDF was started on this page: the bell renders again and polls from now on. Before, it was rendered
      * with the page only, so on the page where the PDF was started it never asked and never showed "ready".
      */
     #[On('print-jobs-changed')]
@@ -38,7 +38,7 @@ class NotificationBell extends Component
         }
     }
 
-    /** "Done" at an entry of an incomplete bank import (65B): removes the person's own entry. */
+    /** "Done" at an entry of an incomplete bank import: removes the person's own entry. */
     public function dismiss(int $id): void
     {
         $person = auth()->user();

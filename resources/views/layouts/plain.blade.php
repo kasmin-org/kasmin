@@ -11,7 +11,7 @@
     <link rel="manifest" href="/site.webmanifest">
     @vite(['resources/css/app.css'])
 </head>
-{{-- N10 (7): the installer sets a neutral background and frame (sections body_class, card); the other pages keep their colours. --}}
+{{-- The installer sets a neutral background and frame (sections body_class, card); the other pages keep their colours. --}}
 <body class="min-h-screen @yield('body_class', 'bg-kasmin-page text-kasmin-text') antialiased">
 @if (\App\Support\Auth\PortalPerson::previewing(request()))
     <div class="bg-summer-500 px-4 py-2 text-center text-sm font-semibold text-kasmin-text" role="status">
@@ -22,15 +22,15 @@
 @if (($upgradePending ?? false) && ! request()->routeIs('system.upgrade*'))
     <div class="bg-summer-500 px-4 py-3 text-center text-sm font-semibold text-kasmin-text" role="status" data-upgrade-banner>{{ __('system.upgrade.banner') }}</div>
 @endif
-{{-- N10 (4): the installer is as wide as the set-up script kasmin-setup.php (section width: a card of 42rem). --}}
+{{-- The installer is as wide as the set-up script kasmin-setup.php (section width: a card of 42rem). --}}
 <main class="mx-auto w-full @yield('width', 'max-w-xl') px-4 py-8 sm:py-12">
     {{-- Help link of the portal pages (like the admin pages): the page of the portal handbook of the installed version. --}}
     @php($helpUrl = \App\Support\System\Docs::forPortalRoute(request()->route()?->getName()))
     @unless (request()->boolean('embed'))
-        {{-- G38: the name of the organisation in the head of the portal and the public forms, so it is clear whose page it is;
+        {{-- The name of the organisation in the head of the portal and the public forms, so it is clear whose page it is;
              not during the installation and the upgrade, where there may be no database yet. --}}
         @php($organisation = request()->routeIs('install*', 'system.*') ? '' : trim(\App\Support\Mail\Placeholders::organisationName()))
-        {{-- 247B: the public logo of the organisation next to its name (decorative beside the name; its alt text is the name
+        {{-- The public logo of the organisation next to its name (decorative beside the name; its alt text is the name
              when no name is shown). --}}
         @php($publicLogo = request()->routeIs('install*', 'system.*') ? null : \App\Support\Organisation\PublicLogo::url())
         @php($named = $organisation !== '' && $organisation !== 'Kasmin')

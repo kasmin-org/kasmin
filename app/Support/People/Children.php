@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Global switch "Use children and legal guardians" (V6, 0.34; on by default). Off, Kasmin is a plain club management:
+ * Global switch "Use children and legal guardians" (0.34; on by default). Off, Kasmin is a plain club management:
  * no legal guardians and no children in the portal, no sibling discount, no settings and automations for children; lists
  * show the contact data of the person itself. It can be switched off only while no person has a running legal guardian
  * (data is never deleted); switching it on is always possible.

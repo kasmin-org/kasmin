@@ -7,7 +7,7 @@ use App\Support\Settings;
 use Illuminate\Support\Str;
 
 /**
- * Choices to put into a field with one click (N11, 47): ordinary choices afterwards, to change and take out like any other.
+ * Choices to put into a field with one click: ordinary choices afterwards, to change and take out like any other.
  *
  * @phpstan-type Row array{label: string, with_text?: bool, means_none?: bool}
  */

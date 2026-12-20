@@ -7,7 +7,7 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\Letters;
 
 /**
- * Who gets the mails of an invoice – the invoice itself, the reminders and the payment confirmation (V11): its paying
+ * Who gets the mails of an invoice – the invoice itself, the reminders and the payment confirmation: its paying
  * person, or the organisation of the address book it is to. Kept in one place, so that the invoice run and its lines know
  * nothing of the recipient.
  */
@@ -36,8 +36,8 @@ class InvoiceMail
     }
 
     /**
-     * Whether a mail about the invoice reaches somebody: the paying person or organisation has an e-mail address, or gets letters
-     * (N11, 34). Nobody is reached silently: the invoices name who is not, and a reminder is not counted as sent.
+     * Whether a mail about the invoice reaches somebody: the paying person or organisation has an e-mail address, or gets letters.
+     * Nobody is reached silently: the invoices name who is not, and a reminder is not counted as sent.
      */
     public static function reaches(Invoice $invoice): bool
     {

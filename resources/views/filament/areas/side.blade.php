@@ -1,4 +1,4 @@
-{{-- The areas in the menu on the left: always on phones, and on the dashboard, which belongs to no area (B11). --}}
+{{-- The areas in the menu on the left: always on phones, and on the dashboard, which belongs to no area. --}}
 @php($areas = \App\Filament\Support\Areas::visible())
 @php($none = \App\Filament\Support\Areas::current() === null)
 @if ($areas !== [])

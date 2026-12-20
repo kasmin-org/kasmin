@@ -38,7 +38,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R21, R47, R36: the opening of the open items. What is open of the documents from before the start of the accounting is
+ * The opening of the open items. What is open of the documents from before the start of the accounting is
  * one opening booking against the general fund; later changes of these documents are booked from their start state, so
  * the open items stay right. Every example of docs/admin/accounting.md, "Start of the accounting", is a test here.
  */
@@ -108,7 +108,7 @@ class OpeningTest extends TestCase
     }
 
     /**
-     * The example of the decision (R47): an invoice of 300.00 issued and paid in September, the accounting starts on
+     * The example of the decision: an invoice of 300.00 issued and paid in September, the accounting starts on
      * 19 October, the invoice is cancelled in November and the money paid back in December.
      */
     public function test_the_example_of_the_decision_cancelled_and_paid_back_after_the_start(): void
@@ -217,7 +217,7 @@ class OpeningTest extends TestCase
         $this->assertSame(0, $this->balance('bank'), 'the money came before the start');
     }
 
-    /** R36: a claim approved before the start (the first period was created in advance) and paid out after it. */
+    /** A claim approved before the start (the first period was created in advance) and paid out after it. */
     public function test_an_expense_claim_approved_before_the_start_is_paid_later(): void
     {
         $this->on('2026-10-01');

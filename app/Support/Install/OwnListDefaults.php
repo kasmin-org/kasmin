@@ -12,7 +12,7 @@ use App\Support\Lists\OwnLists;
 use App\Support\Records\Records;
 
 /**
- * The lists of events made from the form with what one has to know of a child (FormDefaults), prepared as own lists (N11, S1): kitchen, medical needs,
+ * The lists of events made from the form with what one has to know of a child (FormDefaults), prepared as own lists: kitchen, medical needs,
  * medication and consents for every club with children (ChildrenDefaults), insurance and swimming for a camp (CampDefaults). From then on they are lists like
  * any other: they can be changed, renamed and deleted. A list that is there already – by its name – stays as it is.
  */

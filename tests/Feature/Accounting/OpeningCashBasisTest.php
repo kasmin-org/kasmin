@@ -122,7 +122,7 @@ class OpeningCashBasisTest extends TestCase
 
     public function test_an_expense_claim_from_before_the_start_paid_afterwards_is_expenditure_of_its_account(): void
     {
-        // BH3 (package 08): Kim bought craft material for 61.70 on 10 September 2026 and food for 40.00 on 20 September;
+        // BH3: Kim bought craft material for 61.70 on 10 September 2026 and food for 40.00 on 20 September;
         // both are still owed when the accounting starts on 19 October. Paid out in November (the food is rejected after all),
         // the 61.70 is expenditure on "Material" in the year of the payout – not "Expenses to pay back from before the start".
         $claims = app(ExpenseClaims::class);

@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use Throwable;
 
 /**
- * N7 (238): the history of the updates. Every way of updating ends in kasmin:upgrade – the automatic update, the update in
+ * The history of the updates. Every way of updating ends in kasmin:upgrade – the automatic update, the update in
  * Kasmin (page or hook of a pipeline: Updater::finish()), files replaced by hand and the database upgraded on the upgrade page
  * or on the command line – so kasmin:upgrade writes one entry per update: from → to, how, when, done or failed, and the whole
  * report (backup, what the migrations changed in the data). Running kasmin:upgrade again without a change writes nothing.

@@ -37,7 +37,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Payments and bank import (AD41, PY01–PY04): certain matches are booked automatically, suggestions are
+ * Payments and bank import: certain matches are booked automatically, suggestions are
  * confirmed with one click, the rest is assigned by hand.
  */
 class PaymentResource extends Resource
@@ -58,7 +58,7 @@ class PaymentResource extends Resource
         return __('admin.finance.payments');
     }
 
-    /** G23: what the number counts, as its tooltip. */
+    /** What the number counts, as its tooltip. */
     public static function getNavigationBadgeTooltip(): ?string
     {
         return BadgeTooltip::for('payments', static::getNavigationBadge());
@@ -192,7 +192,7 @@ class PaymentResource extends Resource
 
     /**
      * A payment that is no invoice payment – a donation, a grant, a transfer from an own account – booked from "Unclear
-     * payments" to the account it belongs to (R18), on a day with an open period.
+     * payments" to the account it belongs to, on a day with an open period.
      */
     private static function elsewhereAction(): Action
     {

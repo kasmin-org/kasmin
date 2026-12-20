@@ -15,11 +15,11 @@ use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Switches of the accounting (E1e.5, E1f.1, E1h.2): "use accounting" (0.33: off = only invoicing), "use cost centres",
- * "use funds" and "use budgets" (0.39, Q3b). Internally every booking always has a cost centre and every fund line a fund;
+ * Switches of the accounting: "use accounting" (0.33: off = only invoicing), "use cost centres",
+ * "use funds" and "use budgets" (0.39). Internally every booking always has a cost centre and every fund line a fund;
  * the switches only show or hide them. Budgets switched off are kept and are there again when switched on.
  *
- * N11: "use expense claims", and one switch for what only a balance sheet needs – fixed assets with depreciation, and amounts for a
+ * "use expense claims", and one switch for what only a balance sheet needs – fixed assets with depreciation, and amounts for a
  * later period that wait for it. Off, an amount counts in the period in which it is booked.
  */
 final class Accounting
@@ -27,10 +27,10 @@ final class Accounting
     /** The setting of "use budgets" (0.39). */
     public const string BUDGETS = 'use_budgets';
 
-    /** The setting of "use expense claims" (N11). */
+    /** The setting of "use expense claims". */
     public const string EXPENSES = 'use_expenses';
 
-    /** The setting of "fixed assets and deferrals (for the balance sheet)" (N11). */
+    /** The setting of "fixed assets and deferrals (for the balance sheet)". */
     public const string BALANCE_SHEET = 'use_balance_sheet';
 
     /** "Use accounting" (0.33): off, Kasmin only invoices – no periods, no bookings, no expense claims, no reports. */
@@ -50,7 +50,7 @@ final class Accounting
     }
 
     /**
-     * "Use budgets" (0.39, Q3b), only with the accounting: off, there is no budget dialog, no taking over from the period
+     * "Use budgets" (0.39), only with the accounting: off, there is no budget dialog, no taking over from the period
      * before, no report "Budget (plan and actual)" and no budget columns; REST and MCP answer 409. Stored budgets stay.
      */
     public static function budgets(): bool
@@ -58,13 +58,13 @@ final class Accounting
         return self::used() && Settings::bool(self::BUDGETS);
     }
 
-    /** "Use expense claims" (N11), only with the accounting; claims that were decided stay stored while it is off. */
+    /** "Use expense claims", only with the accounting; claims that were decided stay stored while it is off. */
     public static function expenses(): bool
     {
         return self::used() && Settings::bool(self::EXPENSES);
     }
 
-    /** "Fixed assets and deferrals (for the balance sheet)" (N11), only with the accounting. */
+    /** "Fixed assets and deferrals (for the balance sheet)", only with the accounting. */
     public static function balanceSheet(): bool
     {
         return self::used() && Settings::bool(self::BALANCE_SHEET);
@@ -143,7 +143,7 @@ final class Accounting
     }
 
     /**
-     * Switches "use cost centres" (N5, the switch of the accounting settings), with the old and the new value in the audit
+     * Switches "use cost centres" (the switch of the accounting settings), with the old and the new value in the audit
      * log. Off only as whyCostCentersStay() allows; on here only while there is nothing to set up – otherwise the set-up
      * dialog (CostCenterSwitch, with its preview) switches them on.
      *
@@ -166,7 +166,7 @@ final class Accounting
     }
 
     /**
-     * Switches "use funds" (N5), with the old and the new value in the audit log: on only with cost centres, off only with
+     * Switches "use funds", with the old and the new value in the audit log: on only with cost centres, off only with
      * the general fund alone.
      *
      * @throws AccountingException with the reason

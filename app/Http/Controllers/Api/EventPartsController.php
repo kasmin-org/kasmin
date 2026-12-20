@@ -55,7 +55,7 @@ class EventPartsController extends ApiController
         $this->eventOf($model->event_id);
         abort_unless(StoredFiles::usable($model->path, EventDocument::DIRECTORY), 404);
         $name = ListExport::fileName($model->title, pathinfo($model->path, PATHINFO_EXTENSION));
-        // 15B (package 12c): every download over REST and MCP is in the audit log – over MCP the file goes to the AI provider.
+        // Every download over REST and MCP is in the audit log – over MCP the file goes to the AI provider.
         Audit::record('event.document_downloaded', $model, null, ['event_id' => $model->event_id, 'title' => $model->title, 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
         return Storage::disk('local')->download($model->path, $name, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);

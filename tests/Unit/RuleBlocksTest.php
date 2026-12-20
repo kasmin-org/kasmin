@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\Support\People\RuleBlocks;
 use PHPUnit\Framework\TestCase;
 
-/** N11 (37): rules of groups and conditions of automations in blocks of AND, OR and NOT. */
+/** Rules of groups and conditions of automations in blocks of AND, OR and NOT. */
 class RuleBlocksTest extends TestCase
 {
     /** @return array<string, mixed> a rule whose answer is its name: t(rue), f(alse), u(nknown) */

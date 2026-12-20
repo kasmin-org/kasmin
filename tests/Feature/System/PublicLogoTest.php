@@ -19,8 +19,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * 247B: a public logo of the organisation – a setting of the organisation (admin interface, REST, MCP), only real images,
- * served without login and shown in the head of the portal and of the public forms. G6: the country of the organisation is
+ * A public logo of the organisation – a setting of the organisation (admin interface, REST, MCP), only real images,
+ * served without login and shown in the head of the portal and of the public forms. The country of the organisation is
  * proposed for a new person.
  */
 class PublicLogoTest extends TestCase
@@ -104,7 +104,7 @@ class PublicLogoTest extends TestCase
         $this->assertNotNull(PublicLogo::url());
         $this->assertStringStartsWith(PublicLogo::DIRECTORY.'/', (string) Settings::get('public_logo'));
 
-        // G6: the country of the organisation is the proposal of a new person; REST takes only an ISO code.
+        // The country of the organisation is the proposal of a new person; REST takes only an ISO code.
         $this->assertSame('AT', Settings::get('organisation_country'));
         Livewire::test(CreatePerson::class)->assertSet('data.country', 'AT');
         $token = ApiToken::issue($this->admin, 'test', ['settings:write'])['plain'];

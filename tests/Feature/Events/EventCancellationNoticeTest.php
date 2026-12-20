@@ -38,7 +38,7 @@ class EventCancellationNoticeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-03-10 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
@@ -124,7 +124,7 @@ class EventCancellationNoticeTest extends TestCase
     }
 
     /**
-     * Package 09: the numbers are counted when the dialog opens, not again on every keystroke in the live confirmation field
+     * The numbers are counted when the dialog opens, not again on every keystroke in the live confirmation field
      * (several hundred registrations made typing slow); cancelling counts again and sends to who is registered then.
      */
     public function test_typing_the_confirmation_word_does_not_count_again(): void
@@ -188,12 +188,12 @@ class EventCancellationNoticeTest extends TestCase
         $this->assertSame(0, $this->notices());
     }
 
-    /** 45B: "Cancelled" only with the action – the form of the event, PATCH and MCP update_event refuse the status. */
+    /** "Cancelled" only with the action – the form of the event, PATCH and MCP update_event refuse the status. */
     public function test_the_status_cancelled_comes_only_with_the_action(): void
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(EditEvent::class, ['record' => $this->camp->getRouteKey()])
-            ->assertSee(__('admin.event.status_hint')) // G36: one short sentence that names "More actions"
+            ->assertSee(__('admin.event.status_hint')) // One short sentence that names "More actions"
             ->fillForm(['status' => 'cancelled'])->call('save')->assertHasFormErrors(['status']);
         $this->assertSame('open', $this->camp->refresh()->status);
 
@@ -220,7 +220,7 @@ class EventCancellationNoticeTest extends TestCase
     }
 
     /**
-     * 88B: back from "Cancelled" only with the action "Take place after all" (admin interface, POST /events/{id}/reinstate, MCP
+     * Back from "Cancelled" only with the action "Take place after all" (admin interface, POST /events/{id}/reinstate, MCP
      * reinstate_event), with an audit entry – the form of the event, PATCH and MCP update_event refuse another status.
      */
     public function test_back_from_cancelled_only_with_the_action_take_place_after_all(): void
@@ -272,7 +272,7 @@ class EventCancellationNoticeTest extends TestCase
     }
 
     /**
-     * Review after 0.65: the status chosen with *Take place after all* stays. The status by date (EventStatus) skips cancelled
+     * The status chosen with *Take place after all* stays. The status by date (EventStatus) skips cancelled
      * events, so their last check is from before the cancellation – the dates that passed while the event was cancelled
      * (here: registration opens) acted at the next run and opened the registration of an event set to "Announced" by hand.
      */
@@ -300,7 +300,7 @@ class EventCancellationNoticeTest extends TestCase
     }
 
     /**
-     * 105A (package 15): an event set back by hand from "Finished" (or "Archived") to an active status counts as checked then –
+     * An event set back by hand from "Finished" (or "Archived") to an active status counts as checked then –
      * the dates that passed while it was finished do not override the status chosen at the next run; later dates act as always.
      * Through the form, PATCH and MCP update_event alike (the model sets it).
      */

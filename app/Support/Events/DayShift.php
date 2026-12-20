@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * N7 (226B): moving the dates of an event by whole days in local calendar days – copying an event, an event from a template
+ * Moving the dates of an event by whole days in local calendar days – copying an event, an event from a template
  * ("Template (optional)"), the parts of a template (prices, payment plan) and the dates of a series. The
  * days between two events are counted between the local days of their starts; a point in time keeps its local time of day
  * (also across a change of summer time), a date (a column cast to "date") moves by the days as it is. Before, some of

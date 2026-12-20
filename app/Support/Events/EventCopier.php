@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Copies an event with everything that is configured (EE06, ET01): all dates move by the same number of days. People, invoices, bookings and expense claims are not copied.
+ * Copies an event with everything that is configured: all dates move by the same number of days. People, invoices, bookings and expense claims are not copied.
  */
 class EventCopier
 {
@@ -21,15 +21,15 @@ class EventCopier
 
     public function copy(Event $source, string $title, Carbon $startsOn, bool $asTemplate = false): Event
     {
-        // Package 11: calendar days – the local day of the start of the source and the day of $startsOn as written (a date,
-        // or a time in the local time zone). N7 (226B): the local day of the source (before: its day in UTC), and every date
+        // Calendar days – the local day of the start of the source and the day of $startsOn as written (a date,
+        // or a time in the local time zone). The local day of the source (before: its day in UTC), and every date
         // moves in local calendar days (DayShift).
         $days = DayShift::daysTo($source->starts_at, $startsOn->toDateString());
 
         return DB::transaction(function () use ($source, $title, $days, $asTemplate) {
             $event = new Event;
             // Raw values: casts must not encode JSON a second time.
-            // A copy is a single event, not a date of the recurrence of its source (V14).
+            // A copy is a single event, not a date of the recurrence of its source.
             $event->setRawAttributes(array_diff_key($source->getAttributes(), array_flip(['id', 'public_id', 'created_at', 'updated_at', 'status_checked_at', 'deferrals_held', 'recurrence_id', 'recurrence_date'])));
             $event->forceFill(['title' => $title, 'status' => 'draft', 'is_template' => $asTemplate, 'public_page' => ! $asTemplate && $source->public_page]);
             foreach (self::DATES as $field) {
@@ -45,12 +45,12 @@ class EventCopier
     }
 
     /**
-     * Replaces what is configured for an event – roles, prices, payment plan and documents – by what another event has, its dates moved to the day of the event (V14, recurring dates). Only for an event nobody is
+     * Replaces what is configured for an event – roles, prices, payment plan and documents – by what another event has, its dates moved to the day of the event (recurring dates). Only for an event nobody is
      * registered for and without invoices: the caller checks that.
      */
     public function replaceParts(Event $source, Event $event): void
     {
-        $days = DayShift::days($source->starts_at, $event->starts_at); // N7 (226B): local calendar days, as the form of the event
+        $days = DayShift::days($source->starts_at, $event->starts_at); // Local calendar days, as the form of the event
         DB::transaction(function () use ($source, $event, $days) {
             // Documents go last: copies share the file, which is deleted with the last row that names it.
             $documents = $event->documents()->pluck('id')->all();

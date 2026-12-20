@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * N7 (215A): the rule of a mobile number (ContactDetails::validMobile()), as an object: Filament would take a closure for one of
+ * The rule of a mobile number (ContactDetails::validMobile()), as an object: Filament would take a closure for one of
  * its own and evaluate it, and the documentation of the API reads the rules of a request.
  */
 final class MobileNumber implements ValidationRule

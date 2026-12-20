@@ -17,7 +17,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * N7 (215A): a mobile number is checked the same everywhere it is typed in, on the trimmed value – digits, spaces and
+ * A mobile number is checked the same everywhere it is typed in, on the trimmed value – digits, spaces and
  * + ( ) / . - only, at most 40 characters: the form of the administration (before: any text), the portal, public forms,
  * REST (also the numbers of legal guardians), MCP (REST) and the import.
  */

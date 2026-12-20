@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Public forms and confirmation of the address (PF01–PF04). Whether an address is already known is never revealed.
+ * Public forms and confirmation of the address. Whether an address is already known is never revealed.
  */
 class PublicFormController extends Controller
 {
@@ -33,7 +33,7 @@ class PublicFormController extends Controller
 
     public function show(string $slug): View|RedirectResponse
     {
-        // An address in other spelling (upper case, underscore) or an earlier address of the form forwards (B15).
+        // An address in other spelling (upper case, underscore) or an earlier address of the form forwards.
         // Compared in PHP: MariaDB and MySQL compare text without regard to case, so the query alone finds "Sommer-Lager".
         $exact = PublicForm::query()->where('slug', $slug)->where('active', true)->value('slug') === $slug;
         if (! $exact) {
@@ -52,7 +52,7 @@ class PublicFormController extends Controller
         if ($form->kind === 'signup') {
             return view('register', [
                 'title' => $form->titleText(), 'intro' => $form->introText() ?? Children::text('portal.register_intro'), 'state' => $form->state(), 'form' => $form,
-                // 02e: a sign-up goes on with the page of the code in the whole window (target _top in the view), not embedded.
+                // A sign-up goes on with the page of the code in the whole window (target _top in the view), not embedded.
                 'action' => route('public.form.store', [$form->slug]),
                 'askNewsletter' => Newsletter::asks($form),
             ]);
@@ -65,7 +65,7 @@ class PublicFormController extends Controller
             'askNewsletter' => Newsletter::asks($form),
             'askEmail' => true, 'askBirthDate' => PublicForms::asksBirthDate($form), 'places' => $this->places($form),
             'membershipConsent' => $this->membershipConsent($form->event, (string) $form->role_key, $form->kind === 'event'),
-            // V9: the address as the form says. B1: the minimum age – by the date of birth, or a tick where there is none.
+            // The address as the form says. The minimum age – by the date of birth, or a tick where there is none.
             'askAddress' => $form->asksAddress() ? $form->ask_address : null, 'askCountry' => PublicForms::asksCountry($form), 'askPhone' => PublicForms::asksPhone($form),
             'minAge' => PublicForms::minimumAge($form), 'askAgeConfirmation' => PublicForms::asksAgeConfirmation($form),
         ]);
@@ -94,7 +94,7 @@ class PublicFormController extends Controller
                 }
                 if (($consent = $this->membershipConsent($form->event, (string) $form->role_key, $form->kind === 'event')) !== null) {
                     $request->validate(['membership_consent' => ['accepted']], ['membership_consent.accepted' => __('event_memberships.consent_required')]);
-                    $data['membership_consent'] = $consent; // the text as it was shown (V3)
+                    $data['membership_consent'] = $consent; // the text as it was shown
                 }
             } catch (ValidationException $e) {
                 if ($request->boolean('embed')) { // no cookies in frames, so errors cannot wait for the next page
@@ -137,8 +137,8 @@ class PublicFormController extends Controller
     }
 
     /**
-     * The answers. A public form (V9) also takes the address – optional or required, as the form says. Who is younger than
-     * the minimum age of the form (B1) is not taken: the error "too_young" says to let the legal guardian register (in the
+     * The answers. A public form also takes the address – optional or required, as the form says. Who is younger than
+     * the minimum age of the form is not taken: the error "too_young" says to let the legal guardian register (in the
      * portal); a form without a date of birth asks for a tick "I am at least … years old" instead. Also for the public REST
      * API of the forms (App\Http\Controllers\Api\PublicController): it asks what the page asks.
      *
@@ -153,7 +153,7 @@ class PublicFormController extends Controller
         $need = $address === 'required' ? 'required' : 'nullable';
         $confirmAge = $form !== null && ! $birthDate && PublicForms::asksAgeConfirmation($form);
 
-        // N7 (215A): the phone is the mobile number of the person, checked as everywhere (ContactDetails::mobileRules()).
+        // The phone is the mobile number of the person, checked as everywhere (ContactDetails::mobileRules()).
         DateText::merge($request, ['birth_date' => true]);
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
@@ -168,7 +168,7 @@ class PublicFormController extends Controller
           ] : [])
           + ($form !== null && PublicForms::asksCountry($form) ? ['country' => ['nullable', 'string', Countries::rule()]] : [])
           + ($questions !== null ? $this->answers->rules($questions) : []), ['birth_date.date_format' => DateText::message()] + PublicForms::messages($form),
-            PublicForms::attributes() + ($questions !== null ? app(Forms::class)->attributes($questions) : [])); // G2: names and messages as on the form
+            PublicForms::attributes() + ($questions !== null ? app(Forms::class)->attributes($questions) : [])); // Names and messages as on the form
         if ($form !== null && $birthDate && PublicForms::tooYoung($form, $data['birth_date'] ?? null)) {
             throw ValidationException::withMessages(['too_young' => PublicForms::tooYoungMessage($form)]);
         }
@@ -185,7 +185,7 @@ class PublicFormController extends Controller
         return $data;
     }
 
-    /** The text of the required consent when the role makes people members for the duration of the event (V3), else null. */
+    /** The text of the required consent when the role makes people members for the duration of the event, else null. */
     private function membershipConsent(?Event $event, string $roleKey, bool $forEvent): ?string
     {
         return $forEvent && $event !== null ? EventMemberships::forRegistration($event, $roleKey)?->consentText() : null;

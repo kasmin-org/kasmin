@@ -15,7 +15,7 @@
                                     @if ($data['without_address'] > 0)<span style="opacity:.75">({{ trans_choice('letters.without_address', $data['without_address'], ['count' => $data['without_address']]) }})</span>@endif
                                     @if ($data['marked_at'] !== null)<span style="opacity:.75">{{ __('letters.jobs.marked_at', ['at' => \App\Support\LocalTime::fromDatabase($data['marked_at'])?->isoFormat('L LT')]) }}</span>@endif
                                 @elseif ($data['awaits_marking'])
-                                    {{-- 0.47.1 (13B): the file is gone, the letters printed from it can still be marked --}}
+                                    {{-- 0.47.1: the file is gone, the letters printed from it can still be marked --}}
                                     {{ __('letters.jobs.expired_mark', ['count' => $data['letters']]) }}
                                 @elseif (in_array($job->status, ['done', 'expired'], true))
                                     {{ __('letters.jobs.expired') }}

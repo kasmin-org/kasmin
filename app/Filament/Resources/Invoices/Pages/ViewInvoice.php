@@ -33,7 +33,7 @@ class ViewInvoice extends ViewRecord
         return $invoice;
     }
 
-    /** N11 (34): never nothing without a word. */
+    /** Never nothing without a word. */
     private static function notSent(Invoice $invoice): void
     {
         Notification::make()->title(__('admin.finance.not_sent', ['names' => $invoice->payer_name]))->warning()->persistent()->send();
@@ -86,7 +86,7 @@ class ViewInvoice extends ViewRecord
                 ->schema([DatePicker::make('due_on')->label(__('finance.due_on'))->required()->default(fn () => $this->invoice()->due_on)])
                 ->action(function (array $data) {
                     try {
-                        app(Invoices::class)->extendDue($this->invoice(), is_string($due = $data['due_on'] ?? null) ? $due : ''); // N1 (162B): resets the reminders
+                        app(Invoices::class)->extendDue($this->invoice(), is_string($due = $data['due_on'] ?? null) ? $due : ''); // Resets the reminders
                     } catch (\RuntimeException $e) {
                         Notification::make()->title($e->getMessage())->danger()->send();
                     }
@@ -97,7 +97,7 @@ class ViewInvoice extends ViewRecord
                 ->requiresConfirmation()->modalDescription(__('admin.finance.cancel_hint'))
                 ->schema([
                     TextInput::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(120),
-                    // 152B (package 18): an invoice of membership fees – invoice the fee again, or waive it (the period counts as paid).
+                    // An invoice of membership fees – invoice the fee again, or waive it (the period counts as paid).
                     Radio::make('fee')->label(__('finance.waive.label'))->options(__('finance.waive.options'))->default('reinvoice')->required()
                         ->visible(fn () => Invoices::isMembershipFee($this->invoice()))->helperText(__('finance.waive.hint')),
                 ])

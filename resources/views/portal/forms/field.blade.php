@@ -1,9 +1,9 @@
-{{-- A question on a custom field is asked like a question of its type (V8). --}}
+{{-- A question on a custom field is asked like a question of its type. --}}
 @php($field = $field->asAsked())
 @php($name = 'values['.$field->key.']')
 @php($value = $values[$field->key] ?? null)
 @php($id = 'f_'.$field->key)
-{{-- G2: the message stands below the question; the field names it (aria-describedby) and is marked while it is wrong. --}}
+{{-- The message stands below the question; the field names it (aria-describedby) and is marked while it is wrong. --}}
 @php($ariaInvalid = $errors->has('values.'.$field->key) || $errors->has('values.'.$field->key.'.person'))
 @php($offered = $field->takesChoices() ? \App\Support\Fields\Choices::offered($field->choices, $value) : collect())
 {{-- What is chosen from several entries is a group with the question as its heading, everything else a field with a label. --}}
@@ -21,7 +21,7 @@
             @include('portal.forms.choices', ['texts' => 'texts['.$field->key.']', 'label' => $field->labelText(), 'choices' => $offered, 'answer' => $value, 'typed' => old('texts.'.$field->key), 'multiple' => $field->isMultiple(), 'required' => $field->required, 'invalid' => $ariaInvalid])
             @break
         @case(\App\Support\Forms\YearSinceBirth::TYPE)
-            {{-- The choices of the field, then the years from this year back to the birth year, with the age then (package 02c). --}}
+            {{-- The choices of the field, then the years from this year back to the birth year, with the age then. --}}
             @include('portal.forms.choices', ['texts' => 'texts['.$field->key.']', 'label' => $field->labelText(), 'choices' => $offered, 'answer' => $value, 'typed' => old('texts.'.$field->key), 'multiple' => false, 'required' => $field->required, 'invalid' => $ariaInvalid,
                 'years' => \App\Support\Forms\YearSinceBirth::options($field->choices, $child ?? null, $value)])
             @break

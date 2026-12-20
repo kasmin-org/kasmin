@@ -22,7 +22,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 
 /**
- * Own lists are made where they are used (N11, S1): at the top of the tab "Lists" of an event, in a dialog – name, who is on it, the columns in their
+ * Own lists are made where they are used: at the top of the tab "Lists" of an event, in a dialog – name, who is on it, the columns in their
  * order, and whether it is confidential. Everything is checked and saved by OwnLists, as for REST and MCP.
  */
 final class OwnListActions

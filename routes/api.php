@@ -59,8 +59,8 @@ use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresLetters;
 use Illuminate\Support\Facades\Route;
 
-// REST API v1 (X01–X05). Bearer token with scopes; see docs/admin/api.md and /api/openapi.json.
-// Public events and forms for own websites, without a token (PF02, RG09).
+// REST API v1. Bearer token with scopes; see docs/admin/api.md and /api/openapi.json.
+// Public events and forms for own websites, without a token.
 Route::prefix('v1/public')->group(function () {
     Route::get('/events', [PublicController::class, 'events'])->middleware('throttle:api');
     Route::get('/forms/{slug}', [PublicController::class, 'form'])->middleware('throttle:api');
@@ -94,7 +94,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/people/{person}/roles', [RolesController::class, 'ofPerson']);
     Route::post('/people/{person}/roles', [RolesController::class, 'store']);
     Route::delete('/people/{person}/roles/{assignment}', [RolesController::class, 'destroy'])->whereNumber('assignment');
-    // The login of a person (0.34): status, emergency lock (V17), child before the minimum age (R26).
+    // The login of a person (0.34): status, emergency lock, child before the minimum age.
     Route::get('/people/{person}/login', [LoginsController::class, 'show']);
     Route::post('/people/{person}/login/lock', [LoginsController::class, 'lock']);
     Route::post('/people/{person}/login/unlock', [LoginsController::class, 'unlock']);
@@ -106,13 +106,13 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/membership-types', [MembershipTypesController::class, 'index']);
     Route::post('/membership-types', [MembershipTypesController::class, 'store']);
     Route::patch('/membership-types/{type}', [MembershipTypesController::class, 'update']);
-    // Own fields of people (V8, 0.34).
+    // Own fields of people (0.34).
     Route::get('/person-fields', [PersonFieldsController::class, 'index']);
     Route::post('/person-fields', [PersonFieldsController::class, 'store']);
     Route::patch('/person-fields/{field}', [PersonFieldsController::class, 'update']);
     Route::delete('/person-fields/{field}', [PersonFieldsController::class, 'destroy']);
     Route::post('/person-fields/{field}/numbers', [PersonFieldsController::class, 'numbers']);
-    Route::get('/person-core-fields', [PersonFieldsController::class, 'coreIndex']); // N7 (204A): the fixed fields
+    Route::get('/person-core-fields', [PersonFieldsController::class, 'coreIndex']); // The fixed fields
     Route::patch('/person-core-fields/{key}', [PersonFieldsController::class, 'coreUpdate']);
     Route::get('/person-field-sections', [PersonFieldsController::class, 'sections']);
     Route::post('/person-field-sections', [PersonFieldsController::class, 'storeSection']);
@@ -126,7 +126,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/events/{event}', [EventsController::class, 'show']);
     Route::patch('/events/{event}', [EventsController::class, 'update']);
     Route::post('/events/{event}/cancel', [EventsController::class, 'cancel']);
-    Route::post('/events/{event}/reinstate', [EventsController::class, 'reinstate']); // 88B
+    Route::post('/events/{event}/reinstate', [EventsController::class, 'reinstate']);
     Route::get('/events/{event}/participations', [EventsController::class, 'participations']);
     Route::post('/events/{event}/registrations', [EventsController::class, 'register']);
     Route::patch('/participations/{participation}', [EventsController::class, 'updateParticipation'])->whereNumber('participation');
@@ -156,14 +156,14 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/divisions/{division}/units', [DivisionsController::class, 'addUnit'])->whereNumber('division');
     Route::patch('/units/{unit}', [DivisionsController::class, 'updateUnit'])->whereNumber('unit');
     Route::delete('/units/{unit}', [DivisionsController::class, 'destroyUnit'])->whereNumber('unit');
-    // Recurring dates (V14, 0.36).
+    // Recurring dates (0.36).
     Route::get('/recurrences', [RecurrencesController::class, 'index']);
     Route::post('/recurrences', [RecurrencesController::class, 'store']);
     Route::get('/recurrences/{recurrence}', [RecurrencesController::class, 'show'])->whereNumber('recurrence');
     Route::patch('/recurrences/{recurrence}', [RecurrencesController::class, 'update'])->whereNumber('recurrence');
     Route::post('/recurrences/{recurrence}/apply', [RecurrencesController::class, 'apply'])->whereNumber('recurrence');
     Route::delete('/recurrences/{recurrence}', [RecurrencesController::class, 'destroy'])->whereNumber('recurrence');
-    // Calendar feeds (V14, 0.36).
+    // Calendar feeds (0.36).
     Route::get('/calendar', [CalendarController::class, 'addresses']);
     Route::get('/people/{person}/calendar-link', [CalendarController::class, 'show']);
     Route::delete('/people/{person}/calendar-link', [CalendarController::class, 'destroy']);
@@ -181,7 +181,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/event-folder/jobs/{job}/continue', [EventListsController::class, 'continueEventFolder'])->whereNumber('job');
     Route::get('/event-folder/jobs/{job}/download', [EventListsController::class, 'downloadEventFolder'])->whereNumber('job');
 
-    // Package 20: templates of invoices and letters (read and preview; changed in the editor of the admin interface).
+    // Templates of invoices and letters (read and preview; changed in the editor of the admin interface).
     Route::get('/document-templates', [DocumentTemplatesController::class, 'index']);
     Route::get('/document-templates/{id}', [DocumentTemplatesController::class, 'show'])->whereNumber('id');
     Route::get('/document-templates/{id}/preview', [DocumentTemplatesController::class, 'preview'])->whereNumber('id');
@@ -203,7 +203,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/refunds/{refund}/done', [FinanceController::class, 'refundDone'])->whereNumber('refund');
     Route::post('/refunds/{refund}/keep', [FinanceController::class, 'refundKeep'])->whereNumber('refund');
     Route::get('/invoice-archive', [FinanceController::class, 'archive']);
-    // The address book (V11): organisations as suppliers and customers, also without the accounting.
+    // The address book: organisations as suppliers and customers, also without the accounting.
     Route::get('/organisations', [OrganisationsController::class, 'index']);
     Route::post('/organisations', [OrganisationsController::class, 'store']);
     Route::get('/organisations/{organisation}', [OrganisationsController::class, 'show']);
@@ -218,18 +218,18 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/expense-claims/{claim}/reject', [ExpensesController::class, 'reject'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/cancel-approval', [ExpensesController::class, 'cancelApproval'])->whereNumber('claim'); // BH4
         Route::post('/expense-claims/{claim}/donate', [ExpensesController::class, 'donate'])->whereNumber('claim');
-        Route::post('/expense-claims/{claim}/return', [ExpensesController::class, 'returnPayout'])->whereNumber('claim'); // Q33
+        Route::post('/expense-claims/{claim}/return', [ExpensesController::class, 'returnPayout'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/cancel-cash-payout', [ExpensesController::class, 'cancelCashPayout'])->whereNumber('claim'); // BK8
     });
 
-    // Accounting (E1): references by id or exact name, amounts as decimals.
+    // Accounting: references by id or exact name, amounts as decimals.
     // While "Use accounting" is off (0.33) every endpoint of the accounting answers 409, the budgets also while "Use budgets" is off (0.39).
     Route::prefix('accounting')->middleware(RequiresAccounting::class)->group(function () {
         Route::get('/accounts', [AccountsController::class, 'index']);
         Route::post('/accounts', [AccountsController::class, 'store']);
         Route::patch('/accounts/{account}', [AccountsController::class, 'update']);
         Route::delete('/accounts/{account}', [AccountsController::class, 'destroy']);
-        // Package 19: the groups of the chart and the opening balance sheet.
+        // The groups of the chart and the opening balance sheet.
         Route::get('/account-groups', [AccountGroupsController::class, 'index']);
         Route::post('/account-groups', [AccountGroupsController::class, 'store']);
         Route::patch('/account-groups/{group}', [AccountGroupsController::class, 'update']);
@@ -277,7 +277,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/supplier-invoices/{invoice}/payments', [SupplierInvoicesController::class, 'pay'])->whereNumber('invoice');
         Route::post('/supplier-invoices/{invoice}/cancel', [SupplierInvoicesController::class, 'cancel'])->whereNumber('invoice');
         Route::post('/supplier-payments/{payment}/reverse', [SupplierInvoicesController::class, 'reverse'])->whereNumber('payment');
-        // What only a balance sheet needs (N11): fixed assets, and amounts that wait for a later period.
+        // What only a balance sheet needs: fixed assets, and amounts that wait for a later period.
         Route::middleware(RequiresAccounting::class.':balance_sheet')->group(function () {
             Route::get('/assets', [FixedAssetsController::class, 'index']);
             Route::post('/assets', [FixedAssetsController::class, 'store']);
@@ -353,11 +353,11 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/mailings/{mailing}/prepare', [MailController::class, 'prepareMailing'])->whereNumber('mailing');
     Route::post('/mailings/{mailing}/release', [MailController::class, 'releaseMailing'])->whereNumber('mailing');
     Route::get('/outgoing-mails', [MailLogController::class, 'outgoing']);
-    // N11 (F43): what a token "Send mails only after approval" would send.
+    // What a token "Send mails only after approval" would send.
     Route::get('/held-mails', [HeldMailsController::class, 'index']);
     Route::post('/held-mails/{mail}/approve', [HeldMailsController::class, 'approve'])->whereNumber('mail');
     Route::post('/held-mails/{mail}/discard', [HeldMailsController::class, 'discard'])->whereNumber('mail');
-    // Letters for people without e-mail (V10): the print queue and address labels; refused while "Use letters by post" is off (N11).
+    // Letters for people without e-mail: the print queue and address labels; refused while "Use letters by post" is off.
     Route::middleware(RequiresLetters::class)->group(function () {
         Route::get('/letters', [LettersController::class, 'index']);
         Route::get('/letters/pdf', [LettersController::class, 'pdf']);
@@ -401,5 +401,5 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::patch('/settings', [SettingsController::class, 'update']);
 
     Route::get('/audit', [AuditController::class, 'index']);
-    Route::get('/system/updates', [UpdateHistoryController::class, 'index']); // N7 (238)
+    Route::get('/system/updates', [UpdateHistoryController::class, 'index']);
 });

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use PragmaRX\Google2FAQRCode\Google2FA;
 
 /**
- * Confirming once more before something that gives away a secret (S1: the key of the installation). Kasmin has no
+ * Confirming once more before something that gives away a secret (the key of the installation). Kasmin has no
  * passwords, so the confirmation is the second factor where the person has set it up – a fresh code of the
  * authenticator app – and otherwise a one-time code sent to the login address of the person. A mailed code is valid for ten
  * minutes and once; it is sent directly (not stored in the mail log). Five wrong codes within 15 minutes close the

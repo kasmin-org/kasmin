@@ -11,10 +11,10 @@ use Illuminate\View\View;
 use Livewire\Component;
 
 /**
- * Pops up open system notifications for administrators in the admin interface until they are dismissed (SN01).
+ * Pops up open system notifications for administrators in the admin interface until they are dismissed.
  * The checks also run here (at most every five minutes), so a missing cron job is noticed without the scheduler.
  *
- * Package 16: each card has a button that names its goal (NotificationTargets). On the dashboard a line says how many dismissed
+ * Each card has a button that names its goal (NotificationTargets). On the dashboard a line says how many dismissed
  * notifications are still open; "show" lists them, dimmed, each with "Show again" – only for the person itself.
  */
 class SystemNotificationsPopup extends Component
@@ -33,7 +33,7 @@ class SystemNotificationsPopup extends Component
         }
     }
 
-    /** Package 16: "Show again" – a normal card again, for this person only. */
+    /** "Show again" – a normal card again, for this person only. */
     public function restore(int $id): void
     {
         $person = auth()->user();

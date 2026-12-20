@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * N11: a read under a lock gives the row as it is now, also when the transaction has read it before and somebody else has changed
+ * A read under a lock gives the row as it is now, also when the transaction has read it before and somebody else has changed
  * it since – numbers, places and bookings count on it. MariaDB from 11.6.2 refuses it with error 1020 unless the connection says
  * otherwise (config/database.php). With two connections of its own: the one of the tests never ends its transaction.
  */

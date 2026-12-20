@@ -69,7 +69,7 @@ class AdminPanelProvider extends PanelProvider
                 50 => '#f1f8f2', 100 => '#dcefde', 200 => '#b6deba', 300 => '#86c88c', 400 => '#4fae58', 500 => '#1da029',
                 600 => '#187f22', 700 => '#0e5216', 800 => '#0b4211', 900 => '#18241a', 950 => '#06260a',
             ])])
-            // 02d: the logo is the way to the dashboard (it has no entry among the areas), its text says so.
+            // The logo is the way to the dashboard (it has no entry among the areas), its text says so.
             ->brandLogo(fn () => view('filament.brand', ['dark' => false]))
             ->darkModeBrandLogo(fn () => view('filament.brand', ['dark' => true]))
             ->homeUrl(fn (): string => Dashboard::getUrl())
@@ -77,46 +77,46 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('favicon.svg'))
             ->defaultAvatarProvider(InitialsAvatar::class)
             ->globalSearchKeyBindings(['mod+k'])
-            // N5: leaving a form with unsaved changes asks first ("Discard changes?"); switches that take effect at once count as saved.
+            // Leaving a form with unsaved changes asks first ("Discard changes?"); switches that take effect at once count as saved.
             ->unsavedChangesAlerts()
             ->viteTheme('resources/css/filament/admin/theme.css')
-            // Five areas at the top, the navigation on the left only of the open area (B11, Areas).
+            // Five areas at the top, the navigation on the left only of the open area (Areas).
             ->navigationGroups(array_map(
                 fn (string $key) => NavigationGroup::make()->label(fn (): string => (string) __('admin.nav.'.$key)),
                 Areas::GROUPS,
             ))
             // 0.45: without JavaScript a notice covers every page of the admin interface (it would not work).
             ->renderHook(PanelsRenderHook::BODY_START, fn () => view('components.needs-javascript', ['blocking' => true]))
-            // Package 22: the behaviour of the field "Choose people", registered before Alpine starts.
+            // The behaviour of the field "Choose people", registered before Alpine starts.
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => view('filament.person-picker-script'))
-            // N11 (33): the behaviour of the date fields, also registered before Alpine starts.
+            // The behaviour of the date fields, also registered before Alpine starts.
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => app(Vite::class)('resources/js/date-admin.js'))
-            // G3: every message of a form at its field, from Kasmin – not the bubble of the browser for the first field only.
+            // Every message of a form at its field, from Kasmin – not the bubble of the browser for the first field only.
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.no-browser-validation'))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.areas.side'))
-            // Package 19b: the area Accounting has a menu of ten sections; the pages of a section are tabs at the top of each of them,
+            // The area Accounting has a menu of ten sections; the pages of a section are tabs at the top of each of them,
             // and the booking period people work in stands at the top of the menu.
             ->navigationItems(FinanceMenu::navigationItems())
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => Areas::current() === 'finance' && Accounting::used() && Permissions::current('finance')
                 ? view('filament.finance.period') : '')
             ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => ($menu = FinanceMenu::forScopes($scopes)) !== null
                 ? view('filament.finance.tabs', ['menu' => $menu]) : '')
-            // 02d: on screens where the search field would push the areas out of the bar it is a button (theme.css).
+            // On screens where the search field would push the areas out of the bar it is a button (theme.css).
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_START, fn () => view('filament.search-toggle'))
             ->userMenuItems([
                 Action::make('notifications')->label(fn () => __('mail.notifications'))->icon('heroicon-o-bell')->url(fn () => NotificationsPage::getUrl())
                     ->visible(fn () => NotificationsPage::canAccess()),
             ])
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Sender::testAddress() !== null ? view('filament.test-mode', ['address' => Sender::testAddress()]) : '')
-            // Package 16: not on the system status page – it lists every open notification itself, with "Dismiss" / "Show again".
+            // Not on the system status page – it lists every open notification itself, with "Dismiss" / "Show again".
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => request()->routeIs('filament.admin.pages.system') ? ''
                 : Livewire::mount(SystemNotificationsPopup::class, ['dashboard' => request()->routeIs('filament.admin.pages.dashboard')]))
-            // 02g: a proxy setting that does not fit the requests stays visible for administrators until it is fixed. Package 16: not on
+            // A proxy setting that does not fit the requests stays visible for administrators until it is fixed. Not on
             // the dashboard while the same notification stands there as a card.
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => Permissions::administrator() && ($warnings = ProxyMonitor::band(request()->routeIs('filament.admin.pages.dashboard')))->isNotEmpty()
                 ? view('filament.proxy-warning', ['warnings' => $warnings, 'url' => ProxyMonitor::settingsUrl()]) : '')
-            // N11 (29): whoever is logged in without a mail that arrived may be locked out after the next logout.
+            // Whoever is logged in without a mail that arrived may be locked out after the next logout.
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => ($person = auth()->user()) instanceof Person && ($address = Logins::unconfirmed($person)) !== null
                 ? view('filament.unconfirmed-address', ['address' => $address, 'mailAccounts' => MailAccountResource::canAccess() ? MailAccountResource::getUrl() : null]) : '')
             // While documents are still being booked (Backfill) the pages of the finance area say so at the top, with the progress; on
@@ -125,11 +125,11 @@ class AdminPanelProvider extends PanelProvider
                 ? Livewire::mount(BackfillProgress::class, ['details' => request()->route()?->getControllerClass() === ManagePeriods::class]) : '')
             // 0.46: the bell with the notifications for the person itself (a letters PDF is ready), polling while one is made.
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Livewire::mount(NotificationBell::class))
-            // 02e: the search field of the settings pages; when the open page has no match, it shows matches on the other ones.
+            // The search field of the settings pages; when the open page has no match, it shows matches on the other ones.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => ($page = SettingsSearch::pageOf($scopes)) !== null
                 ? view('filament.settings-search', ['entries' => SettingsSearch::forBrowser($page), 'search' => $page !== PrivacyPage::class]) : '', scopes: SettingsSearch::PAGES)
             // 02h: under the heading what the page is for, then the link to its help – not on the pages of the accounting,
-            // whose button "Guide" leads to the matching section (146B, December 2026: one way to the documentation there).
+            // whose button "Guide" leads to the matching section (December 2026: one way to the documentation there).
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn (array $scopes) => view('filament.page-intro', [
                 'explanation' => PageExplanation::forScopes($scopes),
                 'url' => AccountingGuide::forScopes($scopes) === null ? Docs::forPage($scopes[0] ?? null) : null,
@@ -137,14 +137,14 @@ class AdminPanelProvider extends PanelProvider
             // Package 16 (4b): the button "Guide" at the top right of every page of the area Accounting.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (array $scopes) => ($guide = AccountingGuide::forScopes($scopes)) !== null
                 ? view('filament.guide-button', ['url' => $guide]) : '')
-            // N7 (229): the floating "Save" on every page with a form and the warning about unsaved changes (forms, settings).
+            // The floating "Save" on every page with a form and the warning about unsaved changes (forms, settings).
             ->renderHook(PanelsRenderHook::PAGE_END, fn (array $scopes) => FloatingSave::on($scopes) ? view('filament.floating-save') : '')
-            // G13: events and mailings keep a draft in the browser and offer it again after a lost session.
+            // Events and mailings keep a draft in the browser and offer it again after a lost session.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (array $scopes) => FormDraft::render($scopes), scopes: array_keys(FormDraft::PAGES))
-            // Package 19: the page "Bank and cash accounts" is gone – its comparison with the statement is on the page of the bank import.
+            // The page "Bank and cash accounts" is gone – its comparison with the statement is on the page of the bank import.
             ->authenticatedRoutes(function () {
                 Route::get('accounting/money', fn () => redirect(PaymentResource::getUrl('index')))->name('accounting.money');
-                // Package 19b: another booking period for the session (ActivePeriod), chosen at the top of the menu.
+                // Another booking period for the session (ActivePeriod), chosen at the top of the menu.
                 Route::post('accounting/active-period/{period}', function (Period $period) {
                     abort_unless(Accounting::used() && Permissions::current('finance'), 403);
                     ActivePeriod::set($period);
@@ -175,7 +175,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 RequireSecondFactor::class,
-                RememberPublicAddress::class, // 02e: the proposal while no public address is set
+                RememberPublicAddress::class, // The proposal while no public address is set
             ])
             // Also on later Livewire requests: links in mails never open the admin interface.
             ->authMiddleware([RequireFullLogin::class], isPersistent: true);

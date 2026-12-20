@@ -37,7 +37,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * Field types, formats, confirmation period, mails, reminders, webhook, exchange of forms (SF02–SF28).
+ * Field types, formats, confirmation period, mails, reminders, webhook, exchange of forms.
  */
 class SafetySheetCompleteTest extends TestCase
 {
@@ -172,7 +172,7 @@ class SafetySheetCompleteTest extends TestCase
 
     public function test_co_insured_with_a_former_legal_guardian_becomes_another_person(): void
     {
-        // Review after 0.44: Kim is co-insured with Robin; the administration makes Alex the legal guardian (or the upgrade made
+        // Kim is co-insured with Robin; the administration makes Alex the legal guardian (or the upgrade made
         // Robin an emergency contact). Confirming the sheet unchanged failed ("selected value is invalid") and the page showed
         // no choice: Robin is no legal guardian any more. Robin stays the person Kim is co-insured with – as "another person".
         [$user, $guardian, $child] = $this->family();
@@ -186,7 +186,7 @@ class SafetySheetCompleteTest extends TestCase
         auth()->forgetUser();
         $this->actingAs(self::loginAddress($alex->id, 'alex@example.org'));
         $this->get($url)->assertOk()->assertSeeHtml('value="Robin Example"');
-        // Confirmed as the browser sends the prefilled form (package 02c: no one-click confirmation any more).
+        // Confirmed as the browser sends the prefilled form (no one-click confirmation any more).
         $values = ['co_insured_with' => ['person' => Forms::OTHER_PERSON, 'number' => '1237010180']] + app(Forms::class)->prefill($this->sheet, $child);
         $this->post($url, ['values' => $values, 'other' => ['co_insured_with' => 'Robin Example']])->assertSessionHasNoErrors();
         $this->assertSame(['name' => 'Robin Example', 'number' => '1237010180'], app(Forms::class)->current($this->sheet, $child)->values['co_insured_with'] ?? null);
@@ -222,7 +222,7 @@ class SafetySheetCompleteTest extends TestCase
         [$user, $guardian, $child] = $this->family();
         $sibling = $this->child([$guardian], 'Lou');
         $forms = app(Forms::class);
-        // P38: no order of several legal guardians any more – the one legal guardian first, then the contacts of the child.
+        // No order of several legal guardians any more – the one legal guardian first, then the contacts of the child.
         $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '+43 9', 'sort' => 0]);
         $this->assertSame(['Robin Example', 'Sam Second'], array_column($forms->emergencyContacts($child), 'name'));
         $this->assertSame(['Robin Example'], array_column($forms->emergencyContacts($sibling), 'name'), 'the contacts of each child are its own');
@@ -234,14 +234,14 @@ class SafetySheetCompleteTest extends TestCase
 
     public function test_an_emergency_contact_without_phone_shows_its_e_mail_address(): void
     {
-        // Review after 0.44: the upgrade made the other legal guardian an emergency contact with its e-mail address, also when
+        // The upgrade made the other legal guardian an emergency contact with its e-mail address, also when
         // Kasmin had no phone number of it. The safety sheet in the portal said "no phone number on file", the summary and
         // the event folder showed nothing, and a contact without a relation showed "()".
         [$user, $guardian, $child] = $this->family();
         $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'sort' => 0]);
         $child->emergencyContacts()->create(['name' => 'Gran', 'relation' => null, 'phone' => '+43 1', 'sort' => 1]);
         $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'))->assertOk()->assertSeeHtml('value="Sam Second"')->assertSeeHtml('value="sam@example.org"')->assertSeeHtml('value="Gran"')->assertDontSee('Gran ()');
-        // 10A: the missing phone number is asked for when the sheet is confirmed.
+        // The missing phone number is asked for when the sheet is confirmed.
         $this->post('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [
             ['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'all' => '0'],
         ]])->assertSessionHasErrors('contacts.0.phone');
@@ -429,7 +429,7 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertSame('health', FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('sensitivity'));
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

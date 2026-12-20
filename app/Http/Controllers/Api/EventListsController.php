@@ -58,7 +58,7 @@ class EventListsController extends ApiController
         return $fields;
     }
 
-    /** The key of the role a list is limited to: its id, exact name or internal key (V4); null for all roles. */
+    /** The key of the role a list is limited to: its id, exact name or internal key; null for all roles. */
     private function role(Event $event, mixed $ref): ?string
     {
         return filled($ref) ? EventRole::requireIn($event, $ref)->role_key : null;
@@ -111,9 +111,9 @@ class EventListsController extends ApiController
     /**
      * One list; role limits it to one role of the event. marks names the cells (row, column) that changed since the last
      * event. notes say what the rows do not, e.g. how many people have not answered yet; empty says why there are no rows. fields (ids or names of custom fields, comma-separated or a list) adds them as columns of the list of
-     * participants – only those the token may see (V8).
+     * participants – only those the token may see.
      */
-    #[QueryParameter('columns', description: 'attendance list (V12): the columns, keys as in "columns" of the answer, comma-separated or a list; empty = only the role', type: 'string')]
+    #[QueryParameter('columns', description: 'attendance list: the columns, keys as in "columns" of the answer, comma-separated or a list; empty = only the role', type: 'string')]
     #[QueryParameter('groups', description: 'attendance list: ids of groups, one part each (people:read)', type: 'string')]
     #[QueryParameter('members', description: 'attendance list: also the members of these groups who are not registered (people:read)', type: 'boolean')]
     #[QueryParameter('blank', description: 'attendance list: empty rows for people who come unannounced, 0 to 50', type: 'integer')]
@@ -139,7 +139,7 @@ class EventListsController extends ApiController
      * One list as a file: format pdf (the attendance list with its column to sign, one part per group), xlsx or csv, with the
      * same choices as GET /events/{event}/lists/{key}. Every download is in the audit log.
      */
-    #[QueryParameter('columns', description: 'attendance list (V12): the columns, keys as in "columns" of the answer, comma-separated or a list; empty = only the role', type: 'string')]
+    #[QueryParameter('columns', description: 'attendance list: the columns, keys as in "columns" of the answer, comma-separated or a list; empty = only the role', type: 'string')]
     #[QueryParameter('groups', description: 'attendance list: ids of groups, one part each (people:read)', type: 'string')]
     #[QueryParameter('members', description: 'attendance list: also the members of these groups who are not registered (people:read)', type: 'boolean')]
     #[QueryParameter('blank', description: 'attendance list: empty rows for people who come unannounced, 0 to 50', type: 'integer')]
@@ -158,7 +158,7 @@ class EventListsController extends ApiController
     }
 
     /**
-     * The event folder (SF26) as PDF: one page per participant with emergency contacts and the safety sheet; person (public
+     * The event folder as PDF: one page per participant with emergency contacts and the safety sheet; person (public
      * id) limits it to one participant. Scopes events:read and health:read; every download is in the audit log. A camp of
      * more than one block (0.49: 30 participants) is made in the background – POST /events/{event}/folder/jobs –;
      * here it answers 422 with error "too_large". One participant (one page) always works.
@@ -251,7 +251,7 @@ class EventListsController extends ApiController
     }
 
     /**
-     * The list; for the attendance list (V12) with its choices: columns (keys as in "columns" of the answer, comma-separated
+     * The list; for the attendance list with its choices: columns (keys as in "columns" of the answer, comma-separated
      * or a list; empty = only the role), groups (ids, one part each) and members (also the members
      * of these groups who are not registered) – both with people:read –, blank (empty rows, up to 50).
      *

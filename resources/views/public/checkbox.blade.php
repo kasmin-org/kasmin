@@ -1,5 +1,5 @@
 {{--
-    A tick of a public form (G2, G9, G33): the whole row can be tapped (at least 44 px high), the box is 20 px, a required
+    A tick of a public form: the whole row can be tapped (at least 44 px high), the box is 20 px, a required
     tick has the red star and its own message below it. $name, $text; $required: the message when it is left empty, or null
     when it is optional. $html: $text is HTML (escaped by the caller), e.g. with the link to the privacy policy.
 --}}

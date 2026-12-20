@@ -66,7 +66,7 @@ return [
         'fixed' => 'Fixed amount (e.g. deposit)',
         'rest' => 'Remaining amount (price minus fixed instalments)',
     ],
-    // N11 (F37): the one currency of the installation.
+    // The one currency of the installation.
     'currency' => ['label' => 'Currency', 'names' => ['EUR' => 'Euro (€)', 'CHF' => 'Swiss franc (CHF)'], 'hint' => 'Counts for every amount. It can be changed until the first invoice, payment or booking is there; nothing is ever converted.', 'stays' => 'The currency is :currency. There are invoices, payments or bookings already, so it cannot be changed any more.'],
     'archive' => [
         'title' => 'Invoice archive', 'first_import' => 'Import old invoices', 'singular' => 'Archived invoice', 'import' => 'Import invoices', 'empty' => 'Invoices from the system you used before can be kept here to look them up. They are never changed, and nothing is sent.',

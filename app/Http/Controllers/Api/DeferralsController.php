@@ -18,7 +18,7 @@ class DeferralsController extends AccountingController
 {
     /**
      * Every event with something deferred: its amounts per account and cost centre (lines), the day they are moved
-     * (moves_on, null while the period of the event does not exist) and whether they are held. 154B (package 19): in
+     * (moves_on, null while the period of the event does not exist) and whether they are held. In
      * `membership_fees` the membership fees for a period in a later accounting period, one per first day of the period of the fee.
      */
     public function index(): JsonResponse

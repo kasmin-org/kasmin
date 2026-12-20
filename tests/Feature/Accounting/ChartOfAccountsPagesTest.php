@@ -30,7 +30,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 19: the overview of the chart of accounts (income statement and balance sheet side by side, grouped, with totals) and
+ * The overview of the chart of accounts (income statement and balance sheet side by side, grouped, with totals) and
  * the view to edit it (drag and drop, steps, active, create and change accounts and groups), the switch "Use account numbers".
  */
 class ChartOfAccountsPagesTest extends TestCase
@@ -156,7 +156,7 @@ class ChartOfAccountsPagesTest extends TestCase
             ->assertHasNoActionErrors();
         $this->assertSame(['asset', $current->id, 'Bus deposit'], [$bus->refresh()->type, $bus->account_group_id, $bus->name]);
 
-        // 145B: an income account of a membership type keeps its type.
+        // An income account of a membership type keeps its type.
         $fees = Account::query()->create(['name' => 'Fees of the youth group', 'type' => 'income']);
         MembershipType::query()->create(['name' => 'Youth', 'revenue_account_id' => $fees->id]);
         // Only the groups of its type are offered, with the reason below the field.
@@ -185,7 +185,7 @@ class ChartOfAccountsPagesTest extends TestCase
         $this->assertStringNotContainsString('href="'.url('/admin/accounting/money').'"', (string) $this->get('/admin/accounts')->getContent(), 'no longer in the navigation');
     }
 
-    /** Review of package 19: the balance of the bank statement is read as people type it – 5.700,00 is 5,700.00, not 5.70. */
+    /** The balance of the bank statement is read as people type it – 5.700,00 is 5,700.00, not 5.70. */
     public function test_review_p19_the_statement_balance_is_read_with_thousands_separators(): void
     {
         $this->travelTo(Carbon::parse('2027-06-01 10:00'));

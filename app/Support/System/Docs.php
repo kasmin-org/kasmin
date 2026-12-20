@@ -6,7 +6,7 @@ use App\Support\Schema\SchemaGuard;
 use Filament\Pages\Page;
 
 /**
- * Links to the documentation of the installed version (H03, V04). The website publishes the documentation of every
+ * Links to the documentation of the installed version. The website publishes the documentation of every
  * release under its full version number (docs/0.46.2/…) and of the development branch under docs/dev/…; links of the
  * old form with only the minor version (docs/0.46/…) redirect to the newest patch of that minor version.
  */

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The groups as a tree (N11, 42): a group can be a subgroup of another one, as deep as wanted, siblings in alphabetical order.
+ * The groups as a tree: a group can be a subgroup of another one, as deep as wanted, siblings in alphabetical order.
  *
  *   Team                 path "Team"
  *     Kitchen            path "Team › Kitchen"

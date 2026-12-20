@@ -58,7 +58,7 @@ trait HasInstantSwitches
     }
 
     /**
-     * The toggle was flipped: a dialog first, or saved at once. G1: while a dialog asks, the switch shows what is stored –
+     * The toggle was flipped: a dialog first, or saved at once. While a dialog asks, the switch shows what is stored –
      * it moves only once the dialog is confirmed, and the floating "Save" does not appear for it.
      */
     protected function switchChanged(string $key, bool $on): void
@@ -86,7 +86,7 @@ trait HasInstantSwitches
         }
     }
 
-    /** N7 (230A): whether the switch is being set back by "Undo" (a service can word its refusal for it). */
+    /** Whether the switch is being set back by "Undo" (a service can word its refusal for it). */
     protected bool $undoingSwitch = false;
 
     /**

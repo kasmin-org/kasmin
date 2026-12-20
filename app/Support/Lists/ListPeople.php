@@ -131,7 +131,7 @@ final class ListPeople
         return $this->read->groups($person);
     }
 
-    /** The value of the person in an own field; null without one, also when the field is not for the person (P8). */
+    /** The value of the person in an own field; null without one, also when the field is not for the person. */
     public function value(PersonField $field, Person $person): mixed
     {
         $this->values[$field->id] ??= array_map(fn (array $values): mixed => $values[$field->id] ?? null, app(PersonFields::class)->valuesOfMany(array_keys($this->people), collect([$field])));

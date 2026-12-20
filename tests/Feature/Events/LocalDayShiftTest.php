@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * N7 (226B): the dates of a copy, of an event from a template and of a series move by local calendar days. An event that
+ * The dates of a copy, of an event from a template and of a series move by local calendar days. An event that
  * starts between midnight and 2 o'clock local time lies on the day before in UTC – before, its prices and payment plan
  * were then a day off; and a time keeps its local time of day across a change of summer time.
  */

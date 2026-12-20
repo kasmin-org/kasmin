@@ -1,6 +1,6 @@
 <?php
 
-// Package 19b: the list of the bookings – origin, debit and credit, "Record a booking".
+// The list of the bookings – origin, debit and credit, "Record a booking".
 return [
     'origin' => 'Origin',
     'origins' => [

@@ -41,7 +41,7 @@ class LoginTest extends TestCase
     }
 
     /**
-     * A login mail as this browser asks for it: its code works here (02b).
+     * A login mail as this browser asks for it: its code works here.
      *
      * @return array{token: string, code: string|null, model: LoginToken}
      */
@@ -58,7 +58,7 @@ class LoginTest extends TestCase
     }
 
     /**
-     * Review before 0.52: whoever asks for a login mail chooses the Host header of the request. The link (and the host in the
+     * Whoever asks for a login mail chooses the Host header of the request. The link (and the host in the
      * subject) is on the address of the installation, never on that host – otherwise the token would go to a server of theirs.
      */
     public function test_the_link_of_a_login_mail_is_on_the_address_of_the_installation_not_on_the_host_of_the_request(): void
@@ -337,7 +337,7 @@ class LoginTest extends TestCase
         $this->actingAs($admin)->get('/portal/mails/'.$mail->uuid)->assertNotFound();
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

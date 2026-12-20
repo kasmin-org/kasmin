@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The e-mail address or the mobile number of a person (N3, decision 200B): every person has at most one of each (type
+ * The e-mail address or the mobile number of a person (decision 200B): every person has at most one of each (type
  * "email" or "phone", unique per person in the database). The e-mail address is used for everything – login, information,
  * invoices – and is the login of this one person only (App\Support\Auth\Logins); verified_at says since when it is
  * confirmed. People write them through Person::$email and Person::$mobile (App\Support\People\ContactDetails).
@@ -42,7 +42,7 @@ class ContactPoint extends BaseModel
     protected static function booted(): void
     {
         static::saving(function (ContactPoint $point) {
-            // Only a new or changed address is normalised (N6): an address the update left as it was, because in small letters
+            // Only a new or changed address is normalised: an address the update left as it was, because in small letters
             // it would be the address of another person, stays so when its confirmation or a bounce is saved.
             if ($point->type === 'email' && $point->isDirty(['value', 'type'])) {
                 $point->value = EmailAddress::normalise($point->value);
@@ -74,7 +74,7 @@ class ContactPoint extends BaseModel
                 self::guardConfirmed($point);
             }
         });
-        // The login address that comes or goes can change who approves expense claims (R34), as a login did before 0.34.
+        // The login address that comes or goes can change who approves expense claims, as a login did before 0.34.
         static::saved(fn (ContactPoint $point) => $point->type === 'email' ? FourEyes::checkAfterCommit() : null);
         static::deleted(fn (ContactPoint $point) => $point->type === 'email' ? FourEyes::checkAfterCommit() : null);
         // Links and codes sent to an address end when it is removed or changed: they open the person whose address it was.
@@ -87,7 +87,7 @@ class ContactPoint extends BaseModel
     /**
      * A confirmed address is the way into the person's login: the administration cannot replace or remove it – the person
      * changes it in the portal with a confirmation of the new address (App\Support\People\Addresses). Administrators can
-     * while the login of the person is locked, e.g. after the mailbox was taken over (V17). Without anybody logged in (the
+     * while the login of the person is locked, e.g. after the mailbox was taken over. Without anybody logged in (the
      * cron job, an update), nothing is checked here.
      */
     private static function guardConfirmed(ContactPoint $point): void

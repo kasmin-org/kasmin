@@ -33,7 +33,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Roles through groups kept by hand (V17, "rights through groups: A").
+ * Roles through groups kept by hand ("rights through groups: A").
  */
 class GroupRolesTest extends TestCase
 {

@@ -40,7 +40,7 @@ class TypeChangeJoiningFeeTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-15 10:00'));
         app()->setLocale('en');
         app(Defaults::class)->install('en');
-        MembershipType::query()->whereIn('key', ['associate', 'honorary'])->delete(); // N10: of the standard content; these tests make their own
+        MembershipType::query()->whereIn('key', ['associate', 'honorary'])->delete(); // Of the standard content; these tests make their own
         Mail::fake();
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->member = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 4000, 'joining_fee_cents' => 3000]);
@@ -130,7 +130,7 @@ class TypeChangeJoiningFeeTest extends TestCase
                 'arguments' => ['person' => $cleo->public_id, 'type' => 'Supporting member', 'starts_on' => '2027-04-01']]])->assertOk();
         $this->assertSame([0, 1], $this->fee($cleo->memberships()->where('membership_type_id', $this->supporting->id)->sole()));
 
-        // The import never charges a joining fee (V18), a change of the type neither.
+        // The import never charges a joining fee, a change of the type neither.
         $row = ['first_name' => 'Dana', 'last_name' => 'Example', 'birth_date' => '1990-01-01'];
         app(PeopleImporter::class)->import([$row + ['membership_type' => 'Member', 'membership_start' => '2020-01-01']], 'test');
         app(PeopleImporter::class)->import([$row + ['membership_type' => 'Supporting member', 'membership_start' => '2027-04-01']], 'test');

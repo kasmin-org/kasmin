@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Legal guardians add children and register them for events (RG04, RG05, GP20, GP21).
+ * Legal guardians add children and register them for events.
  */
 class PortalChildController extends Controller
 {
@@ -55,7 +55,7 @@ class PortalChildController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        // N7 (204A): date of birth and gender only when the portal shows them – then required, as before (age limits; rooms
+        // Date of birth and gender only when the portal shows them – then required, as before (age limits; rooms
         // are planned by gender, so "not specified" is no choice here); hidden, the portal neither asks nor requires them.
         DateText::merge($request, ['birth_date' => true]);
         $data = $request->validate([
@@ -64,7 +64,7 @@ class PortalChildController extends Controller
         ] + (CoreFields::shownInPortal('birth_date') ? ['birth_date' => ['required', 'date_format:Y-m-d', 'before:'.LocalTime::today()->toDateString(), 'after:'.LocalTime::today()->subYears(25)->toDateString()]] : [])
           + (CoreFields::shownInPortal('gender') ? ['gender' => ['required', 'in:female,male,diverse']] : []), ['birth_date.date_format' => DateText::message()]);
         $guardian = $this->guardian($request);
-        // The first child of somebody who has none is signing up: only with a sign-up form on (B16).
+        // The first child of somebody who has none is signing up: only with a sign-up form on.
         abort_unless(SignUps::mayAddChildren($guardian), 403);
 
         // The child takes the address of its legal guardian: the one who adds it (P38: the only one; the other legal guardian is an
@@ -77,7 +77,7 @@ class PortalChildController extends Controller
         });
 
         if (app(Duplicates::class)->of($child) !== []) {
-            app(Notifier::class)->event('registrations', __('portal.notify_duplicate', ['name' => $child->fullName()]), url('/admin/duplicates')); // reviewed by administrators (RG04)
+            app(Notifier::class)->event('registrations', __('portal.notify_duplicate', ['name' => $child->fullName()]), url('/admin/duplicates')); // reviewed by administrators
         }
 
         return to_route('portal.child', $child->public_id)->with('status', __('portal.child_added'));
@@ -102,7 +102,7 @@ class PortalChildController extends Controller
             'registeredIds' => $participations->whereNotIn('status', ['cancelled', 'declined'])->pluck('event_id')->all(),
             'forms' => Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->get()
                 ->map(fn (Form $form) => ['form' => $form, 'status' => $this->forms->status($form, $child)])
-                // A child sees its own form with health data only once it is filled in; adults fill in their own forms (V7, N4).
+                // A child sees its own form with health data only once it is filled in; adults fill in their own forms.
                 ->reject(fn (array $item) => $item['status'] === 'not_applicable' || ($child->is($viewer) && ! Audience::fillsInOwn($child) && $item['form']->health_data && $item['status'] === 'missing'))->values(),
         ]);
     }
@@ -120,7 +120,7 @@ class PortalChildController extends Controller
             $this->answers->normalise($request, $form, $child);
             $values = (array) ($request->validate($this->answers->rules($form, $this->questions($event, $form, $child), $child), [], $this->forms->attributes($form))['values'] ?? []);
         }
-        // Membership for the duration of the event (V3): a required consent, kept with the registration.
+        // Membership for the duration of the event: a required consent, kept with the registration.
         $membership = EventMemberships::forRegistration($event->load('roles'), $role, $child);
         if ($membership !== null) {
             $request->validate(['membership_consent' => ['accepted']], ['membership_consent.accepted' => __('event_memberships.consent_required')]);
@@ -145,7 +145,7 @@ class PortalChildController extends Controller
         return to_route('portal.child', $child->public_id)->with('status', __('portal.registered_'.($participation->status === 'waitlist' ? 'waitlist' : 'ok')));
     }
 
-    /** Conditions and questions before registering (RG05, FB01). */
+    /** Conditions and questions before registering. */
     public function registerForm(Request $request, string $publicId, string $event, string $role): View
     {
         $child = $this->child($request, $publicId);
@@ -163,7 +163,7 @@ class PortalChildController extends Controller
             'values' => old('values', $form !== null ? app(FieldQuestions::class)->prefill($child, $form->fields, []) : []), 'price' => $billing->price($model, $draft),
             'installments' => $model->installments->map(fn (EventInstallment $i) => ['label' => $i->labelText(), 'amount' => $billing->base($model, $i, $draft)])->filter(fn (array $i) => $i['amount'] > 0)->all(),
             'terms' => CancellationTerms::for($draft),
-            // V3: the consent and the fee of a membership for the duration of the event.
+            // The consent and the fee of a membership for the duration of the event.
             'membership' => EventMemberships::forRegistration($model, $role, $child), 'membershipFee' => $billing->eventMembershipFee($model, $draft),
         ]);
     }
@@ -227,7 +227,7 @@ class PortalChildController extends Controller
         return back()->with('status', __('portal.cancelled'));
     }
 
-    /** Accept or decline an offered place from the waitlist (A05). */
+    /** Accept or decline an offered place from the waitlist. */
     public function answerOffer(Request $request, string $publicId, int $participation): RedirectResponse
     {
         $child = $this->child($request, $publicId);
@@ -243,7 +243,7 @@ class PortalChildController extends Controller
         return back()->with('status', __($accept ? 'portal.offer_accepted' : 'portal.offer_declined'));
     }
 
-    /** Place offered in a group (WL01). */
+    /** Place offered in a group. */
     public function answerGroupOffer(Request $request, string $publicId, int $entry): RedirectResponse
     {
         $child = $this->child($request, $publicId);
@@ -258,16 +258,16 @@ class PortalChildController extends Controller
         return back()->with('status', __($accept ? 'portal.offer_accepted' : 'portal.offer_declined'));
     }
 
-    /** Who registers: the person itself or a legal guardian (EE05). */
+    /** Who registers: the person itself or a legal guardian. */
     private function by(Request $request, Person $child): string
     {
         return $child->is($this->guardian($request)) ? 'self' : 'guardian';
     }
 
-    /** A registration of this person that the viewer may see (PE05a). */
+    /** A registration of this person that the viewer may see. */
     /**
      * A child with an own login (it has a running legal guardian) reads what its legal guardians registered, but does not
-     * cancel it, change its answers or answer an offered place – as with its forms (SF20). Its own registrations it changes.
+     * cancel it, change its answers or answer an offered place – as with its forms. Its own registrations it changes.
      */
     private function mayChange(Request $request, Person $child, Participation $participation): void
     {
@@ -291,7 +291,7 @@ class PortalChildController extends Controller
         return $person;
     }
 
-    /** A legal guardian changes the address of its child (R2). */
+    /** A legal guardian changes the address of its child. */
     public function saveAddress(Request $request, string $publicId): RedirectResponse
     {
         $child = $this->child($request, $publicId);

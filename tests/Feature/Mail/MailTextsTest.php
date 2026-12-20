@@ -20,7 +20,7 @@ class MailTextsTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** The same person each time: an address belongs to one person (N3). */
+    /** The same person each time: an address belongs to one person. */
     private function guardian(): Person
     {
         $known = Person::query()->where('first_name', 'Kim')->where('last_name', 'Ash')->first();
@@ -47,7 +47,7 @@ class MailTextsTest extends TestCase
         $this->assertStringContainsString('Ort: Mistelbach', strip_tags((string) $with?->html));
     }
 
-    /** N11 (39): an event has no meeting point any more; a template of one's own that still names it is told so wherever it is checked. */
+    /** An event has no meeting point any more; a template of one's own that still names it is told so wherever it is checked. */
     public function test_a_template_with_the_meeting_point_is_reported(): void
     {
         foreach (['<p>{{ event.meeting_point }}</p>', '<p>{% if event.meeting_point %}Meeting point{% endif %}</p>'] as $html) {
@@ -71,7 +71,7 @@ class MailTextsTest extends TestCase
         $this->assertStringContainsString('von Ann fehlt', $one);
     }
 
-    /** P20: an adult who fills in its own sheet reads "Ihr Sicherheitsblatt", not "das Sicherheitsblatt von <own name>". */
+    /** An adult who fills in its own sheet reads "Ihr Sicherheitsblatt", not "das Sicherheitsblatt von <own name>". */
     public function test_the_safety_sheet_mails_of_an_adult_say_your_sheet(): void
     {
         app(Defaults::class)->install('de');

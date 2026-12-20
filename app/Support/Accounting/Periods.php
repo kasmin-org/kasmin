@@ -14,17 +14,17 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Periods of the accounting (E1d.1, E1f.6, E1g): date ranges without gaps or overlaps. A new period takes over the
+ * Periods of the accounting: date ranges without gaps or overlaps. A new period takes over the
  * active cost centres and the allocation keys of the one before. The dates of open periods can change; bookings move
  * with them because they belong to a period by their date. Closed periods are changed only after reopening, and
  * reopening also reopens all later ones.
  *
- * Kasmin never creates a period by itself (R12): every booking needs an open period on its day. A document (invoice,
+ * Kasmin never creates a period by itself: every booking needs an open period on its day. A document (invoice,
  * payment, refund) whose day lies in no open period is saved anyway and waits, with a system notification; creating the
  * period, moving one so that it covers the day, or reopening it books what waits (Backfill).
  *
  * The first day of the first period is the start of the accounting: what is open of the documents from before it is the
- * opening (Opening, R21). When the start moves – an earlier period is added, or the first one starts on another day –
+ * opening (Opening). When the start moves – an earlier period is added, or the first one starts on another day –
  * the opening is made anew for the new start.
  */
 class Periods
@@ -74,7 +74,7 @@ class Periods
 
     /**
      * Creates a period after the last or before the first one. It takes over the active cost centres and the allocation keys
-     * of the period before, and – only with $copyBudgets (Q3; the form's checkbox, off by default) – its budget.
+     * of the period before, and – only with $copyBudgets (the form's checkbox, off by default) – its budget.
      *
      * @throws AccountingException
      */
@@ -92,7 +92,7 @@ class Periods
         }
         $earliest = $first === null || $start->lt($first->starts_on);
         if ($first !== null && $earliest && $first->isClosed()) {
-            // Bookings before a closed period would change its opening values without reopening it (E1g).
+            // Bookings before a closed period would change its opening values without reopening it.
             throw AccountingException::because('before_closed', ['period' => $first->name]);
         }
         if ($first !== null && $earliest) {
@@ -108,7 +108,7 @@ class Periods
         $period = DB::transaction(function () use ($name, $start, $end, $last, $first, $earliest, $copyBudgets) {
             if ($first !== null && $earliest) {
                 app(Opening::class)->forget(); // the accounting starts earlier: the opening is made anew for the new start
-                self::moveOpeningBalance($first->starts_on, $start); // package 19: the opening balance sheet is that of the start day
+                self::moveOpeningBalance($first->starts_on, $start); // The opening balance sheet is that of the start day
             }
             $period = Period::query()->create(['name' => trim($name), 'starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString(), 'status' => 'open']);
             $previous = $last !== null && $start->greaterThan($last->ends_on) ? $last : null;
@@ -120,7 +120,7 @@ class Periods
             }
             Audit::record('period.created', $period);
             if ($copyBudgets && $previous !== null) {
-                app(Budgets::class)->copy($previous, $period); // a new period starts without a budget unless asked (Q3)
+                app(Budgets::class)->copy($previous, $period); // a new period starts without a budget unless asked
             }
 
             return $period;
@@ -202,7 +202,7 @@ class Periods
     }
 
     /**
-     * Package 19: the opening balance sheet – the opening bookings typed in on the start day (OpeningBalance, or by hand), not
+     * The opening balance sheet – the opening bookings typed in on the start day (OpeningBalance, or by hand), not
      * those Kasmin makes from the documents (Opening::derived()).
      *
      * @param  Builder<JournalEntry>  $query
@@ -214,7 +214,7 @@ class Periods
     }
 
     /**
-     * Package 19: when the start of the accounting moves, the opening balance sheet moves with it – it holds what was there on
+     * When the start of the accounting moves, the opening balance sheet moves with it – it holds what was there on
      * the first day. The opening bookings typed in on the old start day get the new one (in the audit log).
      */
     private static function moveOpeningBalance(Carbon $from, Carbon $to): void
@@ -259,7 +259,7 @@ class Periods
     }
 
     /**
-     * Reopens the period and all later closed ones; their closing bookings are removed (E1f.6, E1g).
+     * Reopens the period and all later closed ones; their closing bookings are removed.
      *
      * @return Collection<int, Period>
      */

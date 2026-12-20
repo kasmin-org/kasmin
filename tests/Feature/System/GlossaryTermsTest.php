@@ -26,23 +26,23 @@ class GlossaryTermsTest extends TestCase
     public function test_the_german_terms_follow_the_glossary(): void
     {
         $de = fn (string $key, string $label = '') => (string) __($key, $label === '' ? [] : ['label' => $label], 'de');
-        // B1: "Finanzen" is the whole area; "Buchhaltung" only the part that can be switched on.
+        // "Finanzen" is the whole area; "Buchhaltung" only the part that can be switched on.
         $this->assertSame('Finanzen', $de('admin.areas.finance'));
         $this->assertSame('Finanzen', $de('api.grid.areas.finance'));
         $this->assertSame('Buchhaltung', $de('finance_nav.tabs.accounting_settings'));
-        // B2: duplicate entries, also on the dashboard.
+        // Duplicate entries, also on the dashboard.
         $this->assertSame('Doppelte Einträge', $de('people.duplicates'));
         $this->assertSame('Mögliche doppelte Einträge', $de('dashboard.todo.duplicates'));
-        // B3: payments with the tabs incoming and outgoing; "Bank" only for the kind of account.
+        // Payments with the tabs incoming and outgoing; "Bank" only for the kind of account.
         $this->assertSame(['Zahlungen', 'Eingänge', 'Ausgänge'], [$de('finance_nav.sections.bank'), $de('finance_nav.tabs.incoming'), $de('finance_nav.tabs.outgoing')]);
         $this->assertSame('Zahlungen zuordnen', $de('dashboard.todo.unmatched_payments'));
-        // B4, B5: undeliverable addresses and submissions, named like their menu entries.
+        // Undeliverable addresses and submissions, named like their menu entries.
         $this->assertSame($de('admin.mail.bad_addresses'), $de('dashboard.todo.bad_addresses'));
         $this->assertSame('Mailprotokoll: unzustellbar (30 Tage)', $de('dashboard.todo.bounced'));
         $this->assertSame($de('public.submissions').' zu prüfen', $de('dashboard.todo.submissions'));
-        // B6: the list of an event holds all registrations, also on the waiting list.
+        // The list of an event holds all registrations, also on the waiting list.
         $this->assertSame('Anmeldungen', $de('admin.event.participants'));
-        // B7: "anzeigen", "… anlegen" and "Suchen" – also in the texts of Filament.
+        // "anzeigen", "… anlegen" and "Suchen" – also in the texts of Filament.
         $this->assertSame('R1 anzeigen', $de('filament-panels::resources/pages/view-record.title', 'R1'));
         $this->assertSame('Person anlegen', $de('filament-panels::resources/pages/create-record.title', 'Person'));
         $this->assertSame('Person anlegen', $de('filament-actions::create.single.label', 'Person'));
@@ -115,7 +115,7 @@ class GlossaryTermsTest extends TestCase
 
         app()->setLocale('de');
         $page = $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin')->assertOk();
-        // N9b (G25): the dashboard shows only the rows with something to do – here the undeliverable mails.
+        // The dashboard shows only the rows with something to do – here the undeliverable mails.
         $page->assertSee('Mailprotokoll: unzustellbar (30 Tage)')->assertSee('Heute zu tun')->assertDontSee('Dubletten');
         $link = OutgoingMailResource::getUrl('index', ['filters' => ['undeliverable' => ['isActive' => true]]]);
         $this->assertStringContainsString('/admin/outgoing-mails?filters%5Bundeliverable%5D%5BisActive%5D=1', $link);

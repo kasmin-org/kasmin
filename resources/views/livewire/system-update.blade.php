@@ -3,7 +3,7 @@
     @if ($error)<p class="rounded-lg p-3" style="background:#fde2e2;color:#8a1c1c" role="alert">{{ $error }}</p>@endif
     @if ($notice)<p class="rounded-lg p-3" style="background:#fef3c7;color:#78350f" role="status" data-update-github-limit>{{ $notice }}</p>@endif
     @if ($progress !== null)
-        {{-- N2 (3): one stage per request – the page asks for the next one until the files are swapped. --}}
+        {{-- One stage per request – the page asks for the next one until the files are swapped. --}}
         <div wire:poll.750ms="advance" data-update-progress style="max-width:32rem">
             <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress['percent'] }}" style="height:1rem;border-radius:.5rem;background:rgba(128,128,128,.2);overflow:hidden">
                 <div style="height:100%;width:{{ $progress['percent'] }}%;background:#187f22;transition:width .3s"></div>
@@ -41,7 +41,7 @@
         </div>
 
         @if (! empty($precheck['problem']))
-            {{-- 0.47.1: an old database server – a text to forward to the hoster or to show as a screenshot; N11: a version in between is needed --}}
+            {{-- 0.47.1: an old database server – a text to forward to the hoster or to show as a screenshot; A version in between is needed --}}
             <div class="rounded-lg p-3" style="background:#fde2e2;color:#8a1c1c;max-width:48rem" role="alert" data-update-problem="{{ $precheck['reason'] }}">
                 <p class="font-medium">{{ $precheck['reason'] === 'database' ? __('system.database_version.update_title') : __('system.update.minimum_title') }}</p>
                 <p>{{ $precheck['problem'] }}</p>

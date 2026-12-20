@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** The print queue and the address labels (N11, 34): while "Use letters by post" is off they answer 409 with the reason, also through MCP. */
+/** The print queue and the address labels: while "Use letters by post" is off they answer 409 with the reason, also through MCP. */
 class RequiresLetters
 {
     public function handle(Request $request, Closure $next): Response

@@ -15,7 +15,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
  * that began before is no longer logged in – also in a session store Kasmin cannot empty (files, Redis) and also after
  * the lock is lifted.
  *
- * Remembered devices (02b): 30 days from the last use, every device with a row and a secret of its own
+ * Remembered devices: 30 days from the last use, every device with a row and a secret of its own
  * (RememberedDevices). The session notes the device (DEVICE), so a device in use is renewed once a day without a query
  * on every request.
  */
@@ -69,7 +69,7 @@ class PersonGuard extends SessionGuard
 
     /**
      * Remembered devices are only for people without a role for the admin interface: every login of an administrative person
-     * is reported to the administrators (LG02). Somebody who got such a role (also through a group) after the device was
+     * is reported to the administrators. Somebody who got such a role (also through a group) after the device was
      * remembered logs in again with a link or code.
      *
      * @param  Recaller  $recaller

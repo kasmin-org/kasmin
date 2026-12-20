@@ -8,7 +8,7 @@ return [
     'locale_hint' => 'Kasmin arbeitet in einer Sprache: Oberfläche, Mails und Dokumente. In den Einstellungen kann die Administration sie später ändern; was bis dahin eingegeben wurde, bleibt, wie es ist.',
     'public_url' => 'Öffentliche Adresse dieser Installation',
     'public_url_hint' => 'Jeder Link in einer E-Mail (Anmeldung, Portal, Freigaben) führt hierher. Ausgefüllt mit der Adresse dieser Seite – prüfen Sie sie und ändern Sie sie nur, wenn Kasmin unter einer anderen Adresse erreichbar ist (z. B. https://verein.example.org). Später: Globale Einstellungen → System.',
-    // N11 (S20): what the installation begins with
+    // What the installation begins with
     'templates' => [
         'title' => 'Womit möchten Sie beginnen?',
         'hint' => 'Alles sind normale Einträge, die Sie später ändern oder löschen können. Immer angelegt werden die Rollen (z. B. Administration, Vorstand, Finanzen, Leitung), der Kontenplan und die Vorlagen für Rechnungen und Briefe.',
@@ -37,12 +37,12 @@ return [
         'label' => 'Einmal-Token',
         'submit' => 'Weiter',
         'docs' => 'Dokumentation: Installation',
-        // 02f: Das Setup-Skript öffnet /install selbst; das Token wird nicht mehr angezeigt.
+        // Das Setup-Skript öffnet /install selbst; das Token wird nicht mehr angezeigt.
         'from_setup_handover' => 'Das Setup-Skript kasmin-setup.php öffnet diese Seite mit dem Token von selbst. Hat das nicht geklappt (z. B. weil Cookies blockiert sind), nutzen Sie einen der Wege unten.',
     ],
     'disclaimer_hint' => 'Bitte lesen Sie den Haftungsausschluss und bestätigen Sie ihn. Die Bestätigung wird mit der Installation gespeichert.',
     'disclaimer_required' => 'Bitte bestätigen Sie den Haftungsausschluss.',
-    // 0.39 (Q3b): die Buchhaltung und ihre Teile; alles lässt sich später in den Einstellungen ändern.
+    // 0.39: die Buchhaltung und ihre Teile; alles lässt sich später in den Einstellungen ändern.
     'accounting' => 'Buchhaltung verwenden?',
     'accounting_hint' => 'Mit der Buchhaltung führt Kasmin die Bücher: Perioden, Buchungen, Auslagen, Lieferant:innen, Anlagen und Berichte. Ohne sie stellt Kasmin nur Rechnungen (Rechnungen, Zahlungen, Rückzahlungen) – gut, wenn die Buchhaltung in einem anderen Programm geführt wird. Sie lässt sich später einschalten.',
     'accounting_yes' => 'Ja, Buchhaltung verwenden', 'accounting_no' => 'Nein, nur Rechnungen',
@@ -53,14 +53,14 @@ return [
         'funds' => 'Ergebnisse von Projekten über die Jahre bewahren; braucht Kostenstellen.',
     ],
     'funds_need_cost_centers' => 'Fonds brauchen Kostenstellen: Kreuzen Sie auch Kostenstellen an oder lassen Sie Fonds weg.',
-    // 02b (Review 0.50 / 1A): der Mailserver für die Mail mit dem Anmeldelink, geprüft, bevor etwas installiert wird.
+    // Der Mailserver für die Mail mit dem Anmeldelink, geprüft, bevor etwas installiert wird.
     'mail' => [
         'smtp' => 'Mailserver jetzt eintragen (empfohlen) – Kasmin prüft ihn vor der Installation',
         'later' => 'Jetzt keinen Mailserver – ich richte ihn später ein',
         'host' => 'Server (Host)', 'port' => 'Port', 'encryption' => 'Verschlüsselung',
         'encryptions' => ['ssl' => 'SSL/TLS, meist Port 465', 'tls' => 'STARTTLS, meist Port 587 (auch 25)', 'none' => 'keine Verschlüsselung (Mailserver des Hostings auf diesem Server)'],
         'encryption_hint' => 'Empfohlen: STARTTLS mit Port 587. Kasmin prüft das Zertifikat des Servers. „Keine Verschlüsselung“ nur für einen Mailserver auf diesem Server oder im internen Netz Ihres Hostings (meist Port 25). Wechseln Sie die Verschlüsselung, setzt Kasmin den üblichen Port, solange Sie ihn nicht selbst geändert haben.',
-        // N2: Vorschläge, Warnung, Testmail im Schritt Mailserver.
+        // Vorschläge, Warnung, Testmail im Schritt Mailserver.
         'suggestions' => 'Vorschläge (zum Übernehmen anklicken) – nur Namen, die es im DNS gibt:',
         'unencrypted_warning' => 'Verschlüsselung dringend empfohlen: Dieser Server ist nicht dieser Webserver. Ohne Verschlüsselung gehen Passwort und Mails lesbar über das Netz. Wählen Sie SSL/TLS oder STARTTLS – „keine Verschlüsselung“ nur für den Mailserver auf diesem Server (localhost).',
         'test_to' => 'Testmail senden an (optional)',
@@ -84,7 +84,7 @@ return [
         'password_given' => 'Das Setup-Skript hat das Passwort bereits: Lassen Sie das Feld leer, um es zu verwenden, oder geben Sie ein anderes ein.',
         'from_address' => 'Absenderadresse', 'from_name' => 'Absendername',
         'later_hint' => 'Ohne Mailserver kommen keine Anmeldelinks an: Nach der Installation sind Sie angemeldet, nach dem Abmelden aber erst wieder, wenn ein Mailserver eingetragen ist.',
-        // N10: Vorschläge mit Herkunft, Prüfen und Weiter getrennt, Port passend zur Verschlüsselung.
+        // Vorschläge mit Herkunft, Prüfen und Weiter getrennt, Port passend zur Verschlüsselung.
         'origin' => [
             'mx' => 'Mailserver (MX) von :domain',
             'server' => 'Reverse Lookup (PTR) von :ip', 'this' => 'dieser Server',
@@ -126,7 +126,7 @@ return [
         'conflicting' => 'Die Datenbank hat schon :count Tabellen, die Kasmin anlegen will (Präfix: :prefix): :tables. Die Installation würde bei der ersten davon abbrechen. Wählen Sie einen anderen Präfix oder löschen Sie diese Tabellen in der Datenbank-Verwaltung Ihres Hostings (z. B. phpMyAdmin) – vielleicht sind sie von einer abgebrochenen Installation übrig.',
         'installations' => 'In dieser Datenbank gibt es auch eine andere Installation von Kasmin (Präfix: :prefixes). Sie bleibt unberührt; diese Installation bekommt eigene Tabellen. Ist das die Installation, die Sie verwenden wollen – z. B. wurde DB_PREFIX später ergänzt oder geändert –, installieren Sie nicht: Setzen Sie stattdessen DB_PREFIX auf ihren Präfix (für keinen die Zeile entfernen).',
     ],
-    // N10 (22): die Installation in Etappen.
+    // Die Installation in Etappen.
     'run' => [
         'title' => 'Installation läuft',
         'keep_open' => 'Bitte lassen Sie diese Seite offen, bis die Installation fertig ist. Wird sie unterbrochen, öffnen Sie /install wieder: Die Installation geht dort weiter, wo sie war.',
@@ -140,7 +140,7 @@ return [
         'noscript' => 'Ohne JavaScript: Klicken Sie auf „Weiter“, bis die Installation fertig ist.',
         'hint' => '„Installieren“ richtet die Datenbank in Etappen ein und zeigt den Fortschritt; das dauert auf manchem Webhosting einige Minuten.',
     ],
-    // N2: der Installationsassistent in Schritten (4–7 nach den Schritten 1–3 des Setup-Skripts).
+    // Der Installationsassistent in Schritten (4–7 nach den Schritten 1–3 des Setup-Skripts).
     'wizard' => [
         'docs' => 'Anleitung: Installation',
         'step4' => 'Organisation', 'step5' => 'Mailserver', 'step6' => 'Erste Person mit Administrationsrechten', 'step7' => 'Standardinhalte und Buchhaltung',

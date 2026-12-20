@@ -25,22 +25,22 @@ class PersonInfolist
     {
         $sections = [
             Section::make(__('admin.person.section_person'))->columns(3)->schema([
-                TextEntry::make('first_name')->label(CoreFields::label('first_name')), // N7 (204A): names and visibility from the page of the fields
+                TextEntry::make('first_name')->label(CoreFields::label('first_name')), // Names and visibility from the page of the fields
                 TextEntry::make('last_name')->label(CoreFields::label('last_name')),
                 TextEntry::make('birth_date')->label(CoreFields::label('birth_date'))->date()->placeholder('–')->visible(CoreFields::shownInAdmin('birth_date'))
-                    ->helperText(fn (Person $record) => AgeToday::text($record->birth_date)), // package 12b
-                // P38: exactly one legal guardian, who also pays for the child.
+                    ->helperText(fn (Person $record) => AgeToday::text($record->birth_date)),
+                // Exactly one legal guardian, who also pays for the child.
                 TextEntry::make('legal_guardian')->label(__('people.guardianship.title'))->visible(fn () => Children::used())
                     ->state(fn (Person $record) => Guardianships::guardianOf($record)?->fullName())->placeholder('–'),
                 TextEntry::make('address')->label(CoreFields::label('address'))->visible(CoreFields::shownInAdmin('address'))->state(fn (Person $record) => $record->addressLines() ?: null)->placeholder('–')
                     ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
                 ...self::membership(),
             ]),
-            // N3: one e-mail address and one mobile number, over the full width, one below the other on a phone.
+            // One e-mail address and one mobile number, over the full width, one below the other on a phone.
             Section::make(__('admin.person.section_contacts'))->columnSpanFull()->columns(['default' => 1, 'md' => 3])->schema([
                 TextEntry::make('email')->label(CoreFields::label('email'))->placeholder('–')->copyable(),
                 TextEntry::make('mobile')->label(CoreFields::label('mobile'))->placeholder('–')->copyable()->visible(CoreFields::shownInAdmin('mobile')),
-                // Letters instead of mails (V10); a hint where neither an e-mail address nor "by post" reaches the person.
+                // Letters instead of mails; a hint where neither an e-mail address nor "by post" reaches the person.
                 TextEntry::make('postal')->label(fn (): string => (string) __(Letters::used() ? 'letters.postal_mail' : 'letters.reachable'))->badge()
                     ->visible(fn (Person $record): bool => Letters::used() || $record->suggestsPostalMail())
                     ->state(fn (Person $record) => Letters::used() && $record->postal_mail ? __('letters.by_post') : ($record->suggestsPostalMail() ? __(Letters::used() ? 'letters.unreachable' : 'letters.not_reachable') : null))
@@ -51,13 +51,13 @@ class PersonInfolist
             Section::make(__('admin.overview.title'))->collapsible()->schema([ViewEntry::make('overview')->hiddenLabel()->view('filament.person-overview')]),
         ];
 
-        // Own fields (V8) by section (P8), only those the user may see and that are for the person.
+        // Own fields by section, only those the user may see and that are for the person.
         array_push($sections, ...PersonFieldsSchema::infolist());
 
-        // Safety sheet and other forms: only for the health officer and administrators (SF20); every view is logged.
+        // Safety sheet and other forms: only for the health officer and administrators; every view is logged.
         $user = auth()->user();
         $allowed = $user instanceof Person && Permissions::allows($user, 'health');
-        // N4: a form that does not apply to the person (e.g. the safety sheet of an adult above its maximum age) is not shown;
+        // A form that does not apply to the person (e.g. the safety sheet of an adult above its maximum age) is not shown;
         // one with answers is under "Earlier forms", collapsed.
         if ($allowed) {
             $forms = Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->with('fields')->get();

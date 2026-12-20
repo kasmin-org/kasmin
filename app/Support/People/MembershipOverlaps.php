@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Memberships that overlap (02b, review 0.50 / 3B). A person has at most one membership on any day (Memberships); two at once can
+ * Memberships that overlap. A person has at most one membership on any day (Memberships); two at once can
  * only come about when an event that has begun already is moved over a membership (EventMemberships). Nothing is changed by
  * itself: the system status lists the people with their memberships and a link, an administrator corrects them (end one the
  * day before the other begins, or delete one entered by mistake).
@@ -21,7 +21,7 @@ class MembershipOverlaps
 {
     public const NOTIFICATION = 'membership_overlaps';
 
-    /** The filter of the list of people (package 16). */
+    /** The filter of the list of people. */
     public const string FILTER = 'membership_overlaps';
 
     /** At most this many people are listed; the count says how many there are. */
@@ -39,13 +39,13 @@ class MembershipOverlaps
             ->join('memberships as b', fn ($join) => $join->on('a.person_id', '=', 'b.person_id')->on('a.id', '<', 'b.id'))
             // DATE(): SQLite keeps "2020-01-01" and "2020-01-01 00:00:00" side by side; MariaDB/MySQL have real dates.
             ->whereRaw(Tables::sql("DATE({a.starts_on}) <= COALESCE(DATE({b.ends_on}), '9999-12-31') AND DATE({b.starts_on}) <= COALESCE(DATE({a.ends_on}), '9999-12-31')"))
-            // Package 18: a membership that ended on the day before its first day (never paid) runs on no day.
+            // A membership that ended on the day before its first day (never paid) runs on no day.
             ->whereRaw(Tables::sql("COALESCE(DATE({a.ends_on}), '9999-12-31') >= DATE({a.starts_on}) AND COALESCE(DATE({b.ends_on}), '9999-12-31') >= DATE({b.starts_on})"))
             ->distinct()->orderBy('a.person_id')->pluck('a.person_id')->map(fn ($id) => (int) $id)->unique()->all());
     }
 
     /**
-     * Package 16: the list of people filtered to those with overlapping memberships (the filter "Overlapping memberships" of
+     * The list of people filtered to those with overlapping memberships (the filter "Overlapping memberships" of
      * PeopleTable) – the button of the notification.
      */
     public static function peopleUrl(): string

@@ -9,7 +9,7 @@ use App\Support\Reports\DashboardData;
 use Filament\Widgets\Widget;
 
 /**
- * One block per event series with its next event (AD01, AD01a).
+ * One block per event series with its next event.
  */
 class EventSeriesOverview extends Widget
 {

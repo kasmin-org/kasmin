@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The participants of an event come along into its copy (N11, S12): the second step of "Copy" and of "Create event → from an existing
+ * The participants of an event come along into its copy: the second step of "Copy" and of "Create event → from an existing
  * event", the same over REST and MCP.
  *
  *   plan()  per role who can come along and who cannot and why, who gets a place and who goes to the waitlist – nothing is changed
@@ -142,7 +142,7 @@ final readonly class TakeOver
             'event_id' => $event->id, 'person_id' => $old->person_id, 'role_key' => $old->role_key,
             'status' => $result === 'waitlist' ? 'waitlist' : ($event->registration_binding ? 'registered' : 'requested'),
             'registered_at' => $waited ? $old->registered_at : now(),
-            'registered_by_id' => $old->isOwn() ? $old->person_id : null, // by the team; what somebody registered for itself stays its own (PE05a)
+            'registered_by_id' => $old->isOwn() ? $old->person_id : null, // by the team; what somebody registered for itself stays its own
             'priority' => $waited && $old->priority, 'waitlist_note' => $waited ? $old->waitlist_note : null,
             'quiet' => ! $confirm, // nobody was told: the portal shows it once the event is no draft any more
         ]);

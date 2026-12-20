@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Mail templates and mailings. A template is addressed by its id or its exact name. Scopes: mail:read, mail:write. Sending a mailing always needs a human decision unless the token
- * has approvals:decide (X05).
+ * has approvals:decide.
  */
 class MailController extends ApiController
 {
@@ -129,7 +129,7 @@ class MailController extends ApiController
         return response()->json(['data' => $this->presentMailing($model) + [
             'recipients' => array_map(fn (array $m) => ['id' => $m['to']->public_id, 'name' => $m['to']->fullName(), 'channel' => $m['channel'], 'about' => array_map(fn (Person $c) => $c->fullName(), $m['children'])], $plan['mails']),
             'excluded' => array_map(fn (array $e) => ['id' => $e['person']->public_id, 'name' => $e['person']->fullName(), 'reason' => $e['reason']], $plan['excluded']),
-            // Package 21: the preview of the form – mails, letters, left out, families with two or more children.
+            // The preview of the form – mails, letters, left out, families with two or more children.
             'counts' => ['mails' => count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'mail')), 'letters' => count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'post')),
                 'excluded' => count($plan['excluded']), 'families' => $plan['families']],
         ]]);
@@ -244,16 +244,16 @@ class MailController extends ApiController
             'documents' => ['nullable', 'array', 'max:20'], 'documents.*' => ['integer', 'exists:event_documents,id'],
             'routing' => ['sometimes', Rule::in(['guardians', 'person', 'both'])],
             'one_per_family' => ['nullable', 'boolean'],
-            'combine' => ['nullable', Rule::in(['or', 'and'])], // package 21: groups and event added up (or) or intersected (and)
-            'by_email' => ['nullable', 'boolean'], 'by_post' => ['nullable', 'boolean'], // package 21: the ways, at least one
+            'combine' => ['nullable', Rule::in(['or', 'and'])], // Groups and event added up (or) or intersected (and)
+            'by_email' => ['nullable', 'boolean'], 'by_post' => ['nullable', 'boolean'], // The ways, at least one
             'scheduled_at' => ['nullable', 'date'],
-            'newsletter' => ['nullable', 'boolean'], // R26: only to subscribed people, without recipients to all of them
+            'newsletter' => ['nullable', 'boolean'], // Only to subscribed people, without recipients to all of them
         ]);
         if ($request->boolean('newsletter') && ! Newsletter::enabled()) {
             throw ValidationException::withMessages(['newsletter' => [(string) __('newsletter.off')]]);
         }
         $newsletter = $request->boolean('newsletter', $mailing !== null && $mailing->is_newsletter);
-        // A newsletter goes only by e-mail (R26); otherwise at least one way (126).
+        // A newsletter goes only by e-mail; otherwise at least one way (126).
         $byEmail = $newsletter || $request->boolean('by_email', $mailing === null || $mailing->by_email);
         $byPost = ! $newsletter && Letters::used() && $request->boolean('by_post', $mailing === null || $mailing->by_post);
         if (! Letters::used() && $request->boolean('by_post')) {

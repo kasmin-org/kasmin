@@ -40,7 +40,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * Own lists (N11, S1): put together from what every person has, own fields and questions; for every event. "Still missing" is never "nothing to report", a
+ * Own lists: put together from what every person has, own fields and questions; for every event. "Still missing" is never "nothing to report", a
  * confidential column makes the list confidential at once, and nobody sees a column without the right to it.
  */
 class OwnListsTest extends TestCase

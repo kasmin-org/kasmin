@@ -105,7 +105,7 @@ class FixedAssetsAdminTest extends TestCase
         } catch (AccountingException $e) {
             $this->assertStringContainsString('after the last period “2027”', $e->getMessage());
         }
-        // The field says it at once, below the date, before saving (R12).
+        // The field says it at once, below the date, before saving.
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         Livewire::test(ManageFixedAssets::class)->callTableAction('dispose', $tent, ['date' => '2028-01-05', 'note' => 'Broken'])
             ->assertHasTableActionErrors(['date']);

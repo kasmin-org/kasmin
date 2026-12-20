@@ -10,13 +10,13 @@ use Illuminate\Support\Fluent;
 /**
  * The blueprint of every migration.
  *
- * Names (96A): an index or foreign key whose generated name would be longer than MariaDB and MySQL allow (64 characters) gets
+ * Names: an index or foreign key whose generated name would be longer than MariaDB and MySQL allow (64 characters) gets
  * a shortened name with a hash of the long one. Laravel names an index after the table with its prefix, the columns and the
  * type (kasmin_system_notification_person_system_notification_id_person_id_unique). Without a prefix every name of Kasmin
  * fits; with a prefix a few would be too long; they become the first 55 characters, "_" and 8 characters of the SHA-256 of the
  * full name. The same columns always give the same name, so dropping an index by its columns (dropIndex(['…'])) finds it.
  *
- * One statement per new table (N11, 51): on MariaDB and MySQL, Laravel creates a table and then adds every index and every
+ * One statement per new table: on MariaDB and MySQL, Laravel creates a table and then adds every index and every
  * foreign key with a statement of its own. Each of them waits for the disk of the server, and a foreign key copies the
  * table: on shared hosting the installation took minutes. Here they are part of CREATE TABLE. What the migration says and
  * what the database holds afterwards stay the same.

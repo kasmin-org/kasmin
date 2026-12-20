@@ -141,7 +141,7 @@ class OutgoingPaymentsApiTest extends TestCase
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-07-01', 'amount_cents' => 100000, 'text' => 'House']);
         app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-03'); // a SEPA file that was never uploaded
         $this->import(['10.07.2027;-45,00;Direct debit T-0707;Telco;AT071100000012345678']);
-        $mcp = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true); // paying the invoice releases money (Q43)
+        $mcp = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true); // paying the invoice releases money
 
         $missing = $this->tool($mcp, 'list_payouts_not_on_statement', []);
         $this->assertSame([[1000, 7, 'supplier_payment']], array_map(fn (array $r) => [$r['amount'], $r['days_before_last_line'], $r['booking']['kind']], (array) $missing['data']));
@@ -159,7 +159,7 @@ class OutgoingPaymentsApiTest extends TestCase
 
     public function test_booking_a_line_as_a_payout_or_a_supplier_payment_needs_approvals_decide(): void
     {
-        // Q43: marking claims as paid out or a supplier invoice as paid releases money – also on the way of the bank statement.
+        // Marking claims as paid out or a supplier invoice as paid releases money – also on the way of the bank statement.
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => '1990-01-01']);
         app(ExpenseClaims::class)->setIban($kim, 'AT483200000012345864');
         $claims = app(ExpenseClaims::class);

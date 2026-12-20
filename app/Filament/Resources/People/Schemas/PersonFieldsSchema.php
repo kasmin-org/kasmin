@@ -29,8 +29,8 @@ use Illuminate\Validation\ValidationException;
 use WeakMap;
 
 /**
- * The own fields of people (V8) on the person page: a section "More details" and one per section of fields (P8, 0.43)
- * in the view; in the form (N7, 204A) each input at its place among the fixed fields (PersonForm). Only the fields the user
+ * The own fields of people on the person page: a section "More details" and one per section of fields (0.43)
+ * in the view; in the form each input at its place among the fixed fields (PersonForm). Only the fields the user
  * may see and that are for the person; the fields the user may not edit are shown but locked.
  */
 class PersonFieldsSchema
@@ -47,7 +47,7 @@ class PersonFieldsSchema
     }
 
     /**
-     * Whether the field is for the person (P8): fields for some groups are hidden for everybody else – also on a new
+     * Whether the field is for the person: fields for some groups are hidden for everybody else – also on a new
      * person, which is in no group yet. The groups of a person are read once per page.
      */
     private static function applies(PersonField $field, ?Person $record): bool
@@ -68,7 +68,7 @@ class PersonFieldsSchema
     private static ?WeakMap $values = null;
 
     /**
-     * N7 (204A): the inputs of the own fields the user may see, each at its place in the order of the page of the fields
+     * The inputs of the own fields the user may see, each at its place in the order of the page of the fields
      * (PersonForm puts them between the fixed fields, by section). The state is data.person_fields.f<id> – of a choice its id, the texts of choices beside
      * it in t<id>.<id of the choice> –: not part of the person, loaded here and saved by saver() after the person is saved, all at once.
      *
@@ -190,7 +190,7 @@ class PersonFieldsSchema
         $values = [];
         $groups = PersonFields::groupsOf($person);
         foreach ($fields as $field) {
-            // A field that is not for the person is not shown, and what it holds is kept as it is (P8).
+            // A field that is not for the person is not shown, and what it holds is kept as it is.
             if (! PersonFields::mayEdit($user instanceof Person ? $user : null, $field) || ! array_key_exists('f'.$field->id, $state) || ! PersonFields::appliesTo($field, $person, $groups)) {
                 continue;
             }
@@ -230,7 +230,7 @@ class PersonFieldsSchema
 
     /**
      * The sections of the view of a person (empty when the user sees no field): "More details" and the sections of the
-     * fields (P8), each only with the fields that are for the person.
+     * fields, each only with the fields that are for the person.
      *
      * @return list<Section>
      */

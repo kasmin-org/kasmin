@@ -57,7 +57,7 @@ class RestoreAllowListTest extends TestCase
     }
 
     /**
-     * Review of 0.46.2: the check has to read a statement exactly as the server does. Each of these passed it and ran the
+     * The check has to read a statement exactly as the server does. Each of these passed it and ran the
      * CREATE TABLE in the middle on MariaDB 10.11 (it could as well have been a GRANT): a text in double quotes or a comment
      * hid a quote from the check, NO_BACKSLASH_ESCAPES ended a text earlier for the server than for the check, and a second
      * ENGINE overrode the first.
@@ -82,7 +82,7 @@ class RestoreAllowListTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2: the server takes the last engine named, and the second one may be written without "=", in
+     * The server takes the last engine named, and the second one may be written without "=", in
      * quotes or in backticks (on MariaDB 10.11 and MySQL 8.4 each of these created a table of the second engine – with
      * CONNECT, one that reads and writes files of the server). A NUL byte outside a text is refused, too.
      */

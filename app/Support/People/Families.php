@@ -8,7 +8,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Families are not stored (P38, 0.44): a family is a legal guardian and the children it is the legal guardian of. Every
+ * Families are not stored (0.44): a family is a legal guardian and the children it is the legal guardian of. Every
  * child has exactly one legal guardian, so siblings are the children of the same legal guardian – there is no patchwork
  * any more. Only running guardianships count (an ended one links nobody any more). The family key is the id of the legal
  * guardian; a person without a legal guardian is the key of its own family (with its children, if it has some).

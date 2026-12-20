@@ -1,4 +1,4 @@
-{{-- The list of dates for the website of the organisation (V14): upcoming events with a public page, by month. --}}
+{{-- The list of dates for the website of the organisation: upcoming events with a public page, by month. --}}
 @extends('layouts.plain')
 @section('title', $title)
 @section('content')

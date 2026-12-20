@@ -7,10 +7,10 @@ use App\Support\Mail\Twig\TwigLimits;
 use Twig\Error\Error as TwigError;
 
 /**
- * Renders mail templates with a sandboxed Twig (MT03, MT11): only if/for/set, a few filters, no functions, no method
+ * Renders mail templates with a sandboxed Twig: only if/for/set, a few filters, no functions, no method
  * or property access on objects – the context consists of plain arrays built by Placeholders, which never contains
- * confidential fields (MT04). Templates edited via the API therefore cannot execute code. What a template may cost (text,
- * memory, passes of its loops) is limited by TwigLimits (review of package 20).
+ * confidential fields. Templates edited via the API therefore cannot execute code. What a template may cost (text,
+ * memory, passes of its loops) is limited by TwigLimits.
  */
 class TemplateRenderer
 {
@@ -20,7 +20,7 @@ class TemplateRenderer
 
     /**
      * @param  array<string, mixed>  $context
-     * @param  bool  $strict  false for a mailing (N11, B3): whoever it has nothing to say about – no registration for the event – gets
+     * @param  bool  $strict  false for a mailing: whoever it has nothing to say about – no registration for the event – gets
      *                        an empty place; the template itself was checked when it was saved
      * @return array{subject: string, html: string, text: string}
      */
@@ -55,7 +55,7 @@ class TemplateRenderer
 
     /**
      * Validates a template against a complete sample context; unknown placeholders or forbidden constructs block
-     * saving (MT03).
+     * saving.
      *
      * @return list<string> error messages, empty when valid
      */

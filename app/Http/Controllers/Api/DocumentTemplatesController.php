@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Package 20: the templates of invoices and letters – read them and get a preview PDF (scope finance:read), as in the editor.
+ * The templates of invoices and letters – read them and get a preview PDF (scope finance:read), as in the editor.
  * Changing a template is done in the editor of the admin interface.
  */
 class DocumentTemplatesController extends ApiController

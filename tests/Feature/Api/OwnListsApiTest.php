@@ -21,7 +21,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * Own lists over REST and MCP (N11, S1): made up with settings:write, read per event with events:read – confidential ones only with health:read and the
+ * Own lists over REST and MCP: made up with settings:write, read per event with events:read – confidential ones only with health:read and the
  * switch of the token, for an AI assistant only while the AI processing of all data is allowed –, and every read of a confidential one is logged.
  */
 class OwnListsApiTest extends TestCase

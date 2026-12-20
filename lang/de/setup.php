@@ -1,6 +1,6 @@
 <?php
 
-// N2: Texte des Setup-Skripts installer/kasmin-setup.php und der Schrittleiste über Setup-Skript und Web-Installer. Beim Release
+// Texte des Setup-Skripts installer/kasmin-setup.php und der Schrittleiste über Setup-Skript und Web-Installer. Beim Release
 // in das Skript eingebaut (installer/build-setup.php); nur einfache Zeichenketten, :name wird ersetzt.
 return [
     'steps' => [
@@ -12,7 +12,7 @@ return [
     'common' => [
         'next' => 'Weiter', 'back' => 'Zurück', 'docs' => 'Anleitung: Installation auf Webhosting',
     ],
-    // N10 (8): die Abschnitte der Dokumentation auf kasmin.org (Anker der deutschen Seiten), auf die das Skript verlinkt.
+    // Die Abschnitte der Dokumentation auf kasmin.org (Anker der deutschen Seiten), auf die das Skript verlinkt.
     'anchors' => [
         'database' => '2-datenbank', 'version' => '3-version', 'access_code' => 'der-zugangscode-des-setup-skripts',
         'htaccess' => 'server-die-htaccess-nicht-beachten-nginx', 'signature' => 'die-signatur-des-pakets',
@@ -96,7 +96,7 @@ return [
         'title_check' => 'Die Dateien von Kasmin :version werden geprüft',
         'download' => 'Herunterladen: :done von :total',
         'verify' => 'Prüfsumme und Signatur werden geprüft …',
-        // N10 (3): das Ergebnis der Prüfung, sichtbar bis zum Ende von Schritt 3.
+        // Das Ergebnis der Prüfung, sichtbar bis zum Ende von Schritt 3.
         'verified_signed' => 'Prüfsumme ✓, Signatur ✓',
         'verified_development' => 'Prüfsumme ✓, Signatur: keine (Entwicklungsversion)',
         'verified_prerelease' => 'Prüfsumme ✓, Signatur: keine (Vorabversion)',

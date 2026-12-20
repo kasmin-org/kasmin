@@ -55,7 +55,7 @@ return RectorConfig::configure()
         // Laravel 7 renamed Model::$events to $dispatchesEvents: Rector renames every "->events", also columns and
         // relations of that name (Webhook::$events) – wrong.
         RenamePropertyRector::class,
-        // declare(strict_types=1) changes how PHP converts scalar arguments: its own step, file by file, with tests (P12).
+        // declare(strict_types=1) changes how PHP converts scalar arguments: its own step, file by file, with tests.
         SafeDeclareStrictTypesRector::class,
         // Style only, hundreds of lines: app() → resolve(), Carbon → Date facade, "=== null" → "instanceof".
         AppToResolveRector::class,

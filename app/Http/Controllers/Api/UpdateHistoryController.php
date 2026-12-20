@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * N7 (238): the history of the updates, as on Administration → Updates – newest first, each with from → to, how
+ * The history of the updates, as on Administration → Updates – newest first, each with from → to, how
  * (automatic, self_update, manual), done or failed, and the lines of its report. The report can name people: audit:read,
  * and the owner of the token must be an administrator (as for the page).
  */

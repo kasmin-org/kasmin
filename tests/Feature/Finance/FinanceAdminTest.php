@@ -116,7 +116,7 @@ class FinanceAdminTest extends TestCase
         $component()->assertTableActionHidden('price', $this->participation);
     }
 
-    /** Follow-up N1 (175B): an amount with three decimal places is refused in the forms, as over REST – not rounded. */
+    /** An amount with three decimal places is refused in the forms, as over REST – not rounded. */
     public function test_n1_ambiguous_amounts_are_refused_in_the_forms(): void
     {
         $component = fn () => Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);
@@ -190,7 +190,7 @@ class FinanceAdminTest extends TestCase
     {
         $this->actAs('treasurer');
         Settings::set('invoice_number_format', 'R{number}');
-        // N5: a switch with a value – switching on opens the dialog with a format proposed that has {year}.
+        // A switch with a value – switching on opens the dialog with a format proposed that has {year}.
         $page = Livewire::test(InvoiceSettingsPage::class)->set('data.invoice_number_per_year', true)->assertActionMounted('switchValues')
             ->assertActionDataSet(['invoice_number_format' => '{year}-R{number}'])
             ->setActionData(['invoice_number_format' => 'R{number}'])->callMountedAction()->assertHasActionErrors(['invoice_number_format']);

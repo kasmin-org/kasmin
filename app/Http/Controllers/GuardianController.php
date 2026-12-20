@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use RuntimeException;
 
 /**
- * Own logins of children (GP22), given by their legal guardian in the portal. Since 0.44 (P38) a child has exactly one
+ * Own logins of children, given by their legal guardian in the portal. Since 0.44 a child has exactly one
  * legal guardian: there are no invitations of further legal guardians and no choice of who pays.
  */
 class GuardianController extends Controller

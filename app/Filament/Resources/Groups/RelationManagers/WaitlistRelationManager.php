@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Waitlist of a group (WL01–WL03).
+ * Waitlist of a group.
  *
  * @phpstan-import-type Place from Waitlist
  */

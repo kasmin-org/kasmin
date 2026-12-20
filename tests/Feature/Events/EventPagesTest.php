@@ -26,9 +26,9 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package N9b (GUI review 12/2026): the pages of an event – the registrations on a page of their own (G26), the dangerous
- * actions in "More actions" (G5), the form in tabs with the rare fields collapsed (G8), a draft in the browser (G13), and
- * the event lists without the columns of hidden fixed fields (243A).
+ * Package N9b (GUI review 12/2026): the pages of an event – the registrations on a page of their own, the dangerous
+ * actions in "More actions", the form in tabs with the rare fields collapsed, a draft in the browser, and
+ * the event lists without the columns of hidden fixed fields.
  */
 class EventPagesTest extends TestCase
 {
@@ -51,7 +51,7 @@ class EventPagesTest extends TestCase
 
     public function test_the_registrations_have_a_page_of_their_own_one_click_from_the_list(): void
     {
-        // G26: the page, the sub-navigation of the event, the row action of the list.
+        // The page, the sub-navigation of the event, the row action of the list.
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2016-05-01', 'gender' => 'female']);
         app(Registrations::class)->register($this->event, $child, 'child');
         $this->get(EventResource::getUrl('registrations', ['record' => $this->event]))->assertOk()
@@ -72,7 +72,7 @@ class EventPagesTest extends TestCase
 
     public function test_cancelling_and_deleting_are_in_more_actions(): void
     {
-        // G5: no red buttons above the form – an event and a person.
+        // No red buttons above the form – an event and a person.
         $page = Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->assertSee('More actions')->assertActionExists('cancel_event')->assertActionExists('delete');
         $instance = $page->instance();
         $this->assertInstanceOf(EditEvent::class, $instance);
@@ -86,7 +86,7 @@ class EventPagesTest extends TestCase
 
     public function test_the_form_is_in_tabs_with_the_rare_fields_collapsed_and_keeps_a_draft(): void
     {
-        // G8: tabs, "More details" collapsed, a role collapsed with its summary.
+        // Tabs, "More details" collapsed, a role collapsed with its summary.
         $this->get(EventResource::getUrl('edit', ['record' => $this->event]))->assertOk()->assertSeeHtml(['General', 'Roles and places', 'Prices and instalments', 'More details']);
         $this->assertSame('Child · 20 places · 8–13 years · 420,00 €', EventForm::roleSummary(['name' => 'Child', 'capacity' => '20', 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]));
         $this->assertSame('Team', EventForm::roleSummary(['name' => 'Team', 'capacity' => null, 'price_cents' => 0]));
@@ -97,13 +97,13 @@ class EventPagesTest extends TestCase
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame(['Camp 2027 (new)', 'Kim'], [$this->event->refresh()->title, $this->event->contact_name], 'fields in other tabs and in the collapsed section are saved');
 
-        // G13: the page keeps a draft in the browser, the files left out.
+        // The page keeps a draft in the browser, the files left out.
         $this->get(EventResource::getUrl('create'))->assertOk()->assertSeeHtml('data-form-draft')->assertSeeHtml('kasmin-draft:'.str_replace('\\', '\\\\', CreateEvent::class));
     }
 
     public function test_the_event_lists_leave_out_the_columns_of_hidden_fixed_fields(): void
     {
-        // 243A: as the list of people since N8 – the gender and the date of birth (with the age) of the participants list.
+        // As the list of people since N8 – the gender and the date of birth (with the age) of the participants list.
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2016-05-01', 'gender' => 'female']);
         app(Registrations::class)->register($this->event, $child, 'child');
         $headers = fn () => app(EventLists::class)->build($this->event, 'participants')->headers;

@@ -3,7 +3,7 @@
 namespace App\Support\Documents;
 
 /**
- * Package 20: the blocks of a template for invoices and letters. A template is a list of blocks, each a type and its
+ * The blocks of a template for invoices and letters. A template is a list of blocks, each a type and its
  * settings ("data"), as the Filament builder stores them. Every block has the same settings of its place on the page
  * (width in the row, alignment, space before and after, or a fixed position in millimetres from the edge of the paper)
  * and its own ones. normalise() turns whatever was stored or typed into known keys with values in their ranges, so the

@@ -11,7 +11,7 @@ use OpenSpout\Writer\XLSX\Writer;
 use RuntimeException;
 
 /**
- * Writes a list as XLSX, CSV or PDF (AD13). Text stays text: spreadsheet formulas from entered data are never executed.
+ * Writes a list as XLSX, CSV or PDF. Text stays text: spreadsheet formulas from entered data are never executed.
  */
 class ListExport
 {
@@ -26,7 +26,7 @@ class ListExport
         }
 
         return match ($format) {
-            // The attendance list (V12): one part per group, with a column to sign.
+            // The attendance list: one part per group, with a column to sign.
             'pdf' => $list instanceof AttendanceTable
                 ? Pdf::loadView('pdf.attendance', ['list' => $list])->setPaper('a4', count($list->sectionHeaders) > 5 ? 'landscape' : 'portrait')->output()
                 : Pdf::loadView('pdf.list', ['list' => $list, 'subtitle' => $subtitle])->setPaper('a4', count($list->headers) > 5 ? 'landscape' : 'portrait')->output(),

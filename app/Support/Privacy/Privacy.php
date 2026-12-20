@@ -35,7 +35,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Data protection (AD71, AD72, CO01, CO04, PE12): what can be deleted for a person and what must be kept, the
+ * Data protection: what can be deleted for a person and what must be kept, the
  * anonymisation itself, and the retention run for confidential form data (safety sheets, default 7 years after
  * the person's last event).
  */
@@ -70,7 +70,7 @@ class Privacy
                     'count' => Participation::query()->where('person_id', $person->id)->count(),
                     'reason' => __('privacy.reason_statistics'),
                 ],
-                // Proof of consents, like the consents to the newsletter: also those to a membership for the duration of an event (V3).
+                // Proof of consents, like the consents to the newsletter: also those to a membership for the duration of an event.
                 'consents' => [
                     'count' => Consent::query()->where('person_id', $person->id)->count()
                         + Participation::query()->where('person_id', $person->id)->whereNotNull('membership_consent_at')->count(),
@@ -82,13 +82,13 @@ class Privacy
     }
 
     /**
-     * Anonymises a person: name replaced, birth date reduced to the year (statistics, PE12), contact data, login (fields,
+     * Anonymises a person: name replaced, birth date reduced to the year (statistics), contact data, login (fields,
      * sessions, links, tokens),
      * form answers, mails and family/group links deleted. Invoices within the legal retention period are kept.
      */
     public function anonymise(Person $person, string $reason): void
     {
-        $reason = TrimInput::text($reason); // the page binds it to a plain Livewire property, which TrimStrings skips (package 07)
+        $reason = TrimInput::text($reason); // the page binds it to a plain Livewire property, which TrimStrings skips
         $refused = $this->refusals($person);
         if ($refused !== []) {
             throw new \RuntimeException($refused[0]);
@@ -102,20 +102,20 @@ class Privacy
             // The login (0.34): sessions, remembered devices, links and tokens end, its fields are emptied.
             LoginLock::endEverything($person);
             FormResponse::query()->where('person_id', $person->id)->delete();
-            app(PersonFields::class)->deleteFor($person); // own fields (V8), the member number too
+            app(PersonFields::class)->deleteFor($person); // own fields, the member number too
             $letters = OutgoingMail::query()->where('person_id', $person->id)->where('channel', 'post')->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
             OutgoingMail::query()->where('person_id', $person->id)->delete();
             RegistrationAnswer::query()->whereIn('participation_id', $person->participations()->pluck('id'))->delete();
             $person->participations()->update(['price_reason' => null, 'cancel_reason' => null, 'offer_reason' => null, 'reserve_reason' => null, 'priority' => false, 'waitlist_note' => null, 'skip_reason' => null]);
             DB::table('group_waitlist_entries')->where('person_id', $person->id)->delete();
             PublicSubmission::query()->where('person_id', $person->id)->delete();
-            // Also ended ones. Its children have no legal guardian any more (P38) until the administration gives them one.
+            // Also ended ones. Its children have no legal guardian any more until the administration gives them one.
             $children = DB::table('guardianships')->where('guardian_id', $person->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all();
             DB::table('guardianships')->where('child_id', $person->id)->orWhere('guardian_id', $person->id)->delete();
             $person->emergencyContacts()->delete();
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
             Permissions::forget();
-            DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
+            DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed
             $person->forceFill([
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,
                 'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'notes' => null,
@@ -129,7 +129,7 @@ class Privacy
         // Letters PDFs in the background (0.46, review) with letters of the person: their files go now, not after a day.
         app(PrintJobs::class)->forgetLetters($letters);
         // The same for event folders in the background with the page of the person (0.49): name and health data – and with the
-        // pages of their children, which name the legal guardian with phone and e-mail (review before 0.49).
+        // pages of their children, which name the legal guardian with phone and e-mail.
         app(EventFolderJobs::class)->forgetPeople([(int) $person->id, ...$children]);
     }
 
@@ -160,7 +160,7 @@ class Privacy
         $name = $person->fullName();
         $anonymous = __('privacy.anonymous').' #'.$person->id;
         // Answers given once for the family and kept at this person go to another child of the same legal guardian in the
-        // event (P38): they are shared by the children of one legal guardian.
+        // event: they are shared by the children of one legal guardian.
         $guardian = Guardianships::guardianId($person->id);
         $family = $guardian !== null ? array_values(array_diff(Families::members($person->id), [$person->id, $guardian])) : [];
         foreach (RegistrationAnswer::query()->whereNull('participation_id')->where('person_id', $person->id)->get() as $answer) {
@@ -209,7 +209,7 @@ class Privacy
     }
 
     /**
-     * N8 (240B): the reports of the update history (N7) name people – "Max Muster (#4)", an e-mail address with its people.
+     * The reports of the update history name people – "Max Muster (#4)", an e-mail address with its people.
      * Each mention of the person becomes "Anonymous #4": a name in front of its number "(#4)" (also an older spelling of the
      * name), the current full name and its e-mail addresses, in any capitals. Names and addresses of other people stay: a
      * name counts only with the number of the person or as the whole current name (not followed by the number of another
@@ -253,7 +253,7 @@ class Privacy
     }
 
     /**
-     * Open deletion requests (CO04): requested, not yet done.
+     * Open deletion requests: requested, not yet done.
      *
      * @return Collection<int, Person>
      */
@@ -266,7 +266,7 @@ class Privacy
     }
 
     /**
-     * A person asks for the deletion of its data (CO04): by the link in a mail or in the portal (V17). It is not carried
+     * A person asks for the deletion of its data: by the link in a mail or in the portal. It is not carried
      * out automatically but becomes a task for the administrators, who see what is deleted and what must be kept.
      */
     public function requestDeletion(Person $person, string $source): void
@@ -284,11 +284,11 @@ class Privacy
         }
         $at = Consent::query()->where('person_id', $person->id)->where('kind', 'deletion_request')->where('granted', true)->latest('id')->value('created_at');
 
-        return LocalTime::fromDatabase($at); // package 11: the UTC time of the query builder, shown on its local day
+        return LocalTime::fromDatabase($at); // The UTC time of the query builder, shown on its local day
     }
 
     /**
-     * Retention run (AD72, CO01): answers of forms with confidential fields of people whose last event ended more
+     * Retention run: answers of forms with confidential fields of people whose last event ended more
      * than the configured years ago (default 7), or who never took part and whose answer is that old.
      *
      * @return list<array{person: Person, responses: int, since: string}>

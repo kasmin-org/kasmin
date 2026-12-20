@@ -8,8 +8,8 @@ use App\Support\People\Children;
 use Illuminate\Support\Collection;
 
 /**
- * The sibling discount of one family in one event (SD01–SD07). The family is a legal guardian and its children (P38); without
- * children and legal guardians (V6) there is none.
+ * The sibling discount of one family in one event. The family is a legal guardian and its children; without
+ * children and legal guardians there is none.
  *
  * - Who counts: everybody in a role that legal guardians register for – also e.g. junior counsellors, whose role has its own price.
  * - The oldest child is the first and pays the full price; without a date of birth a child comes last, twins as registered.

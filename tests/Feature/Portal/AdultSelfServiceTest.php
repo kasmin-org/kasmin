@@ -33,7 +33,7 @@ use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
- * V7: adults fill in and confirm their own forms (the safety sheet included), keep their emergency contacts, and the
+ * Adults fill in and confirm their own forms (the safety sheet included), keep their emergency contacts, and the
  * kitchen and medical lists of an event also show the questions of the event that are marked for them.
  */
 class AdultSelfServiceTest extends TestCase

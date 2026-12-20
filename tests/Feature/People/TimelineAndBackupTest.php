@@ -83,7 +83,7 @@ class TimelineAndBackupTest extends TestCase
     }
 
     /**
-     * P40: the permission "Audit log" of a role for the own events counts for the registrations of those events only – not for
+     * The permission "Audit log" of a role for the own events counts for the registrations of those events only – not for
      * the events another role lets the person see without the audit log.
      */
     public function test_the_audit_log_of_a_leader_counts_for_its_own_events_only(): void
@@ -110,8 +110,8 @@ class TimelineAndBackupTest extends TestCase
         $page('treasurer')->assertSee('12,34')->assertDontSee('Timeline camp')->assertDontSee('Known allergies')->assertSee('My child can swim');
         $leader = $this->user('leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => Event::query()->where('title', 'Timeline camp')->value('id')]);
-        // The changes of registrations and logins come from the audit log: only who may read its categories sees them (Q6). The
-        // camp leader has "Events and registrations" for its own events (P40), but never the audit log page itself.
+        // The changes of registrations and logins come from the audit log: only who may read its categories sees them. The
+        // camp leader has "Events and registrations" for its own events, but never the audit log page itself.
         AuditEvent::query()->create(['occurred_at' => now(), 'actor_type' => 'person', 'actor_id' => $this->child->id, 'action' => 'login.succeeded', 'category' => 'security']);
         Livewire::actingAs($leader)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Timeline camp')->assertDontSee('login.succeeded')->assertDontSee('12,34')->assertDontSee('Known allergies')->assertDontSee('Choir');
         $this->assertFalse(AuditCategories::visible(AuditEvent::query(), $leader)->exists(), 'no audit log of all events');

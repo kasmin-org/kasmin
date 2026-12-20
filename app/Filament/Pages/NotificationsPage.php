@@ -14,7 +14,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Notifications of the logged-in person: which topics at once or as a digest (NT01), and the latest ones (NT05). Only
+ * Notifications of the logged-in person: which topics at once or as a digest, and the latest ones. Only
  * topics the person has the rights for.
  */
 class NotificationsPage extends Page
@@ -28,7 +28,7 @@ class NotificationsPage extends Page
     /** @var array<string, string> */
     public array $choices = [];
 
-    /** In the user menu (top right), not in an area (B11). */
+    /** In the user menu (top right), not in an area. */
     public static function shouldRegisterNavigation(): bool
     {
         return false;
@@ -76,7 +76,7 @@ class NotificationsPage extends Page
         Notification::make()->title(__('admin.settings.saved'))->success()->send();
     }
 
-    /** "Done" at an entry of an incomplete bank import (65B): removes the person's own entry. */
+    /** "Done" at an entry of an incomplete bank import: removes the person's own entry. */
     public function dismiss(int $id): void
     {
         BankImportNotice::dismiss($this->user(), $id);

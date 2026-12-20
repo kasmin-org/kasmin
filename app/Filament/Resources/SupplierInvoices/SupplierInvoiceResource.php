@@ -75,7 +75,7 @@ class SupplierInvoiceResource extends Resource
     }
 
     /** Open invoices that are overdue or due within a week. */
-    /** G23: what the number counts, as its tooltip. */
+    /** What the number counts, as its tooltip. */
     public static function getNavigationBadgeTooltip(): ?string
     {
         return BadgeTooltip::for('supplier_invoices', static::getNavigationBadge());

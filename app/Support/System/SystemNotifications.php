@@ -17,13 +17,13 @@ use Illuminate\Support\Facades\DB;
 use function Illuminate\Support\defer;
 
 /**
- * System notifications (SN01): only for users with the administrator role; shown after login until dismissed and
+ * System notifications: only for users with the administrator role; shown after login until dismissed and
  * mailed once. Mails are sent directly (not via the queue), because a missing cron job would otherwise stop them.
  */
 class SystemNotifications
 {
     /**
-     * Raises (or updates) a notification. Its button and second link come from NotificationTargets by the key (package 16);
+     * Raises (or updates) a notification. Its button and second link come from NotificationTargets by the key;
      * $url only counts for a key that has no target there.
      *
      * @param  array{de: string, en: string}  $title
@@ -72,7 +72,7 @@ class SystemNotifications
     }
 
     /**
-     * Package 16: the open notifications the person has dismissed – still open, only hidden for this person.
+     * The open notifications the person has dismissed – still open, only hidden for this person.
      *
      * @return Collection<int, SystemNotification>
      */
@@ -82,7 +82,7 @@ class SystemNotifications
             ->unless($this->isAdministrator($person), fn ($q) => $q->whereRaw('1 = 0'))->orderByDesc('id')->get();
     }
 
-    /** Package 16: how many open notifications the person has dismissed (the counter at the menu item System status). */
+    /** How many open notifications the person has dismissed (the counter at the menu item System status). */
     public function hiddenCount(Person $person): int
     {
         if (! $this->isAdministrator($person)) {
@@ -101,7 +101,7 @@ class SystemNotifications
     }
 
     /**
-     * Package 16: "Show again" – undoes the dismissal for this person only; the notification is a normal card for it again. When
+     * "Show again" – undoes the dismissal for this person only; the notification is a normal card for it again. When
      * it was mailed already, that stays noted (no second mail).
      */
     public function restore(SystemNotification $notification, Person $person): void
@@ -115,7 +115,7 @@ class SystemNotifications
         return $this->administrators()->contains('id', $person->id);
     }
 
-    /** G24: "Remind me later" hides a notification for this many days; then it is a card again while its cause is not fixed. */
+    /** "Remind me later" hides a notification for this many days; then it is a card again while its cause is not fixed. */
     public const int REMIND_AFTER_DAYS = 7;
 
     /** @return Collection<int, mixed> */
@@ -133,7 +133,7 @@ class SystemNotifications
                 continue;
             }
             $locale = Language::current();
-            // Package 16: the links with the label that names their goal, as on the card ("Open the proxy settings: …").
+            // The links with the label that names their goal, as on the card ("Open the proxy settings: …").
             $links = array_map(fn (array $link) => '<p>'.e($link['label']).': <a href="'.e($link['url']).'">'.e($link['url']).'</a></p>', $notification->links($locale));
             $html = '<p>'.nl2br(e($notification->text('message', $locale))).'</p>'.implode('', $links);
             $email = $admin->loginEmail();

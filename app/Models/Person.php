@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\DB;
  * @property string $last_name
  * @property Carbon|null $birth_date
  * @property string $locale
- * @property string|null $payout_iban encrypted; where refunds of expenses go (E1d.3)
+ * @property string|null $payout_iban encrypted; where refunds of expenses go
  * @property string|null $street
  * @property string|null $postal_code
  * @property string|null $city
@@ -48,16 +48,16 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $two_factor_secret encrypted secret of the authenticator app
  * @property Carbon|null $two_factor_confirmed_at
  * @property Carbon|null $last_login_at
- * @property Carbon|null $login_locked_at emergency lock of the login (V17), set by an administrator
+ * @property Carbon|null $login_locked_at emergency lock of the login, set by an administrator
  * @property string|null $login_locked_reason
  * @property int|null $login_locked_by_id
- * @property Carbon|null $early_login_allowed_at a child may log in before the minimum age (R26)
+ * @property Carbon|null $early_login_allowed_at a child may log in before the minimum age
  * @property int|null $early_login_allowed_by_id
  * @property Carbon|null $logins_valid_from sessions that began before (a lock) are no longer logged in (PersonGuard)
- * @property bool $postal_mail letters instead of mails: what Kasmin would mail goes to the print queue (V10)
- * @property string|null $notes notes of the administration (N3: also what the update to one address and number removed)
- * @property string|null $email the one e-mail address (N3): login, information, invoices; stored as a ContactPoint
- * @property string|null $mobile the one mobile number (N3); stored as a ContactPoint of the type "phone"
+ * @property bool $postal_mail letters instead of mails: what Kasmin would mail goes to the print queue
+ * @property string|null $notes notes of the administration (also what the update to one address and number removed)
+ * @property string|null $email the one e-mail address: login, information, invoices; stored as a ContactPoint
+ * @property string|null $mobile the one mobile number; stored as a ContactPoint of the type "phone"
  */
 class Person extends BaseModel implements AuthenticatableContract, AuthorizableContract, FilamentUser, HasName
 {
@@ -94,10 +94,10 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     protected static function booted(): void
     {
         static::deleting(fn (Person $person) => Permissions::guardPerson($person));
-        // Who may log in can change who approves expense claims (R34).
+        // Who may log in can change who approves expense claims.
         static::updated(fn (Person $person) => $person->wasChanged(['login_locked_at', 'anonymised_at']) ? FourEyes::checkAfterCommit() : null);
         static::deleted(fn () => FourEyes::checkAfterCommit());
-        // N3: the e-mail address and the mobile number given with fill() / create() are written once the person is saved.
+        // The e-mail address and the mobile number given with fill() / create() are written once the person is saved.
         static::saved(fn (Person $person) => $person->savePendingContacts());
     }
 
@@ -105,7 +105,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     private array $pendingContacts = [];
 
     /**
-     * The one e-mail address (N3). Read from the loaded contact points or the database; set like a column, saved with the
+     * The one e-mail address. Read from the loaded contact points or the database; set like a column, saved with the
      * person (App\Support\People\ContactDetails checks it: one person per address, confirmed addresses, tokens).
      *
      * @return Attribute<string|null, string|null>
@@ -247,7 +247,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     }
 
     /**
-     * The role administrator today. It is never given through a group (V17), so the assignments of the person are enough;
+     * The role administrator today. It is never given through a group, so the assignments of the person are enough;
      * this also works while an upgrade of the database is pending (the login of administrators, who run it).
      */
     public function isAdministrator(): bool
@@ -300,7 +300,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
      */
     public function ageAt(?Carbon $date = null): ?int
     {
-        // Package 11: a point in time of a model (in the local time zone) counts by its local calendar day – the start of an
+        // A point in time of a model (in the local time zone) counts by its local calendar day – the start of an
         // event at 00:30 in Vienna is the day before in UTC, at 20:00 in New York the day after. A date (UTC) stays.
         $day = $date === null ? LocalTime::today() : (LocalTime::zoneOf($date) !== null ? LocalTime::date($date) : $date);
 
@@ -314,7 +314,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     }
 
     /**
-     * The legal guardian of this person (P38, 0.44: at most one runs; ended guardianships are left out, PE05). A relation
+     * The legal guardian of this person (0.44: at most one runs; ended guardianships are left out). A relation
      * of many for the history table and for queries (whereHas, with); Guardianships::guardianOf() gives the one person.
      *
      * @return BelongsToMany<Person, $this>
@@ -337,7 +337,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     }
 
     /**
-     * Further emergency contacts this person entered; they apply to the person and to its children (R2).
+     * Further emergency contacts this person entered; they apply to the person and to its children.
      *
      * @return HasMany<EmergencyContact, $this>
      */
@@ -358,7 +358,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     }
 
     /**
-     * Whether Kasmin suggests "by post" (V10): the person has no e-mail address and nobody else gets its mails – no
+     * Whether Kasmin suggests "by post": the person has no e-mail address and nobody else gets its mails – no
      * running legal guardian (a child's mails go to its legal guardians).
      */
     public function suggestsPostalMail(): bool
@@ -391,7 +391,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return $this->hasMany(RoleAssignment::class);
     }
 
-    /** @return list<string> keys of the roles active today: given to the person or to a group it is a member of today (V17), one query */
+    /** @return list<string> keys of the roles active today: given to the person or to a group it is a member of today, one query */
     public function activeRoleKeys(): array
     {
         $today = LocalTime::today()->toDateString();
@@ -419,7 +419,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return '';
     }
 
-    /** The e-mail address (N3: there is one; the name stays for the many callers). */
+    /** The e-mail address (there is one; the name stays for the many callers). */
     public function primaryEmail(): ?string
     {
         return $this->email;

@@ -149,7 +149,7 @@ class LoginLinkElsewhereTest extends TestCase
             ->assertSee('This login link belongs to Robin Example; Kim Example is logged in in this browser.')
             ->assertSee('Enter the code in the other browser')
             ->assertSee((string) $mail->code)
-            // 19B: asked for in another browser – no switch, only the hint to log out first.
+            // Asked for in another browser – no switch, only the hint to log out first.
             ->assertDontSee('Log in here in this browser instead')->assertDontSeeHtml(route('login.link.switch', basename($this->path($mail))))
             ->assertSee('Log out first')->assertSee('first log Kim Example out (menu → Log out), then open the link again');
         $this->assertAuthenticatedAs($kim);
@@ -197,7 +197,7 @@ class LoginLinkElsewhereTest extends TestCase
         ['token' => $kimLink] = app(LoginLinks::class)->issue($kim);
         $this->post('/login/link/'.$kimLink)->assertRedirect('/portal'); // Kim, remembered on this computer
         $this->assertSame([$kim->id], RememberedDevice::query()->pluck('person_id')->all());
-        // Robin asks for a login mail in this browser, where Kim is logged in (19B: only then the switch).
+        // Robin asks for a login mail in this browser, where Kim is logged in (only then the switch).
         ['token' => $token] = app(LoginLinks::class)->issue($robin, browser: LoginLinks::browser(app(Session::class)));
 
         auth()->forgetGuards();
@@ -253,7 +253,7 @@ class LoginLinkElsewhereTest extends TestCase
             ->assertSee('This login link belongs to Robin Example')
             ->assertDontSee('Enter the code in the other browser')
             ->assertSee('open the link in another browser')
-            // 19B: a long link of a mail never switches – only the hint to log out first.
+            // A long link of a mail never switches – only the hint to log out first.
             ->assertDontSee('Log in here in this browser instead')->assertSee('A link in a notification never logs in somebody else here');
         $this->post(route('login.link.switch', $token))->assertRedirect(route('login.link', $token));
         $this->assertAuthenticatedAs($kim);

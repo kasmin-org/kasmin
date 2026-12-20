@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Filters, sorting and columns of a table under a name (AD11).
+ * Filters, sorting and columns of a table under a name.
  *
  * @property int $id
  * @property int $person_id

@@ -26,7 +26,7 @@ use RuntimeException;
 /**
  * Settings of the invoices (part of S01): at the top the switches that take effect at once (N5: numbers per year – a switch with
  * the number format as its value – and the paid invoice attached to the confirmation); below them bank account for invoices
- * and the EPC QR code, numbering, due dates, reminders and fees, and which template prints what (package 20).
+ * and the EPC QR code, numbering, due dates, reminders and fees, and which template prints what.
  */
 class InvoiceSettingsPage extends SettingsPage
 {
@@ -68,7 +68,7 @@ class InvoiceSettingsPage extends SettingsPage
     protected function instantSwitches(): array
     {
         return [
-            // N5: a switch with a value – numbers per year need a format with {year}; the dialog proposes one.
+            // A switch with a value – numbers per year need a format with {year}; the dialog proposes one.
             'invoice_number_per_year' => InstantSwitch::make('invoice_number_per_year', fn () => Settings::bool('invoice_number_per_year'), function (bool $on, array $values): void {
                 if ($on) {
                     $format = trim((string) ($values['invoice_number_format'] ?? ''));
@@ -131,7 +131,7 @@ class InvoiceSettingsPage extends SettingsPage
             ]),
             Section::make(__('admin.settings.invoices'))->columns(3)->schema([
                 TextInput::make('invoice_number_format')->label(__('admin.settings.number_format'))->required()
-                    // N5: numbers per year as stored – the switch is saved at once, not with this section (the browser cannot choose).
+                    // Numbers per year as stored – the switch is saved at once, not with this section (the browser cannot choose).
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                         if (! self::validFormat((string) $value, Settings::bool('invoice_number_per_year'))) {
                             $fail(__('admin.settings.number_format_invalid'));
@@ -143,7 +143,7 @@ class InvoiceSettingsPage extends SettingsPage
                 TextInput::make('invoice_overdue_days')->label(__('admin.settings.overdue_days'))->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->hintIcon(...$hint('overdue_days')),
                 TextInput::make('invoice_overdue_fees')->label(__('admin.settings.overdue_fees'))->regex('/^\s*\d+([.,]\d{1,2})?(\s*;\s*\d+([.,]\d{1,2})?)*\s*$/')->placeholder('0')->hintIcon(...$hint('overdue_fees')),
             ]),
-            // Package 20: which template prints what; an empty field uses the template of the invoices.
+            // Which template prints what; an empty field uses the template of the invoices.
             Section::make(Letters::text('documents.settings.section'))->id('templates')->description(Letters::text('documents.settings.description'))->columns(['md' => 2])
                 ->headerActions([Action::make('edit_templates')->label(__('documents.settings.edit_link'))->link()->url(fn () => DocumentTemplateResource::getUrl())])
                 ->schema(array_map(fn (string $purpose) => Select::make(DocumentTemplates::setting($purpose))->label(__('documents.purposes.'.$purpose))

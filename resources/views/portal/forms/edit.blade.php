@@ -5,10 +5,10 @@
     <h1 class="text-2xl font-semibold">{{ $form->label() }}</h1>
     <p class="mb-2 text-sm text-kasmin-muted">{{ $child->fullName() }} · {{ __('forms.status.'.$status) }}@if ($current?->confirmed_at) · {{ __('forms.confirmed_on', ['date' => $current->confirmed_at->isoFormat('LL')]) }}@endif</p>
     @if ($form->descriptionText())<p class="mb-4">{{ $form->descriptionText() }}</p>@endif
-    {{-- Package 02c: no confirmation with one click; the form is prefilled and confirmed at the bottom after a look at everything. --}}
+    {{-- No confirmation with one click; the form is prefilled and confirmed at the bottom after a look at everything. --}}
     <p class="mb-6 rounded-xl bg-summer-500/15 p-4 font-medium" data-form-intro>{{ __($current ? 'forms.prefilled_intro' : 'forms.fill_in_intro') }}</p>
 
-    {{-- G2: the message stands at each question; from the top of a long form the way there. The first one gets the focus. --}}
+    {{-- The message stands at each question; from the top of a long form the way there. The first one gets the focus. --}}
     @if ($errors->any())
         <div class="mb-6 rounded-lg notice-error p-3 text-sm" role="alert" data-form-errors>
             <p>{{ __('forms.not_saved') }}</p>

@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
- * Review before 0.47.1: the file .env holds the secrets of an installation (APP_KEY, the password of the database, of the
+ * The file .env holds the secrets of an installation (APP_KEY, the password of the database, of the
  * mail account). EnvFile changes it without a shell – it must never make it readable for more people, never replace it
  * when it was made read-only on purpose, keep a link (symlink) and its owner, and never lose a change made at the same time.
  */

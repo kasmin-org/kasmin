@@ -19,7 +19,7 @@ use Filament\Support\Enums\Size;
 use Illuminate\Support\Collection;
 
 /**
- * The editor for the choices of a field (N11, 47) – the same for questions of forms and for custom fields:
+ * The editor for the choices of a field – the same for questions of forms and for custom fields:
  *
  *   ⠿  [Keine            ]  [ ] mit Textfeld   [x] nichts zu melden   🗑
  *   ⠿  [Ja, und zwar:    ]  [x]                [ ]                    🗑

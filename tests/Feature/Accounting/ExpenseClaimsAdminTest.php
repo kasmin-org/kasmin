@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
-/** The admin pages of expense claims and the REST API (E1d.3). */
+/** The admin pages of expense claims and the REST API. */
 class ExpenseClaimsAdminTest extends TestCase
 {
     use RefreshDatabase;
@@ -122,14 +122,14 @@ class ExpenseClaimsAdminTest extends TestCase
         $admin = $this->user('administrator', 'Ada');
         $write = ApiToken::issue($admin, 'test', ['finance:read', 'finance:write', 'approvals:decide', 'finance:sepa'])['plain'];
         $read = ApiToken::issue($admin, 'read', ['finance:read'])['plain'];
-        // Q40: an amount with more than two decimal places is refused, not rounded.
+        // An amount with more than two decimal places is refused, not rounded.
         $this->withToken($write)->postJson('/api/v1/expense-claims', ['person' => $this->kim->public_id, 'date' => now()->toDateString(), 'amount' => 61.705, 'purpose' => 'Craft material'])
             ->assertStatus(422)->assertJsonValidationErrors('amount');
         $created = $this->withToken($write)->postJson('/api/v1/expense-claims', ['person' => $this->kim->public_id, 'date' => now()->toDateString(), 'amount' => 61.7, 'purpose' => 'Craft material', 'iban' => 'AT483200000012345864'])
             ->assertCreated()->json('data');
         $this->assertSame(['submitted', 61.7, 'AT** **** **** **** 5864', true], [$created['status'], $created['amount'], $created['iban'], $created['entered_centrally']]);
         $this->withToken($read)->postJson('/api/v1/expense-claims/'.$created['id'].'/approve')->assertForbidden();
-        // Q43: releasing money needs approvals:decide in addition to finance:write, for every token.
+        // Releasing money needs approvals:decide in addition to finance:write, for every token.
         $writer = ApiToken::issue($admin, 'writer', ['finance:read', 'finance:write'])['plain'];
         $this->withToken($writer)->postJson('/api/v1/expense-claims/'.$created['id'].'/approve')->assertForbidden()->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: approving an expense claim.');
         $this->withToken($write)->postJson('/api/v1/expense-claims/'.$created['id'].'/approve')->assertOk()->assertJsonPath('data.status', 'approved');
@@ -169,7 +169,7 @@ class ExpenseClaimsAdminTest extends TestCase
         $this->assertTrue((bool) $refused->json('result.isError'));
         $this->assertStringContainsString('approvals:decide', (string) $refused->json('result.content.0.text'));
         $this->assertSame(['AT483200000012345864', 0], [$this->kim->refresh()->payout_iban, ExpenseClaim::query()->count()]);
-        // Parity (Q41): the same token is refused in the REST API with the same reason.
+        // Parity: the same token is refused in the REST API with the same reason.
         $this->withToken(ApiToken::issue($admin, 'assistant', ['finance:read', 'finance:write'], true)['plain'])->postJson('/api/v1/expense-claims', ['person' => $this->kim->public_id,
             'date' => now()->toDateString(), 'amount' => 12.5, 'purpose' => 'Paper', 'iban' => 'DE89370400440532013000'])->assertForbidden()
             ->assertJsonPath('message', 'A token for AI assistants needs the scope approvals:decide to give a person an IBAN for refunds or another one.');

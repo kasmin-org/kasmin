@@ -40,13 +40,13 @@ class ListInvoices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [...$this->listTools(),
-            // N11: while the archive is empty it has no tab; this is the way to the first import.
+            // While the archive is empty it has no tab; this is the way to the first import.
             Action::make('archive')->label(__('finance.archive.first_import'))->icon('heroicon-o-archive-box-arrow-down')->color('gray')
                 ->url(fn (): string => ArchivedInvoiceResource::getUrl('index', ['action' => 'import']))->visible(fn (): bool => Money::canManage() && ! ArchivedInvoice::any()),
-            // A single invoice (AD24): a draft, checked and issued like all others.
+            // A single invoice: a draft, checked and issued like all others.
             Action::make('single')->label(__('admin.finance.single_invoice'))->modalSubmitActionLabel(__('admin.do.draft'))->icon('heroicon-o-plus')->color('gray')->visible(fn () => Money::canManage())
                 ->schema([
-                    // A person, or an organisation of the address book (V11): a firm, an organiser, a municipality.
+                    // A person, or an organisation of the address book: a firm, an organiser, a municipality.
                     ToggleButtons::make('recipient')->label(__('organisations.invoice_to'))->inline()->live()->default('person')
                         ->options(['person' => __('organisations.to_person'), 'organisation' => __('organisations.to_organisation')]),
                     PersonPicker::make('payer_id')->label(__('finance.recipient'))->fullAccessIn(['finance'])->required(fn (Get $get) => $get('recipient') !== 'organisation')
@@ -59,7 +59,7 @@ class ListInvoices extends ListRecords
                     Repeater::make('lines')->label(__('admin.finance.lines'))->minItems(1)->columns(['md' => 2])->addActionLabel(__('admin.finance.add_line'))->schema([
                         TextInput::make('description')->label(__('finance.description'))->required()->maxLength(250),
                         TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule())->required(),
-                        // What the line is booked on (R20), suggested; empty means the same. The cost centre follows the account
+                        // What the line is booked on, suggested; empty means the same. The cost centre follows the account
                         // until another one is chosen.
                         AccountingFields::revenueAccount(__('accounting.fields.line_revenue_hint'))->live()
                             ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id'))
@@ -88,7 +88,7 @@ class ListInvoices extends ListRecords
                     }
                     $this->redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
                 }),
-            // Invoice run (AD40, IN01): drafts per paying person for one instalment; review, then "issue and send".
+            // Invoice run: drafts per paying person for one instalment; review, then "issue and send".
             Action::make('run')->label(__('admin.finance.invoice_run'))->modalSubmitActionLabel(__('admin.do.drafts'))->icon('heroicon-o-document-duplicate')
                 ->visible(fn () => Money::canManage())
                 ->modalDescription(__('admin.finance.invoice_run_hint'))

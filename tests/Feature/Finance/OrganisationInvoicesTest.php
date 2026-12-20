@@ -38,7 +38,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * V11: organisations of the address book (firms, organisers, municipalities) as recipients of invoices and credit notes,
+ * Organisations of the address book (firms, organisers, municipalities) as recipients of invoices and credit notes,
  * in one address book with the suppliers – the example of docs/admin/organisations.md: the riding club invoices the
  * municipality of Hilltown 1,200.00 for a performance.
  */
@@ -53,7 +53,7 @@ class OrganisationInvoicesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-03-10 12:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');

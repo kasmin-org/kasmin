@@ -3,7 +3,7 @@
 namespace App\Support\Accounting;
 
 /**
- * The allocation of a cost centre that is spread over others ("wird umgelegt", E1d.8, E1e.2/3, E1f.3, E1h.1).
+ * The allocation of a cost centre that is spread over others ("wird umgelegt").
  *
  * The amount to spread is what the cost centre cost in the period (its loss as a positive number; a surplus is
  * negative). The key of the period gives every receiving cost centre a kind:

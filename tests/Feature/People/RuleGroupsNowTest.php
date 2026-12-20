@@ -238,7 +238,7 @@ class RuleGroupsNowTest extends TestCase
         Livewire::test(ListPeople::class)->callTableBulkAction('add_to_group', $people, ['group_id' => $team->id])->assertHasNoTableBulkActionErrors();
         $this->assertSame(3, $inTeam->people()->count());
 
-        // A role for everybody in the team (V17): the rule "has role" fits all three at once.
+        // A role for everybody in the team: the rule "has role" fits all three at once.
         $role = Role::query()->whereNotIn('key', ['administrator'])->orderBy('id')->firstOrFail();
         $withRole = $this->ruleGroup('With the role', [['field' => 'role', 'value' => $role->id]]);
         GroupRoleAssignment::query()->create(['group_id' => $team->id, 'role_id' => $role->id]);
@@ -246,7 +246,7 @@ class RuleGroupsNowTest extends TestCase
         $this->assertSame(3, $withRole->people()->count());
     }
 
-    /** Review before 0.50: removing from a group in bulk ended the memberships in one query and marked nobody. */
+    /** Removing from a group in bulk ended the memberships in one query and marked nobody. */
     public function test_removing_from_a_group_in_bulk_counts_at_once(): void
     {
         $this->actingAs($this->admin());
@@ -315,7 +315,7 @@ class RuleGroupsNowTest extends TestCase
     }
 
     /**
-     * 14B: automations that keep triggering each other (into M on joining R, out of M on leaving R, R = "not in M") stop after
+     * Automations that keep triggering each other (into M on joining R, out of M on leaving R, R = "not in M") stop after
      * 3 rounds and are left to the hourly run – not to the next call of the cron job, which would send their mails every time.
      */
     public function test_automations_in_a_circle_stop_after_three_rounds_until_the_hourly_run(): void
@@ -340,7 +340,7 @@ class RuleGroupsNowTest extends TestCase
         $this->assertTrue($this->in($r, $kim) && $this->in($m, $kim), 'round 3 joined R and M; the hourly run goes on');
     }
 
-    /** Review before 0.50: the 5 s came on top of the shared budget of a call of the cron job, also when it was used up. */
+    /** The 5 s came on top of the shared budget of a call of the cron job, also when it was used up. */
     public function test_a_call_of_the_cron_job_keeps_to_its_budget(): void
     {
         $kim = $this->child('Kim');
@@ -369,7 +369,7 @@ class RuleGroupsNowTest extends TestCase
     }
 
     /**
-     * Review before 0.50: a rule on a custom field that is only for a group with rules reads the members of that group (a value
+     * A rule on a custom field that is only for a group with rules reads the members of that group (a value
      * counts only for them) – it comes after that group and follows it like a rule "is in group X".
      */
     public function test_a_rule_on_a_field_only_for_a_group_with_rules_follows_that_group(): void
@@ -378,7 +378,7 @@ class RuleGroupsNowTest extends TestCase
         $drivers = $this->ruleGroup('VW drivers', [['field' => 'person_field', 'person_field' => $car->id, 'op' => 'equals', 'field_value' => 'VW']]);
         PersonFields::setAppliesTo($car, 'groups', [$this->adults->id]);
         $kim = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2010-06-01']); // 16
-        PersonFieldValue::query()->create(['person_id' => $kim->id, 'person_field_id' => $car->id, 'text_value' => 'vw']); // kept from earlier (G1)
+        PersonFieldValue::query()->create(['person_id' => $kim->id, 'person_field_id' => $car->id, 'text_value' => 'vw']); // kept from earlier
         app(RuleGroupRefresh::class)->flush();
         $this->assertFalse($this->in($drivers, $kim), 'the field is not for her yet');
         $this->assertSame([$this->adults->id, $drivers->id], GroupMembers::ordered(Group::query()->where('kind', 'dynamic')->get())->pluck('id')->all());

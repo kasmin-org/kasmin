@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Everything that happened with a person (AD21), limited to what the viewer may see. No values of confidential fields.
+ * Everything that happened with a person, limited to what the viewer may see. No values of confidential fields.
  */
 class Timeline
 {
@@ -36,7 +36,7 @@ class Timeline
         if ($events !== []) {
             $participations = Participation::query()->where('person_id', $person->id)->when($events !== null, fn ($q) => $q->whereIn('event_id', $events ?? []))->with('event')->get()->keyBy('id');
             // A role for the own events counts with its permission "Audit log" for the registrations of the events it has that
-            // permission for (P40: a leader sees the changes of the registrations of its events) – not for the events
+            // permission for (a leader sees the changes of the registrations of its events) – not for the events
             // another role lets the viewer see without the audit log.
             $morph = (new Participation)->getMorphClass();
             $ownAudit = Permissions::ownEvents($viewer, 'audit');
@@ -74,7 +74,7 @@ class Timeline
         $health = Permissions::allows($viewer, 'health');
         foreach (FormResponse::query()->where('person_id', $person->id)->with('form.fields')->latest('id')->limit($limit)->get() as $response) {
             $changed = $response->form?->fields->whereIn('key', $response->changed_keys ?? [])->filter(fn (FormField $f) => $health || ! $f->isConfidential())->map(fn (FormField $f) => $f->labelText())->implode(', ');
-            // N4: the version of the form the answer was given to is shown here, not in the form editor.
+            // The version of the form the answer was given to is shown here, not in the form editor.
             $add($response->created_at, 'form', $response->form?->label().' ('.__('forms.version_short', ['version' => $response->form_version]).')'.($response->confirmed_at !== null ? ' – '.__('forms.status.confirmed') : '').($changed !== null && $changed !== '' ? ': '.$changed : ''));
         }
         foreach ($this->log($viewer)->where('action', 'like', 'login.%')->where(fn ($q) => $q->where(fn ($q) => $q->where('actor_type', 'person')->where('actor_id', $person->id))->orWhere(fn ($q) => $q->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)))->latest('id')->limit($limit)->get() as $audit) {
@@ -89,7 +89,7 @@ class Timeline
     }
 
     /**
-     * Entries of the audit log as the audit log shows them to the viewer (Q6): only with its permission "Audit log" and only
+     * Entries of the audit log as the audit log shows them to the viewer: only with its permission "Audit log" and only
      * of the categories it counts for – the timeline is no way around it.
      *
      * @return Builder<AuditEvent>

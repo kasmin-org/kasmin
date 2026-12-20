@@ -17,8 +17,8 @@ use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 
 /**
- * Children of a legal guardian (P38): link an existing person without a legal guardian as child, end a guardianship. A child
- * that has another legal guardian is changed on the page of the child. Hidden without children and legal guardians (V6).
+ * Children of a legal guardian: link an existing person without a legal guardian as child, end a guardianship. A child
+ * that has another legal guardian is changed on the page of the child. Hidden without children and legal guardians.
  */
 class ChildrenRelationManager extends RelationManager
 {

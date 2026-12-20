@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The newsletter (R26, formerly "stay informed"). Switched on and off for the whole installation; switched on, a public form
+ * The newsletter (formerly "stay informed"). Switched on and off for the whole installation; switched on, a public form
  * of the kind newsletter is the sign-up for it (double opt-in by the link in the mail, as for every public form). Every
  * person – also members and participants – subscribes and unsubscribes: in the portal profile, on the person page, and by the
  * link in every newsletter mail. Who is subscribed is the latest newsletter consent of the person (granted or not); a mailing
@@ -100,7 +100,7 @@ final class Newsletter
     }
 
     /**
-     * Narrows people down by the newsletter (N11, 43): subscribed, not, or "only" – subscribed and nothing else: never a member, never
+     * Narrows people down by the newsletter: subscribed, not, or "only" – subscribed and nothing else: never a member, never
      * registered for an event, no role and no family. These are people from outside who only want to read the newsletter.
      *
      * @param  Builder<Person>  $people

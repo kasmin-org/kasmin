@@ -39,7 +39,7 @@ class PublicFormsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on
         $this->event = Event::query()->create(['title' => 'Alumni', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'staff', 'name' => 'Team', 'kind' => 'team', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self']);
         $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 5000]);
@@ -111,7 +111,7 @@ class PublicFormsTest extends TestCase
 
     public function test_age_rule_and_closed_forms(): void
     {
-        // The age rule of the role, apart from the minimum age of the form (B1, 0 here: everybody is taken by the form).
+        // The age rule of the role, apart from the minimum age of the form (0 here: everybody is taken by the form).
         $form = $this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff', 'min_age' => 0]);
         $this->send($form, ['birth_date' => '2016-01-01']);
         $this->post('/confirm/'.$this->token())->assertSee('did not work');
@@ -158,7 +158,7 @@ class PublicFormsTest extends TestCase
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $person->id)->where('subject', 'like', 'Welcome%')->count());
     }
 
-    /** Package 17: with the confirmation of an application the joining fee is invoiced at once (automation "Joining fee invoice"). */
+    /** With the confirmation of an application the joining fee is invoiced at once (automation "Joining fee invoice"). */
     public function test_a_confirmed_application_invoices_the_joining_fee_at_once(): void
     {
         $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
@@ -190,7 +190,7 @@ class PublicFormsTest extends TestCase
         $this->assertSame(1, $robin->memberships()->count(), 'no overlapping second membership, no second joining fee');
     }
 
-    /** 02b: an application never changes the type of a member (one membership per person on any day) – the office does. */
+    /** An application never changes the type of a member (one membership per person on any day) – the office does. */
     public function test_an_application_of_a_member_of_another_type_adds_none(): void
     {
         $type = MembershipType::query()->where('key', 'regular')->firstOrFail();

@@ -1,5 +1,5 @@
 {{--
-    Package 22: the field "Choose people" (App\Filament\Support\PersonPicker). Behaviour: filament.person-picker-script.
+    The field "Choose people" (App\Filament\Support\PersonPicker). Behaviour: filament.person-picker-script.
     A search field opens a panel with buttons (not a list box: rows of several kinds – events, headings that choose a whole
     group, people, "show more"); arrow keys move between them, Escape closes, changes are announced (aria-live).
 --}}

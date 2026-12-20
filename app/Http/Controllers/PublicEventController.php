@@ -20,7 +20,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Public page of an event, its image and its documents (EE01, EE07).
+ * Public page of an event, its image and its documents.
  */
 class PublicEventController extends Controller
 {
@@ -31,7 +31,7 @@ class PublicEventController extends Controller
         return view('public.event', [
             'event' => $event, 'documents' => $event->documents()->where('visibility', 'public')->get(),
             'forms' => PublicForm::query()->where('event_id', $event->id)->where('active', true)->get()->filter(fn (PublicForm $f) => $f->state() === 'open'),
-            // Registering a child: in the portal; who is not logged in signs up first (B16), or logs in while nobody can sign up.
+            // Registering a child: in the portal; who is not logged in signs up first, or logs in while nobody can sign up.
             'registerChild' => ! Children::used() || ! $event->roles->contains('registered_by', 'guardian') ? null
                 : (Auth::check() ? route('portal') : PublicForm::signUp()?->url() ?? route('login')),
         ]);
@@ -55,7 +55,7 @@ class PublicEventController extends Controller
         abort_unless($public || ($person instanceof Person && self::mayRead($person, $event)), 404);
         abort_unless(StoredFiles::usable($document->path, EventDocument::DIRECTORY), 404);
         $name = ListExport::fileName($document->title, pathinfo($document->path, PATHINFO_EXTENSION));
-        // 91B: whoever has the event in the administration downloads it as staff – logged as over REST and MCP (15B). Downloads
+        // Whoever has the event in the administration downloads it as staff – logged as over REST and MCP. Downloads
         // of the public page and of participants and their legal guardians in the portal are not logged (they get what is theirs).
         if ($person instanceof Person && Permissions::allowsEvent($person, $event->id)) {
             Audit::record('event.document_downloaded', $document, null, ['event_id' => $document->event_id, 'title' => $document->title, 'channel' => 'admin']);

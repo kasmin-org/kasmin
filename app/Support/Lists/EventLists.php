@@ -27,8 +27,8 @@ use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
- * Lists of an event (EC03, SF25, SF15, SF19a): the built-in ones, made here, and the own lists of the organisation (OwnLists), named by their id. The
- * confidential ones are only for who may see health data (SF20).
+ * Lists of an event: the built-in ones, made here, and the own lists of the organisation (OwnLists), named by their id. The
+ * confidential ones are only for who may see health data.
  */
 class EventLists
 {
@@ -36,7 +36,7 @@ class EventLists
     public const LISTS = [
         'participants' => false, 'attendance' => false, 'figures' => false, 'contacts' => false, 'bus' => false, 'not_on_bus' => false, 'groups' => false, 'birthdays' => false, 'answers' => false, 'missing' => false,
         'emergency' => true, 'changes' => true,
-        'event_members' => false, // V3
+        'event_members' => false,
     ];
 
     /** Participants that take part. */
@@ -203,7 +203,7 @@ class EventLists
         $people = new ListPeople($event, $participants);
         $list = match ($key) {
             'participants' => $this->participantList($event, $people, $this->customFields($fields, $event->id)),
-            'attendance' => app(AttendanceList::class)->build($event, $role), // with chosen columns: AttendanceList::build() (V12)
+            'attendance' => app(AttendanceList::class)->build($event, $role), // with chosen columns: AttendanceList::build()
             'figures' => $this->figures($event, $participants),
             'contacts' => $this->contacts($participants),
             'bus', 'not_on_bus' => $this->bus($participants, $key === 'bus'),
@@ -234,20 +234,20 @@ class EventLists
             ->sortBy(fn (Participation $p) => mb_strtolower($p->person?->last_name.' '.$p->person?->first_name))->values();
     }
 
-    /** @return list<Form> the forms with health data (N4: before, the forms with emergency contacts), for the confidential lists */
+    /** @return list<Form> the forms with health data (before, the forms with emergency contacts), for the confidential lists */
     public function healthForms(): array
     {
         return array_values(Form::withSetting('health_data')->with('fields')->get()->all());
     }
 
-    /** @return list<Form> the forms asked for for events (N4): the list "Still missing" and its reminder */
+    /** @return list<Form> the forms asked for for events: the list "Still missing" and its reminder */
     public function trackedForms(): array
     {
         return array_values(Form::withSetting('track_missing')->with('fields')->get()->all());
     }
 
     /**
-     * The custom fields chosen as columns (V8), in their order; fields the user may not see are left out.
+     * The custom fields chosen as columns, in their order; fields the user may not see are left out.
      *
      * @param  list<int|string>  $refs
      * @return EloquentCollection<int, PersonField>
@@ -281,7 +281,7 @@ class EventLists
     }
 
     /**
-     * Members for the duration of the event (V3): everybody in a role that makes non-members members, with the membership
+     * Members for the duration of the event: everybody in a role that makes non-members members, with the membership
      * (or that the person is a member already) and who consented when, with the text as it was shown – instead of a list on paper.
      *
      * @param  Collection<int, Participation>  $participants
@@ -310,7 +310,7 @@ class EventLists
     }
 
     /**
-     * Figures for the team meeting (ST05): roles by gender, new and returning people, waitlist. Counts only.
+     * Figures for the team meeting: roles by gender, new and returning people, waitlist. Counts only.
      *
      * @param  Collection<int, Participation>  $participants
      */
@@ -354,7 +354,7 @@ class EventLists
         return $this->table('contacts', [__('lists.name'), __('people.guardianship.title'), __('lists.phone'), __('lists.email')], $rows, fixed: [1 => 'guardian', 2 => 'mobile']);
     }
 
-    /** Groups, rooms and duties of the event with their people (EC04). */
+    /** Groups, rooms and duties of the event with their people. */
     private function groups(Event $event): ListTable
     {
         $service = app(Divisions::class);
@@ -439,7 +439,7 @@ class EventLists
         return $this->table('answers', [__('lists.name'), ...array_values(array_map(fn (FormField $f) => $f->labelText(), $questions)), ...array_map(fn (array $c) => $c[1]->labelText(), $columns)], $rows);
     }
 
-    /** "Still missing" (SF19a): no values, only the status. */
+    /** "Still missing": no values, only the status. */
     private function missing(ListPeople $people): ListTable
     {
         $rows = [];
@@ -448,7 +448,7 @@ class EventLists
             foreach ($forms as $form) {
                 $status = $people->forms->status($form, $this->person($p));
                 if (in_array($status, ['missing', 'expired'], true)) {
-                    // Adults fill in their own sheet (V7): their own phone instead of a legal guardian's.
+                    // Adults fill in their own sheet: their own phone instead of a legal guardian's.
                     $guardian = $this->person($p)->guardians->first();
                     $rows[] = [$this->person($p)->fullName(), $form->label(), (string) __('forms.status.'.$status), $guardian?->fullName() ?? '–', $this->points($guardian ?? $this->person($p), 'phone')];
                 }
@@ -468,7 +468,7 @@ class EventLists
         return $this->table('emergency', [__('lists.name'), CoreFields::label('birth_date'), __('forms.emergency_contacts')], $rows, fixed: [1 => 'birth_date']);
     }
 
-    /** A question on a custom field (V8) shows its answers only to who may see the field. */
+    /** A question on a custom field shows its answers only to who may see the field. */
     public static function visibleQuestion(FormField $field, ?int $eventId = null): bool
     {
         $custom = $field->type === 'person_field' ? $field->personField() : null;
@@ -476,7 +476,7 @@ class EventLists
         return $custom === null || PersonFields::visibleNow($custom, $eventId);
     }
 
-    /** What changed since the last event, with the new value (SF15). */
+    /** What changed since the last event, with the new value. */
     private function changes(Event $event, ListPeople $people): ListTable
     {
         $rows = [];
@@ -516,8 +516,8 @@ class EventLists
     }
 
     /**
-     * 243A: the columns of fixed fields that are hidden in the administration are left out, as in the list of people (N8), and so are legal guardians
-     * while they are not used (N11, S7). An empty list says why.
+     * The columns of fixed fields that are hidden in the administration are left out, as in the list of people, and so are legal guardians
+     * while they are not used. An empty list says why.
      *
      * @param  array<int, mixed>  $headers
      * @param  list<list<string>>  $rows

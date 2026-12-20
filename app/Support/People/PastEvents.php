@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * How often people took part (N11): the events that are over and that a person was registered for, confirmed or attended – in one
+ * How often people took part: the events that are over and that a person was registered for, confirmed or attended – in one
  * series or in all, as a participant or in the team. The one definition for the filter and the column "Participations" of the list
  * of people, for REST and MCP.
  */

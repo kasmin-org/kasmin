@@ -15,13 +15,13 @@ use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 
 /**
- * Invoice PDF (IN04; since package 20 with the templates of App\Support\Documents) with an EPC QR code ("GiroCode", SEPA credit transfer) for open invoices in euro, and a
- * "paid" stamp for the payment confirmation (PY05).
+ * Invoice PDF (since package 20 with the templates of App\Support\Documents) with an EPC QR code ("GiroCode", SEPA credit transfer) for open invoices in euro, and a
+ * "paid" stamp for the payment confirmation.
  */
 class InvoicePdf
 {
     /**
-     * The PDF of an invoice with its template (package 20): that of a reminder when it goes with a payment reminder
+     * The PDF of an invoice with its template: that of a reminder when it goes with a payment reminder
      * ($mailTemplate), else that of credit notes, membership fees, events or invoices (invoice settings).
      */
     public function render(Invoice $invoice, bool $paid = false, ?string $mailTemplate = null): string
@@ -114,7 +114,7 @@ class InvoicePdf
         ];
     }
 
-    /** Data URI of the payment code, e.g. for the portal (GP12). */
+    /** Data URI of the payment code, e.g. for the portal. */
     public function qrCode(Invoice $invoice): ?string
     {
         return $this->qr($invoice);

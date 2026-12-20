@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Funds (Fonds, reserves; pots of the equity, E1e.1, E1g): they collect the results of their cost centres over the
+ * Funds (Fonds, reserves; pots of the equity): they collect the results of their cost centres over the
  * years and money moved between them by a decision of the board. Scopes: finance:read, finance:write.
  */
 class FundsController extends AccountingController
@@ -25,7 +25,7 @@ class FundsController extends AccountingController
     public function index(): JsonResponse
     {
         $this->scope('finance:read');
-        $this->requireSwitch('funds'); // N5: 409 while switched off
+        $this->requireSwitch('funds'); // 409 while switched off
 
         return response()->json(['data' => Fund::query()->with('account')->orderByDesc('is_default')->orderBy('sort')->orderBy('name')->get()->map(fn (Fund $f) => AccountingPresenter::fund($f))->values()]);
     }
@@ -34,7 +34,7 @@ class FundsController extends AccountingController
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('funds'); // N5: 409 while switched off
+        $this->requireSwitch('funds'); // 409 while switched off
         $fund = Fund::query()->create($this->data($request, null));
 
         return response()->json(['data' => AccountingPresenter::fund($fund->refresh())], 201);
@@ -44,7 +44,7 @@ class FundsController extends AccountingController
     public function update(Request $request, string $fund): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('funds'); // N5: 409 while switched off
+        $this->requireSwitch('funds'); // 409 while switched off
         $model = $this->find(Fund::class, $fund, 'fund', true);
         $model->update($this->data($request, $model));
 
@@ -58,7 +58,7 @@ class FundsController extends AccountingController
     public function transfer(Request $request, string $fund): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('funds'); // N5: 409 while switched off
+        $this->requireSwitch('funds'); // 409 while switched off
         $from = $this->find(Fund::class, $fund, 'fund', true);
         $data = $request->validate([
             'to' => ['required'], 'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000000'], 'date' => ['sometimes', 'date'], 'text' => ['required', 'string', 'max:200'],
@@ -76,7 +76,7 @@ class FundsController extends AccountingController
     public function destroy(string $fund): JsonResponse
     {
         $this->scope('finance:write');
-        $this->requireSwitch('funds'); // N5: 409 while switched off
+        $this->requireSwitch('funds'); // 409 while switched off
         $model = $this->find(Fund::class, $fund, 'fund', true);
         abort_if($model->is_default, 422, 'The general fund cannot be deleted.');
         abort_if(app(Balances::class)->fund($model, '9999-12-31') !== 0 || $model->costCenters()->exists() || JournalLine::query()->where('fund_id', $model->id)->exists(), 422,

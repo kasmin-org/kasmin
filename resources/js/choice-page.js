@@ -1,5 +1,5 @@
 /**
- * The texts of choices in the portal and the public forms (N11, 47): "Yes, namely:" shows its text field while it is chosen. A hidden one is switched
+ * The texts of choices in the portal and the public forms: "Yes, namely:" shows its text field while it is chosen. A hidden one is switched
  * off, so that the page does not send a text that nobody sees. Without JavaScript every text field is there
  * (resources/views/portal/forms/choices.blade.php).
  */

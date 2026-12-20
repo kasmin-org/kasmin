@@ -26,16 +26,16 @@ class EventsTable
     {
         return $table
             ->defaultSort('starts_at', 'desc')
-            // G14: an empty list says what an event is and offers to create one.
+            // An empty list says what an event is and offers to create one.
             ->emptyStateIcon('heroicon-o-calendar-days')->emptyStateHeading(__('admin.event.empty_heading'))->emptyStateDescription(__('admin.event.empty_description'))
             ->emptyStateActions([Action::make('create_first')->label(fn () => NamedCreateButton::createLabel(__('admin.event.singular')))->icon('heroicon-m-plus')
                 ->url(fn () => EventResource::getUrl('create'))->visible(fn () => EventResource::canCreate())])
             ->modifyQueryUsing(fn ($query) => $query->with('organiser'))
             ->columns([
-                // G32: on a phone the title, the status and the places; the other columns from a tablet on.
+                // On a phone the title, the status and the places; the other columns from a tablet on.
                 TextColumn::make('title')->label(__('admin.event.title'))->searchable()->sortable(),
                 TextColumn::make('series.name')->label(__('admin.event.series'))->toggleable()->visibleFrom('md'),
-                // Only where events have an organiser (V14).
+                // Only where events have an organiser.
                 TextColumn::make('organiser')->label(__('calendar.organiser.label'))->state(fn (Event $record) => Organisers::name($record))->toggleable()->visibleFrom('md')
                     ->visible(fn () => Event::query()->whereNotNull('organiser_id')->exists()),
                 TextColumn::make('starts_at')->label(__('admin.event.starts_at'))->date()->sortable()->visibleFrom('md'),
@@ -52,14 +52,14 @@ class EventsTable
                 default => 'lists',
             }, ['record' => $record]))
             ->recordActions([
-                // G26, N11 (44): the registrations and the lists of an event in one click; on smaller screens as icons, so that nothing is cut off.
+                // The registrations and the lists of an event in one click; on smaller screens as icons, so that nothing is cut off.
                 self::short(Action::make('registrations')->label(__('admin.event.participants'))->icon('heroicon-o-users')->color('gray'))
                     ->url(fn (Event $record) => EventResource::getUrl('registrations', ['record' => $record]))->visible(fn (Event $record) => EventResource::canView($record)),
                 self::short(Action::make('lists')->label(__('lists.title'))->icon('heroicon-o-list-bullet')->color('gray'))
                     ->url(fn (Event $record) => EventResource::getUrl('lists', ['record' => $record]))->visible(fn (Event $record) => EventListsPage::canAccess(['record' => $record])),
                 self::short(EditAction::make()->color('gray')),
                 ActionGroup::make([
-                    CopyEventAction::ofRecord(), // S12: also who of the participants comes along
+                    CopyEventAction::ofRecord(), // Also who of the participants comes along
                     Action::make('template')->label(__('admin.event.save_template'))->icon('heroicon-o-bookmark-square')
                         ->visible(fn () => EventTemplateResource::canCreate())
                         ->fillForm(fn (Event $record) => ['title' => $record->series->name ?? $record->title])

@@ -18,7 +18,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What the field "Choose people" (package 22, App\Filament\Support\PersonPicker) lists: the groups kept by hand with their
+ * What the field "Choose people" (App\Filament\Support\PersonPicker) lists: the groups kept by hand with their
  * people, the events with their participants, and the hits of a search.
  *
  * Only people the logged-in person may see come out (all of them with "People: view" or with full access to one of the
@@ -417,7 +417,7 @@ final readonly class PersonChoice
             ->orderBy('people.last_name')->orderBy('people.first_name')->orderBy('people.id')->toBase()->pluck('people.id')->all());
     }
 
-    /** Memberships of today (an ended membership stays as history, GR04). */
+    /** Memberships of today (an ended membership stays as history). */
     private function activeMemberships(): QueryBuilder
     {
         return DB::table('group_memberships')

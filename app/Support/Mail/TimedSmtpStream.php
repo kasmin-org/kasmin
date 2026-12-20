@@ -7,7 +7,7 @@ use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\AbstractStream;
 
 /**
- * The connection to a mail server that is being checked (N11, 28): some seconds to connect, some for every line the server sends, and
+ * The connection to a mail server that is being checked: some seconds to connect, some for every line the server sends, and
  * never longer than all of it together – also when the server answers slowly line by line or byte by byte, as many do on purpose against spam. The
  * person who installs gets an answer before the web server ends the request (usually after 30 seconds).
  */

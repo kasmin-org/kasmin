@@ -13,7 +13,7 @@ use App\Support\People\EmergencyContacts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** N11 (S16): emergency contacts are offered only where somebody needs them. */
+/** Emergency contacts are offered only where somebody needs them. */
 class EmergencyContactsOfferedTest extends TestCase
 {
     use RefreshDatabase;

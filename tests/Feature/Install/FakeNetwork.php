@@ -5,7 +5,7 @@ namespace Tests\Feature\Install;
 use App\Support\Install\NetworkLookup;
 
 /**
- * N10 (9, 10): the DNS and the network interfaces for the tests of the proposals for the mail server – no network.
+ * The DNS and the network interfaces for the tests of the proposals for the mail server – no network.
  */
 final class FakeNetwork extends NetworkLookup
 {

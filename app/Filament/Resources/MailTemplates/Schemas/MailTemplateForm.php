@@ -22,7 +22,7 @@ use Filament\Schemas\Schema;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
- * Template editor (MT01–MT11): WYSIWYG, placeholders validated against the sandbox before saving.
+ * Template editor: WYSIWYG, placeholders validated against the sandbox before saving.
  */
 class MailTemplateForm
 {

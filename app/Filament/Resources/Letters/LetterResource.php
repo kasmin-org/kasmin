@@ -41,7 +41,7 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * "To print" (V10): the letters of the people and organisations that get their mails by post – invoices, reminders,
+ * "To print": the letters of the people and organisations that get their mails by post – invoices, reminders,
  * invitations, mailings, mails of automations. Printed together as one PDF for window envelopes, with address labels if
  * wanted, then marked as printed. Seen by who may see the mail log or the finance (the treasurer prints the invoices),
  * marked as printed by who may change one of them.
@@ -83,7 +83,7 @@ class LetterResource extends Resource
         return Permissions::current('mailings', 'edit') || Permissions::current('finance', 'edit');
     }
 
-    /** Whether the person sees every letter (mailings), or only those of the finance (F2). */
+    /** Whether the person sees every letter (mailings), or only those of the finance. */
     public static function seesAll(): bool
     {
         return Permissions::current('mailings');
@@ -99,7 +99,7 @@ class LetterResource extends Resource
         return Letters::visible(Letters::waiting(), self::seesAll());
     }
 
-    /** G23: what the number counts, as its tooltip. */
+    /** What the number counts, as its tooltip. */
     public static function getNavigationBadgeTooltip(): ?string
     {
         return BadgeTooltip::for('letters', static::getNavigationBadge());
@@ -145,7 +145,7 @@ class LetterResource extends Resource
             $person = auth()->user();
             app(Letters::class)->markPrinted($printable->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
         }
-        // 91B: in the admin interface as over REST and MCP (15B) – the number of letters, no address.
+        // In the admin interface as over REST and MCP – the number of letters, no address.
         Audit::record('letters.pdf_downloaded', null, null, ['letters' => $letters->count(), 'part' => 1, 'channel' => 'admin']);
         $skipped = $letters->count() - $printable->count();
         if ($skipped > 0) {
@@ -205,13 +205,13 @@ class LetterResource extends Resource
         $file = $job->file;
         if ($job->status === 'done' && $file !== null) {
             self::skippedNotice($job); // marked as printed with the button next to the job (0.46.1), not by the download
-            // 91B (review before 0.65): done within the click and downloaded at once – logged like the download of the job later.
+            // Done within the click and downloaded at once – logged like the download of the job later.
             Audit::record($job->kind === 'labels' ? 'labels.pdf_downloaded' : 'letters.pdf_downloaded', null, null, ['job' => $job->id,
                 'pages' => $job->stats['pages'] ?? null, 'channel' => 'admin']);
 
             return Storage::disk('local')->download($file, PrintJobs::fileName($job), ['Content-Type' => 'application/pdf']);
         }
-        // Not persistent (review after 0.46.0): it stayed until closed and covered the bell it points to (phone and desktop);
+        // Not persistent: it stayed until closed and covered the bell it points to (phone and desktop);
         // the section "PDFs in the background" shows the same.
         Notification::make()->title(__('letters.jobs.started_'.$kind, ['count' => count($job->mail_ids), 'blocks' => $job->blocks]))
             ->body(__('letters.jobs.started_hint'))->info()->duration(10000)->send();
@@ -240,7 +240,7 @@ class LetterResource extends Resource
     }
 
     /**
-     * The choice of the part when there are more than fit in one PDF (F10): "1–200", "201–400" …
+     * The choice of the part when there are more than fit in one PDF: "1–200", "201–400" …
      *
      * @return list<Field>
      */
@@ -258,7 +258,7 @@ class LetterResource extends Resource
         return [...self::partField($count, $per),
             Select::make('layout')->label(__('letters.labels.sheet'))->options(Labels::options())->default('3x8')->required(),
             TextInput::make('start')->label(__('letters.labels.start'))->helperText(__('letters.labels.start_hint'))->integer()->minValue(1)->maxValue(24)->default(1),
-            // Review 0.36, B3: one label per address (labels of people only; a letter needs its own envelope).
+            // One label per address (labels of people only; a letter needs its own envelope).
             ...($people ? [Checkbox::make('merge')->label(__('letters.labels.merge'))->helperText(Children::text('letters.labels.merge_hint'))->default(false)
                 ->hintAction(Action::make('merge_help')->label(__('letters.labels.merge_help'))->icon('heroicon-m-question-mark-circle')
                     ->url(Docs::url('admin/letters').(app()->getLocale() === 'de' ? '#4-adressetiketten' : '#4-address-labels'), shouldOpenInNewTab: true))] : []),

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
-/** Expense claims in the portal (E1d.3): team members submit with a photo from the phone and see only their own. */
+/** Expense claims in the portal: team members submit with a photo from the phone and see only their own. */
 class ExpensesPortalTest extends TestCase
 {
     use RefreshDatabase;

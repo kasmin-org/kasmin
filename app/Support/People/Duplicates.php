@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * People that are probably the same (PE10, RG04), and merging them (AD23). Nothing is ever merged automatically.
+ * People that are probably the same, and merging them. Nothing is ever merged automatically.
  */
 class Duplicates
 {
@@ -101,7 +101,7 @@ class Duplicates
         if ($both->isNotEmpty() && DB::table('invoice_lines')->whereIn('participation_id', $both)->exists()) {
             throw new RuntimeException(__('people.merge_invoiced'));
         }
-        // Exactly one legal guardian per child (P38): two records of a child with different legal guardians are not merged;
+        // Exactly one legal guardian per child: two records of a child with different legal guardians are not merged;
         // the administration first changes or ends one of the guardianships.
         $guardians = array_filter([Guardianships::guardianId($keep->id), Guardianships::guardianId($duplicate->id)]);
         if (count(array_unique($guardians)) > 1) {
@@ -114,7 +114,7 @@ class Duplicates
             // second factor, otherwise takes the duplicate's; a lock of either stays; the later last login counts.
             LoginLock::endEverything($duplicate);
             $this->mergeLogin($keep, $duplicate);
-            // N3: one e-mail address and one mobile number per person. The duplicate's go first (its links ended above); the kept
+            // One e-mail address and one mobile number per person. The duplicate's go first (its links ended above); the kept
             // person keeps its own unless the merge chose the duplicate's. Whatever is not kept goes into the notes. An address
             // of the duplicate never comes along by itself: a record made by somebody else (e.g. a sign-up with the name of the
             // person) must not become a way into the kept person's login.
@@ -134,7 +134,7 @@ class Duplicates
                     }
                 }
             }
-            // 96A: only the tables of Kasmin, by their names without the prefix; the database names the referenced table with it.
+            // Only the tables of Kasmin, by their names without the prefix; the database names the referenced table with it.
             $people = Tables::prefix().'people';
             foreach (Tables::own() as $table) {
                 foreach (Schema::getForeignKeys($table) as $fk) {
@@ -149,7 +149,7 @@ class Duplicates
                 }
             }
             DB::table('guardianships')->whereColumn('guardian_id', 'child_id')->delete();
-            // The address: the kept person's, otherwise the duplicate's (R2).
+            // The address: the kept person's, otherwise the duplicate's.
             if (! $keep->hasAddress() && $duplicate->hasAddress()) {
                 $keep->forceFill(['street' => $duplicate->street, 'postal_code' => $duplicate->postal_code, 'city' => $duplicate->city, 'country' => $duplicate->country]);
             }
@@ -164,7 +164,7 @@ class Duplicates
             $duplicate->delete();
             Audit::record('person.merged', $keep, ['merged' => $snapshot]);
         });
-        // Memberships, registrations, roles, groups and values moved through the query builder (G3, 0.50).
+        // Memberships, registrations, roles, groups and values moved through the query builder (0.50).
         app(RuleGroupRefresh::class)->mark((int) $keep->id);
     }
 
@@ -238,7 +238,7 @@ class Duplicates
         }
         $mails = fn (Person $p) => $p->contactPoints->where('type', 'email')->map(fn ($c) => EmailAddress::normalise((string) $c->value))->all();
 
-        // An address belongs to one person only (N3): two people with the same address – in another spelling, left so by the
+        // An address belongs to one person only: two people with the same address – in another spelling, left so by the
         // update to N6 because it would otherwise have become the address of the other one – are always a pair to check,
         // whatever their names and birth dates.
         return array_intersect($mails($a), $mails($b)) !== [] ? 'mail' : null;

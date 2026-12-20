@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Memberships of a person (V2): added, ended and corrected the same way in the admin interface, in bulk, through the API
+ * Memberships of a person: added, ended and corrected the same way in the admin interface, in bulk, through the API
  * (and so MCP), the import and the application forms. A membership runs from its first day (starts_on) to its last day
  * (ends_on, empty = open). Ending never deletes: the history shows who was a member, of which type, from when to when.
  *
@@ -73,14 +73,14 @@ final class Memberships
      */
     private static function overlapping(Person|int $person, string $startsOn, ?string $endsOn, ?int $except): Builder
     {
-        // Package 18: a membership ended on the day before its first day (never paid) runs on no day and overlaps nothing.
+        // A membership ended on the day before its first day (never paid) runs on no day and overlaps nothing.
         return Membership::query()->where('person_id', $person instanceof Person ? $person->id : $person)->when($except !== null, fn ($q) => $q->whereKeyNot($except))
             ->when($endsOn !== null, fn ($q) => $q->whereDate('starts_on', '<=', $endsOn))
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $startsOn)->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))));
     }
 
     /**
-     * What adding a membership of $type from $startsOn to $endsOn does to the other memberships of the person (02b): the ones
+     * What adding a membership of $type from $startsOn to $endsOn does to the other memberships of the person: the ones
      * that run on the new first day and began before it end the day before – a change of the type. Read it under the lock of
      * the person (add() does); the import calls it first to keep the old days for its rollback.
      *
@@ -173,7 +173,7 @@ final class Memberships
 
             return $membership;
         });
-        // Package 17: a new membership starts the automations "on a new membership" (e.g. the invoice of the joining fee at
+        // A new membership starts the automations "on a new membership" (e.g. the invoice of the joining fee at
         // once), after the transaction – a problem there never undoes the membership (Triggers).
         DB::afterCommit(fn () => Triggers::membershipAdded($added));
 
@@ -242,20 +242,20 @@ final class Memberships
     }
 
     /**
-     * Correcting the days ends nothing (02b): every other membership must lie outside them, except one for the duration of an
+     * Correcting the days ends nothing: every other membership must lie outside them, except one for the duration of an
      * event that gives way to a lasting membership (givesWay()).
      *
      * @throws ValidationException
      */
     private static function check(Person $person, Membership $membership, string $startsOn, ?string $endsOn): void
     {
-        // Follow-up N1 (165B): a membership that exists already may end on the day before its first day – it never came into effect
+        // A membership that exists already may end on the day before its first day – it never came into effect
         // (end on non-payment) and other changes to it can be saved; nothing earlier, and a new one never.
         if ($endsOn !== null && $endsOn < Carbon::parse($startsOn)->subDay()->toDateString()) {
             throw ValidationException::withMessages(['ends_on' => [__('memberships.end_before_start_edit')]]);
         }
         if ($endsOn !== null && $endsOn < $startsOn) {
-            return; // never valid: runs on no day, overlaps nothing (package 18)
+            return; // never valid: runs on no day, overlaps nothing
         }
         foreach (self::overlapping($person, $startsOn, $endsOn, (int) $membership->getKey())->with('type')->oldest('starts_on')->orderBy('id')->get() as $other) {
             if (! $membership->isForEvent() && self::givesWay($other, $startsOn, $endsOn)) {

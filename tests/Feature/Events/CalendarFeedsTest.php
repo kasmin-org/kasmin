@@ -28,7 +28,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Calendars (V14): the public iCal feed and the list of dates for websites (public events only, filters by series and
+ * Calendars: the public iCal feed and the list of dates for websites (public events only, filters by series and
  * recurrence, time zone of the settings), and the personal feed by a secret link – made once in the portal, renewed,
  * revoked by the person, administrators, the REST API, the emergency lock and anonymising.
  */
@@ -44,7 +44,7 @@ class CalendarFeedsTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         $this->withoutMiddleware(AuthenticateSession::class);
-        // Package 11: times are stored in UTC and shown in the time zone of the settings.
+        // Times are stored in UTC and shown in the time zone of the settings.
         config(['kasmin.timezone' => 'Europe/Vienna']);
         $this->travelTo(Carbon::parse('2026-12-01 10:00'));
         $this->evenings = EventSeries::query()->create(['name' => 'Open evenings']);
@@ -208,7 +208,7 @@ class CalendarFeedsTest extends TestCase
 
         // The page for the website.
         $this->get('/admin/calendar')->assertOk()->assertSee('All public events')->assertSee(route('public.calendar.ics'))->assertSee('embed=1');
-        Livewire::test(CalendarPage::class)->assertSee('Any website can embed the list with the code below')->assertDontSee('Global settings'); // 02e: no setting needed
+        Livewire::test(CalendarPage::class)->assertSee('Any website can embed the list with the code below')->assertDontSee('Global settings'); // No setting needed
     }
 
     public function test_rest_and_mcp(): void

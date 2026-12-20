@@ -155,7 +155,7 @@ class PermissionsTest extends TestCase
         $this->assertNull($own->fresh());
     }
 
-    /** P40: the leader reads the category "Events and registrations" of the audit log, nothing else of it. */
+    /** The leader reads the category "Events and registrations" of the audit log, nothing else of it. */
     public function test_the_leader_has_the_audit_log_of_events(): void
     {
         $role = Role::query()->where('key', 'leader')->firstOrFail();
@@ -192,7 +192,7 @@ class PermissionsTest extends TestCase
         $this->assertSame(1, $event->roles()->count());
         Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class])
             ->assertTableActionHidden('cancel', $p)->assertTableActionHidden('edit', $p)->assertTableActionVisible('price', $p);
-        // The treasurer has the invoice settings, not the organisation or the global settings (B11).
+        // The treasurer has the invoice settings, not the organisation or the global settings.
         $this->get('/admin/settings/organisation')->assertForbidden();
         $this->get('/admin/settings/global')->assertForbidden();
         Livewire::test(InvoiceSettingsPage::class)->set('data.public_url', 'https://attacker.example.org')->set('data.ai_processing', 'all')->fillForm(['organisation_bank' => 'Our bank'])->call('save')->assertHasNoFormErrors();
@@ -225,7 +225,7 @@ class PermissionsTest extends TestCase
         $this->actingAs($this->user('treasurer'))->withSession(['two_factor_passed' => true]);
         Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertActionHidden('delete');
         Livewire::test(EditChartOfAccounts::class)->assertActionVisible(TestAction::make('deleteAccount')->arguments(['account' => $unused->id]));
-        // Who may only view deletes nothing: the view to edit the chart (package 19) does not open.
+        // Who may only view deletes nothing: the view to edit the chart does not open.
         $this->actingAs($this->user('auditor'));
         $this->get('/admin/accounts/edit')->assertForbidden();
         $this->assertTrue($event->exists() && $unused->exists());

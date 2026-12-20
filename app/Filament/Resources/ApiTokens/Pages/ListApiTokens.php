@@ -32,7 +32,7 @@ class ListApiTokens extends ListRecords
                 ->modalDescription(__('api.create_hint'))
                 ->schema([
                     TextInput::make('name')->label(__('api.name'))->required()->maxLength(120),
-                    // 02e: a grid of areas × read / write / admin with presets (TokenScopes); the token still stores single scopes.
+                    // A grid of areas × read / write / admin with presets (TokenScopes); the token still stores single scopes.
                     ViewField::make('scopes')->label(__('api.grid.label'))->view('filament.forms.token-scopes')->live()->default([])
                         ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                             $scopes = is_array($value) ? $value : [];

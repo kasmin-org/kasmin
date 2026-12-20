@@ -5,7 +5,7 @@ namespace App\Support\Backup;
 use RuntimeException;
 
 /**
- * Encrypts backups with a passphrase (N07), with an integrity check (P10):
+ * Encrypts backups with a passphrase, with an integrity check:
  *
  *     KASMIN-BACKUP-2\n                     (16 bytes)
  *     <HMAC-SHA256 in hex>\n                 (65 bytes) over the first line and everything after this one

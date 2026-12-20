@@ -10,14 +10,14 @@ use Closure;
  *
  * - In a request (the import page, REST, MCP): two thirds of PHP's time limit, at most 20 seconds – 20 s at the usual 30 s
  *   of a web hoster.
- * - In a call of the cron job (0.48, review 0.45 / 13B): what is left of the one time budget that all tasks of the call share
+ * - In a call of the cron job: what is left of the one time budget that all tasks of the call share
  *   (Cron, CronBudget: measured at the hoster, 25 s until then). The runner sets its end here for the tasks it runs in its
  *   own process, and hands it to the PHP commands it starts as KASMIN_CRON_DEADLINE.
  */
 final class TimeBudget
 {
     /**
-     * Called whenever a task asks how much time is left (review 0.48 / 8A): the call of the cron job that runs the task in
+     * Called whenever a task asks how much time is left: the call of the cron job that runs the task in
      * its own process notes a sign of life, so a long task is not taken for a call the hoster stopped.
      *
      * @var (Closure(): void)|null

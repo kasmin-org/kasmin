@@ -3,7 +3,7 @@
 namespace App\Support\Forms;
 
 /**
- * Pluggable formats of text fields, e.g. insurance numbers with check digit (SF04). Further formats can be added with
+ * Pluggable formats of text fields, e.g. insurance numbers with check digit. Further formats can be added with
  * Formats::register() in a service provider.
  */
 class Formats

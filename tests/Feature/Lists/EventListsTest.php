@@ -148,7 +148,7 @@ class EventListsTest extends TestCase
 
     public function test_the_emergency_list_has_the_legal_guardian_own_contacts_and_those_of_the_legal_guardian(): void
     {
-        // P38: Ann's other legal guardian Robin is an emergency contact of Ann (with phone or e-mail address); Ben has none.
+        // Ann's other legal guardian Robin is an emergency contact of Ann (with phone or e-mail address); Ben has none.
         $alex = $this->ann->guardians()->sole();
         $contacts = app(EmergencyContacts::class);
         $contacts->replace($this->ann, [['name' => 'Robin Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'robin@example.org'],
@@ -253,7 +253,7 @@ class EventListsTest extends TestCase
     }
 
     /**
-     * 0.49 (review 0.48 / 1A): the event folder no longer needs 256 MB – a larger camp is made in blocks in the background
+     * 0.49: the event folder no longer needs 256 MB – a larger camp is made in blocks in the background
      * (EventFolderInBackgroundTest). A server that keeps PHP at 128 MB has every function: no greyed-out button, no warning.
      */
     public function test_the_event_folder_works_with_128_mb_that_cannot_be_raised(): void

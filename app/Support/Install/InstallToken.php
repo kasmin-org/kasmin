@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\File;
  * 2. Otherwise Kasmin creates one in storage/app/private/install-token.txt – readable via FTP or the file manager of
  *    the hoster (never over HTTP: storage is not public), and printed by the container at its start.
  * After the installation the file is deleted and the line KASMIN_INSTALL_TOKEN is removed from .env (0.47.1, review 0.46.2 /
- * 3B: a token that opens nothing any more need not lie around); /install is closed anyway once Kasmin is installed.
+ * A token that opens nothing any more need not lie around); /install is closed anyway once Kasmin is installed.
  */
 class InstallToken
 {

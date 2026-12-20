@@ -9,7 +9,7 @@ use Illuminate\Support\Env;
 use RuntimeException;
 
 /**
- * The prefix of the tables in the web installer (96A).
+ * The prefix of the tables in the web installer.
  *
  * The set-up script and the Docker example write DB_PREFIX themselves (kasmin_ unless another one was chosen); then /install
  * only shows it. Where nobody set it – a .env written by hand, an installation of the files without the script – /install
@@ -72,7 +72,7 @@ final class TablePrefix
     }
 
     /**
-     * N10 (20): where a prefix that cannot be chosen here is set – "env_file" (DB_PREFIX in the file .env) or "environment" (a
+     * Where a prefix that cannot be chosen here is set – "env_file" (DB_PREFIX in the file .env) or "environment" (a
      * variable of the server, e.g. of a container).
      */
     public static function source(?EnvFile $env = null): string

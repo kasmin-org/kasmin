@@ -35,9 +35,9 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
 /**
- * Form builder (SF01–SF09, FB06–FB08): fields with type, label and help text, sensitivity and carry-over; the lists of events choose the fields they show
- * (own lists, N11). A
- * field gets its internal key from the label when it is added (B8); answers and placeholders refer to it, so it does
+ * Form builder: fields with type, label and help text, sensitivity and carry-over; the lists of events choose the fields they show
+ * (own lists). A
+ * field gets its internal key from the label when it is added; answers and placeholders refer to it, so it does
  * not change when the label changes. The same holds for the columns of a repeatable group (Columns); the choices of a field are records of their own
  * (ChoicesEditor).
  */
@@ -54,17 +54,17 @@ class FormForm
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200)->rule(fn (?Form $record) => new UniqueName(Form::query(), $record?->getKey())),
                 Textarea::make('description')->label(__('admin.form.description')),
                 Select::make('applies_to')->label(__('admin.form.applies_to'))
-                    // Without children and legal guardians (V6) a form for children applies to nobody: not offered (kept if chosen before).
+                    // Without children and legal guardians a form for children applies to nobody: not offered (kept if chosen before).
                     ->options(fn (?Form $record) => Children::used() || $record?->getAttribute('applies_to') === 'children' ? Audience::options() : array_diff_key(Audience::options(), ['children' => true]))->default('all')->required()->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('applies_to'))->live()
                     ->saveRelationshipsUsing(fn (Form $record, $get) => Audience::setGroups($record, (string) $get('applies_to'), array_values(array_map(intval(...), (array) $get('groups'))), 'data.groups')),
-                // Only for the members of some groups (P8, 0.43).
+                // Only for the members of some groups (0.43).
                 Select::make('groups')->label(__('admin.form.applies_to_groups'))->helperText(fn (): string => Children::text('admin.form.applies_to_groups_hint'))->multiple()->searchable()->preload()
                     ->options(fn () => GroupTree::options())
                     ->visible(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')->required(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')
                     ->dehydrated(false)
                     ->loadStateFromRelationshipsUsing(fn (Select $component, ?Form $record) => $component->state($record !== null ? Audience::groupIds($record) : [])),
-                // N4: from and up to which age (both included); before "applies until age" (exclusive).
+                // From and up to which age (both included); before "applies until age" (exclusive).
                 TextInput::make('min_age')->label(__('admin.form.min_age'))->integer()->minValue(0)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('min_age')),
                 TextInput::make('max_age')->label(__('admin.form.max_age'))->integer()->minValue(0)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
@@ -73,9 +73,9 @@ class FormForm
                     ->hintIcon(...$hint('confirm_every_days')),
                 Checkbox::make('family_emergency_contacts')->label(__('admin.form.family_emergency_contacts'))->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('family_emergency_contacts')),
-                // The version is no field (N4): every answer keeps it; the history of the form shows it.
+                // The version is no field: every answer keeps it; the history of the form shows it.
             ]),
-            // N4: what the safety sheet did by its key, as settings of every person form.
+            // What the safety sheet did by its key, as settings of every person form.
             Section::make(__('admin.form.behaviour'))->columnSpanFull()->columns(['md' => 2])->visible(fn ($get) => $get('kind') !== 'registration')->schema([
                 Checkbox::make('health_data')->label(__('admin.form.health_data'))->hintIcon(...$hint('health_data')),
                 Checkbox::make('track_missing')->label(__('admin.form.track_missing'))->hintIcon(...$hint('track_missing')),
@@ -90,12 +90,12 @@ class FormForm
                     ->placeholder(__('admin.form.no_thanks'))->hintIcon(...$hint('thanks_template')),
             ]),
             Section::make(__('admin.form.fields'))->description(__('admin.form.fields_hint'))->columnSpanFull()->schema([
-                // N4: every field starts collapsed; its label and type are in its title.
+                // Every field starts collapsed; its label and type are in its title.
                 Repeater::make('fields')->relationship()->orderColumn('sort')->label(__('admin.form.fields'))->hiddenLabel()->collapsible()->collapsed()->cloneable()
                     ->cloneAction(fn (Action $action): Action => $action->action(self::cloneField(...)))
                     ->itemLabel(fn (array $state) => (is_string($state['label'] ?? null) && $state['label'] !== '' ? $state['label'] : '…').' · '.__('admin.form.types.'.($state['type'] ?? 'text')))
                     ->addActionLabel(__('admin.form.add_field'))->columns(['md' => 2])
-                    // A label only once per form (R14).
+                    // A label only once per form.
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
                         $double = FieldLabels::duplicates(array_map(fn ($row) => is_array($row) ? ($row['label'] ?? null) : null, is_array($value) ? array_values($value) : []));
                         if ($double !== []) {
@@ -106,8 +106,8 @@ class FormForm
                     ->mutateRelationshipDataBeforeSaveUsing(fn (array $data, FormField $record) => self::fromRows($data, $record))
                     ->mutateRelationshipDataBeforeCreateUsing(fn (array $data) => self::fromRows($data, null))
                     ->schema([
-                        // Questions on custom fields (V8) only in questions of an event, which answer once; a year since birth
-                        // (package 02c) only in person forms, which know the person and its birth date.
+                        // Questions on custom fields only in questions of an event, which answer once; a year since birth
+                        // Only in person forms, which know the person and its birth date.
                         Select::make('type')->label(__('admin.form.type'))->options(fn ($get) => array_diff_key((array) __('admin.form.types'), $get('../../kind') === 'registration' ? [YearSinceBirth::TYPE => 1] : ['person_field' => 1]))->required()->live()
                             // A year since birth needs more than years: what is usual is proposed, to change or take out.
                             ->afterStateUpdated(fn (mixed $state, Get $get, Set $set) => $state === YearSinceBirth::TYPE && blank($get('choices'))

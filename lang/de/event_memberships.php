@@ -1,6 +1,6 @@
 <?php
 
-// Mitgliedschaft für die Dauer einer Veranstaltung (V3/P2) und Mitgliedsrabatt (V5)
+// Mitgliedschaft für die Dauer einer Veranstaltung und Mitgliedsrabatt
 return [
     'title' => 'Mitgliedschaft für die Dauer der Veranstaltung', 'for_an_event' => 'für die Dauer einer Veranstaltung', 'to_event' => 'Zur Veranstaltung',
     'fee' => 'Beitrag für die Dauer',
@@ -17,7 +17,7 @@ return [
     'filter_kind' => 'Mitgliedschaften für die Dauer einer Veranstaltung', 'filter_kinds' => ['all' => 'zählen mit', 'lasting' => 'ohne sie', 'event' => 'nur sie'],
     'list_consent' => 'Zugestimmt am', 'list_consent_missing' => 'Zustimmung fehlt', 'list_consent_by' => 'Zugestimmt von', 'list_consent_text' => 'Text der Zustimmung',
     'list_membership' => 'Mitgliedschaft', 'list_member' => 'schon Mitglied', 'list_none' => '–',
-    // Mitgliedsrabatt (V5)
+    // Mitgliedsrabatt
     'member_discount' => 'Mitgliedsrabatt', 'member_discount_cents' => 'Mitgliedsrabatt (Betrag)', 'member_discount_percent' => 'Mitgliedsrabatt (%)',
     'member_discount_help' => 'Für alle, die am Tag der Anmeldung Mitglied sind (nicht für Mitglieder nur für die Dauer einer Veranstaltung). Ein Betrag oder ein Prozentsatz des Preises; eigene Zeile auf der Rechnung, auch zusammen mit dem Geschwisterrabatt.',
     'member_discount_one' => 'Entweder einen Betrag oder einen Prozentsatz angeben, nicht beides.',

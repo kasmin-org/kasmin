@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Invoice PDFs: for finance roles in the admin interface and for the paying family in the portal (IN04, PO03).
+ * Invoice PDFs: for finance roles in the admin interface and for the paying family in the portal.
  */
 class InvoicePdfController extends Controller
 {
@@ -22,7 +22,7 @@ class InvoicePdfController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof Person && $user->canViewFinance(), 403);
-        // 91B: in the admin interface as over REST and MCP (15B) – the number only, no name, address or amount.
+        // In the admin interface as over REST and MCP – the number only, no name, address or amount.
         Audit::record('invoice.pdf_downloaded', $invoice, null, ['number' => $invoice->number, 'channel' => 'admin']);
 
         return $this->pdf($invoice);
@@ -38,7 +38,7 @@ class InvoicePdfController extends Controller
         return $this->pdf($invoice);
     }
 
-    /** PDF of an invoice from the archive (MI07), for finance roles. */
+    /** PDF of an invoice from the archive, for finance roles. */
     public function archived(Request $request, ArchivedInvoice $archived): Response
     {
         $user = $request->user();
@@ -53,7 +53,7 @@ class InvoicePdfController extends Controller
     }
 
     /**
-     * Only the payer (R2): another legal guardian of the child does not see the invoice – it carries the payer's name and
+     * Only the payer: another legal guardian of the child does not see the invoice – it carries the payer's name and
      * address.
      */
     public static function visibleTo(Invoice $invoice, Person $viewer, ?Person $person = null): bool

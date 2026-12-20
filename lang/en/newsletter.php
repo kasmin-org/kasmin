@@ -1,6 +1,6 @@
 <?php
 
-// The newsletter (R26): settings, subscribing and unsubscribing, the newsletter mark of a mailing.
+// The newsletter: settings, subscribing and unsubscribing, the newsletter mark of a mailing.
 return [
     'settings' => 'Newsletter', 'settings_intro' => 'Switched on, every person can subscribe and unsubscribe: in the portal profile, on the person page and with the link in every newsletter. A mailing marked as newsletter goes only to the people subscribed.',
     'enabled' => 'Use the newsletter', 'enabled_hint' => 'Off: no subscribing, no newsletter mailings, no newsletter switch in the portal. People who subscribed stay subscribed.',

@@ -64,7 +64,7 @@ class PrivacyController extends ApiController
             $this->scope('health:read');
         }
         // Emergency contacts are health data like the emergency list of an event: they need health:read, and an AI
-        // assistant only gets them when all data may be processed (MI12).
+        // assistant only gets them when all data may be processed.
         if ($this->hasEmergencyContacts($model)) {
             $this->scope('health:read');
         }
@@ -112,7 +112,7 @@ class PrivacyController extends ApiController
         return app(Privacy::class)->refusals($person);
     }
 
-    /** Whether the export holds emergency contacts: those the person or one of its children entered (R2). */
+    /** Whether the export holds emergency contacts: those the person or one of its children entered. */
     private function hasEmergencyContacts(Person $person): bool
     {
         return EmergencyContact::query()->whereIn('person_id', [$person->id, ...$person->wards()->pluck('people.id')->all()])->exists();

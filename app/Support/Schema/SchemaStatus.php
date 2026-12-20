@@ -20,7 +20,7 @@ enum SchemaStatus: string
     case UpgradeRequired = 'upgrade_required';
 
     /**
-     * The database was built by a version before 0.66 (N11, 51): its migrations are gone, it can neither be upgraded nor used.
+     * The database was built by a version before 0.66: its migrations are gone, it can neither be upgraded nor used.
      * The way out is a new installation, or the old version again.
      */
     case DatabaseTooOld = 'database_too_old';

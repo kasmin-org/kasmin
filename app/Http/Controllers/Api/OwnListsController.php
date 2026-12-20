@@ -12,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * The own lists of the organisation, which every event has with its own participants (N11, S1): how they are made up, not what they show – that is
+ * The own lists of the organisation, which every event has with its own participants: how they are made up, not what they show – that is
  * GET /events/{event}/lists/{id}. Reading: events:read; creating, changing and deleting: settings:write. A list is addressed by its id or its exact name.
  */
 class OwnListsController extends ApiController

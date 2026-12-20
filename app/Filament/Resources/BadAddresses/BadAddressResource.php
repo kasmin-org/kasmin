@@ -19,7 +19,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Addresses that cannot receive mails (MS05, M05).
+ * Addresses that cannot receive mails.
  */
 class BadAddressResource extends Resource
 {

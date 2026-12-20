@@ -16,11 +16,11 @@ use App\Support\Settings;
  * - the chart of accounts with its groups, the default fund and the default cost centre,
  * - the standard templates of invoices and letters,
  * - the fixed fields of a person (CoreFields),
- * - the sign-up form for legal guardians, switched off (B16),
+ * - the sign-up form for legal guardians, switched off,
  * - the automations about invoices and membership fees,
  * - the newsletter, switched off.
  *
- * The migrations only create tables (N11, 51). Safe to call again: what is there stays as it is. The tests seed their database
+ * The migrations only create tables. Safe to call again: what is there stays as it is. The tests seed their database
  * with it (DatabaseSeeder).
  */
 final class BaseContent

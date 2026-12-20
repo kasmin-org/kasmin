@@ -1,5 +1,5 @@
 {{--
-    The frame of every mail (N11, 30): the colour and the logo of the organisation on top, the content on white, the footer below.
+    The frame of every mail: the colour and the logo of the organisation on top, the content on white, the footer below.
     Tables with the old attributes, because the classic Outlook ignores widths, paddings and backgrounds of div (MailHtml); the
     comments "if mso" are read by it alone. The logo has its size in the attributes – Outlook ignores max-width.
 --}}

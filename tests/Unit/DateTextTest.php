@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\Support\Input\DateText;
 use Tests\TestCase;
 
-/** N11 (33): the server reads dates as the date field in the browser does (tests/js/date-text.test.mjs, the same cases). */
+/** The server reads dates as the date field in the browser does (tests/js/date-text.test.mjs, the same cases). */
 class DateTextTest extends TestCase
 {
     /** @return array{today: string, dates: list<array{string, string|null}>, past: list<array{string, string|null}>, times: list<array{string, string|null}>} */

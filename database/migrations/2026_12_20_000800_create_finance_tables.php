@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('invoices', function (Blueprint $table) {
             $table->id();
-            $table->string('number')->nullable()->unique(); // set when issued (IN03)
+            $table->string('number')->nullable()->unique(); // set when issued
             $table->string('type', 12)->default('invoice'); // invoice, credit_note
             $table->foreignId('payer_id')->nullable()->constrained('people')->nullOnDelete();
             $table->foreignId('event_id')->nullable()->constrained()->nullOnDelete();
@@ -90,7 +90,7 @@ return new class extends Migration
             $table->string('payer_name')->nullable();
             $table->string('iban', 34)->nullable();
             $table->foreignId('bank_import_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('hash', 64)->nullable()->unique(); // duplicate detection of bank rows (PY01)
+            $table->string('hash', 64)->nullable()->unique(); // duplicate detection of bank rows
             $table->string('match', 12)->default('manual'); // auto, suggested, manual, unmatched
             $table->foreignId('suggested_invoice_id')->nullable()->constrained('invoices')->nullOnDelete();
             $table->text('note')->nullable();
@@ -101,7 +101,7 @@ return new class extends Migration
             $table->date('booked_on')->nullable();
             $table->string('booked_text', 250)->nullable();
             $table->date('move_due_on')->nullable();
-            $table->foreignId('payer_id')->nullable()->constrained('people')->nullOnDelete(); // whose credit it is (R22)
+            $table->foreignId('payer_id')->nullable()->constrained('people')->nullOnDelete(); // whose credit it is
             $table->unsignedBigInteger('organisation_id')->nullable()->index();
             $table->datetimes();
         });

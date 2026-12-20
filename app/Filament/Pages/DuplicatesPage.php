@@ -16,7 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use RuntimeException;
 
 /**
- * Probable duplicates: merge with a choice per field, or mark as different people (PE10, AD23).
+ * Probable duplicates: merge with a choice per field, or mark as different people.
  */
 class DuplicatesPage extends Page
 {
@@ -68,7 +68,7 @@ class DuplicatesPage extends Page
                 foreach (Duplicates::FIELDS as $field) {
                     [$a, $b] = [$this->text($first, $field), $this->text($second, $field)];
                     if ($a !== $b && $field === 'email') {
-                        // N3: the address is the login. Nothing is chosen in advance – the default of the other fields would take
+                        // The address is the login. Nothing is chosen in advance – the default of the other fields would take
                         // the address of the other record whenever the first has none or the second is kept, and a sign-up with
                         // the name of the person would become its login. Without a choice the kept person keeps its own.
                         $fields[] = Radio::make('field_email')->label(__('admin.person.email'))->helperText(__('people.merge_email_hint'))->options(['first' => $a, 'second' => $b]);

@@ -1,4 +1,4 @@
-{{-- N11 (37): the rules in plain words and how many people they fit, before they are saved (App\Filament\Support\RuleEditor). --}}
+{{-- The rules in plain words and how many people they fit, before they are saved (App\Filament\Support\RuleEditor). --}}
 <div role="status" class="text-sm" data-rule-preview>
     @if ($sentence !== '')
         <p><span class="font-medium">{{ __('rules.in_words') }}</span> {{ $sentence }}</p>

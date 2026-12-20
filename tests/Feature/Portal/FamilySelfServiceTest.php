@@ -135,7 +135,7 @@ class FamilySelfServiceTest extends TestCase
         $sam = $this->samBirch();
         $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertDontSeeHtml('data-payer-form');
 
-        // P38: only the administration changes the legal guardian; the new one pays and sees the child from now on.
+        // Only the administration changes the legal guardian; the new one pays and sees the child from now on.
         app(Guardianships::class)->change($this->child, $sam, 'admin');
         $this->get(route('portal.child', $this->child->public_id))->assertNotFound();
         $this->get('/portal')->assertOk()->assertDontSee($this->child->fullName());
@@ -193,7 +193,7 @@ class FamilySelfServiceTest extends TestCase
         self::loginAddress($other->id, 'other@example.org');
         $this->actingAs($this->person)->post('/portal/profile/email', ['email' => 'other@example.org'])->assertSessionHas('status', __('portal.email_sent'));
         Mail::assertNothingSent();
-        // N3: the one address is changed, never removed – there is no way to remove it.
+        // The one address is changed, never removed – there is no way to remove it.
         $this->post('/portal/profile/email/'.$this->guardian->contactPoints()->where('type', 'email')->value('id').'/remove')->assertNotFound();
         $this->assertSame('alex@example.org', $this->guardian->primaryEmail());
         $this->assertSame('other@example.org', $other->refresh()->email);
@@ -236,7 +236,7 @@ class FamilySelfServiceTest extends TestCase
     public function test_unsubscribing_without_an_earlier_choice_one_click_and_single_topics(): void
     {
         $url = URL::temporarySignedRoute('mail.preferences', now()->addDay(), ['person' => $this->guardian->public_id]);
-        // The newsletter only goes to people who subscribed (R26): without a choice nobody gets it, so it is offered.
+        // The newsletter only goes to people who subscribed: without a choice nobody gets it, so it is offered.
         $this->get($url)->assertOk()->assertDontSeeHtml('value="newsletter_')->assertSeeHtml('value="optout_all"');
         Settings::set('newsletter_enabled', '1');
         $this->get($url)->assertOk()->assertSeeHtml('value="newsletter_on"');
@@ -298,7 +298,7 @@ class FamilySelfServiceTest extends TestCase
     {
         config(['kasmin.proof_of_work' => true]);
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on
         $solve = function (string $challenge): string {
             for ($n = 0; ; $n++) {
                 if (ProofOfWork::leadingZeros($challenge.':'.$n, ProofOfWork::BITS)) {
@@ -327,7 +327,7 @@ class FamilySelfServiceTest extends TestCase
     public function test_newsletter_question_on_public_forms(): void
     {
         Mail::fake();
-        Settings::set('newsletter_enabled', '1'); // other forms ask for the newsletter only while it is on (R26)
+        Settings::set('newsletter_enabled', '1'); // other forms ask for the newsletter only while it is on
         $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => 'Team', 'active' => true, 'ask_newsletter' => true, 'needs_approval' => false]);
         $this->get('/f/team')->assertSeeHtml('name="newsletter"');
         Settings::set('newsletter_ask', '0');
@@ -350,7 +350,7 @@ class FamilySelfServiceTest extends TestCase
         $this->assertNotNull($this->guardian->contactPoints()->where('type', 'email')->value('verified_at'));
     }
 
-    /** N11 (S6): no text of Kasmin about the gender; an own help text stands with the field, as with every fixed field. */
+    /** No text of Kasmin about the gender; an own help text stands with the field, as with every fixed field. */
     public function test_the_gender_of_a_child_must_be_chosen_and_can_have_a_help_text(): void
     {
         $this->actingAs($this->person)->get('/portal/children/new')->assertOk()->assertDontSeeHtml('data-core-help')->assertDontSee('room')->assertDontSeeHtml('value="unspecified"')->assertDontSee('not specified');

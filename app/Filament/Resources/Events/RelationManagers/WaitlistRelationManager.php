@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Waitlist of an event in its order, with the reason of the order, open offers and manual actions (AD31, WL02, WL06).
+ * Waitlist of an event in its order, with the reason of the order, open offers and manual actions.
  *
  * @phpstan-import-type Place from Waitlist
  */
@@ -120,7 +120,7 @@ class WaitlistRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('position')->label('#')->state(fn (Participation $record) => $this->places()[$record->id]['position'] ?? '–'),
                 TextColumn::make('person.last_name')->label(__('admin.person.singular'))->formatStateUsing(fn (Participation $record) => $record->person?->fullName()),
-                TextColumn::make('role_key')->label(__('admin.event.role'))->formatStateUsing(fn (string $state) => EventRole::nameIn($this->event(), $state))->badge()->color('gray')->visibleFrom('md'), // G32
+                TextColumn::make('role_key')->label(__('admin.event.role'))->formatStateUsing(fn (string $state) => EventRole::nameIn($this->event(), $state))->badge()->color('gray')->visibleFrom('md'),
                 TextColumn::make('status')->label(__('admin.event.status'))->badge()
                     ->state(fn (Participation $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : ($record->skipped_at !== null ? __('events.waitlist_skipped') : __('events.status.waitlist')))
                     ->color(fn (Participation $record) => $record->status === 'offered' ? 'success' : ($record->skipped_at !== null ? 'gray' : 'warning'))

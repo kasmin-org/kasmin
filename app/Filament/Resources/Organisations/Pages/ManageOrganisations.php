@@ -12,7 +12,7 @@ use Filament\Resources\Pages\ManageRecords;
 
 class ManageOrganisations extends ManageRecords
 {
-    // N5: "Undo" of the switches in the column Active
+    // "Undo" of the switches in the column Active
     use ListTools;
     use UndoesSwitchColumns;
 

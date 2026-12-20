@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * The link to unsubscribe in every newsletter (R26): signed, no login. Opening it changes nothing (mail scanners open links);
+ * The link to unsubscribe in every newsletter: signed, no login. Opening it changes nothing (mail scanners open links);
  * the button does, and the page then confirms it. The one-click unsubscribe of mail programs (RFC 8058) posts to the same
  * address. Every change is a consent with the source mail_link or one_click and is in the audit log.
  */

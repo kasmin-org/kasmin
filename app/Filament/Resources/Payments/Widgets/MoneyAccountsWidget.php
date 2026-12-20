@@ -20,10 +20,10 @@ use Filament\Widgets\Widget;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Package 19: the comparison with the bank statement on the page of the bank import (incoming payments), where the page "Bank and
- * cash accounts" was before (E1d, E1f.5): per bank and cash account the balance today, a field for the balance of the statement
- * with the difference, and – with funds – the funds assigned to the account (E1e.1, E1g); below, the payments that came in but
- * are not assigned yet (unclear payments, R18) and the outgoing lines of the statement not matched yet (Q29). Only with the
+ * The comparison with the bank statement on the page of the bank import (incoming payments), where the page "Bank and
+ * cash accounts" was before: per bank and cash account the balance today, a field for the balance of the statement
+ * with the difference, and – with funds – the funds assigned to the account; below, the payments that came in but
+ * are not assigned yet (unclear payments) and the outgoing lines of the statement not matched yet. Only with the
  * accounting.
  */
 class MoneyAccountsWidget extends Widget
@@ -51,7 +51,7 @@ class MoneyAccountsWidget extends Widget
             $balance = $balances->account($account, LocalTime::today());
             $funds = Accounting::funds() ? Fund::query()->where('account_id', $account->id)->get()->map(fn (Fund $f) => ['name' => $f->name, 'balance' => $balances->fund($f, LocalTime::today())])->all() : [];
             $typed = $this->statement[$account->id] ?? null;
-            // Review of package 19: read as people type amounts (1.234,56 or 1,234.56), as the opening balance sheet does – a float of
+            // Read as people type amounts (1.234,56 or 1,234.56), as the opening balance sheet does – a float of
             // "1.234.56" was 1.23.
             $statement = $typed !== null && trim($typed) !== '' ? OpeningBalancePage::parse($typed) : null;
             $rows[] = ['account' => $account, 'balance' => Money::format($balance), 'difference' => $statement !== null ? Money::format($statement - $balance) : null, 'matches' => $statement === $balance,
@@ -63,8 +63,8 @@ class MoneyAccountsWidget extends Widget
     }
 
     /**
-     * The payments that came in but are not assigned yet (R18) and the outgoing lines of the statement not matched yet
-     * (Q29): they are part of the bank balances above, booked on "Unclear payments" until they are assigned, matched,
+     * The payments that came in but are not assigned yet and the outgoing lines of the statement not matched yet
+     * They are part of the bank balances above, booked on "Unclear payments" until they are assigned, matched,
      * booked or ignored.
      *
      * @return array{name: string, balance: string, count: int, url: string, outgoing: int, outgoing_url: string}|null

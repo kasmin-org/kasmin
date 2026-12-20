@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
- * Field type "Year since birth" (package 02c), e.g. for vaccinations: the choices of the field itself, such as "No" and "Unknown", and then the
+ * Field type "Year since birth", e.g. for vaccinations: the choices of the field itself, such as "No" and "Unknown", and then the
  * years from this year back to the birth year of the person.
  *
  *   {"year": 2010}     shown with the age the person reached in that year: "2010 (Vincent was 3 years old)"
@@ -22,7 +22,7 @@ class YearSinceBirth
 {
     public const TYPE = 'year_since_birth';
 
-    /** Years offered when the birth date is unknown (40B: a hundred, so a vaccination of an adult can be given, too). */
+    /** Years offered when the birth date is unknown (a hundred, so a vaccination of an adult can be given, too). */
     public const YEARS_WITHOUT_BIRTH_DATE = 100;
 
     /** Earliest year accepted when there is no person to compare with (API, definitions). */

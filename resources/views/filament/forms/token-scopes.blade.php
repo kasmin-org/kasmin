@@ -1,5 +1,5 @@
 {{--
-    02e: the scopes of an API token as a grid – areas in rows, read / write / admin in columns (TokenScopes). The state is the list
+    The scopes of an API token as a grid – areas in rows, read / write / admin in columns (TokenScopes). The state is the list
     of single scopes, as stored. Writing ticks reading, admin ticks both; unticking a column removes the ones to its right.
     "Global / everything" and the box of an area never set the protected scopes (health data, SEPA): only their own tick does.
 --}}

@@ -76,11 +76,11 @@ class OrganisationSettingsPage extends SettingsPage
                 TextInput::make('organisation_email')->label(__('admin.settings.email'))->email(),
                 Textarea::make('organisation_address')->label(__('admin.settings.address'))->rows(3),
                 TextInput::make('organisation_website')->label(__('admin.settings.website'))->url(),
-                // G6: proposed as the country of a new person.
+                // Proposed as the country of a new person.
                 Select::make('organisation_country')->label(__('admin.settings.country'))->searchable()->placeholder('–')->helperText(__('admin.settings.country_hint'))
                     ->options(fn () => Countries::options())->rule(Countries::rule())->dehydrateStateUsing(fn (?string $state) => Countries::normalise($state))
                     ->live()->afterStateUpdated(fn (?string $state, Set $set) => Currency::whyStays() === null ? $set(Currency::SETTING, Currency::ofCountry(Countries::normalise($state))) : null),
-                // N11 (F37): one currency for every amount, until the first one is there.
+                // One currency for every amount, until the first one is there.
                 Select::make(Currency::SETTING)->label(__('finance.currency.label'))->options(__('finance.currency.names'))->required()->selectablePlaceholder(false)
                     ->disabled(fn (): bool => Currency::whyStays() !== null)->helperText(fn (): string => Currency::whyStays() ?? (string) __('finance.currency.hint'))
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
@@ -88,13 +88,13 @@ class OrganisationSettingsPage extends SettingsPage
                             $fail($why);
                         }
                     }),
-                // 247B: the public logo, next to the name in the head of the portal and of the public forms. Only real images (no SVG).
+                // The public logo, next to the name in the head of the portal and of the public forms. Only real images (no SVG).
                 Uploads::allowStored(FileUpload::make('public_logo'), fn () => (string) Settings::get('public_logo'))->label(__('admin.settings.public_logo'))->helperText(__('admin.settings.public_logo_hint'))
                     ->image()->disk('local')->directory(PublicLogo::DIRECTORY)->visibility('private')->acceptedFileTypes(array_keys(PublicLogo::TYPES))->maxSize(PublicLogo::MAX_KB)
                     ->rule('dimensions:min_width=16,min_height=16')
                     ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::random(32).'.'.(PublicLogo::TYPES[$file->getMimeType()] ?? 'png'))
                     ->columnSpanFull(),
-                // G38: linked at the consent of every public form and the sign-up; missing, the system status warns.
+                // Linked at the consent of every public form and the sign-up; missing, the system status warns.
                 TextInput::make('privacy_policy_url')->label(__('admin.settings.privacy_policy_url'))->url()->maxLength(500)
                     ->helperText(__('admin.settings.privacy_policy_url_hint'))->columnSpanFull(),
                 Textarea::make('organisation_legal_footer')->label(__('admin.settings.legal_footer'))->rows(3)->columnSpanFull()
@@ -133,7 +133,7 @@ class OrganisationSettingsPage extends SettingsPage
     protected function storing(string $key, mixed $value): mixed
     {
         if ($key === PublicLogo::SETTING) {
-            // 247B: a replaced or removed logo is deleted (the setting is written by persist() afterwards, the same value).
+            // A replaced or removed logo is deleted (the setting is written by persist() afterwards, the same value).
             $path = is_string($value) && $value !== '' ? $value : null;
             PublicLogo::replace($path);
 

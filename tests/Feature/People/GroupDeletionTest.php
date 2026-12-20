@@ -143,7 +143,7 @@ class GroupDeletionTest extends TestCase
         $unused = Group::query()->create(['name' => 'Unused', 'kind' => 'manual']);
         $this->withToken($token)->deleteJson('/api/v1/groups/'.$unused->id)->assertOk()->assertJsonPath('data.deleted', true)->assertJsonPath('data.affected.fields', []);
 
-        // A group with roles (V17): only with roles:write as well.
+        // A group with roles: only with roles:write as well.
         $leaders = Group::query()->create(['name' => 'Leaders', 'kind' => 'manual']);
         GroupRoleAssignment::query()->create(['group_id' => $leaders->id, 'role_id' => Role::query()->whereNotIn('key', ['administrator'])->orderBy('id')->value('id')]);
         $this->withToken($token)->deleteJson('/api/v1/groups/'.$leaders->id)->assertForbidden();
@@ -166,7 +166,7 @@ class GroupDeletionTest extends TestCase
     }
 
     /**
-     * Review before 0.50: a field whose last group is deleted is for everybody – values kept from earlier (G1) now count, and
+     * A field whose last group is deleted is for everybody – values kept from earlier now count, and
      * groups with rules on the field take these people in at once.
      */
     public function test_a_field_for_everybody_after_the_deletion_counts_for_groups_with_rules_at_once(): void

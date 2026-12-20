@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Context help (H03, V04): every admin page and every portal page links to the documentation of the installed version.
+ * Context help: every admin page and every portal page links to the documentation of the installed version.
  */
 class DocsTest extends TestCase
 {

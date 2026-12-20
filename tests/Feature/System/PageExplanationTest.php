@@ -50,7 +50,7 @@ class PageExplanationTest extends TestCase
         foreach (['de', 'en'] as $locale) {
             /** @var array<string, string> $texts */
             $texts = trans('admin.explanations', [], $locale);
-            $named = array_map(fn (string $key): string => Str::chopEnd($key, ['_without_letters', '_without_children']), array_keys($texts)); // a variant while they are not used (N11)
+            $named = array_map(fn (string $key): string => Str::chopEnd($key, ['_without_letters', '_without_children']), array_keys($texts)); // a variant while they are not used
             $this->assertSame([], array_values(array_diff($named, $keys)), $locale);
         }
     }

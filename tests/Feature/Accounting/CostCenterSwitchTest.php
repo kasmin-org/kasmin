@@ -43,7 +43,7 @@ use Tests\TestCase;
 
 /**
  * Q38 (0.42): switching cost centres on later creates the cost centres of the series ticked and moves the lines with an
- * event in open periods onto them; Q45: deleting a series moves the lines of its events onto the cost centre they book on
+ * event in open periods onto them; Deleting a series moves the lines of its events onto the cost centre they book on
  * then. The examples of docs/admin/accounting.md ("Switching cost centres on later", "Deleting a series").
  */
 class CostCenterSwitchTest extends TestCase
@@ -199,7 +199,7 @@ class CostCenterSwitchTest extends TestCase
 
     public function test_a_series_that_gets_a_cost_centre_later_moves_the_lines_of_its_events(): void
     {
-        // PR2 (package 08): the alumni weekend was not ticked when cost centres were switched on, so its invoice of 50.00
+        // PR2: the alumni weekend was not ticked when cost centres were switched on, so its invoice of 50.00
         // stayed on "General". Given the cost centre "Alumni weekend" later, its lines in open periods move onto it – after
         // the preview "1 line, income 50.00" and the confirmation; the closed 2026 stays.
         $this->example();
@@ -264,7 +264,7 @@ class CostCenterSwitchTest extends TestCase
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'update_event_series', 'arguments' => ['id' => $other->id, 'cost_center' => 'Alumni weekend', 'confirm' => true]]])->getContent();
         $this->assertStringContainsString('\"lines\":1', $answer);
         $this->assertSame($alumni->id, $other->refresh()->cost_center_id);
-        // A series with a cost centre that changes it (73B, package 12c): the same preview, then the lines move back.
+        // A series with a cost centre that changes it: the same preview, then the lines move back.
         $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General'])->assertUnprocessable()
             ->assertJsonPath('moved.lines', 1);
         $this->withToken($token)->patchJson('/api/v1/event-series/'.$other->id, ['cost_center' => 'General', 'confirm' => true])->assertOk()->assertJsonPath('moved.lines', 1);
@@ -276,7 +276,7 @@ class CostCenterSwitchTest extends TestCase
 
     public function test_a_series_that_changes_its_cost_centre_moves_its_lines_from_the_old_one(): void
     {
-        // 73B (package 12c): "Summer camp" books on its cost centre "Summer camp" since switching on; it moves to "Camps". Its lines
+        // "Summer camp" books on its cost centre "Summer camp" since switching on; it moves to "Camps". Its lines
         // of 2027 on "Summer camp" move onto "Camps" after the preview (income 400.00, expenses 100.00, the deposit for 2028 of
         // 200.00 still deferred); lines without an event and the closed 2026 stay.
         $this->example();
@@ -321,7 +321,7 @@ class CostCenterSwitchTest extends TestCase
 
     public function test_the_name_and_the_cost_centre_are_saved_in_one_transaction(): void
     {
-        // 76B (package 12c): the booking of the moves fails (here: refused by a listener, as a database error or a refusal of the
+        // The booking of the moves fails (here: refused by a listener, as a database error or a refusal of the
         // journal would) – the series keeps its old name, gets no cost centre, and the new cost centre "with the name of the
         // series" is not created. Before, the name was saved first.
         $this->example();
@@ -365,7 +365,7 @@ class CostCenterSwitchTest extends TestCase
 
     public function test_the_income_and_expenditure_account_per_cost_centre_follows_the_moves(): void
     {
-        // PR5 (package 08): money with an event follows the cost centre of its series. Of the camp invoice of 400.00, 300.00
+        // PR5: money with an event follows the cost centre of its series. Of the camp invoice of 400.00, 300.00
         // are paid before cost centres are switched on and 100.00 after; the food of 100.00 was paid in cash before. After
         // switching on, the income and expenditure account of "Summer camp" shows all of it, as the income statement does.
         $this->example();
@@ -435,7 +435,7 @@ class CostCenterSwitchTest extends TestCase
     }
 
     /**
-     * Review 0.42 (F1): the series the events go into is locked and read again when deleting – a cost centre changed since the
+     * The series the events go into is locked and read again when deleting – a cost centre changed since the
      * preview is the one the lines move onto, a series deleted meanwhile stops the deletion.
      */
     public function test_deleting_a_series_takes_the_target_series_as_it_is_now(): void
@@ -462,7 +462,7 @@ class CostCenterSwitchTest extends TestCase
     }
 
     /**
-     * Review 0.42 (F2): two requests switching on at once – the second read "off" before the first was saved. The switch is
+     * Two requests switching on at once – the second read "off" before the first was saved. The switch is
      * locked and read again in the transaction: the second is refused, nothing is created, moved or logged twice.
      */
     public function test_switching_on_twice_at_once_switches_on_once(): void
@@ -501,7 +501,7 @@ class CostCenterSwitchTest extends TestCase
         // The plain switch would skip the preview: refused while there is something to do.
         $this->withToken($settings)->patchJson('/api/v1/settings', ['use_cost_centers' => true])->assertJsonValidationErrors('use_cost_centers');
         $this->assertFalse(Accounting::costCenters());
-        // N5: the switch is in the accounting settings – finance:write may use it as well as settings:write, nothing less.
+        // The switch is in the accounting settings – finance:write may use it as well as settings:write, nothing less.
         $events = ApiToken::issue($this->admin, 'test', ['finance:read', 'events:write'])['plain'];
         $this->withToken($events)->getJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
         $this->withToken($events)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();

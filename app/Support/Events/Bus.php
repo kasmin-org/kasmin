@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Participation;
 
 /**
- * The bus of an event (ST06). It is booked as soon as its seats are entered. Everybody who takes part has a seat; who does not ride
+ * The bus of an event. It is booked as soon as its seats are entered. Everybody who takes part has a seat; who does not ride
  * along is unticked in the registrations (participations.bus, for both journeys together). How somebody comes otherwise does not
  * matter here: only the seats count. Without a booked bus nothing of this is shown anywhere.
  */

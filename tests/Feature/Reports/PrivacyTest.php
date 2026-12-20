@@ -39,7 +39,7 @@ class PrivacyTest extends TestCase
         app()->setLocale('en');
     }
 
-    /** The copy of the data (Art. 15 GDPR) has the emergency contacts complete: also their e-mail address (P38, 0.44). */
+    /** The copy of the data (Art. 15 GDPR) has the emergency contacts complete: also their e-mail address (0.44). */
     public function test_the_copy_of_the_data_has_the_email_address_of_an_emergency_contact(): void
     {
         $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
@@ -113,7 +113,7 @@ class PrivacyTest extends TestCase
         app(Privacy::class)->anonymise($board, 'x');
     }
 
-    /** N8 (240B): the reports of the update history lose the name and address of the person – and only those. */
+    /** The reports of the update history lose the name and address of the person – and only those. */
     public function test_anonymisation_cleans_the_reports_of_the_update_history_and_nothing_of_others(): void
     {
         $zoe = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Quill']);
@@ -138,7 +138,7 @@ class PrivacyTest extends TestCase
         ], $run->refresh()->report);
     }
 
-    /** N8 (240B): an address another person has in another spelling stays – it is also theirs. */
+    /** An address another person has in another spelling stays – it is also theirs. */
     public function test_an_address_shared_in_another_spelling_stays_in_the_reports(): void
     {
         $zoe = Person::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Quill']);
@@ -179,7 +179,7 @@ class PrivacyTest extends TestCase
         $this->assertSame(0, RegistrationAnswer::query()->where('person_id', $kim->id)->count(), 'never to a child of another legal guardian');
         $this->assertNull(RegistrationAnswer::query()->find($inWeekend->id), 'no other child of the family takes part');
 
-        // Review 0.44, 4B: the legal guardian of a child is not anonymised – the child would have none; the message names it and
+        // The legal guardian of a child is not anonymised – the child would have none; the message names it and
         // the way. Once the administration ended (or changed) the guardianship, it is.
         try {
             app(Privacy::class)->anonymise($alex, 'request');
@@ -196,7 +196,7 @@ class PrivacyTest extends TestCase
         $this->assertSame($sam->id, Guardianships::guardianId($kim->id));
     }
 
-    /** Review 0.44, 4B: REST and MCP refuse it the same way; the preview names the reason; the admin page shows it instead of the button. */
+    /** REST and MCP refuse it the same way; the preview names the reason; the admin page shows it instead of the button. */
     public function test_rest_mcp_and_the_page_refuse_a_legal_guardian_of_children(): void
     {
         $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);

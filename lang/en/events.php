@@ -39,7 +39,7 @@ return [
     'reason_hint' => 'For the team; never in the mail, but in the copy of the data of the person. Please no health data.',
     'waitlist_skip' => 'Skip', 'waitlist_unskip' => 'No longer skip', 'waitlist_skipped' => 'Skipped', 'waitlist_skip_hint' => 'Stays on the waitlist at the same position, but gets no offers until this is taken back.',
     'waitlist_place' => 'Position :position on the waitlist', 'offered_until' => 'Offered until :date', 'offered_to' => 'A place was offered to :name.',
-    // Offering places to several people (N11)
+    // Offering places to several people
     'offer_many' => [
         'label' => 'Offer a place', 'hint' => 'Each person gets an offer of its own until the chosen day. The mail goes to the legal guardians or to the person itself; it is accepted or declined in the portal.', 'hint_without_children' => 'Each person gets an offer of its own by mail until the chosen day; it is accepted or declined in the portal.',
         'choose_event' => 'Choose an event', 'choose_role' => 'Choose a role', 'no_event' => 'There is no announced or running event that you may edit.',
@@ -56,7 +56,7 @@ return [
     'offer_skipped' => ['already' => 'registered already', 'offered' => 'has an open offer already', 'declined' => 'declined or cancelled', 'age' => 'age does not fit the role', 'anonymised' => 'anonymised', 'no_place' => 'no place left', 'no_role' => 'the role no longer exists', 'not_open' => 'the event takes nobody any more'],
     'group_waitlist' => 'Waitlist', 'group_waitlists' => 'Waitlists',
     'reserve_places_left' => 'free reserve places: :count', 'reserve_release' => 'Release reserve places', 'reserve_release_hint' => 'Free reserve places become ordinary places; then the automation for free places runs.', 'reserve_count' => 'Number', 'reserve_released' => ':count reserve places released.',
-    // N11 (S12): the participants come along into the copy of an event.
+    // The participants come along into the copy of an event.
     'take_over' => [
         'title' => 'Take over participants', 'roles' => 'Who is registered in the new event at once?', 'hint' => 'Without a tick nobody is taken over. The prices and instalments are those of the new event.',
         'role' => ':role (:took with a place, :waited on the waitlist)', 'years' => '{1} :count year|[0,*] :count years', 'waited' => 'on the waitlist since :date',

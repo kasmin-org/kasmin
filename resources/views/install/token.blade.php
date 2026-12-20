@@ -21,7 +21,7 @@
             <li>{{ __('install.token.from_docker') }}</li>
         </ul>
     </div>
-    {{-- 02f: POST, so that the token is not part of an address (access log, history of the browser, Referer). --}}
+    {{-- POST, so that the token is not part of an address (access log, history of the browser, Referer). --}}
     <form method="post" action="{{ url('/install/handover') }}" class="space-y-3">
         <input type="hidden" name="lang" value="{{ app()->getLocale() }}">
         <label class="block">

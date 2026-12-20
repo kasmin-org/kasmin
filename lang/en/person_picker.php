@@ -1,6 +1,6 @@
 <?php
 
-// Package 22: the field "Choose people" for choosing people in the administration.
+// The field "Choose people" for choosing people in the administration.
 return [
     'no_group' => 'No group',
     'participants' => '{0} no participants|{1} 1 participant|[2,*] :count participants',

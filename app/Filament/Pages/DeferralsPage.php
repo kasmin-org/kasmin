@@ -60,7 +60,7 @@ class DeferralsPage extends Page
     {
         $deferrals = app(Deferrals::class);
 
-        // 154B (package 19): the membership fees for a later period as rows of their own, per first day of their period.
+        // The membership fees for a later period as rows of their own, per first day of their period.
         return ['rows' => $deferrals->overview(), 'fees' => $deferrals->feeOverview(), 'edit' => self::canEdit()];
     }
 

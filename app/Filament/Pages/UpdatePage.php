@@ -12,8 +12,8 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Update of Kasmin for administrators (B11): newer versions, their changes and the update in the browser; below, the history
- * of the updates with their reports (N7, 238).
+ * Update of Kasmin for administrators: newer versions, their changes and the update in the browser; below, the history
+ * of the updates with their reports.
  */
 class UpdatePage extends Page
 {
@@ -45,7 +45,7 @@ class UpdatePage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        // N7 (238): the history – the page is only for administrators, who may see the names in a report.
+        // The history – the page is only for administrators, who may see the names in a report.
         return ['docker' => SystemStatus::runsInDocker(), 'history' => UpdateHistory::latest()];
     }
 }

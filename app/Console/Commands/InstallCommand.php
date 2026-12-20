@@ -57,7 +57,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
         if (! $installer->databaseAnswers()) {
-            $this->error((string) __('system.schema.text.unreachable')); // 26B: no empty database – it does not answer
+            $this->error((string) __('system.schema.text.unreachable')); // No empty database – it does not answer
 
             return self::FAILURE;
         }
@@ -73,7 +73,7 @@ class InstallCommand extends Command
 
             return self::FAILURE;
         }
-        // 96A/83A: the prefix comes from .env (DB_PREFIX); tables of other applications are left alone, a table Kasmin is about to
+        // The prefix comes from .env (DB_PREFIX); tables of other applications are left alone, a table Kasmin is about to
         // create stops the installation before anything happens.
         $tables = Tables::beforeInstallation();
         $prefix = $tables['prefix'] === '' ? (string) __('install.prefix.none') : $tables['prefix'];
@@ -95,7 +95,7 @@ class InstallCommand extends Command
         $adminName = (string) ($this->option('admin-name') ?: $this->ask('Name of the first administrator'));
         $adminEmail = (string) ($this->option('admin-email') ?: $this->ask('E-mail address of the first administrator'));
         $locale = (string) $this->option('locale');
-        // V8: what the installation begins with; a script without a terminal gets the camp, as before.
+        // What the installation begins with; a script without a terminal gets the camp, as before.
         $chosen = $this->option('template') ?: ($this->input->isInteractive()
             ? $this->choice('What to begin with (club; children: a club with children; camp: children\'s and youth camp; none: no standard content)', Defaults::TEMPLATES, 'camp') : 'camp');
         $template = is_string($chosen) ? $chosen : 'camp';
@@ -111,7 +111,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        // 0.39 (Q3b): the accounting and, with it, budgets, cost centres and funds; all can be changed later in the settings.
+        // 0.39: the accounting and, with it, budgets, cost centres and funds; all can be changed later in the settings.
         $accounting = $this->accounting();
         if (is_string($accounting)) {
             $this->error($accounting);
@@ -119,7 +119,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        // 02b: the mail server for the mails with login links, tested like in the web installer (messages in the language chosen).
+        // The mail server for the mails with login links, tested like in the web installer (messages in the language chosen).
         app()->setLocale(in_array($locale, ['de', 'en'], true) ? $locale : 'en');
         $mail = $this->mail($organisation, mb_strtolower($adminEmail), in_array($locale, ['de', 'en'], true) ? $locale : 'en');
         if (is_string($mail)) {
@@ -128,7 +128,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        // N4: the disclaimer is shown before installing. Confirmed with the option or on the question; without either
+        // The disclaimer is shown before installing. Confirmed with the option or on the question; without either
         // (a script without a terminal) Kasmin is installed and an administrator confirms it on the system page.
         $this->newLine();
         $this->line('<comment>'.__('system.disclaimer.title').'</comment>');
@@ -165,7 +165,7 @@ class InstallCommand extends Command
     }
 
     /**
-     * The mail server (02b): from the options (or KASMIN_MAIL_* of the set-up script), else asked in a terminal; tested with a
+     * The mail server: from the options (or KASMIN_MAIL_* of the set-up script), else asked in a terminal; tested with a
      * login and a test mail to the first administrator. In a terminal a failed test offers to correct the data, to store
      * them without the test or to go on without a mail server. False: no mail server; a text is the error.
      *

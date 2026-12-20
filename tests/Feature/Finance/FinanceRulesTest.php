@@ -193,7 +193,7 @@ class FinanceRulesTest extends TestCase
     public function test_invoice_number_is_not_found_inside_a_longer_number(): void
     {
         $this->child('Ann', '2016-01-01');
-        $invoice = $this->invoice('deposit'); // R1
+        $invoice = $this->invoice('deposit');
         $payment = Payment::query()->create(['amount_cents' => 10000, 'paid_on' => now(), 'reference' => 'invoice R12', 'match' => 'unmatched']);
         $this->assertNull(app(Payments::class)->match($payment)[0]);
         $payment->forceFill(['reference' => 'Rechnung '.$invoice->number.' danke'])->save();
@@ -311,7 +311,7 @@ class FinanceRulesTest extends TestCase
         $this->assertSame(30000, app(Billing::class)->base($event, $event->installments->firstWhere('key', 'balance') ?? throw new RuntimeException, $ann), '450 - 50 - 100');
     }
 
-    /** Review of package 18 (152B): a membership fee waived counts as paid – also for the instalment "membership fee" of an event. */
+    /** A membership fee waived counts as paid – also for the instalment "membership fee" of an event. */
     public function test_review_p18_a_waived_membership_fee_is_not_charged_again_as_a_deposit(): void
     {
         $type = MembershipType::query()->where('key', 'associate')->firstOrFail();
@@ -356,7 +356,7 @@ class FinanceRulesTest extends TestCase
 
     public function test_the_sibling_discount_counts_the_family_on_the_first_day_of_the_event(): void
     {
-        // Kim, Sam and Lou are children of Alex: one family of three children (P38).
+        // Kim, Sam and Lou are children of Alex: one family of three children.
         $this->child('Kim', '2014-01-01');
         $sam = $this->child('Sam', '2015-01-01');
         $this->child('Lou', '2016-01-01');

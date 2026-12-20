@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Mailings (MM01–MM08): recipients from groups, event participants and single persons; routing to legal guardians,
+ * Mailings: recipients from groups, event participants and single persons; routing to legal guardians,
  * the person or both; one mail per family; opt-outs respected; prepared mails are held for review and released.
  */
 class Mailings
@@ -52,7 +52,7 @@ class Mailings
     public function subjects(Mailing $mailing): Collection
     {
         $r = $mailing->recipients;
-        // A newsletter without chosen recipients goes to everybody subscribed (R26).
+        // A newsletter without chosen recipients goes to everybody subscribed.
         if ($mailing->is_newsletter && empty($r['person_ids']) && empty($r['group_ids']) && empty($r['event_id'])) {
             return Person::query()->whereIn('id', Newsletter::subscribers())->with(['guardians'])->get();
         }
@@ -71,7 +71,7 @@ class Mailings
         }
         $members = $members->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->unique();
         $participants = $participants->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->unique();
-        // Package 21: OR (the default) adds groups and event up; AND takes the participants (with the status filter) who are
+        // OR (the default) adds groups and event up; AND takes the participants (with the status filter) who are
         // also in one of the groups. Single people (person_ids) always come in addition.
         $ids = $ids->merge(self::combinesWithAnd($r) ? $participants->intersect($members) : $members->merge($participants));
 
@@ -79,7 +79,7 @@ class Mailings
     }
 
     /**
-     * Whether groups and event are combined with AND (package 21): only with both chosen; otherwise there is nothing to
+     * Whether groups and event are combined with AND: only with both chosen; otherwise there is nothing to
      * intersect and the one chosen counts.
      *
      * @param  array<string, mixed>  $recipients
@@ -89,7 +89,7 @@ class Mailings
         return ($recipients['combine'] ?? 'or') === 'and' && ($recipients['group_ids'] ?? []) !== [] && ($recipients['event_id'] ?? null) !== null;
     }
 
-    /** A letter needs a complete postal address: street, postal code and town (package 21, 125). */
+    /** A letter needs a complete postal address: street, postal code and town. */
     public static function hasPostalAddress(Person $person): bool
     {
         return $person->getAttribute('anonymised_at') === null && trim((string) $person->street) !== ''
@@ -97,7 +97,7 @@ class Mailings
     }
 
     /**
-     * The numbers for the preview of the form and the review (package 21): mails, letters, people left out, and the
+     * The numbers for the preview of the form and the review: mails, letters, people left out, and the
      * families with two or more children among the recipients (only then "siblings in one mail" means something).
      *
      * @return array{mails: int, letters: int, excluded: int, families: int}
@@ -121,27 +121,27 @@ class Mailings
         $mails = [];
         $excluded = [];
         $template = $mailing->template;
-        // The latest choice counts: somebody who subscribed again gets the newsletter again (MM04). Opt-outs per event series and
-        // per group count for the mailings to exactly these (CO03).
+        // The latest choice counts: somebody who subscribed again gets the newsletter again. Opt-outs per event series and
+        // per group count for the mailings to exactly these.
         $optedOut = $mailing->is_newsletter ? [] : Optouts::people('optout_all');
         // A template of the group newsletter in an ordinary mailing (e.g. while the newsletter is off): who refused the
         // newsletter does not get it.
         if (! $mailing->is_newsletter && $template?->groupKey() === 'newsletter') {
             $optedOut = [...$optedOut, ...Optouts::people('newsletter')];
         }
-        // A newsletter (R26) goes only to subscribed people, each to the person itself.
+        // A newsletter goes only to subscribed people, each to the person itself.
         $subscribed = $mailing->is_newsletter ? Newsletter::subscribers() : null;
         $seriesId = ! empty($mailing->recipients['event_id']) ? Event::query()->whereKey($mailing->recipients['event_id'])->value('event_series_id') : null;
         if ($seriesId !== null) {
             $optedOut = [...$optedOut, ...Optouts::people('optout_series', (int) $seriesId)];
         }
         $groupIds = array_map(intval(...), $mailing->recipients['group_ids'] ?? []);
-        // With AND every recipient is in the one group: its opt-out counts as well (package 21).
+        // With AND every recipient is in the one group: its opt-out counts as well.
         if (count($groupIds) === 1 && (empty($mailing->recipients['event_id']) || self::combinesWithAnd($mailing->recipients))) {
             $optedOut = [...$optedOut, ...Optouts::people('optout_group', $groupIds[0])];
         }
         $private = $this->privateSubjects($mailing);
-        // The ways (package 21, 126): a newsletter is only e-mail; otherwise e-mail, post or both (both: a mail, else a letter).
+        // The ways: a newsletter is only e-mail; otherwise e-mail, post or both (both: a mail, else a letter).
         $byEmail = $subscribed !== null || $mailing->by_email !== false;
         $byPost = $subscribed === null && $mailing->by_post !== false && Letters::used();
         if (! $byEmail && ! $byPost) {
@@ -170,7 +170,7 @@ class Mailings
                 }
                 $email = $target->primaryEmail();
                 // To "person and legal guardians" a person without e-mail address gets nothing of its own while its legal
-                // guardians get the mailing (as Routing, F4): a child entered without e-mail address is suggested "by post".
+                // guardians get the mailing (as Routing): a child entered without e-mail address is suggested "by post".
                 if ($route === 'both' && $target->id === $subject->id && $subject->guardians->isNotEmpty() && $email === null) {
                     $excluded[] = ['person' => $target, 'reason' => 'no_email'];
 
@@ -189,7 +189,7 @@ class Mailings
             }
         }
         $families = count(array_filter($children, fn (array $of) => count($of) >= 2));
-        // N3: one mail per person. Only where a family has two or more children among the recipients may the mailing ask for
+        // One mail per person. Only where a family has two or more children among the recipients may the mailing ask for
         // one mail per child ("siblings in one mail" off, 127); otherwise the switch is hidden and does nothing.
         $perChild = ! $mailing->one_per_family && $subscribed === null && $families > 0;
         foreach ($deliveries as [$target, $subject, $channel]) {
@@ -205,7 +205,7 @@ class Mailings
     }
 
     /**
-     * The way to one recipient, or the reason it is left out (package 21, 125, 126):
+     * The way to one recipient, or the reason it is left out:
      *
      * - e-mail and post (the default): a mail; a letter instead for people "by post" or without e-mail address; without a
      *   complete postal address no letter – a mail if there is an address, else left out ("no_address").
@@ -237,7 +237,7 @@ class Mailings
 
     /**
      * People who are only recipients because of registrations they made themselves: their legal guardians must not learn of
-     * them (PE05a).
+     * them.
      *
      * @return list<int>
      */
@@ -258,7 +258,7 @@ class Mailings
     }
 
     /**
-     * Renders all mails and holds them for review (MM05, MM06). Only one request does it at a time: two would write to everybody twice. Until it is
+     * Renders all mails and holds them for review. Only one request does it at a time: two would write to everybody twice. Until it is
      * done the mailing is a draft, also when it was prepared before: nobody sends the half of it.
      *
      * @throws MailException while the mailing is being prepared already, or when it was changed or sent meanwhile
@@ -334,7 +334,7 @@ class Mailings
             return 0;
         }
         $count = 0;
-        // B3 (N11): a mailing to an event is about the event and the registrations of its recipients.
+        // A mailing to an event is about the event and the registrations of its recipients.
         $eventId = $mailing->recipients['event_id'] ?? null;
         $event = $eventId === null ? null : Event::query()->whereKey($eventId)->first();
         $registrations = $event === null ? [] : $this->registrations($event, $mailing, $template);
@@ -396,7 +396,7 @@ class Mailings
         return [...$files, ...array_map(fn ($id) => ['document_id' => (int) $id], array_values($mailing->document_ids ?? []))];
     }
 
-    /** Does this mailing need an approval (MM07)? */
+    /** Does this mailing need an approval? */
     public function needsApproval(Mailing $mailing): bool
     {
         $limit = Settings::int('mailing_approval_above');
@@ -443,7 +443,7 @@ class Mailings
 
     private function handOver(Mailing $mailing): int
     {
-        // Letters go to the print queue (V10), mails to the queue of the mail account.
+        // Letters go to the print queue, mails to the queue of the mail account.
         $letters = $mailing->mails()->where('status', 'held')->where('channel', 'post')->update(['status' => 'print']);
         $count = $letters + $mailing->mails()->where('status', 'held')->update(['status' => 'queued', 'send_after' => $mailing->getAttribute('scheduled_at')]);
         $mailing->forceFill(['status' => 'sending', 'sent_at' => now()])->save();
@@ -451,7 +451,7 @@ class Mailings
         return $count;
     }
 
-    /** Stops the mails that are not sent yet (MM08). */
+    /** Stops the mails that are not sent yet. */
     public function pause(Mailing $mailing): int
     {
         $count = $mailing->mails()->where('status', 'queued')->update(['status' => 'paused']);
@@ -468,7 +468,7 @@ class Mailings
         return $count;
     }
 
-    /** Stops what is not out yet: the mails, and the letters not printed yet (V10, F3) – they never go into the post. */
+    /** Stops what is not out yet: the mails, and the letters not printed yet – they never go into the post. */
     public function cancel(Mailing $mailing): void
     {
         $mailing->mails()->where(fn ($q) => $q->whereIn('status', ['held', 'queued', 'paused'])->orWhere(fn ($q) => $q->where('channel', 'post')->where('status', 'print')))

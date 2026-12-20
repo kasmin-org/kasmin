@@ -355,7 +355,7 @@ class ImportInBlocksTest extends TestCase
         }
         $batch = app(PeopleImporter::class)->start($rows, 'club');
         $guardian = Person::query()->where('first_name', 'Robin')->sole();
-        // A legal guardian of children is anonymised only after its guardianships ended (review 0.44, 4B).
+        // A legal guardian of children is anonymised only after its guardianships ended.
         $guardian->wards()->get()->each(fn (Person $kid) => app(Guardianships::class)->end($kid, $guardian, 'test'));
         app(Privacy::class)->anonymise($guardian, 'test');
 
@@ -384,7 +384,7 @@ class ImportInBlocksTest extends TestCase
         });
     }
 
-    // --- 0.48: deadlocks and one import at a time (review 0.45 / 11B, 14B) ------------------------------------------------
+    // --- 0.48: deadlocks and one import at a time ------------------------------------------------
 
     /** A deadlock of MariaDB/MySQL for the person of the given row, the first $times times it is created. */
     private function deadlockFor(string $firstName, int $times, string $message = 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction'): void

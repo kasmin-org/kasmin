@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Offers places of an event until a day and tells the legal guardians (RR03, WL02): to who waits, or out of turn with a reason; to
+ * Offers places of an event until a day and tells the legal guardians: to who waits, or out of turn with a reason; to
  * one person or to many. The one place for the admin interface, REST, MCP and the automation of the waitlist.
  *
  *   people ──► plan()      who would get an offer, who not and why, free places – nothing is changed

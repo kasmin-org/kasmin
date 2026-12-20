@@ -16,7 +16,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ListForms extends ListRecords
 {
-    use UndoesSwitchColumns; // N5: "Undo" of the switches in the column Active
+    use UndoesSwitchColumns; // "Undo" of the switches in the column Active
 
     protected static string $resource = FormResource::class;
 

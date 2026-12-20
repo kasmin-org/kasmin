@@ -3,7 +3,7 @@
 namespace App\Support\People;
 
 /**
- * The relation of an emergency contact (0.44 item 11, package 02c): a choice with suggestions and free text. The
+ * The relation of an emergency contact (0.44 item 11): a choice with suggestions and free text. The
  * suggestions are texts in the language of the installation; whatever is chosen or typed is stored as text, as before
  * (REST and MCP keep sending and reading a text). One place for the administration, the portal and the forms.
  */

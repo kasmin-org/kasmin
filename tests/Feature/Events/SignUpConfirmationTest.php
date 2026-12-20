@@ -111,7 +111,7 @@ class SignUpConfirmationTest extends TestCase
     }
 
     /**
-     * Review before 0.52: the wrong codes count per address, not per sign-up – a new sign-up (a new mail with a new code) gives no
+     * The wrong codes count per address, not per sign-up – a new sign-up (a new mail with a new code) gives no
      * five more guesses. The link keeps working.
      */
     public function test_wrong_codes_count_for_all_sign_ups_of_an_address(): void
@@ -130,7 +130,7 @@ class SignUpConfirmationTest extends TestCase
         $this->assertAuthenticatedAs(self::loginOf('robin@example.org'));
     }
 
-    /** Review before 0.52: the confirmation link is on the address of the installation, whatever host the form was sent to. */
+    /** The confirmation link is on the address of the installation, whatever host the form was sent to. */
     public function test_the_confirmation_link_is_on_the_address_of_the_installation(): void
     {
         config(['app.url' => 'https://club.example.org']);
@@ -141,7 +141,7 @@ class SignUpConfirmationTest extends TestCase
     }
 
     /**
-     * Review after 0.52: confirming notifies the administrators by mail; its link is on the address of the installation, not on the
+     * Confirming notifies the administrators by mail; its link is on the address of the installation, not on the
      * host the confirming request named (a stranger signs up and confirms with "Host: evil.example").
      */
     public function test_the_notification_of_the_administrators_is_on_the_address_of_the_installation(): void
@@ -175,7 +175,7 @@ class SignUpConfirmationTest extends TestCase
         $this->actingAs($kim)->post((string) parse_url($mail->url, PHP_URL_PATH))->assertOk()
             ->assertSee('This confirmation belongs to Robin Example; Kim Example is logged in in this browser.')
             ->assertSee('Enter the code in the other browser')
-            ->assertDontSee('Log in here in this browser instead')->assertSee('Log out first'); // 19B: signed up in another browser
+            ->assertDontSee('Log in here in this browser instead')->assertSee('Log out first'); // Signed up in another browser
         $robin = self::loginOf('robin@example.org');
         $this->assertNotNull($robin->contactPoints()->where('value', 'robin@example.org')->value('verified_at'), 'the address is confirmed anyway');
         $this->assertAuthenticatedAs($kim);
@@ -202,7 +202,7 @@ class SignUpConfirmationTest extends TestCase
     public function test_log_in_here_instead_after_a_confirmation(): void
     {
         $kim = self::loginAddress(Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example']), 'kim@example.org');
-        // 19B: confirmed in another browser where Kim is logged in – no switch, only the hint to log out first.
+        // Confirmed in another browser where Kim is logged in – no switch, only the hint to log out first.
         $other = $this->signUp('sam@example.org');
         $this->otherBrowser();
         $elsewhere = (string) $this->actingAs($kim)->post((string) parse_url($other->url, PHP_URL_PATH))->getContent();
@@ -227,7 +227,7 @@ class SignUpConfirmationTest extends TestCase
         $mail = new ConfirmSignUpMail('Robin Example', MailLinks::route('register.confirm', 'x'), 3);
         $this->assertStringNotContainsString('data-login-code', $mail->render());
         $this->assertStringNotContainsString('code', strtolower($mail->envelope()->subject ?? ''));
-        // 30B: the subject names the host, as the one with a code does.
+        // The subject names the host, as the one with a code does.
         $this->assertSame('Confirmation link for demo-en.example.org', $mail->envelope()->subject);
         app()->setLocale('de');
         $this->assertSame('Bestätigungs-Link für demo-en.example.org', $mail->envelope()->subject);

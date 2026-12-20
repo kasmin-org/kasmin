@@ -25,7 +25,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 
 /**
- * Invoices and credit notes (AD42): list with status filters, detail with lines and payments, actions.
+ * Invoices and credit notes: list with status filters, detail with lines and payments, actions.
  */
 class InvoiceResource extends Resource
 {
@@ -33,7 +33,7 @@ class InvoiceResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'number';
 
-    /** Global search (AD10). */
+    /** Global search. */
     public static function getGloballySearchableAttributes(): array
     {
         return ['number', 'reference', 'payer_name'];
@@ -78,7 +78,7 @@ class InvoiceResource extends Resource
                 TextEntry::make('type')->label(__('admin.finance.type'))->formatStateUsing(fn (string $state) => __('finance.type.'.$state)),
                 TextEntry::make('status')->label(__('admin.event.status'))->badge()->formatStateUsing(fn (string $state) => __('finance.status.'.$state))->color(fn (string $state) => InvoicesTable::statusColor($state)),
                 TextEntry::make('reference')->label(__('finance.reference'))->copyable()->placeholder('–')
-                    ->state(fn (Invoice $record) => ($reference = SwissQr::paymentReference($record)) !== '' ? $reference : null), // N1 (192B): with a QR-IBAN the QR reference
+                    ->state(fn (Invoice $record) => ($reference = SwissQr::paymentReference($record)) !== '' ? $reference : null), // With a QR-IBAN the QR reference
                 TextEntry::make('payer_name')->label(__('admin.finance.payer'))
                     ->helperText(fn (Invoice $record) => collect([$record->organisation_id !== null ? __('organisations.singular').($record->payer_vat_id ? ' · '.__('organisations.vat_id').' '.$record->payer_vat_id : '') : null, InvoicesTable::unreachable($record)])->filter()->implode(' · ')),
                 TextEntry::make('event.title')->label(__('finance.event'))->placeholder('–'),
@@ -92,12 +92,12 @@ class InvoiceResource extends Resource
                 RepeatableEntry::make('lines')->hiddenLabel()->columns(3)->schema([
                     TextEntry::make('description')->hiddenLabel()->columnSpan(2)
                         ->formatStateUsing(fn (InvoiceLine $record, $state) => self::lineText($record, (string) $state)),
-                    // A credit note mirrors its invoice: the amount before the discount, the discount with the opposite sign (R5).
+                    // A credit note mirrors its invoice: the amount before the discount, the discount with the opposite sign.
                     TextEntry::make('amount_cents')->hiddenLabel()->alignEnd()
                         ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasDiscountLine() || $record->hasMemberDiscountLine()
                             ? new HtmlString(e(Invoice::money($record->grossCents()))
                                 .($record->hasDiscountLine() ? '<br><span class="text-gray-500">'.e($record->discountText()).'</span>' : '')
-                                // The member discount (V5), after the other discount.
+                                // The member discount, after the other discount.
                                 .($record->hasMemberDiscountLine() ? '<br><span class="text-gray-500">'.e((string) $record->member_discount_label).' '.e($record->memberDiscountText()).'</span>' : ''))
                             : Invoice::money((int) $state)),
                 ]),
@@ -114,8 +114,8 @@ class InvoiceResource extends Resource
     }
 
     /**
-     * The text of a line: its discount as its own position below it (B10) and, for a single invoice, what the line is
-     * booked on (R20) – only here, not on the PDF.
+     * The text of a line: its discount as its own position below it and, for a single invoice, what the line is
+     * booked on – only here, not on the PDF.
      */
     private static function lineText(InvoiceLine $record, string $description): HtmlString|string
     {

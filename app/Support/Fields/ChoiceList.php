@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The choices of a field (N11, 47), whoever changes them: the editors of forms and custom fields, REST, MCP, a file with a form, the standard
+ * The choices of a field, whoever changes them: the editors of forms and custom fields, REST, MCP, a file with a form, the standard
  * content. Always the whole list is saved, in its order:
  *
  *   an entry with an id      is that choice; another label renames it and changes no answer

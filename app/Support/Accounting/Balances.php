@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * Balances computed from the lines (E1): nothing is stored, so they are always right after a change (opening values of
+ * Balances computed from the lines: nothing is stored, so they are always right after a change (opening values of
  * later periods included). Income and expenses are reported without the closing bookings.
  */
 class Balances

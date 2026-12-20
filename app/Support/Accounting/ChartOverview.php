@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 /**
- * The overview of the chart of accounts for a period (package 19), in two views side by side as organisations know them from
+ * The overview of the chart of accounts for a period, in two views side by side as organisations know them from
  * their accounting: the income statement (expenses left, income right, the result below) and the balance sheet on the last day
  * of the period (assets left; liabilities, funds and equity and the result not closed yet right). Under each type its groups
  * with a total each, in each group its accounts with their balance. Income and expenses are those of the period without the

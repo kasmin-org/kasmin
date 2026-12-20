@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
- * People change their own e-mail address (F03; N3: the one address of the person). The new address counts after it was
+ * People change their own e-mail address (The one address of the person). The new address counts after it was
  * confirmed; the old one is always told.
  */
 class Addresses

@@ -129,7 +129,7 @@ class MailTest extends TestCase
 
         $template = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();
         $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'recipients' => ['group_ids' => [$group->id]]]);
-        // An ordinary mailing respects "no more information mails"; the newsletter is a mailing of its own (R26).
+        // An ordinary mailing respects "no more information mails"; the newsletter is a mailing of its own.
         Consent::query()->create(['person_id' => $otherGuardian->id, 'kind' => 'optout_all', 'granted' => false]);
 
         $plan = app(Mailings::class)->plan($mailing);

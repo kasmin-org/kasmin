@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Runs automations (AT01–AT10): plans what an action would do (dry run), executes it directly (mode automatic, within
+ * Runs automations: plans what an action would do (dry run), executes it directly (mode automatic, within
  * max_items) or asks the approvers first (mode confirm, or more items than max_items); manual automations only run
  * from the button. Every run is stored with its plan, decision and result and recorded in the audit log.
  */
@@ -71,7 +71,7 @@ class Engine
     }
 
     /**
-     * Dry run (AT07): what would happen now, without changing anything.
+     * Dry run: what would happen now, without changing anything.
      *
      * @param  array<string, int>|null  $context  person and registration the run is about (changes as trigger)
      * @return list<array{key: string, label: string, details?: string|null}>
@@ -84,7 +84,7 @@ class Engine
         if (! $action instanceof RemembersLeftOut || $plan === []) {
             return $plan;
         }
-        // 152B (package 18): what an approver left out is not proposed again – as long as it reads the same.
+        // What an approver left out is not proposed again – as long as it reads the same.
         $left = DB::table('automation_subjects')->where('automation_id', $automation->id)->whereIn('subject', array_map(self::leftOut(...), $plan))
             ->pluck('subject')->all();
 
@@ -94,7 +94,7 @@ class Engine
     /** Prefix of the remembered items left out of an approval (automation_subjects). */
     public const LEFT_OUT = 'left_out:';
 
-    /** Follow-up N1 (163B): how many items left out of an approval the automation remembers (0 for other actions). */
+    /** How many items left out of an approval the automation remembers (0 for other actions). */
     public function leftOutCount(Automation $automation): int
     {
         return $this->action($automation) instanceof RemembersLeftOut
@@ -103,7 +103,7 @@ class Engine
     }
 
     /**
-     * Follow-up N1 (163B): "Propose the ones left out again" – forgets the items left out of an approval, so the next list (dry run,
+     * "Propose the ones left out again" – forgets the items left out of an approval, so the next list (dry run,
      * run, daily approval request) proposes them again if they are still due. Nothing is done by it; each item still needs an
      * approval. Returns how many were forgotten; recorded in the audit log.
      */
@@ -121,9 +121,9 @@ class Engine
     }
 
     /**
-     * What is remembered of an item left out (152B): its key with what it says – the names, the period, the last day, the
+     * What is remembered of an item left out: its key with what it says – the names, the period, the last day, the
      * invoices. An item that changes (another child in the group of a paying person, another invoice to be cancelled) is
-     * another item and is proposed again (review of package 18).
+     * another item and is proposed again.
      *
      * @param  array{key: string, label: string, details?: string|null}  $item
      */
@@ -167,10 +167,10 @@ class Engine
             return null;
         }
 
-        // $forceApproval: started via API/MCP without the scope approvals:decide – always a draft for humans (X05).
+        // $forceApproval: started via API/MCP without the scope approvals:decide – always a draft for humans.
         if ($by !== null && ! $forceApproval && $this->mayApprove($automation, $by)) {
             $this->decide($run, $by, true);
-            if ($run->refresh()->status === 'pending_approval') { // more approvals needed (RO03)
+            if ($run->refresh()->status === 'pending_approval') { // more approvals needed
                 $this->approvals->request($run);
             }
         } elseif ($by === null && $automation->mode === 'automatic' && count($plan) <= $automation->max_items && ! in_array($automation->action, self::CONFIRM_ONLY, true)) {
@@ -183,7 +183,7 @@ class Engine
     }
 
     /**
-     * 148B (package 17b): the scheduler in the mode "automatic" for an action that decides per item – the items that need no
+     * The scheduler in the mode "automatic" for an action that decides per item – the items that need no
      * approval run at once, the others wait for the approvers in a request of their own (one open request at a time, as always).
      *
      * @param  array<string, int>|null  $context
@@ -254,7 +254,7 @@ class Engine
     }
 
     /**
-     * Approve (optionally without some items, AT06) or deny a pending run.
+     * Approve (optionally without some items) or deny a pending run.
      *
      * @param  list<string>  $excluded
      */
@@ -301,7 +301,7 @@ class Engine
         Audit::record($approve ? 'automation.approved' : 'automation.denied', $run->automation, null, ['run' => $run->id, 'excluded' => count($run->excluded ?? []), 'comment' => $run->comment], null, $person->id);
         $this->approvals->informOthers($run, $person);
         if ($approve && $run->excluded !== null && $run->automation !== null && $this->action($run->automation) instanceof RemembersLeftOut) {
-            // 152B (package 18): what was left out is not proposed again – as it read in the request.
+            // What was left out is not proposed again – as it read in the request.
             foreach ($run->plan as $item) {
                 if (in_array($item['key'], $run->excluded, true)) {
                     app(Subjects::class)->touch($run->automation, self::leftOut($item));
@@ -315,7 +315,7 @@ class Engine
         return $run->refresh();
     }
 
-    /** Executes the selected items of a run; errors of single items do not stop the others (AT08). */
+    /** Executes the selected items of a run; errors of single items do not stop the others. */
     public function execute(AutomationRun $run): void
     {
         $automation = $run->automation ?? throw new RuntimeException('Run without automation');
@@ -345,7 +345,7 @@ class Engine
         }
     }
 
-    /** A place became free in an event: start the automations waiting for that (A05). */
+    /** A place became free in an event: start the automations waiting for that. */
     public function placeFreed(Event $event): void
     {
         foreach (Automation::query()->where('active', true)->where('trigger', 'on_place_freed')->get() as $automation) {

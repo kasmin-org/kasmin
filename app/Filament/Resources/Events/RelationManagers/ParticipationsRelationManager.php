@@ -51,7 +51,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Participants board of an event: status, waitlist position, reserve places (AD30, AD31, WL05).
+ * Participants board of an event: status, waitlist position, reserve places.
  */
 class ParticipationsRelationManager extends RelationManager
 {
@@ -96,12 +96,12 @@ class ParticipationsRelationManager extends RelationManager
     {
         return $table
             ->defaultSort('registered_at')
-            ->modelLabel(__('lists.registration'))->pluralModelLabel(__('lists.registrations')) // G18: "Actions for 3 registrations"
+            ->modelLabel(__('lists.registration'))->pluralModelLabel(__('lists.registrations')) // "Actions for 3 registrations"
             ->description(fn () => $this->getOwnerRecord() instanceof Event ? Bus::summary($this->getOwnerRecord()) : null)
             ->columns([
                 TextColumn::make('person.last_name')->label(__('admin.person.singular'))
                     ->formatStateUsing(fn (Participation $record) => $record->person?->fullName())->searchable(['first_name', 'last_name']),
-                // G32: on a phone the person and the status; the other columns from a tablet on.
+                // On a phone the person and the status; the other columns from a tablet on.
                 TextColumn::make('role_key')->label(__('admin.event.role'))->visibleFrom('md')->formatStateUsing(fn (string $state) => EventRole::nameIn($this->getOwnerRecord() instanceof Event ? $this->getOwnerRecord() : null, $state))->badge(),
                 TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn (string $state) => __('events.status.'.$state))->badge()
                     ->color(fn (string $state) => match ($state) {
@@ -120,7 +120,7 @@ class ParticipationsRelationManager extends RelationManager
                 SelectFilter::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())),
             ])
             ->headerActions([
-                // Out of turn, with a reason (RR03).
+                // Out of turn, with a reason.
                 Action::make('offer')->visible(fn () => $this->mayEdit() && Permissions::current('people'))->label(__('admin.event.offer_place'))->icon('heroicon-o-gift')->color('gray')
                     ->schema([
                         PersonPicker::make('person_id')->label(__('admin.person.singular'))->required(),
@@ -145,7 +145,7 @@ class ParticipationsRelationManager extends RelationManager
                         Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live()
                             // The team gives a free place at once, also past the people who wait: that is said here.
                             ->helperText(fn ($state) => ($waiting = $this->waiting($state)) > 0 ? trans_choice('events.waitlist_passed', $waiting, ['count' => $waiting]) : null),
-                        // V3: the consent to the membership for the duration, given elsewhere (e.g. on paper).
+                        // The consent to the membership for the duration, given elsewhere (e.g. on paper).
                         Checkbox::make('membership_consent')->label(__('event_memberships.consent_recorded'))->inline(false)
                             ->visible(fn ($get) => filled($get('role_key')) && $this->getOwnerRecord() instanceof Event && EventMemberships::forRegistration($this->getOwnerRecord(), (string) $get('role_key')) !== null),
                     ])

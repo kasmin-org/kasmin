@@ -6,7 +6,7 @@ use App\Models\Invoice;
 use App\Models\Participation;
 
 /**
- * What a cancellation costs today, shown before confirming (PA03, RF01).
+ * What a cancellation costs today, shown before confirming.
  */
 class CancellationTerms
 {

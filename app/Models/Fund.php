@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A fund (Fonds, also called reserve or "Rücklage"; thought of as a pot, E1e/E1g): a part of the equity that carries
+ * A fund (Fonds, also called reserve or "Rücklage"; thought of as a pot): a part of the equity that carries
  * the results of its cost centres over the years. Optionally compared with a bank or cash account.
  *
  * @property int $id

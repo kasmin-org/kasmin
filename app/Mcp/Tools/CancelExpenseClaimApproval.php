@@ -20,7 +20,7 @@ class CancelExpenseClaimApproval extends ApiTool
 
     protected string $scope = 'finance:write';
 
-    /** As approving (Q43, BH4), as in the REST API. */
+    /** As approving (BH4), as in the REST API. */
     protected array $alsoNeeds = ['approvals:decide'];
 
     public function handle(Request $request): Response

@@ -24,7 +24,7 @@ use Tests\TestCase;
 /**
  * Review after 0.43.0 (web hoster: 30 s per request or cron call): a statement of 2,000 lines took 281 s on MariaDB, the
  * nightly run 30 s with nothing to do. Importing reads the open invoices once, not again per row; the backfill of the
- * outgoing lines on "Unclear payments" (Q29) leaves the lines alone whose balance is right.
+ * outgoing lines on "Unclear payments" leaves the lines alone whose balance is right.
  */
 class LargeStatementsTest extends TestCase
 {

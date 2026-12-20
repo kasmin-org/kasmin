@@ -2,7 +2,7 @@
     $badge = fn ($s) => match ($s) { 'ok' => 'background:#dcf1dd;color:#14501c', 'warning' => 'background:#fdf0d5;color:#7a4b00', 'error' => 'background:#fde2e2;color:#8a1c1c', default => 'background:#e8eef6;color:#1f3b63' };
 @endphp
 <x-filament-panels::page>
-    {{-- Package 16: every open notification, with its button and "Dismiss" / "Show again" for the person itself. --}}
+    {{-- Every open notification, with its button and "Dismiss" / "Show again" for the person itself. --}}
     <x-filament::section :heading="__('system.notifications.title')" :description="__('system.notifications.intro')" id="system-notifications">
         <div class="divide-y divide-gray-200 dark:divide-white/10" data-status-notifications>
             @forelse ($notifications as $n)
@@ -41,7 +41,7 @@
                             </details>
                         @endif
                         @if ($check['key'] === 'cron' && \App\Support\System\CronCommands::needed())
-                            {{-- N2: the ready commands of this installation with a copy button. --}}
+                            {{-- The ready commands of this installation with a copy button. --}}
                             <details class="mt-1" id="cron" @if ($check['status'] !== 'ok') open @endif data-cron-check>
                                 <summary class="cursor-pointer text-sm underline">{{ __('system.cron_commands.title') }}</summary>
                                 <div class="mt-2"><x-cron-commands :create="true" /></div>
@@ -54,7 +54,7 @@
                             </form>
                         @endif
                         @if (! empty($check['overlaps']))
-                            {{-- 02b: people with memberships at the same time, to be corrected by hand. --}}
+                            {{-- People with memberships at the same time, to be corrected by hand. --}}
                             <details class="mt-1 text-sm" open data-membership-overlaps>
                                 <summary class="cursor-pointer underline">{{ __('memberships.overlaps.show') }}</summary>
                                 <ul class="mt-2 space-y-2">
@@ -93,7 +93,7 @@
         </div>
     </x-filament::section>
 
-    {{-- 0.48: the shared time budget of a call of the cron job and its measurement (review 0.45 / 13B). --}}
+    {{-- 0.48: the shared time budget of a call of the cron job and its measurement. --}}
     <x-filament::section :heading="__('system.cron_budget.title')" id="cron-budget">
         @php $mins = intdiv($cronBudget['interval'] ?? \App\Support\System\CronBudget::DEFAULT_INTERVAL, 60); @endphp
         <div class="space-y-2 text-sm" data-cron-budget>

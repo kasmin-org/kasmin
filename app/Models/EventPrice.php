@@ -6,7 +6,7 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Support\Carbon;
 
 /**
- * Price of a role for an age band and/or a period of registration (PR01).
+ * Price of a role for an age band and/or a period of registration.
  *
  * @property int $event_id
  * @property string $role_key

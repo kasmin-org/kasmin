@@ -1,6 +1,6 @@
 <?php
 
-// N11 (47): die Möglichkeiten einer Auswahl, bei Formularen und Stammdatenfeldern gleich.
+// Die Möglichkeiten einer Auswahl, bei Formularen und Stammdatenfeldern gleich.
 return [
     'choices' => 'Möglichkeiten',
     'choices_hint' => 'Was zur Auswahl steht, z. B. „Keine“ und „Ja, und zwar:“. Mit Textfeld: fragt dazu nach einem Text. Nichts zu melden: beantwortet, aber in Listen mit „Nur Personen mit Angabe“ nicht angeführt.',

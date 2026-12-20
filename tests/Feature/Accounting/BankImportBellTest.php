@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 05 (review 0.43, G7): a bank import that stops at the time limit of the server leaves an entry at the bell of who
+ * A bank import that stops at the time limit of the server leaves an entry at the bell of who
  * uploaded it – "Bank import of … incomplete, N rows missing" – that stays until the same file has been imported completely,
  * by anyone. Only the number is stored, no bank data.
  */
@@ -158,7 +158,7 @@ class BankImportBellTest extends TestCase
 
     public function test_a_changed_number_makes_the_entry_unread_again(): void
     {
-        // 16B (package 12c): Ada saw "3 rows missing"; the next upload leaves 2 – news, so the bell counts it again.
+        // Ada saw "3 rows missing"; the next upload leaves 2 – news, so the bell counts it again.
         $file = $this->statement(4);
         $this->upload($this->admin, $file);
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
@@ -181,7 +181,7 @@ class BankImportBellTest extends TestCase
 
     public function test_done_removes_the_own_entry_only(): void
     {
-        // 65B (package 12c): the bank's export was made again (another file) and imported completely – the first file will never
+        // The bank's export was made again (another file) and imported completely – the first file will never
         // be done, so Ada removes its entry with "Done". Toni's entry of the same file stays; nobody removes another's entry.
         $file = $this->statement(4);
         $this->upload($this->admin, $file);

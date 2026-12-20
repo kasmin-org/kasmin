@@ -21,7 +21,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Single mails of a mailing: page through them and edit them before sending (MM05, MM06, TP06).
+ * Single mails of a mailing: page through them and edit them before sending.
  */
 class MailsRelationManager extends RelationManager
 {

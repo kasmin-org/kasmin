@@ -23,7 +23,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * The sibling discount (N11): whom legal guardians register counts, the oldest child pays the full price, a role with a lower price
+ * The sibling discount: whom legal guardians register counts, the oldest child pays the full price, a role with a lower price
  * (junior counsellor) has no discount of its own. Child 450.00, junior counsellor 300.00, deposit 100.00 without and balance with the
  * discount of 25.00.
  */

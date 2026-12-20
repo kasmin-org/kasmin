@@ -15,9 +15,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The attendance list of an event (V12): everybody who takes part, with a column to sign – as a PDF to print, and as
+ * The attendance list of an event: everybody who takes part, with a column to sign – as a PDF to print, and as
  * XLSX/CSV. The columns are chosen: details of the person (role, status, date of birth, age, gender, legal guardians,
- * phone, e-mail, address), custom fields the user may see (V8) and questions of the event – e.g. a proxy ("I authorise …
+ * phone, e-mail, address), custom fields the user may see and questions of the event – e.g. a proxy ("I authorise …
  * to vote for me"); they are the columns of own lists (ListColumns). Confidential questions (health, identity) are never on
  * it: the list goes round the room. Optionally one part per group of people (e.g. the groups of
  * a garden colony), with the members of the groups who are not registered, and empty rows for people who come unannounced.

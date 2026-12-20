@@ -112,7 +112,7 @@ class RegistrationAnswersTest extends TestCase
         $this->assertSame(['friends', 'friends'], array_column($answers->rows, $column));
         $this->assertNotContains('Wish', $answers->headers, 'confidential answers are not on the list');
 
-        // Shared between the children of the same legal guardian (P38, 0.44): a child of another legal guardian is asked
+        // Shared between the children of the same legal guardian (0.44): a child of another legal guardian is asked
         // again; when Ben changes to another legal guardian, Ben is asked again too.
         $form = Form::query()->where('key', 'camp_questions')->with('fields')->firstOrFail();
         $robin = Person::factory()->create();
@@ -161,7 +161,7 @@ class RegistrationAnswersTest extends TestCase
 
     public function test_answers_are_offered_by_their_label_and_keep_working_when_the_label_changes(): void
     {
-        // The template editor lists the questions by label; the internal key of the field is in the placeholder (B8).
+        // The template editor lists the questions by label; the internal key of the field is in the placeholder.
         $offered = array_merge(...array_values(TemplateCatalogue::placeholders('registration')));
         $this->assertSame('Answer: Bus', $offered["{{ registration.answers.bus|default('') }}"] ?? null);
         $this->assertArrayNotHasKey("{{ registration.answers.wish|default('') }}", $offered, 'confidential questions are never offered');

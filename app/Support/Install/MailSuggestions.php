@@ -5,10 +5,10 @@ namespace App\Support\Install;
 use App\Support\Mail\MailEncryption;
 
 /**
- * Proposals for the mail server (N2), shown next to the fields of the installer and of Settings → Mail, to be taken over with a
+ * Proposals for the mail server, shown next to the fields of the installer and of Settings → Mail, to be taken over with a
  * click, and whether a mail server is this computer. The sender kasmin@<domain> and "<organisation> via Kasmin".
  *
- * N10 (9, 10): only names that resolve, each with where it comes from (the MX of the domain, this server, …), and "this server"
+ * Only names that resolve, each with where it comes from (the MX of the domain, this server, …), and "this server"
  * by the addresses: a name is this server when it resolves to SERVER_ADDR, an address of the network interfaces or a loopback
  * address – not by its name, and never by the addresses of the domain, which behind Cloudflare are those of the proxy. The DNS
  * and the interfaces are asked through NetworkLookup (the tests answer without a network). A name typed into the field is only
@@ -71,7 +71,7 @@ final class MailSuggestions
     }
 
     /**
-     * N10 (12): the proposals for the sender address – kasmin@ and no-reply@ the domain of this installation, never another
+     * The proposals for the sender address – kasmin@ and no-reply@ the domain of this installation, never another
      * domain; empty for an address without a domain (an IP address, localhost). The field starts empty: a server sends only with
      * an address it accepts.
      *
@@ -85,7 +85,7 @@ final class MailSuggestions
         return $domain === null ? [] : ['kasmin@'.$domain, 'no-reply@'.$domain];
     }
 
-    /** Mail servers (MX) of known providers that receive only: the server to send through instead (N10, 9). */
+    /** Mail servers (MX) of known providers that receive only: the server to send through instead. */
     private const array PROVIDERS = [
         'microsoft' => ['/\.mail\.protection\.outlook\.com$/', 'smtp.office365.com'],
         'google' => ['/(^|\.)(aspmx\.l\.google\.com|googlemail\.com|google\.com)$/', 'smtp.gmail.com'],
@@ -95,7 +95,7 @@ final class MailSuggestions
     private const int MAX_REVERSE = 4;
 
     /**
-     * N10 (9): the proposals for the mail server, each with where it comes from – only names that resolve in the DNS:
+     * The proposals for the mail server, each with where it comes from – only names that resolve in the DNS:
      *
      * 1. the mail servers (MX) of the domain of the public address – where it has none, of the domain above it (demo.example.org,
      *    then example.org). The MX receives mail; at shared hosters (e.g. all-inkl) the same server takes the mail to send as
@@ -197,7 +197,7 @@ final class MailSuggestions
     }
 
     /**
-     * N10 (10): the addresses of this web server – SERVER_ADDR (LOCAL_ADDR on IIS) and the addresses of its network interfaces
+     * The addresses of this web server – SERVER_ADDR (LOCAL_ADDR on IIS) and the addresses of its network interfaces
      * (net_get_interfaces(), where it is switched on). Never the addresses of the domain of the site: behind a proxy they are the
      * proxy's.
      *
@@ -218,7 +218,7 @@ final class MailSuggestions
     }
 
     /**
-     * N10 (10): whether a mail server is this computer – localhost, a loopback address (127.0.0.0/8, ::1), an address of $own, or a
+     * Whether a mail server is this computer – localhost, a loopback address (127.0.0.0/8, ::1), an address of $own, or a
      * name whose every address is one of them (e.g. the MX w0123.webhost.example that resolves to SERVER_ADDR). A name that does
      * not resolve is not.
      *

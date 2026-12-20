@@ -34,7 +34,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Joining fee in yearly instalments and the fee of the year of joining (V18).
+ * Joining fee in yearly instalments and the fee of the year of joining.
  */
 class JoiningFeesTest extends TestCase
 {
@@ -49,7 +49,7 @@ class JoiningFeesTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->type = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 6000]);
-        // Package 17: the joining fee is invoiced at once by the automation "Joining fee invoice". These tests check the yearly
+        // The joining fee is invoiced at once by the automation "Joining fee invoice". These tests check the yearly
         // run, which charges an instalment that is not invoiced yet (e.g. with that automation switched off); the invoice at
         // once is tested in MembershipFeeIntervalsTest.
         Automation::query()->where('key', 'joining_fee_invoices')->update(['active' => false]);
@@ -240,7 +240,7 @@ class JoiningFeesTest extends TestCase
         $membership = $person->memberships()->create(['membership_type_id' => $this->type->id, 'starts_on' => '2015-01-01', 'joining_fee_cents' => 0]);
         $this->assertSame(0, $membership->fresh()?->joining_fee_cents);
         $free = MembershipType::query()->create(['name' => 'Honorary', 'pays_fee' => false, 'joining_fee_cents' => 5000]);
-        // Package 17: the joining fee has its own switch, independent of the membership fee.
+        // The joining fee has its own switch, independent of the membership fee.
         $this->assertSame(0, Memberships::add($person, $free, '2027-01-01')->joining_fee_cents, 'a change of the type owes none');
         $new = Person::factory()->create(['first_name' => 'New', 'last_name' => 'Example']);
         $this->assertSame(5000, Memberships::add($new, $free, '2027-01-01')->joining_fee_cents, 'a type without membership fee can charge a joining fee');

@@ -30,7 +30,7 @@ use Symfony\Component\Mime\Message;
 use Throwable;
 
 /**
- * Processes the mail queue (MS01–MS06, MS09): rate limits per account, retries with backoff, IMAP copy of sent mails.
+ * Processes the mail queue: rate limits per account, retries with backoff, IMAP copy of sent mails.
  * Called every minute by the scheduler (cron or web cron).
  */
 class Sender
@@ -79,7 +79,7 @@ class Sender
 
     /**
      * A newsletter waits in the queue (approval, a time, the rate limits): who unsubscribed meanwhile, or all when the
-     * newsletter was switched off, does not get it – it is cancelled instead (R26).
+     * newsletter was switched off, does not get it – it is cancelled instead.
      */
     private static function notSubscribedAnyMore(OutgoingMail $mail): bool
     {
@@ -118,7 +118,7 @@ class Sender
         try {
             $profile = SenderProfile::main();
             $email = $this->build($mail, $profile, $account);
-            // 02e: only where Kasmin signs (relay without signature, direct delivery); the provider signs its own mails.
+            // Only where Kasmin signs (relay without signature, direct delivery); the provider signs its own mails.
             if ($account !== null && $account->signsDkim() && $account->dkim_private_key && MailDns::canSignDkim()) {
                 $email = (new DkimSigner($account->dkim_private_key, $account->dkimDomain(Str::after($profile->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
             }
@@ -182,7 +182,7 @@ class Sender
                 if ($invoice !== null) {
                     $pdf = app(InvoicePdf::class);
                     $paid = (bool) ($attachment['paid'] ?? false);
-                    // Package 20: the invoice of a payment reminder has the template of reminders, when one is set.
+                    // The invoice of a payment reminder has the template of reminders, when one is set.
                     $key = $mail->mail_template_id !== null ? MailTemplate::query()->whereKey($mail->mail_template_id)->value('key') : null;
                     $email->attach($pdf->render($invoice, $paid, is_string($key) ? $key : null), $pdf->fileName($invoice, $paid), 'application/pdf');
                 }
@@ -205,7 +205,7 @@ class Sender
         return $email;
     }
 
-    /** Test mode (MS08): everything goes to this address. */
+    /** Test mode: everything goes to this address. */
     public static function testAddress(): ?string
     {
         $address = trim((string) Settings::get('mail_test_address'));
@@ -223,7 +223,7 @@ class Sender
 
     private function preferencesUrl(OutgoingMail $mail): ?string
     {
-        // A newsletter: its own link, so that "unsubscribe" in the mail program ends just the newsletter (R26).
+        // A newsletter: its own link, so that "unsubscribe" in the mail program ends just the newsletter.
         if ($mail->kind === 'newsletter' && preg_match('#https?://[^"\s]+/newsletter/unsubscribe/[^"\s]+#', $mail->html, $m) === 1) {
             return html_entity_decode($m[0]);
         }
@@ -265,7 +265,7 @@ class Sender
         }
 
         return $this->transports[$account->id] ??= Transport::fromDsn(sprintf(
-            '%s://%s:%s@%s:%d?%s', // STARTTLS without fallback to an unencrypted connection; N2: "none" only where it was chosen
+            '%s://%s:%s@%s:%d?%s', // STARTTLS without fallback to an unencrypted connection; "none" only where it was chosen
             MailEncryption::scheme($account->smtp_encryption),
             rawurlencode((string) $account->smtp_username),
             rawurlencode((string) $account->smtp_password),
@@ -276,7 +276,7 @@ class Sender
     }
 
     /**
-     * Sends a test mail at once (MS07), from the sender of the account. Through a mail server it is the check of the installer, with its
+     * Sends a test mail at once, from the sender of the account. Through a mail server it is the check of the installer, with its
      * time limits and with what is wrong in plain words.
      *
      * @throws SmtpCheckFailed

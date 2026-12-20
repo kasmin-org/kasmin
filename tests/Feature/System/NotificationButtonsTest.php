@@ -32,7 +32,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 16: the buttons of the system notifications name their goal (3), no notification twice on the dashboard (2),
+ * The buttons of the system notifications name their goal (3), no notification twice on the dashboard (2),
  * dismissed notifications can be shown again (4).
  */
 class NotificationButtonsTest extends TestCase

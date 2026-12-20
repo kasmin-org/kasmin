@@ -41,7 +41,7 @@ use Illuminate\Support\HtmlString;
 use Livewire\Component;
 
 /**
- * Periods of the accounting (E1d.1, E1f, E1g, E1h): dates (changeable while open – bookings move along), allocation
+ * Periods of the accounting: dates (changeable while open – bookings move along), allocation
  * keys, closing with a preview, and reopening, which also reopens all later periods.
  */
 class PeriodResource extends Resource
@@ -90,7 +90,7 @@ class PeriodResource extends Resource
                 DatePicker::make('starts_on')->label(__('accounting.periods.from'))->required()->default(fn () => $last()?->ends_on->copy()->addDay())->disabled(fn () => $last() !== null)->dehydrated(),
                 DatePicker::make('ends_on')->label(__('accounting.periods.to'))->required()->default(fn () => $last()?->ends_on->copy()->addYear())->afterOrEqual('starts_on'),
                 Text::make(fn () => $last() === null ? __('accounting.periods.first_hint') : __('accounting.periods.next_hint')),
-                // A new period starts with no budget (Q3); only when asked it takes over the one of the period before.
+                // A new period starts with no budget; only when asked it takes over the one of the period before.
                 Checkbox::make('copy_budgets')->label(__('accounting.periods.copy_budgets'))->default(false)->visible(fn () => $last() !== null && Accounting::budgets())
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.periods.copy_budgets_hint')),
             ])
@@ -122,7 +122,7 @@ class PeriodResource extends Resource
             });
     }
 
-    /** Allocation key per cost centre that is allocated (E1d.8). */
+    /** Allocation key per cost centre that is allocated. */
     private static function keysAction(): Action
     {
         $sources = fn () => CostCenter::query()->where('carries', false)->orderBy('name')->get();
@@ -167,9 +167,9 @@ class PeriodResource extends Resource
     }
 
     /**
-     * The budget of every cost centre that is active in the period (R41): the planned result typed in, or a budget per
+     * The budget of every cost centre that is active in the period: the planned result typed in, or a budget per
      * account – then the planned result is their sum (planned income minus planned costs). A closed period shows its
-     * budget read only (P30): to correct it, reopen the period.
+     * budget read only: to correct it, reopen the period.
      */
     private static function budgetAction(): Action
     {
@@ -250,7 +250,7 @@ class PeriodResource extends Resource
     }
 
     /**
-     * Takes over the budget of the period before (Q3): at once while that overwrites no value; otherwise after the dialog
+     * Takes over the budget of the period before: at once while that overwrites no value; otherwise after the dialog
      * that lists the values that change (P31: up to five directly, the others behind "… and N more", which opens on a tap
      * – no hover, it works on the phone) and the box "Yes, I want to overwrite N values" (N = the values that change). Not
      * for a closed period.
@@ -293,7 +293,7 @@ class PeriodResource extends Resource
     public const int CHANGES_SHOWN = 5;
 
     /**
-     * The values that change, as "cost centre / account: old → new" (P31): the first five as a list, the others in a
+     * The values that change, as "cost centre / account: old → new": the first five as a list, the others in a
      * details element that opens on a tap.
      *
      * @param  list<array{cost_center: string, account: string|null, old: int, new: int|null}>  $changes

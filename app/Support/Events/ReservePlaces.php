@@ -8,7 +8,7 @@ use App\Support\Automations\Engine;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reserve places that are not needed go to the waitlist (WL06), released by the team with a reason.
+ * Reserve places that are not needed go to the waitlist, released by the team with a reason.
  */
 class ReservePlaces
 {

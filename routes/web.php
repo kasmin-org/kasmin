@@ -59,7 +59,7 @@ Route::get('/', function () {
     return view('welcome', [
         'organisation' => Placeholders::organisationName(),
         'events' => Event::query()->where('public_page', true)->where('is_template', false)->whereNotIn('status', ['draft', 'archived', 'cancelled'])->where('ends_at', '>=', now())->oldest('starts_at')->limit(12)->get(),
-        // Signing up only through a sign-up form that is switched on and open (B16); other forms only if marked.
+        // Signing up only through a sign-up form that is switched on and open; other forms only if marked.
         'signUp' => ($form = PublicForm::signUp()) !== null && $form->state() === 'open' ? $form : null,
         'forms' => PublicForm::onStartPage(),
     ]);
@@ -67,33 +67,33 @@ Route::get('/', function () {
 
 Route::get('/install', [InstallController::class, 'show'])->name('install');
 Route::post('/install', [InstallController::class, 'store'])->middleware('throttle:install');
-// 02f: the set-up script (and the token page) hand the one-time token over in a POST request, never in an address.
+// The set-up script (and the token page) hand the one-time token over in a POST request, never in an address.
 Route::post('/install/handover', [InstallController::class, 'handover'])->middleware('throttle:install')->name('install.handover');
-// N10 (22): the stages of the installation (each request runs some migrations, the last one creates the content).
+// The stages of the installation (each request runs some migrations, the last one creates the content).
 Route::post('/install/run', [InstallController::class, 'run'])->middleware('throttle:install-run')->name('install.run');
-// N10 (10): whether a mail server typed into step 5 is this server (no warning without encryption then).
+// Whether a mail server typed into step 5 is this server (no warning without encryption then).
 Route::get('/install/mail-host', [InstallController::class, 'mailHost'])->middleware('throttle:install-run')->name('install.mail_host');
 
-// What the REST API offers, for people and for programs (X02).
+// What the REST API offers, for people and for programs.
 Route::get('/docs/api', [ApiDescriptionController::class, 'page'])->name('api.description');
 Route::get('/docs/api.json', [ApiDescriptionController::class, 'json'])->name('api.description.json');
 
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
-// 247B: the public logo of the organisation (head of the portal and of the public forms), without login.
+// The public logo of the organisation (head of the portal and of the public forms), without login.
 Route::get('/logo/{file}', [PublicLogoController::class, 'show'])->where('file', '[A-Za-z0-9]{32}\.(png|jpg|webp)')->name('public.logo');
 Route::get('/mail/preferences/{person}', [MailPreferencesController::class, 'show'])->middleware('signed')->name('mail.preferences');
 Route::post('/mail/preferences/{person}', [MailPreferencesController::class, 'update'])->middleware(['signed', 'throttle:preferences'])->name('mail.preferences.update');
-// The link to unsubscribe in every newsletter (R26).
+// The link to unsubscribe in every newsletter.
 Route::get('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'show'])->middleware('signed')->name('newsletter.unsubscribe');
 Route::post('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'update'])->middleware(['signed', 'throttle:unsubscribe'])->name('newsletter.unsubscribe.update');
 
-// Public forms (PF01) and confirmation of the address.
+// Public forms and confirmation of the address.
 Route::get('/f/{slug}', [PublicFormController::class, 'show'])->where('slug', '[A-Za-z0-9_-]+')->name('public.form');
 Route::post('/f/{slug}', [PublicFormController::class, 'store'])->where('slug', '[A-Za-z0-9_-]+')->middleware('throttle:public-form')->name('public.form.store');
 Route::get('/events/{publicId}', [PublicEventController::class, 'show'])->name('public.event');
 Route::get('/events/{publicId}/image', [PublicEventController::class, 'image'])->name('public.event.image');
 Route::get('/event-documents/{document}', [PublicEventController::class, 'document'])->whereNumber('document')->name('event.document');
-// Calendars (V14): the public feed, the list of dates for websites (?embed=1) and the personal feed by its secret link.
+// Calendars: the public feed, the list of dates for websites (?embed=1) and the personal feed by its secret link.
 // The feeds are read by calendar programs, which keep no cookies: no session (a new one for every poll otherwise) and no
 // cookie on an answer that caches may keep (public, max-age).
 Route::withoutMiddleware(CalendarController::STATELESS)->group(function () {
@@ -118,15 +118,15 @@ Route::middleware('guest')->group(function () {
     Route::get('/login/code', [LoginController::class, 'showCode'])->name('login.code');
     Route::post('/login/code', [LoginController::class, 'consumeCode'])->middleware('throttle:login-code')->name('login.code.consume');
 });
-// Links also in a browser where somebody is logged in (02b): the page says whose link it is and offers to switch.
+// Links also in a browser where somebody is logged in: the page says whose link it is and offers to switch.
 Route::get('/login/link/{token}', [LoginController::class, 'showLink'])->name('login.link');
 Route::post('/login/link/{token}', [LoginController::class, 'consumeLink'])->middleware('throttle:login-link')->name('login.link.consume');
 Route::post('/login/link/{token}/switch', [LoginController::class, 'switchLink'])->middleware('throttle:login-link')->name('login.link.switch');
-// N11 (29): from the last page of the web installer into Kasmin, once; and a login mail to the own address until it is confirmed.
+// From the last page of the web installer into Kasmin, once; and a login mail to the own address until it is confirmed.
 Route::get('/install/open/{token}', [LoginController::class, 'afterInstallation'])->middleware('throttle:login-link')->name('install.open');
 Route::post('/login/confirm-address', [LoginController::class, 'sendConfirmation'])->middleware(['auth', 'throttle:login-send'])->name('login.confirm_address');
 
-// Approval links of automations (AT03, AT04): the token is personal, one-time and expiring; GET only shows the plan.
+// Approval links of automations: the token is personal, one-time and expiring; GET only shows the plan.
 Route::get('/approvals/done', [ApprovalController::class, 'done'])->name('approvals.done');
 Route::get('/approvals/{token}', [ApprovalController::class, 'show'])->name('approvals.show');
 Route::post('/approvals/{token}', [ApprovalController::class, 'decide'])->middleware('throttle:approvals')->name('approvals.decide');
@@ -143,19 +143,19 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [BackupController::class, 'create'])->middleware('throttle:install')->name('admin.backups.create');
         Route::post('/decrypt', [BackupController::class, 'decrypt'])->name('admin.backups.decrypt');
         Route::post('/restore', [BackupController::class, 'restore'])->middleware('throttle:install')->name('admin.backups.restore');
-        // Save the key (S1), on the backups page since 02e.
+        // Save the key, on the backups page since 02e.
         Route::post('/key/code', [KeyBackupController::class, 'code'])->middleware('throttle:login-send')->name('admin.backups.key.code');
         Route::post('/key', [KeyBackupController::class, 'store'])->middleware('throttle:two-factor')->name('admin.backups.key');
         Route::get('/{name}', [BackupController::class, 'download'])->where('name', '[A-Za-z0-9_.-]+')->name('admin.backups.download');
     });
-    // System page (0.34): tables to InnoDB (R26), disclaimer (N4).
+    // System page (0.34): tables to InnoDB, disclaimer.
     Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->prefix('admin/system')->group(function () {
         Route::post('/tables', [SystemPageController::class, 'convertTables'])->middleware('throttle:install')->name('admin.system.tables');
         Route::post('/disclaimer', [SystemPageController::class, 'acceptDisclaimer'])->name('admin.system.disclaimer');
     });
     Route::get('/admin/invoice-archive/{archived}/pdf', [InvoicePdfController::class, 'archived'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('archived')->name('admin.invoice-archive.pdf');
     Route::get('/admin/invoices/{invoice}/pdf', [InvoicePdfController::class, 'admin'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->name('admin.invoices.pdf');
-    // Package 20: the live preview of the editor of templates and the sample PDF of a template (made-up data only).
+    // The live preview of the editor of templates and the sample PDF of a template (made-up data only).
     Route::get('/admin/document-template-pdf/preview/{token}', [DocumentTemplateController::class, 'preview'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->where('token', '[A-Za-z0-9]{40}')->name('admin.document-templates.preview');
     Route::get('/admin/document-template-pdf/{template}/sample', [DocumentTemplateController::class, 'sample'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('template')->name('admin.document-templates.sample');
     // 0.46: a letters PDF made in the background (private file, only for who may see all its letters).
@@ -187,7 +187,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/deletion', [PortalProfileController::class, 'requestDeletion'])->middleware('throttle:login-send')->name('portal.profile.deletion');
         });
         Route::get('/team/{event}/{list?}', [PortalTeamController::class, 'show'])->middleware(RequireFullLogin::class)->name('portal.team');
-        // Expense claims of team members (E1d.3): money and the IBAN need a full login.
+        // Expense claims of team members: money and the IBAN need a full login.
         Route::middleware(RequireFullLogin::class)->prefix('expenses')->group(function () {
             Route::get('/', [PortalExpensesController::class, 'index'])->name('portal.expenses');
             Route::post('/', [PortalExpensesController::class, 'store'])->name('portal.expenses.store');
@@ -214,7 +214,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/children/{child}/forms/{form}', [PortalFormController::class, 'update'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.update');
         Route::get('/emergency-contacts', [PortalFormController::class, 'emergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency');
         Route::post('/emergency-contacts', [PortalFormController::class, 'saveEmergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency.save');
-        // Custom fields the person may change itself (V8): its own and those of its children.
+        // Custom fields the person may change itself: its own and those of its children.
         Route::post('/people/{person}/fields', [PortalFieldsController::class, 'save'])->middleware(RequireFullLogin::class)->name('portal.fields.save');
     });
 });

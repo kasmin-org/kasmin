@@ -10,7 +10,7 @@ use App\Support\Settings;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Package 05: a file over MCP at the largest size a tool hands over (ApiTool::$maxFileBytes, 8 MB). The file, its base64
+ * A file over MCP at the largest size a tool hands over (ApiTool::$maxFileBytes, 8 MB). The file, its base64
  * and the JSON of the answer are in memory at once – about five times the file – and stay within 128 MB. The document of an
  * event is streamed by the API, so the tool reads it in pieces.
  */

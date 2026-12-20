@@ -32,7 +32,7 @@ use Tests\TestCase;
  * B1 (0.44): every public form has a minimum age – new forms the age at which guardianships end (18 by default). Who is
  * younger is not taken: "Please let your legal guardian register you", with a link to the login of the portal. Forms
  * without a date of birth (newsletter, sign-up) ask for a tick "I am at least … years old". The way of 0.37 (minors name a
- * legal guardian, who confirms by mail) is gone. V9: the address of the form becomes the address of the person.
+ * legal guardian, who confirms by mail) is gone. The address of the form becomes the address of the person.
  * The example of docs/admin/registration.md: Mia (12) and Alex (36) send the form of the vision quest.
  */
 class PublicFormMinimumAgeTest extends TestCase
@@ -111,7 +111,7 @@ class PublicFormMinimumAgeTest extends TestCase
 
     public function test_without_children_and_legal_guardians_nobody_is_sent_to_a_legal_guardian(): void
     {
-        // Review after 0.44: a club without children (switch off) has no legal guardians who could register anybody in the
+        // A club without children (switch off) has no legal guardians who could register anybody in the
         // portal; the form said "Children are registered by their legal guardian in the portal" and sent a 16-year-old there.
         Children::set(false, 'test');
         $this->form();
@@ -179,7 +179,7 @@ class PublicFormMinimumAgeTest extends TestCase
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true, 'min_age' => 16]);
         $this->get('/f/news')->assertOk()->assertSee('I am at least 16 years old.')->assertSeeHtml('name="age_confirmed"')->assertDontSeeHtml('name="birth_date"');
         $mail = ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'locale' => 'en', 'privacy' => '1'];
-        // G37: a tick left empty asks to confirm – it does not assume a child (that text comes only with a date of birth).
+        // A tick left empty asks to confirm – it does not assume a child (that text comes only with a date of birth).
         $this->from('/f/news')->post('/f/news', $mail)->assertSessionHasErrors(['age_confirmed' => 'Please confirm that you are at least 16 years old.']);
         $this->followingRedirects()->from('/f/news')->post('/f/news', $mail)->assertDontSee('Please let your legal guardian register you')
             ->assertDontSee('To the login of the portal')->assertSeeHtml('id="age_confirmed-error"');
@@ -187,7 +187,7 @@ class PublicFormMinimumAgeTest extends TestCase
         PublicForm::query()->where('slug', 'news')->update(['min_age' => 0]);
         $this->get('/f/news')->assertOk()->assertDontSeeHtml('name="age_confirmed"');
 
-        // The sign-up form (B16): the same tick.
+        // The sign-up form: the same tick.
         $signup = PublicForm::query()->where('kind', 'signup')->sole();
         $signup->update(['active' => true]);
         $this->assertSame(18, $signup->min_age);
@@ -215,7 +215,7 @@ class PublicFormMinimumAgeTest extends TestCase
         $this->assertFalse($form->refresh()->asksAddress());
     }
 
-    /** N8 (241B): the form names the fixed fields by their own names and leaves out those hidden in the portal. */
+    /** The form names the fixed fields by their own names and leaves out those hidden in the portal. */
     public function test_the_form_follows_the_names_and_the_hiding_of_the_fixed_fields(): void
     {
         $form = $this->form('required');
@@ -237,7 +237,7 @@ class PublicFormMinimumAgeTest extends TestCase
 
     public function test_the_consent_to_a_membership_for_the_duration_comes_with_the_address(): void
     {
-        // A role that makes non-members members for the duration of the event (V3), in a form with the address (V9).
+        // A role that makes non-members members for the duration of the event, in a form with the address.
         $type = MembershipType::query()->create(['name' => 'Quest member', 'pays_fee' => true, 'fee_cents' => 500]);
         $this->event->roles()->update(['event_membership_type_id' => $type->id, 'event_membership_fee_cents' => 500]);
         $this->form('required', ['min_age' => 10]);

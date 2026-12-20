@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Backups in the browser, for administrators (AD83, N07): make one now, download one (plain or encrypted with the
+ * Backups in the browser, for administrators: make one now, download one (plain or encrypted with the
  * passphrase), send one to the storage outside the server, and open an encrypted one again. No shell is needed.
  */
 class BackupController extends Controller

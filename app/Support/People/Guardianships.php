@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Links child ↔ legal guardian (P38, 0.44), the same rules for the admin interface, the portal, the import, REST and MCP:
+ * Links child ↔ legal guardian (0.44), the same rules for the admin interface, the portal, the import, REST and MCP:
  * - every child has **exactly one** legal guardian in Kasmin: it registers, pays, changes the data and the safety sheet and
  *   sees the child in the portal; the other legal guardian is an emergency contact of the child, without access;
  * - only the administration changes the legal guardian of a child (change()): the child and its future invoices go to the
@@ -55,7 +55,7 @@ class Guardianships
     }
 
     /**
-     * The administration changes the legal guardian of a child (P38): the guardianship of the old one ends yesterday, the
+     * The administration changes the legal guardian of a child: the guardianship of the old one ends yesterday, the
      * new one runs from today. Invoices issued so far stay with the old legal guardian; the next ones go to the new one.
      * Returns false if $guardian is the legal guardian already. A child without a legal guardian simply gets one.
      */
@@ -156,7 +156,7 @@ class Guardianships
         DB::table('guardianships')->where($pair)->exists()
             ? DB::table('guardianships')->where($pair)->update(['starts_on' => $startsOn, 'ends_on' => null, 'updated_at' => now()])
             : DB::table('guardianships')->insert($pair + ['starts_on' => $startsOn, 'created_at' => now(), 'updated_at' => now()]);
-        app(RuleGroupRefresh::class)->mark([$child->id, $guardian->id]); // the rule "newsletter only" reads the family (N11)
+        app(RuleGroupRefresh::class)->mark([$child->id, $guardian->id]); // the rule "newsletter only" reads the family
     }
 
     private static function endRunning(int $childId): void

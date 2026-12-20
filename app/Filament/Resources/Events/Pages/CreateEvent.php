@@ -17,7 +17,7 @@ class CreateEvent extends CreateRecord
     protected static string $resource = EventResource::class;
 
     /**
-     * N4: with "Template (optional)" the new event gets what the template configures – roles, prices, payment plan and
+     * With "Template (optional)" the new event gets what the template configures – roles, prices, payment plan and
      * documents, their dates moved to the new start – and its picture.
      */
     protected function afterCreate(): void

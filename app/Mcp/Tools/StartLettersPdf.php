@@ -18,7 +18,7 @@ class StartLettersPdf extends ApiTool
 
     protected string $scope = 'mail:read';
 
-    /** The letters about invoices with the finance scope alone (F2), as in REST. */
+    /** The letters about invoices with the finance scope alone, as in REST. */
     protected string $orScope = 'finance:read';
 
     public function handle(Request $request): Response

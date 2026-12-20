@@ -8,7 +8,7 @@ use App\Support\Auth\GroupRoles;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A role given to a group by hand (V17): everybody who is a member of the group today has the role, optionally only for
+ * A role given to a group by hand: everybody who is a member of the group today has the role, optionally only for
  * one event. Never the role administrator, never a group that is filled by rules or has a waitlist (GroupRoles).
  *
  * @property int $id
@@ -26,7 +26,7 @@ class GroupRoleAssignment extends BaseModel
     {
         static::saving(fn (GroupRoleAssignment $assignment) => GroupRoles::guardAssignment($assignment));
         static::deleting(fn (GroupRoleAssignment $assignment) => GroupRoles::guardChange());
-        // The approvers of expense claims may change (R34).
+        // The approvers of expense claims may change.
         static::saved(fn () => FourEyes::checkAfterCommit());
         static::deleted(fn () => FourEyes::checkAfterCommit());
     }

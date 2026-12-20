@@ -1,6 +1,6 @@
 <?php
 
-// N11 (37): Regeln in Blöcken – Gruppen „Nach Regeln“ und Bedingungen der Automationen.
+// Regeln in Blöcken – Gruppen „Nach Regeln“ und Bedingungen der Automationen.
 return [
     'title' => 'Regeln', 'match' => 'Personen müssen passen zu', 'matches' => ['all' => 'allen Regeln (UND)', 'any' => 'mindestens einer Regel (ODER)'],
     'add_rule' => 'Regel hinzufügen', 'block' => 'Block', 'add_block' => 'Block hinzufügen',

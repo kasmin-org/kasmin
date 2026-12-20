@@ -20,7 +20,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * People by how often they took part and by their age on a day (N11): filter and column of the list of people, REST and MCP count alike.
+ * People by how often they took part and by their age on a day: filter and column of the list of people, REST and MCP count alike.
  */
 class PastEventsTest extends TestCase
 {

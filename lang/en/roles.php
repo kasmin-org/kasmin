@@ -9,7 +9,7 @@ return [
     'contact_protected' => 'Only administrators can change the e-mail address of a person with an administrative role.', 'only_administrators' => 'Only administrators can assign roles.', 'last_administrator' => 'The last administrator cannot be removed.',
     'one_administrator' => 'There is only one administrator. Please name a second one, so that the organisation does not depend on one person.',
     'scope' => 'Counts for', 'scopes' => ['all' => 'Everything', 'own' => 'Own events only'], 'scope_hint' => 'Own events: events the person takes part in as team member (confirmed by the team) or was assigned to, for some time after the end: the number of days is set under Administration → Organisation (180 unless changed). All other areas are closed.', 'event_hint' => 'Empty = events the person takes part in as team member.',
-    // Roles through groups (V17)
+    // Roles through groups
     'group_hint' => 'Everybody who is a member of this group has the role, as long as they are a member. The role administrator is never given to a group.',
     'group_description' => 'Everybody in this group has these roles while they are a member; whoever leaves the group loses them at once. Only administrators give and take them, and only administrators add and remove the members.',
     'group_no_administrator' => 'The role administrator cannot be given to a group: administrators are always assigned to the person.',

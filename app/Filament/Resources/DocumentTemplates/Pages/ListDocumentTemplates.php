@@ -14,7 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ListRecords;
 
-/** Package 20: the templates; a new one starts from a design and opens in the editor. */
+/** The templates; a new one starts from a design and opens in the editor. */
 class ListDocumentTemplates extends ListRecords
 {
     protected static string $resource = DocumentTemplateResource::class;

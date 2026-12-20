@@ -45,14 +45,14 @@ class EventResource extends Resource
         return Permissions::current('finance') || Permissions::restriction() !== [] || Permissions::restriction('health') !== [] || Permissions::currentCreatesEvents();
     }
 
-    /** With "Events: edit", or with the right "create own events" (V14): then with the person itself as organiser. */
+    /** With "Events: edit", or with the right "create own events": then with the person itself as organiser. */
     public static function canCreate(): bool
     {
         return Permissions::currentCreatesEvents();
     }
 
     /**
-     * The events somebody may open: only the own ones for roles that count for these (RO01).
+     * The events somebody may open: only the own ones for roles that count for these.
      *
      * @return Builder<Event>
      */
@@ -81,13 +81,13 @@ class EventResource extends Resource
             return false;
         }
 
-        // Who creates own events deletes the ones it organises while nobody is registered (V14).
+        // Who creates own events deletes the ones it organises while nobody is registered.
         return Permissions::current('events', 'edit') || (Permissions::currentCreatesEvents() && $record->organiser_id !== null && (int) $record->organiser_id === (int) auth()->id() && ! $record->participations()->exists());
     }
 
     protected static ?string $recordTitleAttribute = 'title';
 
-    /** Global search (AD10). */
+    /** Global search. */
     public static function getGloballySearchableAttributes(): array
     {
         return ['title', 'location'];
@@ -125,7 +125,7 @@ class EventResource extends Resource
         ];
     }
 
-    /** G26: the pages of one event as tabs at the top – registrations, edit, schedule, groups, lists (and the dates of a recurrence). */
+    /** The pages of one event as tabs at the top – registrations, edit, schedule, groups, lists (and the dates of a recurrence). */
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
     public static function getRecordSubNavigation(Page $page): array

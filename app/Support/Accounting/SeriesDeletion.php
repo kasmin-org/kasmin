@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Deleting an event series whose events book on its cost centre (0.42, Q45). There is no cost centre per event (0.33), so
+ * Deleting an event series whose events book on its cost centre (0.42). There is no cost centre per event (0.33), so
  * the events go either to **no series** – then they book on the standard cost centre – or into **another series**, whose
  * cost centre they book on from then on. The booking lines of the events in **open** periods follow by a booking of the
  * kind "cost_center_move" (CostCenterMoves); closed periods stay as they are, the cost centre of the deleted series stays

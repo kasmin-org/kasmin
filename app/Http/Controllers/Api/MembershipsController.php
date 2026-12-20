@@ -13,8 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Memberships of a person: which membership type from when to when (V2). Scopes: people:read, people:write. At most one
- * membership per person on any day, whatever its type (02b); ending keeps the membership in the history. The rules are those
+ * Memberships of a person: which membership type from when to when. Scopes: people:read, people:write. At most one
+ * membership per person on any day, whatever its type; ending keeps the membership in the history. The rules are those
  * of Memberships – the admin interface, the import and MCP (which passes these calls through) follow the same.
  */
 class MembershipsController extends ApiController
@@ -29,9 +29,9 @@ class MembershipsController extends ApiController
 
     /**
      * Gives the person a membership: type is the id or the name of a membership type, starts_on defaults to today.
-     * joining_fee and joining_fee_installments default to those of the type (V18); 0 waives the joining fee. A change of the
-     * type – a lasting membership runs on the day before starts_on – owes none, whatever joining_fee says (3B). A membership of
-     * another type that runs on starts_on ends the day before (change of the type, 02b) – the answer lists it with its new
+     * joining_fee and joining_fee_installments default to those of the type; 0 waives the joining fee. A change of the
+     * type – a lasting membership runs on the day before starts_on – owes none, whatever joining_fee says. A membership of
+     * another type that runs on starts_on ends the day before (change of the type) – the answer lists it with its new
      * ends_on. 422 (field type): a membership of the same type in the period, or one that begins on or after starts_on.
      */
     public function store(Request $request, string $person): JsonResponse
@@ -52,7 +52,7 @@ class MembershipsController extends ApiController
 
     /**
      * Ends a membership (ends_on = the last day), lets it run again (ends_on null) or corrects the first day (starts_on). It
-     * ends nothing else: an overlap with another membership of any type answers 422 (02b).
+     * ends nothing else: an overlap with another membership of any type answers 422.
      */
     public function update(Request $request, string $person, int $membership): JsonResponse
     {

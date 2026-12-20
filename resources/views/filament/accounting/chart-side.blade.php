@@ -1,5 +1,5 @@
 {{--
-    One side of the overview of the chart (package 19): per type its groups, per group its accounts with their balance and the
+    One side of the overview of the chart: per type its groups, per group its accounts with their balance and the
     total of the group, at the end the total of the side. $side: ['sections' => …, 'total' => int]; $caption: what the table
     holds; $extra: rows below the groups (label => cents), e.g. the result not closed yet; $totalLabel; $period.
 --}}

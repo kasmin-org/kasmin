@@ -21,7 +21,7 @@ class Money
     /** The field alone, its state as it is typed (12.50): where another field with the same state stores the cents (asCents()). */
     public static function typed(string $name, string $label): TextInput
     {
-        // N1 (175B): at most two decimal places, as over REST – 0.125 is refused, not rounded.
+        // At most two decimal places, as over REST – 0.125 is refused, not rounded.
         return TextInput::make($name)->label($label)->numeric()->step('0.01')->minValue(0)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule());
     }
 

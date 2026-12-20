@@ -22,11 +22,11 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Self-update for installations on plain web hosting (UP01). Not available in Docker (UP02).
+ * Self-update for installations on plain web hosting. Not available in Docker.
  *
  * 1. precheck(): requirements of the target version (PHP, extensions, functions, writable directories, disk space)
- * 2. run(): download with SHA-256 check and – once a public key is configured (package 10) – the signature, database and
- *    code backup, replace the files (rollback on error), empty OPcache. N2 (3): download, check and unpacking are the stages of
+ * 2. run(): download with SHA-256 check and – once a public key is configured – the signature, database and
+ *    code backup, replace the files (rollback on error), empty OPcache. Download, check and unpacking are the stages of
  *    the set-up script (ks_job_step() in installer/kasmin-setup.php, one implementation): run() does them one after the other;
  *    the update page does one stage per request with a progress bar (begin(), advance(), install()) and goes on after a
  *    stopped request or a closed browser where it stopped (the state in storage/app/updates/job.json).
@@ -40,12 +40,12 @@ class Updater
 
     public const MIN_FREE_BYTES = 400 * 1024 * 1024;
 
-    /** The lock that lets only one update run at a time (review after 0.63), and how long it holds at most (seconds). */
+    /** The lock that lets only one update run at a time, and how long it holds at most (seconds). */
     public const LOCK = 'kasmin.update';
 
     private const int LOCK_SECONDS = 900;
 
-    /** @var list<string> what finish() changed (0.47.1: .env; package 07: the data, by the migrations), for the page that ends the update */
+    /** @var list<string> what finish() changed (0.47.1: .env; The data, by the migrations), for the page that ends the update */
     public array $report = [];
 
     public function __construct(private readonly Releases $releases) {}
@@ -79,7 +79,7 @@ class Updater
         }
         $free = @disk_free_space(base_path());
         $checks[] = ['label' => (string) __('system.requirements.disk'), 'ok' => $free === false || $free >= self::MIN_FREE_BYTES];
-        // N11 (F30): the oldest version the release can be installed over.
+        // The oldest version the release can be installed over.
         $problem = $reason = null;
         $own = self::versionToUpdate();
         if ($target['minimum_from'] !== null) {
@@ -105,7 +105,7 @@ class Updater
         // A package and its checksum, both files of this release of the Kasmin repository (after 0.46.2).
         $checks[] = ['label' => (string) __('system.requirements.package'), 'ok' => $release !== null && Releases::isDownload((string) ($release['zip'] ?? ''), $release['tag'])
             && Releases::isDownload((string) ($release['sha256'] ?? ''), $release['tag'])];
-        // Package 10: once Kasmin has a public key, a package is only installed with its signature, verified with ext-sodium.
+        // Once Kasmin has a public key, a package is only installed with its signature, verified with ext-sodium.
         if (ReleaseSignature::required()) {
             $checks[] = ['label' => (string) __('system.requirements.signature'), 'ok' => $release !== null && Releases::isDownload($release['minisig'] ?? '', $release['tag'])];
             $checks[] = ['label' => (string) __('system.requirements.sodium'), 'ok' => ReleaseSignature::sodiumAvailable()];
@@ -135,7 +135,7 @@ class Updater
         @set_time_limit(600);
         Requirements::moreMemory(); // where the server allows it; the update also fits into 128 MB
         $release = $this->checked($version);
-        // Review after 0.63: one update at a time. Two runs (the automatic update, the hook of a pipeline that retries after a
+        // One update at a time. Two runs (the automatic update, the hook of a pipeline that retries after a
         // timeout, a click on the update page) would replace the files at the same time – and, while both used the same file
         // for the package, the second download overwrote the package the first run had already verified (checksum and
         // signature), before the first one unpacked it. Each run now has a folder of its own as well.
@@ -178,8 +178,8 @@ class Updater
     }
 
     /**
-     * N2 (3): starts the stages of an update to $release (a release of precheck()): a working folder of its own, the state in
-     * storage/app/updates/job.json. A job of before is dropped. Review of N2: not while another update runs (the automatic
+     * Starts the stages of an update to $release (a release of precheck()): a working folder of its own, the state in
+     * storage/app/updates/job.json. A job of before is dropped. Not while another update runs (the automatic
      * update, the hook, a second page) – its folder and its state would be deleted under it.
      *
      * @param  array<string, mixed>  $release
@@ -211,14 +211,14 @@ class Updater
         $this->forgetJob();
         $dir = storage_path('app/updates');
         File::ensureDirectoryExists($dir, 0700);
-        // Review after 0.63: each run has a folder of its own, so that the file that was verified is the file that is unpacked.
+        // Each run has a folder of its own, so that the file that was verified is the file that is unpacked.
         $job = \ks_job_new($dir.'/run-'.Str::random(16), ['zip' => self::text($release['zip'] ?? null), 'sha' => self::text($release['sha256'] ?? null), 'sig' => $minisig,
             'name' => 'kasmin-'.self::text($release['tag'] ?? null).'.zip', 'allow_unsigned' => false]);
         File::put(self::jobFile(), (string) json_encode($job + ['release' => $release], JSON_UNESCAPED_SLASHES));
     }
 
     /**
-     * The update that was started and is not installed yet (N2: the update page offers to go on), or null.
+     * The update that was started and is not installed yet (the update page offers to go on), or null.
      *
      * @return array<string, mixed>|null
      */
@@ -237,7 +237,7 @@ class Updater
     }
 
     /**
-     * N2 (3): one stage of the started update – a piece of 5 MB of the download, the check of checksum and signature, or a block
+     * One stage of the started update – a piece of 5 MB of the download, the check of checksum and signature, or a block
      * of the unpacking. Returns the job with its phase (download, verify, extract, unpacked) and percent.
      *
      * @return array<string, mixed>
@@ -307,7 +307,7 @@ class Updater
         return \ks_job_percent($job);
     }
 
-    /** The page drops a started update (review of N2: not while a stage of it runs). */
+    /** The page drops a started update (not while a stage of it runs). */
     public function discard(): void
     {
         $lock = Cache::lock(self::LOCK, 60);
@@ -342,7 +342,7 @@ class Updater
     }
 
     /**
-     * N2 (3): installs the unpacked files of the started update (advance() reached "unpacked"): database and code backup, the
+     * Installs the unpacked files of the started update (advance() reached "unpacked"): database and code backup, the
      * files swapped (rollback on error), OPcache emptied. Returns the URL that finishes the update (database migrations) in a
      * new request.
      */
@@ -360,7 +360,7 @@ class Updater
             @set_time_limit(600);
             /** @var array<string, mixed> $release */
             $release = $job['release'];
-            // Review of N2: a job can wait for days (a closed page, "Go on" later) – meanwhile this or a newer version may have
+            // A job can wait for days (a closed page, "Go on" later) – meanwhile this or a newer version may have
             // been installed. Kasmin only goes forward, also here.
             if (! version_compare(self::text($release['version'] ?? null), (string) preg_replace('/[-+].*$/', '', self::text(config('kasmin.version'))), '>')) {
                 throw new RuntimeException((string) __('system.update.up_to_date'));
@@ -426,7 +426,7 @@ class Updater
     }
 
     /**
-     * Package 10: the signature of the package, with one of the public keys of this version (ReleaseSignature). A signature
+     * The signature of the package, with one of the public keys of this version (ReleaseSignature). A signature
      * that does not verify leaves the installation as it is, is recorded in the audit log and named in the error.
      */
     private function verifySignature(string $zip, string $url, mixed $version): void
@@ -452,11 +452,11 @@ class Updater
             return false;
         }
         @unlink($file);
-        Opcache::reset(); // another PHP process may have compiled old files in the meantime (P06)
-        UpdateHistory::selfUpdate(isset($state['started']) && is_string($state['started']) ? Carbon::parse($state['started']) : null); // N7 (238): kasmin:upgrade writes the entry
+        Opcache::reset(); // another PHP process may have compiled old files in the meantime
+        UpdateHistory::selfUpdate(isset($state['started']) && is_string($state['started']) ? Carbon::parse($state['started']) : null); // Kasmin:upgrade writes the entry
 
         $ok = Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
-        // Package 07: what the migrations changed in the data, on the page that ends the update and in the mail of the automatic one.
+        // What the migrations changed in the data, on the page that ends the update and in the mail of the automatic one.
         $this->report = UpgradeReport::pulled();
         AutoUpdate::keepReport($this->report); // the page of this request is seen by nobody when the automatic update calls it
 
@@ -477,7 +477,7 @@ class Updater
             $url = self::text($release['requirements']);
             $get = fn (string $u): string => Http::timeout(15)->withOptions(Releases::HTTPS_ONLY)->withHeaders(['User-Agent' => 'kasmin'])->get($u)->throw()->body();
             $text = $get($url);
-            // N7 (212B): once a release key is configured, the file of a stable release counts only with a valid signature (fail
+            // Once a release key is configured, the file of a stable release counts only with a valid signature (fail
             // closed: without one, or with one that does not verify, the requirements of this version count) – as the set-up script.
             if (ReleaseSignature::required() && preg_match('/^v\d+\.\d+\.\d+$/', self::text($release['tag'] ?? null)) === 1) {
                 $file = (string) tempnam(sys_get_temp_dir(), 'ksreq');
@@ -489,7 +489,7 @@ class Updater
                 }
             }
             $data = json_decode($text, true);
-            // As the set-up script (review of N2): the signature names only the file – its version must be the one of the release.
+            // As the set-up script: the signature names only the file – its version must be the one of the release.
             if (! is_array($data) || (isset($data['version']) && (! is_scalar($data['version']) || (string) $data['version'] !== ltrim(self::text($release['tag'] ?? null), 'v')))) {
                 return $fallback;
             }

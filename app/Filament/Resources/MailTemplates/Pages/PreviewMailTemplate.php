@@ -22,7 +22,7 @@ use Illuminate\Support\HtmlString;
 
 /**
  * Preview of a template with the data of a real recipient, chosen from a list, for desktop and phone, and a test
- * mail to oneself (MT09, TP08).
+ * mail to oneself.
  */
 class PreviewMailTemplate extends Page
 {

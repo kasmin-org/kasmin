@@ -15,7 +15,7 @@ use Tests\Support\TakesOver;
 use Tests\TestCase;
 
 /**
- * N11 (S12): the participants of an event come along into its copy over REST and MCP, with a preview (dry_run).
+ * The participants of an event come along into its copy over REST and MCP, with a preview (dry_run).
  */
 class TakeOverApiTest extends TestCase
 {

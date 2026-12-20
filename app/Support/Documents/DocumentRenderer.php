@@ -11,12 +11,12 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Package 20: PDFs from templates. Filled templates that share their page settings become one DomPDF document (the letters
+ * PDFs from templates. Filled templates that share their page settings become one DomPDF document (the letters
  * with their invoices, as before); others are rendered one by one and joined (PdfJoin).
  *
  * DomPDF loads nothing from outside: no remote addresses, and of the local protocols only data: URIs and the files of the
  * images of this one PDF – Kasmin writes each image once into a folder of its own and allows DomPDF only that folder
- * (chroot), so 40 letters with a logo hold it once, not 80 times (review of package 20). A template cannot make it read a
+ * (chroot), so 40 letters with a logo hold it once, not 80 times. A template cannot make it read a
  * file or call an address: its texts are escaped, its images are data URIs Kasmin made.
  *
  * A payment part or slip must start at a fixed place of the last page (the Swiss payment part 192 mm from the top). DomPDF

@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Own fields of people (V8). The fields themselves: read with people:read, created, changed and deleted with
+ * Own fields of people. The fields themselves: read with people:read, created, changed and deleted with
  * settings:write (as on the page of the fields in the admin interface). The values of a person: people:read /
  * people:write – plus the scope of the field's area when it is not "people" (health → health:read/health:write …).
  * A field is addressed by its id or its exact name.
@@ -42,7 +42,7 @@ class PersonFieldsController extends ApiController
     }
 
     /**
-     * N7 (204A): the fixed fields of a person (first_name, last_name, birth_date, gender, email, mobile, address, country) with
+     * The fixed fields of a person (first_name, last_name, birth_date, gender, email, mobile, address, country) with
      * their names, place in the order (sort: the same scale as the own fields), section, whether the administration and the
      * portal show them, required, what Kasmin needs them for and what stops working when one is hidden.
      */
@@ -53,7 +53,7 @@ class PersonFieldsController extends ApiController
         return response()->json(['data' => array_map(CoreFields::present(...), CoreFields::ordered())]);
     }
 
-    /** N7 (204A): changes a fixed field; only what is given changes. The type stays, a fixed field is never deleted. */
+    /** Changes a fixed field; only what is given changes. The type stays, a fixed field is never deleted. */
     #[BodyParameter('name', 'Own name (at most 150 characters); null or empty: the standard name of the language.', type: 'string')]
     #[BodyParameter('help', 'Help text shown below the field where somebody fills it in (at most 255 characters); null or empty: none.', type: 'string')]
     #[BodyParameter('sort', 'Place in the order of the person form and the portal (the same scale as "sort" of the own fields).', type: 'integer')]
@@ -80,7 +80,7 @@ class PersonFieldsController extends ApiController
         return response()->json(['data' => CoreFields::present($key)]);
     }
 
-    /** Creates a custom field (V8). */
+    /** Creates a custom field. */
     #[BodyParameter('name', 'Name of the field (unique, at most 150 characters).', required: true, type: 'string')]
     #[BodyParameter('type', 'text, number, date, choice or auto_number; not changeable once the field has values.', required: true, type: 'string')]
     #[BodyParameter('multiple', 'Choice: several at once. Back to one only while nobody has more than one.', type: 'boolean')]
@@ -218,14 +218,14 @@ class PersonFieldsController extends ApiController
                 throw new AuthorizationException(__('person_fields.errors.not_allowed', ['field' => $field->name]).' Scope: '.PersonFields::apiScope($field->edit_area, 'edit'));
             }
         }
-        // A field only for some groups takes no value for anybody else (P8): it would be hidden at once.
+        // A field only for some groups takes no value for anybody else: it would be hidden at once.
         $this->fields->refuseNotApplying($model, $data['values']);
         $this->fields->setMany($model, $data['values']);
 
         return response()->json(['data' => $this->fields->forApi($model)]);
     }
 
-    // --- Sections (P8, 0.43) --------------------------------------------------------------------------------------
+    // --- Sections (0.43) --------------------------------------------------------------------------------------
 
     /** The sections of custom fields (headings on the person page and in the portal), in their order, with their fields. */
     public function sections(): JsonResponse

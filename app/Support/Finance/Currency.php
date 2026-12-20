@@ -16,7 +16,7 @@ use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The one currency of the installation (N11, F37): euro or Swiss franc. Every amount is in it; an invoice keeps the currency it was
+ * The one currency of the installation: euro or Swiss franc. Every amount is in it; an invoice keeps the currency it was
  * issued in. It can be chosen until the first amount is invoiced, paid or booked – nothing is ever converted.
  */
 final class Currency

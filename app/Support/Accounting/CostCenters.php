@@ -17,12 +17,12 @@ use App\Support\Backup\DatabaseBackup;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Rules of cost centres (E1e.2, E1e.6, E1f.1, E1f.4, E1j):
+ * Rules of cost centres:
  * - one over all years, active or not per period; a new period takes over the active ones;
  * - "carries its result" (into a fund) or "is allocated" (no fund, must be allocated, at 0 after the closing);
  *   allocations only go to cost centres that carry their result (no chains);
  * - deleting: never the standard one, never while it receives an allocation in an open period, never with bookings in
- *   closed periods or a budget in a closed period (reopen first, P30); bookings are moved to another cost centre, or – only manual bookings in open
+ *   closed periods or a budget in a closed period (reopen first); bookings are moved to another cost centre, or – only manual bookings in open
  *   periods – deleted after typing the confirmation sentence; a backup is made before.
  */
 class CostCenters
@@ -67,7 +67,7 @@ class CostCenters
         if (Accounting::hasClosedLines($center)) {
             $reasons[] = (string) __('accounting.cost_centers.closed_lines');
         }
-        // The budget of a closed period stays as it was closed (P30): it would move with the cost centre.
+        // The budget of a closed period stays as it was closed: it would move with the cost centre.
         $budgets = Period::query()->where('status', 'closed')->whereHas('budgets', fn ($q) => $q->where('cost_center_id', $center->id)->where('amount_cents', '!=', 0))
             ->oldest('starts_on')->get(['name'])->map(fn (Period $period) => $period->name)->all();
         if ($budgets !== []) {
@@ -101,7 +101,7 @@ class CostCenters
 
     /**
      * Everything that names a cost centre and books on it later: moved with the bookings when a cost centre is deleted. Lines
-     * of single invoices (R20) and the start states of documents from before the start move too; the cost centre of an
+     * of single invoices and the start states of documents from before the start move too; the cost centre of an
      * invoice line is not printed, an issued invoice looks the same.
      */
     public const DOCUMENTS = ['event_series', 'event_installments', 'membership_types', 'invoice_lines', 'opening_items',
@@ -176,7 +176,7 @@ class CostCenters
                 }
                 DB::table('payments')->where('booked_cost_center_id', $center->id)->update(['booked_cost_center_id' => $target->id]);
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => $target->id]);
-                app(Budgets::class)->moveTo($center, $target); // planned per account or as a result (R41)
+                app(Budgets::class)->moveTo($center, $target); // planned per account or as a result
                 foreach ($center->periods()->pluck('periods.id') as $periodId) {
                     $target->periods()->syncWithoutDetaching([$periodId]);
                 }
@@ -198,7 +198,7 @@ class CostCenters
         });
     }
 
-    /** "carries its result" ↔ "is allocated" (E1f.1). */
+    /** "carries its result" ↔ "is allocated". */
     public function setCarries(CostCenter $center, bool $carries, ?Fund $fund = null): void
     {
         if (! $carries) {

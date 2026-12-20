@@ -1,5 +1,5 @@
 /*
- * The date field of the portal and the public forms (N11, 33; component x-date-input): the page has a text field, the script adds
+ * The date field of the portal and the public forms (component x-date-input): the page has a text field, the script adds
  * the button for the calendar of the device and checks what is typed when the field is left. Without JavaScript the text field
  * stays, and the server reads the same texts (App\Support\Input\DateText).
  */

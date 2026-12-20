@@ -18,7 +18,7 @@ use Livewire\Attributes\Session;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The groups as a tree (N11, 42), its branches to open and close; the closed ones stay closed for the session.
+ * The groups as a tree, its branches to open and close; the closed ones stay closed for the session.
  *
  * @phpstan-import-type Branch from GroupTree
  */

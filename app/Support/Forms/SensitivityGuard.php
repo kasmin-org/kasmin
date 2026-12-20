@@ -11,8 +11,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Who may edit forms must not get access to health data that way: once there are answers, only people with access to
  * the safety sheets may make a confidential field less confidential, rename or remove it, turn the safety sheet
- * into an ordinary form (no emergency contacts, no health data) or delete it (SF06, SF20) – nor let a choice of a confidential field mean
- * "nothing to report" (N11, 47): who chose it would no longer stand out on the kitchen list.
+ * into an ordinary form (no emergency contacts, no health data) or delete it – nor let a choice of a confidential field mean
+ * "nothing to report": who chose it would no longer stand out on the kitchen list.
  */
 class SensitivityGuard
 {
@@ -26,7 +26,7 @@ class SensitivityGuard
 
     public static function form(Form $form, bool $deleting = false): void
     {
-        // Emergency contacts and "contains health data" (N4) are switched off only by who may see health data.
+        // Emergency contacts and "contains health data" are switched off only by who may see health data.
         foreach (['family_emergency_contacts', 'health_data'] as $setting) {
             if ($form->getOriginal($setting) && ($deleting || ! (bool) $form->getAttribute($setting))) {
                 self::check($form->id);

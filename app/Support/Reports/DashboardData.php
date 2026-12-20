@@ -27,7 +27,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Figures for the dashboard (AD01–AD05). Only counts and names – no confidential values.
+ * Figures for the dashboard. Only counts and names – no confidential values.
  */
 class DashboardData
 {
@@ -120,11 +120,11 @@ class DashboardData
         ];
     }
 
-    /** G25: a registration that closes within this many days is a warning at the top of the dashboard. */
+    /** A registration that closes within this many days is a warning at the top of the dashboard. */
     public const int CLOSING_DAYS = 7;
 
     /**
-     * G25: warnings at the top of "To do today" – a bus with more riders than seats, the registration of an event that closes
+     * Warnings at the top of "To do today" – a bus with more riders than seats, the registration of an event that closes
      * within a week. Only for events the person may open (also roles for the own events); counts and titles only.
      *
      * @param  list<int>|null  $only  the events the person may open, null = all
@@ -151,7 +151,7 @@ class DashboardData
         return $warnings;
     }
 
-    /** @return array<string, int> to-dos (AD02) */
+    /** @return array<string, int> to-dos */
     public function todos(): array
     {
         return [
@@ -168,7 +168,7 @@ class DashboardData
         ];
     }
 
-    /** @return array<string, mixed> (AD03) */
+    /** @return array<string, mixed> */
     public function finance(): array
     {
         $invoices = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get();
@@ -182,8 +182,8 @@ class DashboardData
     }
 
     /**
-     * The forms asked for for events (N4: every active form with "Ask for it for events") per
-     * upcoming event (AD04): confirmed / missing or expired – counts only.
+     * The forms asked for for events (every active form with "Ask for it for events") per
+     * upcoming event: confirmed / missing or expired – counts only.
      *
      * @return list<array{id: int, event: string, form: string, confirmed: int, missing: int, changed: int}>
      */
@@ -224,7 +224,7 @@ class DashboardData
     }
 
     /**
-     * Automation runs due in the next 14 days and failed runs of the last 14 days (AD05).
+     * Automation runs due in the next 14 days and failed runs of the last 14 days.
      *
      * @return array{upcoming: list<array{name: string, at: Carbon, event: string|null}>, failed: int}
      */

@@ -1,5 +1,5 @@
 {{--
-    A searchable select (combobox, feedback round 02e) for the filters of the admin pages built with Blade (Lists,
+    A searchable select (combobox) for the filters of the admin pages built with Blade (Lists,
     Statistics, …): typing filters the options, but only an existing entry can be chosen – leaving the field without
     choosing puts the chosen entry back. ARIA 1.2 combobox with a list box: arrow keys, Home/End, Enter, Escape, Tab; the
     options are tapped on a phone. Bound with wire:model(.live) like a <select>:

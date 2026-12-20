@@ -14,8 +14,8 @@ use App\Support\Lists\ListTable;
 use Illuminate\Support\Carbon;
 
 /**
- * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, budget and actual per
- * account (R41), statement of funds ("Fondsspiegel", E1i), ledger of an account and open items. Every report is a
+ * Reports of the accounting: balance sheet, income statement, cost centres with budget, budget and actual per
+ * account, statement of funds ("Fondsspiegel"), ledger of an account and open items. Every report is a
  * ListTable, so it is shown on the page and exported as Excel, CSV or PDF the same way. Amounts as text in the currency
  * of the installation.
  */
@@ -24,7 +24,7 @@ class Reports
     public function __construct(private readonly Balances $balances, private readonly Budgets $budgets) {}
 
     /**
-     * Package 19: the accounts of a type by the groups of the chart – per group a heading, its accounts and its total; groups whose
+     * The accounts of a type by the groups of the chart – per group a heading, its accounts and its total; groups whose
      * accounts are all 0 are left out. $amounts gives the amounts of an account (one per column; null leaves the account out);
      * $columns the number of amount columns. Two spaces in front of a label are one step in (the page indents by them).
      *
@@ -73,7 +73,7 @@ class Reports
             $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.types.'.$type)]), Money::format($sum[$type])];
         }
         $rows[] = [(string) __('accounting.types.equity'), ''];
-        // Package 19: the equity by its groups; the equity account of the funds shows the funds one by one.
+        // The equity by its groups; the equity account of the funds shows the funds one by one.
         $funds = Fund::query()->orderByDesc('is_default')->orderBy('sort')->get();
         foreach (Chart::groups('equity') as $group) {
             $lines = [];
@@ -114,7 +114,7 @@ class Reports
         return (int) $q->sum('credit_cents') - (int) $q->sum('debit_cents');
     }
 
-    /** Income and expenses per account in a period, by the groups of the chart (package 19), optionally of one cost centre. */
+    /** Income and expenses per account in a period, by the groups of the chart, optionally of one cost centre. */
     public function incomeStatement(Period $period, ?CostCenter $center = null): ListTable
     {
         $rows = [];
@@ -139,7 +139,7 @@ class Reports
 
     /**
      * Per cost centre: income, expenses, allocation, result, budget and difference. The budget is the planned result –
-     * the sum of the account budgets where the cost centre is planned per account (R41). While "Use budgets" is off (0.39)
+     * the sum of the account budgets where the cost centre is planned per account. While "Use budgets" is off (0.39)
      * the columns budget and difference are left out, and so are cost centres that only have a budget.
      */
     public function costCenters(Period $period): ListTable
@@ -168,7 +168,7 @@ class Reports
     }
 
     /**
-     * Budget and actual per account (R41): per cost centre the income and expense accounts with a budget or with bookings
+     * Budget and actual per account: per cost centre the income and expense accounts with a budget or with bookings
      * in the period – as the income statement shows them, income and costs positive, allocations included, the closing
      * left out –, their totals and the result. The difference is positive where it is better than planned (more income,
      * fewer costs). A cost centre planned per account compares every account, one without a plan for it with 0; one with
@@ -201,7 +201,7 @@ class Reports
             $totals = ['income' => [0, 0], 'expense' => [0, 0]];
             foreach (['income', 'expense'] as $type) {
                 $lines = [];
-                // Package 19: by the groups of the chart, each with its totals.
+                // By the groups of the chart, each with its totals.
                 foreach ($groups->where('type', $type) as $group) {
                     $groupLines = [];
                     $groupSum = [0, 0];
@@ -240,7 +240,7 @@ class Reports
         ]), $rows);
     }
 
-    /** Statement of funds (Fondsspiegel, E1i): opening, result, transfers, end – per fund. */
+    /** Statement of funds (Fondsspiegel): opening, result, transfers, end – per fund. */
     public function funds(Period $period): ListTable
     {
         $rows = [];
@@ -302,7 +302,7 @@ class Reports
                 continue;
             }
             if ($key === 'suspense') {
-                // Incoming payments not assigned yet (R18) and outgoing lines of the statement not matched yet (Q29), each on its own.
+                // Incoming payments not assigned yet and outgoing lines of the statement not matched yet, each on its own.
                 foreach (['not_assigned' => fn ($e) => $e->where('kind', '!=', BankReconciliation::UNCLEAR), 'not_matched_out' => fn ($e) => $e->where('kind', BankReconciliation::UNCLEAR)] as $label => $kind) {
                     // Sums first, then the difference: the columns are unsigned, "debit - credit" per line fails on MariaDB/MySQL
                     // as soon as one line is negative.
@@ -316,7 +316,7 @@ class Reports
 
                 continue;
             }
-            // Per person, and per organisation of the address book on the receivables and credits (V11).
+            // Per person, and per organisation of the address book on the receivables and credits.
             $perPerson = JournalLine::query()->where('account_id', $account->id)->whereHas('entry', fn ($e) => $e->whereDate('date', '<=', $day->toDateString()))
                 ->selectRaw('person_id, organisation_id, SUM(debit_cents) - SUM(credit_cents) AS balance')->groupBy('person_id', 'organisation_id')->with('person', 'organisation')->get();
             foreach ($perPerson as $row) {

@@ -36,7 +36,7 @@ return [
         'import_partial' => 'Not finished within the time limit of the server: :remaining rows are still to do. Import the same file again – the rows done are recognised and skipped, the import goes on where it stopped.',
         'import_ambiguous' => ':ambiguous row(s) with an ambiguous amount like 0.125 (three digits after the separator: a thousand or a third decimal place?) were not imported. Check the format of the file or record these payments by hand.',
     ],
-    // N7 (229): the floating "Save" of forms and settings pages.
+    // The floating "Save" of forms and settings pages.
     // What the button of a dialog does, where the name of the action is a noun ("Invoice run").
     'do' => [
         'cancel_mailing' => 'Cancel mailing', 'drafts' => 'Create drafts', 'draft' => 'Create draft', 'read_file' => 'Read file', 'book' => 'Book',

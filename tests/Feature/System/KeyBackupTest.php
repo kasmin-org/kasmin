@@ -21,7 +21,7 @@ use PragmaRX\Google2FAQRCode\Google2FA;
 use Tests\TestCase;
 
 /**
- * S1: saving the key of the installation on the system page – administrators only, after confirming again, shown once
+ * Saving the key of the installation on the system page – administrators only, after confirming again, shown once
  * or as a file encrypted with an own password; remembered, reminded while never saved, in the audit log, never via the
  * API.
  */
@@ -197,7 +197,7 @@ class KeyBackupTest extends TestCase
         $this->as($admin)->post('/admin/system/backups/key', ['how' => 'shown', 'code' => $google->getCurrentOtp($secret)])->assertOk()->assertSee('APP_KEY=');
     }
 
-    /** 02e: saving the key is on the backups page; the system status and the reminder keep the check and link there. */
+    /** Saving the key is on the backups page; the system status and the reminder keep the check and link there. */
     public function test_the_key_is_saved_on_the_backups_page_and_the_system_status_links_there(): void
     {
         $admin = $this->user('administrator', 'admin@example.org');

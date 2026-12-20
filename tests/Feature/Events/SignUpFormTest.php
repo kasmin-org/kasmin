@@ -16,7 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
-/** Signing up only through a public form of the kind "signup", switched off by default (B16). */
+/** Signing up only through a public form of the kind "signup", switched off by default. */
 class SignUpFormTest extends TestCase
 {
     use RefreshDatabase;
@@ -28,7 +28,7 @@ class SignUpFormTest extends TestCase
         $form = PublicForm::query()->where('kind', 'signup')->sole();
         $this->assertFalse($form->active);
         $this->assertSame('registrierung', $form->slug);
-        $this->assertSame('Als erziehungsberechtigte Person registrieren', $form->title); // no "family account" (P41)
+        $this->assertSame('Als erziehungsberechtigte Person registrieren', $form->title); // no "family account"
 
         // Switched off: no button on the start page, its address is unknown, posting does nothing.
         Mail::fake();
@@ -138,7 +138,7 @@ class SignUpFormTest extends TestCase
     public function test_forms_marked_for_it_appear_on_the_start_page(): void
     {
         app(Defaults::class)->install('en');
-        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on
         PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'Stay informed', 'active' => true, 'on_start_page' => true]);
         PublicForm::query()->create(['slug' => 'hidden', 'kind' => 'newsletter', 'title' => 'Not listed', 'active' => true]);
         $this->get('/')->assertSee('Stay informed')->assertSee(url('/f/news'))->assertDontSee('Not listed');

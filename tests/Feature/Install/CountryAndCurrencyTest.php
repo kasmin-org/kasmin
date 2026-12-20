@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/** N11 (F37): every way to install asks for the country of the organisation, and the country says which currency is used. */
+/** Every way to install asks for the country of the organisation, and the country says which currency is used. */
 class CountryAndCurrencyTest extends TestCase
 {
     use OpensWizardSteps;

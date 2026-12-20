@@ -41,7 +41,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * V10: letters for people without e-mail – "by post" on the person, the print queue "To print" with one PDF for window
+ * Letters for people without e-mail – "by post" on the person, the print queue "To print" with one PDF for window
  * envelopes, the mail log, mailings and automations that put letters into the queue instead of doing nothing, and address
  * labels for a selection, a group or the letters.
  */
@@ -56,7 +56,7 @@ class LettersTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->travelTo(Carbon::parse('2027-03-01 12:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
@@ -215,10 +215,10 @@ class LettersTest extends TestCase
         Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true])->assertFileDownloaded();
         $this->assertSame(0, Letters::waiting()->count());
         $this->assertSame('printed', OutgoingMail::query()->where('channel', 'post')->sole()->status);
-        // The messages of marking and putting back count (review after 0.46.0: they showed the whole plural rule with "|").
+        // The messages of marking and putting back count (they showed the whole plural rule with "|").
         $letters = OutgoingMail::query()->where('channel', 'post')->get();
         Livewire::test(ListLetters::class)->filterTable('status', 'printed')->callTableBulkAction('back', $letters)->assertNotified('1 letter put back');
-        Livewire::test(ListLetters::class)->removeTableFilters()->callTableBulkAction('printed', $letters)->assertNotified('1 letter marked as printed'); // the filter stays for the session (G16)
+        Livewire::test(ListLetters::class)->removeTableFilters()->callTableBulkAction('printed', $letters)->assertNotified('1 letter marked as printed'); // the filter stays for the session
 
         // Who may only see the mail log downloads, but marks nothing.
         $letter = app(Composer::class)->queue('application_welcome', $this->kim);
@@ -365,7 +365,7 @@ class LettersTest extends TestCase
     }
 
     /**
-     * Review 0.36, B3: "Merge address labels – one per address": people at the same address share one label with both names, a
+     * "Merge address labels – one per address": people at the same address share one label with both names, a
      * child's label goes to its legal guardian (once, also when the legal guardian is chosen too); without the option one per
      * person. The list of people, a group, REST and MCP offer it.
      */

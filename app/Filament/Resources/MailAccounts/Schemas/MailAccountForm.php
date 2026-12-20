@@ -36,7 +36,7 @@ class MailAccountForm
                 TextInput::make('reply_to')->label(__('admin.mail.reply_to'))->email()->maxLength(254)->hintIcon(...$hint('reply_to')),
             ]),
             // Feedback round 02e (before: global settings): the address only while it is on, then needed. Stored next to the
-            // account (settings mail_test_address; empty = off). N5: on the mail page a switch that takes effect at once, with
+            // account (settings mail_test_address; empty = off). On the mail page a switch that takes effect at once, with
             // the address as its value (EditMailAccount); while the account is created, a check box of the form (SavesSender).
             $livewire instanceof EditMailAccount
                 ? $livewire->testModeSection()
@@ -45,7 +45,7 @@ class MailAccountForm
                     TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)
                         ->visible(fn ($get) => (bool) $get('mail_test_mode'))->required(fn ($get) => (bool) $get('mail_test_mode')),
                 ]),
-            // 02e: how mails leave Kasmin decides who signs with DKIM. Only for a relay without signature and for direct
+            // How mails leave Kasmin decides who signs with DKIM. Only for a relay without signature and for direct
             // delivery Kasmin signs, so only then the DKIM fields are shown (hidden fields are not saved: data kept from
             // before stays as it is, unused).
             Section::make(__('admin.mail.account'))->columns(2)->schema([
@@ -66,11 +66,11 @@ class MailAccountForm
                     ->datalist(fn () => MailSuggestions::hosts(self::publicUrl(), request()->server->all()))
                     ->helperText(fn () => ($proposals = MailSuggestions::proposals(self::publicUrl(), request()->server->all())) === [] ? null
                         : __('install.mail.suggestions').' '.implode(', ', array_map(fn (array $p): string => $p['host'].' ('.$p['origin'].')', $proposals))),
-                // N10 (11): a port of the other kind of TLS gets a hint (no refusal).
+                // A port of the other kind of TLS gets a hint (no refusal).
                 TextInput::make('smtp_port')->label(__('admin.mail.port'))->numeric()->default(MailEncryption::DEFAULT_PORT)->required()->live(onBlur: true)
                     ->helperText(fn (Get $get) => MailEncryption::mismatch(self::text($get('smtp_encryption')), self::text($get('smtp_port')))
                         ? new HtmlString('<span style="display:block;background:#fffbeb;color:#1c1917;border-left:4px solid #b45309;padding:.4rem .6rem;border-radius:.4rem" data-port-mismatch>'.e(__('install.mail.port_mismatch')).'</span>') : null),
-                // N10 (11): changing the encryption sets the usual port, as long as the port is the usual one of the encryption before (or empty).
+                // Changing the encryption sets the usual port, as long as the port is the usual one of the encryption before (or empty).
                 Select::make('smtp_encryption')->label(__('admin.mail.encryption'))->options(fn () => MailEncryption::options())->default(MailEncryption::DEFAULT)->required()->live()
                     ->in(MailEncryption::VALUES)
                     ->afterStateUpdated(fn (mixed $state, mixed $old, Get $get, Set $set) => $set('smtp_port', MailEncryption::portAfterChange(self::text($old), self::text($state), self::text($get('smtp_port')))))
@@ -94,7 +94,7 @@ class MailAccountForm
         ]);
     }
 
-    /** The public address of this installation (N2: the proposals start from it). */
+    /** The public address of this installation (the proposals start from it). */
     private static function publicUrl(): string
     {
         return PublicUrl::get() ?? url('/');

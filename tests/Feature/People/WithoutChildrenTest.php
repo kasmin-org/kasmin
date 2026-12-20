@@ -36,7 +36,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * N11 (S7): a club without children reads nothing about children, legal guardians, siblings and families – on every page of the
+ * A club without children reads nothing about children, legal guardians, siblings and families – on every page of the
  * administration, in the portal, on the public pages and in the mails of the standard content. What has to name them is listed
  * here, with the reason.
  */

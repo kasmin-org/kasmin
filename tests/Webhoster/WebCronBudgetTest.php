@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 /**
- * One call of the web cron (0.48, review 0.45 / 1A, 13B) at a hoster that switched proc_open() off: every due task runs in
+ * One call of the web cron at a hoster that switched proc_open() off: every due task runs in
  * the call itself, one after the other, within the one shared time budget – here the budget of a hoster that stops calls
  * after 23 seconds (20 s). With an import of 2,000 people and 100 mails waiting, the call stays within its budget (plus the
  * block that was running), 30 seconds and 128 MB; the next call goes on.

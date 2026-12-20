@@ -25,7 +25,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
 
 /**
- * Refund proposals (RF02): pay back by bank transfer and mark as done, or keep as credit.
+ * Refund proposals: pay back by bank transfer and mark as done, or keep as credit.
  */
 class RefundResource extends Resource
 {
@@ -45,7 +45,7 @@ class RefundResource extends Resource
         return __('finance.refunds');
     }
 
-    /** G23: what the number counts, as its tooltip. */
+    /** What the number counts, as its tooltip. */
     public static function getNavigationBadgeTooltip(): ?string
     {
         return BadgeTooltip::for('refunds', static::getNavigationBadge());

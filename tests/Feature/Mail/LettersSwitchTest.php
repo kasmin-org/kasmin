@@ -34,7 +34,7 @@ use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
 
-/** N11 (34): "Use letters by post" – off by default; off, Kasmin only writes e-mails and says whom it does not reach. */
+/** "Use letters by post" – off by default; off, Kasmin only writes e-mails and says whom it does not reach. */
 class LettersSwitchTest extends TestCase
 {
     use RefreshDatabase;

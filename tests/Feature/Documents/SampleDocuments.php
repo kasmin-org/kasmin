@@ -13,7 +13,7 @@ use App\Support\Settings;
 use Illuminate\Support\Carbon;
 
 /**
- * Package 20: the same invoices, credit note and letter for the tests of the templates – with the same data every time, so
+ * The same invoices, credit note and letter for the tests of the templates – with the same data every time, so
  * that the HTML of the standard templates can be compared with the HTML the fixed PDFs had before the update.
  */
 trait SampleDocuments

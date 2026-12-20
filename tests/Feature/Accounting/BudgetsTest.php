@@ -71,7 +71,7 @@ class BudgetsTest extends TestCase
 
     public function test_the_budget_of_a_closed_period_is_locked(): void
     {
-        // P30: a closed period keeps its budget as it was closed – not changed by hand, not by REST or MCP, not taken over,
+        // A closed period keeps its budget as it was closed – not changed by hand, not by REST or MCP, not taken over,
         // not moved with a deleted cost centre. To correct it, reopen the period.
         $this->actingAs($this->user);
         $this->withSession(['two_factor_passed' => true]);

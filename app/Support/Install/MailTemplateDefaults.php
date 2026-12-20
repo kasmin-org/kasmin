@@ -8,7 +8,7 @@ use App\Support\Mail\TemplateStandards;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Default mail templates installed with the defaults (H01, MT01), each in the language of the installation; the texts of both
+ * Default mail templates installed with the defaults, each in the language of the installation; the texts of both
  * languages are here. Placeholders: see docs/admin/mail.md. The greeting is plain text of the template, formal and gender-neutral; everybody can change it.
  */
 class MailTemplateDefaults
@@ -16,7 +16,7 @@ class MailTemplateDefaults
     public const VERSION = 11;
 
     /**
-     * N10 (17): the mail templates of the form with the safety information of a child – part of the children content
+     * The mail templates of the form with the safety information of a child – part of the children content
      * (ChildrenDefaults), not of the base for adults.
      */
     public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_thanks', 'safety_sheet_reminder', ...self::GUARDIANS];
@@ -25,8 +25,8 @@ class MailTemplateDefaults
     public const array GUARDIANS = ['guardianship_ended'];
 
     /**
-     * @param  list<string>|null  $only  only these templates (N10: the children content)
-     * @param  list<string>  $except  not these templates (N10: the base for adults without CHILDREN)
+     * @param  list<string>|null  $only  only these templates (the children content)
+     * @param  list<string>  $except  not these templates (the base for adults without CHILDREN)
      * @return int the number of templates created
      */
     public function install(?array $only = null, array $except = []): int
@@ -51,7 +51,7 @@ class MailTemplateDefaults
     }
 
     /**
-     * The installed mail templates of the safety sheet by their kind, for a safety sheet installed after them (N4).
+     * The installed mail templates of the safety sheet by their kind, for a safety sheet installed after them.
      *
      * @return array<string, int> e.g. ['reminder_template_id' => 7]
      */
@@ -69,7 +69,7 @@ class MailTemplateDefaults
     }
 
     /**
-     * The mails of the safety sheet belong to the safety sheet installed with the defaults (N4): a template installed now is
+     * The mails of the safety sheet belong to the safety sheet installed with the defaults: a template installed now is
      * chosen there, unless the form names one already.
      *
      * @param  array<string, true>  $created
@@ -126,7 +126,7 @@ class MailTemplateDefaults
                 'Change for {{ children[0].full_name }}',
                 '<p>Hello {{ recipient.full_name }},</p><p>{{ children[0].full_name }} has reached the age from which people manage their own data. Legal guardians no longer have access in the portal; future invoices go to {{ children[0].full_name }}.</p><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
-            // Package 18: a membership ended because its fee was not paid (automation "End memberships on non-payment").
+            // A membership ended because its fee was not paid (automation "End memberships on non-payment").
             'membership_ended_nonpayment' => ['guardians', ['de' => 'Mitgliedschaft wegen Nichtzahlung beendet', 'en' => 'Membership ended on non-payment'], [
                 'Mitgliedschaft beendet: {{ membership.member }}',
                 '<p>Guten Tag {{ recipient.full_name }},</p><p>{% if recipient.about_self %}Ihre Mitgliedschaft{% else %}die Mitgliedschaft von {{ membership.member }}{% endif %} ({{ membership.type }}) haben wir zum <strong>{{ membership.ends_on }}</strong> beendet, weil der Mitgliedsbeitrag trotz Mahnung nicht bezahlt wurde (Rechnung {{ membership.invoice }}).{% if membership.never_paid %} Da nie ein Beitrag bezahlt wurde, ist die Mitgliedschaft damit nicht zustande gekommen.{% endif %}</p>{% if membership.cancelled %}<p>Diese offenen Rechnungen haben wir storniert, Sie müssen sie nicht mehr bezahlen: {{ membership.cancelled }}.</p>{% endif %}<p>Falls sich Ihre Zahlung mit dieser Nachricht überschnitten hat oder Sie Mitglied bleiben möchten, antworten Sie bitte einfach auf diese E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',
@@ -239,7 +239,7 @@ class MailTemplateDefaults
     }
 
     /**
-     * The general mails of a person form (N4), for every form with "Send reminders" that names no own templates:
+     * The general mails of a person form, for every form with "Send reminders" that names no own templates:
      * “{{ form.title }}” names the form, the rest is worded as in the mails of the safety sheet.
      *
      * @param  \Closure(string): string  $button
@@ -289,7 +289,7 @@ class MailTemplateDefaults
     }
 
     /**
-     * The mails of the safety sheet (P20): "your safety sheet" when the mail is about the recipient alone (an adult filling in
+     * The mails of the safety sheet: "your safety sheet" when the mail is about the recipient alone (an adult filling in
      * its own sheet), else "the safety sheet of <first names>".
      *
      * @param  \Closure(string): string  $button

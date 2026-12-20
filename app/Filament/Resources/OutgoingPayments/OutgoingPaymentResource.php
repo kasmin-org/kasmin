@@ -74,7 +74,7 @@ class OutgoingPaymentResource extends Resource
     }
 
     /** Lines still to look at. */
-    /** G23: what the number counts, as its tooltip. */
+    /** What the number counts, as its tooltip. */
     public static function getNavigationBadgeTooltip(): ?string
     {
         return BadgeTooltip::for('outgoing_payments', static::getNavigationBadge());
@@ -195,7 +195,7 @@ class OutgoingPaymentResource extends Resource
                 Select::make('refund_id')->label(__('accounting.bank.refund'))->searchable()
                     ->required(fn (Get $get) => $get('kind') === 'refund')->visible(fn (Get $get) => $get('kind') === 'refund')
                     ->options(fn () => self::refunds($record)),
-                // Q15: more was transferred than is booked – the bookings that are part of the line, the rest on "Other receivables".
+                // More was transferred than is booked – the bookings that are part of the line, the rest on "Other receivables".
                 Select::make('entry_ids')->label(__('accounting.bank.overpaid_bookings'))->multiple()->searchable()->visible(fn (Get $get) => $get('kind') === 'overpaid')
                     ->options(fn () => app(BankReconciliation::class)->candidates($record, true)->mapWithKeys(fn (array $c) => [$c['entry']->id => $c['entry']->number.' · '.$c['entry']->date->isoFormat('L').' · '.$c['entry']->text.' · '.Money::format($c['cents'])])->all())
                     ->helperText(fn () => __('accounting.bank.overpaid_bookings_hint', ['account' => Account::system('other_receivables')->label()])),

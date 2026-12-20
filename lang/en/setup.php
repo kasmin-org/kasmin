@@ -1,6 +1,6 @@
 <?php
 
-// N2: texts of the set-up script installer/kasmin-setup.php and of the bar of steps over the set-up script and the web
+// Texts of the set-up script installer/kasmin-setup.php and of the bar of steps over the set-up script and the web
 // installer. Built into the script of a release (installer/build-setup.php); plain strings only, :name is replaced.
 return [
     'steps' => [
@@ -12,7 +12,7 @@ return [
     'common' => [
         'next' => 'Continue', 'back' => 'Back', 'docs' => 'Guide: installation on web hosting',
     ],
-    // N10 (8): the sections of the documentation on kasmin.org (anchors of the English pages) the script links to.
+    // The sections of the documentation on kasmin.org (anchors of the English pages) the script links to.
     'anchors' => [
         'database' => '2-database', 'version' => '3-version', 'access_code' => 'the-access-code-of-the-set-up-script',
         'htaccess' => 'servers-that-ignore-htaccess-nginx', 'signature' => 'the-signature-of-the-package',
@@ -96,7 +96,7 @@ return [
         'title_check' => 'Checking the files of Kasmin :version',
         'download' => 'Downloading: :done of :total',
         'verify' => 'Checking the checksum and the signature …',
-        // N10 (3): the result of the check, shown until the end of step 3.
+        // The result of the check, shown until the end of step 3.
         'verified_signed' => 'Checksum ✓, signature ✓',
         'verified_development' => 'Checksum ✓, signature: none (development build)',
         'verified_prerelease' => 'Checksum ✓, signature: none (pre-release)',

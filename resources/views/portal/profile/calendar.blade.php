@@ -1,4 +1,4 @@
-{{-- The personal calendar feed (V14): a secret link for calendar programs, shown once when it is made. --}}
+{{-- The personal calendar feed: a secret link for calendar programs, shown once when it is made. --}}
 @php($link = app(\App\Support\Calendar\CalendarLinks::class)->of($person))
 <h2 class="mb-2 text-lg font-semibold">{{ __('calendar.portal.title') }}</h2>
 <p class="mb-2 text-sm">{{ \App\Support\People\Children::text('calendar.portal.hint') }}</p>

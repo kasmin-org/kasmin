@@ -23,7 +23,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Expense claims in the portal (E1d.3): team members submit their receipts (photo or PDF from the phone), see the
+ * Expense claims in the portal: team members submit their receipts (photo or PDF from the phone), see the
  * status of their own claims and keep the IBAN for refunds. Nobody sees the claims of others, and not
  * in the preview of somebody else's portal either.
  */

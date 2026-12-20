@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * The login of a person (0.34: the person is the login). Scopes: people:read to read it; people:write to allow a child the
- * login before the minimum age (R26); logins:write for the emergency lock (V17) – tokens belong to administrators
+ * login before the minimum age; logins:write for the emergency lock – tokens belong to administrators
  * anyway, and a token for AI assistants also needs approvals:decide for the lock (on REST as on MCP): an AI assistant must not lock somebody out on its own.
  */
 class LoginsController extends ApiController

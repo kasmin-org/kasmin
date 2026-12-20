@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Checks for the status page (ST01) and the system notifications (SN02–SN04).
+ * Checks for the status page and the system notifications.
  */
 class SystemStatus
 {
@@ -78,13 +78,13 @@ class SystemStatus
             'detail' => $eol ? __('system.status.php_eol', ['date' => $eol->isoFormat('LL')]) : __('system.status.php_unknown'),
         ];
         // P20 (0.46.2): error pages with details show data of people (and the SQL of database errors) to anybody. An error
-        // since 0.47.1 (review 0.46.2 / 2B), with a system notification (notify()).
+        // since 0.47.1, with a system notification (notify()).
         if (self::debugExposed()) {
             $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'error', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
         }
-        // 02e: the public address (links of every mail) – red while it is missing or invalid, with the proposal.
+        // The public address (links of every mail) – red while it is missing or invalid, with the proposal.
         $checks[] = PublicUrl::check();
-        // G38: the privacy policy, linked at the consent of the public forms – a warning while it is missing.
+        // The privacy policy, linked at the consent of the public forms – a warning while it is missing.
         $checks[] = self::privacyPolicyCheck();
         // P08 (0.46.2): in production one log file per day and only warnings and errors.
         if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
@@ -114,7 +114,7 @@ class SystemStatus
         $exposed = app(WebProtection::class)->exposed();
         if ($exposed !== null) {
             $checks[] = [
-                // 02f: the error says what to do when the web server ignores .htaccess (nginx), with the page that shows how.
+                // The error says what to do when the web server ignores .htaccess (nginx), with the page that shows how.
                 'key' => 'web_protection', 'label' => __('system.web_protection.label'), 'status' => $exposed === [] ? 'ok' : 'error',
                 'url' => self::docsUrl($exposed === [] ? 'admin/hosting' : 'admin/installation-problems'),
                 'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.ignored', ['files' => implode(', ', $exposed)]),
@@ -128,7 +128,7 @@ class SystemStatus
                 ? __('system.opcache.on', ['seconds' => $opcache['revalidate_freq']]) : __('system.opcache.no_check'))
                 .' '.__(Opcache::available() ? 'system.opcache.reset' : 'system.opcache.no_reset'),
         ];
-        // Package 10: whether the self-update checks the signature of a package (once this version has a public key). Not in
+        // Whether the self-update checks the signature of a package (once this version has a public key). Not in
         // Docker: the image is updated there, not the files (its signature: cosign, docs/admin/docker.md).
         if (app(Updater::class)->available()) {
             $signature = ReleaseSignature::status();
@@ -140,17 +140,17 @@ class SystemStatus
             'detail' => $last ? __('system.status.cron_last', ['time' => $last->diffForHumans()]) : __('system.status.cron_never'),
             'url' => self::docsUrl('admin/hosting'),
         ];
-        // 0.48 (review 0.45 / 1A, 13B): the shared budget of a call, where it comes from, and how the tasks run.
+        // 0.48: the shared budget of a call, where it comes from, and how the tasks run.
         $budget = CronBudget::report();
         $checks[] = [
             'key' => 'cron_budget', 'label' => __('system.cron_budget.label'), 'url' => self::docsUrl('admin/hosting'),
             'status' => $budget['source'] === 'start' ? 'info' : 'ok',
             'detail' => self::budgetText($budget).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : '')
-                // 9B: a single measurement below 20 s is measured again before it counts.
+                // A single measurement below 20 s is measured again before it counts.
                 .(($once = CronBudget::unconfirmedShort()) !== null ? ' '.__('system.cron_budget.short_once', ['seconds' => $once['seconds'], 'minimum' => CronBudget::MIN_SECONDS,
                     'time' => $once['again_at']->isoFormat('LT')]) : ''),
         ];
-        // Review 0.48 / 5B: a hoster that stops a call before 20 s does not meet the minimum requirements – red, with a text to
+        // A hoster that stops a call before 20 s does not meet the minimum requirements – red, with a text to
         // forward to the hoster.
         $short = CronBudget::tooShort();
         if ($short !== null) {
@@ -160,7 +160,7 @@ class SystemStatus
                 'forward' => self::hosterText($short),
             ];
         }
-        // Review 0.48 / 7A: the PHP for the command line is another version or php-cgi – the tasks run in the call itself.
+        // The PHP for the command line is another version or php-cgi – the tasks run in the call itself.
         $php = Cron::phpProblem();
         if ($php !== null) {
             $checks[] = ['key' => 'cron_php', 'label' => __('system.cron_php.label'), 'status' => 'warning', 'url' => self::docsUrl('admin/hosting'), 'detail' => self::phpText($php)];
@@ -178,7 +178,7 @@ class SystemStatus
                 'detail' => DatabaseServer::tooOldMessage($server), // 0.47.1: the text of the update page, to forward to the hoster
             ];
         }
-        // R26: every table InnoDB (MariaDB/MySQL only; SQLite has no engines).
+        // Every table InnoDB (MariaDB/MySQL only; SQLite has no engines).
         $other = app(DatabaseEngine::class)->tablesNotInnoDb();
         if ($other !== null) {
             $checks[] = [
@@ -193,7 +193,7 @@ class SystemStatus
             'detail' => $backup === null ? __('system.status.backup_none') : __('system.status.backup_last', ['time' => $backup['at']->diffForHumans(), 'size' => number_format($backup['size'] / 1048576, 1)]),
             'url' => self::docsUrl('admin/upgrading'),
         ];
-        // S1: the key of the installation is not in any backup.
+        // The key of the installation is not in any backup.
         $saved = app(KeyBackup::class)->lastSaved();
         $checks[] = [
             'key' => 'app_key', 'label' => __('system.key_backup.title'), 'status' => $saved === null ? 'warning' : 'ok', 'url' => KeyBackup::docsUrl(),
@@ -232,21 +232,21 @@ class SystemStatus
             ])),
         ];
 
-        $checks = [...$checks, ...MembershipOverlaps::checks()]; // 02b: memberships at the same time
-        $checks = [...$checks, ...ProxyMonitor::checks()]; // 02g: reverse proxy and Cloudflare, with the open warnings
+        $checks = [...$checks, ...MembershipOverlaps::checks()]; // Memberships at the same time
+        $checks = [...$checks, ...ProxyMonitor::checks()]; // Reverse proxy and Cloudflare, with the open warnings
 
         return array_values(array_filter($checks, fn ($c) => $c['key'] !== 'requirements' || $c['status'] === 'ok'));
     }
 
     /**
-     * Raises or resolves the system notifications (SN02–SN04).
+     * Raises or resolves the system notifications.
      */
     public function notify(SystemNotifications $notifications): void
     {
         if ($this->cronMissing()) {
             $notifications->raise('cron_missing', 'danger',
                 ['de' => 'Cronjob nicht eingerichtet', 'en' => 'Cron job not configured'],
-                // N2: with the ready command of this installation (the address with the token only on the system status page).
+                // With the ready command of this installation (the address with the token only on the system status page).
                 ['de' => 'Kasmin braucht einen Cronjob, der alle 5 Minuten läuft (Mailversand, Erinnerungen, Automatisierungen). Seit über '.self::CRON_STALE_MINUTES.' Minuten wurde keiner ausgeführt.'."\n".__('system.cron_commands.notice_command', ['command' => CronCommands::commandLine()], 'de'),
                     'en' => 'Kasmin needs a cron job running every 5 minutes (sending mails, reminders, automations). None has run for more than '.self::CRON_STALE_MINUTES.' minutes.'."\n".__('system.cron_commands.notice_command', ['command' => CronCommands::commandLine()], 'en')]);
         } else {
@@ -275,7 +275,7 @@ class SystemStatus
             $notifications->resolve('php_lowest:');
         }
 
-        // 0.47.1 (review 0.46.2 / 2B): error details for everybody. Raised every hour while it lasts, mailed once (SN01).
+        // 0.47.1: error details for everybody. Raised every hour while it lasts, mailed once.
         if (self::debugExposed()) {
             $notifications->raise('app_debug', 'danger',
                 ['de' => (string) __('system.debug.notification_title', [], 'de'), 'en' => (string) __('system.debug.notification_title', [], 'en')],
@@ -284,7 +284,7 @@ class SystemStatus
             $notifications->resolve('app_debug');
         }
 
-        // 0.47.2 (review 0.47.1 / 4B): an old database server. One notification (mailed once, SN01) with the text to forward to
+        // 0.47.2: an old database server. One notification (mailed once) with the text to forward to
         // the hoster; resolved once the server is new enough. SQLite, or a server that cannot be asked, changes nothing.
         $server = app(DatabaseServer::class)->detect();
         if ($server !== null && ! DatabaseServer::isSupported($server)) {
@@ -295,7 +295,7 @@ class SystemStatus
             $notifications->resolve('database_version');
         }
 
-        // 02e: no (valid) public address – one notification, mailed once, resolved once it is confirmed.
+        // No (valid) public address – one notification, mailed once, resolved once it is confirmed.
         $public = PublicUrl::check();
         if ($public['status'] === 'error') {
             $text = fn (string $locale) => PublicUrl::get() === null
@@ -308,7 +308,7 @@ class SystemStatus
             $notifications->resolve('public_url_missing');
         }
 
-        // S1: reminded until the key is saved; a new key has to be saved again.
+        // Reminded until the key is saved; a new key has to be saved again.
         if (app(KeyBackup::class)->isSaved()) {
             $notifications->resolve('app_key_not_saved');
         } else {
@@ -344,11 +344,11 @@ class SystemStatus
                 ['de' => "Eine neue Kasmin-Version ist verfügbar ({$latest['version']}, installiert: ".config('kasmin.version').'). Die Aktualisierung starten Sie in Kasmin auf der Seite „Aktualisierung“ (Verwaltung → System).',
                     'en' => "A new Kasmin version is available ({$latest['version']}, installed: ".config('kasmin.version').'). Start the update in Kasmin on the page "Update" (Administration → System).']);
         }
-        MembershipOverlaps::notify($notifications); // 02b
+        MembershipOverlaps::notify($notifications);
     }
 
     /**
-     * Whether error pages show their details to people who must not see them (P20): APP_DEBUG on in production, or wherever
+     * Whether error pages show their details to people who must not see them: APP_DEBUG on in production, or wherever
      * the installation is not only reachable on this computer (a copied .env.example says local).
      */
     public static function debugExposed(): bool
@@ -384,7 +384,7 @@ class SystemStatus
     private function tableCount(): int
     {
         try {
-            return count(Tables::own()); // 96A: the tables of Kasmin, not those of other applications in the same database
+            return count(Tables::own()); // The tables of Kasmin, not those of other applications in the same database
         } catch (Throwable) {
             return 0;
         }
@@ -419,7 +419,7 @@ class SystemStatus
         ]);
     }
 
-    /** The text for the hoster when it stops the calls of the cron job too early (review 0.48 / 5B). */
+    /** The text for the hoster when it stops the calls of the cron job too early. */
     public static function hosterText(int $seconds, ?string $locale = null): string
     {
         return (string) __('system.cron_budget.forward', ['url' => url('/system/cron'), 'minutes' => intdiv(CronBudget::interval() ?? CronBudget::DEFAULT_INTERVAL, 60),

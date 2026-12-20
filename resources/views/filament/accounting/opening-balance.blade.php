@@ -1,5 +1,5 @@
 {{--
-    Package 19 (118): the opening balance sheet. Two columns – assets | liabilities, funds and equity – with a field per account and
+    The opening balance sheet. Two columns – assets | liabilities, funds and equity – with a field per account and
     fund; the totals and the difference are worked out on the server while typing (debounced). The open items Kasmin finds itself
     are read only.
 --}}

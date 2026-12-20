@@ -23,7 +23,7 @@ use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
- * One call of the cron job (0.48, review 0.45 / 1A and 13B) – from the command line ("php artisan schedule:run", Docker) or
+ * One call of the cron job – from the command line ("php artisan schedule:run", Docker) or
  * the web address /system/cron. Every call:
  *
  *   1. notes its start (heartbeat, the time between calls), reads the result of a measurement the hoster stopped, and notices
@@ -61,10 +61,10 @@ class Cron
     /** Whether PHP may start processes (tests: as at a hoster that switched proc_open() off); null: ask PHP. */
     public static ?bool $procOpen = null;
 
-    /** A call gives a sign of life this often while it works (seconds; review 0.48 / 8A). */
+    /** A call gives a sign of life this often while it works (seconds). */
     public const ALIVE_EVERY = 10;
 
-    /** What Kasmin knows about the PHP for the command line (review 0.48 / 7A). */
+    /** What Kasmin knows about the PHP for the command line. */
     public const PHP_KEY = 'cron_php';
 
     /** The PHP for the command line is checked again after this long (seconds), or when its path or the PHP of the call changes. */
@@ -101,7 +101,7 @@ class Cron
 
     /**
      * How the commands run: "processes" (each its own PHP command) or "in_process" (in the call itself). KASMIN_CRON_MODE =
-     * in_process forces the second. Review 0.48 / 7A: the PHP that PHP finds for the command line must be the same version as
+     * in_process forces the second. The PHP that PHP finds for the command line must be the same version as
      * the PHP of the call and a PHP for the command line (not php-cgi) – at some hosters "php" is an old version or the CGI,
      * and every task failed with it; then the tasks run in the call itself and the system status warns (phpProblem()).
      */
@@ -252,7 +252,7 @@ class Cron
         CronBudget::update(['max_execution_time' => (int) ini_get('max_execution_time'), 'time_limit' => $timeLimit, 'mode' => $mode]);
         CronBudget::noteBudget();
         $budget = CronBudget::current();
-        // 02g: a call through Cloudflare must answer within its 100 seconds (HookController); the measurement is not changed.
+        // A call through Cloudflare must answer within its 100 seconds (HookController); the measurement is not changed.
         if ($maxSeconds !== null && $budget['seconds'] > $maxSeconds) {
             $budget = ['seconds' => $maxSeconds, 'source' => 'proxy'];
         }
@@ -269,7 +269,7 @@ class Cron
         $worked = false; // a task after the first ones ran in this call
         $pending = null; // whether an upgrade of the database is pending (asked once, after the first tasks)
         foreach ($this->ordered() as $task) {
-            // Package 11: while the files of a new version wait for their upgrade, only the release check and the automatic
+            // While the files of a new version wait for their upgrade, only the release check and the automatic
             // update run. The other tasks would write with the new code into the database of the old version (times in UTC
             // into rows the UTC migration then moves once more; and on columns the migrations have not made yet).
             if (! $task->first && ! $stop) {
@@ -293,7 +293,7 @@ class Cron
         $this->remember($result['deferred']);
 
         // The daily measurement needs a quiet call (nothing waits that the probe would hold up), not one in which every task
-        // ran: with a budget too small for all of them, it would never come again (review before 0.48). Never in a call that
+        // ran: with a budget too small for all of them, it would never come again. Never in a call that
         // installed an update (its code is the old one), and only one at a time.
         $result['probe'] = ! $stop && CronBudget::measureNow(self::quiet()) && $this->claimProbe();
         if (! $result['probe']) {
@@ -324,7 +324,7 @@ class Cron
     }
 
     /**
-     * One probe at a time (review before 0.48): until a probe has stored its result, the request for it stays and the day
+     * One probe at a time: until a probe has stored its result, the request for it stays and the day
      * has no measurement yet – every call that overlaps it (a second cron service, a cron service that asks again after its
      * own timeout, many calls with the token) would start one more and hold one more PHP process for minutes. The lock ends
      * by itself after the longest a probe can take, if the hoster stopped it.
@@ -407,7 +407,7 @@ class Cron
                     [TimeBudget::DEADLINE_ENV => sprintf('%.3f', $deadline)], null, max(60.0, $deadline - self::clock() + 120));
                 $process->disableOutput();
                 $process->start();
-                // Review 0.48 / 8A: a task that takes longer than the budget is no stop of the hoster – the call says it lives.
+                // A task that takes longer than the budget is no stop of the hoster – the call says it lives.
                 while ($process->isRunning()) {
                     $process->checkTimeout();
                     Sleep::usleep(200_000);
@@ -426,7 +426,7 @@ class Cron
             return [false, null];
         } finally {
             // A task in this process that failed inside a transaction of its own must not leave it open: every later task of
-            // the call would write into it, and all of that would be lost at the end of the call (review before 0.48).
+            // the call would write into it, and all of that would be lost at the end of the call.
             try {
                 while (DB::transactionLevel() > $level) {
                     DB::rollBack();
@@ -441,7 +441,7 @@ class Cron
     /**
      * Whether the memory of this process is half used (only when the tasks run in the call itself, 128 MB at a hoster): the
      * tasks after the first then wait for the next call, which starts with them in fresh memory – rather than one of them
-     * running out of memory and stopping the whole call (review before 0.48).
+     * running out of memory and stopping the whole call.
      */
     public static function memoryLow(): bool
     {
@@ -457,7 +457,7 @@ class Cron
     /**
      * Calls before that ended without finishing: the hoster stopped them (or PHP, or the memory). A stopped probe is a
      * measurement (read by CronBudget::readStoppedProbe()); any other asks for a new measurement, unless the last one is
-     * younger than an hour. Review 0.48 / 8A: only a real stop counts – a call is stopped when its budget has ended and it
+     * younger than an hour. Only a real stop counts – a call is stopped when its budget has ended and it
      * gave no sign of life for GRACE seconds; one that is still busy with a long task notes the time every ALIVE_EVERY
      * seconds (between the blocks of a task in the call itself, every few seconds while a task runs as its own command).
      */

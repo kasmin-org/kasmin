@@ -15,8 +15,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Actions of the system status page for administrators: converting tables to InnoDB (R26) and confirming the
- * disclaimer (N4) when the installation did not do it (an installation in a container or by a script).
+ * Actions of the system status page for administrators: converting tables to InnoDB and confirming the
+ * disclaimer when the installation did not do it (an installation in a container or by a script).
  */
 class SystemPageController extends Controller
 {

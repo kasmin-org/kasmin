@@ -49,7 +49,7 @@ class EventFolderJob extends Component
 
             return;
         }
-        $this->dispatch('print-jobs-changed'); // the bell asks from now on (review 0.46)
+        $this->dispatch('print-jobs-changed'); // the bell asks from now on
         if ($job->status === PrintJobs::RUNNING) {
             Notification::make()->title(__('lists.folder_jobs.started', ['count' => count((array) $job->person_ids), 'blocks' => $job->blocks]))
                 ->body(__('lists.folder_jobs.started_hint'))->info()->duration(10000)->send();

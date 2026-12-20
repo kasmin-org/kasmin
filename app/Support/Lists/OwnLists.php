@@ -25,7 +25,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Own lists (N11, S1): an organisation puts together what it needs – "Kitchen", "Driving licence", "Instruments" – from what every person has, its own
+ * Own lists: an organisation puts together what it needs – "Kitchen", "Driving licence", "Instruments" – from what every person has, its own
  * fields and the questions of its forms (ListColumns); every event has the list with its own participants.
  *
  *   Kitchen (only people with something to report)

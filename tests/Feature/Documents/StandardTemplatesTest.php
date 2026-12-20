@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Package 20: the update makes the fixed invoice and letter of the versions before into the standard templates – and what
+ * The update makes the fixed invoice and letter of the versions before into the standard templates – and what
  * they print does not change. The HTML of the invoices is compared with the HTML the old views made of the same data
  * (tests/Fixtures/documents, recorded before the views were removed).
  */
@@ -24,7 +24,7 @@ class StandardTemplatesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         $this->sampleSetUp();
     }
 

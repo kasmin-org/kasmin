@@ -8,7 +8,7 @@ use App\Support\Mail\HeldMails;
 use Illuminate\Http\JsonResponse;
 
 /**
- * The mails and letters that wait for an approval (N11, F43): what a token "Send mails only after approval" would send. Reading needs
+ * The mails and letters that wait for an approval: what a token "Send mails only after approval" would send. Reading needs
  * mail:read; deciding needs mail:write and approvals:decide – a token without it cannot release what it set off itself.
  */
 class HeldMailsController extends ApiController

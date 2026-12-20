@@ -17,7 +17,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Calendars (V14): the public feed of the events with a public page, the list of dates to show on the website of the
+ * Calendars: the public feed of the events with a public page, the list of dates to show on the website of the
  * organisation (?embed=1, like the public forms), and the personal feed by its secret link. Filters: series (one or more
  * ids, comma-separated) and recurrence (id). Times in the time zone of the settings.
  */

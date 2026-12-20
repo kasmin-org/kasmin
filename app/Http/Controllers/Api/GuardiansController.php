@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * The legal guardian of a person (P38, 0.44: exactly one per child; it registers, pays and sees the child in the portal)
+ * The legal guardian of a person (0.44: exactly one per child; it registers, pays and sees the child in the portal)
  * and the further emergency contacts of a person. Scopes: people:read, people:write; emergency contacts are health data
  * like the emergency list of an event and also need health:read (writing: health:write) and the switch "Health
  * data" of the token – a token for AI assistants only while the organisation allows the AI processing of all data (MI12,
@@ -51,7 +51,7 @@ class GuardiansController extends ApiController
     }
 
     /**
-     * Changes the legal guardian of a child (P38, only the administration): the old guardianship ends yesterday, the new one
+     * Changes the legal guardian of a child (only the administration): the old guardianship ends yesterday, the new one
      * runs from today. The child and its future invoices go to the new legal guardian; issued invoices stay. In the audit
      * log. A child without a legal guardian simply gets this one.
      */

@@ -17,7 +17,7 @@ return [
     'next_number' => 'Nächste Nummer', 'next_number_hint' => 'Die Nummer, die die nächste Person bekommt. Eine schon vergebene Nummer wird übersprungen.',
     'auto_assign' => 'Nummer vergeben bei', 'auto_assign_choices' => ['new' => 'jeder neuen Person', 'year_membership' => 'erster Mitgliedschaft (nicht für die Dauer einer Veranstaltung)', 'any_membership' => 'erster Mitgliedschaft, auch für die Dauer einer Veranstaltung', 'manual' => 'nur von Hand (Knopf, Sammelaktion, API)'],
     'auto_assign_help' => 'Mit der ersten Mitgliedschaft: die übliche Mitgliedsnummer. Auch für die Dauer einer Veranstaltung: Wer nur durch die Anmeldung zu einer Veranstaltung Mitglied wird, z. B. für ein Turnier, bekommt ebenfalls eine Nummer. Nur von Hand: Kasmin vergibt keine Nummer von selbst.',
-    // N11 (36): a date that follows the memberships
+    // A date that follows the memberships
     'applies_to' => 'Gilt für', 'applies_to_options' => ['all' => 'alle Personen', 'groups' => 'nur Mitglieder ausgewählter Gruppen'],
     'applies_to_hint' => 'Für alle anderen ist das Feld unsichtbar (Personenseite, Portal, Listen, Mails) und keine Pflicht; vorhandene Werte bleiben gespeichert. Untergruppen zählen nicht.',
     'groups' => 'Gruppen', 'groups_needed' => 'Bitte mindestens eine Gruppe wählen.',
@@ -49,7 +49,7 @@ return [
     'portal' => 'Im Portal', 'portal_options' => ['hidden' => 'nicht angezeigt', 'visible' => 'für die Person sichtbar', 'editable' => 'von der Person änderbar'],
     'portal_hint' => 'Ob die Person das Feld im Portal unter „Meine Daten“ sieht und dort ändern darf; die erziehungsberechtigte Person eines Kindes sieht und ändert es auf der Seite des Kindes. Automatische Nummern lassen sich im Portal nie ändern.',
     'question_hint' => 'Die Antwort kommt in dieses Stammdatenfeld der Person, wenn es noch leer ist. Im Portal ersetzt sie auch einen Wert, wenn die Person das Feld dort ändern darf. Öffentliche Formulare überschreiben nie einen Wert.',
-    // N7 (204A): the fixed fields of Kasmin on the same page as the own fields.
+    // The fixed fields of Kasmin on the same page as the own fields.
     'core' => [
         'type' => 'Fest (Kasmin)',
         'locked' => 'Festes Feld: Kasmin braucht es. Der Typ bleibt, und löschen geht nicht.',

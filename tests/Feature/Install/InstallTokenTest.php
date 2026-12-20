@@ -68,14 +68,14 @@ class InstallTokenTest extends TestCase
 
     public function test_the_line_of_the_token_in_the_env_file_is_removed_after_the_installation(): void
     {
-        // 0.47.1 (review 0.46.2 / 3B): the set-up script wrote it; once Kasmin is installed it opens nothing and goes.
+        // 0.47.1: the set-up script wrote it; once Kasmin is installed it opens nothing and goes.
         $dir = sys_get_temp_dir().'/kasmin-install-env-'.Str::random(8);
         File::ensureDirectoryExists($dir);
         $this->app->useEnvironmentPath($dir);
         file_put_contents($dir.'/.env', "APP_ENV=production\nKASMIN_INSTALL_TOKEN=".self::INSTALL_TOKEN."\nDB_DATABASE=kasmin\n");
         try {
             $this->assertInstalled($this->installInSteps());
-            // N2: the token of the web cron is added (CronCommands), the one of /install goes.
+            // The token of the web cron is added (CronCommands), the one of /install goes.
             $this->assertMatchesRegularExpression('/^APP_ENV=production\nDB_DATABASE=kasmin\n(KASMIN_CRON_TOKEN=[A-Za-z0-9]{48}\n)?$/', (string) file_get_contents($dir.'/.env'));
 
             // The same on the command line (set-up script with --target, then kasmin:install).

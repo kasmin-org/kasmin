@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Emergency action "Lock the login for now" (V17): for example when somebody else got into the person's mailbox, or a
+ * Emergency action "Lock the login for now": for example when somebody else got into the person's mailbox, or a
  * login is misused. Only administrators see and use it (admin interface; REST and MCP only with a token of an
  * administrator and the scope logins:write). A reason is required and kept in the audit log, as is lifting the lock.
  *
@@ -96,12 +96,12 @@ final class LoginLock
         $person->timestamps = false;
         $person->saveQuietly();
         $person->timestamps = true;
-        RememberedDevices::forgetAll($person); // the remembered devices (02b)
+        RememberedDevices::forgetAll($person); // the remembered devices
         $links = LoginToken::query()->where('person_id', $person->id)->delete();
         $approvals = AutomationApprovalToken::query()->where('person_id', $person->id)->whereNull('used_at')->delete();
         EmailChange::query()->where('person_id', $person->id)->delete();
         $tokens = ApiToken::query()->where('person_id', $person->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
-        $calendar = CalendarLink::query()->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
+        $calendar = CalendarLink::query()->where('person_id', $person->id)->delete(); // the personal calendar feed
 
         return ['sessions' => $sessions, 'links' => $links, 'approval_links' => $approvals, 'api_tokens' => $tokens, 'calendar_links' => $calendar];
     }

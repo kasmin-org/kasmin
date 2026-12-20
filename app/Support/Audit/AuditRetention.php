@@ -6,7 +6,7 @@ use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Data protection for the audit log itself (AU03, AU05): after some days the IP address and the browser are
+ * Data protection for the audit log itself: after some days the IP address and the browser are
  * shortened, after some years entries are deleted. The log stays append-only for the application; only this
  * daily job touches old entries, directly in the table.
  */

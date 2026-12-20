@@ -15,7 +15,7 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Import of invoices from the system used before (MI07): a table (CSV or XLSX) with one invoice per row and,
+ * Import of invoices from the system used before: a table (CSV or XLSX) with one invoice per row and,
  * optionally, a ZIP with the PDFs named like the invoice numbers. Rows that exist already (same number) are
  * updated, so an import can be repeated. Afterwards the own numbering continues after the highest number.
  */
@@ -48,7 +48,7 @@ class InvoiceArchive
             }
             $total = $row['amount'] === '' ? 0 : AmountText::cents($row['amount']);
             if ($total === null) {
-                $result['skipped'][] = (string) __('finance.archive.bad_amount', ['row' => $i + 2, 'value' => mb_substr($row['amount'], 0, 30)]); // N1 (175B)
+                $result['skipped'][] = (string) __('finance.archive.bad_amount', ['row' => $i + 2, 'value' => mb_substr($row['amount'], 0, 30)]);
 
                 continue;
             }

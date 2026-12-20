@@ -1,6 +1,6 @@
 <?php
 
-// Mitgliedschaften von Personen (V2) und die Beiträge im ersten Jahr (V18).
+// Mitgliedschaften von Personen und die Beiträge im ersten Jahr.
 return [
     'title' => 'Mitgliedschaften', 'singular' => 'Mitgliedschaft', 'plural' => 'Mitgliedschaften', 'add' => 'Mitgliedschaft hinzufügen', 'end' => 'Mitgliedschaft beenden', 'ends_on' => 'Letzter Tag', 'starts_on' => 'Erster Tag', 'type' => 'Mitgliedsart',
     'status' => 'Stand', 'statuses' => ['running' => 'läuft', 'future' => 'beginnt später', 'ended' => 'beendet'], 'all_types' => 'Alle Arten',
@@ -24,7 +24,7 @@ return [
     'bulk_end_heading' => '{1} Mitgliedschaft von :name beenden|[2,*] Mitgliedschaft von :count Personen beenden',
     'bulk_end_submit' => '{1} Mitgliedschaft beenden|[2,*] :count Mitgliedschaften beenden', 'bulk_end_names' => 'Betrifft: :names.',
     'bulk_ended' => '{0} Keine Mitgliedschaft beendet.|{1} Eine Mitgliedschaft beendet.|[2,*] :count Mitgliedschaften beendet.', 'bulk_later' => ':count beginnen nach diesem Tag und bleiben unverändert.',
-    // V18: Beitrittsgebühr und Beitrag im Eintrittsjahr
+    // Beitrittsgebühr und Beitrag im Eintrittsjahr
     'joining_fee' => 'Beitrittsgebühr',
     'joining_fee_installments' => 'In Jahresraten',
     'first_year' => 'Beitrag im Eintrittsjahr',
@@ -34,7 +34,7 @@ return [
     'line_joining' => 'Beitrittsgebühr – :name', 'line_joining_part' => 'Beitrittsgebühr – :name (Rate :number von :count)',
     'joining_fee_membership_hint' => 'Was diese Mitgliedschaft für den Beitritt schuldet; die Mitgliedsart schlägt den Betrag vor. 0 = keine, z. B. bei einem Wiedereintritt.',
     'day_format' => 'D. MMMM',
-    // 02b (Review 0.50 / 3B): höchstens eine Mitgliedschaft je Person an jedem Tag.
+    // Höchstens eine Mitgliedschaft je Person an jedem Tag.
     'overlap_other' => 'Die Person hat in diesem Zeitraum die Mitgliedschaft :type vom :from bis :until. Eine Person hat an jedem Tag eine Mitgliedschaft: Beenden Sie diese zuerst (am Vortag), korrigieren Sie ihre Tage oder wählen Sie andere Tage.',
     'open' => 'offen',
     'type_changed' => 'Wechsel der Art: Die Mitgliedschaft :type endet am :date.',
@@ -50,7 +50,7 @@ return [
         'notification_title' => 'Gleichzeitige Mitgliedschaften',
         'notification' => '{1} Eine Person hat gleichzeitige Mitgliedschaften. Eine Person hat an jedem Tag nur eine Mitgliedschaft; Kasmin ändert nichts von selbst. Der Systemstatus listet die Person mit einem Link.|[2,*] :count Personen haben gleichzeitige Mitgliedschaften. Eine Person hat an jedem Tag nur eine Mitgliedschaft; Kasmin ändert nichts von selbst. Der Systemstatus listet sie mit einem Link.',
     ],
-    // Package 17: interval of the fee, when its invoices are made, the joining fee with its own switch, days until due.
+    // Interval of the fee, when its invoices are made, the joining fee with its own switch, days until due.
     'membership_fee_hint' => 'Mitglieder dieser Art zahlen einen Beitrag, üblicherweise einmal im Jahr. Wer nur für die Dauer einer Veranstaltung Mitglied ist, zahlt ihn nicht.',
     'fee_section' => 'Beitragsintervall und Rechnungslauf', 'nonpayment_title' => 'Ende bei Nichtzahlung', 'booking_title' => 'Ertragskonto und Kostenstelle', 'fee' => 'Beitrag', 'days' => 'Tage',
     'fee_interval' => 'Beitragsintervall', 'fee_intervals' => ['month' => 'monatlich', 'quarter' => 'vierteljährlich', 'half_year' => 'halbjährlich', 'year' => 'jährlich'],
@@ -79,7 +79,7 @@ return [
     'fee_of_period' => 'Mitgliedsbeitrag :period',
     'fee_run_manual_yearly' => 'Von Hand geht nur beim jährlichen Intervall; kürzere Zeiträume verrechnet Kasmin selbst (start oder before).',
     'interval_event_instalment' => 'Der Beitrag dieser Art ist eine Rate der Veranstaltung :event – das geht nur mit einer jährlichen Art. Zuerst die Rate der Veranstaltung ändern oder für das kürzere Intervall eine neue Art anlegen.',
-    // Package 18: ending a membership whose fee is not paid.
+    // Ending a membership whose fee is not paid.
     'nonpayment_end_days' => 'Bei Nichtzahlung beenden nach', 'nonpayment_suffix' => 'Tagen nach der letzten Mahnung',
     'nonpayment_hint' => 'Ist eine Beitragsrechnung so viele Tage nach der letzten Mahnung noch offen, schlägt die Automatisierung „Mitgliedschaften bei Nichtzahlung beenden“ vor, die Mitgliedschaft zum letzten Tag des letzten bezahlten Zeitraums zu beenden (jährlich 31.12., monatlich Monatsende; nie bezahlt: Tag vor Beginn). Spätere offene Beitragsrechnungen werden storniert, das Mitglied wird per Mail verständigt. Nichts geschieht ohne Freigabe.',
     'nonpayment' => [
@@ -92,7 +92,6 @@ return [
         'summary_line' => ':name (:type) zum :date, storniert: :numbers',
         'summary' => '{1} 1 Mitgliedschaft wegen Nichtzahlung beendet: :list|[2,*] :count Mitgliedschaften wegen Nichtzahlung beendet: :list',
     ],
-    // Package 17b.
     'first_period' => 'Eintritt mitten im Zeitraum', 'first_periods' => ['months' => 'anteilig nach Monaten', 'full' => 'voller erster Zeitraum'],
     'first_period_hints' => [
         'months' => 'Es zählen die Monate ab dem Eintrittsmonat, dieser ganz. Beispiel vierteljährlich 30,00, Eintritt am 15. Mai: Mai und Juni = 2 von 3 Monaten = 20,00.',

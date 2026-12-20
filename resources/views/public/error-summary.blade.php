@@ -1,5 +1,5 @@
 {{--
-    G2: above a public form only a short note that fields are marked, plus the messages that belong to no field (the check
+    Above a public form only a short note that fields are marked, plus the messages that belong to no field (the check
     against spam). Every other message stands at its field (public.field-error). Read out at once (role="alert"). The preview
     of the portal shows its own message (layouts.plain).
 --}}

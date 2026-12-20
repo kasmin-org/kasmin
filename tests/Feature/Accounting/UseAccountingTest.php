@@ -69,7 +69,7 @@ class UseAccountingTest extends TestCase
     {
         $this->assertTrue(Accounting::used());
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        // N5: takes effect at once, after the dialog with the consequences.
+        // Takes effect at once, after the dialog with the consequences.
         Livewire::test(AccountingSettingsPage::class)->assertFormSet(['use_accounting' => true])->set('data.use_accounting', false)->assertActionMounted('confirmSwitch')->callMountedAction()->assertNotified(__('switches.saved_off'))->assertRedirect(AccountingSettingsPage::getUrl());
         $this->assertFalse(Accounting::used());
         $this->assertEquals(['use_accounting' => ['old' => true, 'new' => false]], AuditEvent::query()->where('action', 'accounting.use_changed')->sole()->changes);

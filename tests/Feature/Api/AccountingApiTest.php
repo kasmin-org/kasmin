@@ -28,7 +28,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * X01 for the accounting (E1): accounts, cost centres, funds, periods with keys, closing and reopening, bookings and
+ * X01 for the accounting: accounts, cost centres, funds, periods with keys, closing and reopening, bookings and
  * reports via REST, with the rules of the admin interface.
  */
 class AccountingApiTest extends TestCase
@@ -83,7 +83,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(68, $routes); // 0.42: switching cost centres on (preview and switch); package 19: groups of the chart, opening balance sheet
+        $this->assertCount(68, $routes); // 0.42: switching cost centres on (preview and switch); Groups of the chart, opening balance sheet
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {
@@ -128,7 +128,7 @@ class AccountingApiTest extends TestCase
 
         // System accounts keep their type; an account with bookings too.
         $this->withToken($token)->patchJson($this->url('/accounts/Bank'), ['type' => 'liability'])->assertUnprocessable()->assertJsonValidationErrors('type');
-        // Package 19: the sort number is the place in the chart – numbered again in steps of 10 (Bank first of all).
+        // The sort number is the place in the chart – numbered again in steps of 10 (Bank first of all).
         $this->withToken($token)->patchJson($this->url('/accounts/Bank'), ['type' => 'asset', 'sort' => 5])->assertOk()->assertJsonPath('data.sort', 10);
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->withToken($token)->patchJson($this->url('/accounts/Kiosk'), ['active' => true])->assertOk();
@@ -151,7 +151,7 @@ class AccountingApiTest extends TestCase
     {
         $token = $this->token();
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertStatus(409); // N5: switched off, not there
+        $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertStatus(409); // Switched off, not there
         Settings::set('use_cost_centers', '1');
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertCreated()
             ->assertJsonPath('data.kind', 'carries')->assertJsonPath('data.fund.name', 'General fund')->assertJsonPath('data.active_periods.0.name', '2027');
@@ -206,7 +206,7 @@ class AccountingApiTest extends TestCase
         $token = $this->token();
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         Settings::set('use_cost_centers', '1');
-        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertStatus(409); // N5: switched off, not there
+        $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents'])->assertStatus(409); // Switched off, not there
         Settings::set('use_funds', '1');
         $this->withToken($token)->postJson($this->url('/funds'), ['name' => 'Tents', 'account' => 'Bank'])->assertCreated()
             ->assertJsonPath('data.account.name', 'Bank')->assertJsonPath('data.balance', 0)->assertJsonPath('data.deletable', true);
@@ -384,7 +384,7 @@ class AccountingApiTest extends TestCase
         CostCenter::query()->where('name', 'Camp')->delete();
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_cost_centers' => false])->assertOk();
         $this->assertFalse(Settings::bool('use_cost_centers'));
-        // N5: a switch of the accounting settings – finance:write may change it, finance:read may not.
+        // A switch of the accounting settings – finance:write may change it, finance:read may not.
         $this->withToken($this->token(['finance:read']))->patchJson('/api/v1/settings', ['use_cost_centers' => true])->assertForbidden();
     }
 
@@ -400,7 +400,7 @@ class AccountingApiTest extends TestCase
         $this->assertSame(1, JournalEntry::query()->count());
     }
 
-    /** Package 19b: every booking names its origin, the document behind it and the accounts on each side; the list filters by origin. */
+    /** Every booking names its origin, the document behind it and the accounts on each side; the list filters by origin. */
     public function test_bookings_name_their_origin_document_and_accounts(): void
     {
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');

@@ -1,6 +1,6 @@
 <?php
 
-// Öffentliche Formulare: die Adresse (V9). Minderjährige nennen keine erziehungsberechtigte Person mehr (0.44, B1: Mindestalter je Formular).
+// Öffentliche Formulare: die Adresse. Minderjährige nennen keine erziehungsberechtigte Person mehr (0.44, B1: Mindestalter je Formular).
 return [
     'ask_address' => 'Adresse abfragen',
     'ask_address_hint' => 'Sie wird zur Adresse der Person (einer neuen oder einer ohne Adresse).',

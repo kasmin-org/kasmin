@@ -21,7 +21,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Choosing the version to update to, the changes up to it, and the update started by a deployment pipeline (UP01).
+ * Choosing the version to update to, the changes up to it, and the update started by a deployment pipeline.
  */
 class ChooseUpdateTest extends TestCase
 {
@@ -126,7 +126,7 @@ class ChooseUpdateTest extends TestCase
         $this->actingAs($this->admin());
         $updater = Mockery::mock(Updater::class)->makePartial();
         $updater->shouldReceive('precheck')->andReturnUsing(fn (?string $version = null) => ['release' => app(Releases::class)->find((string) $version), 'checks' => [['label' => 'PHP', 'ok' => true]], 'passes' => true, 'problem' => null, 'reason' => null]);
-        // N2 (3): the page runs the stages one per request (begin, advance …, install) with a progress bar.
+        // The page runs the stages one per request (begin, advance …, install) with a progress bar.
         $updater->shouldReceive('checked')->once()->with('1.1.1')->andReturn(['version' => '1.1.1', 'tag' => 'v1.1.1']);
         $updater->shouldReceive('begin')->once();
         $updater->shouldReceive('advance')->twice()->andReturn(['phase' => 'download', 'offset' => 5242880, 'total' => 20971520, 'percent' => 15], ['phase' => 'unpacked', 'percent' => 100]);
@@ -150,7 +150,7 @@ class ChooseUpdateTest extends TestCase
 
     public function test_an_old_database_server_shows_the_message_for_the_hoster_instead_of_the_update_button(): void
     {
-        // 0.47.1 (review 0.46.2 / 6A): a red box to forward or to show as a screenshot.
+        // 0.47.1: a red box to forward or to show as a screenshot.
         $this->app->instance(DatabaseServer::class, new class extends DatabaseServer
         {
             /** @return array{kind: string, version: string} */
@@ -176,7 +176,7 @@ class ChooseUpdateTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2: the self-update takes the package, its checksum and the requirements only from the releases of
+     * The self-update takes the package, its checksum and the requirements only from the releases of
      * the Kasmin repository over HTTPS – the rule the set-up script has had since 0.46.2. A release list that points
      * anywhere else (another repository, plain HTTP, another release) offers no package, and nothing is downloaded.
      */

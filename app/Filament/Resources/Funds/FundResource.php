@@ -31,7 +31,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Funds (Fonds, also called reserves or "Rücklagen"; pots of the equity, E1e.1, E1g): they collect the results of
+ * Funds (Fonds, also called reserves or "Rücklagen"; pots of the equity): they collect the results of
  * their cost centres over the years and money moved between them by a decision of the board.
  */
 class FundResource extends Resource
@@ -103,7 +103,7 @@ class FundResource extends Resource
         ]);
     }
 
-    /** Fund(s) on a bank or cash account compared with what is on it (E1e.1, E1g). */
+    /** Fund(s) on a bank or cash account compared with what is on it. */
     public static function difference(Fund $fund): ?string
     {
         $account = $fund->account;

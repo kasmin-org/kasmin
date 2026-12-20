@@ -20,7 +20,7 @@ return new class extends Migration
             $table->date('birth_date')->nullable();
             $table->string('gender', 32)->nullable();
             $table->dateTime('anonymised_at')->nullable();
-            $table->text('payout_iban')->nullable(); // encrypted; for refunds of expenses (E1d.3)
+            $table->text('payout_iban')->nullable(); // encrypted; for refunds of expenses
             $table->string('street', 200)->nullable();
             $table->string('postal_code', 16)->nullable();
             $table->string('city', 120)->nullable();
@@ -120,7 +120,7 @@ return new class extends Migration
 
         Schema::create('person_fields', function (Blueprint $table) {
             $table->id();
-            $table->string('key', 64)->unique(); // internal (B8): placeholders of mails, never shown
+            $table->string('key', 64)->unique(); // internal: placeholders of mails, never shown
             $table->string('name', 150);
             $table->string('type', 16); // text, number, date, choice, auto_number
             $table->boolean('multiple')->default(false); // choice: several at once

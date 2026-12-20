@@ -20,7 +20,7 @@ class SwitchOnCostCenters extends ApiTool
 
     protected string $scope = 'settings:write';
 
-    protected string $orScope = 'finance:write'; // N5: a switch of the accounting settings
+    protected string $orScope = 'finance:write'; // A switch of the accounting settings
 
     public function handle(Request $request): Response
     {

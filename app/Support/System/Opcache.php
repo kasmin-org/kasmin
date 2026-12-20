@@ -3,7 +3,7 @@
 namespace App\Support\System;
 
 /**
- * OPcache keeps the compiled PHP files in memory (P06, 0.46.2). Many hosters switch the check for changed files off
+ * OPcache keeps the compiled PHP files in memory (0.46.2). Many hosters switch the check for changed files off
  * (opcache.validate_timestamps=0) or check only every few minutes: after an update the old compiled code of changed
  * files would keep running next to the new one – until PHP is restarted, which nobody can do on shared hosting. So the
  * update empties the cache after the files are replaced and again before the migrations. The system status shows it.

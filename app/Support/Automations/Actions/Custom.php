@@ -29,7 +29,7 @@ use Illuminate\Support\Collection;
 use RuntimeException;
 
 /**
- * Automations of the organisation (AT01, X09): a target (the person of the trigger, participants of an event, members of
+ * Automations of the organisation: a target (the person of the trigger, participants of an event, members of
  * a group, or people by rules), conditions, and steps one after the other. Config: target {source, statuses, roles,
  * group_id}, conditions (rules in blocks, RuleBlocks), steps [{type, …}], once.
  */
@@ -96,7 +96,7 @@ class Custom implements Action
     }
 
     /**
-     * What the invoice draft of a step is booked on (Q2, as a line of a single invoice, R20): its income account and cost
+     * What the invoice draft of a step is booked on (as a line of a single invoice): its income account and cost
      * centre, empty for the suggestion (Other income, the standard cost centre of the account). What the form hides is not
      * in effect: without the accounting the account, without cost centres the cost centre. Checked again when the step runs –
      * an account switched off or deleted since, or a cost centre deleted since, stops the step with an error, so that nothing is
@@ -224,7 +224,7 @@ class Custom implements Action
         return $event === null ? null : $query->where('event_id', $event->id)->whereNotIn('status', ['cancelled', 'declined'])->first();
     }
 
-    /** Who the invoice draft goes to: the legal guardian of a child (P38), else the person itself. */
+    /** Who the invoice draft goes to: the legal guardian of a child, else the person itself. */
     private function payer(Person $person): Person
     {
         return Guardianships::guardianOf($person) ?? $person;

@@ -42,7 +42,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * X01: what the admin interface can do is also available via REST – addresses, paying legal guardians and emergency contacts, memberships, duplicates, roles,
+ * What the admin interface can do is also available via REST – addresses, paying legal guardians and emergency contacts, memberships, duplicates, roles,
  * offers, prices and payment plan, documents, templates, groups and rooms, lists, finance, mail log, public forms, privacy, reports, own automations, webhooks.
  */
 class ApiParityTest extends TestCase
@@ -59,7 +59,7 @@ class ApiParityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Settings::set('use_letters', '1'); // N11 (34): off by default
+        Settings::set('use_letters', '1'); // Off by default
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->owner = Person::factory()->create(['first_name' => 'Olive', 'last_name' => 'Oak', 'birth_date' => '1980-01-01']);
@@ -310,7 +310,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson($url, ['kind' => 'groups', 'name' => 'Groups', 'units' => 2, 'options' => ['colour' => 'red']])->assertUnprocessable();
         $division = $this->withToken($token)->postJson($url, ['kind' => 'groups', 'name' => 'Groups', 'units' => 2, 'capacity' => 2, 'options' => ['separate_gender' => true, 'siblings' => 'any']])
             ->assertCreated()->assertJsonCount(2, 'data.units')->assertJsonCount(4, 'data.not_placed')->assertJsonPath('data.options.separate_gender', true)
-            ->assertJsonPath('data.options.balance_gender', false)->assertJsonPath('data.options.roles', ['Child'])->json('data'); // V4: the participant and care roles of the event, by name
+            ->assertJsonPath('data.options.balance_gender', false)->assertJsonPath('data.options.roles', ['Child'])->json('data'); // The participant and care roles of the event, by name
         $this->assertNotEmpty($division['warnings']);
         $id = $division['id'];
         [$one, $two] = array_column($division['units'], 'id');
@@ -387,7 +387,7 @@ class ApiParityTest extends TestCase
         $this->assertSame(['Oak Lane 1', null, false], [$alex->refresh()->street, $alex->city, $alex->hasAddress()]);
         $this->withToken($reader)->patchJson($url, ['city' => 'Graz'])->assertForbidden();
 
-        // Exactly one legal guardian (P38), who pays; only the administration changes it (PUT /people/{id}/guardian).
+        // Exactly one legal guardian, who pays; only the administration changes it (PUT /people/{id}/guardian).
         $guardians = "/api/v1/people/{$ann->public_id}/guardians";
         $this->withToken($token)->postJson($guardians, ['guardian' => $alex->public_id])->assertCreated()->assertJsonPath('data', ['id' => $alex->public_id, 'name' => 'Alex Ash', 'since' => null]);
         $this->withToken($token)->postJson($guardians, ['guardian' => $robin->public_id])->assertUnprocessable()->assertJsonPath('message', __('people.guardianship.taken', ['name' => 'Alex Ash']));
@@ -453,7 +453,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson($url, ['type' => $type->id])->assertUnprocessable()->assertJsonValidationErrors('type'); // one running membership per type
         $this->withToken($token)->patchJson("$url/$id", ['ends_on' => '2025-12-30'])->assertUnprocessable()->assertJsonValidationErrors('ends_on');
         $this->withToken($token)->patchJson("$url/$id", ['ends_on' => '2026-12-31'])->assertOk()->assertJsonPath('data.0.ends_on', '2026-12-31');
-        // Two memberships of the same type never overlap (V2): the next one begins after the last day of the first.
+        // Two memberships of the same type never overlap: the next one begins after the last day of the first.
         $this->withToken($token)->postJson($url, ['type' => $type->id])->assertUnprocessable()->assertJsonValidationErrors('type');
         $this->withToken($token)->postJson($url, ['type' => $type->id, 'starts_on' => '2027-01-01'])->assertCreated()->assertJsonCount(2, 'data');
         $this->withToken($token)->getJson($url)->assertOk()->assertJsonCount(2, 'data');
@@ -687,7 +687,7 @@ class ApiParityTest extends TestCase
         $anonymise = "/api/v1/people/{$ann->public_id}/anonymise";
         $this->withToken($read)->postJson($anonymise, ['reason' => 'Asked for it'])->assertForbidden();
         $this->withToken($write)->postJson($anonymise, [])->assertUnprocessable()->assertJsonValidationErrors('reason');
-        // Review 0.44, 4B: not while it is the legal guardian of Cleo; the guardianship ends first.
+        // Not while it is the legal guardian of Cleo; the guardianship ends first.
         $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonCount(1, 'data.refused');
         DB::table('guardianships')->where('guardian_id', $ann->id)->update(['ends_on' => now()->subDay()->toDateString()]);
         $this->withToken($write)->postJson($anonymise, ['preview' => true])->assertOk()->assertJsonPath('data.anonymised', false)->assertJsonPath('data.plan.delete.contact_points', 1)->assertJsonPath('data.refused', []);

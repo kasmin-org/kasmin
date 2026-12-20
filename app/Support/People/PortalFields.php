@@ -9,7 +9,7 @@ use App\Support\Input\DateText;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Custom fields in the portal (V8): per field "hidden" (default), "visible" or "editable". The person sees – and, where
+ * Custom fields in the portal: per field "hidden" (default), "visible" or "editable". The person sees – and, where
  * the field allows it, changes – its own values under "My data"; a legal guardian those of its children on the page of
  * the child, like the address. Automatic numbers are never changed in the portal. What the browser sends for a field
  * that is not editable is ignored.
@@ -20,14 +20,14 @@ class PortalFields
 
     /**
      * The fields shown in the portal, with the values of the person, in the order of the person page: first those without a
-     * section, then each section (P8, 0.43).
+     * section, then each section (0.43).
      *
      * @return list<array{field: PersonField, section: string, value: string|int|float|array{option: int, text?: string}|list<array{option: int, text?: string}>|null, text: string, editable: bool}>
      */
     public function for(Person $person): array
     {
         $fields = $this->fields->fields()->filter(fn (PersonField $f) => in_array($f->portal, ['visible', 'editable'], true))->values();
-        // Only the fields that are for the person (P8): a field for some groups is missing for everybody else.
+        // Only the fields that are for the person: a field for some groups is missing for everybody else.
         $fields = $fields->isEmpty() ? $fields : $this->fields->applyingTo($person, $fields);
         if ($fields->isEmpty()) {
             return [];
@@ -70,7 +70,7 @@ class PortalFields
                 }
                 $allowed[$field->id] = match (true) {
                     $field->takesChoices() => Choices::fromPage($field->choices, $value, $texts[(string) $field->id] ?? null),
-                    $field->type === 'date' && is_string($value) => DateText::parse($value) ?? $value, // as it is typed (N11, 33)
+                    $field->type === 'date' && is_string($value) => DateText::parse($value) ?? $value, // as it is typed
                     default => $value,
                 };
             }

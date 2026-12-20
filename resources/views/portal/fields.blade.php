@@ -1,4 +1,4 @@
-{{-- Custom fields of a person in the portal (V8): shown or changed as set per field, under the headings of their sections (P8). Needs $subject. --}}
+{{-- Custom fields of a person in the portal: shown or changed as set per field, under the headings of their sections. Needs $subject. --}}
 @php($fieldItems = app(\App\Support\People\PortalFields::class)->for($subject))
 @if ($fieldItems !== [])
     <section class="mb-6" data-portal-fields>
@@ -19,7 +19,7 @@
                 @else
                     @php($old = old('fields.'.$f->id, $item['value']))
                     @php($invalid = $errors->has('fields.'.$f->id))
-                    {{-- The same choices as in the questions of forms (N11, 47): what was sent before stands there as ids, the texts beside it. --}}
+                    {{-- The same choices as in the questions of forms: what was sent before stands there as ids, the texts beside it. --}}
                     @php($answer = $f->takesChoices() && session()->hasOldInput() ? \App\Support\Fields\Choices::fromPage($f->choices, $old, old('field_texts.'.$f->id)) : $old)
                     @php($offered = $f->takesChoices() ? \App\Support\Fields\Choices::offered($f->choices, $item['value']) : collect())
                     @php($group = $f->takesChoices() && ($f->isMultiple() || $offered->count() <= 5))

@@ -8,7 +8,7 @@ use App\Models\EventTemplate;
 /** Event types with the event roles of children: the simple one of every club with children (ChildrenDefaults), and the camp (CampDefaults). */
 class EventTemplateDefaults
 {
-    /** A day with children: no limits of age, one price (N11, S20). */
+    /** A day with children: no limits of age, one price. */
     public function installChildren(bool $de): EventTemplate
     {
         $event = self::maker()($de ? 'Veranstaltung für Kinder' : 'Event for children', ['ends_at' => '2027-07-03 16:00']);

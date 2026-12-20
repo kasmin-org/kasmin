@@ -51,8 +51,8 @@ class PersonResource extends Resource
     }
 
     /**
-     * Roles for the own events only see the people of these events and their legal guardians (RO01). What somebody
-     * registered without the legal guardians stays private, also for them (PE05a).
+     * Roles for the own events only see the people of these events and their legal guardians. What somebody
+     * registered without the legal guardians stays private, also for them.
      *
      * @return Builder<Person>
      */
@@ -74,13 +74,13 @@ class PersonResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'last_name';
 
-    /** G20: the title, the breadcrumbs and the dialogs name the whole person ("Julian Baumgartner"), not only the last name. */
+    /** The title, the breadcrumbs and the dialogs name the whole person ("Julian Baumgartner"), not only the last name. */
     public static function getRecordTitle(?Model $record): string|Htmlable|null
     {
         return $record instanceof Person ? $record->fullName() : parent::getRecordTitle($record);
     }
 
-    /** Global search (AD10): names and e-mail addresses. */
+    /** Global search: names and e-mail addresses. */
     public static function getGloballySearchableAttributes(): array
     {
         return ['first_name', 'last_name', 'contactPoints.value'];
@@ -115,7 +115,7 @@ class PersonResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return PersonFieldsTable::apply(PeopleTable::configure($table)); // own fields (V8): columns, filters, numbers
+        return PersonFieldsTable::apply(PeopleTable::configure($table)); // own fields: columns, filters, numbers
     }
 
     public static function getRelations(): array

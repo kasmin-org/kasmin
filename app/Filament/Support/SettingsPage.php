@@ -17,7 +17,7 @@ use Filament\Schemas\Schema;
 use Livewire\Attributes\Locked;
 
 /**
- * A page of settings (S01): fields stored in system_meta and a search over the fields. Since B11 the settings are on
+ * A page of settings: fields stored in system_meta and a search over the fields. Since B11 the settings are on
  * several pages – organisation and global settings (Administration), invoices and accounting (Finance), newsletter.
  *
  * Package N5 – one rule for every settings page: at the top the switches, which take effect at once (HasInstantSwitches:
@@ -140,7 +140,7 @@ abstract class SettingsPage extends Page
             }
             $key = 'section-'.$index++;
 
-            // N5: every section of fields has its own "Save" (the warning about unsaved changes knows what is saved).
+            // Every section of fields has its own "Save" (the warning about unsaved changes knows what is saved).
             return $component->key($key, isInheritable: false)->footerActions([
                 Action::make('save_'.$key)->label(__('admin.settings.save'))->action(fn () => $this->save($key)),
             ]);

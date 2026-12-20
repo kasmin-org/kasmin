@@ -7,7 +7,7 @@ use App\Support\People\MembershipOverlaps;
 use App\Support\Proxy\ProxyMonitor;
 
 /**
- * Package 16: where every system notification leads. A notification has a button that names its goal – a setting or a page in
+ * Where every system notification leads. A notification has a button that names its goal – a setting or a page in
  * Kasmin ("Open the proxy settings", "Save the key") instead of "Learn more" –, and at most a second, small link: the guide
  * ("Guide"), or the system status where Kasmin has no page to fix the cause (the cron job, PHP, APP_DEBUG, the database
  * server, files that can be downloaded: "Open the guide" + "Open the system status").

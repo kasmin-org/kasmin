@@ -5,7 +5,7 @@
  *
  * Upload this file to your web space and open it in the browser, or run it on the command line.
  * It lists the current releases of Kasmin live from GitHub, downloads the chosen package, verifies its SHA-256
- * checksum and – once KASMIN_RELEASE_KEYS holds a public key (package 10) – its minisign signature, unpacks it, writes the
+ * checksum and – once KASMIN_RELEASE_KEYS holds a public key – its minisign signature, unpacks it, writes the
  * configuration (.env) and then hands over to the Kasmin web installer. The newest stable version of this script is always at
  * https://github.com/kasmin-org/kasmin/releases/latest/download/kasmin-setup.php (with kasmin-setup.php.minisig next to it).
  *
@@ -14,9 +14,9 @@
  *       [--signature=file.zip.minisig]] [--allow-unsigned]
  *       --db-host=127.0.0.1 --db-port=3306 --db-name=kasmin --db-user=kasmin --db-password=secret
  *       [--db-driver=mariadb|mysql] [--db-prefix=kasmin_] [--db-tls [--db-ca=/path/ca.pem]] [--app-url=https://example.org]
- *   N2: the mail server, the organisation and the first administrator are asked by the web installer /install only.
+ *   The mail server, the organisation and the first administrator are asked by the web installer /install only.
  *   A package without a SHA-256 checksum is never installed (--source: the file <zip>.sha256 next to it, or --sha256).
- *   Package 10: once KASMIN_RELEASE_KEYS holds a public key, a package needs a valid signature as well (--source: the file
+ *   Once KASMIN_RELEASE_KEYS holds a public key, a package needs a valid signature as well (--source: the file
  *   <zip>.minisig next to it, or --signature). Without one, --allow-unsigned installs a local package (--source, e.g. the
  *   CI), a release older than KASMIN_SIGNED_SINCE or a development build (97B: only stable releases are signed; pre-releases
  *   are not in the list, a downloaded one is a local package) – with a warning; a stable release vX.Y.Z from KASMIN_SIGNED_SINCE
@@ -54,7 +54,7 @@ const KASMIN_MAX_RELEASES = 10;
 // Packages and checksums are only taken from the releases of the Kasmin repository (0.46.2).
 const KASMIN_DOWNLOAD_PREFIX = 'https://github.com/'.KASMIN_REPO.'/releases/download/';
 const KASMIN_CODE_FILE = 'kasmin-setup-code.php';
-// Package 10: the public keys of the release signatures (minisign, Ed25519) – the same list as release_keys in
+// The public keys of the release signatures (minisign, Ed25519) – the same list as release_keys in
 // config/kasmin.php (key id as minisign prints it => the second line of minisign.pub; docs/development/signing.md). Empty: the
 // checksum only, as before. Once a key is here, a package needs a valid signature.
 const KASMIN_RELEASE_KEYS = [
@@ -69,7 +69,7 @@ const KASMIN_CODE_DELAY = 2;
 const KASMIN_CODE_MAX_DELAY = 10;
 const KASMIN_CODE_WINDOW = 3600;
 // The delay holds a PHP worker while it waits; a web host gives a site only a few. So at most this many wrong codes wait at
-// the same time, and each address waits only once at a time (review before 0.47.1) – the others are answered at once.
+// the same time, and each address waits only once at a time – the others are answered at once.
 const KASMIN_CODE_MAX_WAITING = 3;
 // The release list is kept this long in the PHP session of the browser (0.47.1): GitHub allows 60 requests an hour per IP
 // address, and on shared hosting many customers share one.
@@ -78,33 +78,33 @@ const KASMIN_RELEASES_TTL = 600;
 const KASMIN_UNLOCK_TTL = 1800;
 // The values of .env that come from the form or the command line (ks_check_env_values()).
 const KASMIN_ENTERED_ENV = ['APP_URL', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'];
-// 02f: within this many seconds after the upload (modification time of this file) a local database needs no access code. A time
+// Within this many seconds after the upload (modification time of this file) a local database needs no access code. A time
 // more than KASMIN_UPLOAD_CLOCK_SKEW seconds in the future (an FTP program that kept the time of the original file on a wrong
 // clock) counts as no upload time: the code is needed.
 const KASMIN_UPLOAD_WINDOW = 3600;
 const KASMIN_UPLOAD_CLOCK_SKEW = 300;
-// 86B: tests of the database without the access code (the 60 minutes after the upload): at most KASMIN_DB_TESTS within
+// Tests of the database without the access code (the 60 minutes after the upload): at most KASMIN_DB_TESTS within
 // KASMIN_DB_TESTS_WINDOW seconds per address, counted in a file next to the script like the wrong access codes.
 const KASMIN_DB_TESTS = 10;
 const KASMIN_DB_TESTS_WINDOW = 300;
-// Review before 0.65: and at most KASMIN_DB_TESTS_TOTAL from all addresses together – an IPv6 network (/64, often more) or many
+// And at most KASMIN_DB_TESTS_TOTAL from all addresses together – an IPv6 network (/64, often more) or many
 // IPv4 addresses would otherwise each get their own 10. The access code lifts both limits.
 const KASMIN_DB_TESTS_TOTAL = 30;
 const KASMIN_DB_TESTS_FILE = 'kasmin-setup-dbtests.php';
-// 02f: what may already be in the folder Kasmin is unpacked into, besides this script and its code file: what hosters put into
+// What may already be in the folder Kasmin is unpacked into, besides this script and its code file: what hosters put into
 // a new folder (the folder for renewing the HTTPS certificate, a CGI folder, PHP settings, a placeholder page, an error log).
 // Anything else means the folder is not empty – Kasmin is never unpacked over another website.
 const KASMIN_TOLERATED = ['.well-known', 'cgi-bin', '.user.ini', 'php.ini', '.ftpquota', 'error_log', 'index.html', 'index.htm', '.htaccess'];
-// 02f: the working folder of the script in the target (download and unpacking); removed at the end, also after an error.
+// The working folder of the script in the target (download and unpacking); removed at the end, also after an error.
 const KASMIN_WORK_PREFIX = '.kasmin-setup-';
-// 96A: the prefix of the tables a new installation gets unless another one is chosen ("" for none). With it Kasmin can share a
+// The prefix of the tables a new installation gets unless another one is chosen ("" for none). With it Kasmin can share a
 // database with other applications – web hosting often offers only one. Letters a–z, digits and "_", at most 20 characters.
 const KASMIN_DEFAULT_PREFIX = 'kasmin_';
 const KASMIN_MAX_PREFIX = 20;
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
-// 02g: behind Cloudflare every request comes from a server of Cloudflare. The delay after a wrong access code counts per visitor
+// Behind Cloudflare every request comes from a server of Cloudflare. The delay after a wrong access code counts per visitor
 // only when the request comes from an address range of Cloudflare: then CF-Connecting-IP is the address of the visitor. The
 // ranges are asked from Cloudflare (only when a request has this header) and kept in this file next to the script for a day;
 // after a failed request the script asks again after KASMIN_CLOUDFLARE_RETRY seconds at the earliest.
@@ -115,14 +115,14 @@ const KASMIN_CLOUDFLARE_RETRY = 600;
 const KASMIN_CLOUDFLARE_TIMEOUT = 5;
 // The PHP extensions of this version, should requirements.json be missing (N2: ks_requirements_spec()).
 const KASMIN_EXTENSIONS = ['pdo_mysql', 'intl', 'mbstring', 'openssl', 'zip', 'gd', 'bcmath', 'fileinfo', 'tokenizer', 'xml', 'dom', 'xmlreader', 'ctype', 'json', 'iconv', 'zlib'];
-// N2 (1): the download in stages – pieces of 5 MB, 500 entries of the package unpacked (or 500 files checked) per request.
+// The download in stages – pieces of 5 MB, 500 entries of the package unpacked (or 500 files checked) per request.
 const KASMIN_CHUNK_BYTES = 5242880;
 const KASMIN_EXTRACT_BLOCK = 500;
 const KASMIN_CHECK_BLOCK = 500;
-// N2: the state of the set-up between the steps (ks_state_read()); the list of checksums of the files of a package (ZIP way).
+// The state of the set-up between the steps (ks_state_read()); the list of checksums of the files of a package (ZIP way).
 const KASMIN_STATE_FILE = 'kasmin-setup-state.php';
 const KASMIN_MANIFEST = 'installer/files.sha256';
-// Review of N2: written with .env – while it is there the copy public/setup.php opens nothing, also when .env went missing later
+// Written with .env – while it is there the copy public/setup.php opens nothing, also when .env went missing later
 // (e.g. a move of the web space by FTP without hidden files): Kasmin is set up in this folder.
 const KASMIN_CONFIGURED_MARKER = 'storage/app/private/kasmin-configured.txt';
 // N2 (2, D): built into the script of a release by installer/build-setup.php from requirements.json and lang/*/setup.php; null in
@@ -134,7 +134,7 @@ const KASMIN_BUILT_TEXTS = null;
 // Shared functions
 // ---------------------------------------------------------------------------------------------------------------
 
-/** 83A: the database has tables in it – the page shows the note (ks_tables_notice()) and installs on the second click. */
+/** The database has tables in it – the page shows the note (ks_tables_notice()) and installs on the second click. */
 final class KasminTablesNotice extends RuntimeException
 {
     public function __construct(string $notice, public readonly string $ack)
@@ -167,7 +167,7 @@ function ks_check_rate_limit(int $status, array $headers, ?int $now = null): voi
     }
     $now ??= time();
     $reset = ctype_digit($headers['x-ratelimit-reset'] ?? '') ? (int) $headers['x-ratelimit-reset'] : $now + 3600;
-    // GitHub counts per hour: a reset further away (a wrong clock of the server) waits an hour, not days (review before 0.47.1).
+    // GitHub counts per hour: a reset further away (a wrong clock of the server) waits an hour, not days.
     throw new KasminRateLimited(min(max($reset, $now + 60), $now + 3600));
 }
 
@@ -266,13 +266,13 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
         if (($release['draft'] ?? false) || $isDev !== $development || (! $development && ($release['prerelease'] ?? false))) {
             continue;
         }
-        // Review before 0.65: outside the development mode only a stable tag vX.Y.Z (as the self-update, Releases) – a tag with a
-        // suffix is a pre-release even without the flag of GitHub, and pre-releases are not signed (97B): one published without
+        // Outside the development mode only a stable tag vX.Y.Z (as the self-update, Releases) – a tag with a
+        // suffix is a pre-release even without the flag of GitHub, and pre-releases are not signed: one published without
         // the flag must not be offered, unsigned, as the newest version.
         if (! $development && preg_match('/^v\d+\.\d+\.\d+$/', $tag) !== 1) {
             continue;
         }
-        // Package 10: only the files named after the tag (kasmin-<tag>.zip, as the release workflow names them). The signature
+        // Only the files named after the tag (kasmin-<tag>.zip, as the release workflow names them). The signature
         // must name this file, so a package of another (older) version is never accepted under a newer tag – not even when
         // somebody uploaded it, with its valid signature, to the newer release.
         $zip = $sha = $sig = $req = $reqsig = null;
@@ -290,7 +290,7 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
             } elseif ($url === $package.'.minisig') {
                 $sig = $url;
             } elseif ($url === $requirements) {
-                $req = $url; // N2 (2): what this version needs
+                $req = $url; // What this version needs
             } elseif ($url === $requirements.'.minisig') {
                 $reqsig = $url;
             }
@@ -312,7 +312,7 @@ function ks_release_list(bool $development, ?callable $get = null, ?array $relea
 }
 
 /**
- * Review after 0.63: the name a local package (--source: a file or an HTTPS address) must have in its signature – its own file
+ * The name a local package (--source: a file or an HTTPS address) must have in its signature – its own file
  * name, as kasmin:release:verify checks it. A package downloaded by hand keeps the name of the release (kasmin-v1.2.0.zip).
  */
 function ks_source_name(string $source): string
@@ -322,7 +322,7 @@ function ks_source_name(string $source): string
     return basename(str_replace('\\', '/', $path));
 }
 
-/** Package 10: the file name of the package of the release $tag – the name its signature must give ("file:<name>"). */
+/** The file name of the package of the release $tag – the name its signature must give ("file:<name>"). */
 function ks_package_name(string $tag): string
 {
     return 'kasmin-'.$tag.'.zip';
@@ -332,7 +332,7 @@ function ks_package_name(string $tag): string
  * $sha: the checksum itself (64 hexadecimal characters), a file or an HTTPS address of a .sha256 file. Without a checksum
  * nothing is installed (0.46.2): a package that cannot be checked could have been changed on its way.
  *
- * Package 10: once KASMIN_RELEASE_KEYS holds a public key, $signature (a .minisig file or its HTTPS address) must verify with one
+ * Once KASMIN_RELEASE_KEYS holds a public key, $signature (a .minisig file or its HTTPS address) must verify with one
  * of them, and its trusted comment must name $name (the file name of the package: of the release, or of the local --source, ks_source_name(); null: not checked). A
  * package without a signature is only installed with $allowUnsigned (the caller decides with ks_unsigned_allowed()).
  */
@@ -346,15 +346,15 @@ function ks_download_and_verify(string $zipUrlOrFile, ?string $sha, string $tmpD
     return $tmpDir.'/package.zip';
 }
 
-/** Package 10: whether the signatures can be checked (ext-sodium, part of PHP since 7.2, but some hosters switch it off). */
+/** Whether the signatures can be checked (ext-sodium, part of PHP since 7.2, but some hosters switch it off). */
 function ks_sodium_available(): bool
 {
     return function_exists('sodium_crypto_sign_verify_detached') && function_exists('sodium_crypto_generichash_init');
 }
 
 /**
- * Package 10: whether the release $tag may be installed without a signature after the warning (--allow-unsigned, the box in the
- * form): a release older than KASMIN_SIGNED_SINCE – it was published before the releases were signed – and (97B) a
+ * Whether the release $tag may be installed without a signature after the warning (--allow-unsigned, the box in the
+ * form): a release older than KASMIN_SIGNED_SINCE – it was published before the releases were signed – and a
  * development build (dev-<branch>) or a pre-release (v1.3.0-rc.1): only stable releases are signed, the others are for tests.
  * A stable release from KASMIN_SIGNED_SINCE on without a signature is never installed: its signature may have been removed.
  */
@@ -367,14 +367,14 @@ function ks_unsigned_allowed(string $tag): bool
     return KASMIN_SIGNED_SINCE !== '' && preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $m) === 1 && version_compare($m[1], KASMIN_SIGNED_SINCE, '<');
 }
 
-/** 97B: a development build (dev-<branch>) or a pre-release (vX.Y.Z-suffix) – never signed, only stable releases are. */
+/** A development build (dev-<branch>) or a pre-release (vX.Y.Z-suffix) – never signed, only stable releases are. */
 function ks_never_signed(string $tag): bool
 {
     return preg_match('/^(dev-[0-9A-Za-z._-]+|v\d+\.\d+\.\d+-[0-9A-Za-z.-]+)$/', $tag) === 1;
 }
 
 /**
- * N10 (3): how the package of a release is checked – "signed" (checksum and signature), or why it is the checksum only:
+ * How the package of a release is checked – "signed" (checksum and signature), or why it is the checksum only:
  * "development" (a development build dev-<branch>), "prerelease" (vX.Y.Z-suffix), "older" (a release from before the signatures)
  * or "nokey" (this script holds no public key yet, KASMIN_RELEASE_KEYS). The page names it before the download and in the result
  * of step 3.
@@ -398,7 +398,7 @@ function ks_signature_kind(array $release): string
 }
 
 /**
- * N10 (3): whether a package of this kind (ks_signature_kind()) is installed only after the person confirmed that it is not
+ * Whether a package of this kind (ks_signature_kind()) is installed only after the person confirmed that it is not
  * signed – a development build, a pre-release or an older release; never silently.
  */
 function ks_needs_unsigned_confirmation(string $kind): bool
@@ -422,7 +422,7 @@ function ks_minisign_key(string $encoded): ?array
 }
 
 /**
- * Package 10: verifies the minisign signature $text of $file (https://jedisct1.github.io/minisign/) with one of $keys (default
+ * Verifies the minisign signature $text of $file (https://jedisct1.github.io/minisign/) with one of $keys (default
  * KASMIN_RELEASE_KEYS) – the same check as App\Support\System\ReleaseSignature in Kasmin. "Ed" signs the file, "ED" its
  * BLAKE2b-512 hash; the global signature covers the signature and the trusted comment, which must name "file:$name" when $name
  * is given. Returns the key id; throws with the reason otherwise.
@@ -481,7 +481,7 @@ function ks_minisign_verify(string $file, string $text, ?string $name = null, ?a
 }
 
 /**
- * The entries of the target folder that may stay (02f): this script and its code file ($keep), what hosters put into a new
+ * The entries of the target folder that may stay: this script and its code file ($keep), what hosters put into a new
  * folder (KASMIN_TOLERATED) and working folders of the script. Anything else: the folder is not empty, nothing is unpacked –
  * Kasmin never lands over another website. Returns the entries that are there.
  *
@@ -505,7 +505,7 @@ function ks_check_target(string $target, array $keep = []): array
 }
 
 /**
- * Unpacks the package into $target (02f: also the folder of this script). The ZIP is first unpacked into $staging (a working
+ * Unpacks the package into $target (also the folder of this script). The ZIP is first unpacked into $staging (a working
  * folder inside $target, so that moving is only renaming), then every entry of its top level is moved into $target – the
  * .htaccess first, so that from the moment the other files arrive nothing outside public/ is delivered. The package contains
  * no file at its top level that the folder may already hold (the script itself is in installer/), except .htaccess: one the
@@ -528,10 +528,10 @@ function ks_extract(string $zipFile, string $target, ?string $staging = null, ar
 
 /**
  * A .htaccess the hoster put into the folder (e.g. "AddHandler php83-cgi .php" for the PHP version) and the one of Kasmin
- * (02f) – without the line "kasmin-managed", so that an update of Kasmin never replaces the file and drops the lines of the
+ * – without the line "kasmin-managed", so that an update of Kasmin never replaces the file and drops the lines of the
  * hoster (WebProtection::replaceRoot()).
  *
- * Review after 0.52: Kasmin's rules first, and the mod_rewrite lines of the old file are switched off (made comments). Rules of
+ * Kasmin's rules first, and the mod_rewrite lines of the old file are switched off (made comments). Rules of
  * an old file before Kasmin's ran first: a common "existing files are delivered as they are" ("RewriteCond %{REQUEST_FILENAME}
  * -f" + "RewriteRule ^ - [L]", e.g. left over from a CMS) delivered .env, the logs and every file outside public/. After Kasmin's
  * rules they would never run (every address ends at Kasmin's last rule), and "RewriteEngine Off" or "RewriteBase" there would
@@ -563,7 +563,7 @@ function ks_remove_tree(string $path): void
 }
 
 /**
- * The connection to the database of the form (ks_test_database(), ks_database_tables()). Review after 0.52: PDO splits its DSN
+ * The connection to the database of the form (ks_test_database(), ks_database_tables()). PDO splits its DSN
  * at ";" and a later key wins – a database name "kasmin;host=203.0.113.66" (or a socket path with ";host=…") checked as local
  * would connect to that host instead, without the access code. Kasmin's own connection (Laravel) builds its DSN the same way,
  * so such a value is refused, never escaped.
@@ -577,28 +577,28 @@ function ks_database_connect(array $db, ?string $address = null): PDO
             throw new RuntimeException("The database {$field} must not contain a semicolon (;). / Der Datenbank-".($field === 'host' ? 'Server' : 'Name').' darf keinen Strichpunkt (;) enthalten.');
         }
     }
-    // 02f: a path is a Unix socket of a database on this server.
+    // A path is a Unix socket of a database on this server.
     $dsn = str_starts_with($db['host'], '/')
         ? sprintf('mysql:unix_socket=%s;dbname=%s;charset=utf8mb4', $db['host'], $db['name'])
         : sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $address ?? $db['host'], (int) $db['port'], $db['name']);
 
-    // N2: an encrypted connection (TLS) where it was chosen, with the certificate of the server checked.
+    // An encrypted connection (TLS) where it was chosen, with the certificate of the server checked.
     return new PDO($dsn, $db['user'], $db['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10] + ks_database_tls_options($db));
 }
 
 /**
- * $address (02f): connect to this address instead of resolving the host name again – the address that ks_database_locality()
+ * $address: connect to this address instead of resolving the host name again – the address that ks_database_locality()
  * found local. Otherwise a name whose DNS answer changes between the check and the connection (DNS rebinding) could pass the
  * check with a local address and then lead to a database on the internet.
  *
  * @param  array<string, string>  $db
- * @return array{0: string, 1: string} kind and version of the server (N2: step 3 checks the chosen version against it)
+ * @return array{0: string, 1: string} kind and version of the server (step 3 checks the chosen version against it)
  */
 function ks_test_database(array $db, ?string $address = null): array
 {
-    $pdo = ks_database_connect($db, $address); // refuses a ";" in host or name (review after 0.52)
+    $pdo = ks_database_connect($db, $address); // refuses a ";" in host or name
     if (($db['tls'] ?? 'none') === 'tls') {
-        // N2: the server must really encrypt – a server without TLS would otherwise answer unencrypted.
+        // The server must really encrypt – a server without TLS would otherwise answer unencrypted.
         $cipher = $pdo->query("show session status like 'Ssl_cipher'");
         $row = $cipher !== false ? $cipher->fetch(PDO::FETCH_NUM) : false;
         if (! is_array($row) || trim((string) ($row[1] ?? '')) === '') {
@@ -623,14 +623,14 @@ function ks_database_problem(Throwable $e, string $lang): string
     return $wrong === null ? $e->getMessage() : ks_t('step2.wrong.'.$wrong, $lang)."\n\n".ks_t('step2.wrong.message', $lang, ['message' => $e->getMessage()]);
 }
 
-/** 96A: whether a prefix of the tables can be used ("" is no prefix); the same rule as App\Support\Schema\Tables::validPrefix(). */
+/** Whether a prefix of the tables can be used ("" is no prefix); the same rule as App\Support\Schema\Tables::validPrefix(). */
 function ks_valid_prefix(string $prefix): bool
 {
     return $prefix === '' || preg_match('/^[a-z_][a-z0-9_]{0,'.(KASMIN_MAX_PREFIX - 1).'}$/D', $prefix) === 1; // D: no line break before the end
 }
 
 /**
- * 83A: the tables that are in the database already (base tables, sorted) – of other applications, or of an earlier
+ * The tables that are in the database already (base tables, sorted) – of other applications, or of an earlier
  * installation. Connects like ks_test_database() (ks_database_connect()).
  *
  * @param  array<string, string>  $db
@@ -647,7 +647,7 @@ function ks_database_tables(array $db, ?string $address = null): array
 }
 
 /**
- * 83A: the note before the installation into a database that is not empty – which tables are there, what Kasmin does with
+ * The note before the installation into a database that is not empty – which tables are there, what Kasmin does with
  * them, and that a prefix is recommended. Null for an empty database. Text in the language of the page.
  *
  * @param  list<string>  $tables
@@ -713,7 +713,7 @@ function ks_database_version(string $version): array
 }
 
 /**
- * Refuses a value that Kasmin would not read back from .env exactly as it was entered (review before 0.47.2): a control
+ * Refuses a value that Kasmin would not read back from .env exactly as it was entered: a control
  * character (phpdotenv turns a carriage return into a line break and drops a NUL byte; a line break lets the line of a later
  * key match inside the value), and what Laravel's env() changes after phpdotenv – "true", "false", "empty", "null" (also in
  * brackets, any case) become true, false, "" and null, and a value in matching quotes loses them. The database check would
@@ -734,7 +734,7 @@ function ks_check_env_values(array $values): void
 }
 
 /**
- * What to do about a value that ks_check_env_values() refuses (0.48, review 0.47.2 / 5B): the values of the database are set
+ * What to do about a value that ks_check_env_values() refuses: the values of the database are set
  * at the hoster, so the way out is there – a new password (or user) without these characters and words, then the setup
  * again. English and German, like the other messages of this script.
  */
@@ -751,7 +751,7 @@ function ks_env_value_hint(string $key): string
 
 /**
  * Writes the configuration, with a one-time token for the web installer /install (0.46.2): only who ran this script
- * knows it. Returns the token. N2: the mail server is asked by /install only.
+ * knows it. Returns the token. The mail server is asked by /install only.
  *
  * @param  array<string, string>  $db
  */
@@ -766,7 +766,7 @@ function ks_write_env(string $target, array $db, string $appUrl, bool $disclaime
         'APP_KEY' => 'base64:'.base64_encode(random_bytes(32)),
         'APP_URL' => $appUrl,
         'DB_CONNECTION' => $db['driver'],
-        // 02f: a Unix socket (a path) goes to DB_SOCKET, which Laravel uses instead of the host.
+        // A Unix socket (a path) goes to DB_SOCKET, which Laravel uses instead of the host.
         'DB_HOST' => str_starts_with($db['host'], '/') ? 'localhost' : $db['host'],
         'DB_PORT' => $db['port'],
         'DB_DATABASE' => $db['name'],
@@ -778,24 +778,24 @@ function ks_write_env(string $target, array $db, string $appUrl, bool $disclaime
         'LOG_DAILY_DAYS' => '14',
         'LOG_LEVEL' => 'warning',
     ];
-    // N10 (20): Kasmin was set up by this script (the prefix of the tables was chosen here, /install does not show it again);
+    // Kasmin was set up by this script (the prefix of the tables was chosen here, /install does not show it again);
     // removed after the installation with the other lines of the script (InstallMail::forgetEnv()).
     $values['KASMIN_SETUP'] = 'script';
-    // N2: the disclaimer was confirmed in step 1 of the page – /install stores it with the first administrator.
+    // The disclaimer was confirmed in step 1 of the page – /install stores it with the first administrator.
     if ($disclaimer) {
         $values['KASMIN_DISCLAIMER_ACCEPTED'] = (string) time();
     }
     if (str_starts_with($db['host'], '/')) {
         $values['DB_SOCKET'] = $db['host'];
     }
-    // N2: the encrypted connection to the database (config/database.php reads DB_SSL and MYSQL_ATTR_SSL_CA).
+    // The encrypted connection to the database (config/database.php reads DB_SSL and MYSQL_ATTR_SSL_CA).
     if (($db['tls'] ?? 'none') === 'tls') {
         $values['DB_SSL'] = 'tls';
         if (trim((string) ($db['ca'] ?? '')) !== '') {
             $values['MYSQL_ATTR_SSL_CA'] = trim((string) $db['ca']);
         }
     }
-    // 96A: the prefix of the tables – also an empty one: then /install shows "no prefix" and does not propose kasmin_.
+    // The prefix of the tables – also an empty one: then /install shows "no prefix" and does not propose kasmin_.
     if (array_key_exists('prefix', $db)) {
         if (! ks_valid_prefix($db['prefix'])) {
             throw new RuntimeException('The prefix of the tables may only contain a–z, 0–9 and "_" (at most '.KASMIN_MAX_PREFIX.' characters, not starting with a digit). / Der Präfix der Tabellen darf nur a–z, 0–9 und „_“ enthalten (höchstens '.KASMIN_MAX_PREFIX.' Zeichen, nicht mit einer Ziffer am Anfang).');
@@ -808,12 +808,12 @@ function ks_write_env(string $target, array $db, string $appUrl, bool $disclaime
         $line = $key.'='.(preg_match('/[\s#"\'\\\\$]/', $value) ? '"'.addcslashes($value, '"\\$').'"' : $value);
         $pattern = '/^#?\s*'.preg_quote($key, '/').'=.*$/m';
         // A callback, not a replacement string: there "\\" and "$1" are special, and a password with a backslash wrote a
-        // .env that Kasmin cannot read (review after 0.47.1).
+        // .env that Kasmin cannot read.
         $env = preg_match($pattern, $env) ? (string) preg_replace_callback($pattern, static fn (): string => $line, $env, 1) : $env."\n".$line;
     }
     file_put_contents($target.'/.env', $env);
     @chmod($target.'/.env', 0600);
-    // Review of N2: the mark that Kasmin is set up here (ks_setup_locked()), in storage/, which an update never replaces.
+    // The mark that Kasmin is set up here (ks_setup_locked()), in storage/, which an update never replaces.
     @mkdir(dirname($target.'/'.KASMIN_CONFIGURED_MARKER), 0700, true);
     @file_put_contents($target.'/'.KASMIN_CONFIGURED_MARKER, 'Kasmin was set up in this folder on '.gmdate('Y-m-d H:i').' UTC. While this file exists, public/setup.php opens nothing.'."\n");
 
@@ -823,7 +823,7 @@ function ks_write_env(string $target, array $db, string $appUrl, bool $disclaime
 /**
  * Returns the one-time token of the web installer. $keep: files that may be in $target (02f: the script itself, when it unpacks
  * Kasmin into its own folder). Download and unpacking happen in a working folder in $target that is removed at the end, also
- * after an error – nothing is left in the temporary folder of the server. N2: the same stages as the page (ks_job_step()), one
+ * after an error – nothing is left in the temporary folder of the server. The same stages as the page (ks_job_step()), one
  * after the other; the mail server is asked by /install only.
  *
  * @param  array<string, string>  $db
@@ -910,7 +910,7 @@ function ks_code_file_content(string $code, array $wrong): string
         $lines .= "Wrong: {$client} {$count} {$last}\n";
     }
 
-    // N2: opened in the browser, the file says that it can only be read via FTP (ks_code_file_page()) – never the code.
+    // Opened in the browser, the file says that it can only be read via FTP (ks_code_file_page()) – never the code.
     return "<?php http_response_code(403); header('Content-Type: text/html; charset=utf-8'); echo ".var_export(ks_code_file_page(), true)."; exit; /* Kasmin set-up – read this file via FTP.\n"
         ."Access code: {$code}\n"
         .'A wrong code is answered after a delay ('.KASMIN_CODE_DELAY.' seconds, longer for more wrong codes from the same address); delete this file for a new code.'."\n"
@@ -945,8 +945,8 @@ function ks_code_delay(int $count): int
  *
  * Waiting holds a PHP worker, and a web host gives a site only a few: many wrong codes at once would have held all of them
  * (the site and the other sites of the web space stopped answering). So a wrong code waits only while its address has no
- * other wrong code waiting and fewer than KASMIN_CODE_MAX_WAITING wrong codes wait in all; any other is answered at once
- * (review before 0.47.1). Who types a wrong code and tries again still waits a little longer each time.
+ * other wrong code waiting and fewer than KASMIN_CODE_MAX_WAITING wrong codes wait in all; any other is answered at once.
+ * Who types a wrong code and tries again still waits a little longer each time.
  *
  * @param  (callable(int): mixed)|null  $sleep  for tests
  */
@@ -998,8 +998,8 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
 }
 
 /**
- * 86B: counts a test of the database without the access code for the address $client and says whether it may run. Without the
- * code the page tests the database a visitor names (only a local one, 02f) – a stranger could otherwise try passwords of the
+ * Counts a test of the database without the access code for the address $client and says whether it may run. Without the
+ * code the page tests the database a visitor names (only a local one) – a stranger could otherwise try passwords of the
  * local database server through it as fast as the server answers. At most KASMIN_DB_TESTS tests within KASMIN_DB_TESTS_WINDOW
  * seconds per address (sliding: the oldest test of the window has to be KASMIN_DB_TESTS_WINDOW seconds old before the next one),
  * an IPv6 address counted by its /64 network (ks_rate_limit_client()), and at most KASMIN_DB_TESTS_TOTAL from all addresses together.
@@ -1028,7 +1028,7 @@ function ks_database_test_allowed(string $dir, string $client, string $salt, ?in
         }
         $key = substr(hash('sha256', $salt.'|db|'.ks_rate_limit_client($client)), 0, 16);
         $mine = $tests[$key] ?? [];
-        // Review before 0.65: the limit of the address and the one of all addresses together – the later end counts.
+        // The limit of the address and the one of all addresses together – the later end counts.
         $until = null;
         foreach ([[$mine, KASMIN_DB_TESTS], [$tests === [] ? [] : array_merge(...array_values($tests)), KASMIN_DB_TESTS_TOTAL]] as [$times, $limit]) {
             if (count($times) >= $limit) {
@@ -1059,7 +1059,7 @@ function ks_database_test_allowed(string $dir, string $client, string $salt, ?in
 }
 
 /**
- * Review before 0.65: the part of an address that one visitor has – an IPv4 address, of an IPv6 address its network (/64: the
+ * The part of an address that one visitor has – an IPv4 address, of an IPv6 address its network (/64: the
  * part a provider gives one connection; whoever has one can use 2^64 addresses). An IPv4 address written as IPv6
  * (::ffff:192.0.2.1) is the IPv4 address. Anything else stays as it is.
  */
@@ -1076,7 +1076,7 @@ function ks_rate_limit_client(string $client): string
     return inet_ntop(substr($binary, 0, 8).str_repeat("\0", 8)).'/64';
 }
 
-/** 86B: the message when the tests of the database are used up – when the next one may run, in the time of the server. */
+/** The message when the tests of the database are used up – when the next one may run, in the time of the server. */
 function ks_database_tests_message(int $until, string $lang, ?int $now = null): string
 {
     $minutes = max(1, (int) ceil(($until - ($now ?? time())) / 60));
@@ -1088,9 +1088,9 @@ function ks_database_tests_message(int $until, string $lang, ?int $now = null): 
 }
 
 /**
- * Opens the session of the browser after the right access code (0.47.2, review 0.47.1 / 9B): for KASMIN_UNLOCK_TTL seconds,
+ * Opens the session of the browser after the right access code: for KASMIN_UNLOCK_TTL seconds,
  * and only for this code – a hash of it, not the code itself. A new code (kasmin-setup-code.php deleted via FTP) closes the
- * pages opened with the old one (review before 0.47.2).
+ * pages opened with the old one.
  *
  * @param  array<string, mixed>  $session
  */
@@ -1118,8 +1118,8 @@ function ks_unlocked(array $session, string $code, ?int $now = null): bool
 /**
  * The release list for the page: only for a session opened with the access code $code (ks_unlocked()) – before, every call
  * of the page asked GitHub, also one by a stranger, and used up one of the 60 requests per hour of the shared IP address.
- * 02f: also in the first 60 minutes after the upload ($window), when the page installs without the code with a local database –
- * 5B: only once that database answered (ks_database_checked()); the page passes $window = false before.
+ * Also in the first 60 minutes after the upload ($window), when the page installs without the code with a local database –
+ * Only once that database answered (ks_database_checked()); the page passes $window = false before.
  * Returns the list or null with the message why it is missing.
  *
  * @param  array<string, mixed>  $session
@@ -1141,7 +1141,7 @@ function ks_web_releases(array &$session, string $lang, string $code, ?callable 
 }
 
 /**
- * 5B: whether the database was checked in this session (ks_mark_database_checked()) – within the 60 minutes after the upload
+ * Whether the database was checked in this session (ks_mark_database_checked()) – within the 60 minutes after the upload
  * the page asks GitHub for the releases only then, so that nobody without valid database data uses up the requests of the
  * shared IP address of the server.
  *
@@ -1155,7 +1155,7 @@ function ks_database_checked(array $session, ?int $now = null): bool
 }
 
 /**
- * 5B: the database answered (ks_test_database()); valid for the rest of the 60 minutes after the upload ($window seconds).
+ * The database answered (ks_test_database()); valid for the rest of the 60 minutes after the upload ($window seconds).
  *
  * @param  array<string, mixed>  $session
  */
@@ -1190,7 +1190,7 @@ function ks_pick_release(array $list, string $tag): ?array
 }
 
 /**
- * Seconds left of the time after the upload in which a local database needs no access code (02f): KASMIN_UPLOAD_WINDOW after
+ * Seconds left of the time after the upload in which a local database needs no access code: KASMIN_UPLOAD_WINDOW after
  * the modification time of $file (this script – an upload via FTP sets it, a new upload sets it again); 0 when the time is over,
  * unknown, or more than KASMIN_UPLOAD_CLOCK_SKEW in the future (then it is not the time of the upload).
  */
@@ -1207,7 +1207,7 @@ function ks_upload_window(string $file, ?int $now = null): int
 }
 
 /**
- * The kind of an IP address (02f): "loopback" (127.0.0.0/8, ::1), "private" (10/8, 172.16/12, 192.168/16, fc00::/7),
+ * The kind of an IP address: "loopback" (127.0.0.0/8, ::1), "private" (10/8, 172.16/12, 192.168/16, fc00::/7),
  * "link-local" (fe80::/10) or "public" (everything else); null when it is no IP address. An IPv4 address written as IPv6
  * (::ffff:10.0.0.1) counts as the IPv4 address.
  */
@@ -1245,7 +1245,7 @@ function ks_binary_in_range(string $binary, string $network, int $bits): bool
     return $rest === 0 || ((ord($binary[$bytes]) ^ ord($network[$bytes])) & (0xFF << (8 - $rest)) & 0xFF) === 0;
 }
 
-/** Whether an IP address lies in a range "address/bits" (02g). */
+/** Whether an IP address lies in a range "address/bits". */
 function ks_in_range(string $address, string $range): bool
 {
     [$network, $bits] = array_pad(explode('/', $range, 2), 2, null);
@@ -1259,7 +1259,7 @@ function ks_in_range(string $address, string $range): bool
 }
 
 /**
- * The ranges of an answer of Cloudflare's API (02g, the same rules as Kasmin's CloudflareIps): only ranges, none wider than /8
+ * The ranges of an answer of Cloudflare's API (the same rules as Kasmin's CloudflareIps): only ranges, none wider than /8
  * (IPv4) or /16 (IPv6), at least one IPv4 range, at most 200; anything else refuses the whole answer (empty list).
  *
  * @return list<string>
@@ -1287,7 +1287,7 @@ function ks_cloudflare_validate(mixed $answer): array
 }
 
 /**
- * The address ranges of Cloudflare (02g): from the file next to the script while it is younger than a day, else asked from
+ * The address ranges of Cloudflare: from the file next to the script while it is younger than a day, else asked from
  * Cloudflare (at most every KASMIN_CLOUDFLARE_RETRY seconds); a failure keeps the ranges of the file. The file is a PHP file
  * that shows nothing over HTTP, like the one of the access code, and is deleted at the end (ks_cleanup()).
  *
@@ -1320,7 +1320,7 @@ function ks_cloudflare_ranges(string $dir, ?callable $get = null, ?int $now = nu
 }
 
 /**
- * The address a wrong access code is counted for (02g): the address of the connection – or, for a request from an address range
+ * The address a wrong access code is counted for: the address of the connection – or, for a request from an address range
  * of Cloudflare, the address of the visitor in CF-Connecting-IP. The header of anybody else is ignored, and without a list of
  * Cloudflare (it cannot be fetched) the address of the connection counts: then all visitors behind one server of Cloudflare
  * share their delay, which only makes the script slower for them, never easier to guess (60 bits).
@@ -1353,7 +1353,7 @@ function ks_normal_address(string $address): string
 }
 
 /**
- * Every IPv4 and IPv6 address of a host name (02f): gethostbynamel() (also the file /etc/hosts) and the A and AAAA records of
+ * Every IPv4 and IPv6 address of a host name: gethostbynamel() (also the file /etc/hosts) and the A and AAAA records of
  * the DNS. An empty list: the name cannot be resolved.
  *
  * @return list<string>
@@ -1384,13 +1384,13 @@ function ks_resolve(string $host): array
 }
 
 /**
- * The addresses of this web server (02f): SERVER_ADDR (LOCAL_ADDR on IIS) and the addresses of the name of the computer
- * (gethostname()). Never those of the host name of the site (HTTP_HOST, review before 0.52): whoever calls the page chooses
+ * The addresses of this web server: SERVER_ADDR (LOCAL_ADDR on IIS) and the addresses of the name of the computer
+ * (gethostname()). Never those of the host name of the site (HTTP_HOST): whoever calls the page chooses
  * the Host header, and whoever owns a domain chooses its addresses – a name of the caller that leads both to this server and
  * to a database of their own would have made that database "own" on a server that answers for any host name (a VPS, a
  * default virtual host).
  *
- * N10 (10): also the addresses of the network interfaces of this computer (ks_interface_addresses()) – a web server behind a
+ * Also the addresses of the network interfaces of this computer (ks_interface_addresses()) – a web server behind a
  * proxy or with several addresses sees only one of them in SERVER_ADDR.
  *
  * @param  array<string, mixed>  $server  $_SERVER
@@ -1417,7 +1417,7 @@ function ks_own_addresses(array $server, ?callable $resolve = null, ?string $hos
 }
 
 /**
- * N10 (10): the IPv4 and IPv6 addresses of the network interfaces of this computer (net_get_interfaces(), PHP 7.3+). Many
+ * The IPv4 and IPv6 addresses of the network interfaces of this computer (net_get_interfaces(), PHP 7.3+). Many
  * hosters switch the function off (disable_functions) – then, and on any error, the list is empty and only SERVER_ADDR and the
  * name of the computer count.
  *
@@ -1451,7 +1451,7 @@ function ks_interface_addresses(?callable $interfaces = null): array
 }
 
 /**
- * N10 (10): whether a host name or an address is this computer – localhost, a loopback address (127.0.0.0/8, ::1) or an address
+ * Whether a host name or an address is this computer – localhost, a loopback address (127.0.0.0/8, ::1) or an address
  * of $own (ks_own_addresses()); a name only when it resolves and every one of its addresses is. A name behind a proxy (e.g. the
  * domain of the site behind Cloudflare) resolves to the proxy, not to this computer, and so is not this server.
  *
@@ -1479,7 +1479,7 @@ function ks_is_this_server(string $host, array $own, ?callable $resolve = null):
 }
 
 /**
- * Whether the database host is local (02f), so that the script may install without the access code in the first hour after
+ * Whether the database host is local, so that the script may install without the access code in the first hour after
  * the upload: "localhost", a Unix socket (a path), or an address – given, or every one a host name resolves to – that is
  * loopback, private, link-local or an address of this web server ($own, ks_own_addresses()). A name that resolves to no
  * address, or to any public address that is not this server, is not local.
@@ -1514,7 +1514,7 @@ function ks_database_locality(string $host, array $own, ?callable $resolve = nul
 }
 
 /**
- * Why the database needs the access code (02f), in plain words for the page: which host, which addresses, why that is a risk,
+ * Why the database needs the access code, in plain words for the page: which host, which addresses, why that is a risk,
  * what counts as local and where the code is. Paragraphs are separated by an empty line.
  *
  * @param  array{local: bool, host: string, kind: string, addresses: array<string, string>, own: list<string>}  $check  ks_database_locality()
@@ -1563,7 +1563,7 @@ function ks_locality_message(array $check, string $lang): string
     return implode("\n\n", $paragraphs);
 }
 
-/** Why the access code is needed when the 60 minutes after the upload are over (02f); $uploaded: modification time of the script. */
+/** Why the access code is needed when the 60 minutes after the upload are over; $uploaded: modification time of the script. */
 function ks_window_message(string $lang, ?int $uploaded = null): string
 {
     $at = $uploaded === null ? '' : ' ('.date('d.m.Y H:i', $uploaded).')';
@@ -1574,7 +1574,7 @@ function ks_window_message(string $lang, ?int $uploaded = null): string
 }
 
 /**
- * The path of the folder of the script in the address (02f), e.g. "/kasmin" for https://example.org/kasmin/kasmin-setup.php;
+ * The path of the folder of the script in the address, e.g. "/kasmin" for https://example.org/kasmin/kasmin-setup.php;
  * "" when the script is at the top of the domain. Kasmin needs a domain or subdomain of its own: in a folder below another
  * address its pages would not be found.
  */
@@ -1586,7 +1586,7 @@ function ks_subfolder(string $scriptName): string
 }
 
 /**
- * Whether the web server ignores .htaccess files (02f), from SERVER_SOFTWARE: nginx, Caddy, lighttpd, IIS and the development
+ * Whether the web server ignores .htaccess files, from SERVER_SOFTWARE: nginx, Caddy, lighttpd, IIS and the development
  * server of PHP. Apache and LiteSpeed read them (also nginx in front of Apache, which names Apache); an unknown server counts
  * as one that reads them – the system status of Kasmin checks it afterwards.
  */
@@ -1606,7 +1606,7 @@ function ks_ignores_htaccess(string $software): bool
 }
 
 /**
- * The address of the installation as this page was opened (02e): scheme and host with the port – Kasmin needs a domain of
+ * The address of the installation as this page was opened: scheme and host with the port – Kasmin needs a domain of
  * its own, so no folder. https also when a proxy in front says so (the browser page corrects it with location.origin anyway).
  *
  * @param  array<string, mixed>  $server
@@ -1621,7 +1621,7 @@ function ks_detected_url(array $server): string
 }
 
 /**
- * Why an address cannot be the public address of the installation (02e), or null – the rules of App\Support\System\PublicUrl:
+ * Why an address cannot be the public address of the installation, or null – the rules of App\Support\System\PublicUrl:
  * https:// (http:// only for localhost, 127.x.x.x, [::1] and *.localhost), a host with an optional port; no folder (a domain
  * of its own), no user, query or fragment.
  */
@@ -1644,7 +1644,7 @@ function ks_public_url_problem(string $url, string $lang): ?string
 }
 
 /**
- * The page after unpacking hands the one-time token over to /install (02f): a form that sends it with POST to /install/handover,
+ * The page after unpacking hands the one-time token over to /install: a form that sends it with POST to /install/handover,
  * which keeps it in the session and opens /install – the token is never part of an address, so it is neither in the access
  * log of the web server nor in the history of the browser or a Referer. JavaScript sends the form at once; without it, the
  * button does.
@@ -1661,7 +1661,7 @@ function ks_handover_form(string $appUrl, string $token, string $lang): string
 }
 
 /**
- * After the installation (02f): deletes the access code file and this script – in the folder of Kasmin the .htaccess passes
+ * After the installation: deletes the access code file and this script – in the folder of Kasmin the .htaccess passes
  * every request to public/ anyway, so they could not be called any more. Returns the files that could not be deleted (the page
  * asks to delete them via FTP).
  *
@@ -1680,7 +1680,7 @@ function ks_cleanup(string $dir, string $script): array
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// N2: texts, requirements, steps and the download in stages
+// Texts, requirements, steps and the download in stages
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
@@ -1727,7 +1727,7 @@ function ks_t(string $key, string $lang, array $replace = []): string
 }
 
 /**
- * N10 (8): a page of the documentation on the website (kasmin.org), in the language of the page and of the chosen version – X.Y.Z
+ * A page of the documentation on the website (kasmin.org), in the language of the page and of the chosen version – X.Y.Z
  * for a release vX.Y.Z, "dev" for a development build or a pre-release, "latest" (the newest release) before a version is chosen.
  */
 function ks_docs_url(string $page, string $lang, ?string $tag = null): string
@@ -1741,7 +1741,7 @@ function ks_docs_url(string $page, string $lang, ?string $tag = null): string
 }
 
 /**
- * N2 (2): what this version of Kasmin needs from the server – one source, requirements.json in the root of the code. Built into
+ * What this version of Kasmin needs from the server – one source, requirements.json in the root of the code. Built into
  * the script of a release (KASMIN_BUILT_REQUIREMENTS), read from the code otherwise; the values of before as the last resort.
  *
  * @return array{php: string, extensions: list<string>, database: array<string, string>}
@@ -1811,7 +1811,7 @@ function ks_requirements(string $target, ?array $spec = null, ?callable $loaded 
         $checks[] = ['group' => 'extensions', 'label' => ks_t('step1.extension', $lang, ['name' => $ext]), 'ok' => (bool) $loaded($ext)];
     }
     if (KASMIN_RELEASE_KEYS !== []) {
-        $checks[] = ['group' => 'extensions', 'label' => ks_t('step1.extension_sodium', $lang), 'ok' => ks_sodium_available()]; // package 10
+        $checks[] = ['group' => 'extensions', 'label' => ks_t('step1.extension_sodium', $lang), 'ok' => ks_sodium_available()];
     }
     $checks[] = ['group' => 'extensions', 'label' => ks_t('step1.downloads', $lang), 'ok' => function_exists('curl_init') || (bool) ini_get('allow_url_fopen')];
     $parent = is_dir($target) ? $target : dirname($target);
@@ -1838,7 +1838,7 @@ function ks_requirements_groups(array $checks): array
 }
 
 /**
- * N2 (2): what keeps the server from running the release $spec: PHP, extensions and – once step 2 knows it – the database
+ * What keeps the server from running the release $spec: PHP, extensions and – once step 2 knows it – the database
  * server ([kind, version] of ks_test_database()). Empty: it fits. Messages in the language of the page.
  *
  * @param  array{php: string, extensions: list<string>, database: array<string, string>}  $spec
@@ -1868,7 +1868,7 @@ function ks_release_problems(array $spec, ?array $server, string $lang, ?callabl
 }
 
 /**
- * N2 (2): the requirements.json of a release (an asset of the release, as the package). N7 (212B): once KASMIN_RELEASE_KEYS
+ * The requirements.json of a release (an asset of the release, as the package). Once KASMIN_RELEASE_KEYS
  * holds a key, the file counts only with a valid signature (requirements.json is signed from N2 on) – a file without one, or
  * with one that does not verify, is ignored (fail closed), except for a development build or a pre-release, which are never
  * signed. A release without the file, or whose file is ignored or cannot be read, is checked with the requirements of this
@@ -1904,7 +1904,7 @@ function ks_release_requirements(array $release, ?callable $get = null, ?array $
             }
         }
         $data = json_decode($text, true);
-        // Review of N2: the signature names only the file (requirements.json) – the version in it must be the one of the release,
+        // The signature names only the file (requirements.json) – the version in it must be the one of the release,
         // so that the file of another release is not taken for this one.
         if (is_array($data) && isset($data['version']) && (! is_scalar($data['version']) || (string) $data['version'] !== ltrim($release['tag'], 'v'))) {
             return null;
@@ -1917,7 +1917,7 @@ function ks_release_requirements(array $release, ?callable $get = null, ?array $
 }
 
 /**
- * N2: the steps of the whole installation – 1–3 in this script, 4–7 in the web installer (/install) – and which of them may be
+ * The steps of the whole installation – 1–3 in this script, 4–7 in the web installer (/install) – and which of them may be
  * opened: every step whose steps before are done (back at any time, forward only after a valid step).
  *
  * @param  list<int>  $done  the steps that were checked and are valid
@@ -1956,7 +1956,7 @@ function ks_current_step(?int $wanted, array $done): int
  * The bar of the steps over the set-up script and the web installer (App\Http\Controllers\InstallController uses it as well):
  * steps that may be opened are links, the others plain text (a step that is not unlocked yet cannot be clicked).
  *
- * N10 (5): four looks – the current step highlighted; a step that was reached and can be opened (also one after the current
+ * Four looks – the current step highlighted; a step that was reached and can be opened (also one after the current
  * step, after "Back") lightly underlaid and clearly clickable; a done step that cannot be opened (1–3 seen from /install) dark
  * with its number filled; only a step never reached is grey. The styles come with the bar (ks_step_bar_css()), the same in both
  * parts of the installer.
@@ -2023,7 +2023,7 @@ function ks_step_bar_css(): string
 }
 
 /**
- * N2: the state of the set-up between the requests – the database of step 2 (with its password), the chosen version and the
+ * The state of the set-up between the requests – the database of step 2 (with its password), the chosen version and the
  * download in stages. In a PHP file next to the script that ends at its start (like the access code): over HTTP it shows
  * nothing, only who can read the web space (FTP) sees it. Deleted at the end with the script.
  *
@@ -2136,7 +2136,7 @@ function ks_http_request(string $url, int $timeout = 300, array $headers = []): 
 }
 
 /**
- * N2 (1): one piece of a download – the bytes $from to $to (a Range request): [status, body, size of the whole file or null].
+ * One piece of a download – the bytes $from to $to (a Range request): [status, body, size of the whole file or null].
  * A server that ignores the range answers 200 with the whole file.
  *
  * @return array{0: int, 1: string, 2: ?int}
@@ -2150,7 +2150,7 @@ function ks_http_range(string $url, int $from, int $to, int $timeout = 60): arra
 }
 
 /**
- * N2 (1, 3): a download in stages – used by this script and by the self-update of Kasmin (App\Support\System\Updater), one
+ * A download in stages – used by this script and by the self-update of Kasmin (App\Support\System\Updater), one
  * implementation. Every call of ks_job_step() does one short piece of work and returns the new state, which the caller keeps
  * (here: the state file; the self-update: a file in storage/), so that a stopped request or a closed browser goes on where it
  * stopped:
@@ -2187,7 +2187,7 @@ function ks_job_check(string $root): array
 /**
  * Drops the working folder of a job of the set-up script – only that of a download (ks_job_new(): a folder
  * KASMIN_WORK_PREFIX… of its own). A check of files already there (ks_job_check(), the ZIP way) works in the folder of Kasmin
- * itself, which is never deleted (review of N2: going back to step 2 or choosing again deleted the whole unpacked package).
+ * itself, which is never deleted (going back to step 2 or choosing again deleted the whole unpacked package).
  *
  * @param  array<string, mixed>  $job
  */
@@ -2289,7 +2289,7 @@ function ks_job_step(array $job, ?callable $range = null, ?callable $get = null,
         case 'check':
             $list = $work.'/'.KASMIN_MANIFEST;
             $lines = is_file($list) ? (array) file($list, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [];
-            // Review of N2: without the list nothing was checked and every folder passed – now it is a damaged package.
+            // Without the list nothing was checked and every folder passed – now it is a damaged package.
             if ($lines === []) {
                 throw new RuntimeException('The list of checksums '.KASMIN_MANIFEST.' is missing or empty, so the files cannot be checked. Unpack the whole package of the release again (kasmin-vX.Y.Z.zip). / Die Liste der Prüfsummen '.KASMIN_MANIFEST.' fehlt oder ist leer, daher lassen sich die Dateien nicht prüfen. Entpacken Sie das ganze Paket des Releases erneut (kasmin-vX.Y.Z.zip).');
             }
@@ -2301,7 +2301,7 @@ function ks_job_step(array $job, ?callable $range = null, ?callable $get = null,
 
                     continue;
                 }
-                // Review of N2: only the "./" of find in front – ltrim($name, './') also took the dot of .htaccess and .env.example,
+                // Only the "./" of find in front – ltrim($name, './') also took the dot of .htaccess and .env.example,
                 // so every package failed the check.
                 $name = (string) preg_replace('#^(\./)+#', '', $m[2]);
                 $file = $work.'/'.$name;
@@ -2338,7 +2338,7 @@ function ks_job_percent(array $job): int
 /**
  * The checksum and the signature of a downloaded package (ks_job_step(), ks_download_and_verify()). $sha: the checksum itself
  * (64 hexadecimal characters), a file or an HTTPS address of a .sha256 file. Without a checksum nothing is installed (0.46.2).
- * Package 10: with KASMIN_RELEASE_KEYS the signature $signature must verify and name $name; without one only with $allowUnsigned.
+ * With KASMIN_RELEASE_KEYS the signature $signature must verify and name $name; without one only with $allowUnsigned.
  *
  * @param  (callable(string): string)|null  $get
  */
@@ -2449,7 +2449,7 @@ function ks_megabytes(int|float|null $bytes): string
 }
 
 /**
- * N2: the TLS options of PDO for a connection to the database ($db['tls'] === 'tls'): the certificate of the server is checked
+ * The TLS options of PDO for a connection to the database ($db['tls'] === 'tls'): the certificate of the server is checked
  * with the CA file $db['ca'] or, without one, with the certificates of the system. Names of PHP 8.4+ (Pdo\Mysql) where they
  * exist.
  *
@@ -2466,7 +2466,7 @@ function ks_database_tls_options(array $db): array
         throw new RuntimeException("The CA certificate {$ca} cannot be read on this server. Upload it via FTP and enter its full path, or leave the field empty. / Das CA-Zertifikat {$ca} lässt sich auf diesem Server nicht lesen. Laden Sie es per FTP hoch und geben Sie den vollständigen Pfad an, oder lassen Sie das Feld leer.");
     }
     $attr = static fn (string $name): int => (int) constant(defined('Pdo\Mysql::ATTR_'.$name) ? 'Pdo\Mysql::ATTR_'.$name : 'PDO::MYSQL_ATTR_'.$name);
-    // Review of N2: PDO asks for TLS only when a CA (or key, certificate, cipher) is given – "verify the certificate" alone
+    // PDO asks for TLS only when a CA (or key, certificate, cipher) is given – "verify the certificate" alone
     // connected unencrypted. So there is always a CA file: the one entered, else the one of the system.
     $ca = $ca !== '' ? $ca : ks_default_ca();
     if ($ca === '') {
@@ -2477,7 +2477,7 @@ function ks_database_tls_options(array $db): array
 }
 
 /**
- * The CA file of the system for TLS (review of N2): openssl.cafile of php.ini, SSL_CERT_FILE, or the file OpenSSL was built with
+ * The CA file of the system for TLS: openssl.cafile of php.ini, SSL_CERT_FILE, or the file OpenSSL was built with
  * (e.g. /etc/ssl/certs/ca-certificates.crt) – the first one that can be read; "" when there is none. config/database.php looks
  * for it the same way.
  */
@@ -2494,7 +2494,7 @@ function ks_default_ca(): string
 }
 
 /**
- * N2 (4): what Kasmin needs of a database server – InnoDB and the minimum version – checked on an open connection. The set-up
+ * What Kasmin needs of a database server – InnoDB and the minimum version – checked on an open connection. The set-up
  * script and Kasmin (App\Support\System\DatabaseCheck) use this function. Returns [kind, version].
  *
  * @param  array<string, string>|null  $minimums  mariadb/mysql => version; null: the ones of this version
@@ -2521,7 +2521,7 @@ function ks_check_database_server(PDO $pdo, ?array $minimums = null): array
 }
 
 /**
- * N2: the page the access code file shows when somebody opens it in the browser – that it can only be read via FTP, with a link
+ * The page the access code file shows when somebody opens it in the browser – that it can only be read via FTP, with a link
  * to the documentation. Never the code.
  */
 function ks_code_file_page(): string
@@ -2534,7 +2534,7 @@ function ks_code_file_page(): string
 }
 
 /**
- * N2: the step 2 of the form – the fields of the database, as entered (never the password).
+ * The step 2 of the form – the fields of the database, as entered (never the password).
  *
  * @param  array<string, mixed>  $post
  * @return array<string, string>
@@ -2545,13 +2545,13 @@ function ks_database_input(array $post): array
         'driver' => ($post['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => trim((string) ($post['db_host'] ?? '')),
         'port' => (string) (((string) ($post['db_port'] ?? '')) !== '' ? (int) $post['db_port'] : 3306), 'name' => trim((string) ($post['db_name'] ?? '')),
         'user' => (string) ($post['db_user'] ?? ''), 'password' => (string) ($post['db_password'] ?? ''),
-        'prefix' => trim((string) ($post['db_prefix'] ?? KASMIN_DEFAULT_PREFIX)), // 96A
+        'prefix' => trim((string) ($post['db_prefix'] ?? KASMIN_DEFAULT_PREFIX)),
         'tls' => ($post['db_tls'] ?? '') === 'tls' ? 'tls' : 'none', 'ca' => ($post['db_tls'] ?? '') === 'tls' ? trim((string) ($post['db_ca'] ?? '')) : '',
     ];
 }
 
 /**
- * N2: moves what ks_job_step() unpacked into $target – the .htaccess first, so that from the moment the other files arrive
+ * Moves what ks_job_step() unpacked into $target – the .htaccess first, so that from the moment the other files arrive
  * nothing outside public/ is delivered; a .htaccess of the hoster is kept on top of Kasmin's rules (ks_merge_htaccess()). Creates
  * the empty folders Laravel needs (a ZIP file has none).
  */
@@ -2611,13 +2611,13 @@ if (PHP_SAPI === 'cli' && ! defined('KASMIN_SETUP_TARGET')) {
             }
         }
         $sha = isset($o['sha256']) ? (string) $o['sha256'] : null; // a file, an HTTPS address or the checksum itself
-        $signature = isset($o['signature']) ? (string) $o['signature'] : null; // package 10: a .minisig file or its HTTPS address
+        $signature = isset($o['signature']) ? (string) $o['signature'] : null; // A .minisig file or its HTTPS address
         $allowUnsigned = false;
         if (isset($o['source'])) {
             $source = (string) $o['source'];
             $sha ??= is_file($source.'.sha256') ? $source.'.sha256' : null;
             $signature ??= is_file($source.'.minisig') ? $source.'.minisig' : null;
-            // Review after 0.63: the signature must name the file as it is called (kasmin-v1.3.0.zip) – before, a local package
+            // The signature must name the file as it is called (kasmin-v1.3.0.zip) – before, a local package
             // was not checked by name, so the package of an older version, renamed, passed with its own signature.
             $name = ks_source_name($source);
             $allowUnsigned = isset($o['allow-unsigned']); // a package of your own (the CI builds one)
@@ -2640,13 +2640,13 @@ if (PHP_SAPI === 'cli' && ! defined('KASMIN_SETUP_TARGET')) {
             'driver' => (string) ($o['db-driver'] ?? 'mariadb'), 'host' => (string) ($o['db-host'] ?? '127.0.0.1'),
             'port' => (string) ($o['db-port'] ?? '3306'), 'name' => (string) ($o['db-name'] ?? 'kasmin'),
             'user' => (string) ($o['db-user'] ?? 'kasmin'), 'password' => (string) ($o['db-password'] ?? ''),
-            // 96A: --db-prefix= (empty) for none; without the option the proposed kasmin_.
+            // --db-prefix= (empty) for none; without the option the proposed kasmin_.
             'prefix' => (string) ($o['db-prefix'] ?? KASMIN_DEFAULT_PREFIX),
-            // N2: --db-tls for an encrypted connection, --db-ca=<file> for the CA certificate that checks the server.
+            // --db-tls for an encrypted connection, --db-ca=<file> for the CA certificate that checks the server.
             'tls' => isset($o['db-tls']) || isset($o['db-ca']) ? 'tls' : 'none', 'ca' => (string) ($o['db-ca'] ?? ''),
         ];
         $appUrl = rtrim((string) ($o['app-url'] ?? 'http://localhost'), '/');
-        // 83A: a database that is not empty is used all the same – with a note on what is there.
+        // A database that is not empty is used all the same – with a note on what is there.
         if (ks_valid_prefix($db['prefix'])) {
             ks_test_database($db);
             $notice = ks_tables_notice(ks_database_tables($db), $db['prefix'], 'en');
@@ -2669,13 +2669,13 @@ if (PHP_SAPI === 'cli' && ! defined('KASMIN_SETUP_TARGET')) {
 
 // N2 (A): the copy public/setup.php in the package (the ZIP way) sets KASMIN_SETUP_TARGET – Kasmin is unpacked in the folder
 // above already; the script checks its files instead of downloading anything. Uploaded on its own, it unpacks Kasmin into
-// its own folder (02f).
+// its own folder.
 $packaged = defined('KASMIN_SETUP_TARGET');
 $target = $packaged ? (string) KASMIN_SETUP_TARGET : __DIR__;
 $scriptFile = $packaged && defined('KASMIN_SETUP_SCRIPT') ? (string) KASMIN_SETUP_SCRIPT : __FILE__;
 $dir = $target; // where the files of the script are: access code, state, counters
 
-// The session holds the token of the form, the steps that are done and, since 0.47.1, the release list. Review before 0.47.1: a
+// The session holds the token of the form, the steps that are done and, since 0.47.1, the release list. A
 // cookie of its own (not the PHPSESSID of another application on the same domain), not readable by JavaScript, never sent along
 // by other sites, only over HTTPS when the page is, and no session id that PHP did not create itself.
 session_name('kasmin_setup');
@@ -2687,13 +2687,13 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
 $tt = static fn (string $key, array $replace = []): string => htmlspecialchars(ks_t($key, $lang, $replace), ENT_QUOTES);
 $paragraphs = static fn (string $text): string => '<p>'.implode('</p><p>', array_map($h, explode("\n\n", $text))).'</p>';
 $docs = ks_docs_url('getting-started/web-hosting', $lang);
-// N10 (8): every reference to the documentation is a link (new tab) to its section, in the language of the page.
+// Every reference to the documentation is a link (new tab) to its section, in the language of the page.
 $docsAt = static fn (string $page, string $anchor, ?string $tag = null): string => ks_docs_url($page, $lang, $tag).'#'.ks_t('anchors.'.$anchor, $lang);
 
 // N2 (A): once Kasmin is configured (.env written, or the mark of ks_write_env() in storage/) the copy in the package opens nothing
 // any more – an installed Kasmin keeps public/setup.php (updates bring it back), so it must never set anything up again. In a
 // container it never runs.
-if (ks_setup_locked($target)) { // review of N2: also the script uploaded on its own, should it not have deleted itself
+if (ks_setup_locked($target)) { // Also the script uploaded on its own, should it not have deleted itself
     http_response_code(403);
     if (str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) { // a piece of step 3 sent again
         header('Content-Type: application/json');
@@ -2705,7 +2705,7 @@ if (ks_setup_locked($target)) { // review of N2: also the script uploaded on its
     exit;
 }
 
-// 02f: in the first 60 minutes after the upload (the modification time of the script) a local database needs no access code.
+// In the first 60 minutes after the upload (the modification time of the script) a local database needs no access code.
 $window = ks_upload_window($scriptFile);
 $subfolder = ks_subfolder((string) ($_SERVER['SCRIPT_NAME'] ?? '/'));
 if ($packaged) {
@@ -2760,7 +2760,7 @@ if ($post) {
 }
 $unlocked = ks_unlocked($_SESSION, $accessCode);
 
-// Step 1: the requirements and the disclaimer (N2: already in the very first installer).
+// Step 1: the requirements and the disclaimer (already in the very first installer).
 if ($post && $error === null && $step === 1 && ($_POST['action'] ?? '') === 'next') {
     try {
         if (! $requirementsOk) {
@@ -2783,7 +2783,7 @@ if ($post && $error === null && $step === 1 && ($_POST['action'] ?? '') === 'nex
     }
 }
 
-// Step 2: the database – checked with "Check and continue"; only then the list of versions (5B).
+// Step 2: the database – checked with "Check and continue"; only then the list of versions.
 $known = $owned && is_array($state['db'] ?? null) ? $state['db'] : []; // never the database of another browser
 $db = ks_database_input($post && $step === 2 ? $_POST : ['db_driver' => $known['driver'] ?? '', 'db_host' => $known['host'] ?? '',
     'db_port' => $known['port'] ?? '', 'db_name' => $known['name'] ?? '', 'db_user' => $known['user'] ?? '', 'db_prefix' => $known['prefix'] ?? KASMIN_DEFAULT_PREFIX,
@@ -2796,9 +2796,9 @@ if ($post && $error === null && $step === 2 && ($_POST['action'] ?? '') === 'nex
         if (! ks_valid_prefix($db['prefix'])) {
             throw new RuntimeException($lang === 'en' ? 'The prefix of the tables may only contain a–z, 0–9 and "_" (at most '.KASMIN_MAX_PREFIX.' characters, not starting with a digit).' : 'Der Präfix der Tabellen darf nur a–z, 0–9 und „_“ enthalten (höchstens '.KASMIN_MAX_PREFIX.' Zeichen, nicht mit einer Ziffer am Anfang).');
         }
-        // Before the database is asked: the values must come back from .env as they were entered (review before 0.47.2).
+        // Before the database is asked: the values must come back from .env as they were entered.
         ks_check_env_values(['DB_HOST' => $db['host'], 'DB_PORT' => $db['port'], 'DB_DATABASE' => $db['name'], 'DB_USERNAME' => $db['user'], 'DB_PASSWORD' => $db['password']]);
-        // 02f: without the access code only with a local database – else the page explains why the code is needed.
+        // Without the access code only with a local database – else the page explains why the code is needed.
         $locality = $unlocked ? null : ks_database_locality($db['host'], ks_own_addresses($_SERVER));
         if ($locality !== null && ! $locality['local']) {
             $needCode = ks_locality_message($locality, $lang);
@@ -2807,7 +2807,7 @@ if ($post && $error === null && $step === 2 && ($_POST['action'] ?? '') === 'nex
         } else {
             // Without the code, a host name is tested at the address that was found local (no second DNS answer).
             $address = $locality !== null && $locality['kind'] === 'name' ? (string) array_key_first($locality['addresses']) : null;
-            // 86B: counted (and refused when used up) before the database is asked.
+            // Counted (and refused when used up) before the database is asked.
             if (! $unlocked) {
                 $until = ks_database_test_allowed($dir, ks_client_address($_SERVER, $dir), $accessCode);
                 if ($until !== null) {
@@ -2815,7 +2815,7 @@ if ($post && $error === null && $step === 2 && ($_POST['action'] ?? '') === 'nex
                 }
             }
             $server = ks_test_database($db, $address);
-            // 83A: a database with tables in it is used all the same, but only after a note on what is there (once per list of
+            // A database with tables in it is used all the same, but only after a note on what is there (once per list of
             // tables and prefix: the second click goes on).
             $found = ks_database_tables($db, $address);
             $notice = ks_tables_notice($found, $db['prefix'], $lang);
@@ -2841,7 +2841,7 @@ if ($post && $error === null && $step === 2 && ($_POST['action'] ?? '') === 'nex
     }
 }
 
-// The release list: only after the database answered (5B), at most one request to GitHub per call, kept for 10 minutes in the
+// The release list: only after the database answered, at most one request to GitHub per call, kept for 10 minutes in the
 // session (0.47.1). A reached limit of GitHub says when it ends.
 $databaseChecked = in_array(2, $done, true) && ($unlocked || ks_database_checked($_SESSION));
 $githubReleases = $githubError = null;
@@ -2854,7 +2854,7 @@ $releases = $githubReleases === null ? [] : ks_release_list($development, null, 
 $server = is_array($state['server'] ?? null) ? $state['server'] : null;
 
 /**
- * N2 (2): the requirements of a release against this server, kept in the session (one download of its requirements.json).
+ * The requirements of a release against this server, kept in the session (one download of its requirements.json).
  *
  * @param  array<string, mixed>  $release
  * @return list<string>
@@ -2874,7 +2874,7 @@ if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'nex
         if (! $databaseChecked || ! $owned) {
             throw new RuntimeException(ks_t('steps.locked', $lang));
         }
-        // 02e: the public address of the installation (the address of this page, from the browser) becomes APP_URL; /install
+        // The public address of the installation (the address of this page, from the browser) becomes APP_URL; /install
         // shows it once more.
         $appUrl = rtrim(trim((string) ($_POST['app_url'] ?? '')), '/');
         if ($appUrl === '') {
@@ -2895,16 +2895,16 @@ if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'nex
             if ($release === null) {
                 throw new RuntimeException('Release not found.');
             }
-            // N2 (2): a version this server cannot run is never downloaded – the page names why, an older one can be chosen.
+            // A version this server cannot run is never downloaded – the page names why, an older one can be chosen.
             if (($problems = $problemsOf($release)) !== []) {
                 throw new RuntimeException(ks_t('version.red', $lang, ['version' => $release['name']])."\n\n".implode("\n\n", $problems));
             }
-            // Package 10: a release without a signature only after the warning in the form, and only one from before the signatures.
+            // A release without a signature only after the warning in the form, and only one from before the signatures.
             $allowUnsigned = ! empty($_POST['allow_unsigned']) && ks_unsigned_allowed($release['tag']);
             if (KASMIN_RELEASE_KEYS !== [] && $release['sig'] === null && ! ks_unsigned_allowed($release['tag'])) {
                 throw new RuntimeException('The package has no signature, so nobody can tell whether it comes from the Kasmin project. Nothing was installed. / Das Paket hat keine Signatur, daher lässt sich nicht prüfen, ob es vom Kasmin-Projekt stammt. Es wurde nichts installiert.');
             }
-            // N10 (3): a development build, a pre-release or an older release only after the box "Not signed" was ticked – never silently.
+            // A development build, a pre-release or an older release only after the box "Not signed" was ticked – never silently.
             $signature = ks_signature_kind($release);
             if (ks_needs_unsigned_confirmation($signature) && ! $allowUnsigned) {
                 throw new RuntimeException(ks_t('step3.unsigned_required', $lang, ['version' => $release['name']]));
@@ -2935,14 +2935,14 @@ if ($post && $error === null && $step === 3 && ($_POST['action'] ?? '') === 'can
 }
 
 /**
- * One piece of work of the running job (N2 (1)): a POST of the page (fetch, with the token of the form) or – without JavaScript –
+ * One piece of work of the running job: a POST of the page (fetch, with the token of the form) or – without JavaScript –
  * the address of the automatic reload with the one-time value of the last answer. Only one at a time (a lock on the state file).
  * At the end the files are moved into the folder, .env is written, the script deletes itself and hands over to /install.
  *
  * @return array{phase: string, percent: int, text: string, nonce: string, error?: string, handover?: string, left?: list<string>, verified?: string, unsigned?: bool}
  */
 /**
- * N10 (3): the result of the check of the package, once it is checked – "Checksum ✓, signature ✓" or why there is no signature
+ * The result of the check of the package, once it is checked – "Checksum ✓, signature ✓" or why there is no signature
  * (ks_signature_kind()); "" while it is being downloaded or for the files of the ZIP way.
  *
  * @param  array<string, mixed>  $job
@@ -3025,7 +3025,7 @@ if ($work && $error === null) {
         $error = $e->getMessage();
     }
     if ($result['phase'] === 'done') {
-        // 02f: the script and its files go, and so does the session of the script; the token goes to /install in a POST request.
+        // The script and its files go, and so does the session of the script; the token goes to /install in a POST request.
         $_SESSION = [];
         session_destroy();
         setcookie('kasmin_setup', '', ['expires' => 1, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict']);
@@ -3237,7 +3237,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                             if (j.error) { problem.textContent = j.error; problem.hidden = false; setTimeout(function () { location.href = '?step=3'; }, 6000); return; }
                             if (j.verified) { verified.textContent = j.verified; verified.hidden = false; }
                             if (j.handover) {
-                                // N10 (3): the result of the check stays in view; an unsigned package a few seconds longer before /install opens.
+                                // The result of the check stays in view; an unsigned package a few seconds longer before /install opens.
                                 document.getElementById('progress').innerHTML = j.handover;
                                 document.getElementById('progress').insertAdjacentElement('afterbegin', verified);
                                 setTimeout(function () { document.getElementById('handover').submit(); }, j.unsigned ? 4000 : 0);
@@ -3281,7 +3281,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                 <?php if ($currentProblems !== []) { ?>
                     <div class="red" role="alert" data-release-problems><?= $paragraphs(ks_t('version.red', $lang, ['version' => (string) $current['name']])."\n\n".implode("\n\n", $currentProblems)) ?></div>
                 <?php } ?>
-                <?php if ($releases !== []) { // N10 (2): a label in front of the links, in both modes?>
+                <?php if ($releases !== []) { // A label in front of the links, in both modes?>
                     <p data-changes><small><?= $tt('step3.changes') ?> <?= implode(' · ', array_map(static fn (array $r): string => '<a href="'.$h($r['url']).'" target="_blank" rel="noopener">'.$h($r['name']).'</a>', array_slice($releases, 0, KASMIN_MAX_RELEASES))) ?></small></p>
                 <?php } ?>
                 <?php if ($current !== null && ks_needs_unsigned_confirmation($kind = ks_signature_kind($current)) && ks_unsigned_allowed($current['tag'])) { // package 10, N10 (3)?>

@@ -8,7 +8,7 @@ use App\Support\Fields\ChoiceList;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A field with choices (N11, 47): a question in a form or a custom field. The choices are records of their own, but they are given with the
+ * A field with choices: a question in a form or a custom field. The choices are records of their own, but they are given with the
  * field – fill(['choices' => ['S', 'M', ['label' => 'Other:', 'with_text' => true]]]) – and saved right after it by ChoiceList.
  *
  * @phpstan-require-extends BaseModel

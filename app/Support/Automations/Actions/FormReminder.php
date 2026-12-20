@@ -18,7 +18,7 @@ use App\Support\Mail\Notifier;
 use Illuminate\Support\Collection;
 
 /**
- * A08, SF17–SF19, N4: reminders for missing or unconfirmed person forms of participants of upcoming events – every active
+ * Reminders for missing or unconfirmed person forms of participants of upcoming events – every active
  * form with "Send reminders", or only the form of the setting "form" if it has "Send reminders" –, one mail per family and form, repeated every
  * interval_days (default 7), at most max (default 4) times; afterwards a "still missing" notification to the team. The
  * mails are the templates of the form (request or yearly confirmation first, then reminders). Config: form (optional),
@@ -70,7 +70,7 @@ class FormReminder implements Action, Finishes
 
     /**
      * First mail: the request to fill in, or the yearly confirmation if every form only has to be confirmed; then
-     * reminders (SF18) – the templates of the form, else the general ones (N4).
+     * reminders – the templates of the form, else the general ones.
      *
      * @param  list<Person>  $children
      */
@@ -89,7 +89,7 @@ class FormReminder implements Action, Finishes
     {
         $chosen = $automation->setting('form');
         if (is_string($chosen) && $chosen !== '') {
-            // Only while the form has "Send reminders": switching it off stops its reminders (review N4).
+            // Only while the form has "Send reminders": switching it off stops its reminders.
             return Form::withSetting('send_reminders')->where('key', $chosen)->with('fields')->get();
         }
 

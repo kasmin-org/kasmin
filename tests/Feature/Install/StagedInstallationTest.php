@@ -29,7 +29,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * N10 (22): the web installer creates the database in stages (some seconds of migrations per request, then the content in one
+ * The web installer creates the database in stages (some seconds of migrations per request, then the content in one
  * transaction); a reload, another session with the token or a stopped request go on where it ended; one stage at a time.
  */
 class StagedInstallationTest extends TestCase
@@ -92,7 +92,7 @@ class StagedInstallationTest extends TestCase
         $this->get('/install')->assertRedirect('/');
     }
 
-    /** N11: the last page has the only login. It comes again when its answer was lost, and without JavaScript – for this browser, until it was used. */
+    /** The last page has the only login. It comes again when its answer was lost, and without JavaScript – for this browser, until it was used. */
     public function test_the_last_page_is_shown_again_until_its_login_was_used(): void
     {
         Mail::fake();
@@ -208,7 +208,7 @@ class StagedInstallationTest extends TestCase
         $this->assertFalse(StagedInstallation::running());
     }
 
-    /** N11 (51): MariaDB and MySQL keep the tables of a migration that was stopped half way (the process was killed). */
+    /** MariaDB and MySQL keep the tables of a migration that was stopped half way (the process was killed). */
     public function test_a_migration_that_was_stopped_half_way_runs_again(): void
     {
         StagedInstallation::$budget = 0.0;

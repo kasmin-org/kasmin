@@ -20,7 +20,7 @@ class UpdateSettings extends ApiTool
 
     protected string $scope = 'settings:write';
 
-    /** use_accounting alone also with finance:write (Q47). */
+    /** use_accounting alone also with finance:write. */
     protected string $orScope = 'finance:write';
 
     public function handle(Request $request): Response

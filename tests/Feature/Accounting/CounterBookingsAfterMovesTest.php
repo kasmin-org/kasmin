@@ -43,9 +43,9 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Package 15: every counter-booking follows the moves of the series (94A) – a reversed typed booking, a credit note, a cancelled
+ * Every counter-booking follows the moves of the series – a reversed typed booking, a credit note, a cancelled
  * supplier invoice, a cancelled approval, a donation – so each cost centre ends at zero; and a booking that reads the cost
- * centre of a series locks the series first (95A). The numbers are those of docs/admin/accounting.md ("Counter-bookings after
+ * centre of a series locks the series first. The numbers are those of docs/admin/accounting.md ("Counter-bookings after
  * a series changed its cost centre").
  */
 class CounterBookingsAfterMovesTest extends TestCase
@@ -145,7 +145,7 @@ class CounterBookingsAfterMovesTest extends TestCase
     public function test_a_typed_booking_reversed_after_its_series_moved_is_taken_back_on_the_new_cost_centre(): void
     {
         // The example of the documentation: 120.00 of craft material typed in on "Camp A" (the cost centre of the series); the
-        // series changes to "Camp B" (73B) and moves the 120.00. The reversal (over REST, as the MCP tool reverse_booking) takes
+        // series changes to "Camp B" and moves the 120.00. The reversal (over REST, as the MCP tool reverse_booking) takes
         // them back on B: before package 15 it went onto A – A -120.00, B 120.00.
         $entry = $this->typed('2027-07-12', 12000);
         $material = $this->account('Material');
@@ -255,7 +255,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     public function test_a_claim_entered_before_its_series_changed_is_approved_on_the_new_cost_centre(): void
     {
-        // 95A: Kim's claim was entered while the series booked on A (the claim remembers A); the series changes to B before the
+        // Kim's claim was entered while the series booked on A (the claim remembers A); the series changes to B before the
         // approval. Approved without a cost centre (the form proposes B, REST and MCP leave it out), it books on B; a cost
         // centre chosen by hand is booked as chosen.
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
@@ -282,7 +282,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     public function test_a_change_of_the_series_just_before_the_booking_is_seen(): void
     {
-        // 95A: the series changes from A to B at the very moment the approval starts. The approval reads the cost centre only
+        // The series changes from A to B at the very moment the approval starts. The approval reads the cost centre only
         // inside its transaction, after the lock of the series – it books on B, and A keeps nothing (the move found no line).
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
         $claims = app(ExpenseClaims::class);
@@ -303,7 +303,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     public function test_bookings_lock_the_series_before_anything_else(): void
     {
-        // 95A: the order of the locks of a change of the series (73B/76B, SeriesDeletion): the series first. An approval, taking
+        // The order of the locks of a change of the series (SeriesDeletion): the series first. An approval, taking
         // it back and a reversal read the series before the claim or the booking – two of them never wait for each other in a
         // circle. (SQLite has no row locks; the order of the queries shows the order of the locks on MariaDB/MySQL.)
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'birth_date' => '1990-01-01']);
@@ -357,7 +357,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     public function test_review_066_a_counter_booking_reads_the_moves_after_the_numbering_is_locked(): void
     {
-        // Review of package 15: on MariaDB/MySQL a read without a lock comes from the snapshot of the transaction, taken at its
+        // On MariaDB/MySQL a read without a lock comes from the snapshot of the transaction, taken at its
         // first read – before the lock of the series, which may have waited for a move. CostCenterMoves::current() locks the
         // open periods and the numbering, then counts the moves of the event without and with a lock: different, the booking is
         // refused (books_changed). A real second connection: test_review_066_a_move_saved_after_the_snapshot_refuses_the_booking.
@@ -432,7 +432,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     public function test_review_066_the_row_of_the_numbering_is_inserted_only_while_it_is_missing(): void
     {
-        // Review of package 15: an INSERT IGNORE of the row that exists took a shared lock on it (InnoDB) before the lock for
+        // An INSERT IGNORE of the row that exists took a shared lock on it (InnoDB) before the lock for
         // update – two bookings at once deadlocked. It is inserted only by the first booking of an installation.
         $inserts = function (callable $book): int {
             $log = [];
@@ -451,7 +451,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     public function test_review_066_the_backfill_of_a_cancelled_supplier_invoice_locks_the_series_first(): void
     {
-        // Review of package 15: the backfill booked Cancel the rest without a lock of the series – now as cancel(): the series,
+        // The backfill booked Cancel the rest without a lock of the series – now as cancel(): the series,
         // the invoice, then the cost centre its expense is on now, in one transaction.
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $material = $this->account('Material');
@@ -492,7 +492,7 @@ class CounterBookingsAfterMovesTest extends TestCase
 
     public function test_review_066_changing_the_cost_centre_of_a_series_in_the_form_locks_it_before_anything_is_read(): void
     {
-        // Review of package 15: the form read the new cost centre before the series was locked – on MariaDB/MySQL that read fixed
+        // The form read the new cost centre before the series was locked – on MariaDB/MySQL that read fixed
         // the snapshot, and the move missed an approval saved while it waited for the lock (the expense stayed on A).
         $this->typed('2027-07-12', 12000);
         $this->actingAs($this->alex)->withSession(['two_factor_passed' => true]);

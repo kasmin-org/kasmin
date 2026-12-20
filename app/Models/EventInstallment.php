@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * One instalment of an event's payment plan (PR03), e.g. deposit (fixed) and balance (rest).
+ * One instalment of an event's payment plan, e.g. deposit (fixed) and balance (rest).
  *
  * @property int $event_id
  * @property string $key
@@ -30,7 +30,7 @@ use Illuminate\Support\Carbon;
  */
 class EventInstallment extends BaseModel
 {
-    /** An instalment that was invoiced cannot be deleted: its invoices refer to it (B8). */
+    /** An instalment that was invoiced cannot be deleted: its invoices refer to it. */
     protected static function booted(): void
     {
         static::deleting(function (EventInstallment $installment) {

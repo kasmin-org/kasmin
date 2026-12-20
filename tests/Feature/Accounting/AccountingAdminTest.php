@@ -25,7 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** The admin pages of the accounting (E1): booking, periods, closing, cost centres, switches, reports. */
+/** The admin pages of the accounting: booking, periods, closing, cost centres, switches, reports. */
 class AccountingAdminTest extends TestCase
 {
     use RefreshDatabase;
@@ -50,7 +50,7 @@ class AccountingAdminTest extends TestCase
         foreach (['/admin/journal-entries', '/admin/accounts', '/admin/accounts/edit', '/admin/accounting/opening-balance', '/admin/cost-centers', '/admin/funds', '/admin/periods', '/admin/accounting/reports'] as $page) {
             $this->get($page)->assertOk();
         }
-        // Package 19: the page "Bank and cash accounts" is gone; its old address leads to the bank import (incoming payments).
+        // The page "Bank and cash accounts" is gone; its old address leads to the bank import (incoming payments).
         $this->get('/admin/accounting/money')->assertRedirect('/admin/payments');
         $this->get('/admin/payments')->assertOk()->assertSeeHtml('data-money-accounts');
         foreach (array_keys(__('accounting.reports.kinds')) as $report) {
@@ -87,7 +87,7 @@ class AccountingAdminTest extends TestCase
 
     public function test_deleting_a_cost_centre_needs_the_sentence_and_only_manual_bookings(): void
     {
-        Settings::set('use_cost_centers', '1'); // N5: the page is there only while cost centres are on
+        Settings::set('use_cost_centers', '1'); // The page is there only while cost centres are on
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $camp = CostCenter::query()->create(['name' => 'Camp']);
         $period->costCenters()->attach($camp->id);
@@ -107,13 +107,13 @@ class AccountingAdminTest extends TestCase
 
     public function test_switches_follow_the_rules(): void
     {
-        // N5: the switches are in the accounting settings and take effect at once, under the rules of 0.42 and E1e/E1f.
+        // The switches are in the accounting settings and take effect at once, under the rules of 0.42 and E1e/E1f.
         $page = fn () => Livewire::test(AccountingSettingsPage::class);
         Settings::set('use_cost_centers', '0');
         // Funds need cost centres: the switch is locked, and refused on the server too.
         $page()->set('data.use_funds', true)->assertSet('data.use_funds', false);
         $this->assertFalse(Settings::bool('use_funds'));
-        // 0.42 (Q38): switched on with the dialog (preview first).
+        // 0.42: switched on with the dialog (preview first).
         $page()->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')->callMountedAction()->assertHasNoActionErrors();
         $this->assertTrue(Accounting::costCenters());
         $page()->set('data.use_funds', true)->assertNotified(__('switches.saved_on'))->assertRedirect(AccountingSettingsPage::getUrl());

@@ -36,7 +36,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * N11 (47): the choices of a field are records – reading and showing answers, changing the list (rename, take out, offer again), the editor of forms
+ * The choices of a field are records – reading and showing answers, changing the list (rename, take out, offer again), the editor of forms
  * and custom fields with two windows and copies, and what "nothing to report" means.
  */
 class ChoicesOfFieldsTest extends TestCase

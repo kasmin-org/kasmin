@@ -29,7 +29,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Package 19b: the central list of the bookings – debit and credit per booking ("several", unfolded), the accounts as links to their
+ * The central list of the bookings – debit and credit per booking ("several", unfolded), the accounts as links to their
  * ledgers, the origin as a symbol that opens the document, search, sort, filters, export, print and "Record a booking".
  */
 class BookingsListTest extends TestCase
@@ -62,7 +62,7 @@ class BookingsListTest extends TestCase
 
     private function login(Person $person): void
     {
-        // N1 (180): 2026 is not closed, so it would be the standard; these tests work in 2027 as chosen in the menu.
+        // 2026 is not closed, so it would be the standard; these tests work in 2027 as chosen in the menu.
         $this->actingAs($person)->withSession(['two_factor_passed' => true, ActivePeriod::SESSION => Period::query()->where('name', '2027')->value('id')]);
     }
 
@@ -134,7 +134,7 @@ class BookingsListTest extends TestCase
 
         $this->login($this->treasurer);
         $this->get('/admin/journal-entries')->assertOk()
-            ->assertSeeHtml('href="'.url('/admin/invoices/'.$invoice->id).'"')->assertSeeHtml('<span class="sr-only">Open Invoice “R-2027-0001”</span>') // N1 (183B): the tooltip as the name
+            ->assertSeeHtml('href="'.url('/admin/invoices/'.$invoice->id).'"')->assertSeeHtml('<span class="sr-only">Open Invoice “R-2027-0001”</span>') // The tooltip as the name
             ->assertSeeHtml('href="'.e(url('/admin/fixed-assets').'?search=Tent').'"')->assertSeeHtml('<span class="sr-only">Typed in</span>');
         Livewire::test(ManageJournalEntries::class)->filterTable('origin', 'invoice')->assertCanSeeTableRecords([$fromInvoice])->assertCanNotSeeTableRecords([$typed, $purchase])
             ->filterTable('origin', 'asset')->assertCanSeeTableRecords([$purchase])->assertCanNotSeeTableRecords([$typed]);
@@ -190,7 +190,7 @@ class BookingsListTest extends TestCase
     }
 
     /**
-     * Review of package 19b: the list asks the database as often for ten bookings as for six – before, every account of every row
+     * The list asks the database as often for ten bookings as for six – before, every account of every row
      * asked for its period (the link to the ledger), and every typed-in booking for its reversal and its fixed asset.
      */
     public function test_review_p19b_more_rows_ask_the_database_no_more_often(): void
@@ -221,7 +221,7 @@ class BookingsListTest extends TestCase
         $this->assertSame($six, $queries());
     }
 
-    /** Review of package 19b: the opening of the open items (its source is the first period) opens the opening balance sheet. */
+    /** The opening of the open items (its source is the first period) opens the opening balance sheet. */
     public function test_review_p19b_the_opening_of_the_open_items_opens_the_opening_balance_sheet(): void
     {
         $first = Period::query()->oldest('starts_on')->firstOrFail();

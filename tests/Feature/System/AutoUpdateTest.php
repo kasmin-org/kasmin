@@ -23,7 +23,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Automatic updates (UP03): waiting time, notices, newer releases, result.
+ * Automatic updates: waiting time, notices, newer releases, result.
  */
 class AutoUpdateTest extends TestCase
 {
@@ -101,7 +101,7 @@ class AutoUpdateTest extends TestCase
         $this->assertSame('2027-03-11 04:00', $auto->dueAt(['published_at' => '2027-03-01T03:00:00Z'])->format('Y-m-d H:i'));
         Settings::set('auto_update_days', '3');
         Settings::set('auto_update_time', '22:30');
-        config(['kasmin.timezone' => 'Europe/Vienna']); // package 11: the time zone of the settings
+        config(['kasmin.timezone' => 'Europe/Vienna']); // The time zone of the settings
         $this->assertSame('2027-03-04 22:30 CET', $auto->dueAt(['published_at' => '2027-03-01T10:00:00Z'])->format('Y-m-d H:i T'));
     }
 
@@ -167,7 +167,7 @@ class AutoUpdateTest extends TestCase
 
     public function test_the_mail_names_what_the_migrations_changed_also_when_the_finish_step_ran_them(): void
     {
-        // Review after 0.47.1: the automatic update calls the finish step itself (a request nobody sees); the next run of the
+        // The automatic update calls the finish step itself (a request nobody sees); the next run of the
         // cron job found nothing more to do, so the mail never said what was changed.
         __('system.update'); // loads the file of texts; the line of a later migration comes to it
         Lang::addLines(['system.upgrade_report.example' => 'Example: :count values changed.'], 'en');

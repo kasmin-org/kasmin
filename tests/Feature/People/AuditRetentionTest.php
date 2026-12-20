@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The audit log keeps IP addresses and browsers only for a short time and ends after the retention period (AU03, AU05).
+ * The audit log keeps IP addresses and browsers only for a short time and ends after the retention period.
  */
 class AuditRetentionTest extends TestCase
 {

@@ -52,17 +52,17 @@ use InvalidArgumentException;
 use RuntimeException;
 
 /**
- * Import of people with their legal guardians from flat rows (MI01–MI06), used by the import wizard, the REST API, MCP and the
+ * Import of people with their legal guardians from flat rows, used by the import wizard, the REST API, MCP and the
  * Webling connector. Every import can run as dry run first; imported records keep their source ID, so the same
  * export can be imported again without duplicates; every import is a batch that can be rolled back as long as
  * nothing was changed afterwards.
  *
  * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, email,
- * mobile (N3: the one e-mail address and mobile number of the person), street, postal_code, city, country, family (rows of one
+ * mobile (the one e-mail address and mobile number of the person), street, postal_code, city, country, family (rows of one
  * family: recognises the same legal guardians without e-mail address; families are not stored, R2), groups (comma-separated),
  * membership_type, membership_start, membership_end (the days of joining and leaving; without a type: the first type of the
  * list), guardian1_first_name, guardian1_last_name, guardian1_email,
- * guardian1_mobile (the legal guardian of the child, P38), guardian2_… (same; becomes an emergency contact of the child),
+ * guardian1_mobile (the legal guardian of the child), guardian2_… (same; becomes an emergency contact of the child),
  * guardian1_name / guardian2_name (full name in one field), participations
  * ("Event title:role:status;…"), custom fields as "field:<internal key, id or exact name>" (V8; an empty cell
  * leaves the value as it is) and postal_mail (yes/no: letters instead of mails, V10; empty: a new person without e-mail
@@ -87,7 +87,7 @@ class PeopleImporter
     /** @var array<string, int> legal guardians created or found during the import (ids), by guardian key – kept between the blocks */
     private array $guardians = [];
 
-    /** @var array<string, int> the legal guardian chosen for each family of the file (review 0.44, 12A) – kept between the blocks */
+    /** @var array<string, int> the legal guardian chosen for each family of the file – kept between the blocks */
     private array $familyGuardians = [];
 
     /** Rows imported in one transaction: a block is done or not at all (0.45). */
@@ -98,11 +98,11 @@ class PeopleImporter
 
     /**
      * Starts of the same block that may end without an answer (the hoster stops the process at its time or memory limit)
-     * before the batch fails: the rows must not wait in the batch for ever (review 0.45).
+     * before the batch fails: the rows must not wait in the batch for ever.
      */
     public const ATTEMPTS = 3;
 
-    /** How often a block that met a deadlock or a lock wait timeout is started again before the batch fails (0.48, 11B). */
+    /** How often a block that met a deadlock or a lock wait timeout is started again before the batch fails (0.48). */
     public const DEADLOCK_RETRIES = 3;
 
     /** Wait before the first repetition of such a block (milliseconds; the second waits twice as long, the third three times). */
@@ -126,14 +126,14 @@ class PeopleImporter
     private ?ImportBatch $batch = null;
 
     /**
-     * 93B: the rows come from the Webling connector. Its groups are the groups of the members in Webling, a column that cannot be
+     * The rows come from the Webling connector. Its groups are the groups of the members in Webling, a column that cannot be
      * left out: a Webling group with the name of a group with rules (or of the participants of an event) in Kasmin is skipped
      * with a note in the row, and the person is imported or updated all the same. Files, REST and MCP stay with 62B (the row is
      * refused – there the column can be corrected). Kept with the batch, for the blocks of the cron job.
      */
     private bool $fromWebling = false;
 
-    /** 93B: the rows of the next plan() or start() come from Webling (the page and the command set it, never REST). */
+    /** The rows of the next plan() or start() come from Webling (the page and the command set it, never REST). */
     public function fromWebling(bool $webling = true): static
     {
         $this->fromWebling = $webling;
@@ -142,7 +142,7 @@ class PeopleImporter
     }
 
     /**
-     * Dry run (MI02): what would be created, updated or skipped, with validation errors per row.
+     * Dry run: what would be created, updated or skipped, with validation errors per row.
      *
      * @param  list<array<string, mixed>>  $rows
      * @return array{rows: list<array{row: int, action: string, name: string, messages: list<string>}>, summary: array<string, int>, families: list<array<string, mixed>>}
@@ -170,7 +170,7 @@ class PeopleImporter
     }
 
     /**
-     * Imports the rows as one batch (MI03, MI06) in one go, however long it takes (command line). Rows with errors are
+     * Imports the rows as one batch in one go, however long it takes (command line). Rows with errors are
      * skipped and reported.
      *
      * @param  list<array<string, mixed>>  $rows
@@ -180,7 +180,7 @@ class PeopleImporter
         return $this->start($rows, $source, null, $alone);
     }
 
-    /** The import of people that is running (the oldest, if there were ever two), or null (0.48, review 0.45 / 14B). */
+    /** The import of people that is running (the oldest, if there were ever two), or null. */
     public static function running(): ?ImportBatch
     {
         return ImportBatch::query()->where('kind', 'people')->where('status', self::RUNNING)->orderBy('id')->first();
@@ -211,7 +211,7 @@ class PeopleImporter
      */
     public function start(array $rows, string $source, ?TimeBudget $budget = new TimeBudget, bool $alone = true): ImportBatch
     {
-        // One import at a time (0.48, review 0.45 / 14B): the check and the new batch under one lock, so that two clicks or
+        // One import at a time: the check and the new batch under one lock, so that two clicks or
         // calls at the same moment do not both start. $alone = false only for POST /people (one person, done at once).
         $lock = Cache::lock('import-people-start', 30);
         if (! $lock->block(10)) {
@@ -236,7 +236,7 @@ class PeopleImporter
             'source' => Str::limit($source, 60, ''), 'kind' => 'people', 'status' => self::RUNNING,
             'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
             'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []],
-            // Personal data only until the import is done (MI09): encrypted, removed with the last block.
+            // Personal data only until the import is done: encrypted, removed with the last block.
             'pending' => ['rows' => $rows, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'family_guardians' => [], 'without_family' => 0,
                 // for the audit log of the blocks only (the way never decides anything)
                 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api', 'webling' => $this->fromWebling],
@@ -254,7 +254,7 @@ class PeopleImporter
         if (! $lock->get()) {
             return $batch->refresh(); // another request or the cron job is on it
         }
-        // Every block with the rights of who started the import (review 0.45): the person of the page or the token of REST
+        // Every block with the rights of who started the import: the person of the page or the token of REST
         // and MCP – also when the cron job or another request goes on with it. Without that, the rows of the cron job were
         // imported without any check of rights (custom fields of other areas, legal guardian over an administrative role).
         $previous = [Auth::user(), ApiContext::token(), ApiContext::viaMcp() ? 'mcp' : 'api'];
@@ -272,7 +272,7 @@ class PeopleImporter
                         $batch = $this->blockWithRetries($batch);
                     } catch (\Throwable $e) {
                         // The message of the database names the values of the row (personal data, also health data of custom
-                        // fields): only its code is kept – in the batch and in the log (review after 0.45).
+                        // fields): only its code is kept – in the batch and in the log.
                         // 0.48: inside another transaction Laravel turns a deadlock into a DeadlockException that keeps the message (and
                         // with it the values) – the error of the database is the one before it.
                         $query = $e instanceof QueryException ? $e : ($e->getPrevious() instanceof QueryException ? $e->getPrevious() : null);
@@ -334,7 +334,7 @@ class PeopleImporter
     {
         // Read under the lock of the batch, not from the model in memory: a second process on the same batch (the lock of
         // continue() ended after 10 minutes, e.g. a long import on the command line) would otherwise write back an old
-        // "done", and the rows of the last block would be imported again (review after 0.45).
+        // "done", and the rows of the last block would be imported again.
         return DB::transaction(function () use ($batch): int {
             $fresh = ImportBatch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
             $stats = (array) $fresh->stats;
@@ -458,7 +458,7 @@ class PeopleImporter
     }
 
     /**
-     * Rolls a batch back (MI06): created records are deleted, updated ones restored – only if none of them was
+     * Rolls a batch back: created records are deleted, updated ones restored – only if none of them was
      * changed after the import.
      */
     public function rollback(ImportBatch $batch): void
@@ -473,7 +473,7 @@ class PeopleImporter
         }
         try {
             // Read again under the lock: a second rollback that read the batch before the first one ended must not restore
-            // the old values once more (review after 0.45).
+            // the old values once more.
             if ($batch->refresh()->status === 'rolled_back') {
                 throw new RuntimeException('This batch was already rolled back.');
             }
@@ -522,7 +522,7 @@ class PeopleImporter
     {
         $person = $this->find($row, $source);
         $created = $person === null;
-        // Every person has its own address (R2); the address of a child's row is also the one of its new legal guardians.
+        // Every person has its own address; the address of a child's row is also the one of its new legal guardians.
         $address = array_filter(['street' => $row['street'] ?? null, 'postal_code' => $row['postal_code'] ?? null, 'city' => $row['city'] ?? null,
             'country' => Countries::normalise($row['country'] ?? null)], fn ($v) => $v !== null && $v !== '');
         $attributes = array_filter([
@@ -543,12 +543,12 @@ class PeopleImporter
         if (! empty($row['source_id'])) {
             $this->externalId($source, (string) $row['source_id'], $person);
         }
-        // Fields for some groups (P8) come after the groups, memberships and participations of the row, which decide whether
+        // Fields for some groups come after the groups, memberships and participations of the row, which decide whether
         // they are for the person; all others (automatic numbers among them) first, as a membership gives out numbers.
         $forGroups = array_filter($fieldValues, fn (int|string $id) => (bool) ($this->customFields['#'.$id] ?? null)?->forGroups(), ARRAY_FILTER_USE_KEY);
         $this->importFields($person, array_diff_key($fieldValues, $forGroups));
 
-        // Exactly one legal guardian (P38): the first one of the row; a further one becomes an emergency contact of the
+        // Exactly one legal guardian: the first one of the row; a further one becomes an emergency contact of the
         // child (name, phone, e-mail address), without access.
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         $isChild = $given !== [];
@@ -574,12 +574,12 @@ class PeopleImporter
                 $this->secondParent($person, $row, $n);
             }
         }
-        // By post (V10): as the row says; without a value suggested for a new person nobody else gets the mails of.
+        // By post: as the row says; without a value suggested for a new person nobody else gets the mails of.
         $post = $row['postal_mail'] ?? null;
         if (Letters::used() && (is_bool($post) || ($created && ! $isChild && empty($row['email'])))) {
             $person->forceFill(['postal_mail' => is_bool($post) ? $post : true])->save();
         }
-        // The membership of the row gives out no number of a field for groups that the file brings (review 0.43, F1) …
+        // The membership of the row gives out no number of a field for groups that the file brings …
         $numberedForGroups = array_values(array_intersect($numbered, array_map(intval(...), array_keys($forGroups))));
         PersonFields::withoutNumbers($numberedForGroups, function () use ($person, $row): void {
             $this->groups($person, (string) ($row['groups'] ?? ''));
@@ -599,7 +599,7 @@ class PeopleImporter
     }
 
     /**
-     * Review 0.44, 12A: the legal guardians of the rows of one family in another order (row 1: Alex, Sam; row 2: Sam, Alex)
+     * The legal guardians of the rows of one family in another order (row 1: Alex, Sam; row 2: Sam, Alex)
      * – the guardian already chosen for the family comes first, so that the children get the same one (one family, sibling
      * discount) and the other becomes the emergency contact. Without a family, or a guardian not chosen yet, the order of the
      * row stays.
@@ -645,7 +645,7 @@ class PeopleImporter
         $last = trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'];
         $email = EmailAddress::normalise((string) ($row["guardian{$n}_email"] ?? ''));
         $key = $this->guardianKey($row, $n, isset($row['family']) && is_scalar($row['family']) ? (string) $row['family'] : 'row-'.(++$this->rowsWithoutFamily));
-        // Between two blocks (minutes with the cron job) the person may have been anonymised: then not again (review after 0.45).
+        // Between two blocks (minutes with the cron job) the person may have been anonymised: then not again.
         if (isset($this->guardians[$key]) && ($known = Person::query()->whereNull('anonymised_at')->find($this->guardians[$key])) !== null) {
             return $known;
         }
@@ -666,7 +666,7 @@ class PeopleImporter
     }
 
     /**
-     * A further legal guardian of the row (P38): an emergency contact of the child, once.
+     * A further legal guardian of the row: an emergency contact of the child, once.
      *
      * @param  array<string, mixed>  $row
      */
@@ -697,7 +697,7 @@ class PeopleImporter
     }
 
     /**
-     * N3: the one e-mail address and mobile number of the person. A different value replaces the stored one – except a
+     * The one e-mail address and mobile number of the person. A different value replaces the stored one – except a
      * confirmed address (only the person changes it, in the portal) and an address another person has: the row says so.
      */
     private function contacts(Person $person, mixed $email, mixed $mobile): void
@@ -707,7 +707,7 @@ class PeopleImporter
             if ($value === '' || $point?->value === $value) {
                 continue;
             }
-            // N7 (215A): the same check as everywhere else; the row says what was left out.
+            // The same check as everywhere else; the row says what was left out.
             if ($type === 'phone' && ! ContactDetails::validMobile($value)) {
                 $this->rowMessages[] = "mobile number {$value} has characters that are not allowed (digits, spaces and + ( ) / . - only) or is longer than ".ContactDetails::MOBILE_MAX.' – not stored';
 
@@ -740,7 +740,7 @@ class PeopleImporter
         foreach (array_filter(array_map(trim(...), explode(',', $names))) as $name) {
             $group = Group::query()->firstOrCreate(['name' => $name], ['kind' => 'manual']);
             if ($group->kind !== 'manual') {
-                // 93B: only rows from Webling get here (validate() refuses the others): skipped, with the note in the row.
+                // Only rows from Webling get here (validate() refuses the others): skipped, with the note in the row.
                 $this->rowMessages[] = self::calculatedGroupNote($name, $group->kind);
 
                 continue;
@@ -748,7 +748,7 @@ class PeopleImporter
             if ($group->wasRecentlyCreated) {
                 $this->recordCreated($group);
             }
-            GroupMembers::join($group, $person->id, 'import', trigger: false); // a group with roles: only an administrator's import (V17)
+            GroupMembers::join($group, $person->id, 'import', trigger: false); // a group with roles: only an administrator's import
         }
     }
 
@@ -764,7 +764,7 @@ class PeopleImporter
         if ($type === null || $person->memberships()->lasting()->where('membership_type_id', $type->id)->exists()) {
             return;
         }
-        // The rules of every other way in (02b): at most one membership per person on any day; one of another type that runs on
+        // The rules of every other way in: at most one membership per person on any day; one of another type that runs on
         // the first day ends the day before (a change of the type) – its old days are kept for the rollback.
         $startsOn = (string) ($row['membership_start'] ?? LocalTime::today()->toDateString());
         $endsOn = isset($row['membership_end']) && $row['membership_end'] !== '' ? (string) $row['membership_end'] : null;
@@ -772,7 +772,7 @@ class PeopleImporter
             foreach (Memberships::plan($person, $type, $startsOn, $endsOn) as $ending) {
                 $this->recordUpdated($ending);
             }
-            $membership = Memberships::add($person, $type, $startsOn, $endsOn, 0, 1); // imported members have joined before (V18)
+            $membership = Memberships::add($person, $type, $startsOn, $endsOn, 0, 1); // imported members have joined before
         } catch (ValidationException $e) {
             $this->rowMessages[] = 'membership_type '.$type->label().': '.collect($e->errors())->flatten()->first();
 
@@ -781,7 +781,7 @@ class PeopleImporter
         $this->recordCreated($membership);
     }
 
-    /** Historical participations "Event title:role:status;…" (MI05); the event must exist. */
+    /** Historical participations "Event title:role:status;…"; the event must exist. */
     private function participations(Person $person, string $value): void
     {
         foreach (array_filter(array_map(trim(...), explode(';', $value))) as $entry) {
@@ -790,7 +790,7 @@ class PeopleImporter
             if ($event === null || Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->exists()) {
                 continue;
             }
-            // The role by its name or id (V4); without one the first role of the kind participant.
+            // The role by its name or id; without one the first role of the kind participant.
             $known = $role !== null && $role !== '' ? EventRole::findIn($event, $role, 'participations') : $event->roles()->orderBy('sort')->orderBy('id')->get()->firstWhere('kind', 'participant');
             if ($known === null) {
                 $this->rowMessages[] = "participations: the event {$event->title} has no role ".($role !== null && $role !== '' ? "\"{$role}\"" : 'for participants').' – not stored';
@@ -894,11 +894,11 @@ class PeopleImporter
                 $messages[] = "{$field} is not an e-mail address";
             }
         }
-        // N7 (215A): the mobile number of the person as everywhere else (the numbers of legal guardians: the row says it in a note).
+        // The mobile number of the person as everywhere else (the numbers of legal guardians: the row says it in a note).
         if (! ContactDetails::validMobile($row['mobile'] ?? null)) {
             $messages[] = 'mobile may contain only digits, spaces and + ( ) / . - (at most '.ContactDetails::MOBILE_MAX.' characters)';
         }
-        // N3: only valid codes, so that every address can be shown and printed with its country.
+        // Only valid codes, so that every address can be shown and printed with its country.
         $country = Countries::normalise($row['country'] ?? null);
         if ($country !== null && ! Countries::valid($country)) {
             $messages[] = 'country "'.mb_substr($country, 0, 10).'" is not a country code (ISO 3166-1 alpha-2, two letters, e.g. AT)';
@@ -925,9 +925,9 @@ class PeopleImporter
                 }
             }
         }
-        // 62B (package 12c): the members of a group with rules (or of the participants of an event) are calculated – a row that
+        // The members of a group with rules (or of the participants of an event) are calculated – a row that
         // names one is refused, instead of putting the person in by hand until the next recalculation takes it out again.
-        // 93B: not from Webling – there the group is skipped with a note (calculatedGroupNote()).
+        // Not from Webling – there the group is skipped with a note (calculatedGroupNote()).
         foreach ($this->fromWebling ? [] : $this->calculatedGroups($row) as $name => $kind) {
             $messages[] = "group \"{$name}\" is a group with rules (".($kind === 'event' ? 'participants of an event' : 'by rules')
                 .'): its members are calculated, the import cannot add anybody – remove it from groups';
@@ -948,7 +948,7 @@ class PeopleImporter
     }
 
     /**
-     * The groups of the row that are groups with rules or of the participants of an event, name => kind (62B, 93B).
+     * The groups of the row that are groups with rules or of the participants of an event, name => kind.
      *
      * @param  array<string, mixed>  $row
      * @return array<string, string>
@@ -967,7 +967,7 @@ class PeopleImporter
         return $found;
     }
 
-    /** 93B: the note of a row from Webling whose Webling group is a group with rules in Kasmin. */
+    /** The note of a row from Webling whose Webling group is a group with rules in Kasmin. */
     private static function calculatedGroupNote(string $name, string $kind): string
     {
         return "Webling group \"{$name}\" skipped: in Kasmin it is a group with rules (".($kind === 'event' ? 'participants of an event' : 'by rules')
@@ -986,7 +986,7 @@ class PeopleImporter
                 $notes[] = self::calculatedGroupNote($name, $kind);
             }
         }
-        // A further legal guardian becomes an emergency contact of the child (P38) only with a first name and a phone number.
+        // A further legal guardian becomes an emergency contact of the child only with a first name and a phone number.
         $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
         foreach (array_slice($given, 1) as $n) {
             if (trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? '')) === '' || trim((string) ($row["guardian{$n}_mobile"] ?? '')) === '') {
@@ -1090,19 +1090,19 @@ class PeopleImporter
 
     /**
      * Sets the custom fields of a row; what the person had before is kept in the batch, so a rollback restores it. A
-     * value that is taken by another person (unique fields), or of a field that is not for the person (P8), is reported for
+     * value that is taken by another person (unique fields), or of a field that is not for the person, is reported for
      * the row and not set.
      *
      * @param  array<int, mixed>  $values
      */
     private function importFields(Person $person, array $values): void
     {
-        // A field only for some groups (P8, 0.43): the groups with rules are recalculated for the person first; a value for
+        // A field only for some groups (0.43): the groups with rules are recalculated for the person first; a value for
         // a person who is in none of the groups is not imported (reported for the row).
         $restricted = array_values(array_filter(array_map(fn (int|string $id) => $this->customFields['#'.$id] ?? null, array_keys($values)), fn (?PersonField $f) => $f !== null && $f->forGroups()));
         if ($restricted !== []) {
             $service = app(PersonFields::class);
-            // Only checked, not joined: the hourly run puts the person in and runs the automations of the group (F2).
+            // Only checked, not joined: the hourly run puts the person in and runs the automations of the group.
             $groups = $service->refreshGroups($person, $restricted, join: false);
             foreach ($restricted as $field) {
                 if (! PersonFields::appliesTo($field, $person, $groups)) {
@@ -1137,7 +1137,7 @@ class PeopleImporter
     private function restoreFields(int $personId, array $snapshot): void
     {
         $fields = array_map(intval(...), (array) ($snapshot['fields'] ?? []));
-        app(RuleGroupRefresh::class)->mark($personId); // groups with rules on these fields (G3)
+        app(RuleGroupRefresh::class)->mark($personId); // groups with rules on these fields
         PersonFieldValue::query()->where('person_id', $personId)->whereIn('person_field_id', $fields)->delete();
         if (Person::query()->whereKey($personId)->exists()) {
             $rows = collect((array) ($snapshot['rows'] ?? []))->map(fn (mixed $row): array => (array) $row);
@@ -1183,7 +1183,7 @@ class PeopleImporter
     }
 
     /**
-     * The membership type of a row: its name (exact, upper and lower case do not matter) or its id (B8).
+     * The membership type of a row: its name (exact, upper and lower case do not matter) or its id.
      *
      * @throws ValidationException when several types have the name
      */

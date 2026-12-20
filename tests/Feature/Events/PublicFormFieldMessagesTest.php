@@ -101,7 +101,7 @@ class PublicFormFieldMessagesTest extends TestCase
         $page->assertSee('Felder mit * müssen ausgefüllt werden.');
         // Vorname, Nachname, E-Mail-Adresse, Geburtsdatum, Straße, PLZ, Ort and the consent to the privacy policy.
         $this->assertSame(8, substr_count((string) $page->getContent(), '<span class="text-red-700" aria-hidden="true"> *</span>'));
-        // G12: the check of the browser – in the form, with the texts of the installation and the rule of the server.
+        // The check of the browser – in the form, with the texts of the installation and the rule of the server.
         $page->assertSeeHtml('form.noValidate = true')->assertSeeHtml("addEventListener('blur'")
             ->assertSee('Bitte füllen Sie dieses Feld aus.')->assertSeeHtml(Js::from(EmailWithDomain::JS_PATTERN)->toHtml())
             ->assertSeeHtml('data-required-message="Bitte bestätigen Sie, dass Sie die Datenschutzerklärung gelesen haben."');

@@ -1,5 +1,5 @@
-{{-- SN01; package 16: the button names its goal, the second link is small; on the dashboard the dismissed ones can be shown again.
-     Review of package 16: dimmed by grey text and a dashed border, not by opacity – the text keeps its contrast (also dark). --}}
+{{-- SN01; The button names its goal, the second link is small; on the dashboard the dismissed ones can be shown again.
+     Dimmed by grey text and a dashed border, not by opacity – the text keeps its contrast (also dark). --}}
 {{-- G24 (GUI review 12/2026): in full only on the dashboard; on every other page one compact line ("3 system notices open")
      that opens the cards, so that the content of the page is on the first screen, also on phones. --}}
 @php

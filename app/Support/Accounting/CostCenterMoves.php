@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Moves the booking lines of events from one cost centre to another by a booking (0.42: kind "cost_center_move") – when
- * cost centres are switched on later (Q38: onto the cost centre of the series of the event) and when an event series is
- * deleted (Q45: onto the cost centre chosen). Bookings are never changed and closed periods stay as they are:
+ * cost centres are switched on later (onto the cost centre of the series of the event) and when an event series is
+ * deleted (onto the cost centre chosen). Bookings are never changed and closed periods stay as they are:
  * - income and expenses: per **open** period, what the lines of an event have on an account and the old cost centre is
  *   booked to the new one, dated in that period (today, or its last day if today is later, or its first day if today is
  *   earlier; never before the latest line moved);
@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
  * @phpstan-type Sums array{lines: int, income: int, expense: int, deferred: int}
  * @phpstan-type Counter array{account: int, debit: int, credit: int, cost_center: int|null, fund: int|null, person_id: int|null, supplier_id: int|null, organisation_id: int|null, text: string|null, event: int|null, defer_until: string|null}
  *
- * Counter-bookings follow the moves (package 15, 94A): a reversal, a credit note, a cancelled approval or supplier invoice
+ * Counter-bookings follow the moves: a reversal, a credit note, a cancelled approval or supplier invoice
  * takes a line back on the cost centre it is on **now** (now(), mirror()), so every cost centre ends at zero, and the
  * series of the events are locked first (lockSeries(), 95A) – a move of the series waits for the booking, or the booking
  * for the move, never both half.
@@ -184,8 +184,8 @@ final readonly class CostCenterMoves
     }
 
     /**
-     * Locks the series of the events (95A): read again with a lock, in the order of their ids – the order a change of the cost
-     * centre of a series (73B/76B: SeriesCostCenter::assign) and the deletion of a series (SeriesDeletion) lock them in. Called
+     * Locks the series of the events: read again with a lock, in the order of their ids – the order a change of the cost
+     * centre of a series (SeriesCostCenter::assign) and the deletion of a series (SeriesDeletion) lock them in. Called
      * first in a transaction, before the claim, invoice or booking is locked, so a booking and a move of the same series never
      * wait for each other in a circle: the move waits until the booking is saved and then moves it as well, or the booking
      * waits until the move is saved and then reads the new cost centre.
@@ -245,7 +245,7 @@ final readonly class CostCenterMoves
     }
 
     /**
-     * The counter-booking of an entry (94A): its lines the other way round, each on the cost centre it is on now (now()). A line
+     * The counter-booking of an entry: its lines the other way round, each on the cost centre it is on now (now()). A line
      * on a deferral account goes back to its real account – the rule of the deferral applies again on the day of the
      * counter-booking, so it is deferred again if its event is still in a later period, else it takes the amount out of the
      * result where it is now. Locks the series of the events of lines with a cost centre (lockSeries) – callers that lock other
@@ -261,7 +261,7 @@ final readonly class CostCenterMoves
         return array_values($entry->lines->map(fn (JournalLine $l) => [
             'account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => self::now($l, $entry),
             'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'organisation_id' => $l->organisation_id, 'text' => $l->text,
-            'event' => $l->event_id, 'defer_until' => $l->deferred_until?->toDateString(), // package 17: a membership fee waits for its period again
+            'event' => $l->event_id, 'defer_until' => $l->deferred_until?->toDateString(), // A membership fee waits for its period again
         ])->all());
     }
 
@@ -277,7 +277,7 @@ final readonly class CostCenterMoves
      *
      * A move of the same event and account away from that cost centre after the entry – in the period of the line (a deposit
      * still deferred moves in a later one) – took it along; followed from move to move (also back again). Only a move away
-     * counts: one onto that cost centre (from another one the series booked on, review after 0.62.0) left the line where it was –
+     * counts: one onto that cost centre (from another one the series booked on) left the line where it was –
      * a move away leaves nothing there, so the balance after it is zero. A deposit (Prepaid expenses, Deferred income) that has
      * been moved into the result since (Deferrals, when its event begins) is on the real account in that period, where later
      * moves take it along:
@@ -329,7 +329,7 @@ final readonly class CostCenterMoves
      * 95A on MariaDB/MySQL: a move and a counter-booking decide by the booking lines they read, and a read without a lock comes
      * from the snapshot of the transaction (REPEATABLE READ: taken at its first read – before the lock of the series, which may
      * have waited for a move or a booking of the series). A move saved while waiting stayed unseen: the counter-booking went
-     * onto the old cost centre (as before 94A), a move left the booking just saved behind on the old one (review of package 15).
+     * onto the old cost centre (as before 94A), a move left the booking just saved behind on the old one.
      *
      * Locks the open periods (shared) and the numbering (for update) – the order of post(): no other booking is saved until this
      * transaction ends, and a closing in progress (period, then numbering) never waits in a circle with it. Then the lines of the

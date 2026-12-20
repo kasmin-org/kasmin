@@ -7,7 +7,7 @@ use App\Support\Audit\Audit;
 use App\Support\Settings;
 
 /**
- * Retention of the mail log (ML05): by default as long as the person exists; mails with invoices at least as long as the
+ * Retention of the mail log: by default as long as the person exists; mails with invoices at least as long as the
  * invoices have to be kept. Mails that still have to be sent are never deleted.
  */
 class MailRetention

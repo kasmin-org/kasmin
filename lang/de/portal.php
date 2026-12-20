@@ -26,7 +26,7 @@ return [
     'hello' => 'Guten Tag, :name',
     'logout' => 'Abmelden',
     'age' => ':age Jahre',
-    // G27: the start page of the portal.
+    // The start page of the portal.
     'details' => 'Details', 'own_adult' => 'Eigene Anmeldungen (Erwachsene)',
     'children' => 'Kinder',
     'child_address_hint' => 'Das Kind bekommt Ihre Adresse; sie lässt sich auf der Seite des Kindes ändern. Sie sind die erziehungsberechtigte Person des Kindes: Sie melden es an und zahlen für es. Die andere erziehungsberechtigte Person tragen Sie als Notfallkontakt ein.',

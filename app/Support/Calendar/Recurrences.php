@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Recurring dates (V14). A recurrence is made from an event: every further date is a copy of it with everything that is
+ * Recurring dates. A recurrence is made from an event: every further date is a copy of it with everything that is
  * configured (roles, prices, payment plan, questions, documents), its dates moved by the same number of days. Each date stays an event of its own: it is moved, cancelled or changed alone, and has its own
  * registrations. What changes for more than one date:
  *
@@ -48,7 +48,7 @@ class Recurrences
      */
     public function preview(Event $event, array $rule): array
     {
-        return RecurrenceRule::fromInput($rule, LocalTime::date($event->starts_at))->dates(); // N7 (226B): the local day of the start
+        return RecurrenceRule::fromInput($rule, LocalTime::date($event->starts_at))->dates(); // The local day of the start
     }
 
     /**
@@ -60,7 +60,7 @@ class Recurrences
      */
     public function create(Event $event, array $rule): EventRecurrence
     {
-        // Whoever repeats an event creates events: the right to create them and to edit this one (V14).
+        // Whoever repeats an event creates events: the right to create them and to edit this one.
         if (Auth::user() !== null && (! Permissions::currentCreatesEvents() || ! Permissions::currentEvent($event->id, 'edit'))) {
             throw new AuthorizationException(__('calendar.recurrence.errors.rights'));
         }
@@ -357,7 +357,7 @@ class Recurrences
     /** @param  list<string>  $columns */
     private function carry(Event $from, Event $target, array $columns): void
     {
-        $days = DayShift::days($from->starts_at, $target->starts_at); // N7 (226B): local calendar days
+        $days = DayShift::days($from->starts_at, $target->starts_at); // Local calendar days
         foreach ($columns as $column) {
             if ($column === 'time') {
                 $start = DayShift::atTimeOf($target->starts_at, $from->starts_at); // the local time of day

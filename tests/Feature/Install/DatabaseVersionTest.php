@@ -116,7 +116,7 @@ class DatabaseVersionTest extends TestCase
 
     public function test_an_old_database_server_gets_a_message_to_forward_to_the_hoster_on_the_update_page_and_in_the_status(): void
     {
-        // 0.47.1 (review 0.46.2 / 6A): server and version, the minimum, why, and that only the hoster can solve it.
+        // 0.47.1: server and version, the minimum, why, and that only the hoster can solve it.
         $this->server('MariaDB', '10.6.28');
         app()->setLocale('en');
         $en = DatabaseServer::tooOldMessage(['kind' => 'MariaDB', 'version' => '10.6.28']);

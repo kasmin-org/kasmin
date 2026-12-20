@@ -8,7 +8,7 @@ return [
     'locale_hint' => 'Kasmin works in one language: interface, mails and documents. Administrators can change it later in the settings; what was entered until then stays as it is.',
     'public_url' => 'Public URL of this installation',
     'public_url_hint' => 'Every link in a mail (login, portal, approvals) leads here. Filled in with the address of this page – check it and change it only if people reach Kasmin at another address (e.g. https://club.example.org). Later: Global settings → System.',
-    // N11 (S20): what the installation begins with
+    // What the installation begins with
     'templates' => [
         'title' => 'What would you like to begin with?',
         'hint' => 'Everything is an ordinary record that you can change or delete later. Always created: the roles (e.g. administrator, board, treasurer, leader), the chart of accounts and the templates of invoices and letters.',
@@ -37,12 +37,12 @@ return [
         'label' => 'One-time token',
         'submit' => 'Continue',
         'docs' => 'Documentation: installation',
-        // 02f: the set-up script opens /install by itself; the token is no longer shown.
+        // The set-up script opens /install by itself; the token is no longer shown.
         'from_setup_handover' => 'The set-up script kasmin-setup.php opens this page with the token by itself. If that did not work (e.g. cookies are blocked), use one of the ways below.',
     ],
     'disclaimer_hint' => 'Please read the disclaimer and confirm it. The confirmation is stored with the installation.',
     'disclaimer_required' => 'Please confirm the disclaimer.',
-    // 0.39 (Q3b): the accounting and its parts; everything can be changed later in the settings.
+    // 0.39: the accounting and its parts; everything can be changed later in the settings.
     'accounting' => 'Use accounting?',
     'accounting_hint' => 'With the accounting Kasmin keeps the books: periods, bookings, expense claims, suppliers, fixed assets and reports. Without it Kasmin only invoices (invoices, payments, refunds) – useful when the bookkeeping is done in another program. It can be switched on later.',
     'accounting_yes' => 'Yes, use the accounting', 'accounting_no' => 'No, only invoices',
@@ -53,14 +53,14 @@ return [
         'funds' => 'Results of projects kept over the years; needs cost centres.',
     ],
     'funds_need_cost_centers' => 'Funds need cost centres: tick cost centres too, or leave funds out.',
-    // 02b (review 0.50 / 1A): the mail server for the mail with the login link, tested before anything is installed.
+    // The mail server for the mail with the login link, tested before anything is installed.
     'mail' => [
         'smtp' => 'Enter the mail server now (recommended) – Kasmin tests it before installing',
         'later' => 'No mail server now – I set it up later',
         'host' => 'Server (host)', 'port' => 'Port', 'encryption' => 'Encryption',
         'encryptions' => ['ssl' => 'SSL/TLS, usually port 465', 'tls' => 'STARTTLS, usually port 587 (also 25)', 'none' => 'no encryption (mail server of the hosting on this server)'],
         'encryption_hint' => 'Recommended: STARTTLS on port 587. Kasmin checks the certificate of the server. "No encryption" only for a mail server on this server or in the internal network of your hosting (usually port 25). When you change the encryption, Kasmin sets the usual port as long as you did not change it yourself.',
-        // N2: proposals, warning, test mail in the step mail server.
+        // Proposals, warning, test mail in the step mail server.
         'suggestions' => 'Proposals (click to take over) – only names that exist in the DNS:',
         'unencrypted_warning' => 'Encryption strongly recommended: this server is not this web server. Without encryption the password and the mails cross the network readably. Choose SSL/TLS or STARTTLS – "no encryption" only for the mail server on this server (localhost).',
         'test_to' => 'Send a test mail to (optional)',
@@ -76,7 +76,7 @@ return [
         'username' => 'User name (often the mail address)', 'password' => 'Password',
         'password_hint' => 'Is stored encrypted.',
         'password_again' => 'Please enter it again: the password is never sent back.',
-        // N11 (26 to 28): checking without loading the page again, and the dialog of "Continue".
+        // Checking without loading the page again, and the dialog of "Continue".
         'check_worked' => 'The check worked.', 'check_running' => 'Checking … (at most 25 seconds)', 'check_now' => 'Check now', 'cancel' => 'Cancel',
         'check_no_answer' => 'The check got no answer. Please try again.', 'check_reload' => 'This page has been open too long. Please load it again.',
         'check_too_often' => 'Too many checks in a short time. Please wait a minute.',
@@ -84,7 +84,7 @@ return [
         'password_given' => 'The set-up script has the password already: leave the field empty to use it, or enter another one.',
         'from_address' => 'Sender address', 'from_name' => 'Sender name',
         'later_hint' => 'Without a mail server no login links arrive: after the installation you are logged in, but after logging out only again once a mail server is entered.',
-        // N10: proposals with their origin, "Check" and "Continue" apart, the port to fit the encryption.
+        // Proposals with their origin, "Check" and "Continue" apart, the port to fit the encryption.
         'origin' => [
             'mx' => 'mail server (MX) of :domain',
             'server' => 'reverse lookup (PTR) of :ip', 'this' => 'this server',
@@ -126,7 +126,7 @@ return [
         'conflicting' => 'The database already has :count tables that Kasmin wants to create (prefix: :prefix): :tables. The installation would stop at the first of them. Choose another prefix, or delete these tables in the database administration of your hoster (e.g. phpMyAdmin) – perhaps they are left over from an installation that stopped half way.',
         'installations' => 'This database also holds another installation of Kasmin (prefix: :prefixes). It is not touched; this installation gets tables of its own. If that is the installation you want to use – e.g. DB_PREFIX was added or changed later –, do not install: set DB_PREFIX to its prefix (remove the line for none) instead.',
     ],
-    // N10 (22): the installation in stages.
+    // The installation in stages.
     'run' => [
         'title' => 'Installing',
         'keep_open' => 'Please keep this page open until the installation is finished. If it is interrupted, open /install again: the installation goes on where it was.',
@@ -140,7 +140,7 @@ return [
         'noscript' => 'Without JavaScript: click "Continue" until the installation is finished.',
         'hint' => '"Install" sets up the database in stages and shows the progress; on some web hosting this takes a few minutes.',
     ],
-    // N2: the installation wizard in steps (4–7 after the steps 1–3 of the set-up script).
+    // The installation wizard in steps (4–7 after the steps 1–3 of the set-up script).
     'wizard' => [
         'docs' => 'Guide: installation',
         'step4' => 'Organisation', 'step5' => 'Mail server', 'step6' => 'First person with administration rights', 'step7' => 'Standard content and accounting',

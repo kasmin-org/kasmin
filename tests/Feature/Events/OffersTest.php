@@ -31,7 +31,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Offering places (RR03, WL02, N11): out of turn with a reason, to who waits, with one mail per offer.
+ * Offering places: out of turn with a reason, to who waits, with one mail per offer.
  */
 class OffersTest extends TestCase
 {

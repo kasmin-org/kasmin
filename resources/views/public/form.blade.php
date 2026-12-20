@@ -9,7 +9,7 @@
         <div class="rounded-lg bg-summer-500/20 p-4" role="status">{{ $state === 'early' ? __('public.early', ['date' => $form?->opens_at?->isoFormat('LLL')]) : __('public.closed') }}</div>
     @else
         @if ($places)<p class="mb-4 font-medium">{{ $places }}</p>@endif
-        {{-- G2: the messages stand at their fields; above only a short note and what belongs to no field (e.g. the spam check). --}}
+        {{-- The messages stand at their fields; above only a short note and what belongs to no field (e.g. the spam check). --}}
         @include('public.error-summary')
         <p class="mb-4 text-sm text-kasmin-muted">{{ __('public.required_note') }}</p>
         <form method="post" action="{{ $action }}" class="space-y-4">
@@ -26,17 +26,17 @@
                     <label class="block"><span class="mb-1 block text-sm font-medium">{{ \App\Support\People\CoreFields::label('birth_date') }}<x-required-mark /></span><x-core-help field="birth_date" />
                         <x-date-input name="birth_date" :label="\App\Support\People\CoreFields::label('birth_date')" birth required :value="old('birth_date')" :max="\App\Support\LocalTime::today()->toDateString()" autocomplete="bday" aria-describedby="birth_date-age birth_date-error" :aria-invalid="$errors->has('birth_date') || $errors->has('too_young') ? 'true' : null" /></label>
                     <x-age-today for="birth_date" :value="old('birth_date')" />
-                    {{-- G37: younger than the minimum age of the form (B1) – only then the text for children, with the way to the portal. --}}
+                    {{-- Younger than the minimum age of the form – only then the text for children, with the way to the portal. --}}
                     @include('public.field-error', ['id' => 'birth_date', 'keys' => ['birth_date', 'too_young']])
                     @if ($errors->has('too_young') && \App\Support\People\Children::used())<p class="mt-1 text-sm"><a href="{{ route('login') }}" target="_top" class="inline-flex min-h-11 items-center font-semibold underline">{{ __('public.too_young_link') }}</a></p>@endif
                 </div>
             @endif
-            {{-- N8 (241B): the fixed fields by their own names; one hidden in the portal is not asked. --}}
+            {{-- The fixed fields by their own names; one hidden in the portal is not asked. --}}
             @if ($askPhone ?? false)
                 @include('public.input', ['name' => 'phone', 'label' => \App\Support\People\CoreFields::label('mobile'), 'core' => 'mobile', 'type' => 'tel', 'required' => false, 'max' => 40, 'autocomplete' => 'tel'])
             @endif
             @if ($askAddress ?? null)
-                {{-- The address of the person (V9): optional or required, as the form says. --}}
+                {{-- The address of the person: optional or required, as the form says. --}}
                 @php($addressRequired = $askAddress === 'required')
                 <fieldset class="space-y-4">
                     <legend class="mb-1 text-sm font-medium">{{ \App\Support\People\CoreFields::label('address') }}@if ($askAddress === 'optional') <span class="font-normal text-kasmin-muted">({{ __('public_minors.optional') }})</span>@endif</legend>
@@ -65,7 +65,7 @@
             @if ($askNewsletter)
                 @include('public.checkbox', ['name' => 'newsletter', 'text' => __('public.newsletter_consent'), 'required' => null])
             @endif
-            {{-- Membership for the duration of the event (V3): a required consent, kept with the registration. --}}
+            {{-- Membership for the duration of the event: a required consent, kept with the registration. --}}
             @if (! empty($membershipConsent))
                 @include('public.checkbox', ['name' => 'membership_consent', 'text' => $membershipConsent, 'required' => __('event_memberships.consent_required')])
             @endif

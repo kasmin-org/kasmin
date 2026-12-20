@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * N11 (S1): a built-in list is offered only where there is something to show – the bus with a booked bus, divisions once there is one … – and who asks for
+ * A built-in list is offered only where there is something to show – the bus with a booked bus, divisions once there is one … – and who asks for
  * one all the same is told why it is not there. A list without rows says why it is empty.
  */
 class ListsWithABasisTest extends TestCase

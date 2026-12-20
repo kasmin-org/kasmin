@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The secret link of the personal calendar feed (V14). Like a password it is shown once when it is made and only its hash
+ * The secret link of the personal calendar feed. Like a password it is shown once when it is made and only its hash
  * is stored; a new link ends the old one. The person revokes it in the portal, administrators on the person page or via
  * REST/MCP; the emergency lock of the login and anonymising end it. Every change is in the audit log (category Login and
  * security), never the link itself.

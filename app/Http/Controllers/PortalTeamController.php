@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Lists of the own events for team members without access to the admin interface (RO01): never health data, and only
+ * Lists of the own events for team members without access to the admin interface: never health data, and only
  * events they take part in as team member or were assigned to.
  */
 class PortalTeamController extends Controller

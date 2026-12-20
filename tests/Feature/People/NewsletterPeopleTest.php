@@ -23,7 +23,7 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** N11 (43): people from outside who only get the newsletter – list of people, rule of groups, REST and MCP. */
+/** People from outside who only get the newsletter – list of people, rule of groups, REST and MCP. */
 class NewsletterPeopleTest extends TestCase
 {
     use RefreshDatabase;

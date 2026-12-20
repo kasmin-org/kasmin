@@ -1,5 +1,5 @@
 {{--
-    Package 22: the behaviour of the field "Choose people" (App\Filament\Support\PersonPicker, view filament.forms.person-picker).
+    The behaviour of the field "Choose people" (App\Filament\Support\PersonPicker, view filament.forms.person-picker).
     Registered once per page before Alpine starts. Names and groups are always drawn as text (x-text), never as HTML; the
     found part of a name comes from the server as a separate part and is only underlined here.
 --}}

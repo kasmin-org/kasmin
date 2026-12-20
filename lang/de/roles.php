@@ -9,7 +9,7 @@ return [
     'contact_protected' => 'Nur Administratorinnen und Administratoren können die E-Mail-Adresse einer Person mit Verwaltungsrolle ändern.', 'only_administrators' => 'Nur Administratorinnen und Administratoren können Rollen zuweisen.', 'last_administrator' => 'Die letzte Administration kann nicht entfernt werden.',
     'one_administrator' => 'Es gibt nur eine Administratorin oder einen Administrator. Bitte eine zweite Person ernennen, damit die Organisation nicht von einer Person abhängt.',
     'scope' => 'Gilt für', 'scopes' => ['all' => 'Alles', 'own' => 'Nur eigene Veranstaltungen'], 'scope_hint' => 'Eigene Veranstaltungen: an denen die Person im Team teilnimmt (vom Team bestätigt) oder denen sie zugeordnet wurde, noch einige Zeit nach dem Ende: die Zahl der Tage steht unter Administration → Organisation (Vorgabe 180). Alle anderen Bereiche sind gesperrt.', 'event_hint' => 'Leer = Veranstaltungen, an denen die Person im Team teilnimmt.',
-    // Rollen über Gruppen (V17)
+    // Rollen über Gruppen
     'group_hint' => 'Alle, die Mitglied dieser Gruppe sind, haben die Rolle, solange sie Mitglied sind. Die Rolle Administrator:in wird nie einer Gruppe gegeben.',
     'group_description' => 'Alle in dieser Gruppe haben diese Rollen, solange sie Mitglied sind; wer die Gruppe verlässt, verliert sie sofort. Nur Administrator:innen vergeben und entziehen sie, und nur sie nehmen Mitglieder auf oder entfernen sie.',
     'group_no_administrator' => 'Die Rolle Administrator:in lässt sich keiner Gruppe geben: Administrator:innen werden immer der Person zugewiesen.',

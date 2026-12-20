@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
- * The own fields of people (V8) in the list of people: a column per field (hidden until chosen under the columns, so
+ * The own fields of people in the list of people: a column per field (hidden until chosen under the columns, so
  * they are also in the export, which takes what the table shows), a condition per field in the filter, and a bulk
  * action that gives out automatic numbers. Only the fields the user may see. Kept apart from PeopleTable.
  */
@@ -42,7 +42,7 @@ class PersonFieldsTable
         }
         $byId = $all->keyBy('id');
 
-        // Only values of fields that are for the person (P8): the column of a field for some groups is empty for the others.
+        // Only values of fields that are for the person: the column of a field for some groups is empty for the others.
         $table->modifyQueryUsing(fn (Builder $query) => $query->with([PersonFields::RELATION => fn (Relation $q) => PersonFieldValue::onlyApplying($q->getQuery())]))
             ->pushColumns($fields->map(fn (PersonField $f) => self::column($f, $byId))->all());
 

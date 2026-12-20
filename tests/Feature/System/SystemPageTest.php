@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * The system page in 0.34: the storage engine of the tables (R26) and "About Kasmin" with the disclaimer (N4).
+ * The system page in 0.34: the storage engine of the tables and "About Kasmin" with the disclaimer.
  */
 class SystemPageTest extends TestCase
 {

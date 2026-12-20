@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Export of what the table shows (AD13) and saved views (AD11) for list pages.
+ * Export of what the table shows and saved views for list pages.
  */
 trait ListTools
 {
@@ -161,7 +161,7 @@ trait ListTools
 
             return null;
         }
-        // A column only for phones (hiddenFrom, G32) repeats what the columns of a computer show: not in the export.
+        // A column only for phones (hiddenFrom) repeats what the columns of a computer show: not in the export.
         $shown = $this->getTable()->getVisibleColumns();
         $columns = array_values(array_filter($this->getTable()->getColumns(), fn (Column $c) => (in_array($c, $shown, true) && ($c instanceof TextColumn || $c instanceof IconColumn) && $c->getHiddenFrom() === null)
             || ($c instanceof ExportableColumn && $c->isOnlyInExport())));
@@ -171,7 +171,7 @@ trait ListTools
         }
         $title = self::plain($this->getTitle());
         $list = new ListTable($title, array_map(fn (Column $c) => self::plain($c->getLabel()), $columns), $rows);
-        // The area of the page gives the entry its category (Q6): an export of the invoices belongs to the finance.
+        // The area of the page gives the entry its category: an export of the invoices belongs to the finance.
         $area = self::areaOf(static::getResource());
         Audit::record('table.exported', null, null, ['page' => $this->viewPage(), 'format' => $format, 'rows' => count($rows)] + ($area !== null ? ['area' => $area] : []));
         $content = app(ListExport::class)->render($list, $format);
@@ -181,7 +181,7 @@ trait ListTools
         }, ListExport::fileName($title.'-'.LocalTime::now()->format('Y-m-d'), $format), ['Content-Type' => ListExport::TYPES[$format], 'Cache-Control' => 'private, no-store']);
     }
 
-    /** The area of the permissions of a resource (AreaAccess), for the category of an export in the audit log (Q6). */
+    /** The area of the permissions of a resource (AreaAccess), for the category of an export in the audit log. */
     private static function areaOf(string $resource): ?string
     {
         $area = method_exists($resource, 'area') ? $resource::area() : null;
@@ -207,7 +207,7 @@ trait ListTools
     private function exportValue(Column $column, Model $record): string
     {
         if ($column instanceof ExportableColumn && ($plain = $column->exportValue($record)) !== null) {
-            return $plain; // package 19b: plain text instead of the links shown on the page
+            return $plain; // Plain text instead of the links shown on the page
         }
         $column->record($record);
         $column->clearCachedState();

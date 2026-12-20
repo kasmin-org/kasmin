@@ -8,7 +8,7 @@ use App\Support\Mail\Placeholders;
 use Carbon\CarbonInterface;
 
 /**
- * Writes events as an iCalendar feed (RFC 5545) for calendar programs to subscribe to (V14). Times are written in UTC, so
+ * Writes events as an iCalendar feed (RFC 5545) for calendar programs to subscribe to. Times are written in UTC, so
  * every program shows them right in its own time zone; X-WR-TIMEZONE names the time zone of the settings for programs that
  * show the feed in it. Each event has a stable UID (its id), so a moved or cancelled date updates the entry in the
  * calendar instead of adding a new one; a cancelled event is STATUS:CANCELLED.

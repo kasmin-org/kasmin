@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Automations, runs and approvals (AP01, AP02, X05). Scopes: automations:read, automations:write, automations:run, approvals:decide.
+ * Automations, runs and approvals. Scopes: automations:read, automations:write, automations:run, approvals:decide.
  * Runs started via the API always wait for a human decision unless the token has approvals:decide.
  */
 class AutomationsController extends ApiController
@@ -100,7 +100,7 @@ class AutomationsController extends ApiController
     }
 
     /**
-     * Follow-up N1 (163B): "Propose the ones left out again" – the approval automations that remember items left out (fees of a
+     * "Propose the ones left out again" – the approval automations that remember items left out (fees of a
      * period, end on non-payment) forget them; the next list proposes them again if they are still due, each still needs an
      * approval. Answers how many were forgotten (`left_out` of the automation counts them); 0 for other automations.
      */
@@ -169,7 +169,7 @@ class AutomationsController extends ApiController
         return Records::findOrFail(Automation::query(), $ref, 'automation');
     }
 
-    /** Names of automations are unique (B8); checked when the name is new or changes. */
+    /** Names of automations are unique; checked when the name is new or changes. */
     private function uniqueName(Automation $model): void
     {
         if (! $model->exists || $model->isDirty('name')) {

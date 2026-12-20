@@ -23,7 +23,7 @@ final class ListDefaults
 {
     public static function configure(): void
     {
-        app()->bind(Table::class, ListTable::class); // N11: an empty list says whether search and filters hide everything
+        app()->bind(Table::class, ListTable::class); // An empty list says whether search and filters hide everything
         Table::configureUsing(fn (Table $table) => self::table($table));
         BulkActionGroup::configureUsing(fn (BulkActionGroup $group) => self::bulkGroup($group));
     }

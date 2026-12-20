@@ -22,7 +22,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
 /**
- * Builds the placeholder context of a mail (MT03). Only plain, non-confidential values are included (MT04):
+ * Builds the placeholder context of a mail. Only plain, non-confidential values are included:
  * names, ages, event dates and places, registration status and waitlist position, links.
  */
 class Placeholders
@@ -35,7 +35,7 @@ class Placeholders
     {
         $children = $about['children'] ?? [];
 
-        // P20: a mail about the recipient alone (an adult's own safety sheet) says "your", not "of <name>".
+        // A mail about the recipient alone (an adult's own safety sheet) says "your", not "of <name>".
         $aboutSelf = $children !== [] && collect($children)->every(fn (Person $child) => $child->is($recipient));
 
         return [
@@ -57,7 +57,7 @@ class Placeholders
     }
 
     /**
-     * The context of a mail to an organisation of the address book (V11): an invoice, a reminder or a payment confirmation.
+     * The context of a mail to an organisation of the address book: an invoice, a reminder or a payment confirmation.
      * The recipient is the contact person, or the organisation where there is none; its name is always the last name. There is no portal login and no link to the mail settings.
      *
      * @param  array{event?: Event|null, invoice?: Invoice|null}  $about
@@ -89,7 +89,7 @@ class Placeholders
     public const TOPICS = ['event', 'registration', 'invoice', 'group', 'membership', 'form'];
 
     /**
-     * A person form a mail asks for (N4): its title, the link to it in the portal (for the first child of the mail, or the
+     * A person form a mail asks for: its title, the link to it in the portal (for the first child of the mail, or the
      * recipient; the portal asks to log in) and by when it is needed – the start of the event, when the mail is about one.
      *
      * @return array{title: string, link: string, due: string}
@@ -132,7 +132,7 @@ class Placeholders
     }
 
     /**
-     * The questions of the events that a mail can name (B8): the fields of the forms with questions that are not
+     * The questions of the events that a mail can name: the fields of the forms with questions that are not
      * confidential, by their internal key, with their label. A field of several forms with the same key is listed once.
      *
      * @return array<string, string> key => label
@@ -193,7 +193,7 @@ class Placeholders
 
         return ['first_name' => $person->first_name, 'last_name' => $person->last_name, 'full_name' => $person->fullName(), 'age' => $person->ageAt(),
             'member_since' => $day($member['joined']), 'member_until' => $day($member['left']),
-            'fields' => app(PersonFields::class)->placeholders($person)]; // own fields (V8) by their internal key
+            'fields' => app(PersonFields::class)->placeholders($person)]; // own fields by their internal key
     }
 
     /** @return array<string, mixed> */
@@ -220,7 +220,7 @@ class Placeholders
             'open' => Invoice::money($invoice->openCents(), $invoice->currency),
             'paid' => Invoice::money($invoice->paid_cents, $invoice->currency),
             'due_on' => $invoice->due_on ? $this->date($invoice->due_on, $locale, $locale === 'de' ? 'd.m.Y' : 'j F Y') : '',
-            'reference' => SwissQr::paymentReference($invoice), // N1 (192B): with a QR-IBAN the QR reference
+            'reference' => SwissQr::paymentReference($invoice), // With a QR-IBAN the QR reference
             'iban' => trim(chunk_split($iban, 4, ' ')),
             'overdue' => $invoice->isOverdue(),
             'children' => $invoice->lines->pluck('person')->filter()->unique('id')->map(fn (Person $p) => $p->fullName())->implode(', '),
@@ -228,7 +228,7 @@ class Placeholders
     }
 
     /**
-     * Package 18: the membership a mail is about – its member, type and days, and for a membership ended on non-payment the
+     * The membership a mail is about – its member, type and days, and for a membership ended on non-payment the
      * invoice that was not paid and the invoices cancelled with it.
      *
      * @param  array{invoice?: string, cancelled?: list<string>}  $end
@@ -253,7 +253,7 @@ class Placeholders
         ];
     }
 
-    /** @return array<string, string> non-confidential answers to the questions of the event (FB04) */
+    /** @return array<string, string> non-confidential answers to the questions of the event */
     private function answers(Participation $p): array
     {
         $service = app(RegistrationAnswers::class);
@@ -272,7 +272,7 @@ class Placeholders
 
     /**
      * The registrations a mail is about: one as it is. Of several children in one mail a value they share is said once, and one that
-     * differs per child – "Anna: confirmed, Ben: on the waitlist" (N11, B3) –, so a mail to a family with two children is right as well.
+     * differs per child – "Anna: confirmed, Ben: on the waitlist" –, so a mail to a family with two children is right as well.
      *
      * @param  list<Participation>  $participations
      * @return array<string, mixed>|null
@@ -330,7 +330,7 @@ class Placeholders
             'waitlist_position' => $p->waitlistPosition(),
             'waitlist_total' => $role?->waitlistLength(),
             'child' => $p->person?->fullName(),
-            'role' => $p->roleName(), // the name of the role (V4)
+            'role' => $p->roleName(), // the name of the role
             'answers' => $this->answers($p),
             'offer_until' => $p->offer_expires_at !== null ? $this->date($p->offer_expires_at, $locale, $locale === 'de' ? 'd.m.Y H:i' : 'j F Y, H:i') : '',
         ];
@@ -351,7 +351,7 @@ class Placeholders
             return route('login');
         }
 
-        // Long-lived, limited link, made when the mail is sent (L02–L04).
+        // Long-lived, limited link, made when the mail is sent.
         return MailLinks::placeholder();
     }
 }

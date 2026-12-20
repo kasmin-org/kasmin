@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Addresses that cannot receive mails (MS05, M05): marked after a permanent error or a bounce, until the address is
+ * Addresses that cannot receive mails: marked after a permanent error or a bounce, until the address is
  * changed or somebody says that it works again.
  */
 class BadAddresses

@@ -33,7 +33,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Parity of REST and MCP (Q41, 0.40): the same token decides alike on both ways. An MCP tool only passes the call on to
+ * Parity of REST and MCP (0.40): the same token decides alike on both ways. An MCP tool only passes the call on to
  * the REST API; every check sits there and depends on the token (its scopes, its switch "May be used by AI assistants",
  * its switch "Health data"), never on the way the request came in.
  *
@@ -242,7 +242,7 @@ class RestMcpParityTest extends TestCase
     public function test_a_tool_whose_endpoint_always_needs_approvals_decide_is_offered_only_with_it(): void
     {
         // An endpoint that checks the special right first (releasing money, Q43/PA2; roles, locks for tokens of AI assistants):
-        // its tool is not offered without approvals:decide, as approve_expense_claim (review after 0.43: write_off_deferrals).
+        // its tool is not offered without approvals:decide, as approve_expense_claim (write_off_deferrals).
         $routes = app('router')->getRoutes();
         $checked = [];
         foreach ($this->tools() as $class) {
@@ -269,7 +269,7 @@ class RestMcpParityTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $limited = $this->token($this->allScopesBut('approvals:decide', 'finance:sepa'));
         $hidden = array_diff(array_keys($this->listed($this->token(ApiToken::SCOPES))), array_keys($this->listed($limited)));
-        // The tools of the special right approvals:decide: deciding approvals, roles, locks, releasing money (Q43), mails that wait (N11).
+        // The tools of the special right approvals:decide: deciding approvals, roles, locks, releasing money, mails that wait.
         $this->assertEqualsCanonicalizing(['decide_approval', 'assign_role', 'remove_role', 'assign_group_role', 'remove_group_role', 'lock_login', 'unlock_login',
             'approve_expense_claim', 'cancel_expense_claim_approval', 'cancel_cash_payout', 'pay_expense_claims', 'mark_refund_done', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals', 'approve_held_mail', 'discard_held_mail'], array_values($hidden));
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
@@ -443,7 +443,7 @@ class RestMcpParityTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         Settings::set('organisation_iban', 'DE89370400440532013000'); // the bank account of the SEPA file
         $claim = $claims->submit($kim, ['date' => '2027-06-01', 'amount_cents' => 1250, 'purpose' => 'Paper']);
-        // Q43: approving needs approvals:decide for every token – also one without the switch for AI assistants.
+        // Approving needs approvals:decide for every token – also one without the switch for AI assistants.
         foreach ([false, true] as $ai) {
             $this->withToken($this->token(['finance:read', 'finance:write'], $ai))->postJson("/api/v1/expense-claims/{$claim->id}/approve")->assertForbidden()
                 ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: approving an expense claim.');
@@ -472,7 +472,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_use_accounting_also_with_finance_write(): void
     {
-        // Q47: as treasurers in the admin interface, finance:write switches "Use accounting"; everything else needs settings:write.
+        // As treasurers in the admin interface, finance:write switches "Use accounting"; everything else needs settings:write.
         Settings::set('ai_processing', 'non_confidential');
         foreach ([false, true] as $ai) {
             $finance = $this->token(['finance:read', 'finance:write'], $ai);
@@ -536,7 +536,7 @@ class RestMcpParityTest extends TestCase
         $this->assertSameDecision($events, 'delete_event_series', ['series' => $series->id, 'into' => $series->id], 422);
         $this->assertSameDecision($events, 'delete_event_series', ['series' => $series->id, 'into' => $other->id], 200);
 
-        // N5: a switch of the accounting settings – settings:write or finance:write; with neither the tool is not offered and REST refuses as well.
+        // A switch of the accounting settings – settings:write or finance:write; with neither the tool is not offered and REST refuses as well.
         $this->assertArrayHasKey('switch_on_cost_centers', $this->listed($finance));
         $reader = $this->token(['finance:read']);
         $this->assertArrayNotHasKey('switch_on_cost_centers', $this->listed($reader));
@@ -550,7 +550,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_more_ways_of_money_need_approvals_decide_on_both_ways(): void
     {
-        // PA2 (package 08): marking a refund as done and booking an outgoing line as a refund or as money paid too much need
+        // PA2: marking a refund as done and booking an outgoing line as a refund or as money paid too much need
         // approvals:decide in addition to finance:write – for every token, alike via REST and MCP.
         Settings::set('ai_processing', 'non_confidential');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
@@ -571,7 +571,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_settings_that_delete_something_are_interface_only(): void
     {
-        // Q42: the retention periods (and the other settings of the list) are read only for REST and MCP.
+        // The retention periods (and the other settings of the list) are read only for REST and MCP.
         Settings::set('ai_processing', 'non_confidential');
         $token = $this->token(['settings:write']);
         foreach (['retention_receipt_years' => 2, 'retention_iban_days' => 0] as $key => $value) {
@@ -579,7 +579,7 @@ class RestMcpParityTest extends TestCase
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => $value])->assertStatus(422)->assertJsonPath('interface_only', [$key])
                 ->assertJsonPath('message', "These settings are changed only in the admin interface: {$key}.");
         }
-        // 02g: the reverse proxy decides which addresses the limits and the audit log see.
+        // The reverse proxy decides which addresses the limits and the audit log see.
         $this->assertSameDecision($token, 'update_settings', ['proxy_type' => 'cloudflare'], 422);
         foreach (['ai_processing' => 'all', 'organisation_iban' => 'AT483200000012345864', 'retention_audit_years' => 1, 'backup_keep' => 1,
             'proxy_enabled' => true, 'proxy_type' => 'nginx', 'proxy_addresses' => '0.0.0.0/0'] as $key => $value) {

@@ -32,7 +32,7 @@ class ManagePeriods extends ManageRecords
                     $note = Notification::make()->title(trans_choice('accounting.periods.booked', $status['made'], ['count' => $status['made']]));
                     ($status['failed'] === 0 ? $note->success() : $note->warning()->persistent()->body(__('accounting.periods.booking_failures', ['list' => implode(' ', $status['failures'])])))->send();
                 }),
-            // Package 19: the opening balance sheet belongs to the first period.
+            // The opening balance sheet belongs to the first period.
             Action::make('opening_balance')->label(__('chart.overview.opening'))->icon('heroicon-o-scale')->color('gray')
                 ->url(fn () => OpeningBalancePage::getUrl())->visible(fn () => PeriodResource::canCreate() && OpeningBalancePage::editable()),
             PeriodResource::createAction(),

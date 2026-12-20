@@ -6,7 +6,7 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A section of custom fields (P8, 0.43): a heading and an order, e.g. "For the camp" with car and driving licence. The
+ * A section of custom fields (0.43): a heading and an order, e.g. "For the camp" with car and driving licence. The
  * person page and the portal show the fields of a section together under its heading; fields without a section come
  * first under "More details". Deleting a section keeps its fields (they lose the section).
  *

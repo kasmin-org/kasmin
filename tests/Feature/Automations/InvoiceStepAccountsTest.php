@@ -25,8 +25,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Q2: the step "Create invoice draft" of an own automation books on an income account and a cost centre of its own, as a
- * line of a single invoice (R20) – suggested "Other income" and its standard cost centre; in the form, REST and MCP. What
+ * The step "Create invoice draft" of an own automation books on an income account and a cost centre of its own, as a
+ * line of a single invoice – suggested "Other income" and its standard cost centre; in the form, REST and MCP. What
  * the form hides is not in effect, and an account switched off since stops the step.
  */
 class InvoiceStepAccountsTest extends TestCase
@@ -107,7 +107,7 @@ class InvoiceStepAccountsTest extends TestCase
         $this->assertSame([$this->shirts->id, $this->camp->id], [$this->line($sam)->revenue_account_id, $this->line($sam)->cost_center_id]);
     }
 
-    /** 0.34.1: the draft goes to the one who pays for the child – since 0.44 its legal guardian, also after a change (P38). */
+    /** 0.34.1: the draft goes to the one who pays for the child – since 0.44 its legal guardian, also after a change. */
     public function test_the_draft_goes_to_the_legal_guardian(): void
     {
         $kim = $this->participant('Kim');

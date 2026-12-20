@@ -11,14 +11,14 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * Questions that write into a custom field (V8, question type person_field), e.g. "Spirit name" on the form of a
+ * Questions that write into a custom field (question type person_field), e.g. "Spirit name" on the form of a
  * vision quest or "Member since" on a membership application. The answer is kept as an answer and goes into the custom
  * field of the person:
  *
- * - when the person has no value in that field yet (public forms never overwrite what is known, PF02);
+ * - when the person has no value in that field yet (public forms never overwrite what is known);
  * - in the portal also instead of a value, if the person may change the field there ("changed by the person").
  *
- * A field only for some groups (P8, 0.43) takes the answer as well: the form decides who is asked, and a person who
+ * A field only for some groups (0.43) takes the answer as well: the form decides who is asked, and a person who
  * applies is often in no group yet (groups with rules are calculated hourly). Until the person is a member of one of
  * the groups, the value is kept hidden.
  *
@@ -48,7 +48,7 @@ class FieldQuestions
             } catch (InvalidArgumentException) {
                 continue;
             }
-            // Also a value that is hidden because the field is not for the person (P8) is known: never overwritten.
+            // Also a value that is hidden because the field is not for the person is known: never overwritten.
             $current = $this->fields->values($person, all: true)[$field->id] ?? null;
             $editable = $portal && PortalFields::editable($field) && PersonFields::appliesTo($field, $person);
             if ($value === null || $current == $value || ($current !== null && ! $editable)) {

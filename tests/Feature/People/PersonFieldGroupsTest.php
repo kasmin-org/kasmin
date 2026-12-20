@@ -46,7 +46,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * P8 (0.43): custom fields for the members of some groups only, sections of fields, person forms for groups; P7: when
+ * P8 (0.43): custom fields for the members of some groups only, sections of fields, person forms for groups; When
  * an automatic number is given out. A field that is not for a person is hidden for that person everywhere – person
  * page, portal, lists, filters, mails, API – and not required; its stored value is kept.
  */
@@ -66,7 +66,7 @@ class PersonFieldGroupsTest extends TestCase
         parent::setUp();
         $this->travelTo(Carbon::parse('2027-03-01 10:00'));
         app(Defaults::class)->install('en');
-        PersonField::query()->delete(); // N10: the fields of the standard content (member number …); these tests make their own
+        PersonField::query()->delete(); // The fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
         Settings::set('ai_processing', 'all');
         $this->withoutMiddleware(AuthenticateSession::class);
@@ -403,7 +403,7 @@ class PersonFieldGroupsTest extends TestCase
 
         $admin = $this->admin();
         $this->actingAs($admin);
-        // N4: a form that does not apply (and has no answers) is not on the person page at all.
+        // A form that does not apply (and has no answers) is not on the person page at all.
         Livewire::test(ViewPerson::class, ['record' => $never->getRouteKey()])->assertOk()->assertDontSee('Camp sheet');
         Livewire::test(ViewPerson::class, ['record' => $left->getRouteKey()])->assertOk()->assertDontSee('Camp sheet');
         $token = ApiToken::issue($admin, 'test', ['people:read'])['plain'];
@@ -415,7 +415,7 @@ class PersonFieldGroupsTest extends TestCase
     }
 
     /**
-     * 61B: "Does not apply" also for forms only for children or only for adults that never were meant for the person; a child
+     * "Does not apply" also for forms only for children or only for adults that never were meant for the person; a child
      * that grew up (ended guardianship) or a person with answers sees "No longer needed".
      */
     public function test_a_form_only_for_children_or_adults_does_not_apply_to_the_others(): void
@@ -473,7 +473,7 @@ class PersonFieldGroupsTest extends TestCase
         $this->assertSame([], Audience::groupIds(Form::query()->get()->firstOrFail(fn (Form $f) => $f->label() === 'Kitchen sheet')));
     }
 
-    // --- Automatic numbers (P7) -------------------------------------------------------------------------------------------
+    // --- Automatic numbers -------------------------------------------------------------------------------------------
 
     public function test_numbers_with_the_first_yearly_membership_with_any_membership_or_by_hand(): void
     {

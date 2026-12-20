@@ -20,7 +20,7 @@ return [
     'bounce_without_reason' => 'The mail server sent the mail back without a reason.',
     'notify_deletion' => 'Deletion request from :name',
     'digest_subject' => 'Kasmin: :count new events',
-    // N11 (F43): mails that a token (mostly of an AI assistant) sets off wait for an approval.
+    // Mails that a token (mostly of an AI assistant) sets off wait for an approval.
     // Why the check of a mail server failed (SmtpProblem): what can be done about it.
     'smtp_problem' => [
         'host' => 'There is no server “:host”. Please check the spelling.',
@@ -84,7 +84,7 @@ return [
             'group' => 'Group', 'group.name' => 'Name of the group', 'group.offer_until' => 'Offer valid until',
             'event' => 'Event', 'event.title' => 'Title', 'event.starts_at' => 'Start', 'event.ends_at' => 'End', 'event.location' => 'Place',
             'registration' => 'Registration', 'registration.status' => 'Status', 'registration.waitlist_position' => 'Position on the waitlist', 'registration.waitlist_total' => 'People on the waitlist', 'registration.child' => 'Name of the registered person', 'registration.offer_until' => 'Offer valid until',
-            'registration.role' => 'Role', // the name of the participant role (V4)
+            'registration.role' => 'Role', // the name of the participant role
             'invoice' => 'Invoice', 'invoice.number' => 'Number', 'invoice.total' => 'Total', 'invoice.open' => 'Open amount', 'invoice.paid' => 'Paid amount', 'invoice.due_on' => 'Due on', 'invoice.reference' => 'Payment reference', 'invoice.iban' => 'IBAN', 'invoice.overdue' => 'Is overdue', 'invoice.children' => 'Names on the invoice',
             'form' => 'Form', 'form.title' => 'Title of the form', 'form.link' => 'Link to the form in the portal', 'form.due' => 'Needed by (start of the event)', 'membership' => 'Membership', 'membership.member' => 'Member', 'membership.type' => 'Membership type', 'membership.starts_on' => 'First day', 'membership.ends_on' => 'Last day', 'membership.invoice' => 'Unpaid invoice', 'membership.cancelled' => 'Cancelled invoices', 'membership.never_paid' => 'Never paid (not come into effect)',
             'links' => 'Links', 'links.portal' => 'Link to the portal', 'links.login' => 'Login link', 'links.preferences' => 'Link to the e-mail settings',

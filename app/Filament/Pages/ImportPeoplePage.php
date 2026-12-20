@@ -34,7 +34,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 
 /**
- * Import wizard (MI01–MI04): source (CSV/XLSX file or Webling), field assignment, dry run with errors and family
+ * Import wizard: source (CSV/XLSX file or Webling), field assignment, dry run with errors and family
  * suggestions, import as batch (rollback in the list of import batches).
  *
  * @property-read Schema $form
@@ -61,7 +61,7 @@ class ImportPeoplePage extends Page
     #[Locked]
     public string $cacheKey = '';
 
-    /** 93B: the rows read come from Webling (its groups with the name of a group with rules are skipped, not refused). */
+    /** The rows read come from Webling (its groups with the name of a group with rules are skipped, not refused). */
     #[Locked]
     public bool $webling = false;
 
@@ -107,7 +107,7 @@ class ImportPeoplePage extends Page
     }
 
     /**
-     * The fields a column can be mapped to. Without children and legal guardians (V6) not the columns of legal guardians and
+     * The fields a column can be mapped to. Without children and legal guardians not the columns of legal guardians and
      * the family: they are neither offered nor guessed (the import would refuse such rows).
      *
      * @return list<string>
@@ -118,7 +118,7 @@ class ImportPeoplePage extends Page
     }
 
     /**
-     * N8 (241B): the fields offered for the assignment – without the columns of a fixed field hidden in the administration.
+     * The fields offered for the assignment – without the columns of a fixed field hidden in the administration.
      * A column of the file named like such a field is still assigned (read()) and imported, but not offered.
      *
      * @return list<string>
@@ -128,7 +128,7 @@ class ImportPeoplePage extends Page
         return array_values(array_filter(self::fields(), fn (string $f) => ($core = CoreFields::fieldOf($f)) === null || CoreFields::shownInAdmin($core)));
     }
 
-    /** N8 (241B): a field of the assignment by its name – the own name of a fixed field, with the technical name after it. */
+    /** A field of the assignment by its name – the own name of a fixed field, with the technical name after it. */
     private static function fieldLabel(string $field): string
     {
         return CoreFields::fieldOf($field) !== null ? CoreFields::columnLabel($field).' ('.$field.')' : $field;
@@ -154,7 +154,7 @@ class ImportPeoplePage extends Page
             ]),
             Section::make(__('import.step_mapping'))->description(__('import.mapping_hint'))->columns(3)->schema($fieldSelects)
                 ->visible(fn () => $this->columns !== []),
-            // Custom fields (V8): only those the user may change.
+            // Custom fields: only those the user may change.
             Section::make(__('import.custom_fields'))->description(__('import.custom_fields_hint'))->columns(3)
                 ->schema(array_map(fn (PersonField $f) => Select::make('mapping.fields.'.$f->key)->label($f->name)->options(fn () => array_combine($this->columns, $this->columns))->placeholder('–'), $this->customFields()))
                 ->visible(fn () => $this->columns !== [] && $this->customFields() !== []),
@@ -181,7 +181,7 @@ class ImportPeoplePage extends Page
                 }
                 $this->webling = false;
                 $raw = ImportPeopleCommand::readFile(Storage::disk('local')->path($path), $path);
-                StoredFiles::delete($path, self::UPLOADS); // personal data are not kept as a file (MI09)
+                StoredFiles::delete($path, self::UPLOADS); // personal data are not kept as a file
                 $this->columns = array_keys($raw[0] ?? []);
                 Cache::put($this->cacheKey, $raw, now()->addHour());
             }
@@ -190,7 +190,7 @@ class ImportPeoplePage extends Page
 
             return;
         }
-        // Guess: a column named like a field (also by the own name of a fixed field, N8), or like the Webling standard property.
+        // Guess: a column named like a field (also by the own name of a fixed field), or like the Webling standard property.
         /** @var array<string, mixed> $mapping */
         $mapping = [];
         foreach (self::fields() as $field) {
@@ -224,7 +224,7 @@ class ImportPeoplePage extends Page
         try {
             $batch = app(PeopleImporter::class)->fromWebling($this->webling)->start($this->mappedRows(), (string) $this->data['source']);
         } catch (ImportRunning $e) {
-            // One import at a time (0.48, 14B): somebody else started one since the page was shown. The page shows it now.
+            // One import at a time (0.48): somebody else started one since the page was shown. The page shows it now.
             Notification::make()->title(__('import.already_running', ['batch' => $e->batch->id] + PeopleImporter::progress($e->batch)))->warning()->send();
 
             return;
@@ -247,7 +247,7 @@ class ImportPeoplePage extends Page
         $done = (int) ($batch->stats['done'] ?? 0);
         $batch = $batch->status === PeopleImporter::RUNNING ? app(PeopleImporter::class)->continue($batch) : $batch;
         // Nothing done: the cron job (or another tab) is on it right now. Ask again in a few seconds, not at once – otherwise
-        // the browser sends request after request for as long as the other one works (review 0.45).
+        // the browser sends request after request for as long as the other one works.
         $this->progress($batch, (int) ($batch->stats['done'] ?? 0) === $done);
     }
 
@@ -274,7 +274,7 @@ class ImportPeoplePage extends Page
     }
 
     /**
-     * How far the running import is: the one this page started, or (0.48, review 0.45 / 14B) one that somebody else, the API
+     * How far the running import is: the one this page started, or one that somebody else, the API
      * or the command line started – then the page shows it instead of the form, until it is done ($own false).
      *
      * @return array{done: int, rows: int, block: int, blocks: int, own: bool}|null

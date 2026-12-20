@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Custom fields that the person may change in the portal (V8): its own under "My data", those of its children on their
+ * Custom fields that the person may change in the portal: its own under "My data", those of its children on their
  * pages. Kept apart from the other portal pages on purpose.
  */
 class PortalFieldsController extends Controller

@@ -25,7 +25,7 @@ return [
         'roles:write' => 'Rollen vergeben und entziehen, außer Administrator (Vorsicht)', 'privacy:write' => 'Personen anonymisieren – nicht umkehrbar (Vorsicht)',
         'logins:write' => 'Anmeldung einer Person sperren und die Sperre aufheben (Notfall-Aktion, Vorsicht)',
     ],
-    // 02e: das Raster des Dialogs „Token erstellen“ (Bereiche × Lesen / Schreiben / Admin), Vorlagen und die Zusammenfassung in Klartext.
+    // Das Raster des Dialogs „Token erstellen“ (Bereiche × Lesen / Schreiben / Admin), Vorlagen und die Zusammenfassung in Klartext.
     'grid' => [
         'label' => 'Rechte nach Bereichen', 'hint' => 'Schreiben schließt Lesen ein, Admin beides. Wer Lesen abwählt, entfernt auch Schreiben und Admin. „Einzelrechte zeigen“ listet die Scopes eines Bereichs.',
         'area' => 'Bereich', 'columns' => ['read' => 'Lesen', 'write' => 'Schreiben', 'admin' => 'Admin'], 'global' => 'Global / Alles',

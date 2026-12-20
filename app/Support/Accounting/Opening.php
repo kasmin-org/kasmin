@@ -21,7 +21,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The opening of the open items (R21, R47, R36). Documents from before the start of the accounting – the first day of the
+ * The opening of the open items. Documents from before the start of the accounting – the first day of the
  * first period – are not booked one by one; what is open of them on the start day is one opening booking against the
  * general fund (equity): the open amounts of invoices (receivables per payer), unused credits (per person), payments that
  * are not assigned yet (unclear payments) and expense claims that are still owed (expenses to pay back per person).
@@ -280,7 +280,7 @@ class Opening
                     continue;
                 }
                 $person = $sum->getAttribute('person_id');
-                $organisation = $sum->getAttribute('organisation_id'); // an organisation of the address book (V11)
+                $organisation = $sum->getAttribute('organisation_id'); // an organisation of the address book
                 $texts = OpeningItem::query()->where('account_id', $account->id)->where('person_id', $person)->where('organisation_id', $organisation)
                     ->where('cents', '!=', 0)->orderBy('id')->pluck('text')->filter()->unique()->implode(', ');
                 $lines[] = ['account' => $account, 'person_id' => $person !== null ? (int) $person : null, 'organisation_id' => $organisation !== null ? (int) $organisation : null,

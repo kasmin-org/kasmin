@@ -13,7 +13,7 @@ return [
         'has_links' => '{1} One person still has a legal guardian. End this guardianship first.|[2,*] :count links child – legal guardian still exist. End them first (person page or REST/MCP).',
         'off' => 'Children and legal guardians are not used (global settings).',
     ],
-    // N10 (18), N11 (S20): create content later (the same as "Club with children" and "Camp" in the installer).
+    // Create content later (the same as "Club with children" and "Camp" in the installer).
     'children_content' => [
         'action' => 'Create children content',
         'confirm' => 'For clubs with children. Creates what is missing of it: the safety sheet (health insurance, food, allergies, medication, photos) with its mail templates, the lists Kitchen, Medical needs, Medication and Consents, and the event template "Event for children". What exists stays as it is.',
@@ -44,7 +44,7 @@ return [
     'payer' => ['credit_of' => 'Credit of'],
     'emergency' => ['singular' => 'emergency contact', 'plural' => 'emergency contacts', 'add' => 'Add emergency contact', 'none' => 'No further emergency contacts.', 'hint' => 'The legal guardian is an emergency contact of its children anyway. Further contacts (e.g. the other legal guardian) apply to the person and to its children.'],
     'revoke_links' => 'Make links in mails invalid', 'revoke_links_hint' => 'All links in earlier mails to this person become invalid (e.g. when a mail was forwarded). The person can log in again at any time.',
-    // The login of a person (0.34): who may log in, the emergency lock (V17), children before the minimum age (R26).
+    // The login of a person (0.34): who may log in, the emergency lock, children before the minimum age.
     'login' => [
         'status' => [
             'allowed' => 'May log in', 'anonymised' => 'No login: the person is anonymised', 'locked' => 'No login: locked by an administrator',

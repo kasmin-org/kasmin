@@ -49,7 +49,7 @@ use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
- * The person is the login (0.34, R26/V17): who may log in, the confirmation of the address, one person per address, the
+ * The person is the login (0.34): who may log in, the confirmation of the address, one person per address, the
  * emergency lock of administrators and the early login of a child. Security-critical: the guard, the provider, the
  * links, the tokens and the sessions.
  */
@@ -115,7 +115,7 @@ class PersonLoginTest extends TestCase
         $this->assertTrue($robin->mayLogIn());
         $this->assertSame('robin@example.org', $robin->loginEmail());
 
-        // N3: every e-mail address is the login of its person; without one, nobody logs in.
+        // Every e-mail address is the login of its person; without one, nobody logs in.
         $sam = $this->person('Sam');
         $this->assertFalse($sam->mayLogIn());
         $this->assertSame('no_address', Logins::refusal($sam));
@@ -158,7 +158,7 @@ class PersonLoginTest extends TestCase
             $this->assertSame($expected[$key] === null, $person->mayLogIn(), $key.' (mayLogIn)');
         }
 
-        // Without children and legal guardians (V6), there is no minimum age.
+        // Without children and legal guardians, there is no minimum age.
         Children::set(false, 'test');
         $this->assertTrue($people['child']->mayLogIn());
     }
@@ -193,7 +193,7 @@ class PersonLoginTest extends TestCase
         } catch (ValidationException $e) {
             $this->assertStringContainsString('Another person already logs in with robin@example.org', $e->getMessage());
         }
-        // N3: also not as a second address for information – every address is the login of its person.
+        // Also not as a second address for information – every address is the login of its person.
         $this->assertSame(0, $sam->contactPoints()->count());
         $this->assertSame('Robin', Logins::find('robin@example.org')?->first_name);
         $sam->fill(['email' => 'sam@example.org'])->save();
@@ -538,7 +538,7 @@ class PersonLoginTest extends TestCase
         $this->assertSame('Old mailbox taken over', $keep->login_locked_reason);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $double->id)->count());
         $this->assertSame(0, LoginToken::query()->count());
-        // N3: the address of the duplicate does not come along by itself (a record somebody else made must never become a way
+        // The address of the duplicate does not come along by itself (a record somebody else made must never become a way
         // into the kept person): it is in the notes.
         $this->assertFalse($keep->contactPoints()->where('value', 'robin.old@example.org')->exists());
         $this->assertNull(Logins::find('robin.old@example.org'));
@@ -748,7 +748,7 @@ class PersonLoginTest extends TestCase
             return $person instanceof Person ? $person : null;
         };
         $this->assertTrue($remembered()?->is($robin), 'the portal remembers the device');
-        // Robin joins the board: every login to the admin interface is reported (LG02), so the device is not enough any more.
+        // Robin joins the board: every login to the admin interface is reported, so the device is not enough any more.
         $this->role($robin, 'board');
         $this->assertNull($remembered());
     }

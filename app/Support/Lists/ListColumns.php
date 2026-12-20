@@ -56,8 +56,8 @@ final class ListColumns
     }
 
     /**
-     * Whether a fixed column can be shown: none of a fixed field that is hidden in the administration (243A), none of legal guardians while they are not used
-     * (S7). In an event also: the address and the days of joining and leaving only for who may see its people – they are on their page, not on the
+     * Whether a fixed column can be shown: none of a fixed field that is hidden in the administration, none of legal guardians while they are not used.
+     * In an event also: the address and the days of joining and leaving only for who may see its people – they are on their page, not on the
      * lists of an event –, and the division only when there is one.
      */
     public static function shown(string $key, ?Event $event = null): bool

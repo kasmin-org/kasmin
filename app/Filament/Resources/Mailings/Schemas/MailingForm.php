@@ -49,10 +49,10 @@ class MailingForm
                     // registration, membership) and mails of the system have placeholders a mailing cannot fill.
                     ->options(fn (Get $get) => MailTemplate::forMailings(filled($get('recipients.event_id')))->get()->mapWithKeys(fn (MailTemplate $t) => [$t->id => $t->label().' · '.__('admin.mail.groups.'.$t->groupKey())])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all())
                     ->helperText(__('admin.mail.mailing_templates_hint'))
-                    // A template of the group newsletter suggests a newsletter (R26).
+                    // A template of the group newsletter suggests a newsletter.
                     ->live()->afterStateUpdated(fn ($state, Set $set) => Newsletter::enabled() && MailTemplate::query()->whereKey((int) $state)->value('group') === 'newsletter' ? $set('is_newsletter', true) : null),
-                // "Send from" with a quick choice to its right (package 21): a real point in time in the time zone of the settings.
-                // G7: over the whole width, so that "Send from" shows the whole date and time.
+                // "Send from" with a quick choice to its right: a real point in time in the time zone of the settings.
+                // Over the whole width, so that "Send from" shows the whole date and time.
                 Grid::make(['default' => 1, 'sm' => 2])->columnSpanFull()->schema([
                     DateTimePicker::make('scheduled_at')->label(__('admin.mail.scheduled_at'))->seconds(false)->helperText(__('admin.mail.scheduled_at_hint')),
                     Select::make('send_time')->label(__('admin.mail.send_time'))->placeholder(__('admin.mail.send_time_placeholder'))->dehydrated(false)->live()
@@ -68,12 +68,12 @@ class MailingForm
                 ]),
                 FileUpload::make('attachments')->label(__('admin.mail.attachments'))->multiple()->disk('local')->directory(Mailings::ATTACHMENTS)->visibility('private')->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file): string => Mailings::fileName($file->getClientOriginalName(), $file->guessExtension()))->maxSize(Mailings::MAX_FILE_KB)->maxFiles(Mailings::MAX_FILES)
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText(__('admin.mail.attachments_hint'))->columnSpanFull(),
-                // Documents of an event (package 21): uploaded with the event; those of the chosen event come first.
+                // Documents of an event: uploaded with the event; those of the chosen event come first.
                 Select::make('document_ids')->label(__('admin.mail.event_documents'))->multiple()->searchable()->columnSpanFull()
                     ->options(fn (Get $get) => self::documentOptions(self::eventId($get)))
                     ->helperText(fn (Get $get) => self::documentsHint(self::eventId($get))),
             ]),
-            // G36: one sentence and "More" (the technical page), and below the choice in words who gets the mailing.
+            // One sentence and "More" (the technical page), and below the choice in words who gets the mailing.
             Section::make(__('admin.mail.recipients'))->columns(2)->description(new HtmlString(e(__('admin.mail.recipients_hint')).' <a href="'.e(Docs::url('operations/mailings')).'" target="_blank" rel="noopener" class="underline">'.e(__('admin.mail.more')).'</a>'))->schema([
                 Checkbox::make('is_newsletter')->label(__('newsletter.mailing'))->helperText(__('newsletter.mailing_hint'))->live()->columnSpanFull()
                     // A newsletter goes only by e-mail: the locked check boxes show that state (on, off), not a stale one.
@@ -96,7 +96,7 @@ class MailingForm
                     ->options(fn (Get $get) => collect(self::statusCounts(self::eventId($get)))
                         ->mapWithKeys(fn (int $count, string $status) => [$status => __('events.status.'.$status).' ('.$count.')'])->all())
                     ->visible(fn (Get $get) => filled($get('recipients.event_id'))),
-                // Package 22: single people in addition – a group or event clicked here is a fixed list of today.
+                // Single people in addition – a group or event clicked here is a fixed list of today.
                 PersonPicker::make('recipients.person_ids')->label(__('person_picker.mailing_label'))->multiple()->fullAccessIn(['mailings'])->live()
                     ->helperText(__('person_picker.mailing_hint'))->columnSpanFull(),
                 Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required()->live()
@@ -122,7 +122,7 @@ class MailingForm
     }
 
     /**
-     * G36: the choice of recipients in words – "Goes to: members of "Team" and people registered for "Camp 2027"
+     * The choice of recipients in words – "Goes to: members of "Team" and people registered for "Camp 2027"
      * (Confirmed); for children to their legal guardians." – for the preview below the choice.
      */
     public static function audience(Get $get): string

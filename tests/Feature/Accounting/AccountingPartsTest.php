@@ -34,7 +34,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** N11 (F33, F39): expense claims, and what only a balance sheet needs, are off in a new installation and leave no trace there. */
+/** Expense claims, and what only a balance sheet needs, are off in a new installation and leave no trace there. */
 class AccountingPartsTest extends TestCase
 {
     use RefreshDatabase;

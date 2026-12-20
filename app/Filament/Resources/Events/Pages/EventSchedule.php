@@ -11,7 +11,7 @@ use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Schedule of an event: dates, automations before and after it, runs so far (EC02).
+ * Schedule of an event: dates, automations before and after it, runs so far.
  */
 class EventSchedule extends Page
 {
@@ -36,7 +36,7 @@ class EventSchedule extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
-    /** G26: the tab in the sub-navigation of the event. */
+    /** The tab in the sub-navigation of the event. */
     public static function getNavigationLabel(): string
     {
         return __('automations.schedule.title');

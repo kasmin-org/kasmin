@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Gaps found when the yearly work was compared with the product (CA01, ST05, EC03a).
+ * Gaps found when the yearly work was compared with the product.
  */
 class WorkflowGapsTest extends TestCase
 {

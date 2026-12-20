@@ -1,5 +1,5 @@
 /*
- * The date field of the administration (N11, 33): a text to type into, a button for the calendar of the device. The state on the
+ * The date field of the administration: a text to type into, a button for the calendar of the device. The state on the
  * server is always 2026-12-18, "2026-12-18 14:00" or "14:00". A text that is no date goes to the server as it is – its rule
  * refuses it and the message stands at the field (App\Filament\Support\DateField) – so nothing typed is lost without a word.
  * View: resources/views/components/admin-date.blade.php.

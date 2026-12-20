@@ -1,6 +1,6 @@
 <?php
 
-// Der Newsletter (R26): Einstellungen, Ein- und Austragen, das Kennzeichen Newsletter an einer Aussendung.
+// Der Newsletter: Einstellungen, Ein- und Austragen, das Kennzeichen Newsletter an einer Aussendung.
 return [
     'settings' => 'Newsletter', 'settings_intro' => 'Eingeschaltet kann sich jede Person ein- und austragen: im Profil im Portal, auf der Personenseite und mit dem Link in jedem Newsletter. Eine Aussendung mit dem Kennzeichen Newsletter geht nur an die Eingetragenen.',
     'enabled' => 'Newsletter verwenden', 'enabled_hint' => 'Aus: kein Eintragen, keine Newsletter-Aussendungen, kein Newsletter-Schalter im Portal. Wer eingetragen ist, bleibt eingetragen.',

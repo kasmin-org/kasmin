@@ -18,8 +18,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Further emergency contacts of a person (R2): they apply to the person and to its children. The legal guardian of a
- * child is its emergency contact anyway; the other legal guardian is entered here (P38). Health data, like the emergency list of an event: seen and changed with the
+ * Further emergency contacts of a person: they apply to the person and to its children. The legal guardian of a
+ * child is its emergency contact anyway; the other legal guardian is entered here. Health data, like the emergency list of an event: seen and changed with the
  * right for health data (view / edit).
  */
 class EmergencyContactsRelationManager extends RelationManager

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Logo and images of mails for previews (MT02, MT06). Sent mails contain the images themselves.
+ * Logo and images of mails for previews. Sent mails contain the images themselves.
  */
 class MailImageController extends Controller
 {

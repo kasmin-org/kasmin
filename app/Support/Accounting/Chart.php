@@ -13,15 +13,15 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The order of the chart of accounts (package 19): the five types in a fixed order, under each its groups, in each group its
+ * The order of the chart of accounts: the five types in a fixed order, under each its groups, in each group its
  * accounts. The order is kept in the sort numbers of the groups and the accounts: after every change the accounts are numbered
  * again through the whole chart (10, 20, 30 …), so every list that sorts accounts by their sort number (reports, choices of an
  * account, exports) follows the chart. Moving an account into another group keeps its type: groups of another type are refused.
- * Also the switch "Use account numbers" and why the type of an account cannot change (145B).
+ * Also the switch "Use account numbers" and why the type of an account cannot change.
  */
 final class Chart
 {
-    /** The setting of "Use account numbers" (package 19): off, the numbers are kept but not shown. */
+    /** The setting of "Use account numbers": off, the numbers are kept but not shown. */
     public const string NUMBERS = 'use_account_numbers';
 
     /** The types in the order of the chart: the balance sheet first, then the income statement. */
@@ -255,7 +255,7 @@ final class Chart
         if ($events->isNotEmpty()) {
             return (string) __('chart.errors.type_used_by_installment', ['names' => $events->map(fn (Event $e) => $e->title)->implode(', ')]);
         }
-        // Review of package 19: also the bank or cash account of a line of a bank statement not matched yet, of a SEPA file, a
+        // Also the bank or cash account of a line of a bank statement not matched yet, of a SEPA file, a
         // payment of a supplier invoice and the account an expense claim is paid from – a bank account turned into an
         // expense account would book them on the wrong side.
         $uses = [

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Mails that wait for an approval (N11, F43). Whatever a request with a token "Send mails only after approval" would send – an invoice,
+ * Mails that wait for an approval. Whatever a request with a token "Send mails only after approval" would send – an invoice,
  * a place offered, a confirmation, the mail of an automation it sets off – is held at the one place where every mail and letter comes
  * into being:
  *

@@ -1,5 +1,5 @@
 /*
- * A date as people type it (N11, 33). The server reads the same texts (App\Support\Input\DateText); both are tested with
+ * A date as people type it. The server reads the same texts (App\Support\Input\DateText); both are tested with
  * tests/Fixtures/date-texts.json.
  *
  *   18.12.2026   18.12.26   18/12/2026   18-12-2026   18 12 2026   18122026   181226   2026-12-18

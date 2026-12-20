@@ -1,6 +1,6 @@
 <?php
 
-// N11 (37): rules in blocks – groups "By rules" and the conditions of automations.
+// Rules in blocks – groups "By rules" and the conditions of automations.
 return [
     'title' => 'Rules', 'match' => 'People must fit', 'matches' => ['all' => 'all rules (AND)', 'any' => 'at least one rule (OR)'],
     'add_rule' => 'Add rule', 'block' => 'Block', 'add_block' => 'Add block',

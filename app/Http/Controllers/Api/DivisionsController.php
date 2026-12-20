@@ -44,7 +44,7 @@ class DivisionsController extends ApiController
             'kind' => ['required', Rule::in(EventDivision::KINDS)], 'name' => ['required', 'string', 'max:120'],
             'units' => ['required', 'integer', 'between:1,100'], 'capacity' => ['sometimes', 'nullable', 'integer', 'between:1,500'],
             'options' => ['sometimes', 'array:roles,balance_age,balance_gender,separate_gender,siblings'],
-            'options.roles' => ['sometimes', 'array', 'min:1'], 'options.roles.*' => ['distinct'], // id or exact name of a role of the event (V4)
+            'options.roles' => ['sometimes', 'array', 'min:1'], 'options.roles.*' => ['distinct'], // id or exact name of a role of the event
             'options.balance_age' => ['sometimes', 'boolean'], 'options.balance_gender' => ['sometimes', 'boolean'], 'options.separate_gender' => ['sometimes', 'boolean'],
             'options.siblings' => ['sometimes', Rule::in(['apart', 'together', 'any'])],
         ]);

@@ -8,7 +8,7 @@ use App\Support\Reports\DashboardData;
 use Filament\Widgets\Widget;
 
 /**
- * To-dos, finance, forms and automations at a glance (AD02–AD05).
+ * To-dos, finance, forms and automations at a glance.
  */
 class TodoOverview extends Widget
 {
@@ -20,7 +20,7 @@ class TodoOverview extends Widget
 
     protected static bool $isLazy = false;
 
-    /** The overview is about the whole organisation; roles for the own events do not see it (RO01). */
+    /** The overview is about the whole organisation; roles for the own events do not see it. */
     public static function canView(): bool
     {
         foreach (Permissions::AREAS as $area) {
@@ -43,7 +43,7 @@ class TodoOverview extends Widget
 
         return [
             'todos' => $data->todos(),
-            // G25: warnings of the events the person may open, at the top of "To do today".
+            // Warnings of the events the person may open, at the top of "To do today".
             'warnings' => $own === null || $own !== [] ? $data->warnings($own === null ? null : array_map(intval(...), $own)) : [],
             'finance' => $finance ? $data->finance() : null,
             'forms' => $data->forms(),

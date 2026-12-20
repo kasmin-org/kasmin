@@ -12,7 +12,7 @@ use App\Support\Settings;
 use App\Support\System\EnvFile;
 
 /**
- * The mail server of a new installation (02b, review 0.50 / 1A). The installers ask for the SMTP data, test them (login and a
+ * The mail server of a new installation. The installers ask for the SMTP data, test them (login and a
  * test mail to the first administrator) and store them as the one mail account of the installation with its sender – the same
  * records as *Settings → Mail* (MailAccount::main(), SenderProfile::main()), the password encrypted with the key of the
  * installation. Without it the mail with the login link of the first administrator goes nowhere on web hosting.
@@ -30,7 +30,7 @@ final readonly class InstallMail
         'KASMIN_MAIL_FROM_ADDRESS' => 'from_address', 'KASMIN_MAIL_FROM_NAME' => 'from_name',
     ];
 
-    /** Encryption => usual port (N2: MailEncryption – "ssl" 465, "tls" STARTTLS 25 or 587, "none" 25). */
+    /** Encryption => usual port (MailEncryption – "ssl" 465, "tls" STARTTLS 25 or 587, "none" 25). */
     public const array PORTS = MailEncryption::PORTS;
 
     public function __construct(private SmtpCheck $check) {}
@@ -52,14 +52,14 @@ final readonly class InstallMail
             'smtp_password' => ['exclude_unless:mail,smtp', 'nullable', 'string', 'max:255'],
             'mail_from_address' => ['exclude_unless:mail,smtp', 'required', 'email', 'max:254'],
             'mail_from_name' => ['exclude_unless:mail,smtp', 'nullable', 'string', 'max:120'],
-            // N2: the test mail of the mail step goes to this address (empty: only the login at the server).
+            // The test mail of the mail step goes to this address (empty: only the login at the server).
             'mail_test_to' => ['exclude_unless:mail,smtp', 'nullable', 'email', 'max:254'],
         ];
     }
 
     /**
      * The SMTP data from the fields of the form (or the options of the command line): the port defaults to the one of the
-     * encryption, an empty password to the one the set-up script wrote to .env, an empty sender name to "<organisation> via Kasmin" (N2).
+     * encryption, an empty password to the one the set-up script wrote to .env, an empty sender name to "<organisation> via Kasmin".
      *
      * @param  array<string, mixed>  $input  smtp_host, smtp_port, smtp_encryption, smtp_username, smtp_password, mail_from_address, mail_from_name
      * @return array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}
@@ -77,7 +77,7 @@ final readonly class InstallMail
             'username' => $text('smtp_username'),
             'password' => $password,
             'from_address' => EmailAddress::normalise((string) $text('mail_from_address')),
-            'from_name' => $text('mail_from_name') ?? ($organisation !== '' ? MailSuggestions::senderName($organisation) : null), // N2: "<organisation> via Kasmin"
+            'from_name' => $text('mail_from_name') ?? ($organisation !== '' ? MailSuggestions::senderName($organisation) : null), // "<organisation> via Kasmin"
         ];
     }
 
@@ -115,7 +115,7 @@ final readonly class InstallMail
     }
 
     /**
-     * N2: only the login at the mail server (the mail step of the web installer without a test address).
+     * Only the login at the mail server (the mail step of the web installer without a test address).
      *
      * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}  $smtp
      *
@@ -157,7 +157,7 @@ final readonly class InstallMail
             return;
         }
         $env ??= EnvFile::ofInstallation();
-        foreach ([...array_keys(self::ENV), 'KASMIN_ADMIN_EMAIL', 'KASMIN_DISCLAIMER_ACCEPTED', 'KASMIN_SETUP'] as $name) { // N2: also the disclaimer of the set-up script; N10: its mark
+        foreach ([...array_keys(self::ENV), 'KASMIN_ADMIN_EMAIL', 'KASMIN_DISCLAIMER_ACCEPTED', 'KASMIN_SETUP'] as $name) { // Also the disclaimer of the set-up script; Its mark
             $env->remove($name);
         }
     }

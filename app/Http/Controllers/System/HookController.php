@@ -30,10 +30,10 @@ use Throwable;
  *                                  names the address that finishes the update
  * - POST /system/hooks/demo      – demo instances only: installs Kasmin with demo data if the database is empty;
  *                                  with ?reset=1 everything is deleted first
- * - GET|POST /system/cron        – runs the scheduler once (web cron, P03)
+ * - GET|POST /system/cron        – runs the scheduler once (web cron)
  *
  * All endpoints are disabled unless KASMIN_HOOK_TOKEN is set (at least 32 characters) – the web cron also opens with its own
- * KASMIN_CRON_TOKEN (review of N2), which opens nothing else. The token is sent as "Authorization: Bearer <token>" (or ?token=
+ * KASMIN_CRON_TOKEN, which opens nothing else. The token is sent as "Authorization: Bearer <token>" (or ?token=
  * for cron services that cannot send headers).
  */
 class HookController extends Controller
@@ -47,7 +47,7 @@ class HookController extends Controller
     }
 
     /**
-     * Lets the installation update itself (UP01) – what the "Update" button of the system status does, for deployment
+     * Lets the installation update itself – what the "Update" button of the system status does, for deployment
      * pipelines: download and verify the release, back up, replace the files. ?version=0.29.0 names the version;
      * without it the latest one is installed. The answer holds the address that finishes the update (database) with the
      * new code; call it next. Already on that version: ok with "updated": false.
@@ -67,7 +67,7 @@ class HookController extends Controller
         // most once a minute, so a check of the cron job in the minute before hid the new release). Only a reached limit of
         // GitHub stops it; then the list of the last check answers, and the answer says so.
         $asked = $releases->check(Releases::BY_HOOK);
-        // 0.48 (review 0.47.2 / 6B): every check that did not bring a fresh list is named – a reached limit, an error of
+        // 0.48: every check that did not bring a fresh list is named – a reached limit, an error of
         // GitHub (HTTP 500), no answer (timeout, no connection), an answer that is no list –, so that a pipeline sees why
         // nothing newer was found.
         $github = $asked ? [] : ['github' => self::githubProblem($releases)];
@@ -117,7 +117,7 @@ class HookController extends Controller
         // Demo instances can be emptied and filled again (never anywhere else).
         if ($request->boolean('reset') && $installer->isInstalled()) {
             rescue(fn () => Cache::flush(), report: false); // before the tables go: the cache may live in the database
-            Tables::dropOwn(); // 96A: only the tables of Kasmin – the database may be shared
+            Tables::dropOwn(); // Only the tables of Kasmin – the database may be shared
         }
         if ($installer->isInstalled()) {
             Settings::set('auto_update_days', '1'); // demos follow a release after one day, also without a pipeline
@@ -140,7 +140,7 @@ class HookController extends Controller
 
     public function cron(Request $request): JsonResponse
     {
-        // Review of N2: the token of the web cron (KASMIN_CRON_TOKEN) opens only this address; KASMIN_HOOK_TOKEN opens it as well.
+        // The token of the web cron (KASMIN_CRON_TOKEN) opens only this address; KASMIN_HOOK_TOKEN opens it as well.
         $this->authorizeHook($request, is_string($cronToken = config('kasmin.cron_token')) ? $cronToken : '');
         if (! Schema::hasTable('migrations')) {
             return response()->json(['ok' => false, 'message' => 'Not installed.'], 503);
@@ -149,13 +149,13 @@ class HookController extends Controller
         // locks are released.
         ignore_user_abort(true);
         // 0.48: Kasmin's runner directly (no "schedule:run", which needs proc_open() for every command): the tasks within the
-        // shared budget, as own PHP commands or – without proc_open() – in this request (review 0.45 / 1A, 13B).
+        // shared budget, as own PHP commands or – without proc_open() – in this request.
         $cron = app(Cron::class);
-        // Review after 0.52: tasks that run in this request (without proc_open()) build the links of their mails as on the
+        // Tasks that run in this request (without proc_open()) build the links of their mails as on the
         // command line – on the address of the installation, not on the host and scheme the cron service called (an "http://"
         // address or the name of the server would put login links into mails that way).
         MailLinks::useInstallationAddress();
-        // 02g: Cloudflare ends a request without an answer after 100 seconds – a call through it gets at most 90 seconds (10 %
+        // Cloudflare ends a request without an answer after 100 seconds – a call through it gets at most 90 seconds (10 %
         // below, as a measured stop of a hoster). The measurement after the answer is not affected.
         $result = $cron->run(probeNow: false, maxSeconds: ProxyMonitor::throughCloudflare($request) ? ProxyMonitor::CLOUDFLARE_BUDGET : null);
         $response = response()->json(['ok' => true] + $result);

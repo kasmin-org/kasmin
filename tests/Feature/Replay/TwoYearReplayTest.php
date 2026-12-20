@@ -349,14 +349,14 @@ class TwoYearReplayTest extends TestCase
         $guardian = $family['guardian'];
         if (! isset($this->signedUp[$family['id']])) {
             $this->lastMail = '';
-            $this->openSignUp(); // signing up is a public form, switched off by default (B16)
+            $this->openSignUp(); // signing up is a public form, switched off by default
             $this->post('/f/sign-up', ['first_name' => $guardian['first_name'], 'last_name' => $guardian['last_name'], 'email' => $guardian['email'], 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
             preg_match('~/register/confirm/([A-Za-z0-9]+)~', $this->lastMail, $m);
             $this->check(isset($m[1]), 'no confirmation link in the sign-up mail for '.$family['id']);
             // Since 0.52 confirming the address logs in at once and leads to the portal.
             $this->post('/register/confirm/'.($m[1] ?? 'x'))->assertRedirect(route('portal'));
             $this->signedUp[$family['id']] = true;
-            // The address belongs to the legal guardian (R2); children added afterwards get it.
+            // The address belongs to the legal guardian; children added afterwards get it.
             $this->post(route('portal.profile.address'), ['street' => $family['street'], 'postal_code' => $family['postal_code'], 'city' => $family['city'], 'country' => $family['country']])
                 ->assertSessionHasNoErrors()->assertRedirect();
             $person = Logins::find($guardian['email']);
@@ -883,7 +883,7 @@ class TwoYearReplayTest extends TestCase
         return $query->max('id');
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

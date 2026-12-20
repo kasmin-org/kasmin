@@ -1,6 +1,6 @@
 <?php
 
-// Briefe für Personen ohne E-Mail (V10): „per Post“, der Druckstapel „Zu drucken“, das Brief-PDF und Adressetiketten.
+// Briefe für Personen ohne E-Mail: „per Post“, der Druckstapel „Zu drucken“, das Brief-PDF und Adressetiketten.
 return [
     'singular' => 'Brief',
     'plural' => 'Zu drucken',

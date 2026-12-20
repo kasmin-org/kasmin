@@ -72,7 +72,7 @@
                         <td class="py-1" style="text-align:end;white-space:nowrap">{{ $row['deferred_income'] !== 0 ? $money($row['deferred_income']) : '' }}</td>
                     </tr>
                 @endforeach
-                {{-- 154B (package 19): membership fees for a later period. --}}
+                {{-- Membership fees for a later period. --}}
                 @foreach ($deferrals['fees'] as $fee)
                     <tr class="border-t border-gray-200 dark:border-white/10" data-deferred-fees="{{ $fee['day']->toDateString() }}">
                         <td class="py-1">{{ __('accounting.deferrals.fees_row', ['date' => $fee['day']->isoFormat('L')]) }}</td>

@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
- * A date that is booked in the accounting (R12). Right below the field, while the date is typed, the period it belongs to
+ * A date that is booked in the accounting. Right below the field, while the date is typed, the period it belongs to
  * with its dates; a day without an open period – before the first period, after the last one, in a closed one – is an
  * error at once that names the period in the way with its start and end, and saving is refused with the same message
  * (Periods::refusal(), the message REST and MCP answer as well).
@@ -22,7 +22,7 @@ use Throwable;
  * the period (DocumentBookings). For such a date the field shows the same reason as a warning instead.
  *
  * $beforeStart: a day before the start of the accounting is allowed – for the payout of expense claims from before the
- * start, which are part of the opening and get no booking then (R36), and for supplier invoices and their payments from
+ * start, which are part of the opening and get no booking then, and for supplier invoices and their payments from
  * before the start, which are not booked either; the field says so with the text $beforeStartText.
  */
 final class BookingDate

@@ -21,7 +21,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Own contact data and address (R2), and the copy of one's own data (F03, FD01, N03).
+ * Own contact data and address, and the copy of one's own data.
  */
 class PortalProfileController extends Controller
 {
@@ -46,7 +46,7 @@ class PortalProfileController extends Controller
         return back()->with('status', trans_choice('portal.sessions_ended', $ended, ['count' => $ended]));
     }
 
-    /** Ends the links in all older mails of the person (B14). */
+    /** Ends the links in all older mails of the person. */
     public function revokeLinks(Request $request): RedirectResponse
     {
         abort_unless($request->user() instanceof Person && ! PortalPerson::previewing($request), 403);
@@ -55,11 +55,11 @@ class PortalProfileController extends Controller
         return back()->with('status', trans_choice('portal.mail_links_ended', $count, ['count' => $count]));
     }
 
-    /** The one mobile number (N3); empty removes it. */
+    /** The one mobile number; empty removes it. */
     public function saveMobile(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        abort_unless(CoreFields::shownInPortal('mobile'), 404); // N7 (204A): hidden in the portal, it is not changed there
+        abort_unless(CoreFields::shownInPortal('mobile'), 404); // Hidden in the portal, it is not changed there
         $request->validate(['mobile' => [...(CoreFields::required('mobile') ? ['required'] : []), ...ContactDetails::mobileRules()]]);
         $person->fill(['mobile' => $request->string('mobile')->toString()])->save();
         app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
@@ -76,7 +76,7 @@ class PortalProfileController extends Controller
         return back()->with('status', __('portal.email_sent'));
     }
 
-    /** The own address (R2): it goes on the invoices the person pays. */
+    /** The own address: it goes on the invoices the person pays. */
     public function saveAddress(Request $request): RedirectResponse
     {
         $person = $this->person($request);
@@ -87,7 +87,7 @@ class PortalProfileController extends Controller
     }
 
     /**
-     * The fields of an address as entered in the portal. N7 (204A): only when the portal shows the address (else 404), required
+     * The fields of an address as entered in the portal. Only when the portal shows the address (else 404), required
      * as set on the page of the fields; the country only when the portal shows it (else it stays as it is).
      *
      * @return array{street: string|null, postal_code: string|null, city: string|null, country?: string|null}
@@ -117,8 +117,8 @@ class PortalProfileController extends Controller
     }
 
     /**
-     * Asks for the deletion of the own data (V17: also in the portal, not only by the link in a mail). A task for the
-     * administrators, as by mail (CO04); asked once until it is done.
+     * Asks for the deletion of the own data (also in the portal, not only by the link in a mail). A task for the
+     * administrators, as by mail; asked once until it is done.
      */
     public function requestDeletion(Request $request): RedirectResponse
     {

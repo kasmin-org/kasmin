@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * One participant role of an event (V4): a free name, its kind, price, places, reserve places and age rule (EE03, EE04,
+ * One participant role of an event: a free name, its kind, price, places, reserve places and age rule (EE03, EE04,
  * WL04). The internal key is never shown: participations and prices refer to it, and copies and templates keep it,
  * so the same role is recognised across the events of a series (returning participants, selection, statistics). A new
  * role takes the key of a role of the same name elsewhere, else one made from its name.
@@ -25,9 +25,9 @@ use Illuminate\Validation\ValidationException;
  * @property string $name
  * @property string $kind participant or team
  * @property int $sort
- * @property int $member_discount_cents member discount as an amount (V5), 0 = none
- * @property int $member_discount_percent member discount as a percentage of the price (V5), 0 = none
- * @property int|null $event_membership_type_id who is no member at the start becomes a member of this type for the duration (V3)
+ * @property int $member_discount_cents member discount as an amount, 0 = none
+ * @property int $member_discount_percent member discount as a percentage of the price, 0 = none
+ * @property int|null $event_membership_type_id who is no member at the start becomes a member of this type for the duration
  * @property int $event_membership_fee_cents what that membership costs, a line of its own on the first invoice; 0 = nothing
  * @property int|null $capacity
  * @property int $reserve_places
@@ -49,7 +49,7 @@ class EventRole extends BaseModel
     public const KINDS = ['participant', 'team'];
 
     /**
-     * Templates for a new role (V4); their names are texts of the language (events.roles).
+     * Templates for a new role; their names are texts of the language (events.roles).
      *
      * @var array<string, array{kind: string, registered_by: string}>
      */
@@ -76,7 +76,7 @@ class EventRole extends BaseModel
                 $role->event_membership_fee_cents = 0;
             }
         });
-        // Registrations and prices refer to the key: a role with registrations is never removed and keeps its key (V4),
+        // Registrations and prices refer to the key: a role with registrations is never removed and keeps its key,
         // whatever the form or request sends.
         static::deleting(function (EventRole $role) {
             if ($role->hasRegistrations((string) $role->getOriginal('role_key'))) {
@@ -88,7 +88,7 @@ class EventRole extends BaseModel
                 $role->role_key = (string) $role->getOriginal('role_key');
             }
         });
-        // A new membership type for the duration of the event: the registrations of the role follow (V3).
+        // A new membership type for the duration of the event: the registrations of the role follow.
         static::saved(function (EventRole $role) {
             if (! $role->wasRecentlyCreated && $role->wasChanged('event_membership_type_id')) {
                 app(EventMemberships::class)->syncRole($role);
@@ -113,7 +113,7 @@ class EventRole extends BaseModel
     /**
      * Who registers for a role of this kind when nothing else is chosen, the same in the form, REST, MCP and templates: people of
      * the team are entered by the administration; for participants the legal guardians register, without children and legal
-     * guardians (V6) the person itself.
+     * guardians the person itself.
      */
     public static function usuallyRegisteredBy(string $kind): string
     {
@@ -143,7 +143,7 @@ class EventRole extends BaseModel
     }
 
     /**
-     * The templates offered for a new role (P42): without children and legal guardians (V6) not those a legal guardian
+     * The templates offered for a new role: without children and legal guardians not those a legal guardian
      * registers ("Child", "Junior counsellor").
      *
      * @return array<string, string> key => name
@@ -200,7 +200,7 @@ class EventRole extends BaseModel
         return $names;
     }
 
-    /** The key of the role of the catalogue with this exact name (V4), or null. */
+    /** The key of the role of the catalogue with this exact name, or null. */
     public static function catalogueKey(mixed $ref): ?string
     {
         if (! is_string($ref) || trim($ref) === '') {

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Undeliverable mails found by the notices of mail servers in the mailbox (MS05): each notice counts once, only the answer of the
+ * Undeliverable mails found by the notices of mail servers in the mailbox: each notice counts once, only the answer of the
  * server is kept, and nothing of any other message is loaded or stored.
  */
 class InboxTest extends TestCase

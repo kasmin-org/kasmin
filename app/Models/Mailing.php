@@ -16,9 +16,9 @@ use Illuminate\Support\Carbon;
  * @property array{group_ids?: list<int>, event_id?: int|null, statuses?: list<string>, person_ids?: list<int>, combine?: 'or'|'and'} $recipients combine: groups and event added up (or, the default) or only the participants who are also in a group (and)
  * @property string $routing
  * @property bool $one_per_family
- * @property bool $by_email the way e-mail (package 21)
- * @property bool $by_post the way post: letters on *To print* (package 21)
- * @property bool $is_newsletter only to the people subscribed to the newsletter, to themselves (R26)
+ * @property bool $by_email the way e-mail
+ * @property bool $by_post the way post: letters on *To print*
+ * @property bool $is_newsletter only to the people subscribed to the newsletter, to themselves
  * @property string $status
  * @property Carbon|null $scheduled_at
  * @property array<array-key, string>|null $attachments

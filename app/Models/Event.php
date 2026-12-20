@@ -46,10 +46,10 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $sibling_cap_position
  * @property int $sibling_min_children
  * @property list<int>|null $reminder_days_before
- * @property string $membership_fee included or extra: the fee of a membership for the duration of the event (V3)
+ * @property string $membership_fee included or extra: the fee of a membership for the duration of the event
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
- * @property int|null $organiser_id the person who organises the event (V14)
- * @property int|null $recurrence_id the recurring dates the event is one of (V14)
+ * @property int|null $organiser_id the person who organises the event
+ * @property int|null $recurrence_id the recurring dates the event is one of
  * @property Carbon|null $recurrence_date its day by the rule of the recurrence; stays when the date is moved
  */
 class Event extends BaseModel
@@ -59,7 +59,7 @@ class Event extends BaseModel
     /** Folder of the images of events on the private disk; the public page serves only files of it. */
     public const IMAGE_DIRECTORY = 'event-images';
 
-    /** cancelled (V14): the event does not take place; it stays in lists and calendars, marked as cancelled. */
+    /** cancelled: the event does not take place; it stays in lists and calendars, marked as cancelled. */
     public const STATUSES = ['draft', 'announced', 'open', 'closed', 'running', 'finished', 'archived', 'cancelled'];
 
     protected $guarded = ['id', 'public_id'];
@@ -72,13 +72,13 @@ class Event extends BaseModel
 
     protected static function booted(): void
     {
-        // Templates (ET01) are never shown or used as events.
+        // Templates are never shown or used as events.
         static::addGlobalScope('template', fn (Builder $query) => $query->where('events.is_template', static::class === EventTemplate::class));
-        // Who is entered as organiser (V14): only itself, unless the person may edit all events.
+        // Who is entered as organiser: only itself, unless the person may edit all events.
         static::saving(fn (Event $event) => Organisers::guard($event));
         static::saving(fn (Event $event) => $event->closeWithStart());
         static::updating(function (Event $event) {
-            // 105A (package 15): an event set back by hand from a status the status by date skips (finished, archived,
+            // An event set back by hand from a status the status by date skips (finished, archived,
             // cancelled) to an active one counts as checked now – otherwise every date that passed meanwhile would act at the
             // next run of the cron job and override the status chosen (as Cancellation::reinstate() since 0.65.1).
             if ($event->isDirty('status') && ! $event->isDirty('status_checked_at')
@@ -100,14 +100,14 @@ class Event extends BaseModel
             }
             EventFolderJobs::deleting($event);
         });
-        // The files of its event folders go at once with the event (review 0.49 / 9B), not at the next run of the cron job.
+        // The files of its event folders go at once with the event, not at the next run of the cron job.
         static::deleted(fn (Event $event) => EventFolderJobs::deleted($event));
         static::updated(function (Event $event) {
             if ($event->wasChanged('starts_at') && ! $event->is_template) {
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
             }
         });
-        // Cancelled (0.42, Q36): Kasmin holds its deposits (no longer moves them into the result of its period); taking place
+        // Cancelled (0.42): Kasmin holds its deposits (no longer moves them into the result of its period); taking place
         // after all takes the hold back. On a fresh model, so the changes of this save stay as they are for the other listeners.
         static::updated(function (Event $event) {
             if ($event->wasChanged('status') && ! $event->is_template && Accounting::used()
@@ -120,7 +120,7 @@ class Event extends BaseModel
                 }
             }
         });
-        // Memberships for the duration of the event move with it (V3).
+        // Memberships for the duration of the event move with it.
         static::updated(function (Event $event) {
             if ($event->wasChanged(['starts_at', 'ends_at']) && ! $event->is_template) {
                 app(EventMemberships::class)->moved($event);
@@ -190,19 +190,19 @@ class Event extends BaseModel
         return $this->belongsTo(EventSeries::class, 'event_series_id');
     }
 
-    /** @return BelongsTo<Person, $this> the person who organises the event (V14) */
+    /** @return BelongsTo<Person, $this> the person who organises the event */
     public function organiser(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'organiser_id');
     }
 
-    /** @return BelongsTo<EventRecurrence, $this> the recurring dates the event is one of (V14) */
+    /** @return BelongsTo<EventRecurrence, $this> the recurring dates the event is one of */
     public function recurrence(): BelongsTo
     {
         return $this->belongsTo(EventRecurrence::class, 'recurrence_id');
     }
 
-    /** @return HasMany<EventRole, $this> in their order (V4) */
+    /** @return HasMany<EventRole, $this> in their order */
     public function roles(): HasMany
     {
         return $this->hasMany(EventRole::class)->orderBy('sort')->orderBy('id');
@@ -243,7 +243,7 @@ class Event extends BaseModel
         return $id !== null ? (int) $id : null;
     }
 
-    /** Date at which ages are calculated (EE04, default: event start). */
+    /** Date at which ages are calculated (default: event start). */
     public function ageReferenceDate(): Carbon
     {
         return $this->age_reference_date ?? $this->starts_at;

@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The export of a bank account, taken in as by "Import bank statement" in the admin interface (N11, F44). Scope: finance:write.
+ * The export of a bank account, taken in as by "Import bank statement" in the admin interface. Scope: finance:write.
  */
 class BankStatementsController extends ApiController
 {

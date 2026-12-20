@@ -48,7 +48,7 @@
             </div>
         </form>
         <script>
-            // Unticked items are sent as "excluded" (approve with changes, AT06); works without JavaScript too (all items).
+            // Unticked items are sent as "excluded" (approve with changes); works without JavaScript too (all items).
             document.querySelector('form').addEventListener('submit', function () {
                 var box = document.getElementById('excluded');
                 document.querySelectorAll('input[name="included[]"]').forEach(function (input) {

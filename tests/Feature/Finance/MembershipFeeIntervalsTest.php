@@ -37,7 +37,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Package 17: the fee interval of a membership type (monthly, quarterly, half-yearly, yearly), one invoice per period, when
+ * The fee interval of a membership type (monthly, quarterly, half-yearly, yearly), one invoice per period, when
  * Kasmin makes them (by hand for a year, on the first day of the period, some days before – with an approval like the payment
  * reminders), joining in the middle of a period, the joining fee with its own switch and its invoice at once, the payment terms
  * per type, never invoicing a day twice (also after a change of the interval or the type), the deferral of a fee for a later
@@ -189,7 +189,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $monthly = $this->type('Monthly', ['fee_interval' => 'month', 'fee_run' => 'start', 'fee_cents' => 1200]);
         $this->member('Gus', $monthly, '2027-02-01');
         $automation = Automation::query()->where('key', 'membership_period_invoices')->firstOrFail();
-        // 148B (package 17b): the automation runs "automatic", the switch of the type asks for the approval (on by default).
+        // The automation runs "automatic", the switch of the type asks for the approval (on by default).
         $this->assertSame(['membership_period_invoices', 'daily', 'automatic', true, true], [$automation->action, $automation->trigger, $automation->mode, $automation->active, $monthly->fresh()?->fee_approval]);
         $board = $this->board();
 
@@ -210,7 +210,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->travelTo(Carbon::parse('2027-02-02 07:00'));
         $engine->tick();
         $this->assertSame(1, AutomationRun::query()->where('automation_id', $automation->id)->count(), 'nothing left to approve');
-        // Without approval: the switch of the type is off (148B).
+        // Without approval: the switch of the type is off.
         $monthly->update(['fee_approval' => false]);
         $this->travelTo(Carbon::parse('2027-03-01 07:00'));
         $engine->tick();
@@ -366,7 +366,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->assertSame([], $deferrals->periodBalances()->all());
     }
 
-    /** 154B (package 19): deferred membership fees are a row of their own on the page "Deposits", in the closing and in REST. */
+    /** Deferred membership fees are a row of their own on the page "Deposits", in the closing and in REST. */
     public function test_154b_deferred_fees_show_on_the_page_deposits_in_the_closing_and_in_rest(): void
     {
         Settings::set('use_accounting', '1');
@@ -485,7 +485,7 @@ class MembershipFeeIntervalsTest extends TestCase
     }
 
     /**
-     * Review of package 17: an item of "Membership fees per period" planned in December and approved after the turn of the year
+     * An item of "Membership fees per period" planned in December and approved after the turn of the year
      * still invoices its period – duePeriods() begins with the current year and no longer names December.
      */
     public function test_review_p17_an_item_approved_after_the_turn_of_the_year_still_invoices_its_period(): void
@@ -514,7 +514,7 @@ class MembershipFeeIntervalsTest extends TestCase
     }
 
     /**
-     * Review of package 17: the fee as an instalment of an event is invoiced once as the fee of the whole year. A type in such an
+     * The fee as an instalment of an event is invoiced once as the fee of the whole year. A type in such an
      * instalment of an event that has not ended stays yearly – a monthly fee would cover the year with the fee of one month.
      */
     public function test_review_p17_a_type_whose_fee_is_an_event_instalment_stays_yearly(): void

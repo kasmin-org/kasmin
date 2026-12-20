@@ -10,8 +10,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 
 /**
- * The value of an own field for one person (V8). A choice has one row per choice of the person, with the id of the choice; its text_value is
- * only the text the choice asks for (N11, 47).
+ * The value of an own field for one person. A choice has one row per choice of the person, with the id of the choice; its text_value is
+ * only the text the choice asks for.
  *
  * @property int $id
  * @property int $person_id
@@ -45,7 +45,7 @@ class PersonFieldValue extends BaseModel
     }
 
     /**
-     * Only the values of fields that apply to their person (P8, 0.43): fields for everybody, and fields for groups of
+     * Only the values of fields that apply to their person (0.43): fields for everybody, and fields for groups of
      * which the person is a member today. The values of everybody else are kept, only hidden – on the person page, in the
      * portal, the lists, filters, mails and the API alike.
      *

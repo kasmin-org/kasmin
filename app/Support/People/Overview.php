@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * Everything about a person (AD20) on one page: each block only for people with the right for it.
+ * Everything about a person on one page: each block only for people with the right for it.
  * Blocks the viewer may not see are null. No answers of forms – those stay with the health officer.
  */
 class Overview
@@ -38,7 +38,7 @@ class Overview
 
     /**
      * The login of the person (0.34): may it log in now or why not, its login addresses (confirmed or not yet), the last
-     * login and the second factor. The reason of a lock only for administrators (V17).
+     * login and the second factor. The reason of a lock only for administrators.
      *
      * @return array{allowed: bool, refusal: string|null, addresses: list<array{address: string, confirmed: bool}>, last: Carbon|null, second_factor: bool, locked: array{at: Carbon, reason: string|null, by: string|null}|null, early: Carbon|null}
      */

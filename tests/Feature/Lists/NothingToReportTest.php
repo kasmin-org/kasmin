@@ -23,7 +23,7 @@ use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 
 /**
- * N11 (47, S1): on the prepared lists for the kitchen and the safety team "nothing to report" ("None") and "no answer" are never taken for each other – with the
+ * On the prepared lists for the kitchen and the safety team "nothing to report" ("None") and "no answer" are never taken for each other – with the
  * standard safety sheet as it is installed –, and the choices are read once for a list, not once per person.
  */
 class NothingToReportTest extends TestCase

@@ -5,7 +5,7 @@ namespace App\Support\Forms;
 use Illuminate\Support\Str;
 
 /**
- * The columns of a repeatable group (N11, 47): people see and change only their labels. The answers name a column by its key, which is made from its first
+ * The columns of a repeatable group: people see and change only their labels. The answers name a column by its key, which is made from its first
  * label once and never changes; it is never shown in the form editor.
  */
 final class Columns

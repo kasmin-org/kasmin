@@ -17,13 +17,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Membership fees (PR04) of the lasting memberships (one for the duration of an event never, V3), one invoice per paying person
- * (P38: a child's legal guardian, else the member), membership type (150B, package 17b: each with the payment term of its type)
+ * Membership fees of the lasting memberships (one for the duration of an event never), one invoice per paying person
+ * (a child's legal guardian, else the member), membership type (each with the payment term of its type)
  * and period. A fee that was already invoiced as the deposit of an event of the
  * same year is not invoiced again. In the year of joining the yearly fee follows the rule of the membership type; the later
- * instalments of a joining fee are lines of their own (V18, FirstYearFees).
+ * instalments of a joining fee are lines of their own (FirstYearFees).
  *
- * Package 17: a type invoices per month, quarter, half year or year (FeePeriod), one invoice per paying person and period.
+ * A type invoices per month, quarter, half year or year (FeePeriod), one invoice per paying person and period.
  * The yearly fees of a chosen year are invoiced by hand (pending()/draft() with a year, the automation "Membership fee invoices
  * of a year"); the periods of a type that invoices by itself when their day has come (duePeriods(), the automation "Membership
  * fee invoices per period"). The first instalment of a joining fee is invoiced at once when somebody joins (joiningPending()).
@@ -35,9 +35,9 @@ use Illuminate\Support\Facades\DB;
 class MembershipFees
 {
     /**
-     * What is owed in the year $year by the types with a yearly fee, grouped by the membership type and the paying person ("type:3|payer:12", 150B). With $payer
+     * What is owed in the year $year by the types with a yearly fee, grouped by the membership type and the paying person ("type:3|payer:12"). With $payer
      * only the group of this paying person (the person and the children it may pay for): a run checks each of its items again
-     * without computing every member again (N6).
+     * without computing every member again.
      *
      * @return Collection<string, Collection<int, Membership>>
      */
@@ -51,9 +51,9 @@ class MembershipFees
     }
 
     /**
-     * Package 17: what the types that invoice by themselves owe now – every period whose day of invoicing has come (duePeriods()),
+     * What the types that invoice by themselves owe now – every period whose day of invoicing has come (duePeriods()),
      * grouped by period, membership type and paying person ("2027-03|type:3|payer:12"). With $payer and $only (a period key) the one group again;
-     * $late: the group of the last period of the previous year (153B, key "2027-12|type:3|payer:12|late").
+     * $late: the group of the last period of the previous year (key "2027-12|type:3|payer:12|late").
      *
      * @return Collection<string, Collection<int, Membership>>
      */
@@ -65,7 +65,7 @@ class MembershipFees
         $types = MembershipType::query()->where('fee_run', '!=', 'manual')->orderBy('sort')->orderBy('id')->get();
         foreach ($types as $type) {
             $periods = $only !== null ? self::approvedPeriod($type, $only, $today) : self::duePeriods($type, $today);
-            // 153B (package 18): in January also the last period of the previous year – only for memberships added in the last 31
+            // In January also the last period of the previous year – only for memberships added in the last 31
             // days (joined in December, entered in January), so that a type switched to invoicing by itself never invoices back.
             $lastYear = $only === null ? self::lastPeriodOfLastYear($type, $today) : null;
             foreach ($lastYear !== null ? [...$periods, $lastYear] : $periods as $period) {
@@ -85,7 +85,7 @@ class MembershipFees
     }
 
     /**
-     * Package 17: the periods of a type that invoices by itself whose day has come ($today or before), from the first period of
+     * The periods of a type that invoices by itself whose day has come ($today or before), from the first period of
      * the current calendar year on: the current one and the next ones whose day of invoicing lies before them ("30 days before").
      * Earlier years are left alone – a type that is switched to invoicing by itself never invoices years back.
      *
@@ -109,7 +109,7 @@ class MembershipFees
     }
 
     /**
-     * 153B (package 18): in January, the last period of the previous calendar year of a type that invoices by itself, once its day
+     * In January, the last period of the previous calendar year of a type that invoices by itself, once its day
      * has come; null in the other months.
      */
     private static function lastPeriodOfLastYear(MembershipType $type, Carbon $today): ?FeePeriod
@@ -124,7 +124,7 @@ class MembershipFees
     }
 
     /**
-     * 153B, review of package 18: the memberships of the last period of the previous year – added in the last 31 days (when an
+     * The memberships of the last period of the previous year – added in the last 31 days (when an
      * approved item is executed, the days of an approval request more) and begun in that period. A membership that began
      * before it (an import of the members in January, a type switched to invoicing by itself) is never invoiced back by itself.
      *
@@ -140,7 +140,7 @@ class MembershipFees
     }
 
     /**
-     * Review of package 17: the period of an item of the automation that is executed now – also after the turn of the year. An
+     * The period of an item of the automation that is executed now – also after the turn of the year. An
      * item planned in December and approved in January still invoices its period (duePeriods() begins with the current year and
      * no longer names it). The period belongs to the interval of the type and its day has come; at most from the previous
      * calendar year (an approval request expires after some days).
@@ -170,7 +170,7 @@ class MembershipFees
     }
 
     /**
-     * What the membership still owes for the year or period: the fee and the next instalment of the joining fee (V18).
+     * What the membership still owes for the year or period: the fee and the next instalment of the joining fee.
      *
      * @return list<array{person_id: int, membership_type_id: int, period: int, period_starts_on: string|null, period_ends_on: string|null, kind: string|null, amount_cents: int, description: string}>
      */
@@ -197,7 +197,7 @@ class MembershipFees
     }
 
     /**
-     * Package 17: the memberships that still owe the first instalment of their joining fee – invoiced at once when somebody joins
+     * The memberships that still owe the first instalment of their joining fee – invoiced at once when somebody joins
      * (automation "Joining fee invoice"); with $membership only that one.
      *
      * @return Collection<int, Membership>
@@ -209,14 +209,14 @@ class MembershipFees
             ->oldest('starts_on')->orderBy('id')->get()->filter(fn (Membership $m) => $this->joiningLine($m) !== null)->values();
     }
 
-    /** Package 17: the draft invoice of the first instalment of the joining fee of the membership, or null if it is invoiced already. */
+    /** The draft invoice of the first instalment of the joining fee of the membership, or null if it is invoiced already. */
     public function joiningDraft(Membership $membership): ?Invoice
     {
         return $this->makeDraft(collect([$membership]), 'joining-fee', fn (Membership $m, string $locale) => ($line = $this->joiningLine($m, $locale)) !== null ? [$line] : []);
     }
 
     /**
-     * The first instalment of the joining fee while none is invoiced (V18: in the year of the first day).
+     * The first instalment of the joining fee while none is invoiced (in the year of the first day).
      *
      * @return array{person_id: int, membership_type_id: int, period: int, period_starts_on: string|null, period_ends_on: string|null, kind: string|null, amount_cents: int, description: string}|null
      */
@@ -224,7 +224,7 @@ class MembershipFees
     {
         $startsOn = self::day($membership->getAttribute('starts_on'));
         $endsOn = self::day($membership->getAttribute('ends_on'));
-        // Package 18: a membership that ended on the day before its first day (never paid) never began – no joining fee.
+        // A membership that ended on the day before its first day (never paid) never began – no joining fee.
         if ($startsOn === null || $membership->isForEvent() || ($endsOn !== null && $endsOn->lt($startsOn))) {
             return null;
         }
@@ -237,7 +237,7 @@ class MembershipFees
     }
 
     /**
-     * Package 17: days until an invoice of membership fees or a joining fee is due: the longest of the types on it – of the
+     * Days until an invoice of membership fees or a joining fee is due: the longest of the types on it – of the
      * membership fee if the invoice has one, else of the joining fee. Null for other invoices.
      */
     public static function dueDays(Invoice $invoice): ?int
@@ -256,7 +256,7 @@ class MembershipFees
     /**
      * The fee of the period: the fee of the type for its months that are not covered yet (coveredMonths()) – for the yearly
      * interval in the year of joining by the rule of the type (FirstYearFees), for a shorter one by months from the month of
-     * joining (joining on 15 May in a quarter April–June: 2 of 3 months) or, chosen per type, the full first period (147C). Null
+     * joining (joining on 15 May in a quarter April–June: 2 of 3 months) or, chosen per type, the full first period. Null
      * when nothing is owed.
      *
      * @return array{amount: int, description: string}|null
@@ -287,7 +287,7 @@ class MembershipFees
             return ['amount' => $first['amount'], 'description' => (string) ($first['share'] === null ? trans('finance.membership_line', ['year' => $period->year(), 'name' => $name], $locale)
                 : trans('memberships.line_fee_part', ['year' => $period->year(), 'name' => $name, 'share' => $first['share']], $locale))];
         }
-        // 147C (package 17b): joining in the middle of the period pays by months from the month of joining, or – chosen per type –
+        // Joining in the middle of the period pays by months from the month of joining, or – chosen per type –
         // the full first period; months another fee covers are never paid twice.
         $byMonths = $type->first_period !== 'full';
         $months = array_values(array_diff($period->monthKeys($byMonths && $startsOn->gt($period->start) ? $startsOn : null), $covered));
@@ -306,7 +306,7 @@ class MembershipFees
     }
 
     /**
-     * The months of the period ("YYYY-MM") that are paid already, so that no day is paid twice (package 17):
+     * The months of the period ("YYYY-MM") that are paid already, so that no day is paid twice:
      * - every valid invoice line of a membership fee of the person, whatever its type – of a period (from its first to its
      *   last day), or of a whole year (lines from before package 17, and the fee as an instalment of an event);
      * - every membership of the person with a fee that began before this one, for the periods of its own interval in which it
@@ -374,7 +374,7 @@ class MembershipFees
 
         return Membership::query()->with('type', 'person')->when($people !== null, fn ($q) => $q->whereIn('person_id', $people))
             ->whereDate('starts_on', '<=', $period->end->toDateString())
-            // Package 18: a membership that ended on the day before its first day (never paid) runs in no period.
+            // A membership that ended on the day before its first day (never paid) runs in no period.
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere(fn ($q) => $q->whereDate('ends_on', '>=', $period->start->toDateString())->whereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})'))))
             ->lasting()
             ->where(fn ($q) => $q->where('joining_fee_cents', '>', 0)->orWhereHas('type', fn ($q) => $q->where('pays_fee', true)->where('fee_cents', '>', 0)))
@@ -438,7 +438,7 @@ class MembershipFees
     }
 
     /**
-     * Invoices that count as invoiced: valid ones, and – 152B (package 18) – cancelled ones whose fee was waived (the period counts
+     * Invoices that count as invoiced: valid ones, and – 152B – cancelled ones whose fee was waived (the period counts
      * as paid, it is not invoiced again).
      *
      * @param  Builder<Invoice>  $query
@@ -455,7 +455,7 @@ class MembershipFees
         return $value instanceof \DateTimeInterface ? Carbon::instance($value)->startOfDay() : (is_string($value) && $value !== '' ? Carbon::parse($value)->startOfDay() : null);
     }
 
-    /** The legal guardian of a member who has one (P38), else the member. */
+    /** The legal guardian of a member who has one, else the member. */
     private function payer(Person $person): Person
     {
         return Guardianships::guardianOf($person) ?? $person;

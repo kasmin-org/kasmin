@@ -11,7 +11,7 @@ use App\Support\Fields\Choices;
 use App\Support\Input\DateText;
 
 /**
- * Rules in blocks (RuleBlocks) in plain words (N11, 37), e.g. "Age from 18 AND (Role Team OR Group Kitchen)". What is not filled in
+ * Rules in blocks (RuleBlocks) in plain words, e.g. "Age from 18 AND (Role Team OR Group Kitchen)". What is not filled in
  * yet or no longer exists is "…"; a custom field the user may not see is named without its name and value.
  */
 final class RuleText

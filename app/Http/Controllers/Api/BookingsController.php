@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The journal (E1): every booking with its lines. Scopes: finance:read, finance:write. Bookings are typed in with any
+ * The journal: every booking with its lines. Scopes: finance:read, finance:write. Bookings are typed in with any
  * number of lines and are never changed or deleted, only reversed. Numbers run over all years.
  */
 class BookingsController extends AccountingController
@@ -153,7 +153,7 @@ class BookingsController extends AccountingController
         return $this->find(Organisation::class, $ref, "lines.{$i}.supplier")->id;
     }
 
-    /** The organisation of a line (id or exact name), only on receivables and credits (V11); a 422 on the field when it does not fit. */
+    /** The organisation of a line (id or exact name), only on receivables and credits; a 422 on the field when it does not fit. */
     private function lineOrganisation(mixed $ref, mixed $account, int $i): ?int
     {
         if (blank($ref)) {

@@ -87,7 +87,7 @@ class AnnualReportsTest extends TestCase
     }
 
     /**
-     * A single invoice. Its lines name their income account and cost centre (R20): with an event they are income of the
+     * A single invoice. Its lines name their income account and cost centre: with an event they are income of the
      * event on its cost centre, a line with a membership type is a membership fee, otherwise other income.
      *
      * @param  list<array{description: string, amount_cents: int, discount_cents?: int, membership_type_id?: int}>  $lines
@@ -108,7 +108,7 @@ class AnnualReportsTest extends TestCase
     }
 
     /**
-     * The rows as [label, cents] in their order (package 19: the groups repeat names, e.g. "Events" of income and of expenses).
+     * The rows as [label, cents] in their order (the groups repeat names, e.g. "Events" of income and of expenses).
      *
      * @return list<array{0: string, 1: int|null}>
      */
@@ -172,7 +172,7 @@ class AnnualReportsTest extends TestCase
         $material = $claims->submit($lead, ['date' => '2027-12-01', 'amount_cents' => 8000, 'purpose' => 'Material', 'account_id' => Account::query()->where('name', 'Material')->value('id')]);
         $claims->approve($material, $this->treasurer);
 
-        // Package 19: by the groups of the chart, each with its total.
+        // By the groups of the chart, each with its total.
         $this->assertSame([
             ['Income', null], ['Members and donations', null], ['Membership fees', 15000], ['Donations', 20000], ['Total Members and donations', 35000],
             ['Events', null], ['Income from events', 45000], ['Discounts given', -5000], ['Total Events', 40000], ['Total Income', 75000],
@@ -272,7 +272,7 @@ class AnnualReportsTest extends TestCase
     }
 
     /**
-     * Unclear payments (R18): money of the bank import that is not assigned yet waits on "Unclear payments"; assigned to an
+     * Unclear payments: money of the bank import that is not assigned yet waits on "Unclear payments"; assigned to an
      * invoice it is income of that invoice, still unclear at the end it is another receipt – the account adds up either way.
      */
     public function test_an_unclear_payment_is_income_of_the_invoice_it_is_assigned_to(): void
@@ -413,7 +413,7 @@ class AnnualReportsTest extends TestCase
     public function test_equipment_stays_a_payment_and_its_depreciation_is_no_expenditure(): void
     {
         $period = $this->year();
-        // Depreciation on the standard account *Depreciation*; the tents in the group of the fixed assets (package 19).
+        // Depreciation on the standard account *Depreciation*; the tents in the group of the fixed assets.
         Account::query()->create(['name' => 'Tents', 'type' => 'asset', 'account_group_id' => AccountGroup::query()->where('system_key', 'fixed_assets')->value('id')]);
         $this->book('2027-01-01', ['bank' => 200000, 'funds' => -200000], 'opening');
         $this->book('2027-04-01', ['Tents' => 120000, 'bank' => -120000]);

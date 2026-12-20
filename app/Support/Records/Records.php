@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Records that administrators name – membership types, roles, forms, mail templates, automations, instalments of a
- * payment plan – are shown with their name and refer to each other by their database id (B8). Their names are unique
+ * payment plan – are shown with their name and refer to each other by their database id. Their names are unique
  * per type. In the REST API and MCP they are addressed by the id or by the exact name, never by their internal key.
  *
  * A number is taken as an id first; only when no record has that id, it is looked for as a name. A name matches without

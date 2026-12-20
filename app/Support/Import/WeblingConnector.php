@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Webling connector (MW01): reads members and their member groups through the Webling API (API key with read
+ * Webling connector: reads members and their member groups through the Webling API (API key with read
  * permission) and turns them into import rows for PeopleImporter (source "webling", source_id = Webling member id).
  * The assignment of Webling properties to Kasmin fields is configurable, because Webling fields differ per
  * organisation; the defaults match Webling's standard member fields.
@@ -117,7 +117,7 @@ class WeblingConnector
     }
 
     /**
-     * 71B (package 12c): the API key is trimmed – a key of Webling never has spaces, but one copied with a space or line break
+     * The API key is trimmed – a key of Webling never has spaces, but one copied with a space or line break
      * at its end (the password field of the wizard does not trim) was refused by Webling with 401.
      *
      * @return array<mixed>

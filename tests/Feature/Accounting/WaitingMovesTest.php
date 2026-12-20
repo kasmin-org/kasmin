@@ -120,7 +120,7 @@ class WaitingMovesTest extends TestCase
     }
 
     /**
-     * Review 0.42 (F3): only a change keeps its day. A move that waited before the update to 0.42 (no day kept) is not given
+     * Only a change keeps its day. A move that waited before the update to 0.42 (no day kept) is not given
      * the day of a nightly run that could not book it either: it is booked on the day the period is created, as documented.
      */
     public function test_a_run_without_a_change_keeps_no_day(): void

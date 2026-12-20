@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * N11 (S3): the form decides for every field again and again what is shown and locked. What it has to ask the database for that is asked
+ * The form decides for every field again and again what is shown and locked. What it has to ask the database for that is asked
  * once per request, however many roles and instalments the event has.
  */
 class EventFormQueriesTest extends TestCase

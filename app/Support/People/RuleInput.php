@@ -14,14 +14,14 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Rules in blocks (RuleBlocks) as they are stored (N11, 37 and 38): every rule holds only what belongs to its field, with ids and
+ * Rules in blocks (RuleBlocks) as they are stored: every rule holds only what belongs to its field, with ids and
  * numbers as such. check() is for REST and MCP, clean() for the form, whose fields are checked where they stand (RuleEditor).
  */
 final class RuleInput
 {
     public const int MAX_RULES = 50;
 
-    /** Conditions on a custom field (V8): has a value, equals (also: has this choice), contains (text), or lies within from–to (number, date). */
+    /** Conditions on a custom field: has a value, equals (also: has this choice), contains (text), or lies within from–to (number, date). */
     public const array FIELD_OPS = ['filled', 'equals', 'contains', 'range'];
 
     /** What a rule on a field has besides "field" and "not". */
@@ -93,7 +93,7 @@ final class RuleInput
     }
 
     /**
-     * The rules as REST and MCP show them: the names of participant roles instead of their internal keys (V4), and of a rule on a
+     * The rules as REST and MCP show them: the names of participant roles instead of their internal keys, and of a rule on a
      * custom field the token may not see only that there is one.
      *
      * @param  array<array-key, mixed>  $block

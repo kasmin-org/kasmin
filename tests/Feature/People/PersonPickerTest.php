@@ -22,7 +22,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 22: the field "Choose people" – groups kept by hand as headings (a person in each of its groups), "No group",
+ * The field "Choose people" – groups kept by hand as headings (a person in each of its groups), "No group",
  * 20 per group and "show N more", a flat search with every person once and the found part marked as text, groups and
  * events taken at once, only people and events within the rights, and a constant number of queries.
  */

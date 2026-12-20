@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * API/MCP token (X03): acts on behalf of a person (an administrator), limited to its scopes; only the hash is stored.
+ * API/MCP token: acts on behalf of a person (an administrator), limited to its scopes; only the hash is stored.
  *
  * @property int $id
  * @property int $person_id
@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * @property list<string> $scopes
  * @property bool $mcp
  * @property bool $health_data
- * @property bool $hold_mails what its requests would send waits for an approval (HeldMails, N11)
+ * @property bool $hold_mails what its requests would send waits for an approval (HeldMails)
  * @property Carbon|null $expires_at
  * @property Carbon|null $last_used_at
  * @property Carbon|null $revoked_at
@@ -26,7 +26,7 @@ class ApiToken extends BaseModel
 {
     /**
      * Scopes; health data, deciding approvals, settings, roles, anonymising, locking logins and SEPA files are separate and
-     * off by default (X03, AP02, S02, V17, Q41). Tokens are only made in the admin interface, so only a human gives them.
+     * off by default. Tokens are only made in the admin interface, so only a human gives them.
      */
     public const SCOPES = [
         'people:read', 'people:write', 'events:read', 'events:write', 'finance:read', 'finance:write', 'finance:sepa',
@@ -49,8 +49,8 @@ class ApiToken extends BaseModel
 
     /**
      * Creates a token; the plain value is returned once and never stored. $healthData is the switch "Health
-     * data" (Q41): the scopes health:read and health:write count only with it; null switches it on when one of them is given.
-     * $holdMails is the switch "Send mails only after approval" (N11, F43); null: on for a token of AI assistants.
+     * data": the scopes health:read and health:write count only with it; null switches it on when one of them is given.
+     * $holdMails is the switch "Send mails only after approval"; null: on for a token of AI assistants.
      *
      * @param  list<string>  $scopes
      * @return array{token: ApiToken, plain: string}

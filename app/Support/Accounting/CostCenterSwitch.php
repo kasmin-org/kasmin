@@ -11,7 +11,7 @@ use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Switching cost centres on later (0.42, Q38): while they were off, everything was booked on the standard cost centre and a
+ * Switching cost centres on later (0.42): while they were off, everything was booked on the standard cost centre and a
  * series created meanwhile has no cost centre. Switching on
  * - creates a cost centre for every series chosen (by its name; an existing cost centre with that name is used), active in
  *   every open period;

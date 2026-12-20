@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\Rule;
 
 /**
- * Members of groups (GR02–GR04). Dynamic and event groups are recalculated; memberships are ended, never deleted, so the
+ * Members of groups. Dynamic and event groups are recalculated; memberships are ended, never deleted, so the
  * history shows who was in a group, when and why.
  */
 class GroupMembers
@@ -41,12 +41,12 @@ class GroupMembers
     /** @var array<string, array<int, int>> who is subscribed to the newsletter or only gets it, by person, while rules are checked */
     private array $newsletter = [];
 
-    /** The kinds of groups whose members come from rules (G3). */
+    /** The kinds of groups whose members come from rules. */
     public const RULE_KINDS = ['dynamic', 'event'];
 
     /**
      * Recalculates all dynamic and event groups (the hourly run); returns the number of changes. A group with the rule "is
-     * in group X" comes after group X (G3, 0.50), so it sees the members X has after this run, not those of an hour ago.
+     * in group X" comes after group X (0.50), so it sees the members X has after this run, not those of an hour ago.
      */
     public function updateAll(): int
     {
@@ -55,7 +55,7 @@ class GroupMembers
 
     /**
      * Recalculates a group and then the groups with rules that depend on it ("is in group X", also through further groups),
-     * in their order – after its rules were changed or its members were recalculated by hand (G3, 0.50).
+     * in their order – after its rules were changed or its members were recalculated by hand (0.50).
      */
     public function updateWithDependents(Group $group): int
     {
@@ -72,7 +72,7 @@ class GroupMembers
 
     /**
      * Groups with rules in the order in which they are recalculated: a group after the groups its rules "is in group X"
-     * name (G3, 0.50). Groups that name each other (A needs B, B needs A) keep the order of their ids among themselves – each
+     * name (0.50). Groups that name each other (A needs B, B needs A) keep the order of their ids among themselves – each
      * is recalculated once, never in a loop; the next change or the hourly run catches up.
      *
      *   Adults (age ≥ 18) ──► Adult team (Adults + Team) ──► Adult team with car (Adult team + field "car")
@@ -109,7 +109,7 @@ class GroupMembers
 
     /**
      * The groups the rules of this group read: those a rule "is in group X" names, and the groups a custom field of a rule
-     * is only for (P8: a value counts only for the members of these groups, so the rule follows their members as well).
+     * is only for (a value counts only for the members of these groups, so the rule follows their members as well).
      *
      * @return list<int>
      */
@@ -178,7 +178,7 @@ class GroupMembers
 
     /**
      * Recalculates the groups with rules (dynamic, event) for one person only, e.g. before a value of a custom field for
-     * these groups is written (P8, 0.43). The same as the hourly run does, only earlier and for this person. Without $join
+     * these groups is written (0.43). The same as the hourly run does, only earlier and for this person. Without $join
      * the rules are only checked (the import, review 0.43 F2). Returns the ids of the groups the person fits now.
      *
      * @param  iterable<Group>  $groups
@@ -198,11 +198,11 @@ class GroupMembers
             if (! $join) {
                 continue;
             }
-            // Only a change that really happened is logged (a request at the same moment may have made it already, F8).
+            // Only a change that really happened is logged (a request at the same moment may have made it already).
             $changed = $fits ? self::join($group, $person->id, $group->kind) : self::leave($group, $person->id);
             if ($changed) {
                 Audit::record('group.members_updated', $group, null, ['joined' => $fits ? 1 : 0, 'left' => $fits ? 0 : 1], 'system');
-                // Groups that depend on this one ("is in group X") follow at the end of the request (G3, 0.50).
+                // Groups that depend on this one ("is in group X") follow at the end of the request (0.50).
                 app(RuleGroupRefresh::class)->mark($person->id);
             }
         }
@@ -211,7 +211,7 @@ class GroupMembers
     }
 
     /**
-     * Recalculates one group with rules for some people only (G3, 0.50: RuleGroupRefresh after a change of these people):
+     * Recalculates one group with rules for some people only (0.50: RuleGroupRefresh after a change of these people):
      * they join or leave as the hourly run would put them, and the automations of the group run. Returns [joined, left].
      *
      * @param  list<int>  $ids
@@ -260,7 +260,7 @@ class GroupMembers
             return collect(); // an empty filter must not mean everybody
         }
         $event = $group->event_id !== null ? Event::query()->find($group->event_id) : null;
-        // For one person (refreshPerson) only its values and roles are read, not those of everybody (review 0.43, F3).
+        // For one person (refreshPerson) only its values and roles are read, not those of everybody.
         $this->loadFieldValues($rules, $only);
 
         $this->newsletter = [];
@@ -270,7 +270,7 @@ class GroupMembers
             }
         }
 
-        // Roles through groups count as well (V17), read once for everybody.
+        // Roles through groups count as well, read once for everybody.
         $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson($only) : [];
 
         // In blocks of 500 people with only the relations the rules read (0.45): all people with all their memberships,
@@ -361,7 +361,7 @@ class GroupMembers
         if ($fields->isEmpty()) {
             return;
         }
-        // Only values of people the field is for (P8): a hidden value does not put anybody into a group.
+        // Only values of people the field is for: a hidden value does not put anybody into a group.
         foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->when($only !== null, fn ($q) => $q->whereIn('person_id', (array) $only))->applying()->get() as $row) {
             $field = $fields->get($row->person_field_id);
             $value = match ($field?->type) {
@@ -430,7 +430,7 @@ class GroupMembers
         return $number !== null && (blank($rule['min'] ?? null) || $number >= (int) $rule['min']) && (blank($rule['max'] ?? null) || $number <= (int) $rule['max']);
     }
 
-    /** @return Collection<int, int> members including those of subgroups (GR02) */
+    /** @return Collection<int, int> members including those of subgroups */
     public function withSubgroups(Group $group): Collection
     {
         $ids = [$group->id];
@@ -450,7 +450,7 @@ class GroupMembers
 
     /**
      * Returns false if the person already was a member, or may not be added from this source: a group with roles takes new
-     * members only from administrators (V17, GroupRoles). $trigger = false for the ways that never started automations.
+     * members only from administrators (GroupRoles). $trigger = false for the ways that never started automations.
      *
      * A person has at most one running membership of a group: the database refuses a second one (ended_id 0, review 0.43
      * F8), so two requests at the same moment (API and the hourly run, two API calls) add one row and run the automations
@@ -465,7 +465,7 @@ class GroupMembers
         if ($added === 0) {
             return false; // added at the same moment by another request
         }
-        Permissions::forget(); // roles through the group (V17)
+        Permissions::forget(); // roles through the group
         GroupRoles::membersChanged($group, $personId, true, $source);
         self::changed($group, $personId);
         if ($trigger) {
@@ -486,9 +486,9 @@ class GroupMembers
         }
         $ended = DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', LocalTime::today()->toDateString()))
-            ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (F8)
+            ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one
         if ($ended > 0) {
-            Permissions::forget(); // roles through the group (V17)
+            Permissions::forget(); // roles through the group
             GroupRoles::membersChanged($group, $personId, false, $source);
             self::changed($group, $personId);
             Triggers::group('on_group_left', $group, $personId);
@@ -499,7 +499,7 @@ class GroupMembers
 
     /**
      * A person joined or left a group kept by hand (or by payments, forms, automations): groups with rules that read groups
-     * ("is in group X") or roles through groups are recalculated for the person at the end of the request (G3, 0.50). The
+     * ("is in group X") or roles through groups are recalculated for the person at the end of the request (0.50). The
      * groups with rules themselves are recalculated in their order by whoever changes them (updateAll, updateWithDependents,
      * RuleGroupRefresh), so their changes are not marked again.
      */

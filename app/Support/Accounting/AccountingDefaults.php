@@ -9,7 +9,7 @@ use App\Models\Fund;
 use App\Support\Settings;
 
 /**
- * The standard chart of accounts, the cost centre "General" and the "General fund" (E1). Every installation gets them;
+ * The standard chart of accounts, the cost centre "General" and the "General fund". Every installation gets them;
  * the names are in the language of the installation and can be changed. System accounts (receivables, open expenses,
  * unclear payments, funds, allocations …) are known to the code by an internal key that is never shown.
  */
@@ -34,7 +34,7 @@ class AccountingDefaults
         'depreciation' => ['expense', null, true], 'asset_disposals' => ['expense', null, true], 'allocations' => ['expense', null, true],
     ];
 
-    /** The standard groups of the chart (package 19): key => [type, accounts of Kasmin in it], in the order of the chart. */
+    /** The standard groups of the chart: key => [type, accounts of Kasmin in it], in the order of the chart. */
     public const GROUPS = [
         'money' => ['asset', ['bank', 'cash']],
         'current_assets' => ['asset', ['receivables', 'other_receivables', 'prepaid_expenses']],
@@ -68,7 +68,7 @@ class AccountingDefaults
                 CostCenter::query()->create(['name' => self::free(CostCenter::class, __('accounting.defaults.cost_center')), 'is_default' => true, 'carries' => true, 'fund_id' => $fund->id]);
             }
             $fresh = ! Account::query()->exists();
-            // Package 19: the groups first, so that every new account goes into its standard group (else into the first of its type).
+            // The groups first, so that every new account goes into its standard group (else into the first of its type).
             $groups = self::standardGroups();
             $keyOf = self::groupKeys();
             $sort = 0;

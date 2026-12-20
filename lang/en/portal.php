@@ -26,7 +26,7 @@ return [
     'hello' => 'Hello, :name',
     'logout' => 'Log out',
     'age' => ':age years',
-    // G27: the start page of the portal.
+    // The start page of the portal.
     'details' => 'Details', 'own_adult' => 'Own registrations (adults)',
     'children' => 'Children',
     'child_address_hint' => 'The child gets your address; it can be changed on the page of the child. You are the legal guardian of the child: you register it and pay for it. Enter the other legal guardian as an emergency contact.',

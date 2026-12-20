@@ -5,7 +5,7 @@ namespace App\Support\Import;
 use Illuminate\Support\Str;
 
 /**
- * Family builder (MI04): groups flat member rows into families by shared e-mail address, phone number, legal
+ * Family builder: groups flat member rows into families by shared e-mail address, phone number, legal
  * guardian names (with the same last name) or address. Strong links (e-mail, phone) form the families used by the
  * import; links by the names of the legal guardians or by the address alone are suggestions with lower confidence for
  * review – two families can have a legal guardian of the same name, and merging them would link a child with a stranger

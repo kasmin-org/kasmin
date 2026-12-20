@@ -14,7 +14,7 @@ use Filament\Support\Enums\Size;
 use Livewire\Component as Livewire;
 
 /**
- * N11 (S3): functions of a form that few records need come with a button below the form; what is filled in is always shown.
+ * Functions of a form that few records need come with a button below the form; what is filled in is always shown.
  *
  *   Add more functions            ┌ Bus ───────────── Remove ┐
  *   [+ Bus]             ──────►   │ Seats on the bus [ 50 ]  │   ──────►   Remove empties the fields (and asks before, when

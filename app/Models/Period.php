@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A period of the accounting (Buchungsperiode, E1d.1): a date range. Bookings belong to it by their date, so changing
+ * A period of the accounting (Buchungsperiode): a date range. Bookings belong to it by their date, so changing
  * the dates of an open period moves them. Closed periods are locked.
  *
  * @property int $id

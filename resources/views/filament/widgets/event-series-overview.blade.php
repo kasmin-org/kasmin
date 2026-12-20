@@ -9,7 +9,7 @@
         <div style="{{ $grid }}">
             @foreach ($blocks as $b)
                 <x-filament::section>
-                    {{-- G26: the title leads to the registrations of the event (who may open it), the most frequent task. --}}
+                    {{-- The title leads to the registrations of the event (who may open it), the most frequent task. --}}
                     @php($registrationsUrl = \App\Support\Auth\Permissions::currentEvent($b['id']) || \App\Support\Auth\Permissions::current('finance') ? \App\Filament\Resources\Events\EventResource::getUrl('registrations', ['record' => $b['id']]) : null)
                     <x-slot name="heading">
                         @if ($registrationsUrl)<a href="{{ $registrationsUrl }}">{{ $b['title'] }}</a>@else{{ $b['title'] }}@endif
@@ -28,7 +28,7 @@
                     </dl>
                     @if (count($b['roles']) > 1)
                         <p class="mt-2 text-xs text-gray-500">
-                            {{-- G22: written out, no "19/20 (+26)". --}}
+                            {{-- Written out, no "19/20 (+26)". --}}
                             @foreach ($b['roles'] as $r){{ $r['capacity'] !== null ? __('dashboard.role_line', ['role' => $r['role'], 'occupied' => $r['occupied'], 'capacity' => $r['capacity']]) : __('dashboard.role_line_open', ['role' => $r['role'], 'occupied' => $r['occupied']]) }}{{ $r['waitlist'] ? ', '.trans_choice('dashboard.role_waitlist', $r['waitlist'], ['count' => $r['waitlist']]) : '' }}@if (! $loop->last) · @endif @endforeach
                         </p>
                     @endif

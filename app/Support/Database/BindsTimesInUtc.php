@@ -7,7 +7,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * Package 11 (P07): every point in time goes to the database in UTC. The query builder writes a DateTime as the text of
+ * Every point in time goes to the database in UTC. The query builder writes a DateTime as the text of
  * its own time zone; a point in time in the local time zone (as the models give it, LocalTime::now()) would so be compared
  * with or written as local time. This turns it into UTC first. Values in UTC – now(), dates (midnight UTC) – stay as they
  * are.

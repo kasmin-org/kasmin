@@ -13,7 +13,7 @@ use Twig\Sandbox\SecurityPolicy;
 use Twig\TwigFilter;
 
 /**
- * The sandboxed Twig of the mail templates and of the texts of the document templates (review of package 20, question 189).
+ * The sandboxed Twig of the mail templates and of the texts of the document templates (question 189).
  * The sandbox decides what a template may name (tags, filters, no functions, no objects); it does not limit what a template
  * may cost. Ranges ("1..100000000") are a function for the sandbox and refused, but "{% set s = s ~ s %}" thirty times, a
  * capture or a join that copies a text into itself, or loops inside loops fill the memory or run for minutes – the PHP

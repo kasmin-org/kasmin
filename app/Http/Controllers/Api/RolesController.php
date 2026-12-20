@@ -19,13 +19,13 @@ use Illuminate\Validation\ValidationException;
  * Roles and who has them. Scopes: people:read to read, roles:write to give and take roles. A token can never give
  * or take the role administrator: that stays with a person in the admin interface. A token for AI assistants also needs
  * approvals:decide to give and take roles (on REST as on MCP): a role can make somebody an approver, and an AI assistant must not do that on its
- * own (X05, MI12).
+ * own.
  */
 class RolesController extends ApiController
 {
     /**
      * All roles; admin = the role may use the admin interface, own_events_only = it counts for the own events only,
-     * create_own_events = it may enter events with the person itself as organiser and edit these (V14).
+     * create_own_events = it may enter events with the person itself as organiser and edit these.
      */
     public function index(): JsonResponse
     {
@@ -91,7 +91,7 @@ class RolesController extends ApiController
     /**
      * Roles decide who may approve (approver roles of automations) and who may use the admin interface, so for a token
      * of AI assistants they are protected like the approval settings of an automation (AutomationInput::protect), on
-     * REST as on MCP (Q41).
+     * REST as on MCP.
      *
      * @throws AuthorizationException
      */
@@ -113,7 +113,7 @@ class RolesController extends ApiController
             'id' => (int) $a->getKey(), 'role' => $a->getAttribute('role_id'), 'name' => $a->role?->label(), 'event' => $a->event?->public_id,
             'starts_on' => $a->getAttribute('starts_on')?->toDateString(), 'ends_on' => $a->getAttribute('ends_on')?->toDateString(),
         ])->values(),
-            // Roles through groups the person is a member of today (V17); they are given and taken at the group.
+            // Roles through groups the person is a member of today; they are given and taken at the group.
             'via_groups' => GroupRoles::assignmentsOf($person)->map(fn (GroupRoleAssignment $a) => [
                 'role' => $a->role_id, 'name' => $a->role?->label(), 'event' => $a->event?->public_id, 'group' => $a->group_id, 'group_name' => $a->group?->name,
             ])->values()], $status);

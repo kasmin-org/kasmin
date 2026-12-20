@@ -24,7 +24,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * N11 (40, 41): the registration closes at the start of the event unless another time is entered – in the form, REST, MCP, copies,
+ * The registration closes at the start of the event unless another time is entered – in the form, REST, MCP, copies,
  * recurring dates and events from templates alike. After the start is allowed, with a warning. In the time zone of Vienna, so that a
  * time read or written in the wrong zone shows.
  */

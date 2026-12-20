@@ -9,7 +9,7 @@ use App\Support\Automations\Action;
 use App\Support\Finance\Reminders;
 
 /**
- * DU02: payment reminders before and after the due date, as configured in the settings and per event.
+ * Payment reminders before and after the due date, as configured in the settings and per event.
  */
 class PaymentReminders implements Action
 {

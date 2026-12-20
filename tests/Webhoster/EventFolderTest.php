@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Support\AnswersChoices;
 
 /**
- * The event folder (0.49, review 0.48 / 1A): 300 children with safety sheets in the background, in blocks of
+ * The event folder: 300 children with safety sheets in the background, in blocks of
  * EventFolderJobs::$perBlock – every request (start, cron job, continue) within 128 MB that cannot be raised and 30 seconds,
  * the file joined from the blocks. 0.48 made it in one piece and needed 256 MB (and more than 30 s from about 200 children).
  * The page of one child and a camp of one block are still made at once.

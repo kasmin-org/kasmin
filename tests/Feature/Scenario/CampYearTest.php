@@ -454,7 +454,7 @@ class CampYearTest extends TestCase
             return true;
         });
         $this->assertNotSame('', $token);
-        $this->post('/register/confirm/'.$token)->assertRedirect(route('portal')); // confirmed and logged in (02b)
+        $this->post('/register/confirm/'.$token)->assertRedirect(route('portal')); // confirmed and logged in
         $this->get('/portal')->assertOk()->assertSee($first);
     }
 
@@ -529,7 +529,7 @@ class CampYearTest extends TestCase
         return OutgoingMail::query()->where('to_address', $family.'@example.org')->where('subject', 'like', $subject)->sole();
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

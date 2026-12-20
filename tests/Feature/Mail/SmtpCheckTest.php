@@ -12,7 +12,7 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
- * 02b, N11 (26 to 28): the check of the SMTP data – encrypted only, with an answer in time also from a slow server, never the password in
+ * The check of the SMTP data – encrypted only, with an answer in time also from a slow server, never the password in
  * a message, and one plain sentence for what is wrong. Against a small mail server (tests/Fixtures/smtp-server.php).
  */
 class SmtpCheckTest extends TestCase

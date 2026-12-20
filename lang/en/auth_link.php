@@ -60,7 +60,7 @@ return [
     'step_up_intro' => 'You came in through a link in an e-mail. For this page we need a fresh confirmation: we send a new link and a code to your own e-mail address.',
     'step_up_button' => 'Send the confirmation',
     'step_up_back' => 'Back to the portal',
-    // N11 (29): logged in, but no mail has arrived at the own address yet.
+    // Logged in, but no mail has arrived at the own address yet.
     'unconfirmed_title' => 'Your e-mail address is not confirmed yet',
     'unconfirmed_text' => 'Open the link in the mail to :address. If no mail arrives there, you cannot log in any more after logging out.',
     'unconfirmed_send' => 'Send the mail again', 'unconfirmed_mail_accounts' => 'Check the mail server', 'unconfirmed_sent' => 'The mail to :address is on its way.',

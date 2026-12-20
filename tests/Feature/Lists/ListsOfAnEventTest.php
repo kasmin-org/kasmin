@@ -24,7 +24,7 @@ use Tests\Support\FindsOwnLists;
 use Tests\TestCase;
 
 /**
- * N11 (44): the lists are a tab of the event. Who saw lists before reaches them – from the list of events, by the address of the tab and by its
+ * The lists are a tab of the event. Who saw lists before reaches them – from the list of events, by the address of the tab and by its
  * downloads –, also with a role for the own events or for the health data only, and nobody else does.
  */
 class ListsOfAnEventTest extends TestCase

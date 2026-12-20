@@ -26,7 +26,7 @@ use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
- * N11 (47): choices in the REST API, MCP and the public API – named by id or label, shown with both; definitions with ids for changing, files without.
+ * Choices in the REST API, MCP and the public API – named by id or label, shown with both; definitions with ids for changing, files without.
  */
 class ChoicesApiTest extends TestCase
 {

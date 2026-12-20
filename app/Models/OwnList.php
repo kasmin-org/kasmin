@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A list an organisation puts together itself (N11, S1), e.g. "Kitchen" with the diet and the allergies: every event has it, with its own participants
+ * A list an organisation puts together itself, e.g. "Kitchen" with the diet and the allergies: every event has it, with its own participants
  * (App\Support\Lists\OwnLists).
  *
  * @property int $id

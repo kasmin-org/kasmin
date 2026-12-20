@@ -17,7 +17,7 @@ use Tests\Support\TakesOver;
 use Tests\TestCase;
 
 /**
- * N11 (S12): "Copy" at an event and "Create event → use an existing event" ask in a second step who of the participants comes along.
+ * "Copy" at an event and "Create event → use an existing event" ask in a second step who of the participants comes along.
  */
 class CopyEventTest extends TestCase
 {

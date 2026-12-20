@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
-/** Communication → Mails to approve (N11, F43, HeldMails): what a token – mostly one of an AI assistant – would send, with its full text. */
+/** Communication → Mails to approve (HeldMails): what a token – mostly one of an AI assistant – would send, with its full text. */
 class HeldMailResource extends Resource
 {
     use AreaAccess;

@@ -59,7 +59,7 @@ class SafetySheetTest extends TestCase
     {
         $this->assertSame(15, $this->sheet->max_age);
         $this->assertGreaterThanOrEqual(14, $this->sheet->fields->count());
-        // Package 02c: no severity of the allergy, medication as one free text, vaccinations as years since birth.
+        // No severity of the allergy, medication as one free text, vaccinations as years since birth.
         $this->assertNull($this->sheet->fields->firstWhere('key', 'allergy_severity'));
         $this->assertSame(['text', ['multiline' => true]], [$this->sheet->fields->firstWhere('key', 'medication')?->type, $this->sheet->fields->firstWhere('key', 'medication')?->options]);
         $this->assertSame(['year_since_birth', 'year_since_birth'], [$this->sheet->fields->firstWhere('key', 'tetanus')?->type, $this->sheet->fields->firstWhere('key', 'tbe')?->type]);
@@ -105,7 +105,7 @@ class SafetySheetTest extends TestCase
     }
 
     /**
-     * 12B: whether a note "only for this year" is prefilled follows the last confirmed version – a change without a
+     * Whether a note "only for this year" is prefilled follows the last confirmed version – a change without a
      * confirmation (administration, REST/MCP) neither brings it back nor removes a note changed since.
      */
     public function test_a_note_for_this_year_follows_the_last_confirmed_version(): void
@@ -158,7 +158,7 @@ class SafetySheetTest extends TestCase
         $this->assertSame(['Alex Grand'], $guardian->emergencyContacts()->pluck('name')->all(), 'empty rows are left out');
         $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Alex Grand');
 
-        // A note the administration wrote is for the administration only (P44): the portal neither shows nor changes it, and it
+        // A note the administration wrote is for the administration only: the portal neither shows nor changes it, and it
         // stays when the person saves the contacts again – also with a changed phone number; a note sent along is ignored.
         $guardian->emergencyContacts()->update(['note' => 'Only in the afternoon']);
         $this->get('/portal/emergency-contacts')->assertOk()->assertDontSee('Only in the afternoon')->assertDontSeeHtml('[note]');
@@ -185,7 +185,7 @@ class SafetySheetTest extends TestCase
     }
 
     /**
-     * Review 0.44, 10A: the phone number stays required. A stored contact without one (the change to one legal guardian made the
+     * The phone number stays required. A stored contact without one (the change to one legal guardian made the
      * other one a contact with an e-mail address only) is a task on the start page of the portal and is marked on the page,
      * which asks for the number when the contacts are saved again.
      */
@@ -217,7 +217,7 @@ class SafetySheetTest extends TestCase
         $this->post($url, ['values' => $this->answers()])->assertRedirect('/portal/children/'.$child->public_id);
         $this->get('/portal/children/'.$child->public_id)->assertSee('Confirmed');
 
-        // Package 02c: no confirmation with one click; the prefilled form is checked and confirmed at the bottom.
+        // No confirmation with one click; the prefilled form is checked and confirmed at the bottom.
         $this->travel(400)->days();
         $this->get($url)->assertDontSee('Confirm unchanged')->assertSee('We have prefilled all existing information – please check it and confirm.')
             ->assertSee('Afraid of the dark')->assertSee('Save and confirm');
@@ -250,7 +250,7 @@ class SafetySheetTest extends TestCase
         $this->assertTrue(AuditEvent::query()->where('action', 'form.viewed')->exists());
     }
 
-    /** Portal addresses name a form by its number (R15). */
+    /** Portal addresses name a form by its number. */
     private static function formId(string $key): int
     {
         return (int) Form::query()->where('key', $key)->value('id');

@@ -33,7 +33,7 @@ class PdfJoin
         $written = false;
         try {
             $offset = 0;
-            // Every write is checked (review 0.46): a full disk or quota made an empty or cut file that counted as done.
+            // Every write is checked: a full disk or quota made an empty or cut file that counted as done.
             $put = function (string $text) use ($out): void {
                 if ($text !== '' && @fwrite($out, $text) !== strlen($text)) {
                     throw new RuntimeException('Cannot write the joined PDF (disk full?).');

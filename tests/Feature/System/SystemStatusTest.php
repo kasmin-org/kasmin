@@ -115,7 +115,7 @@ class SystemStatusTest extends TestCase
         $this->databaseServer('MariaDB', '10.6.28');
         $checks = app(SystemStatus::class)->checks();
         $check = collect($checks)->firstWhere('key', 'database_version');
-        // 0.47.2 (review 0.47.1 / 4B): red, not yellow – no security updates, and the self-update installs nothing newer.
+        // 0.47.2: red, not yellow – no security updates, and the self-update installs nothing newer.
         $this->assertSame('error', $check['status'] ?? null);
         $this->assertStringContainsString('Database server: MariaDB 10.6.28. Needed: at least MariaDB 10.11 or MySQL 8.4.', (string) $check['detail']);
         $this->assertStringContainsString('The hoster (the operator of the web space) has to upgrade the database server', (string) $check['detail'], 'the text of the update page (0.47.1)');
@@ -128,7 +128,7 @@ class SystemStatusTest extends TestCase
 
     public function test_an_old_database_server_raises_a_system_notification_mailed_once_and_resolved_after_the_upgrade(): void
     {
-        // 0.47.2 (review 0.47.1 / 4B).
+        // 0.47.2.
         $this->user('administrator', 'admin@example.org');
         $check = fn () => $this->artisan('kasmin:system:check')->run(); // @phpstan-ignore method.nonObject
         $this->databaseServer('MySQL', '8.0.40');

@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Books entries (E1): balanced lines, the period of the date must be open, income and expenses get a cost centre (the
+ * Books entries: balanced lines, the period of the date must be open, income and expenses get a cost centre (the
  * one given, else the one of the event of the line, else the account's standard one, else the standard cost centre), the
  * equity account of the funds gets a fund. A line can name the event it is for (0.33); in a typed booking only a line of
  * income or expenses, and only an event of its cost centre. Numbers run over all years. Entries are reversed, never
@@ -26,8 +26,8 @@ use Illuminate\Support\Facades\DB;
 class Journal
 {
     /**
-     * Kinds that people type in or the closing makes – no document behind them. Every booking needs an open period now
-     * (R12); the list says which bookings keep a receipt file of their own (retention of receipt files, R38).
+     * Kinds that people type in or the closing makes – no document behind them. Every booking needs an open period now;
+     * the list says which bookings keep a receipt file of their own (retention of receipt files).
      */
     public const TYPED = ['manual', 'fund_transfer', 'opening', 'allocation', 'closing'];
 
@@ -47,7 +47,7 @@ class Journal
     /** Accounts kept per supplier (open items): the payables of supplier invoices. */
     public const PER_SUPPLIER = ['supplier_payables'];
 
-    /** Accounts kept per organisation of the address book as a customer (V11): its receivables and its credits. */
+    /** Accounts kept per organisation of the address book as a customer: its receivables and its credits. */
     public const PER_ORGANISATION = ['receivables', 'credits'];
 
     /** The folders of receipt files: typed bookings, expense claims and supplier invoices. */
@@ -70,7 +70,7 @@ class Journal
      */
     public static function reversible(JournalEntry $entry): bool
     {
-        // The list of the bookings loads the reversal and the asset with its rows (review of package 19b: two queries per row before);
+        // The list of the bookings loads the reversal and the asset with its rows (two queries per row before);
         // reverse() checks both again under its lock.
         return in_array($entry->kind, self::REVERSIBLE, true) && $entry->source_type === null && $entry->reverses_id === null
             && ! ($entry->relationLoaded('reversal') ? $entry->reversal !== null : $entry->reversal()->exists())
@@ -90,7 +90,7 @@ class Journal
 
     /**
      * @param  array{date: \DateTimeInterface|string, text: string, receipt?: string|null, receipt_path?: string|null, kind?: string, source?: Model|null, once?: bool, reversal?: bool, period_closing_id?: int|null, created_by_id?: int|null}  $entry  once: false for a document that gets several entries of a kind (the money of a payment moving between receivables and credits); reversal: the counter-entry of a booking, which may use accounts and cost centres that are no longer active
-     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, organisation_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null, defer_until?: string|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves); defer_until: the first day of the period of a membership fee (package 17) – income for a later accounting period is deferred until it begins
+     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, organisation_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null, defer_until?: string|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves); defer_until: the first day of the period of a membership fee – income for a later accounting period is deferred until it begins
      */
     public function post(array $entry, array $lines, bool $closing = false): JournalEntry
     {
@@ -116,7 +116,7 @@ class Journal
                     return $existing; // already booked (documents are booked once)
                 }
             }
-            // Every booking needs an open period on its day; Kasmin never creates one by itself (R12). The refusal names the
+            // Every booking needs an open period on its day; Kasmin never creates one by itself. The refusal names the
             // period in the way with its dates, so the documents wait and people see what to do.
             // Read with a shared lock: a closing of the period (which locks it for update) waits for the bookings in progress,
             // and a booking waits for a closing in progress – so nothing is booked into a period while it is being closed.
@@ -154,7 +154,7 @@ class Journal
                         DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
                     }
                 }
-                // The same for a membership fee whose period has begun already (package 17).
+                // The same for a membership fee whose period has begun already.
                 foreach (array_unique(array_filter(array_column($rows, 'deferred_until'), fn (?string $day) => $day !== null)) as $day) {
                     if (Deferrals::dueDayOf(Carbon::parse($day))?->lte(LocalTime::today()) === true) {
                         DB::afterCommit(fn () => app(Deferrals::class)->safelyForPeriods());
@@ -171,8 +171,8 @@ class Journal
 
     /**
      * A counter-entry with the opposite sides; dated on the original date while its period is open, else today. Every line on
-     * the cost centre it is on now (94A, package 15: CostCenterMoves::mirror) – a series of its event that changed its cost
-     * centre since moved it (73B) –, with the series locked first (95A).
+     * the cost centre it is on now (CostCenterMoves::mirror) – a series of its event that changed its cost
+     * centre since moved it –, with the series locked first.
      */
     public function reverse(JournalEntry $entry, ?string $text = null, \DateTimeInterface|string|null $date = null): JournalEntry
     {
@@ -184,7 +184,7 @@ class Journal
         $date ??= $original !== null && ! $original->isClosed() ? $entry->date : LocalTime::today();
         $this->periods->open($date);
         $reversal = DB::transaction(function () use ($entry, $text, $date) {
-            // The series of the events first (95A), then the booking – locked and checked again: two clicks at once give one reversal.
+            // The series of the events first, then the booking – locked and checked again: two clicks at once give one reversal.
             CostCenterMoves::lockSeries($entry->lines()->whereNotNull('cost_center_id')->pluck('event_id')->map(fn (mixed $id) => is_numeric($id) ? (int) $id : null));
             $locked = JournalEntry::query()->whereKey($entry->id)->lockForUpdate()->firstOrFail();
             if ($locked->reverses_id !== null || $locked->reversal()->exists()) {
@@ -221,7 +221,7 @@ class Journal
                 throw AccountingException::because('account');
             }
             if ($manual && $account->system_key === 'suspense') {
-                // Kept by Kasmin from the payments, so it always is what is not assigned yet (R18).
+                // Kept by Kasmin from the payments, so it always is what is not assigned yet.
                 throw AccountingException::because('suspense_typed', ['account' => $account->name]);
             }
             $debit = max(0, (int) ($line['debit'] ?? 0));
@@ -233,7 +233,7 @@ class Journal
                 throw AccountingException::because('both_sides');
             }
             $event = $this->event($line['event'] ?? null);
-            // Package 17: the first day of the period of a membership fee (never typed in: only documents name it).
+            // The first day of the period of a membership fee (never typed in: only documents name it).
             $until = ! $manual && is_string($line['defer_until'] ?? null) ? Carbon::parse($line['defer_until'])->toDateString() : null;
             if ($manual && $event !== null && ! $account->isResult()) {
                 throw AccountingException::because('event_line', ['account' => $account->name]); // an event goes on income and expenses
@@ -266,7 +266,7 @@ class Journal
                 $real = $account;
                 $account = Deferrals::accountFor($account);
             } elseif ($event === null && $until !== null && $account->isResult() && ! in_array($kind, Deferrals::NOT_DEFERRED, true) && Deferrals::after($until, $period)) {
-                // Package 17: a membership fee for a period in a later accounting period waits the same way (Deferrals).
+                // A membership fee for a period in a later accounting period waits the same way (Deferrals).
                 $real = $account;
                 $account = Deferrals::accountFor($account);
             }
@@ -289,7 +289,7 @@ class Journal
                 'account_id' => $account->id, 'debit_cents' => $debit, 'credit_cents' => $credit, 'cost_center_id' => $costCenter?->id,
                 'fund_id' => $fund?->id, 'person_id' => isset($line['person_id']) ? (int) $line['person_id'] : null,
                 'supplier_id' => isset($line['supplier_id']) ? (int) $line['supplier_id'] : null,
-                // An organisation of the address book on the receivables and credits (V11), instead of a person.
+                // An organisation of the address book on the receivables and credits, instead of a person.
                 'organisation_id' => isset($line['organisation_id']) && in_array($account->system_key, self::PER_ORGANISATION, true) ? (int) $line['organisation_id'] : null,
                 'text' => isset($line['text']) ? mb_substr((string) $line['text'], 0, 250) : null,
                 'event_id' => $event?->id, 'deferred_account_id' => $real?->id, 'deferred_until' => $real !== null && $event === null ? $until : null,
@@ -303,7 +303,7 @@ class Journal
      * Locks the numbering of the bookings (post() takes the next number under this lock) and returns the last number given.
      * The row is only inserted while it is missing (the first booking of an installation): an INSERT IGNORE of a row that
      * exists takes a shared lock on it in InnoDB, and two bookings at once that both held it and then asked for the lock for
-     * update waited for each other – one of them failed with a deadlock (review of package 15). Only reads with a lock: a
+     * update waited for each other – one of them failed with a deadlock. Only reads with a lock: a
      * plain read here would fix the snapshot of the transaction before the wait (CostCenterMoves::current()).
      */
     public static function lockNumbering(): int

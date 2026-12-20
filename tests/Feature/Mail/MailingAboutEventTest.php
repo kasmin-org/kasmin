@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
-/** N11 (B3): a mailing to an event knows the event and the registrations of its recipients. */
+/** A mailing to an event knows the event and the registrations of its recipients. */
 class MailingAboutEventTest extends TestCase
 {
     use RefreshDatabase;

@@ -24,7 +24,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Roles of a person with period (RO01); only administrators.
+ * Roles of a person with period; only administrators.
  */
 class RolesRelationManager extends RelationManager
 {
@@ -58,7 +58,7 @@ class RolesRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        // Roles through groups are given and taken on the page of the group (V17).
+        // Roles through groups are given and taken on the page of the group.
         return $table->description(fn () => $this->viaGroups())->columns([
             TextColumn::make('role.key')->label(__('roles.role'))->formatStateUsing(fn (RoleAssignment $record) => $record->role?->label()),
             TextColumn::make('event.title')->label(__('admin.event.singular'))->placeholder('–'),

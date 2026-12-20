@@ -10,8 +10,8 @@ use App\Models\Participation;
 use App\Models\Person;
 
 /**
- * Starts automations when something changes (AT01): status of a registration, member of a group, new person, changed
- * field, new membership (package 17). A problem in an automation never stops the change itself.
+ * Starts automations when something changes: status of a registration, member of a group, new person, changed
+ * field, new membership. A problem in an automation never stops the change itself.
  */
 class Triggers
 {
@@ -68,7 +68,7 @@ class Triggers
         self::fire('on_person_created', $person, null, [], fn () => true);
     }
 
-    /** Package 17: a membership was added (person page, REST/MCP, application form) – e.g. to invoice the joining fee at once. */
+    /** A membership was added (person page, REST/MCP, application form) – e.g. to invoice the joining fee at once. */
     public static function membershipAdded(Membership $membership): void
     {
         $person = $membership->person;

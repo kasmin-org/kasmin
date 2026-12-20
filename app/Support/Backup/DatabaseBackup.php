@@ -12,7 +12,7 @@ use RuntimeException;
 /**
  * Writes a gzip-compressed SQL dump of the database using PHP only (no mysqldump needed on shared hosting).
  *
- * 96A: only the tables of Kasmin (Tables::own()) – with a prefix of the tables those with it, without one those its
+ * Only the tables of Kasmin (Tables::own()) – with a prefix of the tables those with it, without one those its
  * migrations create. A database shared with other applications keeps their tables out of the backup, so a restore never
  * brings back or replaces them either.
  */
@@ -44,7 +44,7 @@ class DatabaseBackup
         };
         $mysql = $driver !== 'sqlite';
         $write("-- Kasmin database backup ({$driver}), ".now()->utc()->toIso8601String()."\n");
-        // 96A: the prefix of the tables, for the message of a restore into an installation with another one.
+        // The prefix of the tables, for the message of a restore into an installation with another one.
         $write('-- Table prefix: '.(Tables::prefix() === '' ? '(none)' : Tables::prefix())."\n");
         // Without this, restoring stops at the first table that refers to a later one.
         $write($mysql ? "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n" : "PRAGMA foreign_keys=OFF;\n");

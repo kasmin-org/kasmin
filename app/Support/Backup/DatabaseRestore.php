@@ -10,7 +10,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Brings a database backup made by Kasmin back, in the browser and without other tools (N07, no shell). Everything in
+ * Brings a database backup made by Kasmin back, in the browser and without other tools (no shell). Everything in
  * the database is replaced. Before that the current state is saved as a backup of its own, so a wrong click can be
  * undone. Only for MySQL and MariaDB – the databases Kasmin runs on in production.
  *
@@ -18,11 +18,11 @@ use Throwable;
  * before anything is changed. A prepared file cannot run GRANT, CREATE TRIGGER, SELECT … INTO OUTFILE, a table of the
  * CONNECT engine that reads files, or anything else the database user may do.
  *
- * 96A: only the tables of Kasmin are replaced (Tables::own()). The tables of other applications in a shared database stay
+ * Only the tables of Kasmin are replaced (Tables::own()). The tables of other applications in a shared database stay
  * as they are. A backup without the table of the migrations with the prefix of this installation is refused: it was made with
- * another prefix, or is no backup of Kasmin. 107B: a backup with any other table is refused as a whole, never restored in part.
+ * another prefix, or is no backup of Kasmin. A backup with any other table is refused as a whole, never restored in part.
  *
- * N11 (F30): a backup of a version before 0.66 is refused as well – this version cannot bring its database up to date
+ * A backup of a version before 0.66 is refused as well – this version cannot bring its database up to date
  * (SchemaGuard::BASELINE). It is recognised by the first migration of those versions in its table of the migrations.
  */
 class DatabaseRestore
@@ -77,14 +77,14 @@ class DatabaseRestore
         }
         $tables = $this->check($gzFile);
         $own = array_values(array_filter($tables, fn (string $table): bool => Tables::isOwn($table)));
-        // 96A: without the table of the migrations of this installation the backup holds no Kasmin of this prefix – restoring
+        // Without the table of the migrations of this installation the backup holds no Kasmin of this prefix – restoring
         // it would leave an empty database (another prefix: Kasmin cannot change the prefix of a backup, docs/admin/database.md).
         if (! in_array(Tables::prefix().'migrations', $own, true)) {
             throw new RuntimeException((string) __('system.restore.other_prefix', [
                 'backup' => $prefix, 'here' => Tables::prefix() === '' ? __('system.restore.no_prefix') : Tables::prefix(),
             ]));
         }
-        // Review before 0.66: a table of Kasmin refers only to tables of Kasmin. A foreign key to a table of another
+        // A table of Kasmin refers only to tables of Kasmin. A foreign key to a table of another
         // application (or database) – never written by Kasmin – would let a prepared backup stop that application from
         // deleting its own rows, or make them disappear from Kasmin with ON DELETE CASCADE.
         $quoted = array_map(fn (string $t): string => '`'.$t.'`', $own);
@@ -96,7 +96,7 @@ class DatabaseRestore
             }
         }
 
-        // 107B: tables that are not Kasmin's: the backup is refused as a whole – restoring only a part would leave the other
+        // Tables that are not Kasmin's: the backup is refused as a whole – restoring only a part would leave the other
         // application at another point in time without a word.
         $foreign = array_values(array_diff($tables, $own));
         if ($foreign !== []) {
@@ -126,7 +126,7 @@ class DatabaseRestore
         $before = basename($this->backup->create('before-restore'));
         @set_time_limit(0);
         rescue(fn () => Cache::flush(), report: false); // the cache may live in the database
-        // 96A: every table of Kasmin goes (also those the backup does not know), the tables of other applications stay.
+        // Every table of Kasmin goes (also those the backup does not know), the tables of other applications stay.
         Tables::dropOwn();
         $pdo = DB::connection()->getPdo();
         try {
@@ -147,7 +147,7 @@ class DatabaseRestore
 
     /**
      * Throws if a statement of the backup is not one Kasmin writes (allowed()), with its number and beginning. Returns the
-     * tables of the backup (96A).
+     * tables of the backup.
      *
      * @return list<string>
      */
@@ -163,7 +163,7 @@ class DatabaseRestore
             }
             if (($table = self::tableOf($statement)) !== null) {
                 $tables[$table] = true;
-                // Review before 0.66: the tables a CREATE TABLE refers to with a foreign key (checked in inspect()).
+                // The tables a CREATE TABLE refers to with a foreign key (checked in inspect()).
                 foreach (str_starts_with(ltrim($statement), 'CREATE TABLE') ? self::references($statement) : [] as $other) {
                     $this->references[$table][] = $other;
                 }
@@ -174,7 +174,7 @@ class DatabaseRestore
     }
 
     /**
-     * The tables the foreign keys of a CREATE TABLE refer to (review before 0.66), as written: `name`, or `database`.`name`
+     * The tables the foreign keys of a CREATE TABLE refer to, as written: `name`, or `database`.`name`
      * for one in another database. Texts (a COMMENT '… REFERENCES `x` …') do not count.
      *
      * @return list<string>
@@ -219,7 +219,7 @@ class DatabaseRestore
         }
         if (preg_match('/^CREATE TABLE '.$name.' \(/', $statement) === 1) {
             // The engine exactly once: the server takes the last one, and it may be written without "=", in quotes or in
-            // backticks ("ENGINE=InnoDB ENGINE 'CONNECT'", review after 0.46.2).
+            // backticks ("ENGINE=InnoDB ENGINE 'CONNECT'").
             return preg_match('/\)\s*ENGINE=(InnoDB|MyISAM|Aria)\b[^;()]*;$/s', $bare) === 1
                 && preg_match_all('/\bENGINE\b/i', $bare) === 1
                 && preg_match('/\b(SELECT|DIRECTORY|CONNECTION|UNION|TABLESPACE|PARTITION|ENCRYPTION_KEY_ID|DEFINER|TRIGGER|PROCEDURE|FUNCTION|EVENT|LOAD_FILE)\b|;.*;/is', $bare) !== 1;

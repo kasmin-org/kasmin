@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Editing, versions, standard texts and preview of mail templates (MT01–MT09).
+ * Editing, versions, standard texts and preview of mail templates.
  */
 class TemplateEditorTest extends TestCase
 {

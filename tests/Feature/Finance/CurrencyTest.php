@@ -31,7 +31,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** N11 (F37): one currency per installation, euro or Swiss franc, chosen until the first amount is there. */
+/** One currency per installation, euro or Swiss franc, chosen until the first amount is there. */
 class CurrencyTest extends TestCase
 {
     use RefreshDatabase;

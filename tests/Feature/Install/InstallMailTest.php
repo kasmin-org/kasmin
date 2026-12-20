@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * 02b (review 0.50 / 1A): the installers ask for the mail server, test it (login and a test mail to the first administrator)
+ * The installers ask for the mail server, test it (login and a test mail to the first administrator)
  * and store it as the one mail account of the installation – so that the first login works on web hosting.
  */
 class InstallMailTest extends TestCase
@@ -97,7 +97,7 @@ class InstallMailTest extends TestCase
 
     public function test_the_form_asks_for_the_mail_server_and_explains_what_cannot_be_checked(): void
     {
-        // N2: step 5 of the wizard – SSL/TLS, STARTTLS, no encryption; N10 (11, 13): STARTTLS on port 587 to begin with, "Check" and
+        // Step 5 of the wizard – SSL/TLS, STARTTLS, no encryption; STARTTLS on port 587 to begin with, "Check" and
         // "Continue" apart.
         $this->wizardStep(5)->assertOk()->assertSee('5 · Mail server')->assertSeeHtml('name="smtp_host"')->assertSeeHtml('name="action" value="check"')
             ->assertSee('STARTTLS, usually port 587 (also 25)')->assertSee('no encryption')->assertSeeHtml('name="smtp_port" id="smtp_port" inputmode="numeric" maxlength="5" value="587"')
@@ -113,7 +113,7 @@ class InstallMailTest extends TestCase
         $this->assertCount(1, self::$checks);
         $this->assertSame('office@example.org', self::$checks[0]['to']);
         $this->assertSame('Kasmin: test mail of the installation', self::$checks[0]['subject']);
-        // The port of STARTTLS when none is given (N10: 587), the sender name of the organisation, the address in lower case.
+        // The port of STARTTLS when none is given (587), the sender name of the organisation, the address in lower case.
         $this->assertSame(['host' => 'smtp.example.org', 'port' => 587, 'encryption' => 'tls', 'username' => 'camp@example.org', 'password' => 'secret-Pass#1',
             'from_address' => 'camp@example.org', 'from_name' => 'Example Camp Association via Kasmin'], self::$checks[0]['smtp']);
 
@@ -307,7 +307,7 @@ class InstallMailTest extends TestCase
         putenv('KASMIN_MAIL_FROM_ADDRESS=camp@example.org');
         putenv('KASMIN_MAIL_PASSWORD=from-setup');
 
-        // N2: no second question – shown, taken over or changed.
+        // No second question – shown, taken over or changed.
         $this->wizardStep(5)->assertOk()->assertSeeHtml('data-mail-given')->assertSee('Server mail.example.org, port 465, encryption: SSL/TLS')->assertDontSee('from-setup');
         $this->get('/install?step=5&change_mail=1&lang=en')->assertOk()->assertSeeHtml('value="mail.example.org"')
             ->assertSee(__('install.mail.password_given', [], 'en'))->assertDontSee('from-setup');
@@ -354,7 +354,7 @@ class InstallMailTest extends TestCase
         self::$failure = null;
         $this->artisan('kasmin:install', $options + $smtp)->expectsOutputToContain('Test mail sent to admin@example.org')->assertSuccessful(); // @phpstan-ignore method.nonObject
         $account = MailAccount::query()->firstOrFail();
-        $this->assertSame(['smtp.example.org', 587], [$account->smtp_host, $account->smtp_port]); // N10 (11): STARTTLS on port 587
+        $this->assertSame(['smtp.example.org', 587], [$account->smtp_host, $account->smtp_port]); // STARTTLS on port 587
 
         // In a terminal: asked; after a failed test the person corrects the data.
         Schema::dropAllTables();

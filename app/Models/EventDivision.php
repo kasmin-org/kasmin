@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A way to divide the people of an event: groups, rooms or a duty (EC04).
+ * A way to divide the people of an event: groups, rooms or a duty.
  *
  * @property int $id
  * @property int $event_id

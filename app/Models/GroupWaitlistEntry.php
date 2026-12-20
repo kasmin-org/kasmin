@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A person on the waitlist of a group (WL01).
+ * A person on the waitlist of a group.
  *
  * @property int $id
  * @property int $group_id

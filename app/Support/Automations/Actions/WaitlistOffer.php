@@ -13,7 +13,7 @@ use App\Support\LocalTime;
 use App\Support\Mail\Notifier;
 
 /**
- * A05: free places go to the next people on the waitlist as an offer with a deadline; the legal guardians accept
+ * Free places go to the next people on the waitlist as an offer with a deadline; the legal guardians accept
  * or decline in the portal. Config: offer_days (default 7).
  */
 class WaitlistOffer implements Action

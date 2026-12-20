@@ -19,9 +19,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Legal guardians fill in and confirm the person forms of their children (SF13–SF16, SF22); adults – everybody without a
- * running legal guardian – fill in and confirm their own, the safety sheet included (V7). Everybody maintains its own
- * further emergency contacts, which apply to its children too (FD01–FD02, R2).
+ * Legal guardians fill in and confirm the person forms of their children; adults – everybody without a
+ * running legal guardian – fill in and confirm their own, the safety sheet included. Everybody maintains its own
+ * further emergency contacts, which apply to its children too.
  */
 class PortalFormController extends Controller
 {
@@ -51,7 +51,7 @@ class PortalFormController extends Controller
         ]);
     }
 
-    /** Own forms: a child (with a running legal guardian) only reads them, an adult fills them in itself (SF20, V7). */
+    /** Own forms: a child (with a running legal guardian) only reads them, an adult fills them in itself. */
     private function readOnly(Person $person): bool
     {
         return ! Audience::fillsInOwn($person);
@@ -73,7 +73,7 @@ class PortalFormController extends Controller
         }
         $rules = $this->forms->rules($model, $person, $before) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
         $data = $request->validate($rules, [], $this->forms->attributes($model) + ($contacts ? EmergencyContacts::attributes('contacts') : []));
-        // The form and its emergency contacts are confirmed together (package 02c).
+        // The form and its emergency contacts are confirmed together.
         $response = DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
             if ($contacts) {
                 app(EmergencyContacts::class)->saveSheetRows($person, $this->guardian($request), (array) ($data['contacts'] ?? []), 'portal');
@@ -87,8 +87,8 @@ class PortalFormController extends Controller
     }
 
     /**
-     * Thank-you mail of a form that names one (N4; before: the safety sheet); the summary only if the legal guardian asks for
-     * it (SF18, SF19).
+     * Thank-you mail of a form that names one (before: the safety sheet); the summary only if the legal guardian asks for
+     * it.
      */
     private function thank(Request $request, Form $form, Person $child, FormResponse $response): void
     {
@@ -100,12 +100,12 @@ class PortalFormController extends Controller
         $summary = $request->input('summary') === 'without_numbers';
         $mail = app(Composer::class)->queue($template, $guardian, ['children' => [$child], 'form' => $form], attachments: $summary ? [['form_response_id' => $response->id]] : null);
         if ($summary && $mail !== null) {
-            Audit::record('form.summary_sent', $child, null, ['form' => $form->key, 'confidential' => true]); // the safety sheet (Q6: health data)
+            Audit::record('form.summary_sent', $child, null, ['form' => $form->key, 'confidential' => true]); // the safety sheet (health data)
         }
     }
 
     /**
-     * The own further emergency contacts (they apply to the person and its children, R2) and those of each own child (P38:
+     * The own further emergency contacts (they apply to the person and its children) and those of each own child (P38:
      * e.g. the other legal guardian, who is an emergency contact of the child, without access).
      */
     public function emergencyContacts(Request $request): View
@@ -155,7 +155,7 @@ class PortalFormController extends Controller
     {
         $person = $this->guardian($request);
 
-        // Children may see their forms but not change them (SF20); adults fill in their own (V7).
+        // Children may see their forms but not change them; adults fill in their own.
         if ($person->public_id === $publicId) {
             abort_if($this->readOnly($person) && ! $request->isMethod('GET'), 403);
 
@@ -165,7 +165,7 @@ class PortalFormController extends Controller
         return $person->wards()->where('public_id', $publicId)->firstOrFail();
     }
 
-    /** The address names the form by its number (R15), e.g. …/forms/12; the internal key is not part of addresses. */
+    /** The address names the form by its number, e.g. …/forms/12; the internal key is not part of addresses. */
     private function form(string $id): Form
     {
         abort_unless(ctype_digit($id), 404);

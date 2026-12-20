@@ -1,7 +1,7 @@
 @php
     $money = fn (int $c) => \App\Models\Invoice::money($c);
     $grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem';
-    // G19: every row is named like the menu entry it opens; the undeliverable mails open the mail log filtered (B4).
+    // Every row is named like the menu entry it opens; the undeliverable mails open the mail log filtered.
     $links = [
         'approvals' => \App\Filament\Resources\AutomationRuns\AutomationRunResource::getUrl('index'),
         'held_mails' => \App\Filament\Resources\HeldMails\HeldMailResource::getUrl('index'),
@@ -25,10 +25,10 @@
         'bounced' => \App\Filament\Resources\OutgoingMails\OutgoingMailResource::canAccess(),
         'unmatched_payments' => \App\Filament\Resources\Payments\PaymentResource::canAccess(),
     ];
-    // G25: only what is to do – rows with a number above 0; the registrations of the last 7 days are no task (the tiles of the
+    // Only what is to do – rows with a number above 0; the registrations of the last 7 days are no task (the tiles of the
     // events show them). Warnings (bus overbooked, registration closing soon) come first.
     $tasks = collect($todos)->except('new_registrations')->reject(fn ($count, $key) => $key === 'unmatched_payments' && $finance === null)->filter(fn ($count) => $count > 0);
-    // The warnings name only events the person may open (TodoOverview): each leads to the registrations of its event (G26).
+    // The warnings name only events the person may open (TodoOverview): each leads to the registrations of its event.
     $eventUrl = fn (int $id) => \App\Filament\Resources\Events\EventResource::getUrl('registrations', ['record' => $id]);
     // Who is still missing leads to the list with the names, for who may see it.
     $mayList = fn (int $id) => \App\Support\Lists\EventLists::mayView(auth()->user(), 'missing', $id);
@@ -66,7 +66,7 @@
                 </ul>
             </x-filament::section>
         @endif
-        {{-- G15: a tile without content is left out. --}}
+        {{-- A tile without content is left out. --}}
         @if ($forms !== [])
             <x-filament::section :heading="__('dashboard.forms')">
                 <ul class="text-sm">

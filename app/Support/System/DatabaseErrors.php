@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Database errors without the values of the query (P08, 0.46.2). The message of a QueryException contains the SQL with
+ * Database errors without the values of the query (0.46.2). The message of a QueryException contains the SQL with
  * every value put in – names, e-mail addresses, dates of birth – and the error of the server often repeats one ("Duplicate
  * entry 'alex@example.org'"). Kasmin never writes these to the log: bootstrap/app.php reports every QueryException – also
  * one wrapped in another exception (reportWrapped()) – through here, with the SQLSTATE, the error number of the server, its message with quoted values replaced by
@@ -73,7 +73,7 @@ class DatabaseErrors
         $info = $e->errorInfo ?? [];
         $number = $info[1] ?? null;
         // The server does not escape a quote in a value it repeats ("Duplicate entry 'o'brien@example.org' for key …"), so
-        // the pattern below alone would cut such a value in two and log the rest (review of 0.46.2): first every value of
+        // the pattern below alone would cut such a value in two and log the rest: first every value of
         // the query, the longest first; then everything between "Duplicate entry '" and "' for key" (the server shortens
         // long values and joins the parts of a key with "-"); then every quoted text that is left.
         $server = self::withoutValues((string) ($info[2] ?? ''), $e);

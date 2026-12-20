@@ -12,7 +12,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The newsletter in the list of people (N11, 43): a filter, and people from outside who only get the newsletter are left out of the
+ * The newsletter in the list of people: a filter, and people from outside who only get the newsletter are left out of the
  * list – with their number and a click to show them. A search, the filter of the newsletter and the click show them, with a badge.
  */
 final class NewsletterColumns

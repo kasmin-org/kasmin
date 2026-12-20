@@ -13,7 +13,7 @@ return [
         'has_links' => '{1} Eine Person hat noch eine erziehungsberechtigte Person. Beenden Sie diese Erziehungsberechtigung zuerst.|[2,*] Es gibt noch :count Verknüpfungen Kind – Erziehungsberechtigte. Beenden Sie sie zuerst (Personenseite oder REST/MCP).',
         'off' => 'Kinder und Erziehungsberechtigte werden nicht verwendet (globale Einstellungen).',
     ],
-    // N10 (18), N11 (S20): Inhalte nachträglich anlegen (dasselbe wie „Verein mit Kindern“ und „Ferienlager“ in der Installation).
+    // Inhalte nachträglich anlegen (dasselbe wie „Verein mit Kindern“ und „Ferienlager“ in der Installation).
     'children_content' => [
         'action' => 'Kinder-Inhalte anlegen',
         'confirm' => 'Für Vereine mit Kindern. Legt an, was davon noch fehlt: das Sicherheitsblatt (Krankenversicherung, Ernährung, Allergien, Medikamente, Fotos) mit seinen Mailvorlagen, die Listen Küche, Medizinisches, Medikamente und Einwilligungen und die Veranstaltungsvorlage „Veranstaltung für Kinder“. Was schon da ist, bleibt unverändert.',
@@ -44,7 +44,7 @@ return [
     'payer' => ['credit_of' => 'Guthaben von'],
     'emergency' => ['singular' => 'Notfallkontakt', 'plural' => 'Notfallkontakte', 'add' => 'Notfallkontakt hinzufügen', 'none' => 'Keine weiteren Notfallkontakte.', 'hint' => 'Die erziehungsberechtigte Person ist ohnehin Notfallkontakt ihrer Kinder. Weitere Kontakte (z. B. die andere erziehungsberechtigte Person) gelten für die Person und für ihre Kinder.'],
     'revoke_links' => 'Links in Mails ungültig machen', 'revoke_links_hint' => 'Alle Links in bisherigen Mails an diese Person werden ungültig (z. B. wenn eine Mail weitergeleitet wurde). Die Person kann sich jederzeit neu anmelden.',
-    // Die Anmeldung einer Person (0.34): wer sich anmelden darf, die Notfall-Sperre (V17), Kinder vor dem Mindestalter (R26).
+    // Die Anmeldung einer Person (0.34): wer sich anmelden darf, die Notfall-Sperre, Kinder vor dem Mindestalter.
     'login' => [
         'status' => [
             'allowed' => 'Darf sich anmelden', 'anonymised' => 'Keine Anmeldung: die Person ist anonymisiert', 'locked' => 'Keine Anmeldung: von Administrator:innen gesperrt',

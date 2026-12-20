@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * Plain arrays of the accounting (E1) for the REST API and MCP. Amounts are decimals in the currency of the
+ * Plain arrays of the accounting for the REST API and MCP. Amounts are decimals in the currency of the
  * installation; every record that can be referenced has its id and its name.
  */
 final class AccountingPresenter
@@ -45,7 +45,7 @@ final class AccountingPresenter
         $booked = $a->lines()->exists();
         $data = [
             'id' => $a->id, 'name' => $a->name, 'number' => $a->number, 'type' => $a->type, 'money' => $a->money, 'iban' => $a->iban,
-            'group' => $a->group !== null ? ['id' => $a->group->id, 'name' => $a->group->name] : null, // package 19
+            'group' => $a->group !== null ? ['id' => $a->group->id, 'name' => $a->group->name] : null,
             'default_cost_center' => self::ref($a->defaultCostCenter), 'active' => $a->active, 'sort' => $a->sort,
             // Assets and expenses: debit minus credit; the others the other way round, as on the page.
             'balance' => self::amount(in_array($a->type, ['asset', 'expense'], true) ? $raw : -$raw),
@@ -82,7 +82,7 @@ final class AccountingPresenter
         $balances = app(Balances::class);
         $difference = null;
         if ($f->account !== null) {
-            // The account compared with all funds on it (E1e.1).
+            // The account compared with all funds on it.
             $onAccount = (int) Fund::query()->where('account_id', $f->account->id)->get()->sum(fn (Fund $x) => $balances->fund($x, now()));
             $difference = self::amount($balances->account($f->account, now()) - $onAccount);
         }
@@ -112,7 +112,7 @@ final class AccountingPresenter
             'id' => $e->id, 'number' => $e->number, 'date' => $e->date->toDateString(), 'text' => $e->text, 'receipt' => $e->receipt,
             'has_receipt_file' => $e->receipt_path !== null, 'receipt_file_deleted_at' => $e->receipt_deleted_at?->toIso8601String(), 'kind' => $e->kind, 'automatic' => $e->isAutomatic(), 'total' => self::amount($e->totalCents()),
             'reverses' => $e->reverses_id, 'reversed_by' => $e->reversal?->id,
-            // Package 19b: where it comes from, the document behind it, and the accounts on each side, as the list of the bookings shows them.
+            // Where it comes from, the document behind it, and the accounts on each side, as the list of the bookings shows them.
             'origin' => Origins::of($e), 'source' => self::source($e),
             'debit_accounts' => self::side($e, 'debit'), 'credit_accounts' => self::side($e, 'credit'),
             'lines' => $e->lines->map(fn (JournalLine $l) => [
@@ -202,7 +202,7 @@ final class AccountingPresenter
                 'moved' => array_map(fn (array $m) => ['event' => self::event($m['event']), 'date' => $m['date']->toDateString(), 'account' => self::ref(Account::query()->find($m['account_id'])),
                     'cost_center' => $m['cost_center_id'] !== null ? $center($m['cost_center_id']) : null, 'result' => self::amount($m['cents']), 'booked' => $m['booked']], $preview['deferrals']['moved']),
                 'carried' => array_map(self::deferral(...), $preview['deferrals']['carried']),
-                // 154B: membership fees for a period in a later accounting period, per first day of that period.
+                // Membership fees for a period in a later accounting period, per first day of that period.
                 'membership_fees' => array_map(self::feeDeferral(...), $preview['deferrals']['fees'] ?? []),
             ],
             'errors' => $preview['errors'], 'warnings' => $preview['warnings'],
@@ -236,7 +236,7 @@ final class AccountingPresenter
     }
 
     /**
-     * 154B (package 19): membership fees deferred into a later period, per first day of the period of the fee.
+     * Membership fees deferred into a later period, per first day of the period of the fee.
      *
      * @param  array{day: Carbon, due: Carbon|null, prepaid: int, deferred_income: int}  $row
      * @return array<string, mixed>

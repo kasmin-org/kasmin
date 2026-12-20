@@ -21,7 +21,7 @@ class ExportEventList extends ApiTool
 
     protected string $scope = 'events:read';
 
-    /** Package 05: the file over MCP with the rights of REST. */
+    /** The file over MCP with the rights of REST. */
     protected bool $givesFile = true;
 
     public function handle(Request $request): Response|ResponseFactory

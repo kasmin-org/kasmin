@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * One execution of an automation: the plan (what would happen), the decision and the result (AT03–AT08).
+ * One execution of an automation: the plan (what would happen), the decision and the result.
  *
  * @property int $id
  * @property int $automation_id

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * AP01: what can be set in the admin interface is also available via REST – contact data, legal guardians,
+ * What can be set in the admin interface is also available via REST – contact data, legal guardians,
  * membership types, automations and events.
  */
 class ApiGapsTest extends TestCase
@@ -73,7 +73,7 @@ class ApiGapsTest extends TestCase
 
         $this->withToken($token)->patchJson($url, ['email' => ' Ann@Example.org ', 'mobile' => '+43 1 234567'])->assertOk();
         $this->withToken($token)->getJson($url)->assertJsonPath('data.email', 'ann@example.org')->assertJsonPath('data.email_confirmed', false)->assertJsonPath('data.mobile', '+43 1 234567');
-        // N3: a second address replaces the first one (there is one per person).
+        // A second address replaces the first one (there is one per person).
         $this->withToken($token)->patchJson($url, ['email' => 'ash@example.org'])->assertOk();
         $this->assertSame(['ash@example.org'], $ann->contactPoints()->where('type', 'email')->pluck('value')->all());
         $this->assertSame('api', AuditEvent::query()->where('action', 'ContactPoint.updated')->latest('id')->firstOrFail()->actor_type);
@@ -114,7 +114,7 @@ class ApiGapsTest extends TestCase
 
         $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertCreated()->assertJsonPath('data.id', $one->public_id);
         $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertOk()->assertJsonPath('data.id', $one->public_id); // already
-        $this->withToken($token)->postJson($url, ['guardian' => $two->public_id])->assertUnprocessable(); // exactly one (P38)
+        $this->withToken($token)->postJson($url, ['guardian' => $two->public_id])->assertUnprocessable(); // exactly one
         $this->withToken($token)->getJson($url)->assertOk()->assertJsonPath('data.id', $one->public_id);
         $this->withToken($token)->getJson("/api/v1/people/{$one->public_id}")->assertJsonPath('data.children.0.id', $ann->public_id);
         $this->assertSame('api', AuditEvent::query()->where('action', 'guardian.added')->latest('id')->firstOrFail()->actor_type);

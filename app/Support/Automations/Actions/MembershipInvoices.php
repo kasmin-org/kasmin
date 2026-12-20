@@ -12,9 +12,9 @@ use App\Support\Finance\MembershipFees;
 use App\Support\LocalTime;
 
 /**
- * PR04: invoices for the yearly membership fee of a chosen year per paying person (a child's legal guardian) – the run by hand
+ * Invoices for the yearly membership fee of a chosen year per paying person (a child's legal guardian) – the run by hand
  * for the types with the yearly interval, e.g. in January or in autumn as a prepayment of the next year. Types that invoice
- * per month, quarter or half year, and those that invoice by themselves on a day, have MembershipPeriodInvoices (package 17);
+ * per month, quarter or half year, and those that invoice by themselves on a day, have MembershipPeriodInvoices;
  * a yearly type can still be invoiced here as well – nothing is invoiced twice.
  */
 class MembershipInvoices implements Action

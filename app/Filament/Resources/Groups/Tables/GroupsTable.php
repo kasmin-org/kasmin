@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
-/** The groups as a tree (N11, 42, GroupTree); in a search or another order each one with the groups above it. */
+/** The groups as a tree (GroupTree); in a search or another order each one with the groups above it. */
 class GroupsTable
 {
     public static function configure(Table $table): Table
@@ -39,7 +39,7 @@ class GroupsTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()->authorizeIndividualRecords(fn (Group $record) => GroupResource::canDelete($record))
-                        // One by one through the model (not one query): it takes roles, fields and forms along (V17, G2).
+                        // One by one through the model (not one query): it takes roles, fields and forms along.
                         ->fetchSelectedRecords()
                         ->modalDescription(fn (Collection $records) => new HtmlString(Str::markdown($records->map(fn (Group $g) => GroupDeletion::message($g))->unique()->implode("\n\n"), ['html_input' => 'escape']))),
                 ]),

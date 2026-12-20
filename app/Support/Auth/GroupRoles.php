@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Roles through groups (V17, "rights through groups: A"). A role given to a group that is kept by hand counts for everybody who
+ * Roles through groups ("rights through groups: A"). A role given to a group that is kept by hand counts for everybody who
  * is a member of the group today – optionally only for one event, as an assignment to a person. Leaving the group ends the role
  * at once, because every check reads the memberships of today. The role administrator is never given to a group.
  *
@@ -225,7 +225,7 @@ final class GroupRoles
         return ApiContext::allows('roles:write') && (! ApiContext::forAi() || ApiContext::allows('approvals:decide'));
     }
 
-    /** After a member joined or left a group with roles: audit log, login for the admin interface, approvers (R34). */
+    /** After a member joined or left a group with roles: audit log, login for the admin interface, approvers. */
     public static function membersChanged(Group $group, int $personId, bool $joined, ?string $source): void
     {
         $assignments = GroupRoleAssignment::query()->where('group_id', $group->id)->with('role')->get();

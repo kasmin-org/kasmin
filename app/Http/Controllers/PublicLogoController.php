@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * 247B: the public logo of the organisation for the head of the portal and of the public forms – without login, only the
+ * The public logo of the organisation for the head of the portal and of the public forms – without login, only the
  * file of the folder of the logo, with its image type and "nosniff".
  */
 class PublicLogoController extends Controller

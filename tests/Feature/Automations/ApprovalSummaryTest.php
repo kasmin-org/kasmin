@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * Approvers get one mail with everything that waits for them, at a time that can be set, instead of one mail per
- * request (AT06). Wanted after the replay of two years showed 95 single mails for one approver.
+ * request. Wanted after the replay of two years showed 95 single mails for one approver.
  */
 class ApprovalSummaryTest extends TestCase
 {

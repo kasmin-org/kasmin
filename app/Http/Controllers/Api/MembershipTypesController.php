@@ -33,9 +33,9 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('name', 'Name of the type (unique).', required: true, type: 'string')]
     #[BodyParameter('pays_fee', 'Membership fee (shown as "Membership fee" in the admin interface): members of this type pay a fee, one per period (fee_interval).', type: 'boolean')]
     #[BodyParameter('fee', 'Yearly fee in the currency (e.g. 40.00).', type: 'number')]
-    #[BodyParameter('revenue_account', 'Income account of the fee: id or exact name. Required (package 16): a new type without it gets Membership fees; null or empty is refused.', type: 'string')]
+    #[BodyParameter('revenue_account', 'Income account of the fee: id or exact name. Required: a new type without it gets Membership fees; null or empty is refused.', type: 'string')]
     #[BodyParameter('cost_center', 'Cost centre of the fee: id or exact name; null: the standard.', type: 'string')]
-    #[BodyParameter('joining_fee', 'Joining fee for new memberships (V18), e.g. 2500.00; 0: none. Independent of pays_fee (package 17); the first instalment is invoiced at once when somebody joins.', type: 'number')]
+    #[BodyParameter('joining_fee', 'Joining fee for new memberships, e.g. 2500.00; 0: none. Independent of pays_fee; the first instalment is invoiced at once when somebody joins.', type: 'number')]
     #[BodyParameter('joining_fee_installments', 'The joining fee in this many instalments (1–20): the first when joining, one more with the first membership fee of each following year.', type: 'integer')]
     #[BodyParameter('first_year', 'Fee in the year of joining (yearly interval only): full, cutoff (first_year_percent from first_year_from), monthly (from the month of joining) or none (from the next full year).', type: 'string')]
     #[BodyParameter('first_year_from', 'With cutoff: the day of the year as MM-DD, e.g. 07-01.', type: 'string')]
@@ -46,8 +46,8 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('fee_run_days', 'With fee_run before: how many days before the first day of the period (1–365).', type: 'integer')]
     #[BodyParameter('fee_due_days', 'Days until an invoice of the membership fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
     #[BodyParameter('joining_fee_due_days', 'Days until the invoice of the joining fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
-    #[BodyParameter('first_period', 'Package 17b (147C): joining in the middle of a shorter period (not yearly) pays months (by months from the month of joining, default) or full (the full first period).', type: 'string')]
-    #[BodyParameter('fee_approval', 'Package 17b (148B): the invoices Kasmin makes by itself (fee_run start or before) wait for the approvers (default true); false: they are made and sent at once.', type: 'boolean')]
+    #[BodyParameter('first_period', 'Package 17b: joining in the middle of a shorter period (not yearly) pays months (by months from the month of joining, default) or full (the full first period).', type: 'string')]
+    #[BodyParameter('fee_approval', 'Package 17b: the invoices Kasmin makes by itself (fee_run start or before) wait for the approvers (default true); false: they are made and sent at once.', type: 'boolean')]
     #[BodyParameter('nonpayment_end_days', 'Package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee (1–365; always after approval, automation membership_nonpayment); null or 0: off (default). Only for types with a membership fee.', type: 'integer')]
     public function store(Request $request): JsonResponse
     {
@@ -62,18 +62,18 @@ class MembershipTypesController extends ApiController
      * package 16), the joining fee for new
      * memberships (joining_fee, joining_fee_installments) and the fee in the year of joining (first_year: full, cutoff with
      * first_year_from MM-DD and first_year_percent, or monthly) and the text of the consent to a membership of the type for the duration of an event
-     * (consent_text). Package 17: the interval of
+     * (consent_text). The interval of
      * the fee (fee_interval: month, quarter, half_year, year), when its invoices are made (fee_run: manual – only yearly –, start,
      * before with fee_run_days) and the days until the invoices of the fee and of the joining fee are due (fee_due_days,
-     * joining_fee_due_days; null = the setting of the invoices). Package 18: the days after the last reminder until an unpaid fee
+     * joining_fee_due_days; null = the setting of the invoices). The days after the last reminder until an unpaid fee
      * ends the membership (nonpayment_end_days; null or 0 = off).
      */
     #[BodyParameter('name', 'Name of the type (unique).', required: false, type: 'string')]
     #[BodyParameter('pays_fee', 'Membership fee (shown as "Membership fee" in the admin interface): members of this type pay a fee, one per period (fee_interval).', type: 'boolean')]
     #[BodyParameter('fee', 'Yearly fee in the currency (e.g. 40.00).', type: 'number')]
-    #[BodyParameter('revenue_account', 'Income account of the fee: id or exact name. Required (package 16): a new type without it gets Membership fees; null or empty is refused.', type: 'string')]
+    #[BodyParameter('revenue_account', 'Income account of the fee: id or exact name. Required: a new type without it gets Membership fees; null or empty is refused.', type: 'string')]
     #[BodyParameter('cost_center', 'Cost centre of the fee: id or exact name; null: the standard.', type: 'string')]
-    #[BodyParameter('joining_fee', 'Joining fee for new memberships (V18), e.g. 2500.00; 0: none. Independent of pays_fee (package 17); the first instalment is invoiced at once when somebody joins.', type: 'number')]
+    #[BodyParameter('joining_fee', 'Joining fee for new memberships, e.g. 2500.00; 0: none. Independent of pays_fee; the first instalment is invoiced at once when somebody joins.', type: 'number')]
     #[BodyParameter('joining_fee_installments', 'The joining fee in this many instalments (1–20): the first when joining, one more with the first membership fee of each following year.', type: 'integer')]
     #[BodyParameter('first_year', 'Fee in the year of joining (yearly interval only): full, cutoff (first_year_percent from first_year_from), monthly (from the month of joining) or none (from the next full year).', type: 'string')]
     #[BodyParameter('first_year_from', 'With cutoff: the day of the year as MM-DD, e.g. 07-01.', type: 'string')]
@@ -84,8 +84,8 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('fee_run_days', 'With fee_run before: how many days before the first day of the period (1–365).', type: 'integer')]
     #[BodyParameter('fee_due_days', 'Days until an invoice of the membership fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
     #[BodyParameter('joining_fee_due_days', 'Days until the invoice of the joining fee is due (0–365); null: the setting of the invoices.', type: 'integer')]
-    #[BodyParameter('first_period', 'Package 17b (147C): joining in the middle of a shorter period (not yearly) pays months (by months from the month of joining, default) or full (the full first period).', type: 'string')]
-    #[BodyParameter('fee_approval', 'Package 17b (148B): the invoices Kasmin makes by itself (fee_run start or before) wait for the approvers (default true); false: they are made and sent at once.', type: 'boolean')]
+    #[BodyParameter('first_period', 'Package 17b: joining in the middle of a shorter period (not yearly) pays months (by months from the month of joining, default) or full (the full first period).', type: 'string')]
+    #[BodyParameter('fee_approval', 'Package 17b: the invoices Kasmin makes by itself (fee_run start or before) wait for the approvers (default true); false: they are made and sent at once.', type: 'boolean')]
     #[BodyParameter('nonpayment_end_days', 'Package 18: the membership ends this many days after the last reminder of an unpaid invoice of its fee (1–365; always after approval, automation membership_nonpayment); null or 0: off (default). Only for types with a membership fee.', type: 'integer')]
     public function update(Request $request, string $type): JsonResponse
     {
@@ -105,23 +105,23 @@ class MembershipTypesController extends ApiController
             'pays_fee' => ['sometimes', 'boolean'],
             'fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:100000'],
             'revenue_account' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'], // id or exact name
-            // V18: joining fee (once or in yearly instalments) and the fee of the year of joining
+            // Joining fee (once or in yearly instalments) and the fee of the year of joining
             'joining_fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
             'first_year' => ['sometimes', Rule::in(FirstYearFees::RULES)], 'first_year_from' => ['sometimes', 'date_format:m-d'],
             'first_year_percent' => ['sometimes', 'integer', 'min:0', 'max:100'],
             // the text of the consent to a membership for the duration of an event (null = the standard text)
             'consent_text' => ['sometimes', 'nullable', 'string', 'max:2000'],
-            // Package 17: interval, when the invoices are made, days until they are due (null = the setting of the invoices)
+            // Interval, when the invoices are made, days until they are due (null = the setting of the invoices)
             'fee_interval' => ['sometimes', Rule::in(MembershipType::INTERVALS)], 'fee_run' => ['sometimes', Rule::in(MembershipType::RUNS)],
             'fee_run_days' => ['sometimes', 'integer', 'min:1', 'max:365'],
             'fee_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'], 'joining_fee_due_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
-            // Package 18: days after the last reminder until an unpaid fee ends the membership (null or 0 = off)
+            // Days after the last reminder until an unpaid fee ends the membership (null or 0 = off)
             'nonpayment_end_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:365'],
-            // Package 17b: joining in the middle of a shorter period (147C), approval of the invoices per type (148B)
+            // Joining in the middle of a shorter period, approval of the invoices per type
             'first_period' => ['sometimes', Rule::in(MembershipType::FIRST_PERIODS)], 'fee_approval' => ['sometimes', 'boolean'],
         ]);
         $data = $this->feeRun(is_array($data) ? $data : [], $model);
-        // Review of package 17: the fee as an instalment of an event is a yearly fee – such a type stays yearly while the event runs.
+        // The fee as an instalment of an event is a yearly fee – such a type stays yearly while the event runs.
         if ($model !== null && isset($data['fee_interval']) && $data['fee_interval'] !== 'year' && ($event = $model->eventInstalmentTitle()) !== null) {
             throw ValidationException::withMessages(['fee_interval' => [(string) __('memberships.interval_event_instalment', ['event' => $event])]]);
         }
@@ -147,7 +147,7 @@ class MembershipTypesController extends ApiController
     }
 
     /**
-     * Package 17: only the yearly interval is invoiced by hand; a shorter one that would still be "by hand" is invoiced on the
+     * Only the yearly interval is invoiced by hand; a shorter one that would still be "by hand" is invoiced on the
      * first day of the period; "before" needs its days.
      *
      * @param  array<array-key, mixed>  $data

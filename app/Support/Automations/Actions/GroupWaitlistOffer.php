@@ -12,7 +12,7 @@ use App\Support\LocalTime;
 use App\Support\People\GroupWaitlist;
 
 /**
- * Free places in groups with a waitlist go to the next people as an offer with a deadline (WL01, WL03). Config:
+ * Free places in groups with a waitlist go to the next people as an offer with a deadline. Config:
  * offer_days (default 14).
  */
 class GroupWaitlistOffer implements Action

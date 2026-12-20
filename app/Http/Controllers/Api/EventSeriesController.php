@@ -83,9 +83,9 @@ class EventSeriesController extends ApiController
             }
             unset($data['cost_center_id']);
             $person = auth()->user();
-            // 76B (package 12c): the name and the cost centre with its moves in one transaction – a refused move keeps the old name.
+            // The name and the cost centre with its moves in one transaction – a refused move keeps the old name.
             $done = DB::transaction(function () use ($model, $data, $assign, $to, $confirm, $person) {
-                // Locked before anything is read: a booking of its events in progress is waited for and seen (review of package 15).
+                // Locked before anything is read: a booking of its events in progress is waited for and seen.
                 EventSeries::query()->whereKey($model->getKey())->lockForUpdate()->first();
                 $model->update($data);
 
@@ -100,7 +100,7 @@ class EventSeriesController extends ApiController
     }
 
     /**
-     * What deleting the series would do (0.42, Q45): its events go into the series into (id, default none – then they book
+     * What deleting the series would do (0.42): its events go into the series into (id, default none – then they book
      * on the standard cost centre); their booking lines in open periods move from its cost centre onto the new one. The
      * number of events, both cost centres, the lines moved and their sums. Changes nothing.
      */
@@ -119,7 +119,7 @@ class EventSeriesController extends ApiController
     }
 
     /**
-     * Deletes the series (0.42, Q45). Its events go into the series into (id, default none: they book on the standard
+     * Deletes the series (0.42). Its events go into the series into (id, default none: they book on the standard
      * cost centre from then on); their booking lines in open periods are moved onto that cost centre by bookings (kind
      * cost_center_move), closed periods stay. Written in the audit log. The answer names what was done.
      */

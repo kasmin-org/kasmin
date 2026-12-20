@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The groups of the chart of accounts (package 19): one level under the five types, each with its accounts in order. Scopes:
+ * The groups of the chart of accounts: one level under the five types, each with its accounts in order. Scopes:
  * finance:read, finance:write. As in the admin interface: a group keeps its type, its name is unique within the type, it is
  * deleted only while it holds no account and is not the last group of its type. The order is changed with `sort` (its place
  * among the groups of the type) and – for the accounts – with `accounts` (all accounts of the group in their new order; an

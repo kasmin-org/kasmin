@@ -1,5 +1,5 @@
 {{--
-    Package 19: editing the chart of accounts. Groups and accounts are sorted by drag and drop (SortableJS, which Filament brings
+    Editing the chart of accounts. Groups and accounts are sorted by drag and drop (SortableJS, which Filament brings
     along as window.Sortable) at their handle – an account also into another group of its type – or with the arrow buttons, the
     way for the keyboard and for small screens. The handles are hidden from screen readers; the buttons name what they move.
 --}}

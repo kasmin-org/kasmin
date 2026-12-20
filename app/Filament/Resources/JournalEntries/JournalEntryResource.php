@@ -50,8 +50,8 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\HtmlString;
 
 /**
- * The journal (E1): every booking with its lines. Typed-in bookings have any number of lines (split bookings);
- * bookings are never changed, only reversed. Package 19b: the central list of the accounting – debit and credit per booking, the
+ * The journal: every booking with its lines. Typed-in bookings have any number of lines (split bookings);
+ * bookings are never changed, only reversed. The central list of the accounting – debit and credit per booking, the
  * origin as a symbol that opens the document, the booking period of the menu as its filter; "Record a booking" offers every
  * kind of booking at one place.
  */
@@ -96,7 +96,7 @@ class JournalEntryResource extends Resource
      */
     public static function entrySchema(): array
     {
-        // Not "Unclear payments": Kasmin keeps it from the payments (R18); not the deferrals of deposits: Kasmin keeps them (0.33).
+        // Not "Unclear payments": Kasmin keeps it from the payments; not the deferrals of deposits: Kasmin keeps them (0.33).
         $accounts = fn () => Account::query()->where('active', true)->where(fn ($query) => $query->whereNull('system_key')->orWhereNotIn('system_key', ['suspense', ...array_values(Deferrals::ACCOUNTS)]))
             ->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all();
         $isResult = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('type'), ['income', 'expense'], true);
@@ -128,7 +128,7 @@ class JournalEntryResource extends Resource
                 PersonPicker::make('person_id')->label(__('accounting.reports.person'))->visible($isPersonal)->fullAccessIn(['finance']),
                 Select::make('supplier_id')->label(__('accounting.suppliers.singular'))->visible($isPerSupplier)->searchable()
                     ->options(fn () => Organisation::query()->suppliers()->orderBy('name')->pluck('name', 'id')->all()),
-                // Instead of a person: an organisation of the address book on its receivables and credits (V11).
+                // Instead of a person: an organisation of the address book on its receivables and credits.
                 Select::make('organisation_id')->label(__('organisations.singular'))->visible($isPerOrganisation)->searchable()
                     ->options(fn () => Organisation::query()->customers()->orderBy('name')->pluck('name', 'id')->all()),
                 TextInput::make('text')->label(__('accounting.line_text'))->maxLength(250)->columnSpan(['md' => 2]),
@@ -139,7 +139,7 @@ class JournalEntryResource extends Resource
 
     public static function table(Table $table): Table
     {
-        // Package 19b: the central list of the bookings – who booked what on which accounts, where it comes from, with links to the
+        // The central list of the bookings – who booked what on which accounts, where it comes from, with links to the
         // ledgers and the documents; columns to choose, search, sort, export and print.
         return $table->defaultSort('number', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['lines.account', 'acquiredAsset', 'reversal'])
@@ -148,7 +148,7 @@ class JournalEntryResource extends Resource
             ->recordAction('lines')
             ->columns([
                 ExportableColumn::make('origin')->label(__('bookings.origin'))->state(fn (JournalEntry $record) => Origins::of($record))->html()
-                    // Follow-up N1 (183B): the name read out is the text of the tooltip – "Open invoice R-2027-0012", not only "Invoice".
+                    // The name read out is the text of the tooltip – "Open invoice R-2027-0012", not only "Invoice".
                     ->formatStateUsing(fn (string $state, JournalEntry $record) => new HtmlString(\Filament\Support\generate_icon_html(Origins::ICONS[$state] ?? 'heroicon-o-question-mark-circle', size: IconSize::Medium)?->toHtml()
                         .'<span class="sr-only">'.e(BookingLinks::document($record)['label'] ?? Origins::label($state)).'</span>'))
                     ->url(fn (JournalEntry $record) => BookingLinks::document($record)['url'] ?? null)
@@ -156,7 +156,7 @@ class JournalEntryResource extends Resource
                     ->exportUsing(fn (JournalEntry $record) => Origins::label(Origins::of($record)))->toggleable(),
                 TextColumn::make('number')->label(__('accounting.number_short'))->sortable()->toggleable(),
                 TextColumn::make('date')->label(__('accounting.date'))->date()->sortable()->toggleable(),
-                // Room for the text: the actions of a row are icons with their name as tooltip (package 19b).
+                // Room for the text: the actions of a row are icons with their name as tooltip.
                 TextColumn::make('text')->label(__('accounting.text'))->wrap()->extraCellAttributes(['class' => 'min-w-48'])
                     ->searchable(query: fn (Builder $query, string $search) => self::search($query, $search)),
                 TextColumn::make('receipt')->label(__('accounting.receipt'))->placeholder('–')->sortable()->toggleable(),
@@ -197,7 +197,7 @@ class JournalEntryResource extends Resource
     }
 
     /**
-     * The accounts on one side of a booking (package 19b): one account as a link to its ledger; several as "several (3)", unfolded
+     * The accounts on one side of a booking: one account as a link to its ledger; several as "several (3)", unfolded
      * with a click into the accounts with their amounts. The export has the names, separated by commas.
      */
     private static function sideColumn(string $side): ExportableColumn

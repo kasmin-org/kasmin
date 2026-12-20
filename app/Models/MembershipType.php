@@ -10,21 +10,21 @@ use App\Support\Settings;
  * @property string $key
  * @property int $fee_cents
  * @property string|null $name
- * @property int|null $revenue_account_id income account of the fees; package 16: required, Membership fees unless another one is chosen
+ * @property int|null $revenue_account_id income account of the fees; Required, Membership fees unless another one is chosen
  * @property int|null $cost_center_id
- * @property int $joining_fee_cents joining fee for new memberships (V18), 0 = none
+ * @property int $joining_fee_cents joining fee for new memberships, 0 = none
  * @property int $joining_fee_installments in how many yearly instalments the joining fee is charged
- * @property int|null $joining_fee_due_days days until the invoice of a joining fee is due (package 17); null: the setting of the invoices
+ * @property int|null $joining_fee_due_days days until the invoice of a joining fee is due; null: the setting of the invoices
  * @property string $first_year full, cutoff, monthly or none: the fee in the year of joining (FirstYearFees), only for the yearly interval
- * @property string $fee_interval month, quarter, half_year or year: the period one fee is for (package 17, FeePeriod)
+ * @property string $fee_interval month, quarter, half_year or year: the period one fee is for (FeePeriod)
  * @property string $fee_run manual (only yearly: the run of a year is started by hand), start (on the first day of the period) or before (fee_run_days before it)
  * @property int $fee_run_days with fee_run before: how many days before the first day of the period the invoices are made
- * @property int|null $fee_due_days days until the invoice of the membership fee is due (package 17); null: the setting of the invoices
+ * @property int|null $fee_due_days days until the invoice of the membership fee is due; null: the setting of the invoices
  * @property int|null $nonpayment_end_days package 18: the membership ends this many days after the last reminder of an unpaid fee
  *                                         invoice (with approval, NonPayment); null = off
  * @property string $first_period months or full: joining in the middle of a shorter period pays by months from the month of
- *                                joining, or the full first period (147C, package 17b)
- * @property bool $fee_approval package 17b (148B): the invoices Kasmin makes by itself for this type wait for the approvers
+ *                                joining, or the full first period
+ * @property bool $fee_approval package 17b: the invoices Kasmin makes by itself for this type wait for the approvers
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
  * @property string|null $consent_text what people consent to when a registration makes them members of this type for the duration of
@@ -40,13 +40,13 @@ class MembershipType extends BaseModel
     protected $attributes = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'first_year' => 'full', 'first_year_from' => '07-01', 'first_year_percent' => 50,
         'fee_interval' => 'year', 'fee_run' => 'manual', 'fee_run_days' => 0, 'first_period' => 'months', 'fee_approval' => true];
 
-    /** Package 17: the period one fee is for (FeePeriod::INTERVALS). */
+    /** The period one fee is for (FeePeriod::INTERVALS). */
     public const INTERVALS = ['month', 'quarter', 'half_year', 'year'];
 
-    /** Package 17: when the invoices of a period are made – by hand (only yearly), on its first day, or some days before. */
+    /** When the invoices of a period are made – by hand (only yearly), on its first day, or some days before. */
     public const RUNS = ['manual', 'start', 'before'];
 
-    /** 147C (package 17b): joining in the middle of a shorter period – by months from the month of joining, or the full period. */
+    /** Joining in the middle of a shorter period – by months from the month of joining, or the full period. */
     public const FIRST_PERIODS = ['months', 'full'];
 
     protected static function booted(): void
@@ -56,7 +56,7 @@ class MembershipType extends BaseModel
             $type->revenue_account_id ??= self::defaultRevenueAccountId();
         });
         static::saving(function (MembershipType $type): void {
-            // Package 17: without a membership fee there is nothing to invoice per period; the joining fee does not need it.
+            // Without a membership fee there is nothing to invoice per period; the joining fee does not need it.
             if (! (bool) $type->getAttribute('pays_fee')) {
                 $type->fee_interval = 'year';
             }
@@ -67,7 +67,7 @@ class MembershipType extends BaseModel
             if ($type->fee_run !== 'before') {
                 $type->fee_run_days = 0;
             }
-            // Package 18: ending on non-payment needs a membership fee; 0 and empty both mean off.
+            // Ending on non-payment needs a membership fee; 0 and empty both mean off.
             $days = $type->getAttributes()['nonpayment_end_days'] ?? null;
             if ($days !== null && (! (bool) $type->getAttribute('pays_fee') || ! is_numeric($days) || (int) $days <= 0)) {
                 $type->setAttribute('nonpayment_end_days', null);
@@ -97,20 +97,20 @@ class MembershipType extends BaseModel
             'fee_run_days' => 'integer', 'fee_due_days' => 'integer', 'joining_fee_due_days' => 'integer', 'nonpayment_end_days' => 'integer'];
     }
 
-    /** Package 17: days until an invoice of the membership fee is due – of the type, else the setting of the invoices. */
+    /** Days until an invoice of the membership fee is due – of the type, else the setting of the invoices. */
     public function feeDueDays(): int
     {
         return $this->fee_due_days ?? Settings::int('invoice_due_days');
     }
 
-    /** Package 17: days until an invoice of the joining fee is due – of the type, else the setting of the invoices. */
+    /** Days until an invoice of the joining fee is due – of the type, else the setting of the invoices. */
     public function joiningFeeDueDays(): int
     {
         return $this->joining_fee_due_days ?? Settings::int('invoice_due_days');
     }
 
     /**
-     * Review of package 17: the title of an event that has not ended whose payment plan has the fee of this type as an
+     * The title of an event that has not ended whose payment plan has the fee of this type as an
      * instalment (kind "member"), or null. Such an instalment invoices the fee once as the fee of the whole year of the event –
      * only a yearly type can be one; with a shorter interval it would cover the year with the fee of one month.
      */

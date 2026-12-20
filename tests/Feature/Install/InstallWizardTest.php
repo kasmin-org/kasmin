@@ -23,7 +23,7 @@ use Mockery;
 use Tests\TestCase;
 
 /**
- * N2: the web installer in steps (4 organisation, 5 mail server, 6 administrator, 7 content), the proposals for the mail server,
+ * The web installer in steps (4 organisation, 5 mail server, 6 administrator, 7 content), the proposals for the mail server,
  * the one installation service of all three ways and the commands of the cron job.
  */
 class InstallWizardTest extends TestCase
@@ -96,7 +96,7 @@ class InstallWizardTest extends TestCase
     public function test_the_whole_wizard_installs_with_one_question_each(): void
     {
         $this->wizardStep(5);
-        // Step 5 (N10, 13): "Check" logs in (or sends a test mail to an address) and stays on the step; the password is kept
+        // Step 5: "Check" logs in (or sends a test mail to an address) and stays on the step; the password is kept
         // encrypted until step 7.
         $smtp = ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'check', 'mail' => 'smtp', 'smtp_host' => 'w0123.webhost.example', 'smtp_port' => '25',
             'smtp_encryption' => 'none', 'smtp_username' => 'kasmin@club.example.org', 'smtp_password' => 'pw-Secret#1', 'mail_from_address' => 'kasmin@example.org', 'mail_from_name' => ''];
@@ -126,7 +126,7 @@ class InstallWizardTest extends TestCase
         file_put_contents($env.'/.env', "APP_ENV=testing\n");
         $this->app->useEnvironmentPath($env);
         config(['kasmin.hook_token' => null, 'kasmin.cron_token' => null]);
-        // N10 (22): "Install" begins the installation in stages; the page shows the progress.
+        // "Install" begins the installation in stages; the page shows the progress.
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 7, 'action' => 'next', 'template' => 'camp', 'accounting' => 'no', 'budgets' => '1', 'disclaimer' => '1'])
             ->assertRedirect('/install');
         $this->get('/install?lang=en')->assertOk()->assertSeeHtml('data-install-progress')->assertSee('Please keep this page open');
@@ -144,7 +144,7 @@ class InstallWizardTest extends TestCase
         $this->assertStringContainsString(e(CronCommands::commandLine()), $html);
         $this->assertStringContainsString('data-cron-web', $html);
         $this->assertNotNull(CronCommands::webUrl());
-        // Review of N2: a token of its own, which opens only the web cron – never KASMIN_HOOK_TOKEN (it would switch the hooks on).
+        // A token of its own, which opens only the web cron – never KASMIN_HOOK_TOKEN (it would switch the hooks on).
         $this->assertMatchesRegularExpression('/^KASMIN_CRON_TOKEN=[A-Za-z0-9]{48}$/m', (string) file_get_contents($env.'/.env'));
         $this->assertStringNotContainsString('KASMIN_HOOK_TOKEN', (string) file_get_contents($env.'/.env'));
         @unlink($env.'/.env');
@@ -154,7 +154,7 @@ class InstallWizardTest extends TestCase
 
     public function test_the_disclaimer_of_the_set_up_script_is_not_asked_again_also_without_putenv(): void
     {
-        // N10 (21): where putenv() is disabled (all-inkl) the values of .env are only in $_ENV and $_SERVER.
+        // Where putenv() is disabled (all-inkl) the values of .env are only in $_ENV and $_SERVER.
         $this->assertFalse(getenv('KASMIN_DISCLAIMER_ACCEPTED'));
         $_ENV['KASMIN_DISCLAIMER_ACCEPTED'] = (string) mktime(12, 0, 0, 12, 16, 2026);
         try {
@@ -185,10 +185,10 @@ class InstallWizardTest extends TestCase
 
     public function test_the_mail_step_proposes_server_sender_and_warns_without_encryption(): void
     {
-        // N10 (9): the MX of the domain (club.example.org has none, example.org has one) is the value the field starts with.
+        // The MX of the domain (club.example.org has none, example.org has one) is the value the field starts with.
         $this->app->instance(NetworkLookup::class, new FakeNetwork(a: ['mx.example.org' => ['203.0.113.25'], 'mail.example.org' => ['203.0.113.26']], mx: ['example.org' => ['mx.example.org']]));
         $page = $this->wizardStep(5)->assertOk();
-        // N10 (12): the sender starts empty, with proposals of the domain of this installation.
+        // The sender starts empty, with proposals of the domain of this installation.
         $page->assertSeeHtml('data-sender="kasmin@example.org"')->assertSeeHtml('data-sender="no-reply@example.org"')->assertSeeHtml('value="Example Camp via Kasmin"')
             ->assertSeeHtml('data-suggest="mx.example.org"')->assertSee('mail server (MX) of example.org')->assertSeeHtml('value="mx.example.org"')
             ->assertSeeHtml('value="587"');
@@ -198,7 +198,7 @@ class InstallWizardTest extends TestCase
         $again = $this->get('/install?step=5&lang=en');
         $this->assertDoesNotMatchRegularExpression('/data-mail-warning data-own="[^"]*" data-check="[^"]*"\s+hidden/', (string) $again->getContent(), 'the yellow warning for a foreign server');
         $again->assertSee('Encryption strongly recommended');
-        // N10 (11): SSL/TLS on port 587 – a hint.
+        // SSL/TLS on port 587 – a hint.
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'next', 'mail' => 'smtp', 'smtp_host' => 'mail.example.org', 'smtp_encryption' => 'ssl',
             'smtp_port' => '587', 'mail_from_address' => 'no']);
         $this->assertDoesNotMatchRegularExpression('/data-port-mismatch\s+hidden/', (string) $this->get('/install?step=5&lang=en')->getContent());
@@ -231,7 +231,7 @@ class InstallWizardTest extends TestCase
         $this->assertSame(['mail server (MX) of kasmin.org, this server', 'reverse lookup (PTR) of 85.13.157.89, this server'], array_column($proposals, 'origin'));
         $this->assertSame([true, true], array_column($proposals, 'local'));
         $this->assertSame([587, 'tls'], [$proposals[0]['port'], $proposals[0]['encryption']], 'STARTTLS on port 587 to begin with');
-        // N10 (10): a name that resolves to SERVER_ADDR is this server – no warning without encryption; the domain behind the proxy is not.
+        // A name that resolves to SERVER_ADDR is this server – no warning without encryption; the domain behind the proxy is not.
         $this->assertFalse(MailSuggestions::warn('none', 'w0227623.kasserver.com', $server, $net));
         $this->assertTrue(MailSuggestions::warn('none', 'demo-dev.kasmin.org', $server, $net), 'the addresses of the proxy are not this server');
         $this->assertTrue(MailSuggestions::warn('none', 'unknown.example.org', $server, $net), 'a name that does not resolve is not this server');
@@ -249,7 +249,7 @@ class InstallWizardTest extends TestCase
         $this->assertSame(['smtp.gmail.com'], MailSuggestions::hosts('https://club.example', [], $net));
         $this->assertSame([], MailSuggestions::hosts('https://none.example', [], $net), 'an MX that does not resolve is no proposal');
 
-        // N10 (11): the usual ports, the coupling of port and encryption and the pairs that rarely work.
+        // The usual ports, the coupling of port and encryption and the pairs that rarely work.
         $this->assertSame(['ssl', 'tls', 'none'], MailEncryption::VALUES);
         $this->assertSame([465, 587, 25], array_values(MailEncryption::PORTS));
         $this->assertSame(['tls', 587], [MailEncryption::DEFAULT, MailEncryption::DEFAULT_PORT]);
@@ -283,7 +283,7 @@ class InstallWizardTest extends TestCase
         $this->assertSame('/usr/bin/php', CronCommands::php('/usr/sbin/php-fpm8.4', '/usr/bin', fn (string $p) => $p === '/usr/bin/php'), 'PHP-FPM cannot run artisan');
         $this->assertSame('/opt/lsphp/bin/php', CronCommands::php('/opt/lsphp/bin/lsphp', '/opt/lsphp/bin', fn (string $p) => $p === '/opt/lsphp/bin/php'));
         $this->assertSame('php', CronCommands::php('/usr/lib/cgi-bin/php-cgi', '/nowhere', fn () => false));
-        // Review of N2: "php" is often another version than the one of the site – the one of the same version first.
+        // "php" is often another version than the one of the site – the one of the same version first.
         $this->assertSame('/usr/bin/php8.4', CronCommands::php('/usr/sbin/php-fpm8.4', '/usr/bin', fn () => true, '8.4'));
         $this->assertStringStartsWith('*/5 * * * * cd '.base_path().' && ', CronCommands::commandLine());
         $this->assertStringEndsWith(' artisan schedule:run >/dev/null 2>&1', CronCommands::commandLine());

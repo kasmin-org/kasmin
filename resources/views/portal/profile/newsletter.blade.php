@@ -1,4 +1,4 @@
-{{-- The newsletter switch (R26): shown while the newsletter is on, or to unsubscribe while somebody is still subscribed. --}}
+{{-- The newsletter switch: shown while the newsletter is on, or to unsubscribe while somebody is still subscribed. --}}
 @php($subscribed = \App\Support\Mail\Newsletter::subscribed($person))
 @if (\App\Support\Mail\Newsletter::enabled() || $subscribed)
     <h2 class="mb-2 text-lg font-semibold">{{ __('newsletter.portal_title') }}</h2>

@@ -17,7 +17,7 @@ use Filament\Support\Enums\Width;
 
 /**
  * "Insert placeholder" and "Insert condition" for the template editor: both are chosen from lists, so nobody has to
- * know the names of the placeholders or the syntax of a condition (MT03).
+ * know the names of the placeholders or the syntax of a condition.
  *
  * In the editor they are buttons of the toolbar and insert at the cursor. For the subject and for the HTML source they
  * are links next to the field and add at the end.
@@ -94,7 +94,7 @@ class TemplateInserts
                     ->visible(fn (Get $get) => in_array($get('operator'), TemplateCatalogue::NEEDS_VALUE, true))
                     ->required(fn (Get $get) => in_array($get('operator'), TemplateCatalogue::NEEDS_VALUE, true))
                     ->numeric(fn (Get $get) => in_array($get('operator'), ['greater', 'less'], true)),
-                // Not trimmed (package 07, TrimInput): the texts are put into a sentence, " and your sibling" needs its space.
+                // Not trimmed (TrimInput): the texts are put into a sentence, " and your sibling" needs its space.
                 Textarea::make('then')->label(__('mail.placeholders.then'))->rows(3)->required()->maxLength(5000)->trim(false),
                 Textarea::make('otherwise')->label(__('mail.placeholders.otherwise'))->rows(2)->maxLength(5000)->trim(false),
             ]);

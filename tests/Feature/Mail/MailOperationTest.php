@@ -27,7 +27,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Bad addresses, images, review and pause of mailings, retention of the mail log (MS05, MT02, MM05, MM08, ML05).
+ * Bad addresses, images, review and pause of mailings, retention of the mail log.
  */
 class MailOperationTest extends TestCase
 {

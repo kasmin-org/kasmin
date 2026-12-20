@@ -50,7 +50,7 @@ class StatisticsTest extends TestCase
 
     public function test_costs_years_and_page(): void
     {
-        // The costs come from the bookings that name the event (0.33, R10): the house on accommodation.
+        // The costs come from the bookings that name the event (0.33): the house on accommodation.
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         app(Journal::class)->post(['date' => '2027-03-01', 'text' => 'House'], [['account' => Account::query()->where('name', 'Accommodation')->firstOrFail(), 'debit' => 300000, 'event' => $this->event],
             ['account' => 'bank', 'credit' => 300000]]);

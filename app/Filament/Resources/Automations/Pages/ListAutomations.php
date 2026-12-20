@@ -9,7 +9,7 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListAutomations extends ListRecords
 {
-    use UndoesSwitchColumns; // N5: "Undo" of the switches in the column Active
+    use UndoesSwitchColumns; // "Undo" of the switches in the column Active
 
     protected static string $resource = AutomationResource::class;
 

@@ -62,7 +62,7 @@ return [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
-            // 96A: never a prefix – a SQLite database is a file of Kasmin alone (and Laravel's SQLite grammar does not
+            // Never a prefix – a SQLite database is a file of Kasmin alone (and Laravel's SQLite grammar does not
             // apply a prefix everywhere, e.g. not in whereJsonContains). DB_PREFIX is for MariaDB and MySQL.
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
@@ -83,17 +83,17 @@ return [
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
-            // 96A: the prefix of every table (e.g. kasmin_), so that Kasmin can share a database with other applications;
+            // The prefix of every table (e.g. kasmin_), so that Kasmin can share a database with other applications;
             // new installations propose kasmin_, existing ones stay without (docs/admin/database.md).
             'prefix' => env('DB_PREFIX', ''),
             'prefix_indexes' => true,
             'strict' => true,
-            // Always InnoDB (R26): transactions and row locks (numbers, payments, bookings) and foreign keys need it.
+            // Always InnoDB: transactions and row locks (numbers, payments, bookings) and foreign keys need it.
             'engine' => 'InnoDB',
-            // Package 11: the session works in UTC, like PHP – times are stored in UTC, whatever zone the server has.
+            // The session works in UTC, like PHP – times are stored in UTC, whatever zone the server has.
             'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                // N2: DB_SSL=tls – an encrypted connection with the certificate of the server checked (the CA file of
+                // DB_SSL=tls – an encrypted connection with the certificate of the server checked (the CA file of
                 // MYSQL_ATTR_SSL_CA, else the certificates of the system); the set-up script writes both.
                 Mysql::ATTR_SSL_CA => $kasminDatabaseCa,
                 Mysql::ATTR_INIT_COMMAND => $kasminSession,
@@ -111,17 +111,17 @@ return [
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
-            // 96A: the prefix of every table (e.g. kasmin_), so that Kasmin can share a database with other applications;
+            // The prefix of every table (e.g. kasmin_), so that Kasmin can share a database with other applications;
             // new installations propose kasmin_, existing ones stay without (docs/admin/database.md).
             'prefix' => env('DB_PREFIX', ''),
             'prefix_indexes' => true,
             'strict' => true,
-            // Always InnoDB (R26): transactions and row locks (numbers, payments, bookings) and foreign keys need it.
+            // Always InnoDB: transactions and row locks (numbers, payments, bookings) and foreign keys need it.
             'engine' => 'InnoDB',
-            // Package 11: the session works in UTC, like PHP – times are stored in UTC, whatever zone the server has.
+            // The session works in UTC, like PHP – times are stored in UTC, whatever zone the server has.
             'timezone' => '+00:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                // N2: DB_SSL=tls – an encrypted connection with the certificate of the server checked (the CA file of
+                // DB_SSL=tls – an encrypted connection with the certificate of the server checked (the CA file of
                 // MYSQL_ATTR_SSL_CA, else the certificates of the system); the set-up script writes both.
                 Mysql::ATTR_SSL_CA => $kasminDatabaseCa,
                 Mysql::ATTR_INIT_COMMAND => $kasminSession,

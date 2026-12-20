@@ -17,14 +17,14 @@ use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
- * Whether the proxy setting fits the requests (02g). Not on every request: once a night the cron job compares the addresses
+ * Whether the proxy setting fits the requests. Not on every request: once a night the cron job compares the addresses
  * Kasmin recorded during the last day (sessions, audit log) with the list of Cloudflare, and the login of an administrator
  * checks the address of its own request.
  *
  *   requests from Cloudflare, setting not "Cloudflare"  → warning UNSET  (limits count per Cloudflare server)
  *   setting "Cloudflare", during the last day
  *     a request through Cloudflare                       → nothing (a request also directly: a quiet hint in the status)
- *     no request at all                                  → nothing (Kasmin is used seldom; package 16)
+ *     no request at all                                  → nothing (Kasmin is used seldom)
  *     no request through it, but requests directly       → warning DIRECT (the site no longer behind Cloudflare?)
  *   setting "Cloudflare", list missing or 3 days old     → warning STALE
  *
@@ -35,7 +35,7 @@ final readonly class ProxyMonitor
 {
     public const string UNSET = 'proxy_cloudflare_unset';
 
-    /** Package 16: Cloudflare chosen, requests came directly during the last day, none through Cloudflare. */
+    /** Cloudflare chosen, requests came directly during the last day, none through Cloudflare. */
     public const string DIRECT = 'proxy_cloudflare_direct';
 
     public const string STALE = 'proxy_cloudflare_list';
@@ -65,7 +65,7 @@ final readonly class ProxyMonitor
         return Docs::url('operations/hosting', $locale).'#reverse-proxy';
     }
 
-    /** The page with a configuration of every kind of proxy (package 12c, 35A), linked below the choice in the settings. */
+    /** The page with a configuration of every kind of proxy, linked below the choice in the settings. */
     public static function configurationsUrl(?string $locale = null): string
     {
         return Docs::url('admin/proxies', $locale);
@@ -92,7 +92,7 @@ final readonly class ProxyMonitor
     }
 
     /**
-     * Package 16: Cloudflare chosen, and during the last day (since the setting was changed, if that is later) requests came
+     * Cloudflare chosen, and during the last day (since the setting was changed, if that is later) requests came
      * directly from outside but none through Cloudflare – the site may no longer be behind Cloudflare. No request at all is no
      * fault (Kasmin is used seldom), a request through Cloudflare settles it.
      */
@@ -129,7 +129,7 @@ final readonly class ProxyMonitor
     }
 
     /**
-     * Package 16: with Cloudflare chosen, during the last day requests came both through Cloudflare and directly – the server is
+     * With Cloudflare chosen, during the last day requests came both through Cloudflare and directly – the server is
      * reachable past Cloudflare. Only a quiet hint in the system status, no notification.
      */
     public static function reachablePastCloudflare(): bool
@@ -260,7 +260,7 @@ final readonly class ProxyMonitor
     }
 
     /**
-     * The warnings of the yellow band on the pages of the admin interface. Package 16: on the dashboard without those the person
+     * The warnings of the yellow band on the pages of the admin interface. On the dashboard without those the person
      * sees there as a card (not dismissed) – the same message twice; on the other pages the band stays.
      *
      * @return Collection<int, SystemNotification>
@@ -330,7 +330,7 @@ final readonly class ProxyMonitor
             $parts[] = __('proxy.status.env_invalid', ['entries' => implode(', ', $env['invalid'])]);
         }
         $checks = [['key' => 'proxy', 'label' => __('proxy.status.label'), 'status' => $status, 'detail' => implode(' ', $parts), 'url' => self::docsUrl()]];
-        // Package 16: through Cloudflare and directly during the last day – a quiet hint, no notification.
+        // Through Cloudflare and directly during the last day – a quiet hint, no notification.
         if ($type === 'cloudflare' && self::reachablePastCloudflare()) {
             $checks[] = ['key' => 'proxy_past_cloudflare', 'label' => __('proxy.status.past_cloudflare_label'), 'status' => 'info',
                 'detail' => __('proxy.status.past_cloudflare', ['time' => Proxy::directSeenAt()?->diffForHumans() ?? '–']), 'url' => self::docsUrl()];

@@ -18,7 +18,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
- * AP01: what the REST API offers is also available as MCP tools – contact data, legal guardians, membership types,
+ * What the REST API offers is also available as MCP tools – contact data, legal guardians, membership types,
  * automations, events and the bus of a participation. An AI assistant cannot switch an approval off.
  */
 class McpGapsTest extends TestCase

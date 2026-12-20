@@ -44,7 +44,7 @@ class ContainerSetupCommand extends Command
             return self::FAILURE;
         }
         if ($status === SchemaStatus::Unreachable) {
-            // 26B: never install into a database that does not answer – it is no empty one.
+            // Never install into a database that does not answer – it is no empty one.
             $this->error('[kasmin] The database does not answer (connection or login refused). Check DB_HOST, DB_DATABASE, DB_USERNAME and DB_PASSWORD.');
 
             return self::FAILURE;
@@ -58,7 +58,7 @@ class ContainerSetupCommand extends Command
             }
             $email = EnvConfig::value('KASMIN_ADMIN_EMAIL');
             $organisation = EnvConfig::value('KASMIN_ORGANISATION');
-            // Review before 0.66 (96A/83A): never install by itself next to another installation of Kasmin – above all the one
+            // Never install by itself next to another installation of Kasmin – above all the one
             // of this container after DB_PREFIX was changed: it would start empty, and the data would seem lost. Nor into
             // tables that are in the way. /install says the same.
             $tables = Tables::beforeInstallation();

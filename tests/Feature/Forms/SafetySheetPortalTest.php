@@ -85,7 +85,7 @@ class SafetySheetPortalTest extends TestCase
         $this->child->emergencyContacts()->create(['name' => 'Sam Other', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'sam@example.org', 'note' => 'Afternoons', 'sort' => 0]);
         $page = $this->actingAs($this->user)->get($this->url)->assertOk();
         $page->assertSeeHtmlInOrder(['1. Robin Example (legal guardian)', '+43 660 1234567', 'robin@example.org', '2.', 'value="Sam Other"', '3.', 'value="Alex Grand"', '4.']);
-        $page->assertDontSee('Afternoons'); // the note of the administration never reaches the portal (P44)
+        $page->assertDontSee('Afternoons'); // the note of the administration never reaches the portal
         // The person filling in is not an editable row; the e-mail address has only the GDPR help text.
         $page->assertDontSeeHtml('value="Robin Example"')->assertSee('Optional. Only needed so that the person can request access to their data (GDPR) without an ID document.')->assertDontSeeHtml('bus');
         // Relation: suggestions plus free text (a native datalist, also without JavaScript).

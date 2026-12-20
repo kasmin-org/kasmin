@@ -10,7 +10,7 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * The login mail: a link that works in every browser and – if a browser asked for it – a code for that browser only
- * (LoginLinks). The code stands in the subject, so it shows in the notification on a phone (02b); the host is the one of
+ * (LoginLinks). The code stands in the subject, so it shows in the notification on a phone; the host is the one of
  * the link, i.e. the public address of the installation.
  */
 class LoginLinkMail extends Mailable

@@ -11,7 +11,7 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\Routing;
 
 /**
- * GP11, A06: tells legal guardians that a child has moved up on the waitlist. The first position is told by the registration mail.
+ * Tells legal guardians that a child has moved up on the waitlist. The first position is told by the registration mail.
  * Of an event the team only prepares (a draft) or that was cancelled nobody is told anything.
  */
 class WaitlistPositions implements Action

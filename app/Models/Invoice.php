@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $installment_key
  * @property int|null $installment_id
  * @property string $status
- * @property bool $fee_waived 152B (package 18): a cancelled invoice of membership fees whose fee was waived – its periods count as paid
+ * @property bool $fee_waived 152B: a cancelled invoice of membership fees whose fee was waived – its periods count as paid
  * @property string $currency
  * @property int $total_cents
  * @property int $paid_cents
@@ -29,7 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $payer_address
  * @property int|null $fee_for_id
  * @property int|null $corrects_id
- * @property int|null $organisation_id an invoice or credit note to an organisation of the address book instead of a person (V11)
+ * @property int|null $organisation_id an invoice or credit note to an organisation of the address book instead of a person
  * @property string|null $payer_vat_id the VAT number of the organisation when the invoice was made
  */
 class Invoice extends BaseModel
@@ -40,7 +40,7 @@ class Invoice extends BaseModel
 
     protected $guarded = ['id'];
 
-    /** What an issued invoice says never changes; only status, payments and due date (IN10). */
+    /** What an issued invoice says never changes; only status, payments and due date. */
     private const array FIXED = ['number', 'type', 'payer_id', 'event_id', 'installment_key', 'installment_id', 'currency', 'total_cents', 'reference', 'issued_on', 'payer_name', 'payer_address', 'corrects_id', 'fee_for_id', 'organisation_id', 'payer_vat_id'];
 
     protected static function booted(): void
@@ -83,7 +83,7 @@ class Invoice extends BaseModel
         return $this->belongsTo(Person::class, 'payer_id');
     }
 
-    /** @return BelongsTo<Organisation, $this> the organisation it is to (V11); null for an invoice to a person */
+    /** @return BelongsTo<Organisation, $this> the organisation it is to; null for an invoice to a person */
     public function organisation(): BelongsTo
     {
         return $this->belongsTo(Organisation::class);

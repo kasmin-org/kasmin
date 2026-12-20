@@ -6,7 +6,7 @@ use App\Support\LocalTime;
 use Illuminate\Support\Carbon;
 
 /**
- * The quick choice next to "Send from" of a mailing (package 21): common points in time, worked out in the time zone of
+ * The quick choice next to "Send from" of a mailing: common points in time, worked out in the time zone of
  * the settings and put into the field as a real point in time. Points of today that have passed are not offered.
  */
 final class SendTimes

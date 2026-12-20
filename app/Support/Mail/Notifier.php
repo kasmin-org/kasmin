@@ -12,8 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
- * Admin notifications (NT01–NT05): events are stored; subscribers with "immediate" get a mail at once, the others a
- * daily or weekly digest. Summaries never contain confidential values (NT03).
+ * Admin notifications: events are stored; subscribers with "immediate" get a mail at once, the others a
+ * daily or weekly digest. Summaries never contain confidential values.
  */
 class Notifier
 {
@@ -34,7 +34,7 @@ class Notifier
 
     /**
      * A notification for one person only (0.46): "your letters PDF is ready" – shown at the bell of the admin interface
-     * (polling, no mail), not to the subscribers of a topic. Never confidential values (NT03).
+     * (polling, no mail), not to the subscribers of a topic. Never confidential values.
      */
     public function personal(Person $person, string $topic, string $summary, ?string $url = null): NotificationEvent
     {

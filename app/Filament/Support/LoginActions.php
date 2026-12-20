@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The login on the person page (0.34): send a login link, end links in mails, allow a child to log in before the minimum
- * age (people, edit), and the emergency lock (administrators only, V17).
+ * age (people, edit), and the emergency lock (administrators only).
  */
 final class LoginActions
 {
@@ -31,7 +31,7 @@ final class LoginActions
         return [self::sendLink(), self::revokeLinks(), self::allowEarly(), self::withdrawEarly(), self::lock(), self::unlock()];
     }
 
-    /** The link only goes to the address the person uses for the login (AD24). */
+    /** The link only goes to the address the person uses for the login. */
     public static function sendLink(): Action
     {
         return Action::make('login_link')->label(__('people.login_link'))->icon('heroicon-o-key')->color('gray')->requiresConfirmation()
@@ -59,7 +59,7 @@ final class LoginActions
             });
     }
 
-    /** A child below the minimum age of the settings may log in all the same (R26): with a warning. */
+    /** A child below the minimum age of the settings may log in all the same: with a warning. */
     public static function allowEarly(): Action
     {
         return Action::make('early_login')->label(__('people.login.allow_early'))->icon('heroicon-o-lock-open')->color('warning')->requiresConfirmation()
@@ -78,7 +78,7 @@ final class LoginActions
             ->action(fn (Person $record) => self::run(fn (Person $by) => Logins::withdrawEarly($record, $by), __('people.login.early_withdrawn')));
     }
 
-    /** Only administrators see the emergency lock (V17). */
+    /** Only administrators see the emergency lock. */
     public static function lock(): Action
     {
         return Action::make('lock_login')->label(__('people.login.lock'))->icon('heroicon-o-no-symbol')->color('danger')

@@ -24,7 +24,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Package 20: templates of invoices and letters. Who may change the invoices (finance) or the settings (administration) may
+ * Templates of invoices and letters. Who may change the invoices (finance) or the settings (administration) may
  * edit them; who may see the finance may look at them.
  */
 class DocumentTemplateResource extends Resource

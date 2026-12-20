@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Daily backups and their status (AD83). Backups made before upgrades are never removed here.
+ * Daily backups and their status. Backups made before upgrades are never removed here.
  */
 class Backups
 {

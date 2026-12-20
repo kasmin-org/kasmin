@@ -40,8 +40,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * V8: the installers ask for a template – "children's and youth camp" (what Kasmin installed before) or "club without
- * children" – and both are ordinary settings and records afterwards. N10 (17, 18): a base for adults, with children the children
+ * The installers ask for a template – "children's and youth camp" (what Kasmin installed before) or "club without
+ * children" – and both are ordinary settings and records afterwards. A base for adults, with children the children
  * content on top of it (the web installer asks with one box), which the global settings can add later.
  */
 class InstallationTemplatesTest extends TestCase
@@ -79,7 +79,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields()->orderBy('sort')->pluck('key')->all());
         $this->assertNotNull($sheet->reminder_template_id, 'the mails of the safety sheet are chosen in the form');
         $this->assertSame('guardians', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null, 'the texts of a camp');
-        // N10 (17), N11 (S20): the base for adults, what every club with children has, and the camp.
+        // The base for adults, what every club with children has, and the camp.
         // The same three membership types everywhere: children and junior counsellors are members of one of them, for good or for a camp.
         $this->assertSame(['regular', 'associate', 'honorary'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
         $this->assertSame(['Event with registration', 'Meeting (free)', 'General meeting', 'Event for children', 'Camp (children, overnight)'], EventTemplate::query()->orderBy('id')->pluck('title')->all());
@@ -91,7 +91,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertTrue(MailTemplate::query()->where('key', 'safety_sheet_request')->exists());
     }
 
-    /** N11 (S15, S20): what every club with children needs, without the vaccinations, the ages and the juniors of a camp. */
+    /** What every club with children needs, without the vaccinations, the ages and the juniors of a camp. */
     public function test_a_club_with_children_is_slim(): void
     {
         $this->install('children');
@@ -106,7 +106,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertTrue(MailTemplate::query()->where('key', 'safety_sheet_request')->exists());
     }
 
-    /** N11 (S15): the health insurances follow the country of the organisation, not the language or the time zone. */
+    /** The health insurances follow the country of the organisation, not the language or the time zone. */
     public function test_the_safety_sheet_offers_the_health_insurances_of_the_country(): void
     {
         $this->install('children', 'de', 'CH');

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** N11 (30): one frame for every mail, made of what all mail programs show – also the classic Outlook. */
+/** One frame for every mail, made of what all mail programs show – also the classic Outlook. */
 class MailFrameTest extends TestCase
 {
     use RefreshDatabase;

@@ -29,7 +29,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Waitlists: rules, flags, skipping, reserve places, waitlists of groups (WL01, WL02, WL06, AD31).
+ * Waitlists: rules, flags, skipping, reserve places, waitlists of groups.
  */
 class WaitlistRulesTest extends TestCase
 {
@@ -136,7 +136,7 @@ class WaitlistRulesTest extends TestCase
         $shared = $brother->guardians()->firstOrFail();
         $taking = $this->join($event, $brother, 'registered');
         $first = $this->join($event, $this->child('First'), minute: 1);
-        // A sister: the same legal guardian as the brother – the same family (P38).
+        // A sister: the same legal guardian as the brother – the same family.
         $sister = $this->child('Sister');
         app(Guardianships::class)->change($sister, $shared, 'test');
         $this->join($event, $sister, minute: 2);
@@ -152,7 +152,7 @@ class WaitlistRulesTest extends TestCase
         $this->login();
         $page = fn () => Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class]);
         $page()->assertSee('Sibling takes part');
-        // What the brother registered itself stays private (PE05a).
+        // What the brother registered itself stays private.
         $taking->update(['registered_by_id' => $brother->id]);
         $this->assertSame([], app(Waitlist::class)->withSiblings($event, $people));
         $page()->assertDontSee('Sibling takes part');

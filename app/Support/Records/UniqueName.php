@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Names are unique per type (B8): no other record of the query may have the name, regardless of upper and lower case.
+ * Names are unique per type: no other record of the query may have the name, regardless of upper and lower case.
  * Used by the forms of the admin interface and by the API.
  *
  * @template TModel of Model

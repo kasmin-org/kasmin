@@ -3,7 +3,7 @@
 namespace App\Support\Install;
 
 /**
- * N7 (211B): the file that tells the set-up script (public/setup.php) that Kasmin is set up in this folder – while it exists,
+ * The file that tells the set-up script (public/setup.php) that Kasmin is set up in this folder – while it exists,
  * the script opens nothing, even without .env (installer/kasmin-setup.php, KASMIN_CONFIGURED_MARKER: the same path). The
  * script writes it itself; an installation without the script (`kasmin:install`, the start of a container, the web
  * installer after a hand-written .env) gets it from Installer::complete(), and one that lost it from `kasmin:upgrade` (also

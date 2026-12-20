@@ -84,7 +84,7 @@ class InstantSwitchesTest extends TestCase
         $this->assertFalse(Accounting::budgets());
         $page = Livewire::test(AccountingSettingsPage::class);
         $page->set('data.'.Accounting::BUDGETS, true)->assertNotified(__('switches.saved_on'))
-            ->assertRedirect(AccountingSettingsPage::getUrl()); // N5: the menu (budget report) is built again at once
+            ->assertRedirect(AccountingSettingsPage::getUrl()); // The menu (budget report) is built again at once
         $this->assertTrue(Accounting::budgets());
         $this->assertSame(1, AuditEvent::query()->where('action', 'accounting.budgets_changed')->count());
 
@@ -124,7 +124,7 @@ class InstantSwitchesTest extends TestCase
 
     public function test_a_switch_that_asks_first_moves_only_after_the_answer_and_never_counts_as_unsaved(): void
     {
-        // G1: while the dialog asks, the switch shows what is stored – and the floating "Save" leaves switches out.
+        // While the dialog asks, the switch shows what is stored – and the floating "Save" leaves switches out.
         $this->login($this->admin);
         $page = Livewire::test(GlobalSettingsPage::class)->set('data.'.Children::SETTING, false)->assertActionMounted('confirmSwitch')
             ->assertSet('data.'.Children::SETTING, true);
@@ -139,7 +139,7 @@ class InstantSwitchesTest extends TestCase
 
     public function test_a_switch_that_depends_on_another_is_locked_with_a_hint_while_that_is_off(): void
     {
-        // G10: "Ask on other public forms" needs the newsletter.
+        // "Ask on other public forms" needs the newsletter.
         $this->login($this->admin);
         Settings::set('newsletter_ask', '0');
         Livewire::test(NewsletterSettingsPage::class)->assertFormFieldIsDisabled('newsletter_ask')->assertSee(__('newsletter.ask_needs_newsletter'))
@@ -155,7 +155,7 @@ class InstantSwitchesTest extends TestCase
 
     public function test_the_automatic_updates_show_off_and_why_in_docker(): void
     {
-        // G31: a locked switch shows "off" and says what to do instead, whatever is stored.
+        // A locked switch shows "off" and says what to do instead, whatever is stored.
         $this->login($this->admin);
         Settings::set('auto_update', '1');
         config(['kasmin.runtime' => 'docker']);

@@ -15,7 +15,7 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Tests\TestCase;
 
 /**
- * The person page shows everything in one place, each block only with the right for it (AD20, AD22).
+ * The person page shows everything in one place, each block only with the right for it.
  */
 class OverviewTest extends TestCase
 {

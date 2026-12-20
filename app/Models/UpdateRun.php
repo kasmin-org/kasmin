@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Support\Carbon;
 
 /**
- * One update of Kasmin in the history (N7, 238): from which version to which, how, when and its report. Written by
+ * One update of Kasmin in the history: from which version to which, how, when and its report. Written by
  * kasmin:upgrade, which every way of updating runs (UpdateHistory); never changed afterwards.
  *
  * @property int $id

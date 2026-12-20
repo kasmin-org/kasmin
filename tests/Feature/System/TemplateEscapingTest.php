@@ -17,11 +17,11 @@ class TemplateEscapingTest extends TestCase
     private const array UNESCAPED = [
         'mail/layout.blade.php' => ['\App\Support\Mail\MailBody::START', '$body', '\App\Support\Mail\MailBody::END', 'nl2br(e($footer))'],
         'livewire/system-update.blade.php' => ['$changes'],
-        // N7 (238): the changes of the versions of an entry of the update history – Changelog::between(), escaped as on the page above.
+        // The changes of the versions of an entry of the update history – Changelog::between(), escaped as on the page above.
         'filament/pages/update.blade.php' => ['$changes'],
-        // N2: the bar of the steps, built by ks_step_bar() of the set-up script – every text in it escaped (htmlspecialchars).
+        // The bar of the steps, built by ks_step_bar() of the set-up script – every text in it escaped (htmlspecialchars).
         'install/show.blade.php' => ['$stepBar'],
-        // G38: the consent with the link to the privacy policy – PublicForms::privacyConsentHtml(), an HtmlString of escaped parts (http/https only).
+        // The consent with the link to the privacy policy – PublicForms::privacyConsentHtml(), an HtmlString of escaped parts (http/https only).
         'public/checkbox.blade.php' => ['$text'],
         'filament/person-overview.blade.php' => ["\$links(\$o['guardians']) ?: '–'", "\$links(\$o['children']) ?: '–'"],
     ];
@@ -33,7 +33,7 @@ class TemplateEscapingTest extends TestCase
             $name = str_replace('\\', '/', $file->getRelativePathname());
             $content = $file->getContents();
             $this->assertDoesNotMatchRegularExpression('/confirm\(\s*[\'"]\s*\{\{/', $content, $name.': confirm() with {{ }} – use @js()');
-            // Review of 0.46.2: the same in any other JavaScript of an attribute (onsubmit, x-data, @click …) for a
+            // The same in any other JavaScript of an attribute (onsubmit, x-data, @click …) for a
             // translation or an input – the browser turns &#039; back into ' before the script runs.
             $this->assertDoesNotMatchRegularExpression('/\s(?:on[a-z]+|x-[a-z:.-]+|@[a-z.-]+)="[^"]*\'\{\{\s*(?:__|trans|trans_choice|old|request)\(/', $content, $name.': a text in JavaScript with {{ }} – use @js()');
             $this->assertDoesNotMatchRegularExpression('/\{!!\s*(__|trans|trans_choice|@lang)\(/', $content, $name.': a translation printed unescaped – use StrongTrans');

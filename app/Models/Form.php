@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Configurable person form, e.g. the safety sheet or "general information" (SF01, FB06).
+ * Configurable person form, e.g. the safety sheet or "general information".
  *
  * @property int $id
  * @property string $key
@@ -19,14 +19,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $description
  * @property int $version
  * @property string $kind
- * @property int|null $min_age from this age on the form applies (N4); null = from birth
- * @property int|null $max_age up to and including this age the form applies (N4, before "applies until age" minus one)
- * @property string $applies_to all, children (people with a running legal guardian), adults (V7) or groups: only the members of its groups (P8, 0.43)
+ * @property int|null $min_age from this age on the form applies; null = from birth
+ * @property int|null $max_age up to and including this age the form applies (before "applies until age" minus one)
+ * @property string $applies_to all, children (people with a running legal guardian), adults or groups: only the members of its groups (0.43)
  * @property int|null $confirm_every_days
  * @property bool $family_emergency_contacts
- * @property bool $health_data contains health data: confidential lists, notification "health data changed" (N4)
- * @property bool $send_reminders reminders by the automation and the list "Still missing" (N4)
- * @property bool $track_missing asked for for events: list "Still missing", dashboard, tasks in the portal (N4)
+ * @property bool $health_data contains health data: confidential lists, notification "health data changed"
+ * @property bool $send_reminders reminders by the automation and the list "Still missing"
+ * @property bool $track_missing asked for for events: list "Still missing", dashboard, tasks in the portal
  * @property int|null $request_template_id
  * @property int|null $confirm_template_id
  * @property int|null $reminder_template_id
@@ -40,7 +40,7 @@ class Form extends BaseModel
     protected $guarded = ['id'];
 
     protected $attributes = ['version' => 1, 'active' => true, 'kind' => 'person', 'applies_to' => 'all',
-        // As the columns (review N4): a new form shows its settings as "off", not as null (REST/MCP).
+        // As the columns: a new form shows its settings as "off", not as null (REST/MCP).
         'health_data' => false, 'send_reminders' => false, 'track_missing' => false];
 
     protected function casts(): array
@@ -56,7 +56,7 @@ class Form extends BaseModel
         static::deleting(fn (Form $form) => SensitivityGuard::form($form, deleting: true));
     }
 
-    /** @return HasMany<FormField, $this> with their choices, so that showing the answers of many people asks for them once (N11, 47) */
+    /** @return HasMany<FormField, $this> with their choices, so that showing the answers of many people asks for them once */
     public function fields(): HasMany
     {
         return $this->hasMany(FormField::class)->orderBy('sort')->with('choices');
@@ -74,14 +74,14 @@ class Form extends BaseModel
             || ($this->kind === 'registration' && ($any(RegistrationAnswer::query()->where('form_id', $this->id)) || $any(PublicSubmission::query()->whereNotNull('data'))));
     }
 
-    /** @return BelongsToMany<Group, $this> the groups whose members the form is for (with applies_to "groups", P8) */
+    /** @return BelongsToMany<Group, $this> the groups whose members the form is for (with applies_to "groups") */
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class, 'form_groups');
     }
 
-    /** The mail kinds of a form and their general standard templates (N4): used when the form names none. */
-    /** N7 (225B): the groups of mail templates a form may use for its mails – the admin interface offers only these, REST and MCP refuse others. */
+    /** The mail kinds of a form and their general standard templates: used when the form names none. */
+    /** The groups of mail templates a form may use for its mails – the admin interface offers only these, REST and MCP refuse others. */
     public const array MAIL_TEMPLATE_GROUPS = ['form', 'event'];
 
     public const array MAILS = ['request' => 'form_request', 'confirm' => 'form_confirm', 'reminder' => 'form_reminder', 'thanks' => 'form_thanks'];
@@ -106,7 +106,7 @@ class Form extends BaseModel
     }
 
     /**
-     * Active person forms with a setting (N4), in their order.
+     * Active person forms with a setting, in their order.
      *
      * @param  'health_data'|'send_reminders'|'track_missing'  $setting
      * @return Builder<Form>
@@ -122,7 +122,7 @@ class Form extends BaseModel
         return 'own_';
     }
 
-    /** "6–15", "up to 15", "from 6" or null (N4). */
+    /** "6–15", "up to 15", "from 6" or null. */
     public static function agesText(?int $min, ?int $max): ?string
     {
         return match (true) {

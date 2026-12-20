@@ -34,7 +34,7 @@ use function Illuminate\Support\defer;
  * the page shows a button that has to be pressed. Who may log in decides Logins (0.34: every person with a login
  * address who is not locked, not anonymised and old enough); the answer never shows whether an address is known.
  *
- * 02b: the code of a login mail only works in the browser that asked for it (LoginLinks). A link opened in a browser
+ * The code of a login mail only works in the browser that asked for it (LoginLinks). A link opened in a browser
  * where somebody else is logged in shows whose link it is, its code for the browser that asked, and – only when the link was
  * asked for in this very browser (19B, LoginLinks::requestedHere()) – a button to log in here instead (POST); otherwise the
  * hint to log out first. Showing the page uses nothing. The same person already logged in simply goes on.
@@ -74,7 +74,7 @@ class LoginController extends Controller
         $person = Logins::find($email);
 
         if ($person !== null && $person->mayLogIn() && (! $this->upgradePending() || $person->isAdministrator()) && $this->links->mayMail($email)) {
-            // The code only for this browser (02b): the mail may show it on a locked phone.
+            // The code only for this browser: the mail may show it on a locked phone.
             ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email, browser: LoginLinks::browser(request()->session()));
             Mail::to($email)->locale(Language::current())
                 ->send(new LoginLinkMail($person->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
@@ -97,7 +97,7 @@ class LoginController extends Controller
         if ($current instanceof Person && $owner !== null) {
             if ($current->is($owner)) {
                 if ($this->enough($request, $model)) {
-                    // Already logged in as the person of the link: only that the mail arrived is new (after an installation, N11).
+                    // Already logged in as the person of the link: only that the mail arrived is new (after an installation).
                     if ($model->purpose === 'login') {
                         Logins::confirmAddress($owner, $model->sent_to, 'magic_link');
                     }
@@ -143,7 +143,7 @@ class LoginController extends Controller
 
     /**
      * "Log in here in this browser instead": logs out the person of this browser (session and remembered device end) and
-     * logs in the person of the link. Only by POST with the form token, and only for a link asked for in this browser (19B).
+     * logs in the person of the link. Only by POST with the form token, and only for a link asked for in this browser.
      */
     public function switchLink(Request $request, string $token): RedirectResponse
     {
@@ -173,7 +173,7 @@ class LoginController extends Controller
     }
 
     /**
-     * After a sign-up was confirmed (link or code, 02b): the new person is logged in and goes to the portal. Where somebody
+     * After a sign-up was confirmed (link or code): the new person is logged in and goes to the portal. Where somebody
      * else is logged in in this browser, the address stays confirmed and the page of a link elsewhere offers the code for the
      * browser that signed up and "log in here instead".
      *
@@ -201,7 +201,7 @@ class LoginController extends Controller
     }
 
     /**
-     * The button of the last page of the web installer (N11, 29): whoever installed Kasmin goes on as the first administrator, once and
+     * The button of the last page of the web installer: whoever installed Kasmin goes on as the first administrator, once and
      * within an hour. It named the address of this person itself, so the login gives it nothing it did not have. The address is not
      * confirmed by that: a login mail goes to it, and Kasmin reminds of it until it was opened (sendConfirmation()).
      */
@@ -281,7 +281,7 @@ class LoginController extends Controller
         $data = $request->validate(['email' => ['required', 'email'], 'code' => ['required', 'string', 'max:20']]);
         $browser = $request->session()->get(LoginLinks::BROWSER_KEY);
         $browser = is_string($browser) ? $browser : null;
-        // The code of a confirmation mail of a sign-up in this browser (02b); once confirmed, codes are login codes again.
+        // The code of a confirmation mail of a sign-up in this browser; once confirmed, codes are login codes again.
         $pending = $request->session()->get(SignUps::SESSION_KEY);
         $signUp = is_array($pending) && is_int($pending['id'] ?? null) && ($pending['email'] ?? null) === EmailAddress::normalise((string) $data['email'])
             ? $this->signUps->pending($pending['id']) : null;
@@ -323,13 +323,13 @@ class LoginController extends Controller
     private function login(Request $request, LoginToken $token, string $method): RedirectResponse
     {
         $person = $token->person;
-        // Locked, anonymised, too young or without a login address since the mail was sent: no login (V17).
+        // Locked, anonymised, too young or without a login address since the mail was sent: no login.
         if ($person === null || ! $person->mayLogIn()) {
             Audit::record('login.failed', $person, null, ['method' => $method, 'reason' => 'not_allowed'], 'system');
 
             return to_route('login')->withErrors(['email' => __('auth_link.invalid')]);
         }
-        // Remembered devices only for full logins without administrative role: every administrator login is reported (LG02).
+        // Remembered devices only for full logins without administrative role: every administrator login is reported.
         $limited = $token->scope === 'limited';
         $pending = $this->upgradePending();
         if ($pending && ($limited || ! $person->isAdministrator())) {
@@ -358,7 +358,7 @@ class LoginController extends Controller
         }
         // The notice uses tables that may still be upgraded.
         $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($person, $request, $method), report: false) : app(AdminLoginNotice::class)->send($person, $request, $method);
-        // 02g: the login of an administrator checks whether its request came through Cloudflare (ProxyMonitor); never stops the login.
+        // The login of an administrator checks whether its request came through Cloudflare (ProxyMonitor); never stops the login.
         rescue(fn () => app(ProxyMonitor::class)->atAdminLogin($person, $request), report: ! $pending);
         // The second factor also before the upgrade.
         $secondFactor = $person->requiresSecondFactor();

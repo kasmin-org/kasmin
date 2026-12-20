@@ -11,21 +11,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The budget of a period (E1, R41), per cost centre in one of two ways:
+ * The budget of a period, per cost centre in one of two ways:
  * - the planned result typed in: income minus costs, so a planned loss is negative;
  * - or a budget per account: the planned amount of each income and expense account, as the income statement shows it
  *   (income and costs positive, e.g. food 2,000, participation fees 9,000). Then the planned result of the cost centre is
  *   their sum – planned income minus planned costs – and is not typed in as well.
  * Stored is always the result sign (income positive, costs negative), so the rows of a cost centre add up to its planned
- * result. A budget is a plan and books nothing; still a closed period keeps its budget as it was closed (P30): it is
+ * result. A budget is a plan and books nothing; still a closed period keeps its budget as it was closed: it is
  * neither changed nor taken over there – to correct it, reopen the period.
  *
- * Budgets are optional (0.39, Q3b): while "Use budgets" is off they cannot be saved or taken over, but the stored ones
+ * Budgets are optional (0.39): while "Use budgets" is off they cannot be saved or taken over, but the stored ones
  * stay (and move with a deleted cost centre), so they are there again when it is switched on.
  *
- * A new period starts with no budget (Q3). The budget of the period before can be taken over when the period is created
+ * A new period starts with no budget. The budget of the period before can be taken over when the period is created
  * or later (copyFromPrevious): at once while that overwrites no value, else only when the values that change may be
- * overwritten (P31); never into a closed period.
+ * overwritten; never into a closed period.
  */
 final class Budgets
 {
@@ -123,7 +123,7 @@ final class Budgets
     }
 
     /**
-     * What taking over the budget of $from would overwrite in $to (P31): every value $to has (not 0) that the take-over
+     * What taking over the budget of $from would overwrite in $to: every value $to has (not 0) that the take-over
      * changes – another amount, or removed because $from did not plan it for a cost centre active in $to. Values $to gets
      * where it had none are no overwrite. Amounts as the dialog shows them: a budget per account as the income statement
      * shows it (costs positive), a planned result as typed in; new is null for a value that is removed. Sorted by cost
@@ -157,8 +157,8 @@ final class Budgets
     }
 
     /**
-     * Takes over the budget of the period before (Q3): the planned results and the budgets per account of every cost centre
-     * that is active in the period, as they were planned there. It replaces the whole budget of the period (P31: A). When
+     * Takes over the budget of the period before: the planned results and the budgets per account of every cost centre
+     * that is active in the period, as they were planned there. It replaces the whole budget of the period (A). When
      * that overwrites values – values of the period that change or go (changes()) – only with $overwrite; otherwise (no
      * value, only new ones or the same ones) at once. Recorded in the audit log, every row also on its own.
      *
@@ -228,14 +228,14 @@ final class Budgets
      * @param  array<int, int>  $results  cost centre id => planned result in cents
      * @param  array<int, array<int, int>>  $accounts  cost centre id => account id => planned amount as the income statement shows it
      *
-     * @throws AccountingException for a closed period (P30), an account that is not an income or expense account, or a planned result next to account budgets
+     * @throws AccountingException for a closed period, an account that is not an income or expense account, or a planned result next to account budgets
      */
     public function save(Period $period, array $results, array $accounts = []): void
     {
         Accounting::ensureBudgets(); // "Use budgets" (0.39)
         DB::transaction(function () use ($period, $results, $accounts) {
             // Locked and read again: two saves at once give one row per cost centre and account, and a closing at the same
-            // moment is seen – the budget of a closed period stays as it was closed (P30).
+            // moment is seen – the budget of a closed period stays as it was closed.
             $locked = Period::query()->whereKey($period->id)->lockForUpdate()->firstOrFail();
             if ($locked->isClosed()) {
                 throw AccountingException::because('closed', ['period' => $locked->name]);

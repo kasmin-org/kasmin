@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Kasmin can only be shown in frames of other websites on the public pages meant for it (EE07, RG09): since the feedback
+ * Kasmin can only be shown in frames of other websites on the public pages meant for it: since the feedback
  * round 02e any website may embed them (frame-ancestors *, no list of websites in the settings any more), every other
  * page only Kasmin itself. An embedded page always acts as a guest: the session cookie is SameSite=Lax (enforced in
  * AppServiceProvider), so browsers never send it into a frame of another website, and the public forms work without

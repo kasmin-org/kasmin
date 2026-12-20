@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
- * Recurring dates (V14). Scopes: events:read, events:write. A recurrence is made from an event; every further date is a
+ * Recurring dates. Scopes: events:read, events:write. A recurrence is made from an event; every further date is a
  * copy of it (roles, prices, payment plan, questions, documents) and an event of its own, which is moved, cancelled (PATCH /events/{id} with status cancelled) or changed alone. Changes for several dates: apply
  * (details of a date to the following or all dates), PATCH (a new rule from a day on), DELETE (single events again).
  * Every change can be tried first with dry_run.

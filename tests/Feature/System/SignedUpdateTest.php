@@ -20,7 +20,7 @@ use Tests\Support\Minisign;
 use Tests\TestCase;
 
 /**
- * Package 10: once Kasmin has a public key, the self-update installs a package only with a valid signature. Before (no key
+ * Once Kasmin has a public key, the self-update installs a package only with a valid signature. Before (no key
  * configured) the checksum alone decides, as since 0.46.2.
  */
 class SignedUpdateTest extends TestCase
@@ -31,7 +31,7 @@ class SignedUpdateTest extends TestCase
 
     private static ?string $zip = null;
 
-    /** N2: a real package – the self-update unpacks it (in stages) before the backup that marks "accepted". */
+    /** A real package – the self-update unpacks it (in stages) before the backup that marks "accepted". */
     private static function package(): string
     {
         if (self::$zip === null) {
@@ -155,7 +155,7 @@ class SignedUpdateTest extends TestCase
     }
 
     /**
-     * Review after 0.63: two runs at the same time used the same file for the package – the download of the second one
+     * Two runs at the same time used the same file for the package – the download of the second one
      * overwrote the package the first one had verified, before the first one unpacked it. One update at a time now, and each
      * run keeps its package in a folder of its own.
      */
@@ -166,7 +166,7 @@ class SignedUpdateTest extends TestCase
         $backup = Mockery::mock(DatabaseBackup::class);
         // Right after the checks (checksum and signature) and the unpacking into the folder of the run: a second run starts.
         $backup->shouldReceive('create')->andReturnUsing(function () {
-            $packages = self::files('app/updates/run-*/package.zip'); // N2: the stages of the set-up script (ks_job_step())
+            $packages = self::files('app/updates/run-*/package.zip'); // The stages of the set-up script (ks_job_step())
             $this->assertCount(1, $packages, 'the package lies in the folder of this run');
             $this->assertNotSame(storage_path('app/updates/kasmin-v1.2.0.zip'), $packages[0]);
             try {
@@ -187,7 +187,7 @@ class SignedUpdateTest extends TestCase
     }
 
     /**
-     * Review of N2: the update in stages could wait for days (a closed page, "Go on" later) and was then installed even when this
+     * The update in stages could wait for days (a closed page, "Go on" later) and was then installed even when this
      * or a newer version had come meanwhile – a downgrade. And a second page (or the automatic update) could start a new update
      * or drop the started one while a stage of it ran, deleting its folder under it.
      */
@@ -224,7 +224,7 @@ class SignedUpdateTest extends TestCase
         $this->assertNull($updater->job(), 'the old job is dropped');
     }
 
-    /** N7 (212B): with a public key, the requirements.json of a release counts only with a valid signature (fail closed). */
+    /** With a public key, the requirements.json of a release counts only with a valid signature (fail closed). */
     public function test_n7_with_a_public_key_the_requirements_of_a_release_count_only_with_their_signature(): void
     {
         config(['kasmin.release_keys' => [$this->key['id'] => $this->key['public']]]);

@@ -86,7 +86,7 @@ return [
         'budget_overwrite_changes' => 'Das Übernehmen würde Budget-Werte der Periode :period überschreiben (:count). Bestätigen Sie, dass sie überschrieben werden sollen.',
         'budget_overwrite' => 'Die Periode :period hat schon Budget-Werte (:count). Bestätigen Sie, dass sie überschrieben werden sollen.',
         'sepa_debtor' => 'Für eine SEPA-Datei braucht das Bankkonto eine gültige IBAN: Tragen Sie sie beim Konto oder in den Rechnungseinstellungen ein.',
-        // N11 (F37): Überweisungsdatei in Schweizer Franken.
+        // Überweisungsdatei in Schweizer Franken.
         'francs_debtor' => 'Für eine Überweisungsdatei in Schweizer Franken braucht das Bankkonto eine IBAN aus der Schweiz oder Liechtenstein, keine QR-IBAN.',
         'francs_abroad' => 'Eine Überweisung in Schweizer Franken geht nur auf Konten in der Schweiz und in Liechtenstein, nicht an: :names. Überweisen Sie im Online-Banking und erfassen Sie die Zahlung als bereits überwiesen.',
         'francs_qr_iban' => 'Bei :names ist eine QR-IBAN hinterlegt. Sie braucht die Referenz der QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im Online-Banking, und erfassen Sie die Zahlung als bereits überwiesen.',
@@ -149,7 +149,7 @@ return [
         'supplier_confirmed' => 'Der Kontoauszug zeigt diese Zahlung (Finanzen → Zahlungen → Ausgänge). Setzen Sie die Zeile dort zuerst zurück, wenn die Zahlung wirklich nicht stattgefunden hat.',
         'bank_line_done' => 'Diese Zeile des Auszugs ist schon zugeordnet oder ignoriert. Setzen Sie sie zuerst zurück.',
         'bank_line_open' => 'Diese Zeile ist noch offen.',
-        // Q33: eine Auszahlung kam zurück; Q34: ohne SEPA-Datei ausbezahlt.
+        // Eine Auszahlung kam zurück; Ohne SEPA-Datei ausbezahlt.
         'expense_return_none' => 'Diese Auszahlung ist nicht gebucht (sie war vor dem Start der Buchhaltung): Es gibt nichts zurückzubuchen.',
         'expense_return_confirmed' => 'Der Kontoauszug zeigt diese Auszahlung: Das Geld hat das Konto verlassen. Wählen Sie den Eingang, mit dem die Bank es zurückgeschickt hat (importieren Sie zuerst den Auszug damit).',
         'expense_return_suggested' => 'Für diese Auszahlung ist eine Zeile des Kontoauszugs vorgeschlagen. Ist sie diese Auszahlung, bestätigen Sie sie zuerst unter Zahlungen → Ausgänge und wählen Sie dann das zurückgekommene Geld; ist sie es nicht, ordnen Sie sie zuerst anders zu oder ignorieren Sie sie.',
@@ -313,7 +313,7 @@ return [
         'off_api' => 'Die Buchhaltung ist ausgeschaltet („Buchhaltung verwenden“ in den Buchhaltungseinstellungen, use_accounting in PATCH /settings): Kasmin stellt nur Rechnungen. Rechnungen, Zahlungen und Rückzahlungen gehen wie gewohnt.',
         'budgets' => 'Budgets verwenden', 'budgets_hint' => 'Ein Plan je Periode und Kostenstelle, verglichen mit dem Gebuchten (Bericht „Budget (Plan und Ist)“). Aus: kein Budget-Dialog, kein Bericht und keine Budget-Spalten; schon eingegebene Budgets bleiben gespeichert und sind beim Einschalten wieder da.',
         'budgets_switched_off_api' => 'Budgets sind ausgeschaltet („Budgets verwenden“ in den Einstellungen der Buchhaltung, use_budgets in PATCH /settings). Gespeicherte Budgets bleiben erhalten und sind beim Einschalten wieder da.',
-        // N11: expense claims, and what only a balance sheet needs.
+        // Expense claims, and what only a balance sheet needs.
         'expenses' => 'Auslagen verwenden',
         'expenses_hint' => 'Das Team reicht im Portal Belege ein, die Kassa gibt sie frei und zahlt sie aus. Aus: keine Auslagen im Portal und in den Finanzen; entschiedene Auslagen bleiben gespeichert und sind beim Einschalten wieder da. Ohne Auslagen buchen Sie eine Rückerstattung mit „Buchung erfassen“.',
         'expenses_open' => '{1} Eine Auslage wartet noch auf die Freigabe oder Auszahlung. Entscheiden Sie zuerst.|[2,*] :count Auslagen warten noch auf die Freigabe oder Auszahlung. Entscheiden Sie zuerst.',
@@ -497,7 +497,6 @@ return [
             'paid' => ':count Auslagen ausbezahlt.', 'qr' => 'Zahlungscode', 'qr_hint' => 'Scannen Sie den Code mit einer Banking-App: Sie füllt IBAN, Betrag und Text aus.',
             'donate' => 'Verzicht (Spende)', 'donate_hint' => 'Die Person verzichtet auf die Erstattung: Der Betrag wird als Spende in derselben Kostenstelle gebucht.',
             'entered_by' => 'Eingetragen von', 'centrally' => 'zentral eingetragen', 'decided' => 'Entschieden von', 'all' => 'Alle',
-            // Q33, Q34
             'way' => 'Wie', 'ways' => ['sepa' => 'SEPA-Datei erstellen', 'transferred' => 'Bereits überwiesen (Online-Banking)', 'cash' => 'Bar ausbezahlt'],
             'way_hint' => 'Bereits überwiesen oder bar ausbezahlt: Es wird keine Datei erstellt; die Auslagen werden am angegebenen Tag gebucht und als ausbezahlt markiert. Der Bankabgleich ordnet die Zeile des Kontoauszugs der Auszahlung zu.',
             'cancel_cash_payout' => 'Barauszahlung stornieren', 'cash_payout_cancelled' => 'Die Barauszahlung wurde storniert. Die Auslage ist wieder offen.',
@@ -599,7 +598,7 @@ return [
         'bell_done' => 'Erledigt',
         'bell_done_label' => 'Erledigt: Eintrag „:summary“ entfernen',
         'bell_incomplete' => '{1} Bankimport vom :date unvollständig, 1 Zeile fehlt – dieselbe Datei noch einmal importieren|[2,*] Bankimport vom :date unvollständig, :count Zeilen fehlen – dieselbe Datei noch einmal importieren',
-        // Q29: ein Ausgang, der noch nicht zugeordnet ist, steht auf „Ungeklärte Zahlungen“, bis er zugeordnet, gebucht oder ignoriert ist.
+        // Ein Ausgang, der noch nicht zugeordnet ist, steht auf „Ungeklärte Zahlungen“, bis er zugeordnet, gebucht oder ignoriert ist.
         'entry' => ['unclear' => 'Ausgang laut Kontoauszug, noch nicht zugeordnet', 'cleared' => 'Ausgang zugeordnet', 'ignored' => 'Ausgang ignoriert'],
     ],
 ];

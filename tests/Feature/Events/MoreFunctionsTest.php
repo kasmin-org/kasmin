@@ -21,7 +21,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * N11 (S3): the form of an event shows what every event needs; the bus, the discounts and the cancellation terms come with a button and stay
+ * The form of an event shows what every event needs; the bus, the discounts and the cancellation terms come with a button and stay
  * while they are filled in. In the database there is nothing about it: what is not shown is empty.
  */
 class MoreFunctionsTest extends TestCase
@@ -113,12 +113,12 @@ class MoreFunctionsTest extends TestCase
         $this->event->refresh();
         $this->assertSame(['none', 0, null, 2, 3000], [$this->event->sibling_mode, $this->event->sibling_amount_cents, $this->event->sibling_cap_position, $this->event->sibling_min_children, $this->event->cancellation_fee_cents]);
 
-        // Without children there are no siblings (V6).
+        // Without children there are no siblings.
         Children::set(false, 'test');
         $this->form()->assertDontSeeHtml(self::button('sibling_discount'));
     }
 
-    /** V5: entered once for all roles with the prices, stored with each role. */
+    /** Entered once for all roles with the prices, stored with each role. */
     public function test_the_member_discount_of_every_role(): void
     {
         $this->event->roles()->createMany([['name' => 'Adult', 'role_key' => 'adult', 'registered_by' => 'self', 'price_cents' => 5000], ['name' => 'Student', 'role_key' => 'student', 'registered_by' => 'self', 'price_cents' => 3000]]);
@@ -153,7 +153,7 @@ class MoreFunctionsTest extends TestCase
         $this->form()->assertSeeHtml(self::button('sibling_discount'))->assertDontSeeHtml(self::button('member_discount'));
     }
 
-    /** S17: how new the health data have to be is asked only where a form with health data is asked for, whatever it is called. */
+    /** How new the health data have to be is asked only where a form with health data is asked for, whatever it is called. */
     public function test_the_age_of_the_health_data_only_with_such_a_form(): void
     {
         $label = 'Health data not older than … days';

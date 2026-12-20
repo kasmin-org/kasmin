@@ -23,7 +23,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * N11 (47): choices on the pages of the portal and the public forms, sent as a browser sends them – the ids as text, the texts beside them –, with and
+ * Choices on the pages of the portal and the public forms, sent as a browser sends them – the ids as text, the texts beside them –, with and
  * without JavaScript.
  */
 class ChoicesOnPagesTest extends TestCase

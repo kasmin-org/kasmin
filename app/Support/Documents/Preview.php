@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Package 20: the PDF of the live preview of the editor. It is kept a few minutes in the cache under a random token of the
+ * The PDF of the live preview of the editor. It is kept a few minutes in the cache under a random token of the
  * person who made it; the frame of the editor loads it from an address only that person can open.
  */
 final class Preview

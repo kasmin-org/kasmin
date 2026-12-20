@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
- * The tables of this installation and those of others in the same database (96A, 83A).
+ * The tables of this installation and those of others in the same database.
  *
  * Kasmin may share its database with other applications (cheap web hosting often offers a single one). Its tables then
  * carry a prefix (DB_PREFIX, e.g. kasmin_). An installation owns exactly the tables its migrations create or ever created
@@ -154,7 +154,7 @@ final class Tables
     }
 
     /**
-     * What the installers show before an installation (83A), for the prefix that is going to be used: the tables of other
+     * What the installers show before an installation, for the prefix that is going to be used: the tables of other
      * applications that are left alone, the tables that would stop it, and the prefixes of other installations of Kasmin in
      * the database (a table of the migrations and system_meta with the same prefix in front). Never throws: a database that
      * cannot be asked gives empty lists.

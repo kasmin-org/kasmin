@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * New address of a person until it is confirmed (F03).
+ * New address of a person until it is confirmed.
  *
  * @property int $id
  * @property int $person_id

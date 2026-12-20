@@ -7,7 +7,7 @@ use App\Support\Files\StoredFiles;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Document of an event, e.g. a packing list (EE01). The file is private; downloads are checked.
+ * Document of an event, e.g. a packing list. The file is private; downloads are checked.
  *
  * @property int $id
  * @property int $event_id

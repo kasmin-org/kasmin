@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * The event folder of a whole event in the background (0.49, review 0.48 / 1A). DomPDF builds a PDF in the memory of one
+ * The event folder of a whole event in the background. DomPDF builds a PDF in the memory of one
  * request as a whole: an event folder of 300 children took more than 30 seconds and – in one piece – more memory than a web
  * host gives (0.48 asked for 256 MB). So the folder of more than $perBlock children is a print job of the kind "folder",
  * made by the engine of the letters PDF (PrintJobs, 0.46): the pages of $perBlock children per block, each block a PDF of
@@ -29,11 +29,11 @@ use RuntimeException;
  * - One job per event: a second click, a second person or the API while it runs get the running job (running_key).
  * - The job keeps the people of the folder (ids only) in the order of its pages, taken when it starts: a child that no longer
  *   takes part when its block is made gets no page; a child registered meanwhile is in the next folder. When the job ends
- *   (done, failed, expired) the list goes, only the number stays (review 0.49 / 7B, feedback round 02e).
+ *   (done, failed, expired) the list goes, only the number stays.
  * - The file lies in the private storage for 24 hours (PrintJobs::KEEP_HOURS); every download is in the audit log
  *   (event_folder.exported, without values). Anonymising a person ends the jobs with their page at once; a new folder of
- *   the same event deletes the file of the one before as soon as it is done (8B), deleting the event deletes the files of
- *   its folders at once (9B).
+ *   the same event deletes the file of the one before as soon as it is done, deleting the event deletes the files of
+ *   its folders at once.
  * - A small camp (up to $perBlock children) and the page of one child are still made at once in the request.
  */
 class EventFolderJobs implements PrintJobKind
@@ -151,7 +151,7 @@ class EventFolderJobs implements PrintJobKind
     }
 
     /**
-     * "Make it again" (review 0.49 / 8B): once the new folder of the event is done, the file of an earlier one goes at once –
+     * "Make it again": once the new folder of the event is done, the file of an earlier one goes at once –
      * not a day later – so there are never two copies with health data.
      */
     public function finished(PrintJob $job): void
@@ -162,11 +162,11 @@ class EventFolderJobs implements PrintJobKind
         }
     }
 
-    /** @var array<int, list<int>> the event folder jobs of events being deleted (9B) */
+    /** @var array<int, list<int>> the event folder jobs of events being deleted */
     private static array $deleting = [];
 
     /**
-     * An event is being deleted (review 0.49 / 9B): its jobs go with it (the database deletes them) – noted here before.
+     * An event is being deleted: its jobs go with it (the database deletes them) – noted here before.
      */
     public static function deleting(Event $event): void
     {
@@ -174,7 +174,7 @@ class EventFolderJobs implements PrintJobKind
     }
 
     /**
-     * The event was deleted (9B): the files of its event folders go at once – not at the next run of the cron job; inside a
+     * The event was deleted: the files of its event folders go at once – not at the next run of the cron job; inside a
      * transaction once it is committed (rolled back, the event and its files stay).
      */
     public static function deleted(Event $event): void
@@ -214,7 +214,7 @@ class EventFolderJobs implements PrintJobKind
     /**
      * People were anonymised: the event folders with their page end at once – a running one fails, the file of a finished
      * one is deleted (as the letters PDF, 0.46). Returns how many. A running job knows its people; a finished one no longer
-     * does (7B), so its file goes when one of them is registered for its event in any status – to be on the safe side.
+     * does, so its file goes when one of them is registered for its event in any status – to be on the safe side.
      *
      * @param  array<int>  $people
      */

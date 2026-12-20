@@ -27,7 +27,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Letters PDF and address labels in the background (0.46, B10). DomPDF works in the memory and time of one request: 40
+ * Letters PDF and address labels in the background (0.46). DomPDF works in the memory and time of one request: 40
  * letters with their invoices take about 8 s, 200 took 70 s and 140 MB – more than a web host allows (30 s, 128 MB). So a
  * selection of more than 40 letters becomes a print job: the letters are printed in blocks of 40 (Letters::$perPdf), each
  * block into a PDF of its own in the private storage, and at the end the blocks are joined into one file (PdfJoin).
@@ -62,7 +62,7 @@ class PrintJobs
 {
     public const RUNNING = 'running';
 
-    /** Starts of the same block without an end before the job fails (as the import of people, review 0.45). */
+    /** Starts of the same block without an end before the job fails (as the import of people). */
     public const ATTEMPTS = 3;
 
     /** How long the finished file is kept (hours): printed the same day, and it holds addresses and invoices. */
@@ -250,7 +250,7 @@ class PrintJobs
                     $job = $job->done < $job->blocks ? $this->block($job) : $this->finish($job);
                 } catch (Throwable $e) {
                     // A database error names values (addresses, health data): only its code, in the job and in the log (as the
-                    // import) – also when it comes wrapped, e.g. from a template as a ViewException (review before 0.49).
+                    // import) – also when it comes wrapped, e.g. from a template as a ViewException.
                     $query = DatabaseErrors::inChain($e);
                     report($query !== null ? new RuntimeException('Print job '.$job->id.': database error (SQLSTATE '.$query->getCode().')') : $e);
 
@@ -348,7 +348,7 @@ class PrintJobs
         return null;
     }
 
-    /** Whether the starter (acting now) sees every letter or only those about invoices and to organisations (F2). */
+    /** Whether the starter (acting now) sees every letter or only those about invoices and to organisations. */
     private function seesAll(PrintJob $job): bool
     {
         return match ($job->channel) {
@@ -360,7 +360,7 @@ class PrintJobs
 
     /**
      * Notes the start of the next unit before it runs: returns how often it was started. Read under the lock of the row, not
-     * from the model in memory (review after 0.45).
+     * from the model in memory.
      */
     private function attempt(PrintJob $job): int
     {
@@ -399,7 +399,7 @@ class PrintJobs
         $letters = Letters::visible(OutgoingMail::query()->where('channel', 'post')->whereIntegerInRaw('id', $ids), $this->seesAll($job))
             ->with('person', 'organisation')->get()->sortBy(fn (OutgoingMail $m) => $order[$m->id] ?? 0)->values();
         // Who started the job and may now see only some of its letters (e.g. the mailings taken away, the finance kept) ends
-        // it, as who may see none (review 0.46): the letters were not left out silently as "without an address".
+        // it, as who may see none: the letters were not left out silently as "without an address".
         if ($letters->count() < OutgoingMail::query()->where('channel', 'post')->whereIntegerInRaw('id', $ids)->count()) {
             return $this->fail($job, (string) __('letters.jobs.errors.some_letters'));
         }
@@ -445,7 +445,7 @@ class PrintJobs
             }
             $counts = $stats((array) $fresh->stats);
             if ($written) {
-                // The blocks that have a PDF: joining needs every one of them (review 0.46), not just those that are there.
+                // The blocks that have a PDF: joining needs every one of them, not just those that are there.
                 $counts['parts'] = [...array_map(intval(...), (array) ($counts['parts'] ?? [])), $n];
             }
             $counts['bytes'] = (int) ($counts['bytes'] ?? 0) + $size;
@@ -462,7 +462,7 @@ class PrintJobs
 
     /**
      * The last step: the blocks joined into one file, the parts deleted; the job is done. Safe when the process is stopped
-     * in the middle or a second one joins after the lock ran out (review 0.46): every block with a PDF must still be there
+     * in the middle or a second one joins after the lock ran out: every block with a PDF must still be there
      * (otherwise the job fails instead of giving a file without some letters); the file is joined under a name of its own
      * and becomes the file of the job only together with "done"; the parts are deleted only after that, by who did it.
      */
@@ -485,7 +485,7 @@ class PrintJobs
         $temp = self::DIRECTORY.'/'.$job->id.'/joining-'.bin2hex(random_bytes(6)).'.pdf';
         $mine = false;
         try {
-            // Also a single part (review after 0.46.0): it is checked the same way and the job knows its pages (before, the
+            // Also a single part: it is checked the same way and the job knows its pages (before, the
             // labels of up to 200 letters and every job of one block said "pages": null).
             $pages = app(PdfJoin::class)->join($parts, $disk->path($temp));
             $job = DB::transaction(function () use ($job, $file, $temp, $pages, $disk, &$mine) {
@@ -524,7 +524,7 @@ class PrintJobs
     }
 
     /**
-     * Ends a running job as failed: its files are deleted. Under the lock of the row and read fresh (review 0.46): a job
+     * Ends a running job as failed: its files are deleted. Under the lock of the row and read fresh: a job
      * that another process finished meanwhile stays done, with its file.
      */
     private function fail(PrintJob $job, string $error): PrintJob
@@ -551,7 +551,7 @@ class PrintJobs
     }
 
     /**
-     * Review 0.49 / 7B (feedback round 02e): the people of an event folder (ids, in the order of its pages) are needed only while
+     * The people of an event folder (ids, in the order of its pages) are needed only while
      * it is made. When the job ends – done, failed or expired – the list goes and only their number stays (stats.people).
      *
      * @param  array<string, mixed>  $stats
@@ -596,7 +596,7 @@ class PrintJobs
             Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$id);
         }
         PrintJob::query()->whereIntegerInRaw('id', $old->map(fn ($id) => (int) $id)->all())->delete();
-        // Files of no running or finished job (review 0.46): a block that ended after its job failed, a job deleted by hand.
+        // Files of no running or finished job: a block that ended after its job failed, a job deleted by hand.
         // The folders are listed before the jobs are read: a job is saved before its folder, so a new one is never taken.
         $disk = Storage::disk('local');
         $folders = $disk->directories(self::DIRECTORY);
@@ -612,7 +612,7 @@ class PrintJobs
 
     /**
      * Whether somebody may see the job and download its file: who sees every one of its letters – with the rights of the
-     * mailings all letters, with the finance alone those about invoices and to organisations (F2). A letter deleted since
+     * mailings all letters, with the finance alone those about invoices and to organisations. A letter deleted since
      * the job was started is still in its file: then only who sees all letters (review 0.46; before, the finance alone was
      * enough when the letters of a mailing had been deleted).
      */
@@ -630,7 +630,7 @@ class PrintJobs
     }
 
     /**
-     * Letters were deleted (a person anonymised, review 0.46): the jobs with any of them end at once – a running one fails,
+     * Letters were deleted (a person anonymised): the jobs with any of them end at once – a running one fails,
      * the file of a finished one is deleted (it holds the name and the address) instead of a day later. Returns how many.
      *
      * @param  array<int>  $mailIds
@@ -658,7 +658,7 @@ class PrintJobs
      */
     public function end(PrintJob $job, string $error): void
     {
-        // A running job fails – unless it was finished in the moment since it was read (review after 0.46.0): then its
+        // A running job fails – unless it was finished in the moment since it was read: then its
         // file is deleted as that of every finished job, instead of staying for a day.
         if ($job->status === self::RUNNING && $this->fail($job, $error)->status !== 'done') {
             return;
@@ -680,15 +680,15 @@ class PrintJobs
      */
     public static function forPerson(Person $person, bool $everything): Collection
     {
-        // The jobs of the person first, then at most 20 (review 0.46: 20 jobs of others in a day hid the person's own one).
-        // A letters PDF whose letters are not marked yet stays after its file was deleted (0.47.1, review 0.46 / 13B): the
+        // The jobs of the person first, then at most 20 (20 jobs of others in a day hid the person's own one).
+        // A letters PDF whose letters are not marked yet stays after its file was deleted: the
         // button "Mark as printed" is still needed – until somebody presses it, or the job goes after KEEP_DAYS.
         return PrintJob::query()->whereIn('kind', self::LETTER_KINDS)->where(fn ($q) => $q->where('status', self::RUNNING)->orWhere('finished_at', '>=', now()->subHours(self::KEEP_HOURS))
             ->orWhere(fn ($q) => $q->where('kind', 'letters')->whereIn('status', ['done', 'expired'])))
             ->where(fn ($q) => $q->where('created_by_id', $person->id)->orWhereNotNull('watchers'))
             ->latest('id')->get(['id', 'kind', 'status', 'stats', 'finished_at', 'created_by_id', 'watchers'])
             ->filter(fn (PrintJob $job) => $job->created_by_id === $person->id || in_array($person->id, array_map(intval(...), (array) $job->watchers), true))
-            // Review after 0.47.1: the person first, then one query for all older files (before one per file, also for the
+            // The person first, then one query for all older files (before one per file, also for the
             // files of others – every 5 seconds while a PDF ran).
             ->pipe(function (Collection $jobs) {
                 $recent = fn (PrintJob $job) => $job->status === self::RUNNING || ($job->finished_at !== null && $job->finished_at->gte(now()->subHours(self::KEEP_HOURS)));
@@ -703,7 +703,7 @@ class PrintJobs
     }
 
     /**
-     * Whether the letters of a finished letters PDF still wait for the button "Mark as printed" (0.47.1, review 0.46 / 13B):
+     * Whether the letters of a finished letters PDF still wait for the button "Mark as printed":
      * not marked with it yet, and a letter of the file still waits to be printed. After the file was deleted (24 hours) the
      * line stays on "To print" with the button but without the download, so that the letters printed from it can still be
      * marked; letters marked or deleted since in the list need no button.
@@ -812,7 +812,7 @@ class PrintJobs
             'pages' => $stats['pages'] ?? null, 'size' => $job->size, 'options' => (array) $job->options, 'printed_ids' => array_map(intval(...), (array) ($stats['printed'] ?? [])),
             'marked_at' => $stats['marked_at'] ?? null, 'error' => $job->error, 'created_at' => $job->created_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
             'expires_at' => $job->status === 'done' ? $job->expires_at?->toIso8601String() : null,
-            // 0.47.1 (13B): the page and the API say the same – the file can be downloaded, the letters still wait for the mark.
+            // 0.47.1: the page and the API say the same – the file can be downloaded, the letters still wait for the mark.
             'file_available' => self::fileAvailable($job), 'awaits_marking' => $awaitsMarking ?? self::awaitsMarking($job),
         ];
     }

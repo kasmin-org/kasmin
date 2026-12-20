@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Configuration of a container by environment variables (DK01–DK03). The values are written to the database once, when
+ * Configuration of a container by environment variables. The values are written to the database once, when
  * Kasmin is set up. Afterwards only the database counts; a variable that differs is reported in the log, never applied.
  * Every variable also exists as NAME_FILE (path of a file with the value, e.g. a Docker secret).
  */
@@ -35,7 +35,7 @@ class EnvConfig
         'KASMIN_ORGANISATION_LEGAL_FOOTER' => 'organisation_legal_footer',
         'KASMIN_LOCALE' => 'default_locale',
         'KASMIN_TEMPLATE' => 'installed_template',
-        'KASMIN_ACCOUNTING' => 'use_accounting', // 0.39 (Q3b): chosen at the set-up like in the installers
+        'KASMIN_ACCOUNTING' => 'use_accounting', // 0.39: chosen at the set-up like in the installers
         'KASMIN_BUDGETS' => 'use_budgets',
         'KASMIN_COST_CENTERS' => 'use_cost_centers',
         'KASMIN_FUNDS' => 'use_funds',
@@ -112,7 +112,7 @@ class EnvConfig
     /**
      * The value of a variable (or of the file in NAME_FILE) as given, trimmed; null if it is not set or empty.
      *
-     * N10 (21): also where the hoster turned off putenv() (e.g. all-inkl) – the values of .env are then only in $_ENV and
+     * Also where the hoster turned off putenv() (e.g. all-inkl) – the values of .env are then only in $_ENV and
      * $_SERVER; before, KASMIN_DISCLAIMER_ACCEPTED of the set-up script went unseen there and /install asked for the disclaimer again.
      */
     private static function raw(string $name): ?string
@@ -241,7 +241,7 @@ class EnvConfig
         $mail = $this->columns(self::MAIL);
         $installed = MailAccount::main();
         if ($installed !== null) {
-            // 02b: the installer stored the mail server it tested (its form was filled with these variables); the variables add
+            // The installer stored the mail server it tested (its form was filled with these variables); the variables add
             // what the form does not ask for (IMAP, limits, reply-to) and are compared with it from now on (differences()).
             $installed->fill(array_diff_key($mail, array_flip(['smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password'])))->save();
             Settings::set(self::MAIL_ACCOUNT, (string) $installed->id);
@@ -265,7 +265,7 @@ class EnvConfig
     }
 
     /**
-     * Variables that differ from the database (DK03). Secrets are named without their values.
+     * Variables that differ from the database. Secrets are named without their values.
      *
      * @return list<string>
      */

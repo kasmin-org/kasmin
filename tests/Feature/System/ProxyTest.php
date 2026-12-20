@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * 02g: Kasmin behind a reverse proxy or Cloudflare – which headers are trusted from whom, the list of Cloudflare, the checks
+ * Kasmin behind a reverse proxy or Cloudflare – which headers are trusted from whom, the list of Cloudflare, the checks
  * of the setting, and the settings page.
  */
 class ProxyTest extends TestCase
@@ -131,7 +131,7 @@ class ProxyTest extends TestCase
             'nginx: X-Forwarded-For and the scheme from the proxy' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Proto' => 'https'], self::VISITOR, true],
             'nginx: X-Real-IP without X-Forwarded-For' => ['nginx', '10.0.0.5', ['X-Real-IP' => self::VISITOR], self::VISITOR, false],
             'nginx: an address the browser put in front is not taken' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR], self::VISITOR, false],
-            // Review before 0.52: both headers must name the same visitor – one of them may come from the browser, past a proxy
+            // Both headers must name the same visitor – one of them may come from the browser, past a proxy
             // that sets only the other.
             'nginx: X-Real-IP and X-Forwarded-For of the proxy agree' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1, '.self::VISITOR, 'X-Real-IP' => self::VISITOR], self::VISITOR, false],
             'nginx: X-Forwarded-For of the browser past a proxy that sets X-Real-IP' => ['nginx', '10.0.0.5', ['X-Forwarded-For' => '198.51.100.1', 'X-Real-IP' => self::VISITOR], '10.0.0.5', false],
@@ -226,7 +226,7 @@ class ProxyTest extends TestCase
     }
 
     /**
-     * Review before 0.52: a proxy of the container passes CF-Connecting-IP on from anybody who reaches it past Cloudflare. Such a
+     * A proxy of the container passes CF-Connecting-IP on from anybody who reaches it past Cloudflare. Such a
      * header claims nothing: the address of the connection counts, and the request does not count as one through Cloudflare.
      */
     public function test_cf_connecting_ip_sent_to_the_proxy_of_the_container_past_cloudflare_is_ignored(): void
@@ -258,7 +258,7 @@ class ProxyTest extends TestCase
 
     public function test_the_nginx_configuration_of_the_documentation_behind_cloudflare(): void
     {
-        // Package 12c (35A), docs/admin/proxies.md: Cloudflare → nginx on the same server → Kasmin. nginx takes the visitor from
+        // Package 12c, docs/admin/proxies.md: Cloudflare → nginx on the same server → Kasmin. nginx takes the visitor from
         // CF-Connecting-IP only from the ranges of Cloudflare (real_ip), passes CF-Connecting-IP on and ends X-Forwarded-For with
         // the address of the Cloudflare server ($realip_remote_addr). Kasmin: kind "Cloudflare", KASMIN_TRUSTED_PROXIES=127.0.0.1.
         config(['kasmin.trusted_proxies' => '127.0.0.1']);
@@ -326,7 +326,7 @@ class ProxyTest extends TestCase
             'text' => ['ipv4_cidrs' => ['<script>'], 'ipv6_cidrs' => []],
             'no IPv4 range' => ['ipv4_cidrs' => [], 'ipv6_cidrs' => ['2400:cb00::/32']],
             'too many' => ['ipv4_cidrs' => array_map(fn (int $i) => "10.{$i}.0.0/16", range(0, 200)), 'ipv6_cidrs' => []],
-            // Review after 0.52: an internal range would trust every computer of the own network.
+            // An internal range would trust every computer of the own network.
             'internal' => ['ipv4_cidrs' => ['173.245.48.0/20', '10.0.0.0/8'], 'ipv6_cidrs' => []],
             'internal inside' => ['ipv4_cidrs' => ['172.0.0.0/8'], 'ipv6_cidrs' => []],
             'internal IPv6' => ['ipv4_cidrs' => ['173.245.48.0/20'], 'ipv6_cidrs' => ['fd00::/16']],
@@ -336,7 +336,7 @@ class ProxyTest extends TestCase
             $this->assertFalse(CloudflareIps::refresh(), $why);
             $this->assertCount(3, CloudflareIps::ranges(), $why);
         }
-        // Review after 0.52: an answer far larger than the list is refused (the download stops at 64 KB).
+        // An answer far larger than the list is refused (the download stops at 64 KB).
         $this->cloudflareAnswers((string) json_encode(self::ANSWER + ['padding' => str_repeat('x', CloudflareIps::MAX_BYTES)]));
         $this->assertFalse(CloudflareIps::refresh(), 'too large');
         $this->assertSame('Answer too large', CloudflareIps::error());
@@ -423,7 +423,7 @@ class ProxyTest extends TestCase
     }
 
     /**
-     * Package 16: no request at all is no fault (Kasmin is used seldom); requests directly from outside and none through
+     * No request at all is no fault (Kasmin is used seldom); requests directly from outside and none through
      * Cloudflare are – the site may no longer be behind it. Both: only a quiet hint in the system status.
      */
     public function test_cloudflare_chosen_with_requests_directly_but_none_through_it_is_reported(): void
@@ -501,7 +501,7 @@ class ProxyTest extends TestCase
     }
 
     /**
-     * Review of package 16: robots that scan the internet call the address of the server and name that address as the host – no
+     * Robots that scan the internet call the address of the server and name that address as the host – no
      * sign that the website is no longer behind Cloudflare. Only a request for the host of the installation counts as direct; the
      * server itself also in the notation mapped to IPv6.
      */
@@ -568,7 +568,7 @@ class ProxyTest extends TestCase
     public function test_the_settings_page_checks_the_addresses_logs_the_change_and_fetches_the_list_for_cloudflare(): void
     {
         $this->actingAs($this->administrator())->withSession(['two_factor_passed' => true]);
-        // N5: a switch with values – switching on opens the dialog with the kind of proxy and its addresses.
+        // A switch with values – switching on opens the dialog with the kind of proxy and its addresses.
         $page = Livewire::test(GlobalSettingsPage::class)->assertSchemaStateSet([Proxy::ENABLED => false])->assertFormFieldDoesNotExist(Proxy::TYPE)
             ->set('data.'.Proxy::ENABLED, true)->assertActionMounted('switchValues')
             ->setActionData([Proxy::TYPE => 'nginx'])

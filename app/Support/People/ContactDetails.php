@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The contact data of a person (N3, decision 200B): exactly one e-mail address and one mobile number, used for the login,
+ * The contact data of a person (decision 200B): exactly one e-mail address and one mobile number, used for the login,
  * information and invoices. Special cases need no second address: invoices go to the paying person or the legal guardian,
  * a child gets its own address, further numbers are emergency contacts.
  *
@@ -33,7 +33,7 @@ final class ContactDetails
     public const string MOBILE_PATTERN = '/^[0-9+()\/ .-]+$/';
 
     /**
-     * N7 (215A): whether a mobile number may be stored – the same check everywhere it is typed in (administration, portal,
+     * Whether a mobile number may be stored – the same check everywhere it is typed in (administration, portal,
      * public forms, REST, MCP, import), on the trimmed value: digits, +, brackets, slash, spaces, dots and dashes, at most
      * MOBILE_MAX characters. Empty is valid (no number).
      */
@@ -51,7 +51,7 @@ final class ContactDetails
     }
 
     /**
-     * The rules of a mobile number in a request or a form (N7, 215A), with the message at the field.
+     * The rules of a mobile number in a request or a form, with the message at the field.
      *
      * @return list<mixed>
      */
@@ -85,7 +85,7 @@ final class ContactDetails
     /**
      * The rule for the e-mail address in a form of the administration (and REST): not the address of another person, and a
      * confirmed address is changed or removed only by the person itself (portal) or by an administrator while its login is
-     * locked (V17) – the same as ContactPoint checks, as a message at the field. Implicit: also an emptied field is checked.
+     * locked – the same as ContactPoint checks, as a message at the field. Implicit: also an emptied field is checked.
      */
     public static function emailRule(?Person $person): ValidationRule
     {

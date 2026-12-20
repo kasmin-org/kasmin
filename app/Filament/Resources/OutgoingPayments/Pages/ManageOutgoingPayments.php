@@ -16,7 +16,7 @@ class ManageOutgoingPayments extends ManageRecords
 
     protected static string $resource = OutgoingPaymentResource::class;
 
-    /** G19 (B3): the page title is "Payments" like the menu entry; the tabs "Incoming" and "Outgoing" tell the two pages apart. */
+    /** The page title is "Payments" like the menu entry; the tabs "Incoming" and "Outgoing" tell the two pages apart. */
     public function getTitle(): string
     {
         return __('finance_nav.sections.bank');

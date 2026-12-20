@@ -32,7 +32,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 
 /**
- * Lists and printouts of an event in one place, as a tab of the event (AD33, EC03, SF25, SF26; N11, 44). Who may see only the health data of the event
+ * Lists and printouts of an event in one place, as a tab of the event. Who may see only the health data of the event
  * finds it in the list of events with this tab alone. The event folder of a larger camp is made in the background (0.49, the component EventFolderJob on
  * this page).
  */
@@ -52,15 +52,15 @@ class EventListsPage extends Page
     #[Url]
     public string $role = '';
 
-    /** @var list<int|string> custom fields as further columns of the list of participants (V8) */
+    /** @var list<int|string> custom fields as further columns of the list of participants */
     #[Url]
     public array $fields = [];
 
-    /** @var list<string> columns of the attendance list (V12); empty = its defaults */
+    /** @var list<string> columns of the attendance list; empty = its defaults */
     #[Url]
     public array $columns = [];
 
-    /** @var list<int|string> groups of people: one part of the attendance list each (V12) */
+    /** @var list<int|string> groups of people: one part of the attendance list each */
     #[Url]
     public array $groups = [];
 
@@ -133,13 +133,13 @@ class EventListsPage extends Page
 
     public function updatedRole(): void
     {
-        // Only existing entries can be chosen (feedback round 02e).
+        // Only existing entries can be chosen.
         if ($this->role !== '' && ! EventRole::query()->where('event_id', $this->event()->id)->where('role_key', $this->role)->exists()) {
             $this->role = '';
         }
     }
 
-    /** One-click reminder to the selected (or their legal guardians) in the list "still missing" (SF19a). */
+    /** One-click reminder to the selected (or their legal guardians) in the list "still missing". */
     public function remind(): void
     {
         abort_unless($this->mayRemind(), 403);
@@ -204,7 +204,7 @@ class EventListsPage extends Page
     }
 
     /**
-     * The choices of the attendance list (V12); groups and the members who are not registered only with the people area.
+     * The choices of the attendance list; groups and the members who are not registered only with the people area.
      *
      * @return array{columns: list<string>, groups: list<int>, members: bool, blank: int}
      */

@@ -31,7 +31,7 @@ class PersonFieldsApiTest extends TestCase
     {
         parent::setUp();
         app(Defaults::class)->install('en');
-        PersonField::query()->delete(); // N10: the fields of the standard content (member number …); these tests make their own
+        PersonField::query()->delete(); // The fields of the standard content (member number …); these tests make their own
         app()->setLocale('en');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
@@ -125,7 +125,7 @@ class PersonFieldsApiTest extends TestCase
         $this->assertSame($badge->id, PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $badge->id)->value('person_field_id'));
     }
 
-    /** P43: POST /people (and create_person) takes custom fields and the country as PATCH does; a membership brings no fee. */
+    /** POST /people (and create_person) takes custom fields and the country as PATCH does; a membership brings no fee. */
     public function test_creating_a_person_takes_custom_fields_and_the_country(): void
     {
         PersonField::query()->create(['name' => 'Spirit name', 'type' => 'text']);

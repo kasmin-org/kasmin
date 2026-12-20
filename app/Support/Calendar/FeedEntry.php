@@ -5,7 +5,7 @@ namespace App\Support\Calendar;
 use App\Models\Event;
 
 /**
- * One entry of a calendar feed: an event, with the text shown for it (V14).
+ * One entry of a calendar feed: an event, with the text shown for it.
  */
 final readonly class FeedEntry
 {

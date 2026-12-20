@@ -32,7 +32,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * R5: a credit note mirrors the invoice it cancels – every line with its amount before the discount and the reason, the
+ * A credit note mirrors the invoice it cancels – every line with its amount before the discount and the reason, the
  * discount as its own position with the opposite sign – so it reads like the invoice and has the same total. The example
  * of docs/admin/invoices.md: price 450, deposit 100, balance 350, sibling discount 25 for the second child.
  */

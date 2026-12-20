@@ -36,7 +36,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R18: a payment that is not assigned yet is booked from the bank to "Unclear payments" on the day it was paid, so the
+ * A payment that is not assigned yet is booked from the bank to "Unclear payments" on the day it was paid, so the
  * bank in the books always matches the statement; assigning it books it to the receivables on the day of the assignment,
  * a split and a credit follow the same idea, money that is no invoice payment is booked on another account, and a row
  * that is no payment of the account is ignored and booked back. The examples of docs/admin/invoices.md are tests here.
@@ -234,7 +234,7 @@ class UnclearPaymentsTest extends TestCase
 
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        // Package 19: on the page of the bank import (incoming payments), where the page "Bank and cash accounts" was.
+        // On the page of the bank import (incoming payments), where the page "Bank and cash accounts" was.
         $this->get('/admin/payments')->assertOk()->assertSee('Unclear payments')->assertSee('One payment is not assigned yet.');
         // Not offered in the form of a typed booking, and refused if sent anyway.
         $before = JournalEntry::query()->count();

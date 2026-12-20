@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Import of people with their legal guardians (MI02–MI06, MI10; families are not stored since 0.34): dry run, suggestions
+ * Import of people with their legal guardians (families are not stored since 0.34): dry run, suggestions
  * of the same legal guardians without e-mail address (column family), import batch, rollback.
  * Scope: import:write. Recommended order: preview → show to a human → import → rollback if needed.
  */
@@ -36,7 +36,7 @@ class ImportsController extends ApiController
         return response()->json(['data' => app(PeopleImporter::class)->plan($in['rows'], $in['source'])]);
     }
 
-    /** Family suggestions only (MI04). */
+    /** Family suggestions only. */
     public function families(Request $request): JsonResponse
     {
         $this->scope('import:write');

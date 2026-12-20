@@ -12,9 +12,9 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * Links in every mail footer (CO03): unsubscribe from the newsletter, no more information mails, request deletion of
+ * Links in every mail footer: unsubscribe from the newsletter, no more information mails, request deletion of
  * the data. Signed, time-limited links; opening them changes nothing (mail scanners) – a button press does.
- * A deletion request is not executed automatically but becomes a task for the administrators (CO04).
+ * A deletion request is not executed automatically but becomes a task for the administrators.
  */
 class MailPreferencesController extends Controller
 {
@@ -24,7 +24,7 @@ class MailPreferencesController extends Controller
 
         return view('mail.preferences', [
             'person' => $model,
-            // The newsletter only goes to subscribed people (R26); null hides the choice while the newsletter is off.
+            // The newsletter only goes to subscribed people; null hides the choice while the newsletter is off.
             'newsletter' => Newsletter::enabled() ? Newsletter::subscribed($model) : null,
             'all' => Optouts::latest($model->id, 'optout_all') !== false,
             'topics' => Optouts::topics($model),

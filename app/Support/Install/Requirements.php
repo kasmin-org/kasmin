@@ -6,7 +6,7 @@ use App\Support\System\DatabaseEngine;
 use App\Support\System\DatabaseServer;
 
 /**
- * Checks the server before installation. N2 (2): what this version needs comes from one source, requirements.json in the
+ * Checks the server before installation. What this version needs comes from one source, requirements.json in the
  * root of the code – read here, built into the set-up script of a release (installer/build-setup.php), published with every
  * release (and signed) for the set-up script and the self-update of older installations.
  */
@@ -161,7 +161,7 @@ class Requirements
         foreach (['storage', 'bootstrap/cache'] as $dir) {
             $checks[] = ['label' => (string) __('system.requirements.writable', ['path' => $dir]), 'ok' => is_writable(base_path($dir))];
         }
-        // MariaDB and MySQL: the tables need InnoDB (R26). Not asked for SQLite or while the database cannot be reached.
+        // MariaDB and MySQL: the tables need InnoDB. Not asked for SQLite or while the database cannot be reached.
         $innoDb = app(DatabaseEngine::class)->innoDbAvailable();
         if ($innoDb !== null) {
             $checks[] = ['label' => (string) __('install.innodb'), 'ok' => $innoDb];

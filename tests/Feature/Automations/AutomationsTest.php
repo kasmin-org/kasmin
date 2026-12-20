@@ -322,7 +322,7 @@ class AutomationsTest extends TestCase
 
     public function test_each_legal_guardian_gets_one_mail_about_its_own_children(): void
     {
-        // P38: Kim's legal guardian is Alex; Sam and Lou have Robin – two families, even if Kim and Sam are half siblings.
+        // Kim's legal guardian is Alex; Sam and Lou have Robin – two families, even if Kim and Sam are half siblings.
         $alex = $this->guardian('Alex');
         $robin = $this->guardian('Robin');
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Alex', 'birth_date' => now()->subYears(10)->toDateString()]);
@@ -416,7 +416,7 @@ class AutomationsTest extends TestCase
         $this->assertSame('registered', $b->refresh()->status);
     }
 
-    /** Reminders wait while the event is cancelled (0.36, W5) – and so does releasing the place after the last reminder. */
+    /** Reminders wait while the event is cancelled (0.36) – and so does releasing the place after the last reminder. */
     public function test_places_of_a_cancelled_event_are_not_released_for_unpaid_invoices(): void
     {
         $followup = $this->automation('payment_followup');

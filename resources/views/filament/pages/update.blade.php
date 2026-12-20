@@ -7,7 +7,7 @@
         @endif
     </x-filament::section>
 
-    {{-- N7 (238): every update with its report, kept for good; only administrators see this page. --}}
+    {{-- Every update with its report, kept for good; only administrators see this page. --}}
     <x-filament::section :heading="__('system.update_history.title')" :description="__('system.update_history.intro')" data-update-history>
         @if ($history->isEmpty())
             <p class="text-sm text-gray-600 dark:text-gray-400">{{ __('system.update_history.empty') }}</p>

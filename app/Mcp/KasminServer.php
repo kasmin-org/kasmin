@@ -8,8 +8,8 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 
 /**
- * MCP endpoint (X04) for AI assistants, on top of the REST API v1 with the same token and scopes. The tools only pass the
- * call on: every check sits in the REST API and depends on the token, so REST and MCP decide alike (parity, Q41).
+ * MCP endpoint for AI assistants, on top of the REST API v1 with the same token and scopes. The tools only pass the
+ * call on: every check sits in the REST API and depends on the token, so REST and MCP decide alike (parity).
  */
 #[Name('Kasmin')]
 #[Version('1.0.0')]
@@ -63,15 +63,15 @@ class KasminServer extends Server
         Tools\OfferPlaces::class, Tools\AssignReservePlace::class, Tools\ReleaseReservePlaces::class,
         Tools\ListDivisions::class, Tools\CreateDivision::class, Tools\DeleteDivision::class, Tools\ProposeDivision::class, Tools\MoveDivisionMember::class,
         Tools\AddDivisionUnit::class, Tools\UpdateDivisionUnit::class, Tools\DeleteDivisionUnit::class,
-        Tools\ListOwnLists::class, Tools\CreateOwnList::class, Tools\UpdateOwnList::class, Tools\DeleteOwnList::class, // how own lists are made up (N11)
+        Tools\ListOwnLists::class, Tools\CreateOwnList::class, Tools\UpdateOwnList::class, Tools\DeleteOwnList::class, // how own lists are made up
         Tools\ListEventLists::class, Tools\GetEventList::class, Tools\ExportEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
-        Tools\DownloadEventFolder::class, Tools\StartEventFolderJob::class, Tools\GetEventFolderJob::class, Tools\ContinueEventFolderJob::class, Tools\DownloadEventFolderJob::class, // 0.49: event folder in the background; the files over MCP (package 05)
+        Tools\DownloadEventFolder::class, Tools\StartEventFolderJob::class, Tools\GetEventFolderJob::class, Tools\ContinueEventFolderJob::class, Tools\DownloadEventFolderJob::class, // 0.49: event folder in the background; the files over MCP
         // Finance
         Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\DownloadInvoicePdf::class, Tools\ListDocumentTemplates::class, Tools\GetDocumentTemplate::class, Tools\PreviewDocumentTemplate::class, Tools\CreateInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,
         Tools\ListPayments::class, Tools\AssignPayment::class, Tools\BookPaymentElsewhere::class, Tools\IgnorePayment::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
         // Accounting
         Tools\ListAccounts::class, Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\DeleteAccount::class,
-        Tools\ListAccountGroups::class, Tools\CreateAccountGroup::class, Tools\UpdateAccountGroup::class, Tools\DeleteAccountGroup::class, // package 19
+        Tools\ListAccountGroups::class, Tools\CreateAccountGroup::class, Tools\UpdateAccountGroup::class, Tools\DeleteAccountGroup::class,
         Tools\GetOpeningBalance::class, Tools\SetOpeningBalance::class,
         Tools\ListCostCenters::class, Tools\CreateCostCenter::class, Tools\UpdateCostCenter::class, Tools\ChangeCostCenterKind::class, Tools\SetCostCenterActive::class,
         Tools\MakeDefaultCostCenter::class, Tools\DeleteCostCenter::class,

@@ -14,7 +14,7 @@ use Livewire\Component;
 use Throwable;
 
 /**
- * Update section of the system page (UP01): any administrator can look for newer versions, choose one of them, read
+ * Update section of the system page: any administrator can look for newer versions, choose one of them, read
  * what changes up to it and start the self-update.
  */
 class SystemUpdate extends Component
@@ -63,7 +63,7 @@ class SystemUpdate extends Component
     }
 
     /**
-     * N2 (3): the update runs in stages, one per request of the page (wire:poll), with a progress bar – the download in pieces
+     * The update runs in stages, one per request of the page (wire:poll), with a progress bar – the download in pieces
      * of 5 MB, the check, the unpacking in blocks, then the swap. A stopped request or a closed page goes on where it stopped.
      */
     public function update(): void
@@ -82,7 +82,7 @@ class SystemUpdate extends Component
         }
     }
 
-    /** @var array{phase: string, percent: int, text: string}|null the running update (N2) */
+    /** @var array{phase: string, percent: int, text: string}|null the running update */
     public ?array $progress = null;
 
     /** The next stage of the running update (called by the page while $progress is set). */
@@ -105,7 +105,7 @@ class SystemUpdate extends Component
         }
     }
 
-    /** Goes on with an update that was started and not finished (N2). */
+    /** Goes on with an update that was started and not finished. */
     public function resume(): void
     {
         $this->authorizeAdmin();

@@ -165,7 +165,7 @@ class EventCancellationTest extends TestCase
     }
 
     /**
-     * Review 0.35, K2: with cancel_registrations the registrations still in the event are cancelled too (no mail "Cancellation
+     * With cancel_registrations the registrations still in the event are cancelled too (no mail "Cancellation
      * confirmed", no place offered) and its open invoices are cancelled with a credit note; with open invoices that needs
      * finance:write (REST, MCP) or Finance: edit (the dialog). Without the option nothing of it changes.
      */
@@ -204,7 +204,7 @@ class EventCancellationTest extends TestCase
     }
 
     /**
-     * Review 0.42 (F4): the deposits are named as GET /accounting/deferrals lists them – a line sent as it is (its "account" is
+     * The deposits are named as GET /accounting/deferrals lists them – a line sent as it is (its "account" is
      * the deferral account, "real_account" the one that counts), or {real_account, cost_center} with ids, also via MCP.
      */
     public function test_rest_and_mcp_take_the_deposits_as_the_list_names_them(): void
@@ -251,7 +251,7 @@ class EventCancellationTest extends TestCase
         $this->withToken($both)->postJson($url, ['confirm' => true])->assertStatus(422);
 
         // Taking place again (POST reinstate, 88B – never a PATCH of the status) takes the hold back; cancelling is never a PATCH
-        // of the status (45B).
+        // of the status.
         $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertStatus(422);
         $this->assertTrue($this->camp->refresh()->deferrals_held);
         $this->withToken($events)->postJson("/api/v1/events/{$this->camp->public_id}/reinstate", ['status' => 'open'])->assertOk()->assertJsonPath('data.status', 'open');

@@ -5,7 +5,7 @@ namespace App\Support\Mail;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 
 /**
- * HTML of mail templates from the editor (MT02): the editor escapes characters inside placeholders and conditions and
+ * HTML of mail templates from the editor: the editor escapes characters inside placeholders and conditions and
  * removes inline styles. Buttons get their style when the mail is made, so they follow the colour of the organisation.
  */
 class TemplateHtml
@@ -43,7 +43,7 @@ class TemplateHtml
         }, $html);
     }
 
-    /** Black or white, whichever is easier to read on the colour (N05). */
+    /** Black or white, whichever is easier to read on the colour. */
     public static function textOn(string $colour): string
     {
         $luminance = 0.0;

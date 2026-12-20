@@ -6,7 +6,7 @@ use App\Models\Automation;
 use App\Support\Language;
 
 /**
- * Standard automations (AT09, A02–A13), installed switched off: administrators review and activate them. Existing
+ * Standard automations, installed switched off: administrators review and activate them. Existing
  * automations with the same key are never changed.
  */
 class AutomationDefaults
@@ -81,20 +81,20 @@ class AutomationDefaults
                 'description' => ['de' => 'Erstellt und versendet die Rechnungen für den Mitgliedsbeitrag des Jahres pro zahlender Person.', 'en' => 'Creates and sends the invoices for the membership fee of the year per paying person.'],
                 'action' => 'membership_invoices', 'config' => ['send' => true], 'trigger' => 'manual', 'mode' => 'confirm',
             ],
-            // Package 17: the periods of the types that invoice by themselves; 148B (package 17b): whether they wait for an approval
+            // The periods of the types that invoice by themselves; Whether they wait for an approval
             // is a switch of each type – the automation runs "automatic" and asks the approvers for those types.
             'membership_period_invoices' => [
                 'name' => ['de' => 'Mitgliedsbeiträge je Zeitraum', 'en' => 'Membership fees per period'],
                 'description' => ['de' => 'Erstellt und versendet die Rechnungen der Mitgliedsarten, deren Rechnungen Kasmin selbst erstellt (monatlich, vierteljährlich, halbjährlich oder jährlich – am 1. des Zeitraums oder einige Tage vorher); nach Freigabe, wo die Mitgliedsart das verlangt.', 'en' => 'Creates and sends the invoices of the membership types whose invoices Kasmin makes by itself (monthly, quarterly, half-yearly or yearly – on the first day of the period or some days before); after approval where the membership type asks for it.'],
                 'action' => 'membership_period_invoices', 'config' => ['send' => true], 'trigger' => 'daily', 'trigger_config' => ['time' => '06:30'], 'mode' => 'automatic', 'active' => true,
             ],
-            // Package 17: the joining fee at once with the new membership (also after the confirmation of an application).
+            // The joining fee at once with the new membership (also after the confirmation of an application).
             'joining_fee_invoices' => [
                 'name' => ['de' => 'Rechnung Beitrittsgebühr', 'en' => 'Joining fee invoice'],
                 'description' => ['de' => 'Erstellt und versendet die Rechnung über die Beitrittsgebühr sofort, wenn jemand Mitglied wird (bei Raten die erste Rate).', 'en' => 'Creates and sends the invoice of the joining fee at once when somebody becomes a member (with instalments the first one).'],
                 'action' => 'joining_fee_invoices', 'config' => ['send' => true], 'trigger' => 'on_membership_added', 'mode' => 'automatic', 'active' => true,
             ],
-            // Package 18: memberships whose fee is not paid end some days after the last reminder – always after approval.
+            // Memberships whose fee is not paid end some days after the last reminder – always after approval.
             'membership_nonpayment' => [
                 'name' => ['de' => 'Mitgliedschaften bei Nichtzahlung beenden', 'en' => 'End memberships on non-payment'],
                 'description' => ['de' => 'Schlägt vor, Mitgliedschaften zu beenden, deren Beitragsrechnung einige Tage nach der letzten Mahnung noch offen ist (Tage je Mitgliedsart): zum Ende des letzten bezahlten Zeitraums, spätere offene Beitragsrechnungen werden storniert. Immer nach Freigabe; Mail an das Mitglied bzw. die Erziehungsberechtigten, Zusammenfassung an die Administrator:innen.', 'en' => 'Proposes to end memberships whose fee invoice is still open some days after the last reminder (days per membership type): at the end of the last period paid; later open fee invoices are cancelled. Always after approval; a mail to the member or its legal guardians, a summary to the administrators.'],

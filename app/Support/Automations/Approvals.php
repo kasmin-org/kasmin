@@ -20,7 +20,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Approval requests by e-mail (AT03–AT05): every approver gets a personal, one-time, expiring link to a page that
+ * Approval requests by e-mail: every approver gets a personal, one-time, expiring link to a page that
  * shows the plan and asks for the decision with a button (never on a plain GET). Reminder halfway, expiry notice.
  */
 class Approvals
@@ -31,7 +31,7 @@ class Approvals
         $roles = $run->automation?->approverRoles() ?? ['board', 'administrator'];
         $roleIds = Role::query()->whereIn('key', $roles)->pluck('id');
 
-        // Directly or through a group (V17); only people who may log in (not locked).
+        // Directly or through a group; only people who may log in (not locked).
         return Logins::scope(Person::query())->whereIn('id', GroupRoles::holders($roleIds))->orderBy('id')->get();
     }
 
@@ -63,7 +63,7 @@ class Approvals
     }
 
     /**
-     * Times of day at which approvers get one mail with everything that waits for them (AT06); empty = every request
+     * Times of day at which approvers get one mail with everything that waits for them; empty = every request
      * is sent at once in a mail of its own.
      *
      * @return list<string>
@@ -140,7 +140,7 @@ class Approvals
         return $sent;
     }
 
-    /** The other approvers who were asked learn who decided (RO03). */
+    /** The other approvers who were asked learn who decided. */
     public function informOthers(AutomationRun $run, Person $by): void
     {
         // Compared in PHP: databases store JSON with different spaces.
@@ -156,7 +156,7 @@ class Approvals
         }
     }
 
-    /** Personal link of an approver; made when the mail is sent, so it is never stored (AT04). */
+    /** Personal link of an approver; made when the mail is sent, so it is never stored. */
     public function link(AutomationRun $run, Person $person): string
     {
         $token = Str::random(48);
@@ -172,7 +172,7 @@ class Approvals
         return $model !== null && $model->used_at === null && $model->expires_at->isFuture() && $model->run?->isPending() ? $model : null;
     }
 
-    /** Expire undecided runs (nothing happens, approvers are told) and remind once halfway (AT05). */
+    /** Expire undecided runs (nothing happens, approvers are told) and remind once halfway. */
     public function housekeeping(): void
     {
         $this->sendSummaries();

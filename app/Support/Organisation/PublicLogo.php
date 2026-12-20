@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * 247B: the public logo of the organisation – in the head of the portal and of the public forms, next to the name of the
+ * The public logo of the organisation – in the head of the portal and of the public forms, next to the name of the
  * organisation. It is meant to be seen by everybody, so it has a public address (route "public.logo", no login), unlike the
  * files of the private storage; on the disk it lies in a folder of its own, under a random name.
  *

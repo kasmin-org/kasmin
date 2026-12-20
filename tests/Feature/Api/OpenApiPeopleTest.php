@@ -31,7 +31,7 @@ class OpenApiPeopleTest extends TestCase
         $this->assertContains('name', (array) ($paths['/person-fields']['post']['requestBody']['content']['application/json']['schema']['required'] ?? []));
     }
 
-    /** 0.39.1: the choices of the attendance list (0.36, V12) are read by a helper Scramble does not follow. */
+    /** 0.39.1: the choices of the attendance list (0.36) are read by a helper Scramble does not follow. */
     public function test_the_choices_of_the_attendance_list_are_documented(): void
     {
         $paths = OpenApiDocument::paths($this);

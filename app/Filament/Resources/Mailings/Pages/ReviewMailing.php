@@ -16,7 +16,7 @@ use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 
 /**
- * Review of a mailing: page through the finished mails, exclusions, progress, pause and cancel (MM05, MM08).
+ * Review of a mailing: page through the finished mails, exclusions, progress, pause and cancel.
  */
 class ReviewMailing extends Page
 {
@@ -77,7 +77,7 @@ class ReviewMailing extends Page
             'mail' => $mail, 'frame' => $mail instanceof OutgoingMail ? PreviewFrame::make(MailLinks::preview($mail->html, '#'), $mail->subject, 520) : null,
             'attachments' => $mail instanceof OutgoingMail ? self::files($mail) : [],
             'excluded' => $plan['excluded'] ?? [],
-            // Package 21: mails, letters and people left out before sending.
+            // Mails, letters and people left out before sending.
             'summary' => $plan !== null ? Letters::text('admin.mail.preview_counts_text', ['mails' => count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'mail')),
                 'letters' => count(array_filter($plan['mails'], fn (array $m) => $m['channel'] === 'post')), 'excluded' => count($plan['excluded'])]) : null,
             'mayEdit' => Permissions::current('mailings', 'edit'),

@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\IpUtils;
 use Throwable;
 
 /**
- * The address ranges of Cloudflare (02g): not in the code, but asked from Cloudflare by the cron job once a day (and at once
+ * The address ranges of Cloudflare: not in the code, but asked from Cloudflare by the cron job once a day (and at once
  * when Cloudflare is chosen in the settings), checked (only IPv4 and IPv6 ranges, none wider than /8 or /16, at most 200) and
  * stored in the database with the time. A failed request keeps the last list; after STALE_DAYS days without a new one the
  * system status warns (and, with Cloudflare chosen, a system notification). Without any list Kasmin trusts no header of
@@ -37,7 +37,7 @@ final class CloudflareIps
 
     public const int MAX_RANGES = 200;
 
-    /** An answer larger than this is no list of Cloudflare (review after 0.52; the real one has about 1.5 KB). */
+    /** An answer larger than this is no list of Cloudflare (the real one has about 1.5 KB). */
     public const int MAX_BYTES = 65536;
 
     /** @return list<string> the stored ranges (empty: none yet) */
@@ -112,7 +112,7 @@ final class CloudflareIps
     {
         Settings::set(self::TRIED, now()->toIso8601String());
         try {
-            // No redirect (it could leave HTTPS), and the download stops at MAX_BYTES (review after 0.52).
+            // No redirect (it could leave HTTPS), and the download stops at MAX_BYTES.
             $response = Http::connectTimeout(5)->timeout(10)->acceptJson()->withUserAgent('Kasmin')
                 ->withOptions(['allow_redirects' => false, 'progress' => function (mixed $total, mixed $done): void {
                     if ((int) $total > self::MAX_BYTES || (int) $done > self::MAX_BYTES) {
@@ -140,7 +140,7 @@ final class CloudflareIps
     }
 
     /**
-     * A range that overlaps an internal one (private, loopback, link-local …; review after 0.52): never Cloudflare's – such a range
+     * A range that overlaps an internal one (private, loopback, link-local …): never Cloudflare's – such a range
      * in the list would trust the headers of every computer in the own network.
      */
     private static function internal(string $range): bool

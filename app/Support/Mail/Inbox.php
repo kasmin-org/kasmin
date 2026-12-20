@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Finds out which mails could not be delivered (MS05), from the notices of mail servers in the mailbox of a "send and receive"
+ * Finds out which mails could not be delivered, from the notices of mail servers in the mailbox of a "send and receive"
  * account (IMAP). Kasmin stores nothing of the mailbox: it looks at the sender and the subject of new messages and loads only
  * the notices. Replies and everything else stay in the mailbox, unread by Kasmin.
  *

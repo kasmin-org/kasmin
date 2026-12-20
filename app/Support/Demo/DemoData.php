@@ -28,7 +28,7 @@ use Faker\Generator;
 use Illuminate\Support\Str;
 
 /**
- * Random, fictitious demo data in German or English (DM01). Reproducible with a seed. Never real data.
+ * Random, fictitious demo data in German or English. Reproducible with a seed. Never real data.
  */
 class DemoData
 {
@@ -64,7 +64,7 @@ class DemoData
 
         for ($i = 0; $i < $families; $i++) {
             $lastName = $this->faker->lastName();
-            // Every person has its own address (R2); here the family lives together.
+            // Every person has its own address; here the family lives together.
             $address = [
                 'street' => $this->faker->streetAddress(),
                 'postal_code' => $this->faker->postcode(),
@@ -88,13 +88,13 @@ class DemoData
             foreach (range(1, $this->faker->numberBetween(1, 3)) as $c) {
                 $child = $this->person($lastName, $this->faker->dateTimeBetween('-15 years', '-7 years'));
                 $child->forceFill($address)->save();
-                // Exactly one legal guardian (P38), who also pays; the other legal guardian is an emergency contact of the child.
+                // Exactly one legal guardian, who also pays; the other legal guardian is an emergency contact of the child.
                 $child->guardians()->attach($guardians[0]->id);
                 foreach (array_slice($guardians, 1) as $sort => $other) {
                     $child->emergencyContacts()->create(['name' => $other->fullName(), 'relation' => $this->relation('legal_guardian', $locale),
                         'phone' => (string) $other->contactPoints()->where('type', 'phone')->value('value'), 'email' => $other->primaryEmail(), 'sort' => $sort]);
                 }
-                // Every second family has filled in the safety sheet, so the demo shows a prefilled sheet (package 02c).
+                // Every second family has filled in the safety sheet, so the demo shows a prefilled sheet.
                 if ($i % 2 === 0) {
                     $this->safetySheet($child, $guardians[0], $locale, $i * 10 + $c);
                 }
@@ -120,7 +120,7 @@ class DemoData
         }
 
         $this->events($locale);
-        // The demo shows the sign-up: its form is switched on there (on real installations it starts switched off, B16).
+        // The demo shows the sign-up: its form is switched on there (on real installations it starts switched off).
         PublicForm::query()->where('kind', 'signup')->update(['active' => true]);
 
         return ['families' => $families, 'people' => $people];
@@ -250,7 +250,7 @@ class DemoData
                 $issued->forceFill(['paid_cents' => $issued->total_cents, 'status' => 'paid'])->save();
             }
         }
-        // An overpaid deposit: the rest is a credit of the payer with a refund proposal (R22).
+        // An overpaid deposit: the rest is a credit of the payer with a refund proposal.
         $family = Invoice::query()->where('status', 'paid')->first();
         if ($family !== null) {
             $credit = Payment::query()->create(['amount_cents' => 2000, 'paid_on' => LocalTime::today()->subDays(3)->toDateString(), 'method' => 'bank', 'match' => 'credit',

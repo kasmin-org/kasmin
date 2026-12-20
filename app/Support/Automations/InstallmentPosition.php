@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\EventInstallment;
 
 /**
- * Which instalment an invoice run is for (B8). The automation runs for whatever event it is started with, so it cannot
+ * Which instalment an invoice run is for. The automation runs for whatever event it is started with, so it cannot
  * name one instalment; it names its position in the payment plan of the event: "pos:1", "pos:2" … or "pos:last" (in
  * the order of the plan).
  */

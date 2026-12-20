@@ -167,13 +167,13 @@ return new class extends Migration
                 $table->string('status', 16)->default('draft'); // draft, announced, open, closed, running, finished, archived
                 $table->boolean('registration_binding')->default(true); // false: registrations are requests to be confirmed
                 $table->date('age_reference_date')->nullable(); // null = event start
-                $table->string('sibling_mode', 12)->default('none'); // none, staggered, all (SD01–SD03)
+                $table->string('sibling_mode', 12)->default('none'); // none, staggered, all
                 $table->unsignedInteger('sibling_amount_cents')->default(0);
                 $table->unsignedTinyInteger('sibling_cap_position')->nullable(); // staggered: discount stops growing here
                 $table->unsignedTinyInteger('sibling_min_children')->default(2); // mode "all"
-                $table->json('reminder_days_before')->nullable(); // default [3] (DU01)
+                $table->json('reminder_days_before')->nullable(); // default [3]
                 $table->unsignedInteger('cancellation_fee_cents')->default(0);
-                $table->text('cancellation_text')->nullable(); // shown before cancelling (PA03)
+                $table->text('cancellation_text')->nullable(); // shown before cancelling
                 $table->date('answers_until')->nullable();
                 $table->boolean('is_template')->default(false)->index();
                 $table->dateTime('announce_at')->nullable();
@@ -300,7 +300,7 @@ return new class extends Migration
                 $table->date('due_date')->nullable();
                 $table->unsignedSmallInteger('due_days')->nullable(); // days after issuing
                 $table->boolean('refundable')->default(true);
-                $table->boolean('discounts_apply')->default(true); // the discounts are taken off here (SD06); on, as in the form of an event
+                $table->boolean('discounts_apply')->default(true); // the discounts are taken off here; on, as in the form of an event
                 $table->unsignedSmallInteger('sort')->default(0);
                 $table->unsignedSmallInteger('refund_until_days')->nullable(); // refundable until n days before the start; null = always
                 $table->foreignId('membership_type_id')->nullable()->constrained()->nullOnDelete(); // kind "member"
@@ -328,7 +328,7 @@ return new class extends Migration
                 $table->string('price_reason')->nullable();
                 $table->dateTime('cancelled_at')->nullable();
                 $table->string('cancel_reason')->nullable();
-                $table->string('offer_reason')->nullable(); // offered by an administrator (RR03)
+                $table->string('offer_reason')->nullable(); // offered by an administrator
                 $table->unsignedInteger('notified_position')->nullable();
                 $table->boolean('priority')->default(false); // comes first on the waitlist
                 $table->string('waitlist_note', 250)->nullable(); // why, or another note of the team

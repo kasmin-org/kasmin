@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Automatic updates (UP03): a release is installed by the scheduler once it has been out for the configured number of
+ * Automatic updates: a release is installed by the scheduler once it has been out for the configured number of
  * days (default 10), in the night (default 05:00 since 0.47.2, 04:00 before; local time). Right before it, the cron job asks
  * GitHub for new releases (Releases::nightlySlot()). Administrators get a notice two days before and one
  * afterwards with the changes. If a newer release appears in between, the planned update is cancelled (with a notice)
@@ -127,7 +127,7 @@ class AutoUpdate
         $lines = array_map(strval(...), (array) ($state['report'] ?? [])); // what the finish step that install() calls changed (keepReport())
         if ($this->schema->status(fresh: true) === SchemaStatus::UpgradeRequired) {
             Artisan::call('kasmin:upgrade', ['--no-backup' => true]); // the backup was made before the files were replaced
-            $lines = [...$lines, ...UpgradeReport::pulled()]; // package 07: what the migrations changed in the data
+            $lines = [...$lines, ...UpgradeReport::pulled()]; // What the migrations changed in the data
         }
         if ($this->schema->status(fresh: true) !== SchemaStatus::Ok) {
             return 'upgrade pending';

@@ -9,7 +9,7 @@ use App\Models\Participation;
 use App\Models\Person;
 
 /**
- * Who does not want which mails (CO03, CO05); the latest choice counts. Mails about own registrations and invoices are always sent.
+ * Who does not want which mails; the latest choice counts. Mails about own registrations and invoices are always sent.
  */
 class Optouts
 {

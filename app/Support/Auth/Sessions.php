@@ -11,10 +11,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The devices a person is logged in on, and "log out everywhere else" (AD84). Needs sessions in the database,
+ * The devices a person is logged in on, and "log out everywhere else". Needs sessions in the database,
  * which is the default. Laravel's column sessions.user_id holds the person (0.34: the person is the login).
  *
- * 02b: every entry says until when the device stays logged in – a remembered device 30 days after its last use
+ * Every entry says until when the device stays logged in – a remembered device 30 days after its last use
  * (RememberedDevices), any other session after SESSION_LIFETIME minutes without a request (120 by default). A remembered
  * device whose session has ended (browser closed) is listed too: its cookie logs it in again until then.
  */

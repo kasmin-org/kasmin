@@ -45,7 +45,7 @@ use Illuminate\Support\HtmlString;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Expense claims (E1d.3): check the receipt, approve or reject, pay out one or many (SEPA file or payment code, or in
+ * Expense claims: check the receipt, approve or reject, pay out one or many (SEPA file or payment code, or in
  * cash), book a waived refund as a donation; enter a claim for a person who does not use the portal.
  */
 class ExpenseClaimResource extends Resource
@@ -74,7 +74,7 @@ class ExpenseClaimResource extends Resource
         return __('accounting.expenses.plural');
     }
 
-    /** G23: what the number counts, as its tooltip. */
+    /** What the number counts, as its tooltip. */
     public static function getNavigationBadgeTooltip(): ?string
     {
         return BadgeTooltip::for('expense_claims', static::getNavigationBadge());
@@ -129,7 +129,7 @@ class ExpenseClaimResource extends Resource
                     ->modalSubmitAction(false)->modalContent(fn (ExpenseClaim $record) => self::qr($record)),
                 self::payAction(Action::make('pay')->label(__('accounting.expenses.admin.pay'))->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved'), false)
                     ->action(fn (ExpenseClaim $record, array $data) => self::pay([$record], $data)),
-                // Q33: the bank did not carry the payout out or sent the money back – booked back, the claim open again.
+                // The bank did not carry the payout out or sent the money back – booked back, the claim open again.
                 Action::make('payout_return')->label(__('accounting.expenses.admin.payout_return'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
                     ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'paid' && $record->paidFrom?->money !== 'cash')
                     ->modalDescription(__('accounting.expenses.admin.payout_return_hint'))
@@ -197,7 +197,7 @@ class ExpenseClaimResource extends Resource
         return Action::make('approve')->label(__('accounting.expenses.admin.approve'))->icon('heroicon-o-check')->color('success')
             ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'submitted')
             ->modalDescription(__('accounting.expenses.admin.approve_hint'))
-            // 95A (package 15): the form proposes the cost centre the approval books on (that of the series of the event as it is
+            // The form proposes the cost centre the approval books on (that of the series of the event as it is
             // now); left as proposed, none is passed, so the approval reads it again under the lock of the series – a change of
             // the series while the form is open is followed. Another one chosen is booked as chosen.
             ->fillForm(function (ExpenseClaim $record): array {
@@ -213,10 +213,10 @@ class ExpenseClaimResource extends Resource
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
-                // The day of the receipt, or today when its period is closed (R12: the period shows next to it).
+                // The day of the receipt, or today when its period is closed (the period shows next to it).
                 BookingDate::make('date', __('accounting.expenses.admin.booked_on'))->required()
                     ->visible(fn (ExpenseClaim $record) => ! app(ExpenseClaims::class)->fromBeforeStart($record)),
-                // A receipt from before the start: part of the opening, nothing is booked now (R36).
+                // A receipt from before the start: part of the opening, nothing is booked now.
                 Text::make(__('accounting.opening.approve_hint'))->visible(fn (ExpenseClaim $record) => app(ExpenseClaims::class)->fromBeforeStart($record)),
             ])
             ->action(fn (ExpenseClaim $record, array $data) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->approve($record, self::user(), $data['account_id'] ?? null,
@@ -224,7 +224,7 @@ class ExpenseClaimResource extends Resource
     }
 
     /**
-     * The cost centre chosen in the form of the approval: none while it is the one proposed (95A).
+     * The cost centre chosen in the form of the approval: none while it is the one proposed.
      *
      * @param  array<mixed>  $data
      */
@@ -246,7 +246,7 @@ class ExpenseClaimResource extends Resource
      */
     private static function payAction(Action $action, bool $many): Action
     {
-        // Q34: with a SEPA file, already transferred in online banking (no file), or in cash – the accounts that fit the way.
+        // With a SEPA file, already transferred in online banking (no file), or in cash – the accounts that fit the way.
         $money = fn (?string $way) => $way === 'cash' ? 'cash' : 'bank';
         $accounts = fn (?string $way) => ExpenseClaims::moneyAccounts()->where('money', $money($way));
 

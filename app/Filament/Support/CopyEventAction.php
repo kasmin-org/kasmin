@@ -27,7 +27,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * "Copy" at an event and "Create event → use an existing event" (N11, S12): the new title and start, then – if wanted – who of the
+ * "Copy" at an event and "Create event → use an existing event": the new title and start, then – if wanted – who of the
  * participants comes along, role by role and by name. Nothing is made before the last button; the work is done by TakeOver, as over REST and
  * MCP.
  *

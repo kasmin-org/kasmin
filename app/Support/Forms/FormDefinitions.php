@@ -82,7 +82,7 @@ class FormDefinitions
         // "Send reminders" is gone: reminders go for every form that is asked for for events. An old definition that switches
         // reminders off for such a form is refused – ignoring it would send mails the caller did not want.
         $reminders = array_key_exists('send_reminders', $definition) ? filter_var($definition['send_reminders'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null;
-        if ($reminders === false && ($data['track_missing'] ?? $form?->track_missing ?? false)) {
+        if ($reminders === false && (bool) ($data['track_missing'] ?? ($form instanceof Form && $form->track_missing))) {
             throw ValidationException::withMessages(['send_reminders' => [__('admin.form.send_reminders_gone')]]);
         }
         // The kind of an existing form never changes (see below): its questions are checked against that kind.

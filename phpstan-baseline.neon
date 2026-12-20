@@ -861,7 +861,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 18
+			count: 14
 			path: app/Filament/Resources/Forms/Schemas/FormForm.php
 
 		-
@@ -7671,7 +7671,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 3
+			count: 2
 			path: app/Support/Privacy/Privacy.php
 
 		-
@@ -11713,27 +11713,9 @@ parameters:
 			path: tests/Feature/Forms/FormSettingsTest.php
 
 		-
-			message: '#^Cannot access offset ''mail_templates'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: tests/Feature/Forms/FormSettingsTest.php
-
-		-
 			message: '#^Cannot access offset ''max_age'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 3
-			path: tests/Feature/Forms/FormSettingsTest.php
-
-		-
-			message: '#^Cannot access offset ''reminder'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: tests/Feature/Forms/FormSettingsTest.php
-
-		-
-			message: '#^Cannot access offset ''send_reminders'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
 			path: tests/Feature/Forms/FormSettingsTest.php
 
 		-
@@ -11803,7 +11785,7 @@ parameters:
 			path: tests/Feature/Forms/SafetySheetCompleteTest.php
 
 		-
-			message: '#^Cannot access offset ''sensitivity'' on mixed\.$#'
+			message: '#^Cannot access offset ''confidential'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Feature/Forms/SafetySheetCompleteTest.php

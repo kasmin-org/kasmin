@@ -13,6 +13,7 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\EventTemplate;
 use App\Models\Form;
+use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
@@ -214,8 +215,7 @@ class FormSettingsTest extends TestCase
         $token = ApiToken::issue($admin, 'test', ['people:read', 'settings:write', 'health:write'])['plain'];
         $definition = $this->withToken($token)->getJson('/api/v1/forms/'.Form::query()->where('key', 'safety_sheet')->value('id').'/definition')->assertOk()->json('data');
         $this->assertSame([true, true, 15], [$definition['health_data'], $definition['track_missing'], $definition['max_age']]);
-        $this->assertArrayNotHasKey('mail_templates', $definition);
-        $this->assertArrayNotHasKey('send_reminders', $definition);
+        $this->assertSame([], array_intersect(['mail_templates', 'send_reminders'], array_keys((array) $definition)));
 
         $own = ['format' => 'kasmin-form/1', 'kind' => 'person', 'name' => 'Own sheet', 'max_age' => 15, 'track_missing' => true,
             'fields' => [['key' => 'a', 'type' => 'text', 'label' => 'A', 'confidential' => false]]];
@@ -236,6 +236,14 @@ class FormSettingsTest extends TestCase
 
         // An old definition that names mail templates or switches reminders on is read, the values are ignored: nothing more is sent.
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['reminder' => 'payment_reminder', 'thanks' => 'form_reminder'], 'send_reminders' => true] + $own)->assertOk();
+        // An old definition with the three levels of confidentiality: "health" and "identity" without the tick are refused (ignoring them would
+        // show the answers to more people); "normal", the removed settings of a field and the tick itself are fine.
+        $field = ['key' => 'a', 'type' => 'text', 'label' => 'A'];
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['sensitivity' => 'identity']]] + $own)->assertStatus(422)->assertJsonValidationErrors('fields.0.sensitivity');
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['sensitivity' => 'health', 'confidential' => true]]] + $own)->assertOk();
+        $this->assertTrue((bool) FormField::query()->where('key', 'a')->value('confidential'));
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['sensitivity' => 'normal', 'scope' => 'family', 'carry_over' => false]]] + $own)->assertOk();
+        $this->assertTrue((bool) FormField::query()->where('key', 'a')->value('confidential'), 'the field stays confidential: a definition without the tick changes nothing');
         // Reminders cannot be switched off apart from the form asked for for events any more: ignoring "false" would send mails the caller did not want.
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['send_reminders' => false] + $own)->assertStatus(422)->assertJsonValidationErrors('send_reminders');
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['send_reminders' => false, 'track_missing' => false] + $own)->assertOk()->assertJsonPath('data.track_missing', false);

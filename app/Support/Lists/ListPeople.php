@@ -37,7 +37,7 @@ final class ListPeople
     /** @var array<string, Form|null> role => the form of its questions */
     private array $questions = [];
 
-    /** @var array<int, array{values: array<string, mixed>, own: bool, family: bool}>|null id of the participation => answers to the questions of the event */
+    /** @var array<int, array{values: array<string, mixed>, own: bool}>|null id of the participation => answers to the questions of the event */
     private ?array $answers = null;
 
     /** @var array<int, array<int, mixed>> field id => person id => value */

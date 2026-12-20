@@ -405,19 +405,6 @@ class SafetySheetCompleteTest extends TestCase
         }
         $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertUnprocessable();
         $this->assertTrue((bool) FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('confidential'));
-
-        // An old definition with the three levels: "health" and "identity" without the tick are refused (ignoring them would
-        // show the answers to more people), "normal" and the removed settings of a field are ignored.
-        $old = $definition;
-        foreach ($old['fields'] as $i => $field) {
-            unset($old['fields'][$i]['confidential']);
-            $old['fields'][$i] += ['sensitivity' => 'normal', 'scope' => 'family', 'carry_over' => false];
-        }
-        $old['fields'][2]['sensitivity'] = 'identity';
-        $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $old)->assertUnprocessable()->assertJsonValidationErrors('fields.2.sensitivity');
-        $old['fields'][2]['sensitivity'] = 'normal';
-        $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $old)->assertOk();
-        $this->assertTrue((bool) FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('confidential'), 'a definition without the tick changes nothing');
     }
 
     /** Portal addresses name a form by its number. */

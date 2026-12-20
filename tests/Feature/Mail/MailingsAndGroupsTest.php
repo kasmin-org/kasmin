@@ -5,7 +5,6 @@ namespace Tests\Feature\Mail;
 use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\RelationManagers\PeopleRelationManager;
-use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Consent;
 use App\Models\Event;

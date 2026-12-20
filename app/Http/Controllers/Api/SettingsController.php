@@ -35,7 +35,7 @@ class SettingsController extends ApiController
         'organisation_country' => ['nullable', 'string', 'max:2'], 'currency' => ['required', 'in:EUR,CHF'], 'public_logo' => ['nullable', 'string'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
-        'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'], 
+        'use_children' => ['required', 'boolean'], 'use_letters' => ['required', 'boolean'],
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
@@ -63,9 +63,6 @@ class SettingsController extends ApiController
 
     /** The retention periods of the accounting: read only, shown as numbers (null = kept for good). */
     private const array RETENTION = [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS];
-
-    /** Settings that decide whether an approval is needed; a token for AI assistants also needs approvals:decide (on REST as on MCP). */
-    private const array APPROVALS = ['expense_four_eyes'];
 
     /**
      * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface: the
@@ -128,13 +125,9 @@ class SettingsController extends ApiController
         abort_if($unknown !== [], 422, 'Not available: '.implode(', ', $unknown));
         $data = $request->validate(array_map(fn (array $rules) => ['sometimes', ...$rules], self::RULES));
         // An AI assistant must not switch an approval off (see AutomationInput::protect).
-        foreach (self::APPROVALS as $key) {
-            // A switch is compared as a switch: false sent again is no change of the stored "0".
-            $changed = array_key_exists($key, $data) && (in_array('boolean', self::RULES[$key], true)
-                ? (bool) $data[$key] !== Settings::bool($key) : (string) $data[$key] !== (string) Settings::get($key));
-            if ($changed) {
-                ApiContext::requireApprovalRightForAi("change {$key}");
-            }
+        // A switch is compared as a switch: false sent again is no change of the stored "0".
+        if (array_key_exists('expense_four_eyes', $data) && (bool) $data['expense_four_eyes'] !== Settings::bool('expense_four_eyes')) {
+            ApiContext::requireApprovalRightForAi('change expense_four_eyes');
         }
         $this->accountingSwitches($data);
         // An ISO code of a country, as in the admin interface.

@@ -30,7 +30,7 @@ class FourThousandPeopleTest extends WebhosterTestCase
         DB::transaction(fn () => DB::table('group_memberships')->insert(array_map(fn (int $id) => ['group_id' => $manual->id, 'person_id' => $id, 'ended_id' => 0, 'source' => 'manual', 'starts_on' => '2026-01-01', 'created_at' => now(), 'updated_at' => now()],
             DB::table('people')->whereRaw('id % 4 = 0')->limit(800)->pluck('id')->map(fn ($id) => (int) $id)->all())));
         // Half of them are members, a quarter was at last year's camp: what the rules read for every person.
-        $type = MembershipType::query()->where('validity', 'year')->orderBy('id')->firstOrFail();
+        $type = MembershipType::query()->orderBy('id')->firstOrFail();
         $camp = Event::query()->create(['title' => 'Camp 2026', 'starts_at' => '2026-07-12 09:00', 'ends_at' => '2026-07-25 16:00', 'status' => 'closed']);
         DB::transaction(function () use ($type, $camp) {
             foreach (DB::table('people')->orderBy('id')->pluck('id') as $n => $id) {

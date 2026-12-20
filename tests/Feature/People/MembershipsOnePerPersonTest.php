@@ -58,7 +58,7 @@ class MembershipsOnePerPersonTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->member = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 4000]);
         $this->honorary = MembershipType::query()->create(['name' => 'Honorary member', 'pays_fee' => false]);
-        $this->forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'pays_fee' => true, 'fee_cents' => 500]);
     }
 
     private function person(string $first): Person
@@ -104,7 +104,7 @@ class MembershipsOnePerPersonTest extends TestCase
     private function event(string $starts, string $ends): Event
     {
         $event = Event::query()->create(['title' => 'Camp '.$starts, 'starts_at' => $starts.' 10:00', 'ends_at' => $ends.' 16:00', 'status' => 'open']);
-        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id]);
+        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id, 'event_membership_fee_cents' => 500]);
 
         return $event;
     }
@@ -188,7 +188,7 @@ class MembershipsOnePerPersonTest extends TestCase
 
         // Two events at the same time, with different types for their duration: one membership (the fee is still charged).
         $this->travelTo(Carbon::parse('2027-03-15 10:00'));
-        $other = MembershipType::query()->create(['name' => 'Course guest (event)', 'validity' => 'event']);
+        $other = MembershipType::query()->create(['name' => 'Course guest (event)']);
         $course = Event::query()->create(['title' => 'Course', 'starts_at' => '2027-07-12 10:00', 'ends_at' => '2027-07-14 16:00', 'status' => 'open']);
         $course->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $other->id]);
         $cleo = $this->person('Cleo');
@@ -196,8 +196,10 @@ class MembershipsOnePerPersonTest extends TestCase
         $this->assertNull(EventMemberships::of($this->register($course, $cleo)));
         $this->assertSame(1, $cleo->memberships()->count());
 
-        // By hand never (as before).
-        $this->assertSame(__('event_memberships.by_registration_only'), $this->refused(fn () => Memberships::add($cleo, $this->forEvent, '2027-08-01')));
+        // The same type for good, by hand: a lasting membership beside the one for the duration that has ended by then.
+        $lasting = Memberships::add($cleo, $this->forEvent, '2027-08-01');
+        $this->assertFalse($lasting->isForEvent());
+        $this->assertSame([], MembershipOverlaps::personIds());
     }
 
     public function test_an_event_moved_into_a_membership_drops_its_membership_for_the_duration(): void

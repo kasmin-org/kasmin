@@ -145,8 +145,8 @@ class NotificationButtonsTest extends TestCase
     public function test_the_button_about_overlapping_memberships_opens_the_filtered_list_of_people(): void
     {
         $admin = $this->administrator('admin@example.org');
-        $type = MembershipType::query()->create(['name' => 'Member', 'validity' => 'year']);
-        $other = MembershipType::query()->create(['name' => 'Supporter', 'validity' => 'year']);
+        $type = MembershipType::query()->create(['name' => 'Member']);
+        $other = MembershipType::query()->create(['name' => 'Supporter']);
         $both = Person::factory()->create(['first_name' => 'Overlapping', 'last_name' => 'Twice']);
         $fine = Person::factory()->create(['first_name' => 'Single', 'last_name' => 'Once']);
         Membership::query()->insert([

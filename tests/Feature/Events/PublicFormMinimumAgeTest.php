@@ -238,8 +238,8 @@ class PublicFormMinimumAgeTest extends TestCase
     public function test_the_consent_to_a_membership_for_the_duration_comes_with_the_address(): void
     {
         // A role that makes non-members members for the duration of the event (V3), in a form with the address (V9).
-        $type = MembershipType::query()->create(['name' => 'Quest member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
-        $this->event->roles()->update(['event_membership_type_id' => $type->id]);
+        $type = MembershipType::query()->create(['name' => 'Quest member', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->event->roles()->update(['event_membership_type_id' => $type->id, 'event_membership_fee_cents' => 500]);
         $this->form('required', ['min_age' => 10]);
         $this->get('/f/quest')->assertOk()->assertSeeHtml('name="membership_consent"')->assertSeeHtml('name="street"');
         $address = ['street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown'];

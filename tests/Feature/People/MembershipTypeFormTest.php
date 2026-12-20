@@ -65,18 +65,18 @@ class MembershipTypeFormTest extends TestCase
             ->assertFormFieldExists('pays_fee', fn (Checkbox $field) => $field->getLabel() === 'Membership fee')
             ->assertFormFieldDoesNotExist('validity')->assertFormFieldHidden('fee_cents');
         foreach (['fee_run', 'first_year', 'nonpayment', 'joining_fee', 'booking', 'consent'] as $function) {
-            $form->assertDontSeeHtml('data-function="'.$function.'"');
+            $form->assertMountedActionModalDontSeeHtml('data-function="'.$function.'"');
         }
         // Without a fee nothing about fees is offered.
-        $form->assertSeeHtml('data-add-function="joining_fee"')->assertSeeHtml('data-add-function="booking"')->assertSeeHtml('data-add-function="consent"')
-            ->assertDontSeeHtml('data-add-function="fee_run"')->assertDontSeeHtml('data-add-function="first_year"')->assertDontSeeHtml('data-add-function="nonpayment"');
+        $form->assertMountedActionModalSeeHtml('data-add-function="joining_fee"')->assertMountedActionModalSeeHtml('data-add-function="booking"')->assertMountedActionModalSeeHtml('data-add-function="consent"')
+            ->assertMountedActionModalDontSeeHtml('data-add-function="fee_run"')->assertMountedActionModalDontSeeHtml('data-add-function="first_year"')->assertMountedActionModalDontSeeHtml('data-add-function="nonpayment"');
         $form->fillForm(['name' => 'Supporter', 'pays_fee' => true])->assertFormFieldVisible('fee_cents')
-            ->assertSeeHtml('data-add-function="fee_run"')->assertSeeHtml('data-add-function="first_year"')->assertSeeHtml('data-add-function="nonpayment"')
+            ->assertMountedActionModalSeeHtml('data-add-function="fee_run"')->assertMountedActionModalSeeHtml('data-add-function="first_year"')->assertMountedActionModalSeeHtml('data-add-function="nonpayment"')
             ->callMountedAction()->assertHasActionErrors(['fee_cents' => 'required']);
         $form->fillForm(['fee_cents' => '30'])->callMountedAction()->assertHasNoActionErrors();
 
         $type = $this->latest();
-        $this->assertSame(['Supporter', true, 3000, 'year', 'manual', 'full', 0, 0, 1, null, $this->fees(), null],
+        $this->assertSame(['Supporter', true, 3000, 'year', 'manual', 'full', null, 0, 1, null, $this->fees(), null],
             [$type->name, $type->pays_fee, $type->fee_cents, $type->fee_interval, $type->fee_run, $type->first_year, $type->nonpayment_end_days, $type->joining_fee_cents,
                 $type->joining_fee_installments, $type->consent_text, $type->revenue_account_id, $type->cost_center_id]);
         // Without a fee: only the name; the type still books on Membership fees.
@@ -89,7 +89,7 @@ class MembershipTypeFormTest extends TestCase
         $this->actingAs($this->admin);
         $other = Account::query()->create(['name' => 'Supporting members', 'type' => 'income']);
         Livewire::test(ManageMembershipTypes::class)->mountAction('create')->fillForm(['name' => 'Supporter', 'pays_fee' => true, 'fee_cents' => '30'])
-            ->callAction(self::add('joining_fee'))->assertSeeHtml('data-function="joining_fee"')->fillForm(['joining_fee_cents' => '99', 'joining_fee_installments' => 3])
+            ->callAction(self::add('joining_fee'))->assertMountedActionModalSeeHtml('data-function="joining_fee"')->fillForm(['joining_fee_cents' => '99', 'joining_fee_installments' => 3])
             ->callAction(self::add('nonpayment'))->assertSchemaStateSet(['nonpayment_end_days' => 14])
             ->callAction(self::add('fee_run'))->fillForm(['fee_interval' => 'quarter', 'fee_run' => 'start'])
             ->callAction(self::add('booking'))->assertSchemaStateSet(['revenue_account_id' => $this->fees()])->fillForm(['revenue_account_id' => $other->id])
@@ -102,15 +102,16 @@ class MembershipTypeFormTest extends TestCase
         // Editing shows what is used, and offers the rest.
         $edit = Livewire::test(ManageMembershipTypes::class)->mountTableAction('edit', $type);
         foreach (['fee_run', 'nonpayment', 'joining_fee', 'booking', 'consent'] as $function) {
-            $edit->assertSeeHtml('data-function="'.$function.'"')->assertDontSeeHtml('data-add-function="'.$function.'"');
+            $edit->assertMountedActionModalSeeHtml('data-function="'.$function.'"')->assertMountedActionModalDontSeeHtml('data-add-function="'.$function.'"');
         }
-        $edit->assertDontSeeHtml('data-function="first_year"')->assertDontSeeHtml('data-add-function="first_year"'); // only for a yearly fee
+        $edit->assertMountedActionModalDontSeeHtml('data-function="first_year"')->assertMountedActionModalDontSeeHtml('data-add-function="first_year"'); // only for a yearly fee
 
         // Removed: stored as without the function. Without the fee, what belongs to the fee goes as well.
         $edit->callAction(TestAction::make('remove_joining_fee')->schemaComponent())->callAction(TestAction::make('remove_booking')->schemaComponent())
-            ->fillForm(['pays_fee' => false])->callMountedAction()->assertHasNoActionErrors();
+            ->fillForm(['pays_fee' => false])->assertMountedActionModalDontSeeHtml('data-function="fee_run"')->assertMountedActionModalDontSeeHtml('data-function="nonpayment"')
+            ->callMountedAction()->assertHasNoActionErrors();
         $type->refresh();
-        $this->assertSame([0, 1, 0, 'year', 'manual', $this->fees(), 'I join for the event.'],
+        $this->assertSame([0, 1, null, 'year', 'manual', $this->fees(), 'I join for the event.'],
             [$type->joining_fee_cents, $type->joining_fee_installments, $type->nonpayment_end_days, $type->fee_interval, $type->fee_run, $type->revenue_account_id, $type->consent_text]);
     }
 
@@ -121,7 +122,7 @@ class MembershipTypeFormTest extends TestCase
         $other = Account::query()->create(['name' => 'Supporting members', 'type' => 'income']);
         $type = MembershipType::query()->create(['name' => 'Supporter', 'pays_fee' => true, 'fee_cents' => 3000, 'revenue_account_id' => $other->id]);
         Settings::set('use_accounting', '0');
-        Livewire::test(ManageMembershipTypes::class)->mountTableAction('edit', $type)->assertDontSeeHtml('data-add-function="booking"')
+        Livewire::test(ManageMembershipTypes::class)->mountTableAction('edit', $type)->assertMountedActionModalDontSeeHtml('data-add-function="booking"')
             ->fillForm(['name' => 'Supporters'])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame(['Supporters', $other->id], [$type->refresh()->name, $type->revenue_account_id]);
     }

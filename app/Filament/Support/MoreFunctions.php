@@ -33,9 +33,13 @@ final class MoreFunctions
      */
     public static function make(string $name, array $functions, Closure $mayEdit): array
     {
-        $open = fn (FormFunction $function, Component $component): bool => in_array($function->key, self::opened($name, self::reader($component)), true) || self::filled($function, self::reader($component));
+        $available = fn (FormFunction $function, Component $component): bool => $function->available === null || ($function->available)(self::reader($component));
+        // Added with the button, a function stays open while the form has a basis for it (the fee it belongs to is switched off: it closes);
+        // what is filled in is always shown.
+        $open = fn (FormFunction $function, Component $component): bool => (in_array($function->key, self::opened($name, self::reader($component)), true) && $available($function, $component))
+            || self::filled($function, self::reader($component));
         $may = fn (FormFunction $function, ?Component $component): bool => $component?->evaluate($function->mayEdit ?? $mayEdit) === true;
-        $offered = fn (FormFunction $function, ?Component $component): bool => $component !== null && ! $open($function, $component) && ($function->available === null || ($function->available)(self::reader($component))) && $may($function, $component);
+        $offered = fn (FormFunction $function, ?Component $component): bool => $component !== null && ! $open($function, $component) && $available($function, $component) && $may($function, $component);
         $components = [];
         foreach ($functions as $function) {
             $components[] = Section::make($function->label)->extraAttributes(['data-function' => $function->key])->columnSpanFull()->columns(['md' => 2])

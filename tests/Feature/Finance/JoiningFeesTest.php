@@ -283,7 +283,7 @@ class JoiningFeesTest extends TestCase
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
         Livewire::test(ManageMembershipTypes::class)->callTableAction('edit', $this->type, data: [
-            'first_year' => 'cutoff', 'first_year_from' => '1.7.', 'first_year_percent' => 50, 'has_joining_fee' => true, 'joining_fee_cents' => '2500.00', 'joining_fee_installments' => 3,
+            'first_year' => 'cutoff', 'first_year_from' => '1.7.', 'first_year_percent' => 50, 'joining_fee_cents' => '2500.00', 'joining_fee_installments' => 3,
         ])->assertHasNoTableActionErrors();
         $type = $this->type->fresh() ?? $this->type;
         $this->assertSame(['cutoff', '07-01', 50, 250000, 3], [$type->first_year, $type->first_year_from, $type->first_year_percent, $type->joining_fee_cents, $type->joining_fee_installments]);

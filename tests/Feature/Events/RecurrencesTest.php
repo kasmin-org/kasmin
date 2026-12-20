@@ -152,10 +152,10 @@ class RecurrencesTest extends TestCase
     {
         $this->admin();
         // Own roles (V4), a membership for the duration of the event (V3) and a member discount (V5) on the first date.
-        $type = MembershipType::query()->create(['name' => 'Evening member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 100]);
+        $type = MembershipType::query()->create(['name' => 'Evening member', 'pays_fee' => true, 'fee_cents' => 100]);
         $yearly = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 3000]);
         $this->evening->update(['membership_fee' => 'extra']);
-        $this->evening->roles()->update(['name' => 'Visitor', 'sort' => 2, 'member_discount_percent' => 10, 'event_membership_type_id' => $type->id]);
+        $this->evening->roles()->update(['name' => 'Visitor', 'sort' => 2, 'member_discount_percent' => 10, 'event_membership_type_id' => $type->id, 'event_membership_fee_cents' => 100]);
         $this->evening->roles()->create(['name' => 'Hosts', 'kind' => 'team', 'registered_by' => 'self', 'sort' => 1, 'member_discount_cents' => 200]);
         $dates = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 3])->events()->get()->all();
         $roles = fn (Event $e) => $e->roles()->get()->map(fn (EventRole $r) => [$r->role_key, $r->name, $r->kind, $r->member_discount_cents, $r->member_discount_percent, $r->event_membership_type_id])->all();

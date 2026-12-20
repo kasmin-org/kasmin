@@ -121,7 +121,7 @@ class ListsWithABasisTest extends TestCase
         $this->assertSame(['emergency'], $this->more());
         Children::set(false, 'test');
 
-        $type = MembershipType::query()->create(['name' => 'Guest member', 'validity' => 'event', 'pays_fee' => false]);
+        $type = MembershipType::query()->create(['name' => 'Guest member', 'pays_fee' => false]);
         $this->event->roles()->where('role_key', 'guest')->update(['event_membership_type_id' => $type->id]);
         $this->assertSame(['event_members'], $this->more());
     }

@@ -43,7 +43,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         app(Defaults::class)->install('en');
         Mail::fake();
         $this->member = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 4000]);
-        $this->forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'pays_fee' => true, 'fee_cents' => 500]);
     }
 
     private function person(string $first): Person
@@ -54,7 +54,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
     private function event(string $starts, string $ends): Event
     {
         $event = Event::query()->create(['title' => 'Camp '.$starts, 'starts_at' => $starts.' 10:00', 'ends_at' => $ends.' 16:00', 'status' => 'open']);
-        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id]);
+        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id, 'event_membership_fee_cents' => 500]);
 
         return $event;
     }
@@ -207,7 +207,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
         $fay = $this->person('Fay');
         $yearly = Memberships::add($fay, $this->member, '2027-07-20');
         $event = Event::query()->create(['title' => 'Night camp', 'starts_at' => LocalTime::parse('2027-07-10 10:00'), 'ends_at' => LocalTime::parse('2027-07-20 00:30'), 'status' => 'open']);
-        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id]);
+        $event->roles()->create(['name' => 'Guests', 'registered_by' => 'self', 'capacity' => 10, 'event_membership_type_id' => $this->forEvent->id, 'event_membership_fee_cents' => 500]);
         $p = $this->register($event, $fay);
         $membership = EventMemberships::of($p) ?? $this->fail('no membership');
         $this->assertSame(['2027-07-10', '2027-07-19'], $this->days($membership), 'cut before the yearly membership');

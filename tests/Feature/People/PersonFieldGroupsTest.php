@@ -477,8 +477,8 @@ class PersonFieldGroupsTest extends TestCase
 
     public function test_numbers_with_the_first_yearly_membership_with_any_membership_or_by_hand(): void
     {
-        $yearly = MembershipType::query()->create(['name' => 'Member', 'validity' => 'year']);
-        $guest = MembershipType::query()->create(['name' => 'Camp guest', 'validity' => 'event']);
+        $yearly = MembershipType::query()->create(['name' => 'Member']);
+        $guest = MembershipType::query()->create(['name' => 'Camp guest']);
         $year = $this->field('Member number', 'auto_number', ['number_format' => 'M-{number}', 'auto_assign' => 'year_membership']);
         $any = $this->field('Club number', 'auto_number', ['number_format' => 'C-{number}', 'auto_assign' => 'any_membership']);
         $manual = $this->field('Locker', 'auto_number', ['auto_assign' => 'manual']);

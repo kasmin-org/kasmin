@@ -5,8 +5,10 @@ namespace Tests\Feature\People;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\RelationManagers\MembershipsRelationManager;
 use App\Models\ApiToken;
+use App\Models\Event;
 use App\Models\Membership;
 use App\Models\MembershipType;
+use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Import\PeopleImporter;
@@ -93,9 +95,11 @@ class TypeChangeJoiningFeeTest extends TestCase
 
     public function test_a_membership_for_the_duration_of_an_event_is_no_membership_to_change_from(): void
     {
-        $forEvent = MembershipType::query()->create(['name' => 'Guest (event)', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
+        // Of whatever type: here even of the type that is joined afterwards.
         $dana = $this->person('Dana');
-        $dana->memberships()->create(['membership_type_id' => $forEvent->id, 'starts_on' => '2027-03-10', 'ends_on' => '2027-03-20']);
+        $camp = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-03-10 10:00', 'ends_at' => '2027-03-20 16:00']);
+        $registration = Participation::query()->create(['event_id' => $camp->id, 'person_id' => $dana->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
+        $dana->memberships()->create(['membership_type_id' => $this->member->id, 'participation_id' => $registration->id, 'starts_on' => '2027-03-10', 'ends_on' => '2027-03-20']);
 
         $this->assertSame([3000, 1], $this->fee(Memberships::add($dana, $this->member, '2027-03-16')), 'whoever joins after a camp joins');
     }

@@ -140,7 +140,7 @@ class WithoutChildrenTest extends TestCase
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         $this->event->update(['bus_seats' => 20]);
-        $type = MembershipType::query()->create(['name' => 'Gast', 'validity' => 'event', 'pays_fee' => false]);
+        $type = MembershipType::query()->create(['name' => 'Gast', 'pays_fee' => false]);
         $this->event->roles()->update(['event_membership_type_id' => $type->id]);
         app(Divisions::class)->create($this->event, 'Zimmer', 'rooms', 2);
         Form::query()->update(['track_missing' => true]);

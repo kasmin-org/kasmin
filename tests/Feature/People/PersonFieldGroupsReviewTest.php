@@ -73,7 +73,7 @@ class PersonFieldGroupsReviewTest extends TestCase
      */
     public function test_the_import_takes_the_number_of_the_file_for_a_number_field_for_groups(): void
     {
-        MembershipType::query()->create(['name' => 'Member', 'validity' => 'year']);
+        MembershipType::query()->create(['name' => 'Member']);
         $number = $this->field('Member number', 'auto_number', ['number_format' => 'M-{number}', 'auto_assign' => 'year_membership'], [$this->team->id]);
 
         app(PeopleImporter::class)->import([

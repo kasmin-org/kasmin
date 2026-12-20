@@ -26,6 +26,7 @@ use App\Support\Finance\MembershipFees;
 use App\Support\Install\Defaults;
 use App\Support\People\Memberships;
 use App\Support\Settings;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -426,22 +427,26 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
+        $add = fn (string $function): TestAction => TestAction::make('add_'.$function)->schemaComponent();
         Livewire::test(ManageMembershipTypes::class)->mountAction('create')->fillForm(['pays_fee' => true])
-            ->assertSchemaStateSet(['fee_interval' => 'year', 'fee_run' => 'manual', 'fee_due_days' => 14])
-            ->assertFormFieldExists('first_year', fn (Select $field) => array_key_exists('none', $field->getOptions()))
-            ->assertFormFieldVisible('first_year')->assertFormFieldHidden('joining_fee_cents')
-            ->fillForm(['fee_interval' => 'month'])->assertFormFieldHidden('first_year')->assertSchemaStateSet(['fee_run' => 'start'])
-            ->assertFormFieldExists('fee_run', fn (Select $field) => ! array_key_exists('manual', $field->getOptions()))
-            ->fillForm(['name' => 'Monthly', 'fee_cents' => '12.50', 'fee_run' => 'before', 'fee_run_days' => 5, 'has_joining_fee' => true, 'joining_fee_cents' => '100', 'joining_fee_due_days' => 30])
+            ->callAction($add('fee_run'))->assertSchemaStateSet(['fee_interval' => 'year', 'fee_run' => 'manual'])
+            ->callAction($add('first_year'))->assertMountedActionModalSee(['no fee in the year of joining'])->assertMountedActionModalSeeHtml('data-function="first_year"')
+            ->assertFormFieldHidden('joining_fee_cents')
+            // A shorter period has no first year, and is never invoiced by hand.
+            ->fillForm(['fee_interval' => 'month'])->assertMountedActionModalDontSeeHtml('data-function="first_year"')->assertSchemaStateSet(['fee_run' => 'start'])
+            ->assertMountedActionModalDontSee('by hand for a chosen year')
+            ->callAction($add('joining_fee'))
+            ->fillForm(['name' => 'Monthly', 'fee_cents' => '12.50', 'fee_run' => 'before', 'fee_run_days' => 5, 'joining_fee_cents' => '100', 'joining_fee_due_days' => 30])
             ->assertFormFieldVisible('joining_fee_cents')->callMountedAction()->assertHasNoActionErrors();
         $type = MembershipType::query()->orderByDesc('id')->firstOrFail();
         $this->assertSame('Monthly', $type->label());
-        $this->assertSame(['month', 'before', 5, 1250, 10000, 14, 30], [$type->fee_interval, $type->fee_run, $type->fee_run_days, $type->fee_cents, $type->joining_fee_cents, $type->fee_due_days, $type->joining_fee_due_days]);
+        // The days until an invoice is due are the ones of the settings unless the type has its own.
+        $this->assertSame(['month', 'before', 5, 1250, 10000, null, 30, 'full'], [$type->fee_interval, $type->fee_run, $type->fee_run_days, $type->fee_cents, $type->joining_fee_cents, $type->fee_due_days, $type->joining_fee_due_days, $type->first_year]);
 
-        // The joining fee switched off saves 0; it needs no membership fee.
-        Livewire::test(ManageMembershipTypes::class)->callTableAction('edit', $type, data: ['has_joining_fee' => false])->assertHasNoTableActionErrors();
+        // The joining fee removed saves 0; it needs no membership fee.
+        Livewire::test(ManageMembershipTypes::class)->mountTableAction('edit', $type)->callAction(TestAction::make('remove_joining_fee')->schemaComponent())->callMountedAction()->assertHasNoTableActionErrors();
         $this->assertSame(0, $type->fresh()?->joining_fee_cents);
-        Livewire::test(ManageMembershipTypes::class)->callAction('create', data: ['name' => 'Joining only', 'pays_fee' => false, 'has_joining_fee' => true, 'joining_fee_cents' => '50'])->assertHasNoActionErrors();
+        Livewire::test(ManageMembershipTypes::class)->callAction('create', data: ['name' => 'Joining only', 'pays_fee' => false, 'joining_fee_cents' => '50', 'joining_fee_installments' => 1])->assertHasNoActionErrors();
         $only = MembershipType::query()->orderByDesc('id')->firstOrFail();
         $this->assertSame(['Joining only', false, 5000], [$only->label(), (bool) $only->getAttribute('pays_fee'), $only->joining_fee_cents]);
         $this->get('/admin/membership-types')->assertOk()->assertSee('Fee interval')->assertSee('monthly');

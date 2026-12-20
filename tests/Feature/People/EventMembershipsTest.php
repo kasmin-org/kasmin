@@ -316,7 +316,8 @@ class EventMembershipsTest extends TestCase
         $this->assertNull(EventMemberships::of($this->register($ann)), 'a member of the same type for good needs none for the duration');
         $fees = app(MembershipFees::class)->pending(2027);
         $this->assertSame([$ann->id], $fees->flatten()->map(fn (Membership $m): int => $m->person_id)->all(), 'only the lasting membership owes the yearly fee');
-        $this->assertSame([$lasting->id], app(MembershipFees::class)->joiningPending()->modelKeys());
+        $this->assertSame([], app(MembershipFees::class)->lines($forEvent->refresh(), 2027), 'no fee of the year and no joining fee for the duration of an event');
+        $this->assertNotSame([], app(MembershipFees::class)->lines($lasting->refresh(), 2027));
         $this->assertSame([$forEvent->id], Membership::query()->forEvent()->pluck('id')->all());
         $this->assertSame([$lasting->id], Membership::query()->lasting()->pluck('id')->all());
 
@@ -441,12 +442,12 @@ class EventMembershipsTest extends TestCase
             ->set("data.roles.{$seekers}.event_membership_fee_cents", '7.50')->set("data.roles.{$team}.event_membership_type_id", $this->member->id)->set('data.membership_fee', 'extra')
             ->call('save')->assertHasNoFormErrors();
         $roles = fn (): array => $this->event->roles()->orderBy('sort')->orderBy('id')->get()->map(fn ($role) => [$role->role_key, $role->event_membership_type_id, $role->event_membership_fee_cents])->all();
-        $this->assertSame([['vision_seekers', $this->type->id, 750], ['team', $this->member->id, 0]], $roles());
+        $this->assertSame([['vision_seekers', $this->type->id, 750], ['staff', $this->member->id, 0]], $roles());
         $this->assertSame('extra', $this->event->refresh()->membership_fee);
 
         // Removed: no role names a type, no fee is left behind, and the event charges nothing for it.
         $form()->callAction(TestAction::make('remove_event_membership')->schemaComponent(schema: 'form'))->call('save')->assertHasNoFormErrors();
-        $this->assertSame([['vision_seekers', null, 0], ['team', null, 0]], $roles());
+        $this->assertSame([['vision_seekers', null, 0], ['staff', null, 0]], $roles());
         $this->assertSame('included', $this->event->refresh()->membership_fee);
         $form()->assertDontSeeHtml($section)->assertSeeHtml($button)->assertDontSee(__('event_memberships.fee_mode'));
         $this->assertNotContains('event_members', EventLists::keysFor($admin, $this->event->refresh()));

@@ -136,7 +136,7 @@ class MemberDiscountTest extends TestCase
         Memberships::add($late->person ?? $this->fail(), $this->member, '2027-02-01');
         $this->assertSame(35000, $this->invoice('balance', $late->person)->total_cents, 'no member on the day of the registration');
 
-        $quest = MembershipType::query()->create(['name' => 'For the quest', 'validity' => 'event', 'pays_fee' => false]);
+        $quest = MembershipType::query()->create(['name' => 'For the quest', 'pays_fee' => false]);
         $guest = $this->join('Guest', '1990-01-01', 'vision_seekers');
         Memberships::add(Person::factory()->create(), $this->member); // somebody else
         $guest->person?->memberships()->create(['membership_type_id' => $quest->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31']);
@@ -214,8 +214,8 @@ class MemberDiscountTest extends TestCase
      */
     public function test_a_run_of_the_invoices_looks_up_the_type_of_a_role_once(): void
     {
-        $quest = MembershipType::query()->create(['name' => 'Quest member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
-        $this->event->roles()->where('role_key', 'child')->update(['event_membership_type_id' => $quest->id]);
+        $quest = MembershipType::query()->create(['name' => 'Quest member', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->event->roles()->where('role_key', 'child')->update(['event_membership_type_id' => $quest->id, 'event_membership_fee_cents' => 500]);
         foreach (['Ben', 'Cleo', 'Dan', 'Eli', 'Fay', 'Gus'] as $i => $name) {
             $this->join($name, '201'.$i.'-03-01', member: $i % 2 === 0);
         }

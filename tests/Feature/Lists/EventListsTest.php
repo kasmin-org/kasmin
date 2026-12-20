@@ -199,7 +199,7 @@ class EventListsTest extends TestCase
         Form::query()->create(['name' => 'Journey'])->fields()->create(['label' => 'How', 'type' => 'text', 'sort' => 1]);
         $before = Event::query()->create(['title' => 'Camp 2026', 'starts_at' => '2026-08-01 09:00', 'ends_at' => '2026-08-08 16:00', 'status' => 'finished']);
         Participation::query()->create(['event_id' => $before->id, 'person_id' => $this->ann->id, 'role_key' => 'child', 'status' => 'attended', 'registered_at' => now()]);
-        $this->event->roles()->update(['event_membership_type_id' => MembershipType::query()->create(['name' => 'Guest member', 'validity' => 'event', 'pays_fee' => false])->id]);
+        $this->event->roles()->update(['event_membership_type_id' => MembershipType::query()->create(['name' => 'Guest member', 'pays_fee' => false])->id]);
         foreach (EventLists::LISTS as $key => $confidential) {
             $response = $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, $key, 'csv']));
             $confidential ? $response->assertForbidden() : $response->assertOk();

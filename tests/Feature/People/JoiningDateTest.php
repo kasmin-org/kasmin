@@ -55,7 +55,7 @@ class JoiningDateTest extends TestCase
         $this->since = $this->field('Member since', 'year_membership');
         $this->member = MembershipType::query()->where('key', 'regular')->firstOrFail();
         $this->honorary = MembershipType::query()->where('key', 'honorary')->firstOrFail();
-        $this->guest = MembershipType::query()->create(['name' => 'Camp guest', 'validity' => 'event']);
+        $this->guest = MembershipType::query()->create(['name' => 'Camp guest']);
     }
 
     protected function tearDown(): void

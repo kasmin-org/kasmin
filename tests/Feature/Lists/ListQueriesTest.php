@@ -58,7 +58,7 @@ class ListQueriesTest extends TestCase
         $this->travelTo(Carbon::parse('2026-06-01 12:00'));
         app()->setLocale('en');
         app(Defaults::class)->install('en');
-        $type = MembershipType::query()->create(['name' => 'Guest member', 'validity' => 'event', 'pays_fee' => false]);
+        $type = MembershipType::query()->create(['name' => 'Guest member', 'pays_fee' => false]);
         $this->questions = Form::query()->create(['kind' => 'registration', 'name' => 'Questions']);
         $this->questions->fields()->create(['key' => 'arrival', 'label' => 'Arrival', 'type' => 'text', 'sort' => 1]);
         $this->questions->fields()->create(['key' => 'fetch', 'label' => 'Who fetches the child', 'type' => 'person', 'scope' => 'family', 'sort' => 2]);

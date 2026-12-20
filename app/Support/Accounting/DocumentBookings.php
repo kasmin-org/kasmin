@@ -52,6 +52,9 @@ class DocumentBookings
 {
     public const string NOTIFICATION = 'accounting_booking';
 
+    /** The row of system_meta that counts the bookings that failed (failuresNoted()). */
+    private const string FAILURES = 'accounting_booking_failures';
+
     /** @var list<string> documents that could not be booked by the last backfill, with the reason */
     public array $failures = [];
 
@@ -105,6 +108,7 @@ class DocumentBookings
             return 0;
         }
         $walk ??= new BackfillWalk;
+        $noted = $walk->failuresNoted ?? self::failuresNoted();
         $begin = Carbon::parse((string) $first)->startOfDay();
         $start = $begin->copy();
         if ($from !== null && $from->copy()->startOfDay()->gt($start)) {
@@ -165,7 +169,10 @@ class DocumentBookings
             $made += $deferrals->run();
             $this->failures = [...$this->failures, ...$deferrals->failures];
         });
-        if ($walk->finished() && ! $walk->failedBefore && ! $this->hasFailures()) {
+        // Everything is booked: the notification of a failed booking is done with – unless a booking failed since the run
+        // began that the run did not see (a document recorded or changed behind the place where the run stood). That
+        // one waits for the next run.
+        if ($walk->finished() && ! $walk->failedBefore && ! $this->hasFailures() && self::failuresNoted() === $noted) {
             app(SystemNotifications::class)->resolve(self::NOTIFICATION);
         }
 
@@ -858,9 +865,32 @@ class DocumentBookings
         }
     }
 
+    /**
+     * How many bookings failed so far, a number that only grows: a run of the backfill that books everything resolves the
+     * notification only if this is what it was when the run began.
+     */
+    public static function failuresNoted(): int
+    {
+        $noted = DB::table('system_meta')->where('key', self::FAILURES)->value('value');
+
+        return is_numeric($noted) ? (int) $noted : 0;
+    }
+
     /** @param  array{0: string, 1: array<string, string>, 2: string}  $document */
     private function failed(array $document, Throwable $e): void
     {
+        try {
+            DB::transaction(function (): void {
+                // A row to lock, added only while it is missing (as the numbering of the bookings, Journal::lockNumbering()).
+                if (DB::table('system_meta')->where('key', self::FAILURES)->lockForUpdate()->value('key') === null) {
+                    DB::table('system_meta')->insertOrIgnore(['key' => self::FAILURES, 'value' => '0', 'created_at' => now(), 'updated_at' => now()]);
+                }
+                $noted = DB::table('system_meta')->where('key', self::FAILURES)->lockForUpdate()->value('value');
+                DB::table('system_meta')->where('key', self::FAILURES)->update(['value' => (string) ((is_numeric($noted) ? (int) $noted : 0) + 1), 'updated_at' => now()]);
+            });
+        } catch (Throwable $count) {
+            report($count);
+        }
         $name = fn (string $locale) => (string) trans('accounting.bookings.document.'.$document[0], $document[1], $locale);
         $this->failures[] = $name(app()->getLocale()).': '.DatabaseErrors::describe($e);
         // The log names the document by its kind and number only (no payer, no name) and the error without the values

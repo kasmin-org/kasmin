@@ -569,6 +569,35 @@ class BackfillInBlocksTest extends TestCase
         return (array) json_decode((string) DB::table('system_meta')->where('key', self::STATE)->value('value'), true);
     }
 
+    public function test_a_booking_that_failed_behind_the_run_keeps_its_notification(): void
+    {
+        $this->documents(4);
+        $this->year('2027-01-01', '2027-02-28'); // today is 1 March: no period for today
+        $backfill = app(Backfill::class);
+        for ($blocks = 0; ($this->noted()['step'] ?? 99) < 2; $blocks++) {
+            $this->assertLessThan(50, $blocks);
+            $backfill->work(new TimeBudget);
+        }
+        $this->assertTrue($backfill->pending(), 'the run is behind the invoices');
+        $today = $this->invoice('2027-03-01', 4400); // issued while the run is open: saved, it waits for its period
+        $open = fn () => SystemNotification::query()->where('key', 'accounting_booking')->whereNull('resolved_at')->first();
+        $this->assertNotNull($open(), 'the administrators are told');
+        $this->finish();
+        $this->assertSame([false, 0], [$this->state()['pending'], $this->state()['failed']], 'the run itself booked everything it saw');
+        $this->assertSame(0, JournalEntry::query()->where('kind', 'invoice')->where('source_id', $today->id)->count());
+        $this->assertNotNull($open(), 'the invoice still waits: its notification stays');
+
+        // The next run sees it: it fails there too, and once the period covers the day it is booked and the notification done.
+        $backfill->start();
+        $this->finish();
+        $this->assertSame(1, $this->state()['failed']);
+        $this->assertNotNull($open());
+        app(Periods::class)->move(Period::query()->firstOrFail(), '2027-01-01', '2027-12-31');
+        $this->finish();
+        $this->assertSame(1, JournalEntry::query()->where('kind', 'invoice')->where('source_id', $today->id)->count());
+        $this->assertNull($open());
+    }
+
     public function test_what_a_block_books_has_no_author_and_a_reader_is_never_named(): void
     {
         $invoices = $this->documents(4);

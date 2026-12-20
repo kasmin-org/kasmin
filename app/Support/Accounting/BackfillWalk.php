@@ -37,6 +37,7 @@ final class BackfillWalk
      * @param  int  $step  the step the walk goes on with
      * @param  array{0: string|null, 1: int}|null  $after  the last document done of that step: the value of its date column and its id
      * @param  bool  $failedBefore  whether an earlier block of the run could not book a document
+     * @param  int|null  $failuresNoted  how many bookings had failed when the run began (DocumentBookings::failuresNoted()); null: when this walk began
      */
     public function __construct(
         private int $step = 0,
@@ -44,6 +45,7 @@ final class BackfillWalk
         private readonly ?TimeBudget $budget = null,
         public readonly bool $failedBefore = false,
         public readonly bool $counting = false,
+        public readonly ?int $failuresNoted = null,
     ) {}
 
     /** A walk that only counts the documents of all steps. */

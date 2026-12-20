@@ -36,8 +36,9 @@ use Throwable;
  * - While a run is open the books are incomplete: the pages of the accounting say so and no period can be closed.
  * - The accounting switched off, or no period left: the run ends without booking anything more.
  *
- * @phpstan-type Run array{token: string, step: int|null, after: array{string|null, int}|null, from: string|null, total: int, done: int, made: int, failed: int, failures: list<string>, stalls: int}
- * step: the step the run goes on with, null when it has ended; after: the last document done of that step.
+ * @phpstan-type Run array{token: string, step: int|null, after: array{string|null, int}|null, from: string|null, total: int, done: int, made: int, failed: int, failures: list<string>, stalls: int, noted: int}
+ * step: the step the run goes on with, null when it has ended; after: the last document done of that step; noted:
+ * DocumentBookings::failuresNoted() when the run began.
  */
 final class Backfill
 {
@@ -100,7 +101,7 @@ final class Backfill
 
             return ['token' => Str::random(8), 'step' => 0, 'after' => null, 'from' => $from?->toDateString(), 'total' => $count->seen, 'done' => 0,
                 // What an open run booked before it starts again stays counted; its failures are found again.
-                'made' => $open ? $run['made'] : 0, 'failed' => 0, 'failures' => [], 'stalls' => 0];
+                'made' => $open ? $run['made'] : 0, 'failed' => 0, 'failures' => [], 'stalls' => 0, 'noted' => DocumentBookings::failuresNoted()];
         });
     }
 
@@ -165,7 +166,7 @@ final class Backfill
 
             return false;
         }
-        $walk = new BackfillWalk($run['step'], $run['after'], $budget, failedBefore: $run['failed'] > 0);
+        $walk = new BackfillWalk($run['step'], $run['after'], $budget, failedBefore: $run['failed'] > 0, failuresNoted: $run['noted']);
         $made = 0;
         $error = null;
         try {
@@ -242,7 +243,7 @@ final class Backfill
         return ['token' => (string) $text($run['token'] ?? null), 'step' => isset($run['step']) ? $number('step') : null,
             'after' => is_array($after) && is_numeric($after[1] ?? null) ? [$text($after[0] ?? null), (int) $after[1]] : null, 'from' => $text($run['from'] ?? null),
             'total' => $number('total'), 'done' => $number('done'), 'made' => $number('made'), 'failed' => $number('failed'),
-            'failures' => array_values(array_filter((array) ($run['failures'] ?? []), is_string(...))), 'stalls' => $number('stalls')];
+            'failures' => array_values(array_filter((array) ($run['failures'] ?? []), is_string(...))), 'stalls' => $number('stalls'), 'noted' => $number('noted')];
     }
 
     /**

@@ -2,6 +2,8 @@
 
 namespace App\Support\System;
 
+use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -48,11 +50,7 @@ class DatabaseErrors
 
             return;
         }
-        $message = $e->getMessage();
-        $message = str_contains($message, $query->getMessage())
-            ? str_replace($query->getMessage(), self::describe($query), $message)
-            : self::withoutValues($message, $query).' (caused by: '.self::describe($query).')';
-        Log::error($e::class.': '.$message, ['connection' => $query->getConnectionName(), 'at' => self::frames($e)]);
+        Log::error($e::class.': '.self::describe($e), ['connection' => $query->getConnectionName(), 'at' => self::frames($e)]);
     }
 
     /** $text with every value of the query (two characters or more) replaced by "?". */
@@ -64,11 +62,38 @@ class DatabaseErrors
         return str_replace($values, '?', $text);
     }
 
-    /** The message of an error that may be written to a log or shown: without the values for a database error. */
+    /**
+     * Whether $e is a lock in the database and no fault of what was written: a deadlock, a wait for a lock that took too
+     * long, a SQLite file another request writes to. The same attempt works a moment later.
+     */
+    public static function busy(Throwable $e): bool
+    {
+        $detector = new ConcurrencyErrorDetector;
+        for ($current = $e, $depth = 0; $current !== null && $depth < 10; $current = $current->getPrevious(), $depth++) {
+            if ($current instanceof DeadlockException || $detector->causedByConcurrencyError($current)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The message of an error that may be written to a log or shown: without the values for a database error – also for
+     * one that another exception wraps and repeats (a deadlock inside a nested transaction reaches Kasmin as a
+     * DeadlockException with the message of the query, values included).
+     */
     public static function describe(Throwable $e): string
     {
         if (! $e instanceof QueryException) {
-            return $e->getMessage();
+            $query = self::inChain($e);
+            if ($query === null) {
+                return $e->getMessage();
+            }
+
+            return str_contains($e->getMessage(), $query->getMessage())
+                ? str_replace($query->getMessage(), self::describe($query), $e->getMessage())
+                : self::withoutValues($e->getMessage(), $query).' (caused by: '.self::describe($query).')';
         }
         $info = $e->errorInfo ?? [];
         $number = $info[1] ?? null;

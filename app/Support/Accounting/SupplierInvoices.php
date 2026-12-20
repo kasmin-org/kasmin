@@ -16,6 +16,7 @@ use App\Support\Files\StoredFiles;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
 use App\Support\Settings;
+use App\Support\System\DatabaseErrors;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -535,7 +536,7 @@ class SupplierInvoices
         try {
             return $book();
         } catch (Throwable $e) {
-            $this->failures[] = $document.': '.$e->getMessage();
+            $this->failures[] = $document.': '.DatabaseErrors::describe($e);
             if (! $e instanceof AccountingException) {
                 report($e);
             }

@@ -12,6 +12,7 @@ use App\Support\Accounting\DocumentBookings;
 use App\Support\Install\Defaults;
 use App\Support\System\DatabaseErrors;
 use App\Support\System\SystemStatus;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
@@ -160,6 +161,39 @@ class ErrorsAndLogTest extends TestCase
         $this->assertStringNotContainsString(self::SECRET, $log);
         $this->assertStringNotContainsString('Robin Secret', $log, 'no name of a person in the log');
         $this->assertStringContainsString('Accounting: payment id 7 could not be booked: Database error (SQLSTATE', $log);
+    }
+
+    /**
+     * A deadlock or a locked database inside a nested transaction reaches Kasmin as a DeadlockException that repeats the
+     * message of the query, values included: the text of a failed booking (shown on the page of the periods, kept with the
+     * run) and its line in the log name no value then either.
+     */
+    public function test_a_failed_booking_names_no_values_when_the_database_was_locked(): void
+    {
+        $query = $this->failingQuery();
+        $locked = new DeadlockException($query->getMessage(), 0, $query);
+        $this->assertStringContainsString(self::SECRET, $locked->getMessage());
+        $this->assertStringNotContainsString(self::SECRET, DatabaseErrors::describe($locked));
+        $this->assertStringNotContainsString('Robin Secret', DatabaseErrors::describe($locked));
+        $this->assertStringStartsWith('Database error (SQLSTATE', DatabaseErrors::describe($locked));
+        $this->assertSame('Import failed (caused by: '.DatabaseErrors::describe($query).')', DatabaseErrors::describe(new \RuntimeException('Import failed', 0, $query)));
+        $this->assertSame('Nothing of the database', DatabaseErrors::describe(new \RuntimeException('Nothing of the database')));
+
+        $bookings = app(DocumentBookings::class);
+        $messages = $this->logged(fn () => (fn () => $this->safely(['payment', ['date' => '01.03.2027', 'payer' => 'Pat Payer'], 'payment id 7'], fn () => throw $locked))->call($bookings));
+        $log = implode("\n", array_map(fn (MessageLogged $m) => $m->message.' '.json_encode($m->context), $messages));
+        $this->assertStringNotContainsString(self::SECRET, $log.' '.implode(' ', $bookings->failures));
+        $this->assertStringNotContainsString('Robin Secret', $log.' '.implode(' ', $bookings->failures));
+        $this->assertStringContainsString('Accounting: payment id 7 could not be booked: Database error (SQLSTATE', $log);
+    }
+
+    public function test_a_lock_in_the_database_is_told_from_an_error_of_what_was_written(): void
+    {
+        $this->assertTrue(DatabaseErrors::busy(new PDOException('SQLSTATE[HY000]: General error: 5 database is locked')));
+        $this->assertTrue(DatabaseErrors::busy(new \RuntimeException('Booking failed', 0, new DeadlockException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction'))));
+        $this->assertTrue(DatabaseErrors::busy(new PDOException('SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded; try restarting transaction')));
+        $this->assertFalse(DatabaseErrors::busy($this->failingQuery()));
+        $this->assertFalse(DatabaseErrors::busy(new AccountingException('No period')));
     }
 
     public function test_a_failed_expense_claim_is_named_by_number_and_date_without_the_person_or_the_purpose(): void

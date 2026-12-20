@@ -11,6 +11,7 @@ use App\Support\Audit\Audit;
 use App\Support\LocalTime;
 use App\Support\Schema\Tables;
 use App\Support\Settings;
+use App\Support\System\DatabaseErrors;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -315,7 +316,7 @@ final class Deferrals
                     return $count;
                 });
             } catch (Throwable $e) {
-                $this->failures[] = self::text('failed', ['event' => $event->title]).': '.$e->getMessage();
+                $this->failures[] = self::text('failed', ['event' => $event->title]).': '.DatabaseErrors::describe($e);
                 if (! $e instanceof AccountingException) {
                     report($e);
                 }
@@ -455,7 +456,7 @@ final class Deferrals
                     return 1;
                 });
             } catch (Throwable $e) {
-                $this->failures[] = self::text('failed_fees', ['date' => Carbon::parse($planned['day'])->isoFormat('L')]).': '.$e->getMessage();
+                $this->failures[] = self::text('failed_fees', ['date' => Carbon::parse($planned['day'])->isoFormat('L')]).': '.DatabaseErrors::describe($e);
                 if (! $e instanceof AccountingException) {
                     report($e);
                 }

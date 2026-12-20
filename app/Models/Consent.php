@@ -44,9 +44,12 @@ class Consent extends BaseModel
      */
     public function label(): string
     {
-        $about = in_array($this->kind, ['optout_series', 'optout_group'], true) ? $this->getAttribute('text') : null;
+        $text = is_string($text = $this->getAttribute('text')) ? trim($text) : '';
+        if ($text !== '' && ! Lang::has('privacy.kinds.'.$this->kind)) {
+            return $text; // a kind without a name of its own: the words the person agreed to
+        }
 
-        return trim(self::kindLabel($this->kind).' '.(is_string($about) ? $about : ''));
+        return trim(self::kindLabel($this->kind).' '.(in_array($this->kind, ['optout_series', 'optout_group'], true) ? $text : ''));
     }
 
     /** @return BelongsTo<Person, $this> */

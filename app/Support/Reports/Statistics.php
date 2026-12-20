@@ -239,7 +239,7 @@ class Statistics
         $sibling = [];
         // A discount shared by two instalments is two lines of one participant: counted once.
         foreach (InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get()->groupBy('discount_position') as $position => $lines) {
-            $sibling[(int) $position] = ['count' => $lines->unique('participation_id')->count(), 'cents' => (int) $lines->sum('discount_cents')];
+            $sibling[(int) $position] = ['count' => $lines->unique('participation_id')->count(), 'cents' => Chart::int($lines->sum('discount_cents'))];
         }
         ksort($sibling);
 

@@ -77,7 +77,8 @@ class McpTest extends TestCase
     {
         Settings::set('ai_processing', 'non_confidential');
         $token = $this->token(['events:read', 'events:write']);
-        $instructions = (string) $this->rpc($token, 'initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => [], 'clientInfo' => ['name' => 'test', 'version' => '1']])->assertOk()->json('result.instructions');
+        $instructions = $this->rpc($token, 'initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => [], 'clientInfo' => ['name' => 'test', 'version' => '1']])->assertOk()->json('result.instructions');
+        $this->assertIsString($instructions);
         $this->assertStringContainsString('of a club or another organisation', $instructions);
         $this->assertStringContainsString('Address everybody formally', $instructions);
         $this->assertStringNotContainsString('holiday camp', $instructions);
@@ -90,7 +91,9 @@ class McpTest extends TestCase
             $tools += array_column((array) $page->json('result.tools'), null, 'name');
             $cursor = $page->json('result.nextCursor');
         } while (is_string($cursor) && $cursor !== '');
-        $this->assertStringContainsString('before the due date of an invoice', (string) data_get($tools, 'update_event.inputSchema.properties.reminder_days_before.description'));
+        $description = data_get($tools, 'update_event.inputSchema.properties.reminder_days_before.description');
+        $this->assertIsString($description);
+        $this->assertStringContainsString('before the due date of an invoice', $description);
     }
 
     public function test_tools_follow_the_scopes_and_call_the_api(): void

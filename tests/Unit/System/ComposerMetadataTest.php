@@ -32,14 +32,17 @@ class ComposerMetadataTest extends TestCase
     {
         $root = dirname(__DIR__, 3);
         $composer = (array) json_decode((string) file_get_contents($root.'/composer.json'), true);
-        $locked = array_column((array) (json_decode((string) file_get_contents($root.'/composer.lock'), true)['packages'] ?? []), 'version', 'name');
+        $locked = array_column((array) data_get(json_decode((string) file_get_contents($root.'/composer.lock'), true), 'packages'), 'version', 'name');
         foreach (['pragmarx/google2fa' => ['^9.1', '/^v?9\.([1-9]|\d\d)\./'], 'pragmarx/google2fa-qrcode' => ['^4.0', '/^v?4\./']] as $package => [$constraint, $fulfils]) {
-            $this->assertSame($constraint, $composer['require'][$package] ?? null, $package);
-            $this->assertMatchesRegularExpression($fulfils, (string) ($locked[$package] ?? ''), $package);
+            $this->assertSame($constraint, ((array) ($composer['require'] ?? []))[$package] ?? null, $package);
+            $version = $locked[$package] ?? null;
+            $this->assertIsString($version, $package);
+            $this->assertMatchesRegularExpression($fulfils, $version, $package);
         }
         $used = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/app', \FilesystemIterator::SKIP_DOTS)) as $file) {
-            preg_match_all('/^use PragmaRX\\\\(\w+)\\\\/m', (string) file_get_contents((string) $file), $found);
+            $this->assertInstanceOf(\SplFileInfo::class, $file);
+            preg_match_all('/^use PragmaRX\\\\(\w+)\\\\/m', (string) file_get_contents($file->getPathname()), $found);
             $used = [...$used, ...$found[1]];
         }
         sort($used);

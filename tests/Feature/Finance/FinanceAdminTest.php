@@ -243,7 +243,8 @@ class FinanceAdminTest extends TestCase
         Settings::set('invoice_overdue_days', '7,21');
         $invoice = $this->issued('deposit');
         $this->travelTo(Carbon::parse('2027-02-20 12:00'));
-        $this->artisan('kasmin:invoices:remind')->expectsOutputToContain('Reminders queued: 1')->assertSuccessful();
+        $this->assertSame(0, Artisan::call('kasmin:invoices:remind'));
+        $this->assertStringContainsString('Reminders queued: 1', Artisan::output());
         $this->assertSame(1, DB::table('invoice_reminders')->where('invoice_id', $invoice->id)->count(), 'queued without an approval');
         $this->assertNull(CronTasks::find('kasmin:invoices:remind'));
         $description = Artisan::all()['kasmin:invoices:remind']->getDescription();

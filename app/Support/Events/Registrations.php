@@ -216,7 +216,10 @@ class Registrations
     public function expireOffer(Participation $participation): bool
     {
         $event = $participation->event;
-        $ended = $event !== null && DB::transaction(function () use ($event, $participation): bool {
+        if ($event === null) {
+            return false;
+        }
+        $ended = DB::transaction(function () use ($event, $participation): bool {
             self::lock($event);
             $participation->refresh();
             if ($participation->status !== 'offered' || $participation->offer_expires_at?->isPast() !== true) {
@@ -227,7 +230,7 @@ class Registrations
 
             return true;
         });
-        if ($ended && $event !== null) {
+        if ($ended) {
             $this->tell('offer_expired', $participation);
             app(Notifier::class)->event('waitlist', __('automations.notify.offer_expired', ['name' => $participation->person?->fullName(), 'event' => $event->title]), url('/admin/events/'.$event->id.'/edit'));
             app(Engine::class)->placeFreed($event);

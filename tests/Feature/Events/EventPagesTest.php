@@ -123,6 +123,7 @@ class EventPagesTest extends TestCase
     public function test_the_public_page_shows_a_contact_telephone_number_by_itself(): void
     {
         auth()->logout();
+        /** @param array<string, string> $details */
         $contact = function (array $details): string {
             $this->event->forceFill($details + ['public_page' => true, 'contact_name' => null, 'contact_email' => null, 'contact_phone' => null])->save();
             preg_match('/<p[^>]*data-contact[^>]*>(.*?)<\/p>/s', (string) $this->get('/events/'.$this->event->public_id)->assertOk()->getContent(), $found);

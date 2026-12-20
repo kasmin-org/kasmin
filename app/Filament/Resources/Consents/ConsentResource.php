@@ -55,7 +55,7 @@ class ConsentResource extends Resource
             IconColumn::make('granted')->label(__('privacy.granted'))->boolean(),
             TextColumn::make('source')->label(__('privacy.source'))->formatStateUsing(fn (?string $state) => Consent::sourceLabel($state))->toggleable(),
         ])->filters([
-            SelectFilter::make('kind')->label(__('privacy.kind'))->options(fn () => Consent::query()->distinct()->pluck('kind', 'kind')->map(fn (string $kind) => Consent::kindLabel($kind))->all()),
+            SelectFilter::make('kind')->label(__('privacy.kind'))->options(fn () => Consent::query()->distinct()->pluck('kind', 'kind')->map(fn (mixed $kind): string => is_string($kind) ? Consent::kindLabel($kind) : '')->all()),
         ]);
     }
 

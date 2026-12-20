@@ -97,12 +97,12 @@ class ListGroups extends ListRecords
     {
         if ($this->changes === null) {
             $today = LocalTime::today();
-            $count = fn (QueryBuilder $memberships): array => $memberships->groupBy('group_id')->selectRaw('group_id, count(*) as changes')->pluck('changes', 'group_id')->all();
+            $count = fn (QueryBuilder $memberships): array => $memberships->groupBy('group_id')->selectRaw('group_id, count(*) as changes')->pluck('changes', 'group_id')->map(fn (mixed $number): int => is_numeric($number) ? (int) $number : 0)->all();
             $joined = $count(DB::table('group_memberships')->where('starts_on', '>=', $today->copy()->subDays(30)->toDateString()));
             $left = $count(DB::table('group_memberships')->whereBetween('ends_on', [$today->copy()->subDays(31)->toDateString(), $today->copy()->subDay()->toDateString()]));
             $this->changes = [];
             foreach (array_unique([...array_keys($joined), ...array_keys($left)]) as $id) {
-                $this->changes[(int) $id] = [(int) ($joined[$id] ?? 0), (int) ($left[$id] ?? 0)];
+                $this->changes[(int) $id] = [$joined[$id] ?? 0, $left[$id] ?? 0];
             }
         }
         [$in, $out] = $this->changes[$group->id] ?? [0, 0];

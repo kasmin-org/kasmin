@@ -164,12 +164,12 @@ class DiscountOncePerEventTest extends TestCase
         $this->join('Cat', '2015-01-01');
         app(Corrections::class)->refreshDrafts($this->event());
         $this->assertSame(['Ann' => [0, 0], 'Ben' => [5000, 0], 'Cat' => [2500, 0]], $this->invoicedDiscounts());
-        $this->assertSame([5000 + 2500 + 0, 3 * 37000], [(int) Invoice::query()->where('installment_key', 'deposit')->value('total_cents'), (int) Invoice::query()->where('installment_key', 'balance')->value('total_cents')]);
+        $this->assertSame([5000 + 2500, 3 * 37000], [$this->drafted('deposit'), $this->drafted('balance')]);
 
         app(Registrations::class)->cancel($ben->load('event'), 'ill');
         app(Corrections::class)->refreshDrafts($this->event());
         $this->assertSame(['Ann' => [0, 0], 'Ben' => [5000, 0], 'Cat' => [2500, 0]], $this->invoicedDiscounts(), 'the deposit is not paid back and keeps his line; Cat stays the second child');
-        $this->assertSame(2 * 37000, (int) Invoice::query()->where('installment_key', 'balance')->value('total_cents'));
+        $this->assertSame(2 * 37000, $this->drafted('balance'));
     }
 
     /** The tick is on wherever an instalment is created: in the form, in the database, and so through REST and MCP. */
@@ -191,13 +191,18 @@ class DiscountOncePerEventTest extends TestCase
         $this->assertSame(['deposit' => [5000, 0, 0], 'price' => [34500, 2500, 0]], $this->owed()['Ben'], 'the sibling discount that is set up is given');
     }
 
+    private function drafted(string $key): int
+    {
+        return Invoice::query()->where('installment_key', $key)->firstOrFail()->total_cents;
+    }
+
     private function previewTotal(string $key): int
     {
         $event = $this->event();
         $installment = $event->installments->firstWhere('key', $key);
         $this->assertInstanceOf(EventInstallment::class, $installment);
 
-        return (int) app(Invoices::class)->pendingGroups($event, $installment)->sum(fn ($group) => array_sum(array_column(app(Billing::class)->lines($event, $installment, $group, 'en'), 'amount_cents')));
+        return app(Invoices::class)->pendingGroups($event, $installment)->sum(fn ($group) => array_sum(array_column(app(Billing::class)->lines($event, $installment, $group, 'en'), 'amount_cents')));
     }
 
     public function test_issued_invoices_are_corrected_to_one_discount_per_child_and_the_credit_note_mirrors_the_old_invoice(): void
@@ -213,8 +218,8 @@ class DiscountOncePerEventTest extends TestCase
 
         // Cat is older than Ben: Ben is the third child, 50.00, all of it on the deposit; his member discount moves to the balance.
         $this->join('Cat', '2015-01-01');
-        $proposals = collect(app(Corrections::class)->proposals($this->event()))->keyBy(fn (array $p) => $p['invoice']->installment_key);
-        $this->assertSame([5000 + 2500 + 0, 37000 + 37000 + 37000 - 4200], [$proposals['deposit']['new'], $proposals['balance']['new']]);
+        $proposals = collect(app(Corrections::class)->proposals($this->event()))->keyBy(fn (array $p): string => (string) $p['invoice']->installment_key);
+        $this->assertSame([5000 + 2500, 37000 + 37000 + 37000 - 4200], [$proposals['deposit']['new'], $proposals['balance']['new']]);
         foreach ([$deposit, $balance] as $invoice) {
             app(Corrections::class)->correct($this->event(), $invoice->refresh(), 'a sibling');
         }
@@ -225,7 +230,7 @@ class DiscountOncePerEventTest extends TestCase
 
         // Ben is cancelled: the deposit is not paid back and stays as invoiced, the balance goes; Cat stays the second child.
         app(Registrations::class)->cancel($ben->load('event'), 'ill');
-        $proposals = collect(app(Corrections::class)->proposals($this->event()))->keyBy(fn (array $p) => $p['invoice']->installment_key);
+        $proposals = collect(app(Corrections::class)->proposals($this->event()))->keyBy(fn (array $p): string => (string) $p['invoice']->installment_key);
         $this->assertSame(['balance'], $proposals->keys()->all());
         $this->assertSame(37000 + 37000, $proposals['balance']['new']);
         app(Corrections::class)->correct($this->event(), $proposals['balance']['invoice'], 'ill');

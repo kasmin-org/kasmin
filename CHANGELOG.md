@@ -342,6 +342,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **An offer of a place ends after its deadline in every installation.** Before, it ended only with the automation *Expire unanswered offers*
   switched on, which is off after the installation: the offer kept the place and could not be accepted any more. The cron job ends it now; with
   the automation on as well nothing happens twice.
+- **A reminder fee belongs to the day at the same place of the list**, also when the days are not entered in rising order: days `21,7` with
+  fees `0;5` charge 5.00 after 7 days, no longer after 21.
 
 ### Removed (N11)
 

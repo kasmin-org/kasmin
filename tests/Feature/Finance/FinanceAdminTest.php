@@ -220,6 +220,20 @@ class FinanceAdminTest extends TestCase
         $this->assertSame(10000, $invoice->fresh()?->total_cents);
     }
 
+    /** The fees belong to the days as they were entered, whatever their order: 21 first means the first fee is the one after 21 days. */
+    public function test_a_reminder_fee_belongs_to_the_day_at_the_same_place_of_the_list(): void
+    {
+        Settings::set('invoice_overdue_days', '21, 7');
+        Settings::set('invoice_overdue_fees', '0;5');
+        $reminders = app(Reminders::class);
+        $this->assertSame([500, 0], [$reminders->feeCents(7), $reminders->feeCents(21)], '21 → 0, 7 → 5.00');
+        Settings::set('invoice_overdue_days', '0,7,21');
+        Settings::set('invoice_overdue_fees', '1;2;3');
+        $this->assertSame([200, 300, 0], [$reminders->feeCents(7), $reminders->feeCents(21), $reminders->feeCents(14)], 'a day that is no reminder keeps its place in the list');
+        Settings::set('invoice_overdue_fees', '1');
+        $this->assertSame(0, $reminders->feeCents(21), 'no fee entered for it');
+    }
+
     public function test_no_reminders_while_the_event_is_cancelled(): void
     {
         Settings::set('invoice_overdue_days', '7,21');

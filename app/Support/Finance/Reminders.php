@@ -78,12 +78,15 @@ class Reminders
         return InvoiceMail::queue($invoice, $kind === 'before_due' ? 'payment_reminder' : 'payment_overdue', $attachments);
     }
 
-    /** Reminder fee of a level in cents; the fees are listed in the same order as the days (DU01a, off by default). */
+    /**
+     * Reminder fee of a level in cents (DU01a, off by default). The fees are listed in the same order as the days, as both
+     * were entered: days "21,7" with fees "0;5" are 5.00 after 7 days. Sorting the days first would give the fee to the
+     * wrong reminder.
+     */
     public function feeCents(int $days): int
     {
-        $levels = Settings::intList('invoice_overdue_days');
-        sort($levels);
-        $position = array_search($days, $levels, true);
+        $levels = array_map(intval(...), explode(',', (string) Settings::get('invoice_overdue_days')));
+        $position = $days > 0 ? array_search($days, $levels, true) : false;
         $fees = array_map(trim(...), explode(';', (string) Settings::get('invoice_overdue_fees')));
 
         return $position === false ? 0 : (int) round(((float) str_replace(',', '.', $fees[$position] ?? '0')) * 100);

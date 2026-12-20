@@ -24,7 +24,7 @@ Every person form says whom it is for (*For*), and that decides who fills it in:
 
 *Minimum age* and *maximum age* (both included) count in addition: the safety sheet of the camp template is for
 everybody **up to 15**, so it applies to children and to the few people under 16 without a legal guardian. A person is an adult for its forms as soon
-as no guardianship is running any more – also a 17-year-old whose guardianship ended with *Guardianship ends at age*.
+as no guardianship is running any more – also a 17-year-old whose guardianship the administration ended.
 While *Use children and legal guardians* is off, everybody is an adult.
 
 ```

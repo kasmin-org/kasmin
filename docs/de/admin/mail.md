@@ -297,10 +297,11 @@ zur Freigabe*: eine Rechnung, ein Platzangebot, eine Bestätigung, eine Erinneru
 Beispiel: Claude soll den Beitrag von Anna Berger verrechnen. Die Rechnung A-2027-0012 wird ausgestellt, ihre Mail wartet. Die Kassierin oder der
 Kassier öffnet *Mails zur Freigabe*, liest sie und klickt auf *Freigeben und senden*.
 
-## Private Anmeldungen
+## Anmeldungen, die ein Kind selbst gemacht hat
 
-Ist jemand nur wegen einer Anmeldung mit dem eigenen Zugang im Empfängerkreis, geht die Mail an diese Person und nicht an die
-erziehungsberechtigte Person (außer *Was ein Kind selbst anmeldet* steht auf „ist für die erziehungsberechtigte Person sichtbar“).
+Eine Aussendung an eine Veranstaltung erreicht die erziehungsberechtigte Person eines minderjährigen Kindes auch für eine
+Anmeldung, die das Kind mit dem eigenen Zugang gemacht hat, wie für jede andere Anmeldung des Kindes. Die Mails zur Anmeldung selbst
+(Bestätigung, angebotener Platz, Stornierung) gehen an die Person, die angemeldet hat.
 
 ## Abbestellen
 

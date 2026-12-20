@@ -87,7 +87,7 @@ class PortalChildController extends Controller
     {
         $child = $this->child($request, $publicId);
         $viewer = $this->guardian($request);
-        $participations = $child->participations()->with('event')->latest('registered_at')->get()->filter(fn (Participation $p) => $p->shownInPortal($viewer))->values();
+        $participations = $child->participations()->with('event')->latest('registered_at')->get()->filter(fn (Participation $p) => $p->shownInPortal())->values();
 
         return view('portal.child', [
             'child' => $child,
@@ -171,7 +171,7 @@ class PortalChildController extends Controller
     public function editAnswers(Request $request, string $publicId, int $participation): View
     {
         $child = $this->child($request, $publicId);
-        [$model, $form] = $this->answered($request, $child, $participation);
+        [$model, $form] = $this->answered($child, $participation);
 
         return view('portal.register-event', [
             'child' => $child, 'event' => $model->event, 'role' => $model->event?->roles()->where('role_key', $model->role_key)->first(), 'participation' => $model,
@@ -184,7 +184,7 @@ class PortalChildController extends Controller
     public function saveAnswers(Request $request, string $publicId, int $participation): RedirectResponse
     {
         $child = $this->child($request, $publicId);
-        [$model, $form] = $this->answered($request, $child, $participation);
+        [$model, $form] = $this->answered($child, $participation);
         $this->mayChange($request, $child, $model);
         abort_unless($model->event !== null && $this->answers->editable($model->event), 403);
         $before = $this->answers->values($model, $form);
@@ -198,9 +198,9 @@ class PortalChildController extends Controller
     }
 
     /** @return array{0: Participation, 1: Form} */
-    private function answered(Request $request, Person $child, int $id): array
+    private function answered(Person $child, int $id): array
     {
-        $participation = $this->participation($request, $child, $id);
+        $participation = $this->participation($child, $id);
         abort_if(in_array($participation->status, ['cancelled', 'declined'], true), 404);
         $form = $participation->event !== null ? $this->answers->form($participation->event, $participation->role_key) : null;
         abort_if($form === null, 404);
@@ -217,7 +217,7 @@ class PortalChildController extends Controller
     public function cancel(Request $request, string $publicId, int $participation): RedirectResponse
     {
         $child = $this->child($request, $publicId);
-        $model = $this->participation($request, $child, $participation);
+        $model = $this->participation($child, $participation);
         $this->mayChange($request, $child, $model);
         $this->registrations->cancel($model);
         if ($model->event !== null) {
@@ -231,7 +231,7 @@ class PortalChildController extends Controller
     public function answerOffer(Request $request, string $publicId, int $participation): RedirectResponse
     {
         $child = $this->child($request, $publicId);
-        $model = $this->participation($request, $child, $participation);
+        $model = $this->participation($child, $participation);
         $this->mayChange($request, $child, $model);
         $accept = $request->validate(['answer' => ['required', 'in:accept,decline']])['answer'] === 'accept';
         try {
@@ -264,7 +264,6 @@ class PortalChildController extends Controller
         return $child->is($this->guardian($request)) ? 'self' : 'guardian';
     }
 
-    /** A registration of this person that the viewer may see. */
     /**
      * A child with an own login (it has a running legal guardian) reads what its legal guardians registered, but does not
      * cancel it, change its answers or answer an offered place – as with its forms. Its own registrations it changes.
@@ -274,12 +273,10 @@ class PortalChildController extends Controller
         abort_if($child->is($this->guardian($request)) && ! Audience::fillsInOwn($child) && ! $participation->isOwn(), 403);
     }
 
-    private function participation(Request $request, Person $child, int $id): Participation
+    /** A registration of this person (child() has checked the viewer): its legal guardian sees all of them, also those it made itself. */
+    private function participation(Person $child, int $id): Participation
     {
-        $participation = Participation::query()->where('person_id', $child->id)->with('event', 'person')->findOrFail($id);
-        abort_unless($participation->visibleInPortal($this->guardian($request)), 404);
-
-        return $participation;
+        return Participation::query()->where('person_id', $child->id)->with('event', 'person')->findOrFail($id);
     }
 
     private function guardian(Request $request): Person

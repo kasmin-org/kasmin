@@ -97,7 +97,7 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 | `postal_mail` | only with [letters by post](letters.md): letters instead of mails: `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has |
 
 The import follows the rules of the admin interface: a person that has another legal guardian already gets no second one
-(change it on the person page), nor does a person who has reached *Guardianship ends at age*; the row is imported and the
+(change it on the person page), nor does a person of 18 or older; the row is imported and the
 result names them. While *Use children and legal guardians* is off, rows with legal guardian columns are refused with a
 message. Imported e-mail addresses count as *not confirmed yet* until the person logs in with one of them for the first time
 ([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed. A person who already has a confirmed login

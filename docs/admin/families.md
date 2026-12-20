@@ -43,8 +43,8 @@ Rules that always apply (portal, administration, import, REST and MCP):
 - a child has at most one running legal guardian – a second one is refused with *The child already has a legal guardian
   (…). Every child has exactly one; only the administration changes it, on the page of the child.*;
 - nobody is its own legal guardian or the legal guardian of its own legal guardian;
-- a person who has reached *Guardianship ends at age* (default 18) gets no legal guardian; on that birthday the
-  guardianship ends by itself and both are told;
+- a person of 18 or older gets no legal guardian; on the 18th birthday the guardianship ends by itself, for everybody,
+  and both are told;
 - only administrators link a person with an administrative role as child (a legal guardian sees and changes the data of the
   child in the portal);
 - two records of a child with different legal guardians are not merged as duplicates – end or change one guardianship first.
@@ -83,7 +83,9 @@ What uses the family:
 The legal guardian of a child pays for it. There is nothing to choose: who registers a child is its legal guardian, and so
 the invoices go to the person who registered.
 
-- Who registers itself, has no legal guardian or is of the age at which guardianships end, pays itself.
+- A child that registers itself with its own login is a child all the same: its legal guardian sees the registration in the
+  portal and pays for it.
+- Who has no legal guardian or is 18 at the start of the event pays itself.
 - **Invoices:** everything one person pays for in an event is **one invoice per instalment** – all its children together,
   and its own registration if it takes part itself. The invoice carries the payer's name and address; in the portal only the
   payer sees it.
@@ -238,7 +240,7 @@ vaccinations, co-insurance and swimming in the safety sheet, junior counsellors 
 | Area | While the switch is off |
 |---|---|
 | People | no sections *Legal guardian* and *Children* on the person page, no filters for them |
-| Settings | *Own login from age* and *Guardianship ends at age* are hidden (their values are kept) |
+| Settings | *Own login from age* is hidden (its value is kept) |
 | Portal | no children, no *Add a child*; the start page shows the own registrations, data, invoices and expense claims; the own emergency contacts stay |
 | Events | "registered by" offers only *the person* and *team only*; no sibling discount; group divisions have no sibling option |
 | Mails | no choice "legal guardian / person / both" in templates and mailings – everything goes to the person |

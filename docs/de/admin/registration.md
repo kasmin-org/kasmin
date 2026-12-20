@@ -102,7 +102,7 @@ Formulare → Einsendungen* und in `GET /public-submissions`.
 ### Mindestalter öffentlicher Formulare
 
 Jedes öffentliche Formular hat ein **Mindestalter** (*Mindestalter*, 0 bis 99 Jahre). Ein neues Formular beginnt mit der
-Volljährigkeit der Installation – *Erziehungsberechtigung endet mit Alter*, Standard **18**; 0 heißt: alle. Wer jünger ist, wird
+Volljährigkeit, **18**, mit der eine Erziehungsberechtigung endet; 0 heißt: alle. Wer jünger ist, wird
 **nicht angenommen**: Es wird nichts gespeichert, keine Mail verschickt, und die Seite sagt
 
 > Dieses Formular ist für Personen ab 18 Jahren. Bitte lass dich von deiner erziehungsberechtigten Person anmelden.
@@ -178,9 +178,7 @@ jede Person hat ihre eigene Adresse und ihre eigenen Notfallkontakte – siehe [
 
 | Einstellung | Voreinstellung |
 |---|---|
-| Eigener Zugang ab Alter | 14 (6 bis 18) – ab diesem Alter gibt die erziehungsberechtigte Person dem Kind im Portal eine eigene Anmelde-Adresse; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern, und storniert oder ändert die Anmeldungen seiner erziehungsberechtigten Person nicht. Die Verwaltung kann einem Kind die Anmeldung früher erlauben ([Anmelden](login.md#kinder-und-das-mindestalter)) |
-| Erziehungsberechtigung endet mit Alter | 18 – beide Seiten bekommen eine Mail; künftige Rechnungen gehen an die Person. Auch das Mindestalter neuer öffentlicher Formulare |
-| Was ein Kind selbst anmeldet | bleibt verborgen; oder die erziehungsberechtigte Person erfährt, dass es eine Anmeldung gibt; oder ist sichtbar |
+| Eigener Zugang ab Alter | 14 (6 bis 18) – ab diesem Alter gibt die erziehungsberechtigte Person dem Kind im Portal eine eigene Anmelde-Adresse; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern, und storniert oder ändert die Anmeldungen seiner erziehungsberechtigten Person nicht. Wer jüngere Kinder anmelden lassen will, senkt dieses Alter ([Anmelden](login.md#kinder-und-das-mindestalter)) |
 
 Ohne Kinder (globaler Schalter *Kinder und Erziehungsberechtigte verwenden* aus) sind die Einstellungen für Kinder ausgeblendet;
 siehe [families.md](families.md#schalter-kinder-und-erziehungsberechtigte-verwenden).

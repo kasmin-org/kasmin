@@ -74,8 +74,8 @@ Referenz ihrer QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im 
 
   Geschwister sind die Kinder derselben erziehungsberechtigten Person – die [Familie](families.md) –, die teilnehmen (siehe das
   Beispiel unter [Kinder und ihre erziehungsberechtigte Person](families.md#beispiel-eine-erziehungsberechtigte-person-drei-kinder));
-  Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister. Wer sich selbst angemeldet hat oder das Alter
-  erreicht hat, mit dem Erziehungsberechtigungen enden, ist kein Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
+  Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister. Wer zu Beginn der Veranstaltung 18 ist, ist kein
+  Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
   verwenden* aus ist, gibt es keinen Geschwisterrabatt.
 - **Erinnerung … Tage vor Fälligkeit** pro Veranstaltung (optional, sonst die globale Einstellung).
 
@@ -183,8 +183,8 @@ Mahnung danach folgt der Einstellung *Mahnungen nach … Tagen*.
 Person (alle Teilnehmenden, die angemeldet oder bestätigt sind oder ein Platzangebot haben; Einträge auf der Warteliste werden nicht
 verrechnet): alles, wofür diese Person bei der Rate zahlt – alle Kinder, für die sie zahlt, und die eigene Anmeldung, wenn sie selbst
 teilnimmt. Eine Rechnung wird nie auf mehrere Personen aufgeteilt. Für ein Kind zahlt seine erziehungsberechtigte Person (siehe
-[Wer zahlt](families.md#wer-zahlt)); wer sich selbst angemeldet hat oder das Alter erreicht hat, mit dem
-Erziehungsberechtigungen enden, zahlt selbst. Die Rechnung trägt Name und Adresse der zahlenden Person. Ein weiterer Lauf ergänzt nur
+[Wer zahlt](families.md#wer-zahlt)); wer zu Beginn der Veranstaltung 18 ist, zahlt
+selbst. Die Rechnung trägt Name und Adresse der zahlenden Person. Ein weiterer Lauf ergänzt nur
 Teilnehmende, die für diese Rate noch auf keiner Rechnung stehen; hat die zahlende Person schon eine, kommen sie dazu – in einen
 Entwurf sofort, in eine ausgestellte Rechnung über *Rechnungen korrigieren* (siehe Abschnitt 5).
 

@@ -11,7 +11,6 @@ use App\Support\Automations\Triggers;
 use App\Support\People\Children;
 use App\Support\People\PersonFields;
 use App\Support\Privacy\Privacy;
-use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -158,7 +157,7 @@ final readonly class TakeOver
         return match (true) {
             $person->getAttribute('anonymised_at') !== null => 'anonymised',
             $leaving => 'deletion',
-            $role->registered_by === 'guardian' && Children::used() && ($age ?? 0) < (int) Settings::get('guardian_until_age', '18') && $person->guardians->isEmpty() => 'no_guardian',
+            $role->registered_by === 'guardian' && Children::used() && ($age ?? 0) < Children::ADULT_AGE && $person->guardians->isEmpty() => 'no_guardian',
             $role->allowsAge($age) => null,
             $age === null => 'no_birth_date',
             default => $role->max_age !== null && $age > $role->max_age ? 'too_old' : 'too_young',

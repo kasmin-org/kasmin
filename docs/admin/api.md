@@ -249,7 +249,7 @@ Scopes `people:read` / `people:write`.
   does that: the old guardianship ends yesterday, the new one runs from today, the next invoices of the child go to
   the new one, issued invoices stay; in the audit log as *guardian.changed*. `DELETE /people/{id}/guardians/{guardian
   id}` ends the guardianship today. `POST` and `PUT` answer `422` with the message where the admin interface refuses:
-  a second legal guardian (`POST` while the person has one), a person who has reached *Guardianship ends at age*, the
+  a second legal guardian (`POST` while the person has one), a person of 18 or older, the
   person itself or its own child – and always while *Use children and legal guardians* is off.
 - Emergency contacts – health data like the list *Emergency contacts* of an event, so they also need `health:read` /
   `health:write`: `GET /people/{id}/emergency-contacts` – `all` as on the safety sheet (the legal guardian first,

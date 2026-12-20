@@ -12,7 +12,6 @@ use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
-use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
@@ -26,7 +25,7 @@ class Guardians
 {
     /**
      * May this child get an own login address now? From the minimum age, if it has none yet and may log in
-     * otherwise (not locked, not anonymised). Only the administration can allow a login before that age.
+     * otherwise (not locked, not anonymised).
      */
     public function mayHaveLogin(Person $child): bool
     {
@@ -50,13 +49,13 @@ class Guardians
         Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($child->first_name, MailLinks::route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
     }
 
-    /** Guardianships end at the configured age; both sides are told. */
+    /** Guardianships end at 18 (Children::ADULT_AGE); both sides are told. */
     public function endAtAge(): int
     {
         if (! Children::used()) {
             return 0;
         }
-        $limit = LocalTime::today()->subYears(Settings::int('guardian_until_age'))->toDateString();
+        $limit = LocalTime::today()->subYears(Children::ADULT_AGE)->toDateString();
         $ended = 0;
         foreach (Person::query()->whereNull('anonymised_at')->whereDate('birth_date', '<=', $limit)->whereHas('guardians')->with('guardians')->get() as $person) {
             $guardians = $person->guardians;

@@ -30,7 +30,7 @@ class Tasks
         // The other forms of a person (e.g. "Travel details") are asked for always, not only for an event.
         $other = Form::query()->where('kind', 'person')->where('active', true)->where('track_missing', false)->orderBy('sort')->get();
         foreach ([$person, ...$person->wards()->get()->all()] as $member) {
-            $active = $member->participations()->with('event')->get()->filter(fn (Participation $p) => $p->shownInPortal($person) && $p->event !== null && $p->event->ends_at->isFuture());
+            $active = $member->participations()->with('event')->get()->filter(fn (Participation $p) => $p->shownInPortal() && $p->event !== null && $p->event->ends_at->isFuture());
             foreach ($active->where('status', 'offered') as $p) {
                 $tasks[] = ['text' => (string) __('portal.task_offer', ['name' => $member->first_name, 'event' => $p->event?->title, 'date' => $p->offer_expires_at?->isoFormat('LL') ?? '–']), 'url' => route('portal.child', $member->public_id), 'urgent' => true];
             }

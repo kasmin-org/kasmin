@@ -289,10 +289,11 @@ approve*: an invoice, a place offered, a confirmation, a reminder, the mail of a
 Example: Claude is asked to issue the fee of Anna Berger as an invoice. The invoice A-2027-0012 is issued; its mail waits. The treasurer opens
 *Mails to approve*, reads it and presses *Approve and send*.
 
-## Private registrations
+## Registrations a child made itself
 
-If somebody is a recipient only because of a registration made with the own login, the mail goes to that person and not to the legal
-guardian (unless *What a child registers itself* is set to "is visible for the legal guardian").
+A mailing to an event reaches the legal guardian of a minor also for a registration the child made with its own login, as for any
+other registration of the child. The mails of the registration itself (confirmation, offered place, cancellation) go to the one who
+registered.
 
 ## Unsubscribing
 

@@ -32,7 +32,7 @@ class ParticipationPdfController extends Controller
         $person = Person::query()->where('public_id', $child)->first();
         abort_unless($viewer !== null && $person !== null && $participation->person_id === $person->id
             && ($person->is($viewer) || $person->guardians()->whereKey($viewer->id)->exists())
-            && $participation->visibleInPortal($viewer) && ParticipationConfirmation::available($participation), 404);
+            && ParticipationConfirmation::available($participation), 404);
         Audit::record('participation.confirmation_downloaded', $participation);
 
         return $this->pdf($participation);

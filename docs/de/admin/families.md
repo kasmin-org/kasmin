@@ -45,8 +45,8 @@ Regeln, die immer gelten (Portal, Verwaltung, Import, REST und MCP):
   erziehungsberechtigte Person (…). Jedes Kind hat genau eine; wechseln kann sie nur die Verwaltung auf der Seite des
   Kindes.*;
 - niemand ist seine eigene erziehungsberechtigte Person oder die seiner eigenen erziehungsberechtigten Person;
-- wer *Erziehungsberechtigung endet mit Alter* (Standard 18) erreicht hat, bekommt keine erziehungsberechtigte Person; an
-  diesem Geburtstag endet die Erziehungsberechtigung von selbst, und beide werden benachrichtigt;
+- wer 18 oder älter ist, bekommt keine erziehungsberechtigte Person; am 18. Geburtstag endet die Erziehungsberechtigung von
+  selbst, für alle, und beide werden benachrichtigt;
 - eine Person mit Verwaltungsrolle verknüpfen nur Administrator:innen als Kind (eine erziehungsberechtigte Person sieht und
   ändert die Daten des Kindes im Portal);
 - zwei Einträge eines Kindes mit unterschiedlicher erziehungsberechtigter Person werden nicht als doppelte Einträge zusammengeführt –
@@ -89,8 +89,9 @@ Wofür die Familie verwendet wird:
 Die erziehungsberechtigte Person eines Kindes zahlt für es. Es gibt nichts zu wählen: Wer ein Kind anmeldet, ist seine
 erziehungsberechtigte Person, also gehen die Rechnungen an die Person, die angemeldet hat.
 
-- Wer sich selbst anmeldet, keine erziehungsberechtigte Person hat oder das Alter erreicht hat, mit dem Erziehungsberechtigungen
-  enden, zahlt selbst.
+- Ein Kind, das sich mit dem eigenen Zugang selbst anmeldet, bleibt ein Kind: Seine erziehungsberechtigte Person sieht die
+  Anmeldung im Portal und zahlt dafür.
+- Wer keine erziehungsberechtigte Person hat oder zu Beginn der Veranstaltung 18 ist, zahlt selbst.
 - **Rechnungen:** Alles, was eine Person bei einer Veranstaltung zahlt, ist **eine Rechnung je Rate** – alle ihre Kinder
   zusammen und ihre eigene Anmeldung, wenn sie selbst teilnimmt. Die Rechnung trägt Name und Adresse der zahlenden Person; im
   Portal sieht sie nur diese.
@@ -253,7 +254,7 @@ anlegen, was noch fehlt: **Kinder-Inhalte anlegen** (kurzes Sicherheitsblatt, *V
 | Bereich | Solange der Schalter aus ist |
 |---|---|
 | Personen | keine Abschnitte *Erziehungsberechtigte Person* und *Kinder* auf der Personenseite, keine Filter dafür |
-| Einstellungen | *Eigener Zugang ab Alter* und *Erziehungsberechtigung endet mit Alter* sind ausgeblendet (die Werte bleiben) |
+| Einstellungen | *Eigener Zugang ab Alter* ist ausgeblendet (der Wert bleibt) |
 | Portal | keine Kinder, kein *Kind hinzufügen*; die Startseite zeigt die eigenen Anmeldungen, Daten, Rechnungen und Auslagen; die eigenen Notfallkontakte bleiben |
 | Veranstaltungen | „Wer meldet an“ bietet nur *die Person* und *nur das Team*; kein Geschwisterrabatt; Einteilungen ohne Geschwister-Option |
 | Mails | keine Auswahl „Erziehungsberechtigte Person / Person / beide“ in Vorlagen und Aussendungen – alles geht an die Person |

@@ -6,7 +6,6 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
-use App\Support\Settings;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -132,7 +131,7 @@ class Guardianships
         if ($guardian->is($child)) {
             throw new RuntimeException((string) __('people.guardianship.self'));
         }
-        if ($child->birth_date !== null && ($child->ageAt() ?? 0) >= Settings::int('guardian_until_age')) {
+        if ($child->birth_date !== null && ($child->ageAt() ?? 0) >= Children::ADULT_AGE) {
             throw new RuntimeException((string) __('people.guardianship.too_old'));
         }
         // A legal guardian sees and changes the data of the child in the portal: never over somebody with an administrative

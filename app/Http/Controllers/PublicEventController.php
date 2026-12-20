@@ -73,7 +73,7 @@ class PublicEventController extends Controller
         $active = Participation::query()->where('event_id', $event->id)->whereIn('status', [...EventLists::STATUSES, 'offered']);
 
         return (clone $active)->where('person_id', $person->id)->exists()
-            || (clone $active)->whereIn('person_id', $person->wards()->pluck('people.id'))->get()->contains(fn (Participation $p) => $p->visibleInPortal($person));
+            || (clone $active)->whereIn('person_id', $person->wards()->pluck('people.id'))->exists();
     }
 
     private function event(string $publicId): Event

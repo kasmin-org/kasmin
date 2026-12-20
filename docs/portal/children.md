@@ -64,10 +64,11 @@ What the child can do with its own login:
 - it **reads** its safety sheet and its other forms, but cannot change them (*Only your legal guardian can change
   this.*);
 - it cannot cancel or change a registration **you** made, nor answer a place offered for it;
-- it can register itself for events whose roles are meant for people who register themselves, and change those.
+- it can register itself for events whose roles are meant for people who register themselves, and change those; you see
+  these registrations as well, and their invoices come to you.
 
 You keep seeing and changing everything. The section is not shown before the minimum age or when the child already has
 a login address. *An own login with this address is not possible.* means the address is already used by another person.
 
-When the child reaches the age at which guardianships end (often 18), the guardianship ends by itself: you both get a
+When the child turns 18, the guardianship ends by itself: you both get a
 mail, and from then on the child looks after itself and gets its own invoices.

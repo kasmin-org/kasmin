@@ -99,7 +99,7 @@ Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000
 | `postal_mail` | nur mit [Briefen per Post](letters.md): Briefe statt Mails: `ja`/`nein` (auch `yes`/`no`, `1`/`0`). Leer: Eine neue Person ohne E-Mail-Adresse und ohne Erziehungsberechtigte bekommt *per Post*, eine bestehende behält, was sie hat |
 
 Der Import folgt den Regeln der Verwaltung: Eine Person, die schon eine andere erziehungsberechtigte Person hat, bekommt keine
-zweite (wechseln auf der Seite der Person), ebenso wenig eine Person, die *Erziehungsberechtigung endet mit Alter* erreicht hat; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
+zweite (wechseln auf der Seite der Person), ebenso wenig eine Person ab 18; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
 aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung abgelehnt. Importierte E-Mail-Adressen gelten als
 *noch nicht bestätigt*, bis sich die Person zum ersten Mal mit einer davon anmeldet ([Anmelden](login.md#bestätigte-adressen)); eine
 eigene Bestätigungsmail ist nicht nötig. Wer schon eine bestätigte Anmelde-Adresse hat, meldet sich mit einer weiteren importierten

@@ -20,8 +20,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *   - has a login address: its e-mail address (every person has one, used for everything),
  *   - is not anonymised,
  *   - is not locked (emergency lock by an administrator, LoginLock),
- *   - and, while children and legal guardians are used, has reached the minimum age (setting min_login_age) – or the
- *     administration has allowed the login of this child before that age.
+ *   - and, while children and legal guardians are used, has reached the minimum age (setting min_login_age).
  *
  * An address that reaches Kasmin from outside (sign-up, public form, newsletter, invitation, change of the address) is
  * confirmed by a link before it is stored. An address the administration enters (or a legal guardian for a child) is

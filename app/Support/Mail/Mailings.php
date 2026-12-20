@@ -125,7 +125,6 @@ class Mailings
             ? Participation::query()->where('event_id', $eventId)->whereIn('status', self::SIGNED_UP)->pluck('person_id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->all() : [];
         // A newsletter goes only to subscribed people, each to the person itself.
         $subscribed = $mailing->is_newsletter ? Newsletter::subscribers() : null;
-        $private = $this->privateSubjects($mailing);
         // The ways: a newsletter is only e-mail; otherwise e-mail, post or both (both: a mail, else a letter).
         $byEmail = $subscribed !== null || $mailing->by_email !== false;
         $byPost = $subscribed === null && $mailing->by_post !== false && Letters::used();
@@ -141,7 +140,7 @@ class Mailings
 
                 continue;
             }
-            $route = $subscribed !== null || in_array($subject->id, $private, true) ? 'person' : $mailing->routing;
+            $route = $subscribed !== null ? 'person' : $mailing->routing;
             $targets = match ($route) {
                 'person' => [$subject],
                 'both' => array_merge([$subject], $subject->guardians->all()),
@@ -218,28 +217,6 @@ class Mailings
         }
 
         return 'mail';
-    }
-
-    /**
-     * People who are only recipients because of registrations they made themselves: their legal guardians must not learn of
-     * them.
-     *
-     * @return list<int>
-     */
-    private function privateSubjects(Mailing $mailing): array
-    {
-        $r = $mailing->recipients;
-        if (empty($r['event_id']) || Settings::get('own_registrations') === 'visible') {
-            return [];
-        }
-        $own = Participation::query()->where('event_id', $r['event_id'])->unless(empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->get()
-            ->groupBy('person_id')->filter(fn ($rows) => $rows->every(fn (Participation $p) => $p->isOwn()))->keys()->map(fn ($id) => (int) $id);
-        $other = collect($r['person_ids'] ?? []);
-        foreach (empty($r['group_ids']) ? [] : Group::query()->whereIn('id', $r['group_ids'])->get() as $group) {
-            $other = $other->merge($this->groups->withSubgroups($group));
-        }
-
-        return array_values($own->diff($other)->all());
     }
 
     /**

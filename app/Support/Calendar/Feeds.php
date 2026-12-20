@@ -74,7 +74,7 @@ final class Feeds
         if (Children::used()) {
             $children = $person->wards()->pluck('people.id');
             foreach ($this->participations()->whereIn('person_id', $children)->whereIn('status', $statuses)->with('person')->get() as $p) {
-                if ($p->event !== null && $p->person !== null && $p->visibleInPortal($person)) {
+                if ($p->event !== null && $p->person !== null) {
                     $add($p->event, (string) __('calendar.feed.registered_child', ['name' => $p->person->fullName(), 'status' => __('events.status.'.$p->status)]),
                         in_array($p->status, self::TENTATIVE, true), 'p'.$p->id, $p->event->title.' – '.$p->person->first_name);
                 }

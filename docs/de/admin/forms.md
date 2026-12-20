@@ -25,8 +25,8 @@ Jedes Personenformular sagt, für wen es ist (*Für*), und das entscheidet, wer 
 *Mindestalter* und *Höchstalter* (beide einschließlich) zählen zusätzlich: Das Sicherheitsblatt der Vorlage für Ferienlager
 ist für alle **bis 15** und gilt damit
 für Kinder und die wenigen Personen unter 16 ohne Erziehungsberechtigte. Für ihre Formulare ist eine Person erwachsen,
-sobald keine Erziehungsberechtigung mehr läuft – auch eine 17-Jährige, deren Erziehungsberechtigung mit *Erziehungsberechtigung
-endet mit Alter* geendet hat. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, sind alle erwachsen.
+sobald keine Erziehungsberechtigung mehr läuft – auch eine 17-Jährige, deren Erziehungsberechtigung die
+Verwaltung beendet hat. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, sind alle erwachsen.
 
 ```
                     Kim, 10                 Sam, 34                 Lou, 16

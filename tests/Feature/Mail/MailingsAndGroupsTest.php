@@ -88,7 +88,7 @@ class MailingsAndGroupsTest extends TestCase
         return Person::query()->findOrFail($person->id);
     }
 
-    public function test_own_registrations_are_not_mailed_to_the_guardians(): void
+    public function test_a_mailing_to_an_event_reaches_the_legal_guardians_also_for_what_a_child_registered_itself(): void
     {
         $event = Event::query()->create(['title' => 'Weekend', 'starts_at' => '2027-07-01', 'ends_at' => '2027-07-03', 'status' => 'open']);
         $guardian = $this->person('Guardian');
@@ -98,12 +98,9 @@ class MailingsAndGroupsTest extends TestCase
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $child->is($own) ? $own->id : $guardian->id]);
         }
         $mailing = $this->mailing(['event_id' => $event->id]);
-        $this->assertSame(['guardian@example.org', 'own@example.org'], $this->addresses($mailing));
-        $plan = app(Mailings::class)->plan($mailing)['mails'];
-        $toGuardian = collect($plan)->first(fn (array $m) => $m['to']->is($guardian));
-        $this->assertSame(['Normal'], array_map(fn (Person $p) => $p->first_name, $toGuardian['children'] ?? []));
-        Settings::set('own_registrations', 'visible');
         $this->assertSame(['guardian@example.org'], $this->addresses($mailing));
+        $toGuardian = collect(app(Mailings::class)->plan($mailing)['mails'])->first(fn (array $m) => $m['to']->is($guardian));
+        $this->assertEqualsCanonicalizing(['Normal', 'Own'], array_map(fn (Person $p) => $p->first_name, $toGuardian['children'] ?? []));
     }
 
     public function test_the_latest_choice_counts(): void

@@ -69,7 +69,7 @@ class DataExport
                 'to' => $m->getAttribute('ends_on') !== null ? (string) $m->getAttribute('ends_on') : null] + ($m->isForEvent() ? ['event' => $m->participation?->event?->title] : []))->values()->all(),
             'groups' => $person->groups()->pluck('name')->all(),
             'group_waitlists' => GroupWaitlistEntry::query()->where('person_id', $person->id)->with('group')->get()->map(fn (GroupWaitlistEntry $e) => ['group' => $e->group?->name, 'status' => $e->status, 'since' => $e->listed_at->toIso8601String(), 'skip_reason' => $e->skip_reason])->values()->all(),
-            'registrations' => $person->participations()->with('event', 'person')->get()->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(function (Participation $p) use ($answers) {
+            'registrations' => $person->participations()->with('event', 'person')->get()->map(function (Participation $p) use ($answers) {
                 $form = $p->event !== null ? $answers->form($p->event, $p->role_key) : null;
 
                 return ['event' => $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(),
@@ -86,7 +86,7 @@ class DataExport
                 // The consents to a membership for the duration of an event, kept with the registration: the text as it was
                 // shown, when, and whether the person or somebody else (a legal guardian, the team) gave it.
                 ...$person->participations()->whereNotNull('membership_consent_at')->with('event')->orderBy('membership_consent_at')->get()
-                    ->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(fn (Participation $p) => [
+                    ->map(fn (Participation $p) => [
                         'kind' => 'event_membership', 'granted' => true, 'at' => $p->membership_consent_at?->toIso8601String(),
                         'source' => $p->membership_consent_by_id === null || (int) $p->membership_consent_by_id === $person->id ? 'self' : 'other',
                         'given_by' => Person::query()->whereKey((int) $p->membership_consent_by_id)->first()?->fullName(), 'event' => $p->event?->title,

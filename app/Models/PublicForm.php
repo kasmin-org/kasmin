@@ -94,7 +94,7 @@ class PublicForm extends BaseModel
         // Always save the normalised address; an earlier address keeps forwarding to the form (links on websites).
         // The sign-up form of the newsletter stays active and of its kind while the newsletter is on.
         static::deleting(fn (PublicForm $form) => Newsletter::guardForm($form, true));
-        // A new form starts with the age of majority of the installation as its minimum age.
+        // A new form starts with the age of majority as its minimum age.
         static::creating(fn (PublicForm $form) => $form->getAttribute('min_age') === null ? $form->setAttribute('min_age', PublicForms::defaultMinimumAge()) : null);
         static::saving(function (PublicForm $form) {
             Newsletter::guardForm($form);

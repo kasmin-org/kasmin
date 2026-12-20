@@ -14,9 +14,11 @@ use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Registrations;
+use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\People\Children;
 use App\Support\People\Duplicates;
 use App\Support\People\Guardians;
 use App\Support\People\Guardianships;
@@ -87,23 +89,50 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->actingAs($this->user)->post(route('portal.child.login', $young->public_id), ['email' => 'lee@example.org'])->assertSessionHasErrors('email');
     }
 
-    public function test_own_registrations_are_private_and_paid_by_the_person(): void
+    public function test_the_legal_guardian_sees_and_pays_what_a_minor_registered_itself_and_a_stranger_sees_nothing(): void
     {
         $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
         $p = app(Registrations::class)->register($this->event, $this->child, 'guest', $this->child);
-        $this->assertSame(['kim@example.org'], OutgoingMail::query()->where('kind', 'transactional')->pluck('to_address')->all());
+        $this->assertTrue($p->isOwn());
+        $this->assertSame(['kim@example.org'], OutgoingMail::query()->where('kind', 'transactional')->pluck('to_address')->all(), 'the confirmation goes to who registered');
+        // The legal guardian sees the registration the child made itself, on both pages of the portal.
         foreach ([route('portal'), route('portal.child', $this->child->public_id)] as $url) {
-            $this->actingAs($this->user)->get($url)->assertOk()->assertDontSee('Young weekend');
+            $this->actingAs($this->user)->get($url)->assertOk()->assertSee('Young weekend');
         }
-        $this->post(route('portal.child.cancel', [$this->child->public_id, $p->id]))->assertNotFound();
+        // The invoice goes to the legal guardian as for any other registration of the child.
         app(Invoices::class)->draftRun($this->event, $this->event->installments()->firstOrFail());
         $invoice = Invoice::query()->sole();
-        $this->assertSame($this->child->id, $invoice->payer_id, 'not the paying legal guardian');
+        $this->assertSame($this->guardian->id, $invoice->payer_id, 'the legal guardian pays for the minor');
+        $this->assertSame($this->guardian->id, Billing::payer($p)?->id);
         app(Invoices::class)->issue($invoice);
-        $this->get(route('portal'))->assertDontSee((string) $invoice->fresh()?->reference);
+        $this->get(route('portal'))->assertSee((string) $invoice->fresh()?->reference);
 
-        Settings::set('own_registrations', 'visible');
-        $this->get(route('portal.child', $this->child->public_id))->assertSee('Young weekend');
+        // Somebody else who may log in learns nothing about the child or its registration.
+        $stranger = self::loginAddress($this->person('Sam', 'Birch', '1980-01-01', null)->id, 'sam@example.org');
+        $this->actingAs($stranger)->get(route('portal'))->assertOk()->assertDontSee('Young weekend')->assertDontSee('Kim');
+        $this->get(route('portal.child', $this->child->public_id))->assertNotFound();
+        $this->post(route('portal.child.cancel', [$this->child->public_id, $p->id]))->assertNotFound();
+        $this->get(route('portal.child.confirmation', [$this->child->public_id, $p->id]))->assertNotFound();
+        $this->assertSame('registered', $p->fresh()?->status);
+    }
+
+    public function test_a_guardianship_ends_at_18_for_everybody_and_the_adult_pays_itself(): void
+    {
+        $this->assertSame(18, Children::ADULT_AGE);
+        $this->assertArrayNotHasKey('guardian_until_age', Settings::DEFAULTS);
+        $this->assertArrayNotHasKey('own_registrations', Settings::DEFAULTS);
+        // Turning 18 two days before the event: the person registered by its legal guardian pays itself.
+        $this->child->update(['birth_date' => '2009-06-29']);
+        $p = app(Registrations::class)->register($this->event, $this->child, 'guest', $this->guardian);
+        $this->assertFalse(Billing::byGuardian($p));
+        $this->assertSame($this->child->id, Billing::payer($p)?->id);
+        // A day younger at the start: the legal guardian pays.
+        $this->child->update(['birth_date' => '2009-07-02']);
+        $this->assertTrue(Billing::byGuardian($p->fresh() ?? $p));
+        // Nobody becomes the legal guardian of somebody who is 18.
+        $adult = $this->person('Robin', 'Ash', '2009-02-28', null);
+        $this->expectException(RuntimeException::class);
+        app(Guardianships::class)->add($adult, $this->guardian, 'test');
     }
 
     public function test_guardianship_ends_at_the_legal_age(): void

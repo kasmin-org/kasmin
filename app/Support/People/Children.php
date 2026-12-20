@@ -21,6 +21,9 @@ final class Children
 {
     public const string SETTING = 'use_children';
 
+    /** A guardianship ends at 18 for everybody: the age of majority in Austria, Germany and Switzerland. */
+    public const int ADULT_AGE = 18;
+
     public static function used(): bool
     {
         return Settings::bool(self::SETTING);

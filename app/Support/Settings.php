@@ -39,8 +39,6 @@ class Settings
         'use_children' => '1',             // Off = no legal guardians, no children in the portal, no sibling discount
         'use_letters' => '0',              // Letters by post for people without e-mail (Letters)
         'min_login_age' => '14',
-        'guardian_until_age' => '18',
-        'own_registrations' => 'hidden',   // Hidden, informed, visible
         'newsletter_ask' => '1',
         'retention_health_years' => '7',
         'retention_invoice_years' => '7',

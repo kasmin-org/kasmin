@@ -41,7 +41,7 @@ class MailTemplate extends BaseModel
 
     /** The group of the standard templates; it is fixed for them. */
     public const STANDARD_GROUPS = [
-        'registration_confirmation' => 'registration', 'application_welcome' => 'registration', 'place_offer' => 'registration', 'own_registration_notice' => 'registration',
+        'registration_confirmation' => 'registration', 'application_welcome' => 'registration', 'place_offer' => 'registration',
         'waitlist_position' => 'registration', 'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
         'safety_sheet_request' => 'form', 'safety_sheet_confirm' => 'form', 'safety_sheet_reminder' => 'form', 'event_information' => 'event',
         'form_request' => 'form', 'form_confirm' => 'form', 'form_reminder' => 'form',

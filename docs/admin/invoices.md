@@ -74,7 +74,7 @@ tried with a bank yet – upload one small payment first.
 
   Siblings are the children of the same legal guardian – the [family](families.md) – who take part (see the example in
   [Children and their legal guardian](families.md#example-one-legal-guardian-three-children)); children of different legal
-  guardians are no siblings. Who registered itself or is of the age at which guardianships end is no sibling. While *Use children and legal guardians* is off there is no sibling discount.
+  guardians are no siblings. Who is 18 at the start of the event is no sibling. While *Use children and legal guardians* is off there is no sibling discount.
 - **Reminder days** per event (optional, otherwise the global setting).
 
 Example: price 420 €, deposit 100 € (no discounts), balance = 320 €, staggered 25 € with cap 3. Three siblings pay
@@ -178,7 +178,7 @@ reminder after it follows the setting *Reminders after … days*.
 (all registered, confirmed or offered participants; waitlist entries are not invoiced): everything this person pays for in
 the instalment – all children it pays for and its own registration if it takes part itself. An invoice is never split
 between people. For a child the payer is its legal guardian (see [Who pays](families.md#who-pays)); who
-registered itself or is of the age at which guardianships end pays itself. The invoice carries the payer's name and
+is 18 at the start of the event pays itself. The invoice carries the payer's name and
 address. Running it again only adds participants who are on no invoice for this instalment yet; for a payer who already
 has one, they are added to it – to a draft at once, to an issued invoice by *Correct invoices* (see section 5).
 

@@ -141,10 +141,10 @@ class PublicForms
         return max(0, (int) $form->min_age);
     }
 
-    /** The minimum age for a new form: the age of majority of the installation (setting "Guardianship ends at age"). */
+    /** The minimum age for a new form: the age of majority, when a guardianship ends. */
     public static function defaultMinimumAge(): int
     {
-        return Settings::int('guardian_until_age');
+        return Children::ADULT_AGE;
     }
 
     /**

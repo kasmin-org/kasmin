@@ -224,10 +224,11 @@ class FamilySelfServiceTest extends TestCase
         app(Forms::class)->save($sheet, $teen, ['allergies' => self::yes('Oldallergy')], $this->guardian);
         Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $teen->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $teen->id]);
         $json = (string) $this->actingAs($this->person)->get('/portal/profile/export')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
-        foreach (['Alex', 'Kim', 'Nuts', 'Teen', 'Garden 2'] as $expected) {
+        // The registration the teen made itself is in the copy of its legal guardian: it sees every registration of a minor.
+        foreach (['Alex', 'Kim', 'Nuts', 'Teen', 'Garden 2', '"event": "Camp"'] as $expected) {
             $this->assertStringContainsString($expected, $json);
         }
-        foreach (['Strangername', 'Secretwasps', 'Secret lane', 'Oldallergy', '"event": "Camp"'] as $hidden) {
+        foreach (['Strangername', 'Secretwasps', 'Secret lane', 'Oldallergy'] as $hidden) {
             $this->assertStringNotContainsString($hidden, $json);
         }
         $this->withSession(['login_scope' => 'limited'])->get('/portal/profile/export')->assertRedirect(route('step-up'));
@@ -264,15 +265,13 @@ class FamilySelfServiceTest extends TestCase
         $this->post('/mail/preferences/'.$this->guardian->public_id, ['List-Unsubscribe' => 'One-Click'])->assertForbidden();
     }
 
-    public function test_legal_guardians_are_told_about_own_registrations_if_set(): void
+    public function test_the_legal_guardian_sees_what_the_child_registered_itself_without_an_extra_notice(): void
     {
         $this->child->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org']);
-        Settings::set('own_registrations', 'informed');
         app(Registrations::class)->register($this->event, $this->child, 'child', $this->child);
-        $notice = OutgoingMail::query()->where('to_address', 'alex@example.org')->sole();
-        $this->assertStringContainsString('Kim', $notice->subject);
-        $this->assertStringNotContainsString('Camp', $notice->subject.$notice->html);
-        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertDontSee('Cancel this registration');
+        $this->assertSame(0, OutgoingMail::query()->where('to_address', 'alex@example.org')->count(), 'no notice: the portal shows the registration');
+        $this->assertFalse(MailTemplate::query()->where('key', 'own_registration_notice')->exists());
+        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee($this->event->title);
     }
 
     public function test_moving_up_on_the_waitlist_is_told_once(): void

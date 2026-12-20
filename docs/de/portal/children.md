@@ -67,11 +67,11 @@ Was das Kind mit eigenem Zugang tun kann:
 - es kann eine Anmeldung, die **Sie** gemacht haben, weder stornieren noch ändern und keinen dafür angebotenen Platz
   beantworten;
 - es kann sich selbst zu Veranstaltungen anmelden, deren Rollen für Personen gedacht sind, die sich selbst anmelden, und
-  diese Anmeldungen ändern.
+  diese Anmeldungen ändern; Sie sehen auch diese Anmeldungen, und ihre Rechnungen gehen an Sie.
 
 Sie sehen und ändern weiterhin alles. Der Abschnitt erscheint nicht vor dem Mindestalter und nicht, wenn das Kind schon
 eine Anmeldeadresse hat. *Ein eigener Zugang mit dieser Adresse ist nicht möglich.* heißt, dass die Adresse schon eine
 andere Person verwendet.
 
-Erreicht das Kind das Alter, mit dem Erziehungsberechtigungen enden (oft 18), endet sie von selbst: Sie bekommen beide
+Wird das Kind 18, endet die Erziehungsberechtigung von selbst: Sie bekommen beide
 eine Mail, und ab dann kümmert sich das Kind selbst um sich und bekommt eigene Rechnungen.

@@ -256,8 +256,7 @@ Scopes `people:read` / `people:write`.
   Verwaltung: Die bisherige Erziehungsberechtigung endet gestern, die neue gilt ab heute, die nächsten Rechnungen des Kindes gehen an
   die neue Person, ausgestellte Rechnungen bleiben; im Audit-Protokoll als *guardian.changed*. `DELETE /people/{id}/guardians/{guardian
   id}` beendet die Erziehungsberechtigung heute. `POST` und `PUT` antworten mit `422` und der Meldung, wo die Verwaltung ablehnt:
-  eine zweite erziehungsberechtigte Person (`POST`, solange die Person eine hat), eine Person, die *Erziehungsberechtigung endet mit
-  Alter* erreicht hat, die Person selbst oder ihr eigenes Kind – und immer, solange *Kinder und Erziehungsberechtigte verwenden* aus
+  eine zweite erziehungsberechtigte Person (`POST`, solange die Person eine hat), eine Person ab 18, die Person selbst oder ihr eigenes Kind – und immer, solange *Kinder und Erziehungsberechtigte verwenden* aus
   ist.
 - Notfallkontakte – Gesundheitsdaten wie die Liste *Notfallkontakte* einer Veranstaltung, sie brauchen also auch `health:read` /
   `health:write`: `GET /people/{id}/emergency-contacts` – `all` wie auf dem Sicherheitsblatt (zuerst die erziehungsberechtigte

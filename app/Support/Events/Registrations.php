@@ -11,7 +11,6 @@ use App\Support\Automations\Engine;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Routing;
-use App\Support\Settings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -96,15 +95,7 @@ class Registrations
      */
     public function mailConfirmation(Participation $participation): int
     {
-        $mails = $this->tell('registration_confirmation', $participation);
-        $person = $participation->person;
-        if ($person !== null && $participation->isOwn() && Settings::get('own_registrations') === 'informed') {
-            foreach ($person->guardians()->get() as $guardian) { // only that there is a registration
-                app(Composer::class)->queue('own_registration_notice', $guardian, ['children' => [$person]]);
-            }
-        }
-
-        return $mails;
+        return $this->tell('registration_confirmation', $participation);
     }
 
     /**

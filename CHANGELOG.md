@@ -449,6 +449,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([E-mail](docs/admin/mail.md#undeliverable-addresses)).
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
+- **BREAKING: legal guardians always see what their minor child registers itself.** The setting *What a child registers itself*
+  (hidden / informed / visible) and its mail template *Notice: own registration* are gone: the legal guardian sees such a registration in the
+  portal, in the calendar feed and in the copy of the data, mailings to the event reach it, and the invoice goes to it as for any other
+  registration of the child (before: to the child). The mails of the registration itself still go to who registered. The setting *Guardianship
+  ends at age* (14–25) is gone too: a guardianship ends at 18 for everybody, a person of 18 or older gets no legal guardian, and new public forms
+  start with the minimum age 18 ([Who pays](docs/admin/families.md#who-pays)).
 - **BREAKING: a custom field has one choice *Who sees and edits it*** instead of *Who sees it* and *Who edits it* with eleven areas each:
   everybody with access to people (default), only who may see health data, or only who may see finance. Who may edit that area edits the
   field. *Unique* is gone (an automatic number such as the member number stays unique), and so is *Reminder before expiry*: Kasmin reminds

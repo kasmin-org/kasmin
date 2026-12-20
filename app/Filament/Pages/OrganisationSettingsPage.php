@@ -57,7 +57,7 @@ class OrganisationSettingsPage extends SettingsPage
     protected static function keys(): array
     {
         return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_country', Currency::SETTING, 'privacy_policy_url', 'organisation_legal_footer', 'public_logo', 'mail_logo', 'mail_color', 'mail_footer',
-            'own_event_days', 'min_login_age', 'guardian_until_age', 'own_registrations',
+            'own_event_days', 'min_login_age',
             'retention_health_years', 'retention_mail_years', 'retention_invoice_years', 'audit_ip_days', 'retention_audit_years'];
     }
 
@@ -109,9 +109,7 @@ class OrganisationSettingsPage extends SettingsPage
             ]),
             Section::make(fn () => __(Children::used() ? 'admin.settings.families' : 'admin.settings.own_events'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
                 TextInput::make('min_login_age')->label(__('admin.settings.min_login_age'))->visible(fn () => Children::used())->numeric()->minValue(6)->maxValue(18)->required(),
-                TextInput::make('guardian_until_age')->label(__('admin.settings.guardian_until_age'))->visible(fn () => Children::used())->numeric()->minValue(14)->maxValue(25)->required(),
                 TextInput::make('own_event_days')->label(__('admin.settings.own_event_days'))->numeric()->minValue(0)->maxValue(3650)->required()->hintIcon(...$hint('own_event_days')),
-                Select::make('own_registrations')->visible(fn () => Children::used())->label(__('admin.settings.own_registrations'))->options(__('admin.settings.own_registrations_options'))->required()->hintIcon(...$hint('own_registrations')),
             ]),
             Section::make(__('admin.settings.retention'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
                 TextInput::make('retention_health_years')->label(__('admin.settings.retention_health_years'))->numeric()->minValue(1)->maxValue(30)->required(),

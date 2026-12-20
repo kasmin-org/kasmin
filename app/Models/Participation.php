@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Support\Events\Waitlist;
 use App\Support\People\EventMemberships;
-use App\Support\Settings;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -94,16 +93,13 @@ class Participation extends BaseModel
         return $this->registered_by_id !== null && $this->registered_by_id === $this->person_id;
     }
 
-    /** What a child registers for itself is not shown to its legal guardians, unless the organisation allows it. */
-    public function visibleInPortal(Person $viewer): bool
+    /**
+     * What the pages of the portal show: not yet who came along quietly into an event that the team still prepares (a draft).
+     * The person and its legal guardians see every registration of a minor, also one the child made itself.
+     */
+    public function shownInPortal(): bool
     {
-        return ! $this->isOwn() || $viewer->id === $this->person_id || Settings::get('own_registrations') === 'visible';
-    }
-
-    /** What the pages of the portal show: not yet who came along quietly into an event that the team still prepares (a draft). */
-    public function shownInPortal(Person $viewer): bool
-    {
-        return (! $this->quiet || $this->event?->status !== 'draft') && $this->visibleInPortal($viewer);
+        return ! $this->quiet || $this->event?->status !== 'draft';
     }
 
     /** Position on the waitlist (1-based) by the rules of the role, or null if not waiting. */

@@ -96,7 +96,7 @@ Submissions* and in `GET /public-submissions`.
 ### Minimum age of public forms
 
 Every public form has a **minimum age** (*Minimum age*, 0 to 99 years). A new form starts with the age of
-majority of the installation – *Guardianship ends at age*, by default **18**; 0 means everybody. Whoever is younger is **not
+majority, **18**, when a guardianship ends; 0 means everybody. Whoever is younger is **not
 taken**: nothing is sent, no mail goes out, and the page says
 
 > This form is for people aged 18 or older. Please let your legal guardian register you.
@@ -170,9 +170,7 @@ emergency contacts – see [Children and their legal guardian](families.md).
 
 | Setting | Default |
 |---|---|
-| Own login from age | 14 (6 to 18) – from this age the legal guardian gives the child an own login address in the portal; the child sees its safety sheet but cannot change it, and does not cancel or change the registrations its legal guardian made. The administration can allow the login of one child earlier ([Login](login.md#children-and-the-minimum-age)) |
-| Guardianship ends at age | 18 – both sides get a mail; future invoices go to the person. Also the minimum age of new public forms |
-| What a child registers itself | hidden; or the legal guardian is told that there is a registration; or visible |
+| Own login from age | 14 (6 to 18) – from this age the legal guardian gives the child an own login address in the portal; the child sees its safety sheet but cannot change it, and does not cancel or change the registrations its legal guardian made. Who wants younger children to log in lowers this age ([Login](login.md#children-and-the-minimum-age)) |
 
 Without children (global switch *Use children and legal guardians* off) the settings for children are hidden; see
 [families.md](families.md#switch-use-children-and-legal-guardians).

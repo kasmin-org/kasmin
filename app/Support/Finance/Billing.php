@@ -14,13 +14,12 @@ use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
-use App\Support\Settings;
 use Illuminate\Support\Collection;
 
 /**
  * What a paying person has to pay for one instalment of an event: the single source for new invoices and corrections.
  *
- * Who pays (0.44): for a minor registered by its legal guardian that legal guardian, otherwise the person itself.
+ * Who pays (0.44): for a minor its legal guardian, also when the child registered itself; otherwise the person itself.
  * Everything one person pays for in an event is one invoice per instalment. The sibling discount counts the children of
  * the family – the children of the same legal guardian – as it was on the first day of the event.
  */
@@ -32,15 +31,14 @@ class Billing
     public function __construct(private readonly SiblingDiscounts $discounts) {}
 
     /**
-     * Whether a legal guardian pays: a minor registered by legal guardians. Who registered itself, or is of legal age,
-     * pays itself.
+     * Whether a legal guardian pays: for a minor at the start of the event, whoever registered it – the child itself, too.
+     * Who is of legal age pays itself.
      */
     public static function byGuardian(Participation $participation): bool
     {
         $person = $participation->person;
-        $adult = ($person?->ageAt($participation->event?->starts_at) ?? 0) >= Settings::int('guardian_until_age');
 
-        return $person !== null && ! $participation->isOwn() && ! $adult;
+        return $person !== null && ($person->ageAt($participation->event?->starts_at) ?? 0) < Children::ADULT_AGE;
     }
 
     /** Who pays for a participation: the legal guardian of the child or the person itself. */

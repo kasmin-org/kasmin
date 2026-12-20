@@ -79,10 +79,10 @@ return [
     // Second factor for administrative roles (authenticator app). Off: login only with the token sent by e-mail (LG01).
     'second_factor' => (bool) env('KASMIN_SECOND_FACTOR', false),
 
-    // Days an approval request of an automation stays open (AT04, AT05).
     // API key for `kasmin:import:people --webling` (read permission), only needed during a migration.
     'webling_key' => env('KASMIN_WEBLING_KEY'),
 
+    // Days an approval request of an automation stays open (AT04, AT05).
     'approval_days' => (int) env('KASMIN_APPROVAL_DAYS', 7),
 
     /*

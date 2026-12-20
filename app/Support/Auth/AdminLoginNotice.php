@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * Every login of a person with an administrative role is reported to all administrators by mail (LG02). It replaces the
- * second factor and cannot be switched off.
+ * Every login of a person with an administrative role is reported to all administrators by mail (LG02), with or without the
+ * second factor (config kasmin.second_factor, off by default). It cannot be switched off.
  */
 class AdminLoginNotice
 {

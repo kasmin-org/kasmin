@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('mail_accounts', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('delivery', 8)->default('smtp'); // smtp (relay) or direct (MX of the recipient)
+            $table->string('delivery', 8)->default('smtp'); // smtp (the provider's server, with login), relay (passes on, Kasmin signs) or direct (MX of the recipient)
             $table->string('smtp_host');
             $table->unsignedSmallInteger('smtp_port')->default(465);
             $table->string('smtp_encryption', 8)->default('ssl'); // ssl (implicit TLS) or tls (STARTTLS)
@@ -101,7 +101,7 @@ return new class extends Migration
             $table->json('recipients'); // {group_ids: [], event_id: null, statuses: [], person_ids: []}
             $table->string('routing', 16)->default('guardians'); // guardians, person, both
             $table->boolean('one_per_family')->default(true);
-            $table->string('status', 16)->default('draft'); // draft, prepared, sending, sent, cancelled
+            $table->string('status', 16)->default('draft'); // draft, prepared, waiting (for an approval), sending, paused, sent, cancelled
             $table->dateTime('scheduled_at')->nullable();
             $table->foreignId('created_by_id')->nullable()->constrained('people')->nullOnDelete();
             $table->dateTime('prepared_at')->nullable();

@@ -218,7 +218,7 @@ return new class extends Migration
                 $table->foreignId('person_id')->constrained()->cascadeOnDelete();
                 $table->date('starts_on')->nullable();
                 $table->date('ends_on')->nullable();
-                $table->string('source', 64)->nullable(); // manual, registration form, automation …
+                $table->string('source', 64)->nullable(); // manual, bulk, import, public_form, payment, automation, waitlist, api, or the kind of the group (dynamic, event)
                 $table->unsignedBigInteger('ended_id')->default(0);
                 $table->datetimes();
                 $table->unique(['group_id', 'person_id', 'ended_id']);

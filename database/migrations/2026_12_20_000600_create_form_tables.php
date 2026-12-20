@@ -43,7 +43,7 @@ return new class extends Migration
         Schema::create('public_forms', function (Blueprint $table) {
             $table->id();
             $table->string('slug', 64)->unique();
-            $table->string('kind', 16); // event, application, interest
+            $table->string('kind', 16); // event, application, newsletter, signup
             $table->string('title', 150);
             $table->text('intro')->nullable();
             $table->foreignId('event_id')->nullable()->constrained()->cascadeOnDelete();

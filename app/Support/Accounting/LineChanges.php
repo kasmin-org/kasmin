@@ -113,8 +113,10 @@ class LineChanges
         }
         $lines = $this->group($entry)->flatMap(fn (JournalEntry $e) => $this->lines($e, $change));
         if ($lines->isEmpty()) {
+            $name = Account::query()->whereKey($change['account_from'] ?? 0)->value('name');
+
             return (string) __(($change['account_from'] ?? null) !== null ? 'accounting.line_changes.why.no_account' : 'accounting.line_changes.why.no_result',
-                ['account' => Account::query()->whereKey($change['account_from'] ?? 0)->value('name') ?? '']);
+                ['account' => is_string($name) ? $name : '']);
         }
 
         return null;

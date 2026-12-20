@@ -223,11 +223,10 @@ class JournalEntryResource extends Resource
             'account_to' => in_array('account', $keys, true) ? $id($data, 'account_to') : null,
         ];
         $title = fn (mixed $entry): string => __('accounting.number_short').' '.($entry instanceof JournalEntry ? $entry->number : (is_int($entry) ? $entry : ''));
-        /** @var \Closure(array<string, list<int>>): array<string, list<string>> $numbers */
         $numbers = function (array $refused) use ($title): array {
             $out = [];
             foreach ($refused as $reason => $list) {
-                $out[$reason] = array_values(array_map(fn (int $number): string => $title($number), $list));
+                $out[(string) $reason] = is_array($list) ? array_values(array_map(fn (mixed $number): string => $title($number), $list)) : [];
             }
 
             return $out;

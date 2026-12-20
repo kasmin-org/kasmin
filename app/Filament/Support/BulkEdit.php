@@ -49,7 +49,6 @@ final class BulkEdit
             return is_scalar($named) ? (string) $named : '';
         };
         $allowed = fn (): array => array_values(array_filter($properties, fn (BulkProperty $p) => $p->isAllowed()));
-        /** @var Closure(array<string, mixed>): list<string> $ticked */
         $ticked = fn (array $data): array => array_values(array_map(fn (BulkProperty $p) => $p->key, array_filter($allowed(), fn (BulkProperty $p) => (bool) ($data['change_'.$p->key] ?? false))));
         $preview ??= function (Collection $records, array $data, array $keys) use ($allowed, $name): array {
             $ok = 0;
@@ -144,7 +143,7 @@ final class BulkEdit
                 ];
             })
             ->action(function (Collection $records, array $data) use ($ticked, $max, $apply): void {
-                $keys = $ticked($data);
+                $keys = $ticked(self::data($data));
                 if ($records->count() > $max) {
                     Notification::make()->title(__('admin.bulk_edit.too_many', ['max' => $max]))->danger()->send();
 

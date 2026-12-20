@@ -191,7 +191,7 @@ class SignedUpdateTest extends TestCase
      * or a newer version had come meanwhile – a downgrade. And a second page (or the automatic update) could start a new update
      * or drop the started one while a stage of it ran, deleting its folder under it.
      */
-    public function test_review_n2_a_started_update_never_goes_back_and_is_not_dropped_while_another_runs(): void
+    public function test_a_started_update_never_goes_back_and_is_not_dropped_while_another_runs(): void
     {
         $this->release(null);
         $updater = app(Updater::class);

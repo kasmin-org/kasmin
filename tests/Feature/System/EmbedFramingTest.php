@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 12: no list of websites that may embed any more. The public pages in embed mode (?embed=1 on
+ * No list of websites that may embed any more. The public pages in embed mode (?embed=1 on
  * public event pages, public forms and the list of dates) may be shown in a frame of any website (frame-ancestors *);
  * every other page – and the same pages without ?embed – only by Kasmin itself. An embedded page acts as a guest: the
  * session cookie is SameSite=Lax (never "none"), and the public forms work without it (no CSRF token, proof of work and

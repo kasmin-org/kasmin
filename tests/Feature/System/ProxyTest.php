@@ -202,7 +202,7 @@ class ProxyTest extends TestCase
     {
         config(['kasmin.trusted_proxies' => '10.0.0.9, not-an-address']);
         app(Proxy::class)->refresh();
-        // No setting: every X-Forwarded-* header of these addresses, as before 02g.
+        // No setting: every X-Forwarded-* header of these addresses.
         $seen = $this->probe('10.0.0.9', ['X-Forwarded-For' => self::VISITOR, 'X-Forwarded-Host' => 'kasmin.example', 'X-Forwarded-Proto' => 'https']);
         $this->assertSame([self::VISITOR, 'kasmin.example', true], [$seen['ip'], $seen['host'], $seen['secure']]);
         $this->assertSame('192.0.2.44', $this->probe('192.0.2.44', ['X-Forwarded-For' => self::VISITOR])['ip']);
@@ -258,7 +258,7 @@ class ProxyTest extends TestCase
 
     public function test_the_nginx_configuration_of_the_documentation_behind_cloudflare(): void
     {
-        // Package 12c, docs/admin/proxies.md: Cloudflare → nginx on the same server → Kasmin. nginx takes the visitor from
+        // docs/admin/proxies.md: Cloudflare → nginx on the same server → Kasmin. nginx takes the visitor from
         // CF-Connecting-IP only from the ranges of Cloudflare (real_ip), passes CF-Connecting-IP on and ends X-Forwarded-For with
         // the address of the Cloudflare server ($realip_remote_addr). Kasmin: kind "Cloudflare", KASMIN_TRUSTED_PROXIES=127.0.0.1.
         config(['kasmin.trusted_proxies' => '127.0.0.1']);

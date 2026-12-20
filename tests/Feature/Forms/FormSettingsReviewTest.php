@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Review of package N4: reminders of several forms, older definition files of a safety sheet and the setting "Send
+ * Reminders of several forms, older definition files of a safety sheet and the setting "Send
  * reminders" with an automation that names its form.
  */
 class FormSettingsReviewTest extends TestCase
@@ -59,7 +59,7 @@ class FormSettingsReviewTest extends TestCase
     }
 
     /** Both forms use the general reminder: the pause of the button must not take the mail of the first form for the second one. */
-    public function test_review_n4_two_forms_with_the_same_reminder_template_are_both_reminded(): void
+    public function test_two_forms_with_the_same_reminder_template_are_both_reminded(): void
     {
         Form::query()->where('key', 'safety_sheet')->update(['send_reminders' => false, 'track_missing' => false]);
         $this->ownForm('Bike check', 50);
@@ -76,7 +76,7 @@ class FormSettingsReviewTest extends TestCase
     }
 
     /** The reminders of a form stop with "Send reminders" also when the automation names the form (as after the update). */
-    public function test_review_n4_switching_off_reminders_stops_the_automation_that_names_the_form(): void
+    public function test_switching_off_reminders_stops_the_automation_that_names_the_form(): void
     {
         $this->child('Birch');
         $automation = Automation::query()->where('key', 'form_reminders')->firstOrFail();

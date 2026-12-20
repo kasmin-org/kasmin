@@ -241,7 +241,7 @@ class RestMcpParityTest extends TestCase
 
     public function test_a_tool_whose_endpoint_always_needs_approvals_decide_is_offered_only_with_it(): void
     {
-        // An endpoint that checks the special right first (releasing money, Q43/PA2; roles, locks for tokens of AI assistants):
+        // An endpoint that checks the special right first (releasing money; roles, locks for tokens of AI assistants):
         // its tool is not offered without approvals:decide, as approve_expense_claim (write_off_deferrals).
         $routes = app('router')->getRoutes();
         $checked = [];
@@ -491,9 +491,9 @@ class RestMcpParityTest extends TestCase
 
     public function test_the_tools_of_0_42_decide_alike_and_booking_deposits_needs_approvals_decide(): void
     {
-        // Q36 and PA2 (Felix): booking the deposits of a cancelled event into the result is a decision about money – like
+        // Booking the deposits of a cancelled event into the result is a decision about money – like
         // releasing money it needs approvals:decide in addition to finance:write, for every token and on both ways; also
-        // write_off_deferrals. Q38 and Q45 alike on both ways.
+        // write_off_deferrals. The same holds for switching cost centres on and deleting a cost centre, on both ways.
         Settings::set('ai_processing', 'non_confidential');
         Settings::set('use_cost_centers', '0');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
@@ -508,7 +508,7 @@ class RestMcpParityTest extends TestCase
         $writeOff = ['event' => $camp->public_id, 'date' => '2027-06-15', 'reason' => 'Camp cancelled'];
 
         $events = $this->token(['events:read', 'events:write']);
-        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id], 422); // feedback 02e: confirm is required
+        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id], 422); // confirm is required
         $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id, 'dry_run' => true], 200);
         $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id, 'confirm' => true], 200);
         $this->assertSameDecision($events, 'cancel_event', $deposits, 403);

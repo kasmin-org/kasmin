@@ -21,7 +21,7 @@ use Symfony\Component\Mime\RawMessage;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 10: the mail account says how mails leave Kasmin. Only where Kasmin signs itself (an SMTP relay
+ * The mail account says how mails leave Kasmin. Only where Kasmin signs itself (an SMTP relay
  * without signature, direct delivery) the DKIM fields are shown, Kasmin signs, and the system status checks the record at
  * <selector>._domainkey.<domain> against the key. With the server of a provider (which signs itself) there are no DKIM
  * fields, no signature by Kasmin and no DKIM line; SPF and DMARC are checked in every mode.

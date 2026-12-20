@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * Decision 4B: a membership for the duration of an event ends on the day before another membership of the person begins
+ * A membership for the duration of an event ends on the day before another membership of the person begins
  * during the event – when it is made, when the event is moved (with an audit entry), and once for older data by the update,
  * which reports the number. Other overlaps stay for the system status. When the other membership goes or begins later,
  * the cut is taken back, also while the event is running.
@@ -200,7 +200,7 @@ class EventMembershipEndsBeforeNextTest extends TestCase
      * "running" means up to the end of the event in the local time zone – an event that ends at 00:30 in
      * Vienna on its last day still runs at 00:10, although the end is on the day before in UTC.
      */
-    public function test_review_065_an_event_ending_after_local_midnight_still_takes_back_the_cut(): void
+    public function test_an_event_ending_after_local_midnight_still_takes_back_the_cut(): void
     {
         Settings::set('timezone', 'Europe/Vienna');
         RuntimeSettings::apply();

@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 1: cancelling an event tells the people registered with the mail "Event cancelled"; the dialog
+ * Cancelling an event tells the people registered with the mail "Event cancelled"; the dialog
  * names the consequences with the real numbers ("Yes, cancel the event and send 4 e-mails") and only cancels once the
  * confirmation word is typed. REST/MCP need confirm true, can preview with dry_run and answer how many mails were queued.
  */

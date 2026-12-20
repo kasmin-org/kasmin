@@ -107,7 +107,7 @@ class EventSeriesCostCentersTest extends TestCase
         $this->assertThrows(fn () => $hiking->delete(), AccountingException::class, 'move them to another series first');
         $this->assertSame($hiking->cost_center_id, $event->refresh()->costCenterId());
 
-        // Q45 (0.42): the dialog asks where the events go – no series (the standard cost centre, preselected) or another series.
+        // The dialog asks where the events go – no series (the standard cost centre, preselected) or another series.
         Livewire::test(EditEventSeries::class, ['record' => $hiking->id])->assertActionVisible('delete')
             ->mountAction('delete')->assertActionDataSet(['into' => null])
             ->setActionData(['into' => $walks->id])->callMountedAction()->assertHasNoActionErrors();

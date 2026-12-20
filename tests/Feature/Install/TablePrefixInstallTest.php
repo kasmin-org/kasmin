@@ -161,7 +161,7 @@ class TablePrefixInstallTest extends TestCase
      * and without tables in the way – otherwise an installation from before 0.66 (no prefix) that got DB_PREFIX with a newer
      * compose.yaml would start empty next to its data.
      */
-    public function test_review_066_the_container_does_not_install_by_itself_next_to_another_installation(): void
+    public function test_the_container_does_not_install_by_itself_next_to_another_installation(): void
     {
         putenv('KASMIN_ORGANISATION=Example Camp');
         putenv('KASMIN_ADMIN_EMAIL=admin@example.org');

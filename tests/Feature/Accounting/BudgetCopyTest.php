@@ -172,7 +172,7 @@ class BudgetCopyTest extends TestCase
 
     public function test_more_than_five_changes_show_five_and_the_rest_behind_a_tap(): void
     {
-        // P31 (completed): up to five values directly as "cost centre / account: old → new", the others behind "… and N more"
+        // Up to five values directly as "cost centre / account: old → new", the others behind "… and N more"
         // (a details element that opens on a tap – no hover, it works on the phone); the box counts all that change.
         $next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
         $accounts = Account::query()->where('type', 'expense')->whereNotIn('name', ['Food', 'Travel'])->orderBy('id')->limit(6)->get();

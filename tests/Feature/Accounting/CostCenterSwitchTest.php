@@ -42,7 +42,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Q38 (0.42): switching cost centres on later creates the cost centres of the series ticked and moves the lines with an
+ * Switching cost centres on later creates the cost centres of the series ticked and moves the lines with an
  * event in open periods onto them; Deleting a series moves the lines of its events onto the cost centre they book on
  * then. The examples of docs/admin/accounting.md ("Switching cost centres on later", "Deleting a series").
  */
@@ -544,7 +544,7 @@ class CostCenterSwitchTest extends TestCase
         $this->assertStringContainsString('“Summer camp”: 3 lines – income '.Money::format(40000).', expenses '.Money::format(10000).', deposits still deferred '.Money::format(20000), $preview);
         $this->assertStringContainsString('stay on the standard cost centre “General”', $preview);
         $this->assertStringContainsString('No booking line moves', AccountingSettingsPage::previewText(app(CostCenterSwitch::class)->preview([])));
-        // Feedback round 02e: a toggle in the section Accounting; switching it on opens the set-up dialog.
+        // A toggle in the section Accounting; switching it on opens the set-up dialog.
         Livewire::test(AccountingSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertSet('data.use_cost_centers', false)
             ->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')->assertActionDataSet(['create' => [$this->camps->id, $this->alumni->id]])
             ->setActionData(['create' => [$this->camps->id]])->callMountedAction()->assertHasNoActionErrors();

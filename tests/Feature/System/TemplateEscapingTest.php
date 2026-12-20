@@ -8,7 +8,7 @@ use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
 
 /**
- * P16 (0.46.2): texts in JavaScript are encoded for JavaScript (@js), translations never bring their own markup, and every
+ * Texts in JavaScript are encoded for JavaScript (@js), translations never bring their own markup, and every
  * unescaped output ({!! !!}) of the templates is one that was checked.
  */
 class TemplateEscapingTest extends TestCase

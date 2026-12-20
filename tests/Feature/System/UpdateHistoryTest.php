@@ -21,7 +21,7 @@ use Tests\TestCase;
 
 /**
  * The history of the updates – one entry per update from kasmin:upgrade (every way of updating ends there), with
- * from → to, how, the report; nothing for a run that changed nothing; only administrators see it (page, REST, MCP). N7:
+ * from → to, how, the report; nothing for a run that changed nothing; only administrators see it (page, REST, MCP). Besides,
  * kasmin:upgrade leaves the marker that locks the set-up script.
  */
 class UpdateHistoryTest extends TestCase

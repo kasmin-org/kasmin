@@ -58,7 +58,7 @@ class BackupsInTheBrowserTest extends TestCase
     {
         $gzip = (string) gzencode(str_repeat("INSERT INTO `people` VALUES ('x');\n", 50));
         $encrypted = BackupCrypt::encrypt($gzip, 'correct horse battery');
-        // P10 (0.46.2): 600,000 rounds (OWASP for PBKDF2-SHA256) and an HMAC over the file.
+        // 600,000 rounds (OWASP for PBKDF2-SHA256) and an HMAC over the file.
         $this->assertSame(600000, BackupCrypt::ROUNDS);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', substr($encrypted, strlen(BackupCrypt::MAGIC), 64));
         foreach ([strlen($encrypted) - 1, strlen($encrypted) - 20, 120, strlen(BackupCrypt::MAGIC) + 3] as $position) {

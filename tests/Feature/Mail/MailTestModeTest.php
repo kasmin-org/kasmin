@@ -17,7 +17,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 6: the mail test mode moved from the global settings to the page "Mail sending" (mail account)
+ * The mail test mode moved from the global settings to the page "Mail sending" (mail account)
  * and is a toggle; the address appears only while it is on, and is then required and a valid address. An address stored
  * before is the test mode switched on with that address; the yellow bar and the system status stay.
  */

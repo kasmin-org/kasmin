@@ -38,7 +38,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package N5: one rule for settings – switches take effect at once ("Saved" with "Undo", a dialog for consequences or
+ * One rule for settings – switches take effect at once ("Saved" with "Undo", a dialog for consequences or
  * values), sections of fields have their own "Save", the accounting switches are in one place, switches that hide parts
  * rebuild the menu and the parts are gone also by address and REST, and the column "Active" of lists is a switch.
  */

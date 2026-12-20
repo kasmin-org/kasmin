@@ -33,7 +33,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * G3 / 3A (0.50): groups with rules are recalculated for a person at once on every change a rule reads – on every way
+ * Groups with rules are recalculated for a person at once on every change a rule reads – on every way
  * (admin interface, portal, REST/MCP, import, mass actions, automations) –, groups that depend on others in their order,
  * bulk changes once at the end of the request; the hourly run stays for the date and as a safety net.
  */

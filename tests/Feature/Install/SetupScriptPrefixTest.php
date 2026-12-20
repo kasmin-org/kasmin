@@ -10,7 +10,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * 96A / 83A in the set-up script installer/kasmin-setup.php: the prefix of the tables (form, --db-prefix, .env) and the note
+ * In the set-up script installer/kasmin-setup.php: the prefix of the tables (form, --db-prefix, .env) and the note
  * on tables that are in the database already.
  */
 class SetupScriptPrefixTest extends TestCase

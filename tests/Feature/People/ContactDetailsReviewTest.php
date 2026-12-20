@@ -16,7 +16,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Review of package N3 (one e-mail address and one mobile number, countries): the fixes, one test each.
+ * The fixes for one e-mail address, one mobile number and the countries, one test each.
  */
 class ContactDetailsReviewTest extends TestCase
 {
@@ -38,7 +38,7 @@ class ContactDetailsReviewTest extends TestCase
      * A confirmed address is changed in the portal only – also by the person itself: there the new address is confirmed and
      * the old one told. In the person form a session in wrong hands could otherwise move the login to another mailbox.
      */
-    public function test_review_n3_the_person_itself_changes_its_confirmed_address_only_in_the_portal(): void
+    public function test_the_person_itself_changes_its_confirmed_address_only_in_the_portal(): void
     {
         $this->actingAs($this->admin);
         Livewire::test(EditPerson::class, ['record' => $this->admin->getRouteKey()])
@@ -56,7 +56,7 @@ class ContactDetailsReviewTest extends TestCase
     }
 
     /** A refused address leaves the whole request undone (REST, MCP, forms): no half-changed person. */
-    public function test_review_n3_a_refused_address_changes_nothing_else(): void
+    public function test_a_refused_address_changes_nothing_else(): void
     {
         $token = ApiToken::issue($this->admin, 'sync', ['people:read', 'people:write'])['plain'];
         $staff = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Oak', 'birth_date' => '1985-01-01']);
@@ -68,7 +68,7 @@ class ContactDetailsReviewTest extends TestCase
     }
 
     /** An address in another Unicode form (a combining umlaut) is the same address – stored and looked up in NFC. */
-    public function test_review_n3_an_address_in_another_unicode_form_is_the_same_address(): void
+    public function test_an_address_in_another_unicode_form_is_the_same_address(): void
     {
         $composed = "j\u{00FC}rgen@example.org";
         $decomposed = "ju\u{0308}rgen@example.org";
@@ -93,7 +93,7 @@ class ContactDetailsReviewTest extends TestCase
      * (or the second record kept) took the address of the other one – a sign-up with the name of a person, made by somebody
      * else, became the login of that person with one click on "Merge".
      */
-    public function test_review_n3_the_merge_dialog_never_takes_the_other_address_by_default(): void
+    public function test_the_merge_dialog_never_takes_the_other_address_by_default(): void
     {
         $this->actingAs($this->admin);
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '1990-01-01']);

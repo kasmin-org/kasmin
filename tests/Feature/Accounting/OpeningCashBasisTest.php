@@ -20,7 +20,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Q9 (0.39): an invoice from before the start of the accounting that is paid afterwards is income in the income and
+ * An invoice from before the start of the accounting that is paid afterwards is income in the income and
  * expenditure account of the year the money comes in (cash basis), on the income account of its line – not "receivables
  * from before the start" among the other receipts. The income statement is unchanged (the income lies before the start).
  */

@@ -125,7 +125,7 @@ class FinanceMenuTest extends TestCase
         $this->get('/admin/periods')->assertOk()->assertDontSeeHtml('data-finance-tabs');
     }
 
-    /** @return array<string, array{0: string, 1: string}> address of before package 19b => its section now */
+    /** @return array<string, array{0: string, 1: string}> former address => its section now */
     public static function oldAddresses(): array
     {
         return [

@@ -160,7 +160,7 @@ class BankAndPayoutsTest extends TestCase
         return $error ? ['message' => (string) $response->json('result.content.0.text')] : (array) json_decode((string) $response->json('result.content.0.text'), true);
     }
 
-    // ---------------------------------------------------------------- Q29
+    // ---------------------------------------------------------------- Unclear payments
 
     public function test_an_open_line_waits_on_unclear_payments_until_it_is_matched_ignored_or_reset(): void
     {
@@ -259,7 +259,7 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
-    // ---------------------------------------------------------------- Q30
+    // ---------------------------------------------------------------- SEPA files
 
     public function test_the_total_of_one_open_sepa_file_is_matched_and_of_several_only_suggested(): void
     {
@@ -313,7 +313,7 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
-    // ---------------------------------------------------------------- Q34
+    // ---------------------------------------------------------------- Paid outside a SEPA file
 
     public function test_pay_out_already_transferred_or_in_cash_without_a_sepa_file(): void
     {
@@ -389,7 +389,7 @@ class BankAndPayoutsTest extends TestCase
         $this->assertSame(1, TransferBatch::query()->count());
     }
 
-    // ---------------------------------------------------------------- Q33
+    // ---------------------------------------------------------------- Payouts booked back
 
     public function test_a_payout_that_never_reached_the_bank_is_booked_back_and_paid_anew(): void
     {
@@ -589,7 +589,7 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
-    /** Q17 after Q33: the IBAN copy of the new payout is kept until the statement confirms that one, not the one that came back. */
+    /** The IBAN copy of the new payout is kept until the statement confirms that one, not the one that came back. */
     public function test_the_iban_copy_of_a_payout_paid_anew_waits_for_its_own_line(): void
     {
         $kim = $this->claim();
@@ -661,7 +661,7 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
-    // ---------------------------------------------------------------- Q27
+    // ---------------------------------------------------------------- Ignoring payments via REST and MCP
 
     public function test_an_incoming_payment_is_ignored_via_rest_and_mcp_as_in_the_admin_interface(): void
     {
@@ -690,7 +690,7 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
-    // ---------------------------------------------------------------- review before the release
+    // ---------------------------------------------------------------- Backfill, ordering and joined payments
 
     /** More lines than one page of the backfill, imported newest first (as many banks export): every one is booked. */
     public function test_the_backfill_books_every_line_also_beyond_its_first_page(): void
@@ -742,7 +742,7 @@ class BankAndPayoutsTest extends TestCase
         }
     }
 
-    // ---------------------------------------------------------------- review after 0.43.0
+    // ---------------------------------------------------------------- Lines of a closed year
 
     /**
      * A line that waits on Unclear payments when its year is closed (carried into the new year with the closing) is booked

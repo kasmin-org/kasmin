@@ -34,7 +34,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * 0.33, R10 a1: the switch "Use accounting". Off, Kasmin only invoices – no periods, bookings, expense claims or reports,
+ * 0.33: the switch "Use accounting". Off, Kasmin only invoices – no periods, bookings, expense claims or reports,
  * also not in the background; switched off only while nothing is booked; switched on later, the first period books from
  * its start on and makes the opening.
  */

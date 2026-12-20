@@ -41,7 +41,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * V8, second part: custom fields wherever people appear – in the portal, as columns of the list of participants, in the
+ * Custom fields wherever people appear – in the portal, as columns of the list of participants, in the
  * rules of groups, in the import and as questions of forms; the area of a field limits who sees it everywhere.
  */
 class PersonFieldsEverywhereTest extends TestCase

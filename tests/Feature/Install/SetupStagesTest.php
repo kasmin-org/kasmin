@@ -274,7 +274,7 @@ class SetupStagesTest extends TestCase
      * again (or choosing again after the check) deleted that "working folder": the whole unpacked package. Only the folder of a
      * download is dropped now.
      */
-    public function test_review_n2_dropping_a_job_never_deletes_the_folder_of_kasmin(): void
+    public function test_dropping_a_job_never_deletes_the_folder_of_kasmin(): void
     {
         $root = $this->dir.'/kasmin';
         File::ensureDirectoryExists($root.'/vendor');
@@ -295,7 +295,7 @@ class SetupStagesTest extends TestCase
     }
 
     /** Without the list of checksums every folder passed the check of the ZIP way. */
-    public function test_review_n2_the_files_of_the_zip_way_are_not_taken_without_their_list_of_checksums(): void
+    public function test_the_files_of_the_zip_way_are_not_taken_without_their_list_of_checksums(): void
     {
         File::ensureDirectoryExists($this->dir.'/app');
         File::put($this->dir.'/app/a.php', 'a');
@@ -319,7 +319,7 @@ class SetupStagesTest extends TestCase
      * MariaDB 11.8: Ssl_cipher empty), so the set-up refused every TLS database without a CA file, and Kasmin (config/database.php,
      * the key default_cafile does not exist) ran unencrypted with DB_SSL=tls.
      */
-    public function test_review_n2_an_encrypted_connection_always_has_a_ca_file(): void
+    public function test_an_encrypted_connection_always_has_a_ca_file(): void
     {
         $ca = Mysql::ATTR_SSL_CA;
         $options = \ks_database_tls_options(['tls' => 'tls', 'ca' => '']);
@@ -355,7 +355,7 @@ class SetupStagesTest extends TestCase
      * modification time: the 60 minutes without access code again) opened the set-up of an installed Kasmin. ks_write_env() now
      * leaves a mark in storage/.
      */
-    public function test_review_n2_the_set_up_stays_locked_when_env_goes_missing(): void
+    public function test_the_set_up_stays_locked_when_env_goes_missing(): void
     {
         $this->assertFalse(\ks_setup_locked($this->dir, ''));
         $this->assertTrue(\ks_setup_locked($this->dir, 'docker'));
@@ -368,7 +368,7 @@ class SetupStagesTest extends TestCase
     }
 
     /** The signature names only the file requirements.json – the one of another release is not taken. */
-    public function test_review_n2_the_requirements_of_a_release_must_name_its_version(): void
+    public function test_the_requirements_of_a_release_must_name_its_version(): void
     {
         $release = ['tag' => 'v1.2.0', 'req' => \KASMIN_DOWNLOAD_PREFIX.'v1.2.0/requirements.json', 'reqsig' => null];
         $json = fn (string $version) => fn (string $url): string => (string) json_encode(['version' => $version, 'php' => '8.4', 'extensions' => ['intl'], 'database' => ['mariadb' => '11.4']]);

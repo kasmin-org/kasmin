@@ -82,7 +82,7 @@ class TablePrefixTest extends TestCase
     }
 
     /** "$" also matched before a line break at the end – "kasmin_\n" passed and went into .env. */
-    public function test_review_066_a_prefix_or_env_value_with_a_line_break_at_the_end_is_refused(): void
+    public function test_a_prefix_or_env_value_with_a_line_break_at_the_end_is_refused(): void
     {
         foreach (["kasmin_\n", "k_\r\n", "\n"] as $prefix) {
             $this->assertFalse(Tables::validPrefix($prefix), var_export($prefix, true));

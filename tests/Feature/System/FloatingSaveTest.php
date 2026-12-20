@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * N7 (229, supplement): the floating "Save" bottom right – on forms (create, edit) and settings pages, not on lists; a
+ * The floating "Save" bottom right – on forms (create, edit) and settings pages, not on lists; a
  * normal button with a label, a status message for screen readers, sends the form of the page.
  */
 class FloatingSaveTest extends TestCase

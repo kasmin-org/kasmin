@@ -17,12 +17,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * GUI review 12/2026 – the public forms:
- * - G2: messages below their field with the names the form shows ("Nachname", not "last name"), the field marked
+ * The public forms:
+ * - Messages below their field with the names the form shows ("Nachname", not "last name"), the field marked
  *   (aria-invalid, aria-describedby); "eva@x" is no e-mail address;
- * - G9: required fields have the red star, with a note above the form;
- * - G12: the browser checks a field when it is left (the script; the server checks again);
- * - G37: an empty tick "I am at least … years old" asks to confirm, in the form of address of the page ("Sie"); the text
+ * - Required fields have the red star, with a note above the form;
+ * - The browser checks a field when it is left (the script; the server checks again);
+ * - An empty tick "I am at least … years old" asks to confirm, in the form of address of the page ("Sie"); the text
  *   for children comes only with a date of birth that is too young.
  */
 class PublicFormFieldMessagesTest extends TestCase

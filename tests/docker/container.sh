@@ -12,7 +12,7 @@ up() { for i in $(seq 1 90); do docker exec "$ID-$1" wget -q -O /dev/null http:/
 logs() { docker logs "$ID-$1" 2>&1; }
 has() { local l; l="$(logs "$1")"; grep -qF -- "$2" <<< "$l" || fail "$1" "log does not contain: $2"; ok "$1: log contains \"$2\""; }
 in_() { local n="$1"; shift; docker exec "$ID-$n" "$@"; }
-# Waits up to 90 s until the log contains a text or the container stopped (follow-up N1: a fixed sleep was too short on slow runners).
+# Waits up to 90 s until the log contains a text or the container stopped (a fixed sleep was too short on slow runners).
 waitlog() { for _ in $(seq 1 90); do grep -qF -- "$2" <<< "$(logs "$1")" && return 0; [ "$(docker inspect -f '{{.State.Running}}' "$ID-$1")" = false ] && return 0; sleep 1; done; }
 # Waits up to 30 s until the container stopped.
 stopped() { for _ in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Running}}' "$ID-$1")" = false ] && return 0; sleep 1; done; return 1; }

@@ -94,7 +94,7 @@ class SafetySheetTest extends TestCase
         $prefill = $forms->prefill($this->sheet, $child);
         $allergies = $this->sheet->fields()->where('key', 'allergies')->sole();
         $this->assertSame(self::chosen($allergies, 'Yes, namely:', 'Peanuts'), $prefill['allergies']);
-        // "Other important information" is carried over since package 02c.
+        // "Other important information" is carried over.
         $this->assertSame('Afraid of the dark', $prefill['notes']);
 
         $forms->save($this->sheet, $child, ['allergies' => self::yes('Peanuts, bee stings')] + $prefill, null);

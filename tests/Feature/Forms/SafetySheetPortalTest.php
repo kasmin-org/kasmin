@@ -17,7 +17,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * The safety sheet in the portal since package 02c: always prefilled and confirmed at the bottom, emergency contacts as a
+ * The safety sheet in the portal: always prefilled and confirmed at the bottom, emergency contacts as a
  * numbered list with the legal guardian first (fixed), further contacts with relation suggestions, "add more" without
  * JavaScript.
  */

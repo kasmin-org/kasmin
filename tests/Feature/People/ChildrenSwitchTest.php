@@ -32,7 +32,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * V6 (0.34): the switch "Use children and legal guardians" – on by default, off only while nobody has a running legal
+ * The switch "Use children and legal guardians" – on by default, off only while nobody has a running legal
  * guardian; off, everything about children is hidden and refused.
  */
 class ChildrenSwitchTest extends TestCase

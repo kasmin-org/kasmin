@@ -251,7 +251,7 @@ class MembershipFeeIntervalsTest extends TestCase
         $this->member('Jo', $honorary, '2027-02-01');
         $this->assertSame([5000], Invoice::query()->where('installment_key', 'joining-fee')->latest('id')->firstOrFail()->lines->pluck('amount_cents')->all());
 
-        // Switched off: the yearly run charges the first instalment, as before package 17.
+        // Switched off: the yearly run charges the first instalment.
         $automation->update(['active' => false]);
         $late = $this->member('Kai', $type, '2027-02-01');
         $this->assertSame(3, Invoice::query()->where('installment_key', 'joining-fee')->count());
@@ -279,7 +279,7 @@ class MembershipFeeIntervalsTest extends TestCase
     {
         $member = $this->type('Member', ['fee_cents' => 6000]);
         $alex = $this->member('Alex', $member, '2020-01-01');
-        // The yearly fee of 2027 was invoiced before package 17 (a line of the year without days).
+        // The yearly fee of 2027 was invoiced earlier (a line of the year without days).
         $fees = app(MembershipFees::class);
         foreach ($fees->pending(2027) as $group) {
             app(Invoices::class)->issue($fees->draft(2027, $group) ?? throw new RuntimeException);

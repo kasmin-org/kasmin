@@ -6,7 +6,7 @@ use App\Support\Backup\DatabaseRestore;
 use Tests\TestCase;
 
 /**
- * P10 (0.46.2): the restore runs only the statements a backup of Kasmin consists of. Checked without a database here;
+ * The restore runs only the statements a backup of Kasmin consists of. Checked without a database here;
  * DatabaseRestoreTest restores real backups on MariaDB and MySQL.
  */
 class RestoreAllowListTest extends TestCase

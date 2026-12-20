@@ -184,7 +184,7 @@ class SharedDatabaseBackupTest extends TestCase
      * A prepared backup whose table of Kasmin has a foreign key to a table of the other application (or
      * of another database) is refused before anything changes – Kasmin never writes one.
      */
-    public function test_review_066_a_foreign_key_to_a_table_of_another_application_is_refused(): void
+    public function test_a_foreign_key_to_a_table_of_another_application_is_refused(): void
     {
         Person::factory()->create(['first_name' => 'Stays']);
         $file = app(DatabaseBackup::class)->create('test');

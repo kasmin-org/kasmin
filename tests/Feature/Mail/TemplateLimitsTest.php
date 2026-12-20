@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Review of package 20, question 189: the sandbox decides what a template may name, TwigLimits what it may cost. A text that
+ * The sandbox decides what a template may name, TwigLimits what it may cost. A text that
  * doubles itself, a join or capture of itself, loops inside loops or the spread operator stop with a problem of the
  * template – in the mail templates and in the texts of the document templates alike – instead of filling the memory of the
  * PHP process (a fatal error) or running for minutes. The cases here stay small enough to finish without the limits.

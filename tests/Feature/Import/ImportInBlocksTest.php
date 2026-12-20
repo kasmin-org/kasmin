@@ -169,7 +169,7 @@ class ImportInBlocksTest extends TestCase
         $this->assertSame(30, Person::query()->where('first_name', 'like', 'Child%')->count());
     }
 
-    // --- Review 0.45 ---------------------------------------------------------------------------------------------------
+    // --- Blocks, pauses and restarts ---------------------------------------------------------------------------------------------------
 
     public function test_the_cron_job_goes_on_with_the_rights_of_the_token_that_started_the_import(): void
     {
@@ -283,7 +283,7 @@ class ImportInBlocksTest extends TestCase
         $page->call('continueImport')->assertNotified((string) __('import.rolled_back'))->assertRedirect();
     }
 
-    // --- Review after the release 0.45.0 -----------------------------------------------------------------------------
+    // --- Repeated and parallel blocks -----------------------------------------------------------------------------
 
     public function test_continue_needs_the_scope_import_write_on_rest_and_mcp(): void
     {

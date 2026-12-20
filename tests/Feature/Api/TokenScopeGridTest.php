@@ -13,7 +13,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 7: the dialog "Create token" shows the scopes as a grid of areas × read / write / admin with
+ * The dialog "Create token" shows the scopes as a grid of areas × read / write / admin with
  * presets and a summary; the token still stores single scopes.
  */
 class TokenScopeGridTest extends TestCase

@@ -25,7 +25,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * R2 (0.34), P38 (0.44): one invoice per paying person and instalment; the legal guardian of a child pays for it, and the
+ * One invoice per paying person and instalment; the legal guardian of a child pays for it, and the
  * sibling discount counts the children of the same legal guardian (the family). Price 450, deposit 100 (not refundable), balance 350 (refundable until 30 days
  * before) with a sibling discount of 20 per position (cap 3).
  */

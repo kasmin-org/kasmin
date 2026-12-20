@@ -70,7 +70,7 @@ class MembershipsTest extends TestCase
         $ann = $this->person('Ann');
         $first = Memberships::add($ann, $this->member, '2020-01-01');
         $this->assertSame('running', Memberships::status($first));
-        // The same type never overlaps (another type is a change of the type since 02b: MembershipsOnePerPersonTest).
+        // The same type never overlaps (another type is a change of the type: MembershipsOnePerPersonTest).
         try {
             Memberships::add($ann, $this->member, '2027-06-01');
             $this->fail('Two memberships of one type overlap.');

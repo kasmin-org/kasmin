@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 5: the installation asks for the public address – filled in with the address the page was opened
+ * The installation asks for the public address – filled in with the address the page was opened
  * with, only to be confirmed – and stores it (it wins over APP_URL).
  */
 class PublicUrlInstallTest extends TestCase

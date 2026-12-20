@@ -27,7 +27,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * P38 (0.44): every child has exactly one legal guardian, who registers it, pays for it, changes its data and sees it in
+ * Every child has exactly one legal guardian, who registers it, pays for it, changes its data and sees it in
  * the portal; the other legal guardian is an emergency contact of the child. A family is a legal guardian and its children. Only
  * the administration changes the legal guardian: the child and its future invoices go to the new person (the invoices
  * themselves: Tests\Feature\Finance\PayersTest).

@@ -5,7 +5,7 @@ namespace Tests\Feature\Install;
 use Tests\TestCase;
 
 /**
- * N10 (colours, variant 1): the palette of the installer (ks_palette_css() in installer/kasmin-setup.php) keeps the contrast of
+ * The palette of the installer (ks_palette_css() in installer/kasmin-setup.php) keeps the contrast of
  * WCAG 2.2 AA – text 4.5:1, controls, frames, edges of hints and the focus ring 3:1 – and has the same values as the tokens of
  * the app (resources/css/app.css), so that the installer, the portal and the public forms look the same.
  */

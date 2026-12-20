@@ -20,7 +20,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The bus of an event (N11 point 45): everybody who takes part has a seat until the tick is taken away; without a booked bus there is
+ * The bus of an event: everybody who takes part has a seat until the tick is taken away; without a booked bus there is
  * no trace of it.
  */
 class BusTest extends TestCase

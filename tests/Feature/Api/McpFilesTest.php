@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
 
 /**
- * Package 05 (2B → A): every file of the REST API is also an MCP tool, with exactly the rights of REST – the
+ * Every file of the REST API is also an MCP tool, with exactly the rights of REST – the
  * tool passes the call on and the API decides (scopes, the switch "Health data", the AI setting of the
  * organisation), the audit log records the export as "mcp". The file comes as an embedded resource of MCP (a CSV as text,
  * everything else as base64) after a text with its data, up to ApiTool::$maxFileBytes; a larger one is refused with a hint

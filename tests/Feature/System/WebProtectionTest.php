@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * P02 (0.46.2): when the domain points to the folder of Kasmin instead of public/, .htaccess files refuse everything
+ * When the domain points to the folder of Kasmin instead of public/, .htaccess files refuse everything
  * outside public/, and the system status checks over HTTP that nothing is delivered. OPcache after an update.
  */
 class WebProtectionTest extends TestCase
@@ -95,7 +95,7 @@ class WebProtectionTest extends TestCase
     }
 
     /**
-     * Review after 0.46.2, tested with OpenLiteSpeed 1.9 and Apache 2.4 and 2.2: OpenLiteSpeed reads only rewrite rules
+     * Tested with OpenLiteSpeed 1.9 and Apache 2.4 and 2.2: OpenLiteSpeed reads only rewrite rules
      * from .htaccess files – "Require all denied" alone delivered storage/ and vendor/ when the domain pointed to the
      * folder of Kasmin and its .htaccess was missing or the hoster's own. Apache 2.2 without mod_rewrite delivered .env:
      * the file of the folder of Kasmin had no "Deny from all". Kasmin replaces its own older files (MARKER) when a new

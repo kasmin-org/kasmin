@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * 02b (d, e): the code in the subject of the login mail, valid only in the browser that asked for it; a login link opened
+ * The code in the subject of the login mail, valid only in the browser that asked for it; a login link opened
  * in a browser where somebody else is logged in.
  */
 class LoginLinkElsewhereTest extends TestCase
@@ -171,7 +171,7 @@ class LoginLinkElsewhereTest extends TestCase
 
     public function test_the_switch_needs_a_login_mail_asked_for_before_the_other_person_logged_in_here(): void
     {
-        // 19B as the documentation describes it: the login page only opens while nobody is logged in, so a login mail that may
+        // As the documentation describes it: the login page only opens while nobody is logged in, so a login mail that may
         // switch was asked for in this browser before the other person logged in here.
         $robin = $this->person('Robin', 'robin@example.org');
         $kim = $this->person('Kim', 'kim@example.org');

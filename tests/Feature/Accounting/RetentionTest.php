@@ -127,7 +127,7 @@ class RetentionTest extends TestCase
     }
 
     /**
-     * Q17 (0.39): an IBAN copy goes as soon as the bank statement confirms the payout (bank reconciliation), at the latest
+     * An IBAN copy goes as soon as the bank statement confirms the payout (bank reconciliation), at the latest
      * after the days chosen (default 60).
      */
     public function test_an_iban_copy_goes_once_the_bank_statement_confirms_the_payout_at_the_latest_after_60_days(): void

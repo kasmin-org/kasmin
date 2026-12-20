@@ -80,7 +80,7 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools added for AP01, by the scopes they need via MCP.
+     * The tools added later, by the scopes they need via MCP.
      */
     private const array NEW_TOOLS = [
         'people:read' => ['list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],

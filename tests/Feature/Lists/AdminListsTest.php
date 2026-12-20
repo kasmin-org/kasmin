@@ -30,7 +30,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package N9c (GUI review 12/2026): the lists of the administration keep search, filters and sorting, show their filters
+ * The lists of the administration keep search, filters and sorting, show their filters
  * plainly, name the selection at the bulk actions, leave a "no" that is normal empty and show the essentials on
  * a phone; the tabs below a person are a select list there; the theme has the focus ring, readable placeholders
  * and large enough touch targets.

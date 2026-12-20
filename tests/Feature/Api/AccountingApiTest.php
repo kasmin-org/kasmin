@@ -28,7 +28,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * X01 for the accounting: accounts, cost centres, funds, periods with keys, closing and reopening, bookings and
+ * The accounting in the API: accounts, cost centres, funds, periods with keys, closing and reopening, bookings and
  * reports via REST, with the rules of the admin interface.
  */
 class AccountingApiTest extends TestCase
@@ -101,7 +101,7 @@ class AccountingApiTest extends TestCase
         $this->assertSame(['asset', 'bank', true, true, false, 0], [$bank['type'], $bank['money'], $bank['system'], $bank['type_locked'], $bank['deletable'], $bank['balance']]);
         $this->assertSame([], $bank['funds']);
 
-        // Follow-up N1 (171): without a group 422 with the groups of the type to choose from; nothing is put anywhere silently.
+        // Without a group 422 with the groups of the type to choose from; nothing is put anywhere silently.
         $missing = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income'])->assertUnprocessable()
             ->assertJsonValidationErrors('group');
         $this->assertIsArray($groups = $missing->json('groups'));

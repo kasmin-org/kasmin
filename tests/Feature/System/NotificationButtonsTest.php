@@ -214,7 +214,7 @@ class NotificationButtonsTest extends TestCase
     }
 
     /**
-     * Review of package 16 (accessibility): the dismissed cards are dimmed by grey text and a dashed border, not by opacity (the
+     * Accessibility: the dismissed cards are dimmed by grey text and a dashed border, not by opacity (the
      * text keeps its contrast, also in the dark mode); links to the documentation and the button "Guide" tell screen readers that
      * they open a new tab.
      */

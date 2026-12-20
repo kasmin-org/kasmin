@@ -320,7 +320,7 @@ class ReleaseSignatureTest extends TestCase
         $this->assertStringContainsString('kasmin-setup.php kasmin-setup.php.minisig requirements.json requirements.json.minisig', $publishRun('publish'), '101B: the set-up script with its signature; N2: requirements.json as well');
         $this->assertStringNotContainsString('minisig', $publishRun('publish-unsigned'));
         $this->assertStringNotContainsString('/tmp/pkg/*', $publishRun('publish-unsigned'));
-        // The set-up script comes from the checkout of the tag, never from the artifact of the job package (N2: built with
+        // The set-up script comes from the checkout of the tag, never from the artifact of the job package (built with
         // the requirements and texts of the tag, plain PHP of the repository; requirements.json made from the checkout as well).
         $sign = collect($stepsOf('publish'))->first(fn ($step) => is_array($step) && ($step['name'] ?? null) === 'Sign the package');
         $signRun = is_array($sign) && is_string($sign['run'] ?? null) ? $sign['run'] : '';

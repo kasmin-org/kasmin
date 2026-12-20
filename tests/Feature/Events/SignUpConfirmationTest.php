@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * 02b (f): the confirmation mail of a sign-up carries a code like the login mail (subject, block, only in the browser that
+ * The confirmation mail of a sign-up carries a code like the login mail (subject, block, only in the browser that
  * signed up; the link anywhere), and confirming logs the person in.
  */
 class SignUpConfirmationTest extends TestCase

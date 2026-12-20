@@ -32,7 +32,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * N11 (6b): every list of an event asks the database as often for fifty people as for five – with everything filled in that a list looks at: forms for
+ * Every list of an event asks the database as often for fifty people as for five – with everything filled in that a list looks at: forms for
  * groups, earlier events and answers, questions answered by a person and by a family, own fields, contacts, memberships.
  */
 class ListQueriesTest extends TestCase

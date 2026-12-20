@@ -13,7 +13,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package N9b (GUI review 12/2026): the form of a person – every message at its field, dates in the format of the
+ * The form of a person – every message at its field, dates in the format of the
  * language, the whole width, checked when a field is left, the whole name in the title and no
  * abbreviations.
  */

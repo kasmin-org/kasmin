@@ -13,7 +13,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * The set-up script installer/kasmin-setup.php (0.46.2: P01, P03, P04, P05 and the database version). Its functions are
+ * The set-up script installer/kasmin-setup.php (0.46.2 and later: the checks of the environment and the database version). Its functions are
  * loaded without running the script; the CI job "Installer" runs the whole script on the command line and in the browser.
  */
 class SetupScriptTest extends TestCase
@@ -45,7 +45,7 @@ class SetupScriptTest extends TestCase
         $file = $this->dir.'/kasmin-setup-code.php';
         $this->assertStringStartsWith('<?php http_response_code(403);', (string) file_get_contents($file));
         $this->assertStringContainsString($code, (string) file_get_contents($file), 'readable via FTP');
-        // What the web server delivers is what PHP outputs when it runs the file – N2: that it can only be read via FTP, with a
+        // What the web server delivers is what PHP outputs when it runs the file – that it can only be read via FTP, with a
         // link to the documentation; never the code.
         $run = new Process([PHP_BINARY, $file]);
         $run->run();
@@ -500,7 +500,7 @@ class SetupScriptTest extends TestCase
         $this->assertSame(['MySQL', '8.0.36'], \ks_database_version('8.0.36-0ubuntu0.22.04.1'));
     }
 
-    public function test_package_10_the_set_up_script_verifies_minisign_signatures(): void
+    public function test_the_set_up_script_verifies_minisign_signatures(): void
     {
         $key = Minisign::keyPair();
         $this->assertSame($key['id'], \ks_minisign_key($key['public'])['id'] ?? null);
@@ -531,7 +531,7 @@ class SetupScriptTest extends TestCase
         $this->assertSame('refused: the signature file is not a minisign signature', $verify('not a signature'));
     }
 
-    public function test_package_10_the_release_list_takes_the_signature_of_a_kasmin_download_only(): void
+    public function test_the_release_list_takes_the_signature_of_a_kasmin_download_only(): void
     {
         $prefix = 'https://github.com/kasmin-org/kasmin/releases/download/';
         $release = fn (string $tag, string $base) => ['tag_name' => $tag, 'html_url' => '', 'published_at' => '2027-01-01T00:00:00Z', 'assets' => [
@@ -548,7 +548,7 @@ class SetupScriptTest extends TestCase
      * from the asset. A package of an older version, uploaded with its valid signature to a newer release, is no package of
      * that release (a rollback to a version with known holes).
      */
-    public function test_package_10_a_release_only_offers_the_package_named_after_its_tag(): void
+    public function test_a_release_only_offers_the_package_named_after_its_tag(): void
     {
         $prefix = 'https://github.com/kasmin-org/kasmin/releases/download/';
         $old = fn (string $suffix) => ['name' => 'kasmin-v1.2.0.zip'.$suffix, 'browser_download_url' => $prefix.'v1.3.0/kasmin-v1.2.0.zip'.$suffix];
@@ -566,7 +566,7 @@ class SetupScriptTest extends TestCase
      * list outside the development mode takes only stable tags vX.Y.Z, also when a release with a suffix lacks the pre-release
      * flag of GitHub (otherwise it would be offered, unsigned, as the newest version).
      */
-    public function test_review_065_the_release_list_offers_only_stable_tags_outside_the_development_mode(): void
+    public function test_the_release_list_offers_only_stable_tags_outside_the_development_mode(): void
     {
         $release = fn (string $tag, bool $pre = false) => ['tag_name' => $tag, 'prerelease' => $pre, 'html_url' => '', 'published_at' => '2027-01-01T00:00:00Z', 'assets' => []];
         $releases = [$release('v9.0.0-rc.1'), $release('v1.3.0-rc.1', true), $release('v1.2.0'), $release('dev-develop', true), $release('v1.1.0')];
@@ -602,7 +602,7 @@ class SetupScriptTest extends TestCase
         $this->assertSame([], preg_grep('/extension|downloads/', $labels('de')));
     }
 
-    public function test_package_10_without_a_public_key_the_checksum_decides_as_before(): void
+    public function test_without_a_public_key_the_checksum_decides_as_before(): void
     {
         $this->assertSame([], \KASMIN_RELEASE_KEYS, 'the coordinator sets the first key (docs/development/signing.md)');
         $zip = $this->dir.'/package.zip';
@@ -618,7 +618,7 @@ class SetupScriptTest extends TestCase
      * The set-up script with a public key – a copy of it with KASMIN_RELEASE_KEYS and KASMIN_SIGNED_SINCE set,
      * run in a process of its own (the constants of the real script are empty until the first key).
      */
-    public function test_package_10_with_a_public_key_a_package_needs_a_valid_signature(): void
+    public function test_with_a_public_key_a_package_needs_a_valid_signature(): void
     {
         $key = Minisign::keyPair();
         (new Process([PHP_BINARY, base_path('installer/build-setup.php'), $this->dir.'/kasmin-setup.php']))->mustRun(); // as a release builds it, with its texts

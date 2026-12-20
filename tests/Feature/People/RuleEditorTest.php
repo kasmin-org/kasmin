@@ -29,7 +29,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** N11 (37 and 38): rules in blocks – evaluation, editor of groups and automations, REST and MCP. */
+/** Rules in blocks – evaluation, editor of groups and automations, REST and MCP. */
 class RuleEditorTest extends TestCase
 {
     use RefreshDatabase;

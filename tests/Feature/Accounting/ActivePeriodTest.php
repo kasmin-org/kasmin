@@ -58,7 +58,7 @@ class ActivePeriodTest extends TestCase
         return [app(Periods::class)->create('2026', '2026-01-01', '2026-12-31'), app(Periods::class)->create('2027', '2027-01-01', '2027-12-31')];
     }
 
-    /** Follow-up N1 (180): the standard is the earliest period that is not closed – the year still to be finished comes first. */
+    /** The standard is the earliest period that is not closed – the year still to be finished comes first. */
     public function test_the_menu_shows_the_earliest_period_not_closed(): void
     {
         [$old] = $this->periods();

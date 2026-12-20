@@ -170,7 +170,7 @@ class TemplateEditorTest extends TestCase
         $this->assertSame('#187f22', Composer::colour());
     }
 
-    /** Package 09 (WCAG 2.2 AA): the standard colour of the buttons has a contrast of at least 4.5:1 with their white text. */
+    /** WCAG 2.2 AA: the standard colour of the buttons has a contrast of at least 4.5:1 with their white text. */
     public function test_the_standard_colour_of_the_buttons_is_readable(): void
     {
         $this->assertGreaterThanOrEqual(4.5, self::contrast(Composer::COLOUR, '#ffffff'));

@@ -14,7 +14,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Decision 26B: a database that does not answer (connection refused, wrong password, a file that is missing) is no empty
+ * A database that does not answer (connection refused, wrong password, a file that is missing) is no empty
  * database. SchemaGuard::status() tells the two apart: only a database that answers and is empty leads to the installer; one
  * that does not answer shows a page of its own with 503 – without a mail to the administrators.
  */
@@ -129,7 +129,7 @@ class DatabaseUnreachableTest extends TestCase
     }
 
     /** Requests at the same moment – only the one that holds the lock checks and writes. */
-    public function test_review_065_only_one_request_at_a_time_writes_the_line(): void
+    public function test_only_one_request_at_a_time_writes_the_line(): void
     {
         $count = 0;
         Log::listen(function (MessageLogged $message) use (&$count): void {

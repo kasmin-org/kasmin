@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * N4 and R26 at the installation: the disclaimer is shown and confirmed before installing (the confirmation is
+ * At the installation: the disclaimer is shown and confirmed before installing (the confirmation is
  * stored), and a database server without InnoDB is refused with a clear message.
  */
 class DisclaimerAndInnoDbTest extends TestCase

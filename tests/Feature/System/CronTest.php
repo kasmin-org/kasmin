@@ -121,7 +121,7 @@ class CronTest extends TestCase
         $this->assertSame(['update', 'b', 'c', 'd', 'a'], $this->order, 'nobody waits for ever');
     }
 
-    public function test_package_11_while_an_upgrade_waits_only_the_release_check_and_the_update_run(): void
+    public function test_while_an_upgrade_waits_only_the_release_check_and_the_update_run(): void
     {
         // The files of a new version are there, its migrations not yet (an update uploaded by hand, or one that broke off).
         $this->newFilesInstalled();
@@ -223,7 +223,7 @@ class CronTest extends TestCase
         $events = app(Schedule::class)->events();
         $this->assertCount(1, $events);
         $this->assertSame('kasmin-cron', $events[0]->description);
-        // The documentation lists every task (de/en) – N2: in the cron job page of "Operations & technology".
+        // The documentation lists every task (de/en) – in the cron job page of "Operations & technology".
         foreach (['docs/operations/cron.md', 'docs/de/operations/cron.md'] as $doc) {
             $text = (string) file_get_contents(base_path($doc));
             foreach ($names as $name) {
@@ -529,7 +529,7 @@ class CronTest extends TestCase
         CronBudget::readStoppedProbe();
     }
 
-    /** Decision 9B: a single measurement below 20 s is measured again an hour later; only a confirmation is red and mailed. */
+    /** A single measurement below 20 s is measured again an hour later; only a confirmation is red and mailed. */
     public function test_a_single_measurement_below_twenty_seconds_is_measured_again_after_an_hour(): void
     {
         Mail::fake();

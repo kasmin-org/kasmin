@@ -46,7 +46,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * P8 (0.43): custom fields for the members of some groups only, sections of fields, person forms for groups; When
+ * Custom fields for the members of some groups only, sections of fields, person forms for groups; When
  * an automatic number is given out. A field that is not for a person is hidden for that person everywhere – person
  * page, portal, lists, filters, mails, API – and not required; its stored value is kept.
  */
@@ -162,7 +162,7 @@ class PersonFieldGroupsTest extends TestCase
         $this->assertTrue(PersonField::query()->whereKey($car->id)->exists());
     }
 
-    /** G2 (0.50): such a group may be deleted; it drops out of the setting (GroupDeletionTest). */
+    /** Such a group may be deleted; it drops out of the setting (GroupDeletionTest). */
     public function test_a_group_used_by_a_field_or_a_form_can_be_deleted(): void
     {
         $this->actingAs($this->admin());
@@ -387,7 +387,7 @@ class PersonFieldGroupsTest extends TestCase
         Audience::setGroups($form, 'groups', []);
     }
 
-    /** G9 (0.50): never in the group – "Does not apply"; in it once – "No longer needed". */
+    /** Never in the group – "Does not apply"; in it once – "No longer needed". */
     public function test_a_form_for_groups_does_not_apply_to_somebody_who_never_was_in_them(): void
     {
         $form = Form::query()->create(['name' => 'Camp sheet', 'kind' => 'person', 'applies_to' => 'groups', 'active' => true]);

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 4: the search field of the settings pages finds matches on the other settings pages – read from
+ * The search field of the settings pages finds matches on the other settings pages – read from
  * the page schemas once per language and version, only the pages a person may open.
  */
 class SettingsSearchTest extends TestCase

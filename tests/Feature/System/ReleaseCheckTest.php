@@ -24,7 +24,7 @@ use Mockery;
 use Tests\TestCase;
 
 /**
- * 0.47.1 (confirmed design after review 0.46.2 / 9B): an installation asks GitHub sparingly – also after a failure (before, a
+ * 0.47.1: an installation asks GitHub sparingly – also after a failure (before, a
  * failure was not kept, and a host whose shared IP address had used up the 60 requests an hour asked every minute) –, reads
  * GitHub's limit headers and waits until the reset, counts its requests of 24 hours for the system status, and "Check for
  * updates" asks once more, also counted and never while the limit lasts. 0.47.2 (confirmed design): the cron job asks once a

@@ -39,7 +39,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Security review of the uploads (12/2026): the browser sends the path of a stored file of an upload field (Livewire state).
+ * The browser sends the path of a stored file of an upload field (Livewire state).
  * A changed path, e.g. to a backup on the same private disk, must never be saved, previewed with a signed address, served,
  * mailed, read by an import or deleted. Every upload field goes through the same check (App\Filament\Support\Uploads), and
  * what reads or deletes a stored file checks it again (App\Support\Files\StoredFiles).

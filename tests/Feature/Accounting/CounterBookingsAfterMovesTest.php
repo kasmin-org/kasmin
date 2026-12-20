@@ -146,7 +146,7 @@ class CounterBookingsAfterMovesTest extends TestCase
     {
         // The example of the documentation: 120.00 of craft material typed in on "Camp A" (the cost centre of the series); the
         // series changes to "Camp B" and moves the 120.00. The reversal (over REST, as the MCP tool reverse_booking) takes
-        // them back on B: before package 15 it went onto A – A -120.00, B 120.00.
+        // them back on B: it used to go onto A – A -120.00, B 120.00.
         $entry = $this->typed('2027-07-12', 12000);
         $material = $this->account('Material');
         $this->move($this->b);
@@ -355,12 +355,12 @@ class CounterBookingsAfterMovesTest extends TestCase
         $this->assertSame($line->cost_center_id, CostCenterMoves::now($line, $entry));
     }
 
-    public function test_review_066_a_counter_booking_reads_the_moves_after_the_numbering_is_locked(): void
+    public function test_a_counter_booking_reads_the_moves_after_the_numbering_is_locked(): void
     {
         // On MariaDB/MySQL a read without a lock comes from the snapshot of the transaction, taken at its
         // first read – before the lock of the series, which may have waited for a move. CostCenterMoves::current() locks the
         // open periods and the numbering, then counts the moves of the event without and with a lock: different, the booking is
-        // refused (books_changed). A real second connection: test_review_066_a_move_saved_after_the_snapshot_refuses_the_booking.
+        // refused (books_changed). A real second connection: test_a_move_saved_after_the_snapshot_refuses_the_booking.
         $entry = $this->typed('2027-07-12', 12000);
         $this->move($this->b);
         $this->typed('2027-07-13', 500);
@@ -386,9 +386,9 @@ class CounterBookingsAfterMovesTest extends TestCase
         $this->assertSame([0, 500, 0], $this->on($this->account('Material')), 'the 120.00 taken back on B, the 5.00 stay');
     }
 
-    public function test_review_066_a_move_saved_after_the_snapshot_refuses_the_booking(): void
+    public function test_a_move_saved_after_the_snapshot_refuses_the_booking(): void
     {
-        // Review of package 15, with a real second connection (MariaDB/MySQL only): this transaction (the one of the test) has its
+        // With a real second connection (MariaDB/MySQL only): this transaction (the one of the test) has its
         // snapshot; another connection saves a move of an event and commits. A read without a lock still sees no move – a
         // counter-booking would go onto the old cost centre. current() finds it with a lock and refuses (MySQL), or the database
         // refuses the read with a lock itself (MariaDB from 11.6: "Record has changed since last read").
@@ -430,7 +430,7 @@ class CounterBookingsAfterMovesTest extends TestCase
         }
     }
 
-    public function test_review_066_the_row_of_the_numbering_is_inserted_only_while_it_is_missing(): void
+    public function test_the_row_of_the_numbering_is_inserted_only_while_it_is_missing(): void
     {
         // An INSERT IGNORE of the row that exists took a shared lock on it (InnoDB) before the lock for
         // update – two bookings at once deadlocked. It is inserted only by the first booking of an installation.
@@ -449,7 +449,7 @@ class CounterBookingsAfterMovesTest extends TestCase
         $this->assertSame(2, Journal::lockNumbering());
     }
 
-    public function test_review_066_the_backfill_of_a_cancelled_supplier_invoice_locks_the_series_first(): void
+    public function test_the_backfill_of_a_cancelled_supplier_invoice_locks_the_series_first(): void
     {
         // The backfill booked Cancel the rest without a lock of the series – now as cancel(): the series,
         // the invoice, then the cost centre its expense is on now, in one transaction.
@@ -490,7 +490,7 @@ class CounterBookingsAfterMovesTest extends TestCase
         $this->assertLessThan($moves, $lock, 'the invoice before the lines are read');
     }
 
-    public function test_review_066_changing_the_cost_centre_of_a_series_in_the_form_locks_it_before_anything_is_read(): void
+    public function test_changing_the_cost_centre_of_a_series_in_the_form_locks_it_before_anything_is_read(): void
     {
         // The form read the new cost centre before the series was locked – on MariaDB/MySQL that read fixed
         // the snapshot, and the move missed an approval saved while it waited for the lock (the expense stayed on A).

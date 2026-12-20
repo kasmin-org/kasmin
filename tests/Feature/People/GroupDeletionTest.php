@@ -30,7 +30,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * G2 (0.50): a group that custom fields or person forms are "only for" can be deleted; it drops out of their setting, and a
+ * A group that custom fields or person forms are "only for" can be deleted; it drops out of their setting, and a
  * field or form whose last group it was applies to everybody. The delete dialog and REST/MCP (409 until confirmed) say
  * which fields and forms, with a link to the documentation.
  */

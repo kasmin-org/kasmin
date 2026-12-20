@@ -276,7 +276,7 @@ class SystemStatusTest extends TestCase
         $this->assertSame([], preg_grep('/extension|function|writable|disk|running|release|system\./', $labels), 'in the language of the page');
     }
 
-    public function test_package_10_the_status_says_whether_updates_are_checked_by_their_signature(): void
+    public function test_the_status_says_whether_updates_are_checked_by_their_signature(): void
     {
         $updater = Mockery::mock(Updater::class, [app(Releases::class)])->makePartial();
         $updater->shouldReceive('available')->andReturn(true); // not in Docker
@@ -314,7 +314,7 @@ class SystemStatusTest extends TestCase
 
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($this->user('administrator', 'admin@example.org'))->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()->assertSeeHtml('data-requirements')->assertSee('pdo_mysql')->assertSee('exact amounts of money')->assertSeeHtml(route('admin.phpinfo'));
-        // Backups have their own page since B11.
+        // Backups have their own page.
         $backups = $this->withSession(['two_factor_passed' => true])->get('/admin/backups')->assertOk()->assertSeeHtml('data-backups');
         if (DatabaseRestore::available()) { // only on MariaDB/MySQL
             $backups->assertSeeHtml('<strong>restore</strong>');

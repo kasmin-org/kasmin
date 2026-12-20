@@ -116,7 +116,7 @@ class EventListsTest extends TestCase
         $this->assertSame('Ann', $kitchen[0][0]);
         $this->assertContains('Yes, namely: Nuts', $kitchen[0]);
         $this->assertSame('Ben', $kitchen[1][0], 'a missing sheet must not look like "no restrictions"');
-        // One free text per person since package 02c.
+        // One free text per person.
         $this->assertSame(['Ann', 'Ash', 'Inhaler, 2 puffs, morning'], $this->list('Medication')->rows[0]);
         $this->assertSame(['First name', 'Last name', 'Permanent medication'], $this->list('Medication')->headers);
         $this->assertSame(['Ben Ash'], array_column($this->list('missing')->rows, 0));

@@ -146,7 +146,7 @@ class ApiCompleteTest extends TestCase
         }
         $this->assertSame('15', Settings::get('invoice_due_days'));
         $this->withToken($token)->patchJson('/api/v1/settings', ['max_guardians' => 4])->assertUnprocessable(); // gone in 0.44
-        $this->withToken($token)->patchJson('/api/v1/settings', ['embed_origins' => 'https://www.example.org'])->assertUnprocessable(); // gone in 02e
+        $this->withToken($token)->patchJson('/api/v1/settings', ['embed_origins' => 'https://www.example.org'])->assertUnprocessable(); // gone
 
         // "Use children and legal guardians" is switched off only while nobody has a running legal guardian.
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1');

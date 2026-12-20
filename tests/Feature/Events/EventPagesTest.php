@@ -26,7 +26,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package N9b (GUI review 12/2026): the pages of an event – the registrations on a page of their own, the dangerous
+ * The pages of an event – the registrations on a page of their own, the dangerous
  * actions in "More actions", the form in tabs with the rare fields collapsed, a draft in the browser, and
  * the event lists without the columns of hidden fixed fields.
  */
@@ -103,7 +103,7 @@ class EventPagesTest extends TestCase
 
     public function test_the_event_lists_leave_out_the_columns_of_hidden_fixed_fields(): void
     {
-        // As the list of people since N8 – the gender and the date of birth (with the age) of the participants list.
+        // As the list of people – the gender and the date of birth (with the age) of the participants list.
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2016-05-01', 'gender' => 'female']);
         app(Registrations::class)->register($this->event, $child, 'child');
         $headers = fn () => app(EventLists::class)->build($this->event, 'participants')->headers;

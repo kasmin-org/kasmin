@@ -260,7 +260,7 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame([$board->id], $job->watchers);
         Livewire::test(PrintJobsWidget::class)->assertSee('Letters PDF (5 letters)')->assertSee('Mark as printed');
         // That click made the last block and the file: downloaded at once, marked by nobody (0.46.1: only the button marks,
-        // by who presses it – question 9 of the review list); both are told at the bell.
+        // by who presses it); both are told at the bell.
         $this->assertSame(5, Letters::waiting()->count());
 
         $this->assertSame('done', $job->refresh()->status);
@@ -276,7 +276,7 @@ class LettersInBackgroundTest extends TestCase
      * The click that makes the last block downloads the file at once – that download is in the audit
      * log as well (channel admin, the job and its pages, no address), like the download of the job later.
      */
-    public function test_review_065_the_download_with_the_last_block_is_logged(): void
+    public function test_the_download_with_the_last_block_is_logged(): void
     {
         $this->letters(3);
         $this->actAs($this->admin);
@@ -524,7 +524,7 @@ class LettersInBackgroundTest extends TestCase
         }
     }
 
-    // Review before the release 0.46: joining that is stopped in the middle or done twice, rights lost in part, files left.
+    // Joining that is stopped in the middle or done twice, rights lost in part, files left.
 
     /** A job of the page made up to the last step (all blocks done, the file not joined yet). */
     private function jobBeforeJoining(int $letters): PrintJob
@@ -678,7 +678,7 @@ class LettersInBackgroundTest extends TestCase
         Storage::disk('local')->assertMissing('print-jobs/'.$running->id);
     }
 
-    // Review after 0.46.0 (hotfix 0.46.1): marking by a button (POST) instead of on the first download (question 8B).
+    // Since hotfix 0.46.1: marking by a button (POST) instead of on the first download.
 
     /** A finished letters PDF of the page with $n letters to Kim, started by the administrator. */
     private function finishedJob(int $n): PrintJob
@@ -830,7 +830,7 @@ class LettersInBackgroundTest extends TestCase
         Storage::disk('local')->assertMissing($file);
     }
 
-    // Review 0.46 / 13B (0.47.1): the line with "Mark as printed" stays until it is pressed – also after the file was deleted.
+    // Since 0.47.1: the line with "Mark as printed" stays until it is pressed – also after the file was deleted.
 
     public function test_an_unmarked_letters_pdf_keeps_its_button_after_the_file_was_deleted_until_it_is_marked(): void
     {

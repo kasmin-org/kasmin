@@ -17,7 +17,7 @@ use Tests\Support\AnswersChoices;
 use Tests\TestCase;
 
 /**
- * V8 in the REST API and MCP: the fields (people:read, settings:write), the values of a person (people:read/write plus
+ * Custom fields in the REST API and MCP: the fields (people:read, settings:write), the values of a person (people:read/write plus
  * the scope of the field's area), the filter of the list of people and the automatic numbers.
  */
 class PersonFieldsApiTest extends TestCase

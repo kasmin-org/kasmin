@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * P03 (0.46.2): /install needs a one-time token. Without it, anybody who finds the address between unpacking and
+ * 0.46.2: /install needs a one-time token. Without it, anybody who finds the address between unpacking and
  * installing could create the organisation and make themselves the first administrator.
  */
 class InstallTokenTest extends TestCase

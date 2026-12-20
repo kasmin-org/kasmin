@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Feedback round 02e: the filters at the top of the tab Lists of an event are searchable selects (combobox). Typing filters the
+// The filters at the top of the tab Lists of an event are searchable selects (combobox). Typing filters the
 // options, the keyboard (arrow keys, Enter, Escape) and a tap on the phone choose one, and only an entry of the list can
 // be chosen. Needs one login link of an administrator per project: KASMIN_COMBOBOX_DESKTOP and KASMIN_COMBOBOX_PHONE.
 

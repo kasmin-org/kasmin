@@ -10,7 +10,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // December 2026: the first violation found, the contrast of white text on the Kasmin green of the
 // buttons, was fixed in resources/css/app.css). Form: { rule: 'color-contrast', target: '.some-class', reason: '…' }.
 // An exception may name the element by its markup instead (html, matched as a substring): axe reports the shortest selector that
-// is unique on the page, so the same element has another target on another page (review of package 19b: the filter button on the
+// is unique on the page, so the same element has another target on another page (the filter button on the
 // outgoing payments was reported as ".fi-force-enabled").
 const EXCEPTIONS: { rule: string; target: string; html?: string; reason: string }[] = [
     { rule: 'label-content-name-mismatch', target: 'button[title="Filter"]', html: '<button title="Filter" aria-label="Filter"', reason: 'filter button of Filament tables (vendor markup): its visible text is the count badge, its name "Filter"' },

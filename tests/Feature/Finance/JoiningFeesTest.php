@@ -248,7 +248,7 @@ class JoiningFeesTest extends TestCase
 
     public function test_the_fees_of_children_are_on_the_invoice_of_their_legal_guardian(): void
     {
-        // Robin is the legal guardian of Kim, Alex of Sam: each pays for its child (P38 with V18).
+        // Robin is the legal guardian of Kim, Alex of Sam: each pays for its child.
         $this->type->update(['joining_fee_cents' => 10000]);
         $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna']);
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1981-01-01', 'street' => 'Side street 2', 'postal_code' => '8010', 'city' => 'Graz']);

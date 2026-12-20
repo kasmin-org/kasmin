@@ -107,7 +107,7 @@ class AccountingAdminTest extends TestCase
 
     public function test_switches_follow_the_rules(): void
     {
-        // The switches are in the accounting settings and take effect at once, under the rules of 0.42 and E1e/E1f.
+        // The switches are in the accounting settings and take effect at once.
         $page = fn () => Livewire::test(AccountingSettingsPage::class);
         Settings::set('use_cost_centers', '0');
         // Funds need cost centres: the switch is locked, and refused on the server too.

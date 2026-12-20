@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * 02b (c): a full portal login stays for 30 days from the last use of the device (sliding), not Laravel's 400 days.
+ * A full portal login stays for 30 days from the last use of the device (sliding), not Laravel's 400 days.
  */
 class RememberedDevicesTest extends TestCase
 {

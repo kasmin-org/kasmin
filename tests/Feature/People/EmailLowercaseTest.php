@@ -22,7 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Every e-mail address is stored in small letters (with the trimming and NFC of N3) – on every way in, in one place
+ * Every e-mail address is stored in small letters (with the trimming and NFC) – on every way in, in one place
  * (EmailAddress, the model trait NormalisesEmails, Settings::EMAILS, Forms::save()). The login and the search still find an
  * address however it is typed.
  */

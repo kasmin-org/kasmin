@@ -22,12 +22,12 @@ use Tests\Support\MakesForms;
 use Tests\TestCase;
 
 /**
- * GUI review 12/2026 – the start page of the portal and what the public forms show of the organisation:
- * - G27: "Please do" with every missing form of each child, also the ones not asked for for events ("General information"); the
+ * The start page of the portal and what the public forms show of the organisation:
+ * - "Please do" with every missing form of each child, also the ones not asked for for events ("General information"); the
  *   card of a child says "Details →" and names its missing forms; the own page of an adult with children is named "Own
  *   registrations (adults)" and shown only when there is something on it;
- * - G33: the links and rows of the start page are 44 px high (min-h-11);
- * - G38: the invoice link says "(PDF)", the head shows the name of the organisation, the consent links the privacy policy, and
+ * - The links and rows of the start page are 44 px high (min-h-11);
+ * - The invoice link says "(PDF)", the head shows the name of the organisation, the consent links the privacy policy, and
  *   the system status warns while its address is missing.
  */
 class PortalStartPageTest extends TestCase

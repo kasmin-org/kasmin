@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * B1 (0.44): every public form has a minimum age – new forms the age at which guardianships end (18 by default). Who is
+ * Every public form has a minimum age – new forms the age at which guardianships end (18 by default). Who is
  * younger is not taken: "Please let your legal guardian register you", with a link to the login of the portal. Forms
  * without a date of birth (newsletter, sign-up) ask for a tick "I am at least … years old". The way of 0.37 (minors name a
  * legal guardian, who confirms by mail) is gone. The address of the form becomes the address of the person.

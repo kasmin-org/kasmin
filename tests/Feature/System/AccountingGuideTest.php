@@ -20,7 +20,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package 16 (4b): the button "Guide" at the top right of every page of the accounting, to the matching section of the
+ * The button "Guide" at the top right of every page of the accounting, to the matching section of the
  * documentation in the language of the installation – there instead of the link "Help for this page".
  */
 class AccountingGuideTest extends TestCase

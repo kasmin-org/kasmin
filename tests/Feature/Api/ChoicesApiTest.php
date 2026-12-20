@@ -136,7 +136,7 @@ class ChoicesApiTest extends TestCase
             $this->withToken($token)->putJson($url, (array) $definition)->assertUnprocessable()->assertJsonValidationErrors($diet.$at);
         }
         data_forget($definition, $diet.'choices');
-        data_set($definition, $diet.'options', ['choices' => ['a' => 'A']]); // as before N11
+        data_set($definition, $diet.'options', ['choices' => ['a' => 'A']]); // the old format
         $this->withToken($token)->putJson($url, (array) $definition)->assertUnprocessable();
         foreach (['select', 'multiselect', 'textarea', 'yes_no', 'year_or_no', 'none_or_text'] as $gone) {
             $this->withToken($token)->putJson('/api/v1/forms/Gone/definition', ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Gone', 'fields' => [['type' => $gone, 'label' => 'A', 'sensitivity' => 'normal']]])->assertUnprocessable()->assertJsonValidationErrors('fields.0.type');

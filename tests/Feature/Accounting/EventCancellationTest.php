@@ -37,7 +37,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Q36 (0.42): cancelling an event asks "Book deposits into the result now?" – the deposits deferred for it, each with a tick.
+ * Cancelling an event asks "Book deposits into the result now?" – the deposits deferred for it, each with a tick.
  * The ticked ones go into the result on their account and cost centre, the others stay deferred and held; "Take place after
  * all" takes the hold back. The example of docs/admin/calendar.md and accounting.md.
  */
@@ -250,7 +250,7 @@ class EventCancellationTest extends TestCase
         $done->assertJsonPath('data.event.status', 'cancelled')->assertJsonPath('data.deposits_held', true)->assertJsonPath('data.booking.kind', 'deferral_manual')->assertJsonPath('data.booking.date', '2027-03-20');
         $this->withToken($both)->postJson($url, ['confirm' => true])->assertStatus(422);
 
-        // Taking place again (POST reinstate, 88B – never a PATCH of the status) takes the hold back; cancelling is never a PATCH
+        // Taking place again (POST reinstate – never a PATCH of the status) takes the hold back; cancelling is never a PATCH
         // of the status.
         $this->withToken($events)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertStatus(422);
         $this->assertTrue($this->camp->refresh()->deferrals_held);

@@ -245,7 +245,7 @@ class ExpenseCorrectionsTest extends TestCase
 
     public function test_an_approval_taken_back_after_its_series_moved_its_lines_leaves_no_rest_on_the_old_cost_centre(): void
     {
-        // Review of package 12c (78B with PR2/73B): Kim's claim was approved on "General" while the series had no cost centre; the
+        // Kim's claim was approved on "General" while the series had no cost centre; the
         // series then got "Alumni" through the preview, which moved the line onto "Alumni". Taking the approval back must reverse
         // it where it is now ("Alumni") – reversed on "General", the new approval (on "Alumni") left General at -61.70 and
         // Alumni at 123.40.

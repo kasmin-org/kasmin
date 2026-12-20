@@ -246,7 +246,7 @@ class WebhosterLimitsTest extends TestCase
         $this->assertSame('Bitte schalten Sie JavaScript ein', __('system.javascript.title'));
     }
 
-    // --- Review 0.45 ---------------------------------------------------------------------------------------------------
+    // --- Imports in blocks ---------------------------------------------------------------------------------------------------
 
     public function test_people_who_start_to_wait_while_the_cron_job_gives_numbers_keep_waiting(): void
     {
@@ -312,7 +312,7 @@ class WebhosterLimitsTest extends TestCase
         $this->assertStringContainsString('laufen alle Aufgaben nacheinander im Aufruf selbst', (string) (collect(app(Requirements::class)->details())->firstWhere('name', 'proc_open()')['purpose'] ?? ''));
     }
 
-    // --- Review after the release 0.45.0 -----------------------------------------------------------------------------
+    // --- Parallel and repeated blocks -----------------------------------------------------------------------------
 
     public function test_a_web_cron_call_the_hoster_stops_does_not_hold_the_lock_of_a_task_for_a_day(): void
     {

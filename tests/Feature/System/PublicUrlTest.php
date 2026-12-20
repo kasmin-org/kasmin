@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 5: the public address is required. The global settings refuse an empty or unusable one; an
+ * The public address is required. The global settings refuse an empty or unusable one; an
  * installation without one gets a proposal, a red line in the system status and one notification until it is confirmed.
  */
 class PublicUrlTest extends TestCase

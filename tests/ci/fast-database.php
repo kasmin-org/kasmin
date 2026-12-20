@@ -8,7 +8,7 @@
  * no flush of the redo log at every commit, no sync of the binary log, and no doublewrite buffer where the server
  * allows switching it off at runtime (MariaDB 11: OFF; MySQL 8.4: DETECT_ONLY, OFF needs a restart; MariaDB 10.11:
  * read-only, stays on). A crash of the server would lose the last second of data – irrelevant for a test database
- * that lives as long as the job. MySQL also gets a redo log of 1 GB instead of 100 MB (test review, December 2026): with four
+ * that lives as long as the job. MySQL also gets a redo log of 1 GB instead of 100 MB: with four
  * test processes building schemas at the same time its log was full about 25 times per job ("Threads are unable to reserve
  * space in redo log"), and every write waited for the checkpoint; the log lives in the tmpfs, i.e. in memory.
  *

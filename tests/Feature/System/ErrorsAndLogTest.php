@@ -23,7 +23,7 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * P08 and P20 (0.46.2): database errors are logged without the values of the query, the log of a production installation
+ * Database errors are logged without the values of the query, the log of a production installation
  * rotates daily at level warning, and the system status warns about error details (APP_DEBUG) in production.
  */
 class ErrorsAndLogTest extends TestCase

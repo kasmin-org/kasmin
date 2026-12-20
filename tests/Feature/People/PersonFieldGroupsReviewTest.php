@@ -200,7 +200,7 @@ class PersonFieldGroupsReviewTest extends TestCase
     }
 
     /**
-     * F2 (decided: b) and G3 / 3A (0.50): the import runs without automations and only checks the rules row by row (the
+     * The import runs without automations and only checks the rules row by row (the
      * value is kept); at the end of its request the people are put into the groups with rules at once, and the automations
      * of the groups run as for everybody.
      */

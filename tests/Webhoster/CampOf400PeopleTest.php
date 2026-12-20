@@ -23,7 +23,7 @@ use Livewire\Livewire;
  * A camp of 400 participants – here children in 250 families, the case with the most people around one event (a camp of
  * adults has no paying legal guardians): the attendance list and the participant list as PDF, the invoice run of an
  * instalment (drafts), "issue and send" of all drafts at once and the first run of the mail queue, which makes the invoice
- * PDFs. Up to the test review (December 2026) CampOf400ChildrenTest.
+ * PDFs. Formerly CampOf400ChildrenTest.
  *
  * WEBHOSTER_CAMP_SIZE sets another number of participants (measuring where 128 MB end, docs/development/ci.md); the
  * assertions follow it.

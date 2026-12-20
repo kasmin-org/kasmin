@@ -11,7 +11,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * G4, G35 (GUI review 12/2026): the bulk action "End membership" names how many people – and, for a few, who – and its
+ * The bulk action "End membership" names how many people – and, for a few, who – and its
  * button what it does ("End 3 memberships" instead of "Confirm").
  */
 class MembershipBulkEndTest extends TestCase

@@ -144,7 +144,7 @@ class DeferralsTest extends TestCase
         $pack = app(ReportPack::class)->build($y2027->refresh());
         $this->assertSame(['cash' => 0, 'assets' => 0, 'journal' => 0], $pack['checks']);
         $cash = collect($pack['tables']['cash']->rows)->mapWithKeys(fn (array $r) => [trim((string) $r[0]) => $r[1] ?? null])->all();
-        // Q37 (0.42): on a cash basis the deposit is expenditure of 2027 on its real account – not another payment.
+        // On a cash basis the deposit is expenditure of 2027 on its real account – not another payment.
         $this->assertSame([Money::format(100000), Money::format(100000)], [$cash['Total expenditure'], $cash['Accommodation']], 'expenditure of the year of the payment');
         $this->assertArrayNotHasKey('Payables to suppliers', $cash);
 
@@ -334,7 +334,7 @@ class DeferralsTest extends TestCase
     }
 
     /**
-     * Q37 (0.42), the example of the documentation: in the income and expenditure account a deposit is expenditure or income
+     * The example of the documentation: in the income and expenditure account a deposit is expenditure or income
      * of the year the money moves, on the account it goes into the result on; the balance sheet, the statement of assets and
      * the statistics of the event keep the deferral, and the move into the year of the event is no movement of money.
      */

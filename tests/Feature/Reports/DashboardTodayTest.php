@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Package N9b (GUI review 12/2026): the dashboard shows what is to do today with the warnings first, no empty tiles,
+ * The dashboard shows what is to do today with the warnings first, no empty tiles,
  * no abbreviations and links to the registrations; the system notices are one line on the other pages
  * and come back after "Remind me later"; numbers in the menu say what they count; the tabs of a section of the
  * finance stand below the title.

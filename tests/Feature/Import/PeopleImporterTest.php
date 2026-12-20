@@ -211,7 +211,7 @@ class PeopleImporterTest extends TestCase
     /**
      * From Webling the column of the groups cannot be left out. A Webling group with the name of a group with rules is
      * skipped with a note in the row, and the person is imported or updated all the same – in the dry run, the import (also in
-     * blocks of the cron job) and the wizard. Files, REST and MCP stay with 62B (the test above).
+     * blocks of the cron job) and the wizard. Files, REST and MCP stay with the test above.
      */
     public function test_from_webling_a_group_with_rules_is_skipped_with_a_note(): void
     {
@@ -229,7 +229,7 @@ class PeopleImporterTest extends TestCase
         $plan = app(PeopleImporter::class)->fromWebling()->plan($rows, 'webling');
         $this->assertSame(['create' => 3, 'update' => 0, 'error' => 0], $plan['summary']);
         $this->assertSame([[$juniors], [$camp], []], array_column($plan['rows'], 'messages'));
-        // The same source name from a file (or REST) is no Webling: 62B.
+        // The same source name from a file (or REST) is no Webling.
         $this->assertSame(2, app(PeopleImporter::class)->plan($rows, 'webling')['summary']['error']);
 
         // In blocks: the first block (25 rows) in this request, the rest by the cron job – a new importer, the flag is kept with
@@ -251,7 +251,7 @@ class PeopleImporterTest extends TestCase
         $this->assertSame([1, 2], array_column(is_array($errors = $again->stats['errors'] ?? null) ? $errors : [], 'row'));
     }
 
-    /** 93B in the wizard: Webling as the source skips the group with a note; a file with the source name "webling" does not. */
+    /** In the wizard: Webling as the source skips the group with a note; a file with the source name "webling" does not. */
     /** The street is recognised under its usual names. */
     public function test_the_wizard_recognises_the_column_of_the_street(): void
     {

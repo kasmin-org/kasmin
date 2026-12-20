@@ -11,7 +11,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * Package 02f "simple install" of the set-up script installer/kasmin-setup.php: upload it into the empty folder of the domain,
+ * The "simple install" of the set-up script installer/kasmin-setup.php: upload it into the empty folder of the domain,
  * open it there, done. Without the access code only in the first 60 minutes after the upload and with a local database; Kasmin
  * is unpacked into the folder of the script, which deletes itself and hands the one-time token over to /install.
  */
@@ -427,7 +427,7 @@ class SimpleInstallTest extends TestCase
     }
 
     /**
-     * The page in the 60 minutes after the upload, served by the development server of PHP – N2: in steps. Step 1 shows the
+     * The page in the 60 minutes after the upload, served by the development server of PHP – in steps. Step 1 shows the
      * requirements and the disclaimer, step 2 the database; a database that does not answer is refused before GitHub is asked
      * (this test has no access to GitHub: a request would show "GitHub is not reachable"), and step 3 cannot be opened.
      */
@@ -435,7 +435,7 @@ class SimpleInstallTest extends TestCase
     {
         $site = $this->dir.'/site';
         File::ensureDirectoryExists($site);
-        self::build($site.'/kasmin-setup.php'); // N2 (D): the script of a release, with its texts built in
+        self::build($site.'/kasmin-setup.php'); // the script of a release, with its texts built in
         [$server, $port] = $this->serve($site);
         try {
             $url = 'http://127.0.0.1:'.$port.'/kasmin-setup.php';
@@ -482,7 +482,7 @@ class SimpleInstallTest extends TestCase
         }
     }
 
-    /** N2 (D): the set-up script as the release builds it (installer/build-setup.php): its requirements and texts built in. */
+    /** The set-up script as the release builds it (installer/build-setup.php): its requirements and texts built in. */
     private static function build(string $file): void
     {
         (new Process([PHP_BINARY, base_path('installer/build-setup.php'), $file]))->mustRun();
@@ -557,7 +557,7 @@ class SimpleInstallTest extends TestCase
      * An IPv6 network counts as one address (/64 – whoever has one can use 2^64 addresses), and all
      * addresses together get at most 30 tests within 5 minutes; the access code lifts both limits.
      */
-    public function test_review_065_the_tests_of_the_database_count_an_ipv6_network_and_all_addresses_together(): void
+    public function test_the_tests_of_the_database_count_an_ipv6_network_and_all_addresses_together(): void
     {
         $this->assertSame('2001:db8:1:2::/64', \ks_rate_limit_client('2001:db8:1:2:aaaa:bbbb:cccc:dddd'));
         $this->assertSame('2001:db8:1:2::/64', \ks_rate_limit_client('[2001:DB8:1:2::1]'));
@@ -586,7 +586,7 @@ class SimpleInstallTest extends TestCase
     {
         $site = $this->dir.'/site';
         File::ensureDirectoryExists($site);
-        self::build($site.'/kasmin-setup.php'); // N2 (D): the script of a release, with its texts built in
+        self::build($site.'/kasmin-setup.php'); // the script of a release, with its texts built in
         touch($site.'/kasmin-setup.php', time() - 7200);
         [$server, $port] = $this->serve($site);
         try {

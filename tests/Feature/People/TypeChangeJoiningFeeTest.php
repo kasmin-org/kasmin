@@ -23,7 +23,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Decision 3B: a change of the membership type owes no joining fee – on every way in (business logic, person page, REST, MCP,
+ * A change of the membership type owes no joining fee – on every way in (business logic, person page, REST, MCP,
  * import); only a real new entry, without a yearly membership on the day before, owes it.
  */
 class TypeChangeJoiningFeeTest extends TestCase

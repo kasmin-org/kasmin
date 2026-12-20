@@ -17,7 +17,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Feedback round 02e, item 2: the filters at the top of the Lists page (event, list, role) – and the other selects that can
+ * The filters at the top of the Lists page (event, list, role) – and the other selects that can
  * have many entries – are searchable: typing filters the options, only existing entries can be chosen.
  */
 class SearchableFiltersTest extends TestCase

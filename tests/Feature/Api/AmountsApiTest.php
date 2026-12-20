@@ -15,7 +15,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * Q40 (0.40): amounts with more than two decimal places are refused (422) in the REST API and via MCP instead of being
+ * Amounts with more than two decimal places are refused (422) in the REST API and via MCP instead of being
  * rounded to whole cents silently. One rule (App\Support\Api\Amount) for every field that takes money.
  */
 class AmountsApiTest extends TestCase

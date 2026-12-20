@@ -35,7 +35,7 @@ use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
 /**
- * R12, the addition of the product owner: wherever a day that is booked is typed in, the field shows the period of the
+ * Wherever a day that is booked is typed in, the field shows the period of the
  * day at once, and a day without an open period is an error at once – with the start and end of the period in the way –
  * and refused on saving; REST and MCP answer with the same message. Documents (payments, refunds) only warn.
  */

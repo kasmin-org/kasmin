@@ -23,7 +23,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Q28 (0.42): a move of the money of a payment (assigned, split, booked elsewhere, became a credit) on a day without an open
+ * A move of the money of a payment (assigned, split, booked elsewhere, became a credit) on a day without an open
  * period keeps that day; once the period exists, the move is booked with it – not with the day the period was created.
  */
 class WaitingMovesTest extends TestCase

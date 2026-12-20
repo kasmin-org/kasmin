@@ -176,7 +176,7 @@ class LettersTest extends TestCase
         $this->assertSame(['mail' => 'held', 'post' => 'held'], OutgoingMail::query()->pluck('status', 'channel')->all());
         app(Mailings::class)->send($mailing);
         $this->assertSame(['mail' => 'queued', 'post' => 'print'], OutgoingMail::query()->pluck('status', 'channel')->all());
-        // F3 (0.36): a mailing cancelled after sending takes its letters out of "To print" too.
+        // A mailing cancelled after sending takes its letters out of "To print" too.
         app(Mailings::class)->cancel($mailing);
         $this->assertSame(['mail' => 'cancelled', 'post' => 'cancelled'], OutgoingMail::query()->pluck('status', 'channel')->all());
         $this->assertSame(0, Letters::waiting()->count());
@@ -186,7 +186,7 @@ class LettersTest extends TestCase
         $child = Person::factory()->create(['first_name' => 'Cy', 'last_name' => 'Krause', 'birth_date' => '2016-01-01', 'postal_mail' => true]);
         app(Guardianships::class)->add($child, $email, 'admin');
         $this->assertSame([$email->id], array_map(fn (Person $p) => $p->id, Routing::recipients('event_information', $child)));
-        // F4 (0.36): the same in a mailing "to the person and its legal guardians" – no extra letter to the child.
+        // The same in a mailing "to the person and its legal guardians" – no extra letter to the child.
         $both = Mailing::query()->create(['name' => 'Camp news', 'mail_template_id' => MailTemplate::query()->where('key', 'newsletter')->value('id'),
             'recipients' => ['person_ids' => [$child->id]], 'routing' => 'both']);
         $this->assertSame([$email->id], array_map(fn (array $m) => $m['to']->id, app(Mailings::class)->plan($both)['mails']));
@@ -256,7 +256,7 @@ class LettersTest extends TestCase
     }
 
     /**
-     * F2 (0.36): who has only the finance – the treasurer, the auditor who only reads the accounting – sees the letters about
+     * Who has only the finance – the treasurer, the auditor who only reads the accounting – sees the letters about
      * invoices, not the mailings, invitations and mails of automations with their texts and addresses.
      */
     public function test_the_finance_alone_sees_only_the_letters_about_invoices(): void
@@ -296,7 +296,7 @@ class LettersTest extends TestCase
         parent::tearDown();
     }
 
-    /** F10 (0.36): at most $perPdf letters or labels in one PDF; more are printed in parts – on the page and via REST. */
+    /** At most $perPdf letters or labels in one PDF; more are printed in parts – on the page and via REST. */
     public function test_more_letters_than_fit_in_one_pdf_are_printed_in_parts(): void
     {
         // 200 letters with invoices took 70 s and 140 MB in DomPDF (0.39.1): 40 letters per PDF; labels are light, 200.

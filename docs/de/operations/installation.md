@@ -371,9 +371,9 @@ Passwort verschlüsselt mit dem Schlüssel der Installation.
 | Server (Host) | `smtp.example.org` | ein Hostname, ohne `https://` und ohne Port |
 | Verschlüsselung | *STARTTLS, meist Port 587 (auch 25)*, *TLS (SSL), meist Port 465* oder *keine Verschlüsselung* | mit Verschlüsselung wird das Zertifikat geprüft, ohne Rückfall auf unverschlüsselt; *keine Verschlüsselung* nur für einen Mailserver des Hostings auf diesem Rechner oder in seinem internen Netz (sonst eine gelbe Warnung) |
 | Port | `587` | anfangs 587; leer: 465 bei TLS, 587 bei STARTTLS, 25 ohne Verschlüsselung |
-| Benutzername | `ferienlager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
+| Benutzername | `office@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
 | Passwort | | wird verschlüsselt gespeichert und nie zurückgeschickt |
-| Absenderadresse | `ferienlager@example.org` | viele Server senden nur mit der Adresse des Postfachs |
+| Absenderadresse | `office@example.org` | viele Server senden nur mit der Adresse des Postfachs |
 | Absendername | `Beispiel-Ferienlager` | leer: der Name der Organisation |
 
 **Die Prüfung.** *Prüfen* in Schritt 5 verbindet sich mit dem Server, meldet sich an und schickt – mit einer Adresse in *Testmail
@@ -424,9 +424,9 @@ niemand anmelden:
   MAIL_SCHEME=smtps
   MAIL_HOST=smtp.example.org
   MAIL_PORT=465
-  MAIL_USERNAME=ferienlager@example.org
+  MAIL_USERNAME=office@example.org
   MAIL_PASSWORD="das Passwort"
-  MAIL_FROM_ADDRESS=ferienlager@example.org
+  MAIL_FROM_ADDRESS=office@example.org
   MAIL_FROM_NAME="Beispiel-Ferienlager"
   ```
 

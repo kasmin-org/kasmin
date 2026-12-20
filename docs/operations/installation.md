@@ -361,9 +361,9 @@ the installation.
 | Server (host) | `smtp.example.org` | a host name, without `https://` and without a port |
 | Encryption | *STARTTLS, usually port 587 (also 25)*, *TLS (SSL), usually port 465* or *no encryption* | with encryption the certificate is checked and there is no fallback to unencrypted; *no encryption* only for a mail server of the hoster on this machine or in its internal network (a yellow warning otherwise) |
 | Port | `587` | 587 to begin with; empty: 465 for TLS, 587 for STARTTLS, 25 without encryption |
-| User name | `camp@example.org` | often the mail address; empty if the server needs no login |
+| User name | `office@example.org` | often the mail address; empty if the server needs no login |
 | Password | | stored encrypted and never sent back |
-| Sender address | `camp@example.org` | many servers send only from the address of the mailbox |
+| Sender address | `office@example.org` | many servers send only from the address of the mailbox |
 | Sender name | `Example Camp` | empty: the name of the organisation |
 
 **The test.** *Check* in step 5 connects to the server, logs in and – with an address in *Send a test mail to* – sends a **test mail**.
@@ -414,9 +414,9 @@ nobody can log in yet:
   MAIL_SCHEME=smtps
   MAIL_HOST=smtp.example.org
   MAIL_PORT=465
-  MAIL_USERNAME=camp@example.org
+  MAIL_USERNAME=office@example.org
   MAIL_PASSWORD="the password"
-  MAIL_FROM_ADDRESS=camp@example.org
+  MAIL_FROM_ADDRESS=office@example.org
   MAIL_FROM_NAME="Example Camp"
   ```
 

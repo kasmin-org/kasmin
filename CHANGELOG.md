@@ -383,7 +383,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Saved views of lists** (the button *Views*) are gone. Search, filters and sorting of a list stay while somebody is logged in; a lasting
   selection of people is a group with rules ([Lists](docs/admin/lists.md#filters)).
 - **BREAKING: no more unsubscribing from single event series or groups.** The page behind the link in every mail offers
-  *Unsubscribe from the newsletter*, *Receive no more information*, and the deletion of the data; mail programs still unsubscribe
+  *Unsubscribe from the newsletter*, *Receive no more information about events*, and the deletion of the data; mail programs still unsubscribe
   with one click (RFC 8058). Mailings no longer leave out people per event series or group; mails about the own registrations and
   invoices still come to everybody. The consents have no columns `subject_type` and `subject_id` any more; a stored kind that
   Kasmin no longer knows is shown as it is stored ([Mail](docs/admin/mail.md#unsubscribing)).

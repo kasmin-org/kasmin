@@ -297,5 +297,5 @@ guardian (unless *What a child registers itself* is set to "is visible for the l
 
 ## Unsubscribing
 
-The link in the footer offers: newsletter, all information mails (*Receive no more information*), deletion of the data. Mail programs can
+The link in the footer offers: newsletter, all information mails (*Receive no more information about events*), deletion of the data. Mail programs can
 unsubscribe with one click. The latest choice counts. Invoices and mails about own registrations are always sent.

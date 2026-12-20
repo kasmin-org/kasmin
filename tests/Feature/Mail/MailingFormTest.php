@@ -4,12 +4,11 @@ namespace Tests\Feature\Mail;
 
 use App\Filament\Resources\Mailings\Pages\CreateMailing;
 use App\Filament\Resources\Mailings\Pages\EditMailing;
-use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\Mailings\Pages\ListMailings;
 use App\Filament\Resources\Mailings\Pages\ReviewMailing;
+use App\Filament\Resources\People\Pages\ListPeople;
 use App\Models\ApiToken;
 use App\Models\Event;
-use App\Models\EventDocument;
 use App\Models\Group;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
@@ -334,7 +333,9 @@ class MailingFormTest extends TestCase
         $rpc = fn (array $arguments) => $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'create_mailing', 'arguments' => $arguments]]);
         $refused = $rpc(['name' => 'M', 'combine' => 'and'] + $body)->assertOk()->assertJsonPath('result.isError', true);
-        $this->assertStringContainsString('no longer available', (string) $refused->json('result.content.0.text'));
+        $text = $refused->json('result.content.0.text');
+        $this->assertIsString($text);
+        $this->assertStringContainsString('no longer available', $text);
         $this->withToken($token)->patchJson("/api/v1/mailings/$id", ['combine' => 'and'])->assertUnprocessable()->assertJsonValidationErrors('combine');
         $rpc(['name' => 'M', 'by_email' => true, 'by_post' => false, 'combine' => 'or'] + $body)->assertOk()->assertJsonPath('result.isError', false);
         $created = Mailing::query()->where('name', 'M')->sole();

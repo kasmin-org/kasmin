@@ -3727,12 +3727,6 @@ parameters:
 			path: app/Http/Controllers/NewsletterUnsubscribeController.php
 
 		-
-			message: '#^Binary operation "\." between mixed and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Http/Controllers/PortalChildController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
@@ -7021,15 +7015,9 @@ parameters:
 			path: app/Support/Mail/MailLinks.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: app/Support/Mail/Mailings.php
-
-		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 11
+			count: 9
 			path: app/Support/Mail/Mailings.php
 
 		-

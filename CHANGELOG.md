@@ -22,6 +22,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **Pages ask the database less.** The settings, the rights of the person, who gets the system notifications and the counters of the menu are
+  asked once per page instead of up to forty times, and the dashboard counts the places of all roles at once: the dashboard needs 55 instead
+  of 89 queries, the list of people 54 instead of 88, the global settings 23 instead of 86. Nothing is kept beyond one request, and a change
+  of a role, a right or a setting counts at once. Assistants get the list of the MCP tools in pages of 50 instead of 15.
 - **BREAKING: the greeting of a mail is normal text of its template**, e.g. *Guten Tag {{ recipient.full_name }},*. The placeholder `{{ salutation }}`, which chose
   between two greetings by age, is gone.
 - **REST and MCP pause for new functions.** New functions come to the user interface first, so that development is faster. What REST and MCP offer

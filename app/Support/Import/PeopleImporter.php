@@ -940,7 +940,7 @@ class PeopleImporter
             } catch (ValidationException) {
                 $messages[] = 'membership_type '.$row['membership_type'].' is the name of several membership types';
             }
-        } elseif ((! empty($row['membership_start']) || ! empty($row['membership_end'])) && self::typeForDays($row) === null) {
+        } elseif ((filled($row['membership_start'] ?? null) || filled($row['membership_end'] ?? null)) && self::typeForDays($row) === null) {
             $messages[] = 'membership_start needs a membership type: create one first';
         }
 
@@ -1200,6 +1200,6 @@ class PeopleImporter
      */
     private static function typeForDays(array $row): ?MembershipType
     {
-        return empty($row['membership_start']) && empty($row['membership_end']) ? null : MembershipType::query()->orderBy('sort')->orderBy('id')->first();
+        return blank($row['membership_start'] ?? null) && blank($row['membership_end'] ?? null) ? null : MembershipType::query()->orderBy('sort')->orderBy('id')->first();
     }
 }

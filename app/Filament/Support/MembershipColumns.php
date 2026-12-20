@@ -99,7 +99,7 @@ final class MembershipColumns
         }
         $status = Memberships::status($m);
         // For the duration of an event: which one, so that it is not taken for a lasting membership of the type.
-        $event = $m->isForEvent() ? ' – '.($m->participation?->event?->title ?? __('event_memberships.for_an_event')) : '';
+        $event = $m->isForEvent() ? ' – '.($m->participation->event->title ?? __('event_memberships.for_an_event')) : '';
 
         return $m->type?->label().$event.($status !== 'running' ? ' ('.__('memberships.statuses.'.$status).')' : '');
     }
@@ -160,7 +160,7 @@ final class MembershipColumns
      */
     public static function period(array $data): ?array
     {
-        if (! filled($data['on'] ?? null) && ! filled($data['until'] ?? null)) {
+        if (blank($data['on'] ?? null) && blank($data['until'] ?? null)) {
             return null;
         }
         $from = filled($data['on'] ?? null) ? Carbon::parse(self::text($data['on']))->toDateString() : LocalTime::today()->toDateString();
@@ -189,16 +189,16 @@ final class MembershipColumns
         $type = filled($data['type'] ?? null) ? (int) self::text($data['type']) : null;
         $kind = $data['kind'] ?? null;
         // Ended on the day before its first day: the membership never came into effect and runs on no day.
-        $ofType = fn ($q) => $q->when($type !== null, fn ($q) => $q->where('membership_type_id', $type))
-            ->when($kind === 'lasting', fn ($q) => $q->whereNull('participation_id'))->when($kind === 'event', fn ($q) => $q->whereNotNull('participation_id'))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})')));
-        $running = fn ($q) => $ofType($q)->whereDate('starts_on', '<=', $to)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $from));
+        $ofType = fn (Builder $q) => $q->when($type !== null, fn (Builder $q) => $q->where('membership_type_id', $type))
+            ->when($kind === 'lasting', fn (Builder $q) => $q->whereNull('participation_id'))->when($kind === 'event', fn (Builder $q) => $q->whereNotNull('participation_id'))
+            ->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})')));
+        $running = fn (Builder $q) => $ofType($q)->whereDate('starts_on', '<=', $to)->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $from));
 
         return match ($state) {
             'running' => $query->whereHas('memberships', $running),
-            'future' => $query->whereHas('memberships', fn ($q) => $ofType($q)->whereDate('starts_on', '>', $to)),
+            'future' => $query->whereHas('memberships', fn (Builder $q) => $ofType($q)->whereDate('starts_on', '>', $to)),
             // Ended: had one, and none runs on the day or in the period.
-            'ended' => $query->whereHas('memberships', fn ($q) => $ofType($q)->whereNotNull('ends_on')->whereDate('ends_on', '<', $from))->whereDoesntHave('memberships', $running),
+            'ended' => $query->whereHas('memberships', fn (Builder $q) => $ofType($q)->whereNotNull('ends_on')->whereDate('ends_on', '<', $from))->whereDoesntHave('memberships', $running),
             'none' => $query->whereDoesntHave('memberships', $running),
             default => $query,
         };

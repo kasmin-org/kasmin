@@ -1,229 +1,161 @@
 # Memberships
 
 *People → person → Memberships* and *People → Membership types*. A membership says that a person is a member of a
-**membership type** (e.g. *Member*, *Supporting member*, *Honorary member*) from a first day to a last day – one membership at
-a time. Memberships decide who
-pays the yearly membership fee, who is in groups by the rule *Membership* and what the person page and the list of people
-show.
+**membership type** (with the standard content: *Regular member*, *Associate member*, *Honorary member*) from a first day to a
+last day. Memberships decide who pays the membership fee, who is in groups by the rule *Membership*, and what the person page
+and the list of people show.
 
-## A membership from its first to its last day
+A membership is either **lasting** – it runs until it is ended – or **for the duration of an event**: then a registration
+made it, for the days of that event only (see [Membership for the duration of an event](event-memberships.md)). Both use the
+same types; one type is enough for members for good and for members of one camp.
 
-```
-          first day (starts_on)                      last day (ends_on)
-               │                                            │
-  ─────────────┼────────────── running ─────────────────────┼──────────── ended ───────▶ time
-  begins later │                                            │
-               2026-01-01                                   2027-06-30
-```
+## Member, date of joining, date of leaving
 
-- **Running** on a day means: begun (first day on or before that day) and not ended (no last day, or the last day on or
-  after that day). The last day counts in full: a membership that ends on 30 June is running on 30 June and ended on
-  1 July.
-- **Begins later**: the first day is still to come, e.g. a membership added today for 1 January.
-- **Ended**: the last day has passed. Ending never deletes anything – the person page keeps the whole history.
+Kasmin keeps no field for these. It works them out from the memberships every time they are shown, so they are right as
+soon as a membership is added, corrected or deleted:
+
+| What | How it is worked out |
+|---|---|
+| **Member** | *running* (a membership runs today, with its type), *begins on …*, *ended on …* or *never a member* |
+| **Date of joining** | the first day of the first lasting membership |
+| **Date of leaving** | the last day of the last lasting membership – only while no lasting membership is open |
+
+Memberships for the duration of an event do not count for the two dates: who was a member only for a camp has never joined.
+A membership that ended on the day before its first day never came into effect and counts nowhere.
+
+Example: Kim was *Associate member* from 01/09/2018 to 28/02/2023 and is *Regular member* since 01/03/2023 → *Regular member –
+running*, date of joining 01/09/2018, no date of leaving.
+
+The dates are on the person page, columns of the list of people (and so in its export), columns of the lists of an event and
+of own lists, and placeholders in mails (`{{ recipient.member_since }}`, `{{ recipient.member_until }}`).
 
 ## One membership at a time
 
-A person has **at most one membership on any day**, whatever its type – also a membership for the duration of an event (see
-[Membership for the duration of an event](event-memberships.md)). This is what statutes usually say: an honorary member is a
-type of its own (*Honorary member*), not something added to *Member*; functions such as the board are [roles](roles.md), not
-memberships. Somebody who leaves on 30 June and comes back on 1 September has two memberships one after the other:
-2020-01-01 to 2027-06-30 and from 2027-09-01.
+A person has **at most one membership on any day**, whatever its type. An honorary member is a type of its own, not
+something added to *Regular member*; functions such as the board are [roles](roles.md), not memberships. Somebody who leaves
+on 30 June and comes back on 1 September has two memberships one after the other.
+
+A membership is **running** from its first day to its last day (the last day counts in full), **begins later** before, and
+is **ended** after. Ending never deletes anything: the history stays.
 
 ### A change of the type
 
-Adding a membership of **another type** while one runs on its first day **changes the type**: the running membership ends
-**the day before**, the new one begins on its first day. Nothing else has to be done.
+Adding a membership of **another type** while one runs on its first day changes the type: the running membership ends
+**the day before**, the new one begins on its first day.
 
 ```text
-Kim: Member since 2020-01-01; from 2027-04-01 Kim is an honorary member
-
-before   Member            2020-01-01 ────────────────────────────────────────▶ (open)
-
+before   Regular member    2020-01-01 ────────────────────────────────────────▶ (open)
          Add membership: Honorary member, first day 2027-04-01
-
-after    Member            2020-01-01 ──────────────── 2027-03-31
+after    Regular member    2020-01-01 ──────────────── 2027-03-31
          Honorary member                                2027-04-01 ───────────▶ (open)
 ```
 
-- The person page says which membership ended and when: *Change of the type: the membership Member ends on 31/03/2027.*
-  The audit log records *membership.type_changed* for the old membership.
-- A membership that would end later (e.g. notice given for 31 December) ends the day before the new one as well.
-- Fees: the yearly run counts one yearly fee per person and year, the one of the membership that began first (see
-  [Limits](#limits)): Kim pays the fee of *Member* for 2027, and from 2028 the one of *Honorary member* (here none).
-- **A change of the type owes no joining fee** – the person does not join, it is a member already. This holds whenever an
-  open-ended membership runs on the day before the new first day: the one that ends now, or one that already ended on
-  that day (e.g. *Member* ended on 2026-12-31 with *End membership on …*, *Supporting member* from 2027-01-01). The amount on
-  *Add membership*, in REST (`joining_fee`) and MCP is then ignored; the person page says *Change of the type: no joining fee*.
-  It is the same on every way in: person page, REST/MCP, application form, import (which never charges one) and automations.
-  A **new entry** – no open-ended membership on the day before, also after a gap of one day or after a membership for the
-  duration of an event – owes the joining fee of its type:
+A change of the type owes **no joining fee** – the person is a member already (a lasting membership runs on the day before
+the new first day). After a gap of one day or more, or after a membership for the duration of an event only, it is a new
+entry and owes the joining fee of its type.
 
-  ```text
-  Member 2020-01-01 – (open)        + Supporting member from 2027-04-01  → change of the type, joining fee 0
-  Member 2020-01-01 – 2026-12-31    + Supporting member from 2027-01-01  → change of the type, joining fee 0
-  Member 2020-01-01 – 2026-12-30    + Supporting member from 2027-01-01  → new entry, joining fee of Supporting member
-  ```
+Everything else that would give a person two memberships on one day is refused with a message (REST and MCP: 422, field
+`type`): the same type again in the period, or a membership that begins on or before the first day of one that is there.
+Nothing is ended or deleted by itself. This holds on every way in – person page, import, application form, REST and MCP.
+A membership for the duration of an event is only made for who is no member on its first day, and it ends the day before
+a lasting membership that begins during the event.
 
-### What is refused
-
-Everything else that would give a person two memberships on one day is refused – with a message in the admin interface and
-with 422 (field `type`) in the REST API and MCP. Nothing is ended or deleted by itself. Kim is a *Member* from 2020-01-01
-(open):
-
-| Kim adds or changes … | Answer |
-|---|---|
-| *Member* again from 2027-06-01 | refused: *The person already has a membership of this type in this period.* (as before) |
-| *Honorary member* from 2020-01-01 (the first day of the running one) | refused: the running one would end before it began – correct or delete it |
-| *Honorary member* from 2019-01-01 to 2020-06-30 (before the running one began) | refused, naming *Member from 01/01/2020 to open* |
-| *Edit* of an ended membership with an empty last day while the next one follows | refused: correcting the days never ends another membership |
-
-A membership that **begins later** is never ended by itself either. Lee has *Member* from 2027-09-01:
-
-```text
-Lee      Member                                       2027-09-01 ──────▶ (open)
-         Honorary member from 2027-04-01, open      → refused: "… the membership Member from 01/09/2027 to open …"
-         Honorary member 2027-04-01 to 2027-08-31   → accepted (ends the day before)
-```
-
-### Everywhere the same
-
-The rule sits in one place of the business logic, and every way in uses it:
-
-| Way in | What happens |
-|---|---|
-| person page, *Add membership* | change of the type with a message, or a refusal as a message |
-| REST `POST /people/{id}/memberships`, MCP `add_membership` | change of the type – the answer lists all memberships, the ended one with its new `ends_on`; otherwise 422 |
-| person page *Edit*, REST `PATCH /people/{id}/memberships/{number}`, MCP `update_membership` | ends nothing; an overlap answers 422 |
-| import (file, Webling, REST `POST /people`, MCP) | a type the person already has (or had) is not imported again, as before; another type is a change of the type, and a [rollback](import.md) of the import lets the old membership run again; a conflict is a message of the row (*membership_type Honorary member: The person has the membership Member from …*), the rest of the row is imported |
-| application form ([Registration and public forms](registration.md)) | a person whose open-ended membership runs or begins later – of any type – gets no new one: a form never changes the type of a member, the office does |
-| registration for an event with a membership for its duration | only for non-members, never on days another membership covers ([details](event-memberships.md)) |
-| *End membership on …*, *Delete* | only remove days, never make an overlap |
-
-### Memberships at the same time from older versions
-
-Older versions allowed memberships of **different** types at the same time (e.g. *Member* and *Board member*). The update
-**changes none of them** – which one is right only the organisation knows. It notes how many people it found, and from then
-on:
-
-- *Administration → System status* shows the warning **Memberships at the same time** with the number of people and lists
-  them (at most 50) with their memberships at the same time and a link to the person;
-- a **system notification** tells the administrators (the bell, and a mail once); it goes away by itself when the last person
-  is corrected.
-
-```text
-Memberships at the same time – 2 people have memberships at the same time …        [Warning]
-  The update on 12/01/2028 found 2.
-  Ann Example
-    • Member 01/01/2020 – open
-    • Board member 01/01/2024 – open
-  Ben Example
-    • Member 01/01/2020 – 01/01/2024
-    • Honorary member 01/01/2024 – open          (both on 1 January 2024)
-```
-
-Correct each person on the person page, tab *Memberships*: end the older membership on the day before the newer one begins
-(Ann: *Member* → *Edit* → last day 2023-12-31; Ben the same), or delete one that was entered by mistake. A function such as
-*Board member* belongs into a [role](roles.md): give the role, then delete the membership. The list is computed on every call
-of the page – a corrected person leaves it at once. A membership for the duration of an event is not listed when another
-membership begins during the event: it ends the day before by itself, and the update that brought this rule ended the older ones of
-this kind (see [Membership for the duration of an event](event-memberships.md#when-the-membership-comes-moves-and-goes)).
+*Administration → System status* warns about people with **memberships at the same time** (possible only in data from
+before this rule) and lists them; correct them on the person page.
 
 ## On the person page
 
-The tab *Memberships* lists every membership with type, first day, last day and its status (running, begins later,
-ended). Who may see people (view) sees it; who may change people (edit) can
+At the top the page shows **Member**, **Date of joining** and – for who has left – **Date of leaving**. Below, *Memberships*
+lists every membership, the newest first:
+
+```text
+Regular member                           since 01/03/2023              running
+Associate member                         01/09/2018 to 28/02/2023      ended
+Holiday camp 2015 (Associate member)     01/08/2015 to 08/08/2015      ended
+```
 
 | Action | What happens |
 |---|---|
-| *Add membership* | type, first day (default today), optional last day and – for types with a joining fee – the joining fee of this membership (see below). A running membership of another type ends the day before ([change of the type](#a-change-of-the-type)) |
-| *End membership* | the last day, default today; shown while a membership has no last day or one in the future |
-| *Edit* | corrects the first or the last day (an empty last day lets an ended membership run again – if no other membership follows) |
-| *Delete* | for a membership entered by mistake; it disappears from the history. To end a membership, give it a last day |
+| *Add membership* | type, first day (default today), optional last day; for a type with a joining fee also the joining fee of this membership |
+| *End membership* | the last day, default today |
+| *Edit* | corrects the type, the first or the last day |
+| *Delete* | for a membership entered by mistake; to end a membership, give it a last day |
 
-Every change is in the audit log (*Membership.created*, *.updated*, *.deleted*).
+A membership for the duration of an event names the event and links to it. It follows the registration and is changed
+there, not here.
 
-A **member number** is a custom field of the type *Automatic number*; given out *with the first open-ended membership* (the
-default), a person gets the next number when its first open-ended membership is added – on the person page, by the API, MCP
-or an import alike (see [Custom fields](person-fields.md), section *Automatic numbers*). *Member since*, the **date of joining**,
-fills itself in the same way while it is empty ([a date from the first membership](person-fields.md#a-date-from-the-first-membership-member-since)).
+**A new person**: the form *Create person* has *Membership type* and *Date of joining*. Choosing a type is enough to make
+the new person a member from that day; without a type the person is no member.
+
+A **member number** is a custom field of the type *Automatic number*; with the standard content a person gets the next
+number with the first lasting membership (see [Custom fields](person-fields.md)).
 
 ## In the list of people
 
-*People → People* shows three columns, which can be hidden: **Membership** (the type; *(ended)* or *(begins later)* when it
-is not running), **Member since** and **Member until**. A row shows one membership: the running one (of several from older
-versions, the one that began first), else the one that begins next, else the last one that ended.
+*People → People* has the column **Membership** (the type; *(ended)* or *(begins later)* when it is not running; a
+membership for the duration of an event with the name of the event) and, hidden at first, **Date of joining** and
+**Date of leaving**.
 
-The filter **Membership** finds people by the **membership status** on a **reference date** (empty = today), of one type or of any:
+The filter **Membership** finds people by their status (*running*, *ended*, *begins later*, *no membership*), of one type or
+of any, on a **reference day** (empty = today) or in a **period**:
 
-| Membership status | Who is found |
-|---|---|
-| running | a membership runs on the day |
-| ended | a membership ended before the day, and none runs on it |
-| begins later | a membership begins after the day |
-| no membership | no membership runs on the day (also people who never had one) |
+- **Who was a member in 2015?** Status *running*, *Whole year* 2015 (it fills in 01/01/2015 to 31/12/2015). Found is
+  everybody who was a member on at least one day of the year – also who was a member only for the duration of an event that
+  year; the column names the event, so they can be told apart.
+- *Memberships for the duration of an event* can be counted (the default), left out, or shown alone.
+- **Member for at least … years** (a filter of its own, for jubilees): who is a member today and joined at least so many
+  years ago.
 
-Example: *running · Member · 31.12.2026* lists everybody who was a member at the end of 2026 – also those who left since.
+**End membership on …**: select people, *Actions for … people → End membership on …*, a day and optionally a type. Every
+membership that still runs on that day gets it as its last day; memberships that begin later are left alone and counted in
+the message. Typical use: the members who did not pay by the deadline.
 
-### End membership on …
+*Events → Statistics*, block *Members*, counts the members by type on a day or in a period (also *Whole year*). Memberships for the
+duration of an event are rows of their own, and a last row says how many people were members only for the duration of an
+event.
 
-Select people in the list, *Actions for … people → End membership on …*: a day and optionally a type. The dialog names how many
-people (up to five by name) and the button what it does (*End 3 memberships*). Every membership that still
-runs on that day (of the type, or of all types) gets the day as its last day. Memberships that begin after the day are
-left alone and counted in the message (*2 memberships ended. 1 begins after this day and was left alone.*); memberships that
-ended earlier are not changed. Typical use: the members who did not pay by the deadline, *End membership on 31.12.*.
+## Groups by rules
 
-## Groups by the rule "Membership"
+- **Membership: Regular member** – everybody whose lasting membership of the type runs today. Who is a member only for the
+  duration of an event is not put into such a group.
+- **Years of membership** – from/to full years since the date of joining, for who is a member today. Example: *from 25* is
+  the group of everybody who has been a member for 25 years or more.
 
-A group by rules with the rule *Membership: Member* contains everybody whose membership of the type is **running today**: the
-first day must have come and the last day must not have passed. Groups by rules follow a new, changed or ended membership at once, and are
-recalculated every hour, when they are saved and before every mailing – a membership that begins on 1 January puts the
-person into the group with the first hourly run on 1 January.
+Groups by rules follow a new, changed or ended membership at once, and are recalculated every hour.
 
 ## Membership types and fees
 
-*People → Membership types*: the name (unique), the **duration**, whether members of the type pay a fee (**Membership fee**) with
-its **fee interval**, the **fee** of one period, **when the invoices are made** and the **payment term**, what it is booked on (the
-**income account** and the cost centre, see [Accounting](accounting.md)), the **fee in the year of joining** and the **joining
-fee** with its own switch and payment term.
+*People → Membership types*. A type needs a **name** and whether its members pay a **membership fee**, with the amount. That
+is all the form shows at first. Everything else is added with **Add more functions** and stays visible once it is used:
+
+| Function | What it is for |
+|---|---|
+| *Fee interval and invoice run* | the fee interval, when the invoices are made, whether they wait for an approval, the payment term |
+| *Fee in the year of joining* | full, a part from a day of the year, by months, or none |
+| *End on non-payment* | proposes to end a membership whose fee stays unpaid (off unless it is added) |
+| *Joining fee* | once when somebody joins, in one or several instalments |
+| *Income account and cost centre* | income account and cost centre, only while the [accounting](accounting.md) is used; without it the type books on *Membership fees* |
+| *Text of the consent for events* | what people agree to when a registration makes them members of this type for the duration of an event |
+
+The standard content brings *Regular member* and *Associate member* (with a fee) and *Honorary member* (without). They are
+ordinary types: rename them, delete them, add your own.
 
 Every invoice of membership fees goes to the paying person (for a child its legal guardian, see [Families](families.md),
-otherwise the member) – two children of the same legal guardian are on one invoice when they have the same membership type.
-There is **one invoice per membership type**: a legal guardian who is a member of *Adult* and pays for a child
-of *Youth* gets two invoices, each due after the payment term of its type. Kasmin makes them in one of two ways:
+otherwise the member), one invoice per membership type. Only **lasting** memberships are invoiced: who is a member for the
+duration of an event pays what the event says, never the fee of the type and never a joining fee. Who does not pay is
+reminded as with every invoice ([Invoices](invoices.md)) and stays a member until the membership is ended – by hand, or
+proposed by [Ending on non-payment](#ending-on-non-payment).
+
+Kasmin makes the invoices in one of two ways:
 
 | Way | For | How |
 |---|---|---|
-| **By hand for a chosen year** | yearly types | the automation *Membership fees* (*Administration → Automations*, by button with a confirmation; setting *Year*, empty = the current year) – e.g. in January, or in autumn as a prepayment of the next year. It can be run again at any time: it only invoices what is still missing (e.g. members who joined since the last run). |
-| **By Kasmin on a day** | types whose invoices are made *on the first day of the period* or *some days before* | the automation *Membership fees per period* (daily 06:30, **with approval**, active): every day it lists the periods whose day has come, the approvers decide as for the payment reminders; in the mode *automatic* it invoices without asking. |
-
-The **duration** of a type is *open-ended* or *for the duration of an event* (until then the field was called
-*Valid for*, with the options *a calendar year* and *the duration of an event* – the types and their memberships stay as they
-were). An **open-ended** membership runs until it is ended (everything in this section); with *Membership fee* on, one fee per
-period is charged. Members of a type **for the duration of an event** come only from registrations, for the days of
-one event, never in the runs of the fees and without a joining fee – see
-[Membership for the duration of an event](event-memberships.md). The duration cannot be changed once the type has memberships.
-The filter *Membership* of the list of people can leave them out (*Kind of membership*: *open-ended only*).
-
-**Membership fee** (until then *Pays a fee*): members of the type pay a fee – for an open-ended type one per
-period, for a type for the duration of an event one per event. Who does not pay is reminded as with every invoice
-([Invoices](invoices.md)). With *End on non-payment after … days* Kasmin proposes, some days after the last reminder,
-to end the membership at the end of the last period paid – always after an approval, see
-[Ending on non-payment](#ending-on-non-payment). Without these days the person **stays a member** until you end the membership by
-hand – on the person page under *Memberships*, for several people with the bulk action *End membership on …* of the list of people
-(see above) –, best at the end of the last period paid: paid for 2026 but not for 2027, *End membership on 31.12.2026*.
-
-The **income account** is required: a new type has *Membership fees* preselected, and an empty income account
-is not accepted – in the admin interface and by REST (422); MCP leaves an empty value out, so the account stays. A type created
-over REST or MCP without `revenue_account` gets *Membership fees*. Deleting an income account later (only one without
-bookings can be deleted) sets *Membership fees* for the
-types that used it: they get *Membership fees* again. Example: the type *Supporting member* books on the account *Supporting
-members*; that account is deleted before anything was booked on it → the type books on *Membership fees* from then on. The joining
-fee is booked on the same account – the field is also shown for a type that has only a joining fee.
+| **By hand for a chosen year** | yearly fees | the automation *Membership fees* (*Administration → Automations*; setting *Year*, empty = the current year). It can be run again at any time: it only invoices what is still missing. |
+| **By Kasmin on a day** | types whose invoices are made *on the first day of the period* or *some days before* | the automation *Membership fees per period* (daily, with approval). |
 
 ### The fee interval
 
-Every open-ended type has a **fee interval**: *monthly*, *quarterly*, *half-yearly* or *yearly* (the default;
+Every type with a membership fee has a **fee interval**: *monthly*, *quarterly*, *half-yearly* or *yearly* (the default;
 every type from before stays yearly). The **fee of the type is the fee of one period** (the field is called *Monthly fee*, *Fee per
 quarter*, *Fee per half year* or *Yearly fee*), and **every period has an invoice of its own**. The periods follow the calendar,
 whatever day somebody joined:
@@ -370,9 +302,9 @@ from the next full year. Each can be chosen per type.
 
 ### The joining fee
 
-A type can have a **joining fee** – with its own switch *Charge a joining fee*, **independent of the membership fee** (a type
-without membership fee can have one as well). Its fields (amount, instalments, payment term) are shown only
-when the switch is on; switched off the joining fee is 0. It is charged once when somebody joins, **in one or in up to 20
+A type can have a **joining fee** – added with *Add more functions → Joining fee*, **independent of the membership fee** (a type
+without membership fee can have one as well); removed, the joining fee is 0. It is charged once when somebody joins for good
+(never for a membership for the duration of an event), **in one or in up to 20
 instalments**; the instalments are equal, the cents that do not divide go into the first one.
 
 **The invoice comes at once**: the standard automation *Joining fee invoice* (trigger *New membership*, mode *automatic*;
@@ -440,9 +372,9 @@ In 2028 all four pay 40.00.
 ### Ending on non-payment
 
 A member who does not pay is reminded as with every invoice ([Invoices](invoices.md#5-reminders-deadlines-credit-notes)).
-With **End on non-payment after … days after the last reminder** in the section *Membership fee* of a type, Kasmin proposes to end
-the membership when an invoice of its fee is still unpaid that many days after its last reminder. Empty or 0 = off. A new type
-suggests 14 days.
+With the function *End on non-payment* of a type (*Add more functions*), Kasmin proposes to end
+the membership when an invoice of its fee is still unpaid so many days after its last reminder. Without the function it is off;
+when it is added, 14 days are suggested.
 
 Timeline (yearly fee 60.00, reminders after the due date after 7 and 21 days, *End on non-payment after 14 days*):
 
@@ -566,50 +498,32 @@ everybody whose last reminder is that long ago – also old cases. Look through 
 
 ## REST API and MCP
 
+The development of the REST API and of MCP is paused; they offer what is listed here. The period of the filter, the dates
+worked out from the memberships and a new person with a membership are in the admin interface only.
+
 Scopes `people:read` / `people:write`:
 
-- `GET /people/{id}/memberships` – all memberships of a person with `status` (`running`, `future`, `ended`), `joining_fee` and
-  `joining_fee_installments`.
-- `POST /people/{id}/memberships` (`type` = id or name, `starts_on` default today, `ends_on`, optional `joining_fee` and
-  `joining_fee_installments`; default those of the type, `0` waives it). A running membership of another type ends the day
-  before (change of the type; the answer lists it with its new `ends_on`); the same type again or a membership that begins on
-  or after `starts_on` answers 422 (field `type`).
-- `PATCH /people/{id}/memberships/{number}` (`ends_on` = the last day, `null` lets it run again; `starts_on` corrects the first
-  day; an overlap with any other membership answers 422), `DELETE /people/{id}/memberships/{number}` (a membership entered by
-  mistake).
-- `POST /memberships/end` (`people` = list of person ids, `ends_on`, optional `type`): *End membership on …*; the answer counts
-  `ended`, `later` and `people`.
-- Membership types: `joining_fee`, `joining_fee_installments`, `first_year` (`full`, `cutoff`, `monthly`, `none`), `first_year_from`
-  (`MM-DD`, e.g. `07-01`) and `first_year_percent` in `GET|POST /membership-types` and `PATCH /membership-types/{type}`; since
+- `GET /people/{id}/memberships` – all memberships of a person with `status` (`running`, `future`, `ended`), `joining_fee`,
+  `joining_fee_installments` and, for one for the duration of an event, `participation`, `event` and `event_title`.
+- `POST /people/{id}/memberships` (`type` = id or name of any type, `starts_on` default today, `ends_on`, optional
+  `joining_fee` and `joining_fee_installments`). A running membership of another type ends the day before; the same type
+  again or a membership that begins on or after `starts_on` answers 422 (field `type`).
+- `PATCH /people/{id}/memberships/{number}` (`starts_on`, `ends_on`; an overlap answers 422),
+  `DELETE /people/{id}/memberships/{number}`.
+- `POST /memberships/end` (`people`, `ends_on`, optional `type`): *End membership on …*.
+- Membership types (`GET|POST /membership-types`, `PATCH /membership-types/{type}`): `name`, `pays_fee`, `fee`,
   `fee_interval` (`month`, `quarter`, `half_year`, `year`), `fee_run` (`manual` – only yearly –, `start`, `before`),
-  `fee_run_days`, `fee_due_days` and `joining_fee_due_days` (`null` = the setting of the invoices). `fee_run` `manual` with a
-  shorter interval answers 422 (field `fee_run`), `before` without days 422 (field `fee_run_days`). Example:
-  `PATCH /membership-types/Member` with `{"fee_interval": "quarter", "fee": 30, "fee_run": "before", "fee_run_days": 14,
-  "fee_due_days": 21}` – a fee of 30.00 per quarter, invoiced 14 days before each quarter, due after 21 days.
-  `nonpayment_end_days` – days after the last reminder until an unpaid fee ends the membership (1–365, with approval);
-  `null` or `0` = off, also the default of a type created over REST/MCP (the form suggests 14). MCP switches it off with `0`.
-  Only for open-ended types with a membership fee; otherwise it is saved as `null`. `first_period` (`months`,
-  `full`; 422 for anything else) and `fee_approval` (boolean).
-- Automations (scope `automations:write`): the standard automations *Membership fees per period* (`membership_period_invoices`,
-  setting `send`) and *Joining fee invoice* (`joining_fee_invoices`, trigger `on_membership_added`, setting `send`) are changed and
-  started like every other ([Automations](automations.md)). *End memberships on non-payment* (`membership_nonpayment`) has no settings and never runs without approval: `mode` `automatic` answers 422. The list: `POST
-  /automations/membership_nonpayment/preview` (MCP `preview_automation`, scope `automations:read`), each item with `key`
-  (`membership:<id>:<last day>`), `label` (name – type) and `details`; started with `POST /automations/membership_nonpayment/run`
-  (`automations:run`); approved with `POST /automation-runs/{id}/decision` with `{"decision": "approve", "excluded":
-  ["membership:17:2026-12-31"]}` (scope `approvals:decide`, MCP `decide_approval`) – everything but the excluded items ends.
+  `fee_run_days`, `fee_due_days`, `fee_approval`, `first_period` (`months`, `full`), `first_year` (`full`, `cutoff`,
+  `monthly`, `none`), `first_year_from`, `first_year_percent`, `joining_fee`, `joining_fee_installments`,
+  `joining_fee_due_days`, `nonpayment_end_days` (`null` or `0` = off), `revenue_account`, `cost_center`, `consent_text`.
+  A type has no duration (`validity`) any more.
+- `GET /statistics`: `members.types[]` with `type`, `for_event` and `count`; `members.total` counts people with a lasting
+  membership, `members.event_only` (with `event_members=1`) those who are members only for the duration of an event.
+- The standard automations *Membership fees per period* (`membership_period_invoices`), *Joining fee invoice*
+  (`joining_fee_invoices`) and *End memberships on non-payment* (`membership_nonpayment`, never without approval) are
+  started like every other ([Automations](automations.md)).
 - MCP: `list_memberships`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships`,
   `list_membership_types`, `create_membership_type`, `update_membership_type`.
 
-Example: `POST /memberships/end` with `{"people": ["01J…", "01K…"], "ends_on": "2027-12-31", "type": "Member"}`.
-
 Example of a change of the type: `POST /people/01J…/memberships` with `{"type": "Honorary member", "starts_on": "2027-04-01"}`
-on 15 March 2027 answers 201 with
-
-```json
-{"data": [
-  {"id": 42, "name": "Honorary member", "starts_on": "2027-04-01", "ends_on": null, "status": "future"},
-  {"id": 17, "name": "Member", "starts_on": "2020-01-01", "ends_on": "2027-03-31", "status": "running"}
-]}
-```
-
-(shortened: every item has all the fields of `GET`).
+answers 201 with the new membership and the one that ended the day before.

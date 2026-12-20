@@ -261,7 +261,7 @@ final class Memberships
             if (! $membership->isForEvent() && self::givesWay($other, $startsOn, $endsOn)) {
                 continue;
             }
-            throw (int) $other->membership_type_id === (int) $membership->membership_type_id ? ValidationException::withMessages(['type' => [__('memberships.overlap')]]) : self::overlapError($other);
+            throw $other->membership_type_id === $membership->membership_type_id ? ValidationException::withMessages(['type' => [__('memberships.overlap')]]) : self::overlapError($other);
         }
     }
 }

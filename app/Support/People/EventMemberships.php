@@ -44,6 +44,9 @@ class EventMemberships
     /** @var array<string, mixed>|null what typeOf() and isMember() found during a run of the invoices (remembering()) */
     private static ?array $memo = null;
 
+    /** @var array<string, array{type: MembershipType|null, fee: int}> the types and fees of the roles found during such a run */
+    private static array $roles = [];
+
     /**
      * Runs $run – a run of the invoices, which asks for every registration of the event again and again – with the types of
      * the roles and who is a member kept (0.39.1: 300 registrations made 1 400 queries of roles and types each). Nothing in
@@ -62,6 +65,9 @@ class EventMemberships
             return $run();
         } finally {
             self::$memo = $outer;
+            if ($outer === null) {
+                self::$roles = [];
+            }
         }
     }
 
@@ -78,11 +84,13 @@ class EventMemberships
      */
     private static function roleOf(Participation $participation): array
     {
-        if (self::$memo !== null) {
-            return self::$memo['role|'.$participation->event_id.'|'.$participation->role_key] ??= self::findRole($participation);
+        if (self::$memo === null) {
+            return self::findRole($participation);
         }
+        // One run of invoices asks for the same role for every registration: looked up once.
+        $key = $participation->event_id.'|'.$participation->role_key;
 
-        return self::findRole($participation);
+        return self::$roles[$key] ??= self::findRole($participation);
     }
 
     /** @return array{type: ?MembershipType, fee: int} */
@@ -91,7 +99,7 @@ class EventMemberships
         $role = EventRole::query()->where('event_id', $participation->event_id)->where('role_key', $participation->role_key)->first();
         $type = $role?->event_membership_type_id !== null ? MembershipType::query()->find($role->event_membership_type_id) : null;
 
-        return ['type' => $type, 'fee' => $type !== null ? max(0, (int) $role?->event_membership_fee_cents) : 0];
+        return ['type' => $type, 'fee' => $role !== null && $type !== null ? max(0, $role->event_membership_fee_cents) : 0];
     }
 
     /** Whether the person is a member on that day: a running lasting membership (also one without a fee). */

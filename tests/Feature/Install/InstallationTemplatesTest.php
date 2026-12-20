@@ -318,10 +318,4 @@ class InstallationTemplatesTest extends TestCase
         putenv('KASMIN_TEMPLATE=children');
         $this->assertSame([], EnvConfig::problems());
     }
-
-    /** A value of the database or of a JSON answer as text (PHPStan: no cast of mixed). */
-    private static function str(mixed $value): string
-    {
-        return is_scalar($value) ? (string) $value : '';
-    }
 }

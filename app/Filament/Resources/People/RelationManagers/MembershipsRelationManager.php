@@ -132,7 +132,7 @@ class MembershipsRelationManager extends RelationManager
                     }),
                 EditAction::make()->visible($mayEdit)
                     ->using(fn (Membership $record, array $data): Membership => $this->guarded(fn () => Memberships::change($record, (string) $data['starts_on'], $data['ends_on'] ?? null,
-                        MembershipType::query()->findOrFail((int) $data['membership_type_id'])))),
+                        MembershipType::query()->findOrFail((int) self::number($data['membership_type_id'] ?? null))))),
                 DeleteAction::make()->visible($mayEdit),
                 // It follows the registration: cancelled, moved or given another role there.
                 Action::make('event')->label(__('event_memberships.to_event'))->icon('heroicon-o-calendar-days')->color('gray')
@@ -152,8 +152,8 @@ class MembershipsRelationManager extends RelationManager
     /** "since 01/03/2023" while it has no last day, else "01/09/2018 to 28/02/2023". */
     public static function period(Membership $membership): string
     {
-        $from = $membership->getAttribute('starts_on')?->isoFormat('L');
-        $until = $membership->getAttribute('ends_on')?->isoFormat('L');
+        $day = fn (string $key): ?string => ($date = $membership->getAttribute($key)) instanceof \DateTimeInterface ? Carbon::parse($date)->isoFormat('L') : null;
+        [$from, $until] = [$day('starts_on'), $day('ends_on')];
 
         return (string) ($until === null ? __('memberships.period_since', ['from' => $from]) : __('memberships.period_until', ['from' => $from, 'until' => $until]));
     }

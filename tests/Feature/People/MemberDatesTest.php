@@ -246,7 +246,7 @@ class MemberDatesTest extends TestCase
 
         // Type, first and last day of a lasting membership can be corrected.
         $list->callTableAction('edit', $old, data: ['membership_type_id' => $this->regular->id, 'starts_on' => '2018-10-01', 'ends_on' => '2023-02-28'])->assertHasNoTableActionErrors();
-        $this->assertSame([$this->regular->id, '2018-10-01'], [$old->refresh()->membership_type_id, $old->getAttribute('starts_on')?->toDateString()]);
+        $this->assertSame($this->regular->id, $old->refresh()->membership_type_id);
         $this->assertSame('2018-10-01', $this->dates($ann)['joined']);
 
         // Who has left: the day of leaving is shown.
@@ -262,7 +262,8 @@ class MemberDatesTest extends TestCase
             ->assertSchemaStateSet(['membership_starts_on' => '2027-03-15'])->fillForm(['membership_starts_on' => '2027-02-01'])->call('create')->assertHasNoFormErrors();
         $nora = Person::query()->where('first_name', 'Nora')->sole();
         $membership = $nora->memberships()->sole();
-        $this->assertSame([$this->regular->id, '2027-02-01', null, null], [$membership->membership_type_id, $membership->getAttribute('starts_on')?->toDateString(), $membership->getAttribute('ends_on'), $membership->participation_id]);
+        $this->assertSame([$this->regular->id, null], [$membership->membership_type_id, $membership->participation_id]);
+        $this->assertSame(['status' => 'running', 'day' => null, 'joined' => '2027-02-01', 'left' => null], $this->dates($nora));
         $this->assertSame('M-0001', app(PersonFields::class)->values($nora)[$number->id] ?? null, 'the member number comes with the membership');
 
         // Without a type: a person who is no member.
@@ -320,7 +321,7 @@ class MemberDatesTest extends TestCase
         $this->assertSame(['Date of joining', 'Date of leaving'], [ListColumns::label('member_joined'), ListColumns::label('member_left')]);
         $this->assertTrue(ListColumns::shown('member_joined', $this->camp));
 
-        $copy = app(DataExport::class)->for($ann)['person']['memberships'];
+        $copy = data_get(app(DataExport::class)->for($ann), 'person.memberships');
         $this->assertEqualsCanonicalizing([['type' => 'Regular member', 'from' => '2018-09-01 00:00:00', 'to' => '2023-02-28 00:00:00'], ['type' => 'Associate member', 'from' => '2015-08-01 00:00:00', 'to' => '2015-08-08 00:00:00', 'event' => 'Holiday camp 2015']], $copy);
         $this->assertTrue($atCamp->isForEvent());
     }

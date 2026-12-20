@@ -1,237 +1,167 @@
 # Mitgliedschaften
 
 *Personen → Person → Mitgliedschaften* und *Personen → Mitgliedsarten*. Eine Mitgliedschaft sagt, dass eine Person von einem
-ersten bis zu einem letzten Tag Mitglied einer **Mitgliedsart** ist (z. B. *Mitglied*, *Förderndes Mitglied*, *Ehrenmitglied*) –
-eine Mitgliedschaft zur selben Zeit.
-Mitgliedschaften entscheiden, wer den Mitgliedsbeitrag zahlt, wer in Gruppen mit der Regel *Mitgliedschaft* ist und was die
-Personenseite und die Personenliste zeigen.
+ersten bis zu einem letzten Tag Mitglied einer **Mitgliedsart** ist (mit den Standardinhalten: *Ordentliches Mitglied*,
+*Außerordentliches Mitglied*, *Ehrenmitglied*). Mitgliedschaften entscheiden, wer den Mitgliedsbeitrag zahlt, wer in Gruppen
+mit der Regel *Mitgliedschaft* ist und was die Personenseite und die Personenliste zeigen.
 
-## Eine Mitgliedschaft vom ersten bis zum letzten Tag
+Eine Mitgliedschaft ist entweder **dauerhaft** – sie läuft, bis sie beendet wird – oder **für die Dauer einer
+Veranstaltung**: Dann hat eine Anmeldung sie angelegt, nur für die Tage dieser Veranstaltung (siehe
+[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). Beide verwenden dieselben Arten; eine Art genügt
+für dauerhafte Mitglieder und für Mitglieder eines einzelnen Lagers.
 
-```
-          erster Tag (starts_on)                      letzter Tag (ends_on)
-               │                                            │
-  ─────────────┼──────────────── läuft ─────────────────────┼─────────── beendet ──────▶ Zeit
-  beginnt      │                                            │
-  später       2026-01-01                                   2027-06-30
-```
+## Mitglied, Eintrittsdatum, Austrittsdatum
 
-- **Läuft** an einem Tag heißt: begonnen (erster Tag an oder vor diesem Tag) und nicht beendet (kein letzter Tag, oder der letzte
-  Tag an oder nach diesem Tag). Der letzte Tag zählt ganz: Eine Mitgliedschaft, die am 30. Juni endet, läuft am 30. Juni und ist
-  am 1. Juli beendet.
-- **Beginnt später**: Der erste Tag kommt noch, z. B. eine heute eingetragene Mitgliedschaft ab 1. Jänner.
-- **Beendet**: Der letzte Tag ist vorbei. Beenden löscht nichts – die Personenseite behält den ganzen Verlauf.
+Kasmin führt dafür kein Feld. Es rechnet sie bei jeder Anzeige aus den Mitgliedschaften aus; sie stimmen daher, sobald
+eine Mitgliedschaft hinzugefügt, korrigiert oder gelöscht ist:
+
+| Was | Wie es berechnet wird |
+|---|---|
+| **Mitglied** | *läuft* (eine Mitgliedschaft läuft heute, mit ihrer Art), *beginnt am …*, *beendet am …* oder *nie Mitglied* |
+| **Eintrittsdatum** | der erste Tag der ersten dauerhaften Mitgliedschaft |
+| **Austrittsdatum** | der letzte Tag der letzten dauerhaften Mitgliedschaft – nur solange keine dauerhafte mehr offen ist |
+
+Mitgliedschaften für die Dauer einer Veranstaltung zählen für die beiden Daten nicht: Wer nur für ein Lager Mitglied war,
+ist nie eingetreten. Eine Mitgliedschaft, die am Tag vor ihrem ersten Tag endet, kam nie zustande und zählt nirgends.
+
+Beispiel: Kim war vom 01.09.2018 bis 28.02.2023 *Außerordentliches Mitglied* und ist seit 01.03.2023 *Ordentliches
+Mitglied* → *Ordentliches Mitglied – läuft*, Eintrittsdatum 01.09.2018, kein Austrittsdatum.
+
+Die Daten stehen auf der Personenseite, als Spalten in der Personenliste (und damit in ihrem Export), als Spalten in den
+Listen einer Veranstaltung und in eigenen Listen und als Platzhalter in Mails (`{{ recipient.member_since }}`,
+`{{ recipient.member_until }}`).
 
 ## Eine Mitgliedschaft zur selben Zeit
 
-Eine Person hat **an jedem Tag höchstens eine Mitgliedschaft**, gleich welcher Art – auch eine Mitgliedschaft für die Dauer einer
-Veranstaltung (siehe [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). So steht es meist in den
-Statuten: Ein Ehrenmitglied ist eine eigene Art (*Ehrenmitglied*), kein Zusatz zu *Mitglied*; Funktionen wie der Vorstand sind
-[Rollen](roles.md), keine Mitgliedschaften. Wer am 30. Juni austritt und am 1. September wieder eintritt, hat zwei
-Mitgliedschaften nacheinander: 2020-01-01 bis 2027-06-30 und ab 2027-09-01.
+Eine Person hat **an jedem Tag höchstens eine Mitgliedschaft**, gleich welcher Art. Ein Ehrenmitglied ist eine eigene Art,
+nichts Zusätzliches zu *Ordentliches Mitglied*; Funktionen wie der Vorstand sind [Rollen](roles.md), keine Mitgliedschaften.
+Wer am 30. Juni austritt und am 1. September wieder eintritt, hat zwei Mitgliedschaften nacheinander.
+
+Eine Mitgliedschaft **läuft** von ihrem ersten bis zu ihrem letzten Tag (der letzte Tag zählt ganz), **beginnt später**
+davor und ist danach **beendet**. Beenden löscht nichts: Der Verlauf bleibt.
 
 ### Ein Wechsel der Art
 
-Wird eine Mitgliedschaft einer **anderen Art** hinzugefügt, während an ihrem ersten Tag eine läuft, **wechselt die Art**: Die
-laufende Mitgliedschaft endet **am Tag davor**, die neue beginnt an ihrem ersten Tag. Sonst ist nichts zu tun.
+Wer eine Mitgliedschaft einer **anderen Art** hinzufügt, während an deren erstem Tag eine läuft, wechselt die Art: Die
+laufende Mitgliedschaft endet **am Tag davor**, die neue beginnt an ihrem ersten Tag.
 
 ```text
-Kim: Mitglied seit 2020-01-01; ab 2027-04-01 ist Kim Ehrenmitglied
-
-vorher   Mitglied          2020-01-01 ────────────────────────────────────────▶ (offen)
-
+vorher   Ordentliches Mitglied   2020-01-01 ──────────────────────────────────▶ (offen)
          Mitgliedschaft hinzufügen: Ehrenmitglied, erster Tag 2027-04-01
-
-nachher  Mitglied          2020-01-01 ──────────────── 2027-03-31
-         Ehrenmitglied                                  2027-04-01 ───────────▶ (offen)
+nachher  Ordentliches Mitglied   2020-01-01 ──────────────── 2027-03-31
+         Ehrenmitglied                                        2027-04-01 ─────▶ (offen)
 ```
 
-- Die Personenseite sagt, welche Mitgliedschaft wann endet: *Wechsel der Art: Die Mitgliedschaft Mitglied endet am 31.03.2027.*
-  Das Protokoll hält *membership.type_changed* bei der alten Mitgliedschaft fest.
-- Eine Mitgliedschaft, die später enden würde (z. B. gekündigt zum 31. Dezember), endet ebenso am Tag vor der neuen.
-- Beiträge: Der Jahreslauf zählt einen Jahresbeitrag je Person und Jahr, den der zuerst begonnenen Mitgliedschaft (siehe
-  [Grenzen](#grenzen)): Kim zahlt für 2027 den Beitrag von *Mitglied* und ab 2028 den von *Ehrenmitglied* (hier keinen).
-- **Ein Wechsel der Art schuldet keine Beitrittsgebühr** – die Person tritt nicht bei, sie ist schon Mitglied. Das gilt immer,
-  wenn am Tag vor dem neuen ersten Tag eine unbefristete Mitgliedschaft läuft: die, die jetzt endet, oder eine,
-  die an diesem Tag schon geendet hat (z. B. *Mitglied* beendet zum 31.12.2026, *Förderndes Mitglied*
-  ab 01.01.2027). Der Betrag bei *Mitgliedschaft hinzufügen*, in REST (`joining_fee`) und MCP wird dann nicht verwendet; die
-  Personenseite meldet *Wechsel der Art: keine Beitrittsgebühr*. Das gilt auf jedem Weg: Personenseite, REST/MCP,
-  Bewerbungsformular, Import (der nie eine verrechnet) und Automationen. Ein **neuer Eintritt** – am Tag davor keine
-  unbefristete Mitgliedschaft, auch nach einer Lücke von einem Tag oder nach einer Mitgliedschaft für die Dauer einer
-  Veranstaltung – schuldet die Beitrittsgebühr seiner Art:
+Ein Wechsel der Art kostet **keine Beitrittsgebühr** – die Person ist schon Mitglied (am Tag vor dem neuen ersten Tag läuft
+eine dauerhafte Mitgliedschaft). Nach einer Lücke von einem Tag oder mehr, oder nach einer Mitgliedschaft nur für die Dauer
+einer Veranstaltung, ist es ein neuer Eintritt mit der Beitrittsgebühr der Art.
 
-  ```text
-  Mitglied 2020-01-01 – (offen)        + Förderndes Mitglied ab 2027-04-01  → Wechsel der Art, Beitrittsgebühr 0
-  Mitglied 2020-01-01 – 2026-12-31     + Förderndes Mitglied ab 2027-01-01  → Wechsel der Art, Beitrittsgebühr 0
-  Mitglied 2020-01-01 – 2026-12-30     + Förderndes Mitglied ab 2027-01-01  → neuer Eintritt, Beitrittsgebühr von Förderndes Mitglied
-  ```
+Alles andere, was einer Person an einem Tag zwei Mitgliedschaften gäbe, wird mit einer Meldung abgelehnt (REST und MCP: 422,
+Feld `type`): dieselbe Art noch einmal im Zeitraum, oder eine Mitgliedschaft, die am oder vor dem ersten Tag einer
+vorhandenen beginnt. Nichts wird von selbst beendet oder gelöscht. Das gilt auf jedem Weg – Personenseite, Import,
+Beitrittsformular, REST und MCP. Eine Mitgliedschaft für die Dauer einer Veranstaltung entsteht nur für Personen, die an
+deren erstem Tag kein Mitglied sind, und sie endet am Tag, bevor eine dauerhafte Mitgliedschaft während der Veranstaltung
+beginnt.
 
-### Was abgelehnt wird
-
-Alles andere, wodurch eine Person an einem Tag zwei Mitgliedschaften hätte, wird abgelehnt – in der Verwaltung mit einer
-Meldung, in der REST-API und über MCP mit 422 (Feld `type`). Nichts wird von selbst beendet oder gelöscht. Kim ist *Mitglied*
-ab 2020-01-01 (offen):
-
-| Kim fügt hinzu oder ändert … | Antwort |
-|---|---|
-| noch einmal *Mitglied* ab 2027-06-01 | abgelehnt: *Die Person hat in diesem Zeitraum schon eine Mitgliedschaft dieser Art.* (wie bisher) |
-| *Ehrenmitglied* ab 2020-01-01 (dem ersten Tag der laufenden) | abgelehnt: Die laufende würde enden, bevor sie begonnen hat – korrigieren oder löschen Sie sie |
-| *Ehrenmitglied* von 2019-01-01 bis 2020-06-30 (bevor die laufende begann) | abgelehnt, mit *Mitglied vom 01.01.2020 bis offen* |
-| *Bearbeiten* einer beendeten Mitgliedschaft mit leerem letztem Tag, während die nächste folgt | abgelehnt: Das Korrigieren der Tage beendet nie eine andere Mitgliedschaft |
-
-Auch eine Mitgliedschaft, die **später beginnt**, wird nie von selbst beendet. Lee hat *Mitglied* ab 2027-09-01:
-
-```text
-Lee      Mitglied                                     2027-09-01 ──────▶ (offen)
-         Ehrenmitglied ab 2027-04-01, offen         → abgelehnt: „… die Mitgliedschaft Mitglied vom 01.09.2027 bis offen …"
-         Ehrenmitglied 2027-04-01 bis 2027-08-31    → angenommen (endet am Tag davor)
-```
-
-### Überall gleich
-
-Die Regel steht an einer Stelle der Geschäftslogik, und jeder Weg hinein verwendet sie:
-
-| Weg | Was passiert |
-|---|---|
-| Personenseite, *Mitgliedschaft hinzufügen* | Wechsel der Art mit Meldung, oder eine Ablehnung als Meldung |
-| REST `POST /people/{id}/memberships`, MCP `add_membership` | Wechsel der Art – die Antwort listet alle Mitgliedschaften, die beendete mit ihrem neuen `ends_on`; sonst 422 |
-| Personenseite *Bearbeiten*, REST `PATCH /people/{id}/memberships/{nummer}`, MCP `update_membership` | beendet nichts; eine Überschneidung antwortet 422 |
-| Import (Datei, Webling, REST `POST /people`, MCP) | eine Art, die die Person hat (oder hatte), wird wie bisher nicht noch einmal importiert; eine andere Art ist ein Wechsel der Art, und ein [Rückgängigmachen](import.md) des Imports lässt die alte Mitgliedschaft wieder laufen; ein Konflikt ist eine Meldung der Zeile (*membership_type Ehrenmitglied: Die Person hat in diesem Zeitraum die Mitgliedschaft Mitglied vom …*), der Rest der Zeile wird importiert |
-| Formular *Bewerbung* ([Anmeldung und öffentliche Formulare](registration.md)) | wer eine laufende oder später beginnende unbefristete Mitgliedschaft hat – gleich welcher Art –, bekommt keine neue: Ein Formular wechselt nie die Art eines Mitglieds, das tut das Büro |
-| Anmeldung zu einer Veranstaltung mit Mitgliedschaft für ihre Dauer | nur für Nicht-Mitglieder, nie an Tagen, die eine andere Mitgliedschaft abdeckt ([Details](event-memberships.md)) |
-| *Mitgliedschaft beenden zum …*, *Löschen* | entfernen nur Tage, machen nie eine Überschneidung |
-
-### Gleichzeitige Mitgliedschaften aus älteren Versionen
-
-Ältere Versionen erlaubten Mitgliedschaften **verschiedener** Arten zur selben Zeit (z. B. *Mitglied* und *Vorstandsmitglied*).
-Das Update **ändert keine davon** – welche richtig ist, weiß nur die Organisation. Es hält fest, wie viele Personen es gefunden
-hat, und ab dann:
-
-- zeigt *Verwaltung → Systemstatus* die Warnung **Gleichzeitige Mitgliedschaften** mit der Zahl der Personen und listet sie
-  (höchstens 50) mit ihren gleichzeitigen Mitgliedschaften und einem Link zur Person auf;
-- meldet eine **Systembenachrichtigung** es den Administratorinnen und Administratoren (die Glocke, einmal auch per Mail); sie
-  verschwindet von selbst, sobald die letzte Person korrigiert ist.
-
-```text
-Gleichzeitige Mitgliedschaften – 2 Personen haben gleichzeitige Mitgliedschaften …     [Warnung]
-  Das Update am 12.01.2028 hat 2 gefunden.
-  Ann Beispiel
-    • Mitglied 01.01.2020 – offen
-    • Vorstandsmitglied 01.01.2024 – offen
-  Ben Beispiel
-    • Mitglied 01.01.2020 – 01.01.2024
-    • Ehrenmitglied 01.01.2024 – offen               (beide am 1. Jänner 2024)
-```
-
-Korrigieren Sie jede Person auf der Personenseite, Reiter *Mitgliedschaften*: Beenden Sie die ältere Mitgliedschaft am Tag vor
-dem Beginn der neueren (Ann: *Mitglied* → *Bearbeiten* → letzter Tag 2023-12-31; Ben ebenso), oder löschen Sie eine irrtümlich
-eingetragene. Eine Funktion wie *Vorstandsmitglied* gehört in eine [Rolle](roles.md): Rolle vergeben, dann die Mitgliedschaft
-löschen. Die Liste wird bei jedem Aufruf der Seite berechnet – eine korrigierte Person verschwindet sofort daraus. Auch eine
-Eine Mitgliedschaft für die Dauer einer Veranstaltung erscheint nicht, wenn während der Veranstaltung eine andere Mitgliedschaft
-beginnt: Sie endet von selbst am Tag davor, und das Update mit dieser Regel hat die älteren Fälle dieser Art beendet (siehe
-[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#wann-die-mitgliedschaft-entsteht-wandert-und-geht)).
+*Verwaltung → Systemstatus* warnt vor Personen mit **gleichzeitigen Mitgliedschaften** (nur in Daten aus der Zeit vor
+dieser Regel möglich) und listet sie; korrigieren Sie sie auf der Personenseite.
 
 ## Auf der Personenseite
 
-Der Reiter *Mitgliedschaften* zeigt jede Mitgliedschaft mit Art, erstem Tag, letztem Tag und Stand (läuft, beginnt später,
-beendet). Wer Personen sehen darf (Ansehen), sieht ihn; wer Personen ändern darf (Bearbeiten), kann
+Oben zeigt die Seite **Mitglied**, **Eintrittsdatum** und – bei Ausgetretenen – **Austrittsdatum**. Darunter listet
+*Mitgliedschaften* jede Mitgliedschaft, die neueste zuerst:
+
+```text
+Ordentliches Mitglied                             seit 01.03.2023              läuft
+Außerordentliches Mitglied                        01.09.2018 bis 28.02.2023    beendet
+Ferienlager 2015 (Außerordentliches Mitglied)     01.08.2015 bis 08.08.2015    beendet
+```
 
 | Aktion | Was passiert |
 |---|---|
-| *Mitgliedschaft hinzufügen* | Art, erster Tag (vorbelegt heute), optional letzter Tag und – bei Arten mit Beitrittsgebühr – die Beitrittsgebühr dieser Mitgliedschaft (siehe unten). Eine laufende Mitgliedschaft einer anderen Art endet am Tag davor ([Wechsel der Art](#ein-wechsel-der-art)) |
-| *Mitgliedschaft beenden* | der letzte Tag, vorbelegt heute; sichtbar, solange eine Mitgliedschaft keinen oder einen künftigen letzten Tag hat |
-| *Bearbeiten* | korrigiert den ersten oder letzten Tag (ein leerer letzter Tag lässt eine beendete Mitgliedschaft wieder laufen – wenn keine weitere Mitgliedschaft folgt) |
-| *Löschen* | für eine irrtümlich eingetragene Mitgliedschaft; sie verschwindet aus dem Verlauf. Zum Beenden einen letzten Tag eintragen |
+| *Mitgliedschaft hinzufügen* | Art, erster Tag (Vorgabe heute), optional letzter Tag; bei einer Art mit Beitrittsgebühr auch die Beitrittsgebühr dieser Mitgliedschaft |
+| *Mitgliedschaft beenden* | der letzte Tag, Vorgabe heute |
+| *Bearbeiten* | korrigiert die Art, den ersten oder den letzten Tag |
+| *Löschen* | für eine irrtümlich eingetragene Mitgliedschaft; zum Beenden geben Sie ihr einen letzten Tag |
 
-Jede Änderung steht im Protokoll (*Membership.created*, *.updated*, *.deleted*).
+Eine Mitgliedschaft für die Dauer einer Veranstaltung nennt die Veranstaltung und führt zu ihr. Sie folgt der Anmeldung und
+wird dort geändert, nicht hier.
 
-Eine **Mitgliedsnummer** ist ein Stammdatenfeld der Art *automatische Nummer*; bei *Nummer vergeben bei: erster
-unbefristeter Mitgliedschaft* (Voreinstellung) bekommt eine Person die nächste Nummer, sobald ihre erste unbefristete
-Mitgliedschaft eingetragen wird – auf der Personenseite, über die API, MCP oder einen Import gleichermaßen (siehe
-[Stammdatenfelder](person-fields.md), Abschnitt *Automatische Nummern*). Genauso trägt sich das **Eintrittsdatum** ein, solange es
-leer ist ([ein Datum aus der ersten Mitgliedschaft](person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum)).
+**Eine neue Person**: Das Formular *Person anlegen* hat *Mitgliedsart* und *Eintrittsdatum*. Die Art zu wählen genügt,
+damit die neue Person ab diesem Tag Mitglied ist; ohne Art ist sie kein Mitglied.
+
+Eine **Mitgliedsnummer** ist ein Stammdatenfeld der Art *Automatische Nummer*; mit den Standardinhalten bekommt eine Person
+die nächste Nummer mit der ersten dauerhaften Mitgliedschaft (siehe [Stammdatenfelder](person-fields.md)).
 
 ## In der Personenliste
 
-*Personen → Personen* zeigt drei Spalten, die sich ausblenden lassen: **Mitgliedschaft** (die Art; *(beendet)* oder *(beginnt
-später)*, wenn sie nicht läuft), **Mitglied seit** und **Mitglied bis**. Eine Zeile zeigt eine Mitgliedschaft: die laufende (von
-mehreren aus älteren Versionen die zuerst begonnene), sonst die als Nächstes beginnende, sonst die zuletzt beendete.
+*Personen → Personen* hat die Spalte **Mitgliedschaft** (die Art; *(beendet)* oder *(beginnt später)*, wenn sie nicht läuft;
+eine Mitgliedschaft für die Dauer einer Veranstaltung mit dem Namen der Veranstaltung) und, zunächst ausgeblendet,
+**Eintrittsdatum** und **Austrittsdatum**.
 
-Der Filter **Mitgliedschaft** findet Personen nach dem **Mitgliedsstatus** an einem **Stichtag** (leer = heute), einer Art oder
-aller Arten:
+Der Filter **Mitgliedschaft** findet Personen nach ihrem Mitgliedsstatus (*läuft*, *beendet*, *beginnt später*, *keine
+Mitgliedschaft*), einer Art oder aller Arten, an einem **Stichtag** (leer = heute) oder in einem **Zeitraum**:
 
-| Mitgliedsstatus | Wer gefunden wird |
-|---|---|
-| läuft | an dem Tag läuft eine Mitgliedschaft |
-| beendet | eine Mitgliedschaft endete vor dem Tag, und keine läuft an ihm |
-| beginnt später | eine Mitgliedschaft beginnt nach dem Tag |
-| keine Mitgliedschaft | an dem Tag läuft keine Mitgliedschaft (auch Personen, die nie eine hatten) |
+- **Wer war 2015 Mitglied?** Mitgliedsstatus *läuft*, *Ganzes Jahr* 2015 (trägt 01.01.2015 bis 31.12.2015 ein). Gefunden
+  wird, wer an mindestens einem Tag des Jahres Mitglied war – auch wer in dem Jahr nur für die Dauer einer Veranstaltung
+  Mitglied war; die Spalte nennt die Veranstaltung, so sind sie zu unterscheiden.
+- *Mitgliedschaften für die Dauer einer Veranstaltung* zählen mit (Vorgabe), bleiben weg oder werden allein gezeigt.
+- **Mitglied seit mindestens … Jahren** (ein eigener Filter, für Jubiläen): wer heute Mitglied ist und vor mindestens so
+  vielen Jahren eingetreten ist.
 
-Beispiel: *läuft · Mitglied · 31.12.2026* zeigt alle, die Ende 2026 Mitglied waren – auch die, die seither ausgetreten sind.
+**Mitgliedschaft beenden zum …**: Personen auswählen, *Aktionen für … Personen → Mitgliedschaft beenden zum …*, ein Tag und
+optional eine Art. Jede Mitgliedschaft, die an diesem Tag noch läuft, bekommt ihn als letzten Tag; Mitgliedschaften, die
+später beginnen, bleiben unverändert und werden in der Meldung gezählt. Typisch: die Mitglieder, die bis zur Frist nicht
+gezahlt haben.
 
-### Mitgliedschaft beenden zum …
+*Veranstaltungen → Statistik*, Block *Mitglieder*, zählt die Mitglieder je Art an einem Stichtag oder in einem Zeitraum
+(auch *Ganzes Jahr*). Mitgliedschaften für die Dauer einer Veranstaltung sind eigene Zeilen, und eine letzte Zeile sagt,
+wie viele Personen nur für die Dauer einer Veranstaltung Mitglied waren.
 
-Personen in der Liste auswählen, *Aktionen für … Personen → Mitgliedschaft beenden zum …*: ein Tag und optional eine Art. Der Dialog
-nennt, wie viele Personen (bis fünf mit Namen), und der Knopf, was er tut (*3 Mitgliedschaften beenden*). Jede
-Mitgliedschaft, die an diesem Tag noch läuft (der Art oder aller Arten), bekommt den Tag als letzten Tag. Mitgliedschaften, die
-nach dem Tag beginnen, bleiben unverändert und werden in der Meldung gezählt (*2 Mitgliedschaften beendet. 1 beginnt nach diesem
-Tag und bleibt unverändert.*); früher beendete werden nicht geändert. Typischer Fall: wer bis zur Frist nicht gezahlt hat,
-*Mitgliedschaft beenden zum 31.12.*
+## Gruppen nach Regeln
 
-## Gruppen mit der Regel „Mitgliedschaft“
+- **Mitgliedschaft: Ordentliches Mitglied** – alle, deren dauerhafte Mitgliedschaft dieser Art heute läuft. Wer nur für die
+  Dauer einer Veranstaltung Mitglied ist, kommt nicht in eine solche Gruppe.
+- **Jahre der Mitgliedschaft** – von/bis volle Jahre seit dem Eintrittsdatum, für alle, die heute Mitglied sind. Beispiel:
+  *ab 25* ist die Gruppe aller, die seit 25 Jahren oder länger Mitglied sind.
 
-Eine Gruppe nach Regeln mit der Regel *Mitgliedschaft: Mitglied* enthält alle, deren Mitgliedschaft dieser Art **heute läuft**:
-Der erste Tag muss gekommen und der letzte Tag darf nicht vorbei sein. Gruppen nach Regeln folgen einer neuen, geänderten oder beendeten
-Mitgliedschaft sofort und werden stündlich, beim Speichern und vor jeder Aussendung neu berechnet – eine
-Mitgliedschaft ab 1. Jänner bringt die Person mit dem ersten stündlichen Lauf am 1. Jänner in die Gruppe.
+Gruppen nach Regeln folgen einer neuen, geänderten oder beendeten Mitgliedschaft sofort und werden stündlich neu berechnet.
 
 ## Mitgliedsarten und Beiträge
 
-*Personen → Mitgliedsarten*: der Name (eindeutig), die **Dauer**, ob Mitglieder dieser Art einen Beitrag zahlen
-(**Mitgliedsbeitrag**) mit seinem **Beitragsintervall**, der **Beitrag** eines Zeitraums, **wann die Rechnungen entstehen** und das
-**Zahlungsziel**, worauf er gebucht wird (das **Ertragskonto** und die Kostenstelle, siehe [Buchhaltung](accounting.md)), der
-**Beitrag im Eintrittsjahr** und die **Beitrittsgebühr** mit eigenem Schalter und Zahlungsziel.
+*Personen → Mitgliedsarten*. Eine Art braucht einen **Namen** und die Angabe, ob ihre Mitglieder einen **Mitgliedsbeitrag**
+zahlen, mit dem Betrag. Mehr zeigt das Formular zunächst nicht. Alles Weitere kommt mit **Weitere Funktionen hinzufügen**
+dazu und bleibt sichtbar, sobald es verwendet wird:
 
-Jede Rechnung über Mitgliedsbeiträge geht an die zahlende Person (für ein Kind seine erziehungsberechtigte Person, siehe
-[Familien](families.md), sonst das Mitglied) – zwei Kinder derselben erziehungsberechtigten Person stehen auf einer Rechnung, wenn sie
-dieselbe Mitgliedsart haben. Es gibt **eine Rechnung je Mitgliedsart**: Eine erziehungsberechtigte Person, die
-Mitglied der Art *Erwachsene* ist und für ein Kind der Art *Jugend* zahlt, bekommt zwei Rechnungen, jede fällig nach dem
-Zahlungsziel ihrer Art. Kasmin erstellt sie auf einem von zwei Wegen:
+| Funktion | Wofür |
+|---|---|
+| *Beitragsintervall und Rechnungslauf* | das Beitragsintervall, wann die Rechnungen entstehen, ob sie auf eine Freigabe warten, das Zahlungsziel |
+| *Beitrag im Eintrittsjahr* | voll, ein Anteil ab einem Tag im Jahr, nach Monaten oder keiner |
+| *Ende bei Nichtzahlung* | schlägt vor, eine Mitgliedschaft zu beenden, deren Beitrag offen bleibt (aus, solange es nicht hinzugefügt ist) |
+| *Beitrittsgebühr* | einmal beim Eintritt, in einer oder mehreren Raten |
+| *Ertragskonto und Kostenstelle* | nur solange die [Buchhaltung](accounting.md) verwendet wird; ohne Angabe bucht die Art auf *Mitgliedsbeiträge* |
+| *Zustimmungstext für Veranstaltungen* | wozu Personen zustimmen, wenn eine Anmeldung sie für die Dauer einer Veranstaltung zu Mitgliedern dieser Art macht |
+
+Die Standardinhalte bringen *Ordentliches Mitglied* und *Außerordentliches Mitglied* (mit Beitrag) und *Ehrenmitglied*
+(ohne). Es sind gewöhnliche Arten: Sie können sie umbenennen, löschen und eigene hinzufügen.
+
+Jede Rechnung über Mitgliedsbeiträge geht an die zahlende Person (bei einem Kind die erziehungsberechtigte Person, siehe
+[Familien](families.md), sonst das Mitglied), eine Rechnung je Mitgliedsart. Verrechnet werden nur **dauerhafte**
+Mitgliedschaften: Wer für die Dauer einer Veranstaltung Mitglied ist, zahlt, was die Veranstaltung festlegt, nie den Beitrag
+der Art und nie eine Beitrittsgebühr. Wer nicht zahlt, wird wie bei jeder Rechnung erinnert ([Rechnungen](invoices.md)) und
+bleibt Mitglied, bis die Mitgliedschaft beendet wird – von Hand, oder vorgeschlagen durch
+[Beenden bei Nichtzahlung](#beenden-bei-nichtzahlung).
+
+Kasmin erstellt die Rechnungen auf einem von zwei Wegen:
 
 | Weg | Für | Wie |
 |---|---|---|
-| **Von Hand für ein gewähltes Jahr** | jährliche Arten | die Automation *Mitgliedsbeiträge* (*Administration → Automatisierungen*, per Schaltfläche mit Bestätigung; Einstellung *Jahr*, leer = aktuelles Jahr) – z. B. im Jänner oder im Herbst als Vorauszahlung für das nächste Jahr. Sie lässt sich beliebig oft wieder starten: Sie verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist). |
-| **Von Kasmin an einem Tag** | Arten, deren Rechnungen *am 1. des Zeitraums* oder *einige Tage vorher* entstehen | die Automation *Mitgliedsbeiträge je Zeitraum* (täglich 06:30, **mit Freigabe**, aktiv): Sie listet jeden Tag die Zeiträume, deren Tag gekommen ist, die Freigebenden entscheiden wie bei den Zahlungserinnerungen; im Modus *Automatisch* verrechnet sie ohne Rückfrage. |
-
-Die **Dauer** einer Art ist *unbefristet* oder *für die Dauer einer Veranstaltung* (davor hieß das Feld *Gilt
-für*, mit *ein Kalenderjahr* und *die Dauer einer Veranstaltung* – die Arten und ihre Mitgliedschaften bleiben, wie sie waren).
-Eine **unbefristete** Mitgliedschaft läuft, bis sie beendet wird (alles in diesem Abschnitt); mit *Mitgliedsbeitrag* wird je
-Zeitraum ein Beitrag verrechnet. Mitglieder einer Art **für die Dauer einer Veranstaltung** entstehen nur durch
-Anmeldungen, für die Tage einer Veranstaltung, nie in den Beitragsläufen und ohne Beitrittsgebühr – siehe
-[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md). Die Dauer lässt sich nicht mehr ändern, sobald die Art
-Mitgliedschaften hat. Der Filter *Mitgliedschaft* der Personenliste kann sie ausblenden (*Art der Mitgliedschaft*: *nur
-unbefristete*).
-
-**Mitgliedsbeitrag** (davor *Zahlt Beitrag*): Mitglieder dieser Art zahlen einen Beitrag – bei einer unbefristeten
-Art je Zeitraum, bei einer Art für die Dauer einer Veranstaltung je Veranstaltung. Wer nicht zahlt, wird wie bei jeder Rechnung
-erinnert und gemahnt ([Rechnungen](invoices.md)). Mit *Bei Nichtzahlung beenden nach … Tagen* schlägt Kasmin einige Tage
-nach der letzten Mahnung vor, die Mitgliedschaft zum Ende des letzten bezahlten Zeitraums zu beenden – immer erst nach Freigabe,
-siehe [Beenden bei Nichtzahlung](#beenden-bei-nichtzahlung). Ohne diese Tage **bleibt die Person Mitglied**, bis Sie die
-Mitgliedschaft von Hand beenden – auf der Personenseite unter *Mitgliedschaften*, für mehrere Personen mit der Sammelaktion
-*Mitgliedschaft beenden zum …* der Personenliste (siehe oben) –, am besten zum Ende des letzten bezahlten Zeitraums: 2026 bezahlt,
-2027 nicht, *Mitgliedschaft beenden zum 31.12.2026*.
-
-Das **Ertragskonto** ist Pflicht: Eine neue Art hat *Mitgliedsbeiträge* vorausgewählt, ein leeres Ertragskonto
-wird nicht angenommen – in der Verwaltung und über REST (422); MCP lässt einen leeren Wert weg, das Konto bleibt. Eine Art, die
-über REST oder MCP ohne `revenue_account` angelegt wird, bekommt *Mitgliedsbeiträge*. Wird später ein Ertragskonto gelöscht
-(das geht nur ohne Buchungen), bekommen die Arten, die es verwendet haben, wieder *Mitgliedsbeiträge*. Beispiel: Die Art
-*Fördermitglied* bucht auf das Konto *Fördermitglieder*; dieses wird gelöscht, bevor darauf gebucht wurde → die Art bucht ab dann
-auf *Mitgliedsbeiträge*. Die Beitrittsgebühr wird auf dasselbe Konto gebucht – das Feld steht deshalb auch bei einer Art, die nur
-eine Beitrittsgebühr hat.
+| **Von Hand für ein gewähltes Jahr** | Jahresbeiträge | die Automation *Mitgliedsbeiträge* (*Verwaltung → Automationen*; Einstellung *Jahr*, leer = das laufende Jahr). Sie kann jederzeit wieder laufen: Sie verrechnet nur, was noch fehlt. |
+| **Von Kasmin an einem Tag** | Arten, deren Rechnungen *am ersten Tag des Zeitraums* oder *einige Tage davor* entstehen | die Automation *Mitgliedsbeiträge je Zeitraum* (täglich, mit Freigabe). |
 
 ### Das Beitragsintervall
 
-Jede unbefristete Art hat ein **Beitragsintervall**: *monatlich*, *vierteljährlich*, *halbjährlich* oder *jährlich*
+Jede Art mit Mitgliedsbeitrag hat ein **Beitragsintervall**: *monatlich*, *vierteljährlich*, *halbjährlich* oder *jährlich*
 (Voreinstellung; jede Art von früher bleibt jährlich). Der **Beitrag der Art gilt je Zeitraum** (das Feld heißt *Monatsbeitrag*,
 *Beitrag je Quartal*, *Beitrag je Halbjahr* oder *Jahresbeitrag*), und **jeder Zeitraum bekommt eine eigene Rechnung**. Die
 Zeiträume folgen dem Kalender, egal an welchem Tag jemand eingetreten ist:
@@ -383,10 +313,10 @@ Eintrittsjahr* passt zu Statuten, die ab dem nächsten vollen Jahr verrechnen. A
 
 ### Die Beitrittsgebühr
 
-Eine Art kann eine **Beitrittsgebühr** haben – mit eigenem Schalter *Beitrittsgebühr verrechnen*, **unabhängig vom
-Mitgliedsbeitrag** (auch eine Art ohne Mitgliedsbeitrag kann eine haben). Ihre Felder (Betrag, Raten,
-Zahlungsziel) erscheinen erst, wenn der Schalter an ist; ausgeschaltet ist die Beitrittsgebühr 0. Sie wird beim Eintritt einmal
-verrechnet, **in einer oder in bis zu 20 Raten**; die Raten sind gleich groß, Cent, die sich nicht teilen lassen, kommen in die
+Eine Art kann eine **Beitrittsgebühr** haben – hinzugefügt mit *Weitere Funktionen hinzufügen → Beitrittsgebühr*, **unabhängig vom
+Mitgliedsbeitrag** (auch eine Art ohne Mitgliedsbeitrag kann eine haben); entfernt ist die Beitrittsgebühr 0. Sie wird beim
+dauerhaften Eintritt einmal verrechnet (nie für eine Mitgliedschaft für die Dauer einer Veranstaltung),
+**in einer oder in bis zu 20 Raten**; die Raten sind gleich groß, Cent, die sich nicht teilen lassen, kommen in die
 erste Rate.
 
 **Die Rechnung kommt sofort**: Die Standard-Automation *Rechnung Beitrittsgebühr* (Auslöser *Neue Mitgliedschaft*,
@@ -455,9 +385,9 @@ Oktober findet:
 ### Beenden bei Nichtzahlung
 
 Wer nicht zahlt, wird wie bei jeder Rechnung erinnert und gemahnt ([Rechnungen](invoices.md#5-erinnerungen-fristen-gutschriften)).
-Mit **Bei Nichtzahlung beenden nach … Tagen nach der letzten Mahnung** im Abschnitt *Mitgliedsbeitrag* einer Art schlägt Kasmin vor,
-die Mitgliedschaft zu beenden, wenn eine Rechnung ihres Beitrags so viele Tage nach der letzten Mahnung noch offen ist. Leer oder 0 =
-aus. Eine neue Art schlägt 14 Tage vor.
+Mit der Funktion *Ende bei Nichtzahlung* einer Art (*Weitere Funktionen hinzufügen*) schlägt Kasmin vor,
+die Mitgliedschaft zu beenden, wenn eine Rechnung ihres Beitrags so viele Tage nach der letzten Mahnung noch offen ist. Ohne die
+Funktion ist das aus; beim Hinzufügen werden 14 Tage vorgeschlagen.
 
 Zeitleiste (Jahresbeitrag 60,00, Mahnungen nach 7 und 21 Tagen, *Bei Nichtzahlung beenden nach 14 Tagen*):
 
@@ -593,52 +523,33 @@ soll.
 
 ## REST-API und MCP
 
+Die Entwicklung der REST-API und von MCP ist pausiert; sie bieten, was hier steht. Den Zeitraum des Filters, die aus den
+Mitgliedschaften berechneten Daten und eine neue Person mit Mitgliedschaft gibt es nur in der Verwaltungsoberfläche.
+
 Scopes `people:read` / `people:write`:
 
-- `GET /people/{id}/memberships` – alle Mitgliedschaften einer Person mit `status` (`running`, `future`, `ended`), `joining_fee`
-  und `joining_fee_installments`.
-- `POST /people/{id}/memberships` (`type` = ID oder Name, `starts_on` vorbelegt heute, `ends_on`, optional `joining_fee` und
-  `joining_fee_installments`; vorbelegt die der Art, `0` erlässt sie). Eine laufende Mitgliedschaft einer anderen Art endet am Tag
-  davor (Wechsel der Art; die Antwort listet sie mit ihrem neuen `ends_on`); dieselbe Art noch einmal oder eine Mitgliedschaft, die
-  an oder nach `starts_on` beginnt, antwortet 422 (Feld `type`).
-- `PATCH /people/{id}/memberships/{nummer}` (`ends_on` = der letzte Tag, `null` lässt sie wieder laufen; `starts_on` korrigiert den
-  ersten Tag; eine Überschneidung mit irgendeiner anderen Mitgliedschaft antwortet 422), `DELETE /people/{id}/memberships/{nummer}`
-  (eine irrtümlich eingetragene Mitgliedschaft).
-- `POST /memberships/end` (`people` = Liste von Personen-IDs, `ends_on`, optional `type`): *Mitgliedschaft beenden zum …*; die
-  Antwort zählt `ended`, `later` und `people`.
-- Mitgliedsarten: `joining_fee`, `joining_fee_installments`, `first_year` (`full`, `cutoff`, `monthly`, `none`), `first_year_from`
-  (`MM-TT`, z. B. `07-01`) und `first_year_percent` in `GET|POST /membership-types` und `PATCH /membership-types/{type}`;
+- `GET /people/{id}/memberships` – alle Mitgliedschaften einer Person mit `status` (`running`, `future`, `ended`),
+  `joining_fee`, `joining_fee_installments` und, für die Dauer einer Veranstaltung, `participation`, `event` und
+  `event_title`.
+- `POST /people/{id}/memberships` (`type` = ID oder Name einer beliebigen Art, `starts_on` Vorgabe heute, `ends_on`,
+  optional `joining_fee` und `joining_fee_installments`). Eine laufende Mitgliedschaft einer anderen Art endet am Tag davor;
+  dieselbe Art noch einmal oder eine Mitgliedschaft, die an oder nach `starts_on` beginnt, antwortet 422 (Feld `type`).
+- `PATCH /people/{id}/memberships/{number}` (`starts_on`, `ends_on`; eine Überschneidung antwortet 422),
+  `DELETE /people/{id}/memberships/{number}`.
+- `POST /memberships/end` (`people`, `ends_on`, optional `type`): *Mitgliedschaft beenden zum …*.
+- Mitgliedsarten (`GET|POST /membership-types`, `PATCH /membership-types/{type}`): `name`, `pays_fee`, `fee`,
   `fee_interval` (`month`, `quarter`, `half_year`, `year`), `fee_run` (`manual` – nur jährlich –, `start`, `before`),
-  `fee_run_days`, `fee_due_days` und `joining_fee_due_days` (`null` = Einstellung der Rechnungen). `fee_run` `manual` bei einem
-  kürzeren Intervall antwortet 422 (Feld `fee_run`), `before` ohne Tage 422 (Feld `fee_run_days`). Beispiel:
-  `PATCH /membership-types/Mitglied` mit `{"fee_interval": "quarter", "fee": 30, "fee_run": "before", "fee_run_days": 14,
-  "fee_due_days": 21}` – 30,00 je Quartal, 14 Tage vor jedem Quartal verrechnet, fällig nach 21 Tagen.
-  `nonpayment_end_days` – Tage nach der letzten Mahnung, bis ein offener Beitrag die Mitgliedschaft beendet (1–365, mit
-  Freigabe); `null` oder `0` = aus, auch die Voreinstellung einer über REST/MCP angelegten Art (das Formular schlägt 14 vor). MCP
-  schaltet es mit `0` aus. Nur für unbefristete Arten mit Mitgliedsbeitrag; sonst wird `null` gespeichert.
-  `first_period` (`months`, `full`; sonst 422) und `fee_approval` (Wahrheitswert).
-- Automationen (Scope `automations:write`): Die Standard-Automationen *Mitgliedsbeiträge je Zeitraum* (`membership_period_invoices`,
-  Einstellung `send`) und *Rechnung Beitrittsgebühr* (`joining_fee_invoices`, Auslöser `on_membership_added`, Einstellung `send`)
-  werden wie jede andere geändert und gestartet ([Automationen](automations.md)). *Mitgliedschaften bei Nichtzahlung beenden*
-  (`membership_nonpayment`) hat keine Einstellungen und läuft nie ohne Freigabe: `mode` `automatic` antwortet 422. Die
-  Liste: `POST /automations/membership_nonpayment/preview` (MCP `preview_automation`, Scope `automations:read`), jeder Eintrag mit
-  `key` (`membership:<id>:<letzter Tag>`), `label` (Name – Art) und `details`; gestartet mit `POST
-  /automations/membership_nonpayment/run` (`automations:run`); freigegeben mit `POST /automation-runs/{id}/decision` mit
-  `{"decision": "approve", "excluded": ["membership:17:2026-12-31"]}` (Scope `approvals:decide`, MCP `decide_approval`) – alles
-  außer den abgewählten Einträgen endet.
+  `fee_run_days`, `fee_due_days`, `fee_approval`, `first_period` (`months`, `full`), `first_year` (`full`, `cutoff`,
+  `monthly`, `none`), `first_year_from`, `first_year_percent`, `joining_fee`, `joining_fee_installments`,
+  `joining_fee_due_days`, `nonpayment_end_days` (`null` oder `0` = aus), `revenue_account`, `cost_center`, `consent_text`.
+  Eine Art hat keine Dauer (`validity`) mehr.
+- `GET /statistics`: `members.types[]` mit `type`, `for_event` und `count`; `members.total` zählt Personen mit dauerhafter
+  Mitgliedschaft, `members.event_only` (mit `event_members=1`) jene, die nur für die Dauer einer Veranstaltung Mitglied sind.
+- Die Standard-Automationen *Mitgliedsbeiträge je Zeitraum* (`membership_period_invoices`), *Rechnung der Beitrittsgebühr*
+  (`joining_fee_invoices`) und *Mitgliedschaften bei Nichtzahlung beenden* (`membership_nonpayment`, nie ohne Freigabe)
+  werden wie jede andere gestartet ([Automationen](automations.md)).
 - MCP: `list_memberships`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships`,
   `list_membership_types`, `create_membership_type`, `update_membership_type`.
 
-Beispiel: `POST /memberships/end` mit `{"people": ["01J…", "01K…"], "ends_on": "2027-12-31", "type": "Mitglied"}`.
-
-Beispiel eines Wechsels der Art: `POST /people/01J…/memberships` mit `{"type": "Ehrenmitglied", "starts_on": "2027-04-01"}`
-am 15. März 2027 antwortet 201 mit
-
-```json
-{"data": [
-  {"id": 42, "name": "Ehrenmitglied", "starts_on": "2027-04-01", "ends_on": null, "status": "future"},
-  {"id": 17, "name": "Mitglied", "starts_on": "2020-01-01", "ends_on": "2027-03-31", "status": "running"}
-]}
-```
-
-(gekürzt: jeder Eintrag hat alle Felder von `GET`).
+Beispiel für einen Wechsel der Art: `POST /people/01J…/memberships` mit `{"type": "Ehrenmitglied", "starts_on": "2027-04-01"}`
+antwortet 201 mit der neuen Mitgliedschaft und jener, die am Tag davor endete.

@@ -37,6 +37,7 @@ use App\Support\Reports\Statistics;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -313,7 +314,7 @@ class EventMembershipsTest extends TestCase
         $this->assertTrue(EventMemberships::isMember($ann, Carbon::parse('2027-06-10')));
         $this->assertNull(EventMemberships::of($this->register($ann)), 'a member of the same type for good needs none for the duration');
         $fees = app(MembershipFees::class)->pending(2027);
-        $this->assertSame([$ann->id], $fees->flatten()->map(fn (Membership $m): int => $m->person_id)->all(), 'only the lasting membership owes the yearly fee');
+        $this->assertSame([$ann->id], $fees->flatMap(fn (Collection $group): array => $group->map(fn (Membership $m): int => $m->person_id)->all())->values()->all(), 'only the lasting membership owes the yearly fee');
         $this->assertSame([], app(MembershipFees::class)->lines($forEvent->refresh(), 2027), 'no fee of the year and no joining fee for the duration of an event');
         $this->assertNotSame([], app(MembershipFees::class)->lines($lasting->refresh(), 2027));
         $this->assertSame([$forEvent->id], Membership::query()->forEvent()->pluck('id')->all());
@@ -322,7 +323,7 @@ class EventMembershipsTest extends TestCase
         // Robin joins for good during the event, with the same type: the membership for the duration ends the day before.
         $this->travelTo(Carbon::parse('2027-06-11 12:00'));
         $joined = Memberships::add($robin, $this->type, '2027-06-12');
-        $this->assertSame('2027-06-11', $forEvent->refresh()->getAttribute('ends_on')?->toDateString());
+        $this->assertTrue(Membership::query()->whereKey($forEvent->id)->whereDate('ends_on', '2027-06-11')->exists());
         $this->assertSame(9900, $joined->joining_fee_cents, 'a member for the duration has not joined before');
 
         // An application form and an import can name the type: they make lasting memberships.
@@ -331,7 +332,7 @@ class EventMembershipsTest extends TestCase
         $this->post(route('public.form.store', $form->slug), $data)->assertRedirect();
         app(PublicForms::class)->confirm(PublicSubmission::query()->sole());
         $fran = Person::query()->where('first_name', 'Fran')->sole();
-        $this->assertSame([[$this->type->id, null]], $fran->memberships()->get()->map(fn (Membership $m) => [(int) $m->membership_type_id, $m->participation_id])->all());
+        $this->assertSame([[$this->type->id, null]], $fran->memberships()->get()->map(fn (Membership $m) => [$m->membership_type_id, $m->participation_id])->all());
         $plan = app(PeopleImporter::class)->plan([['source_id' => '1', 'first_name' => 'Ivo', 'last_name' => 'Import', 'email' => 'ivo@example.org', 'membership_type' => 'Extraordinary member']], 'old');
         $this->assertSame([], $plan['rows'][0]['messages']);
     }

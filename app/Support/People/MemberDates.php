@@ -97,10 +97,10 @@ final class MemberDates
     public static function memberForYears(Builder $query, int $years): Builder
     {
         $today = LocalTime::today();
-        $valid = fn ($q) => $q->whereNull('participation_id')->where(fn ($q) => $q->whereNull('ends_on')->orWhereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})')));
+        $valid = fn (Builder $q) => $q->whereNull('participation_id')->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})')));
 
-        return $query->whereHas('memberships', fn ($q) => $valid($q)->whereDate('starts_on', '<=', $today->toDateString())->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today->toDateString())))
-            ->whereHas('memberships', fn ($q) => $valid($q)->whereDate('starts_on', '<=', $today->copy()->subYears(max(0, $years))->toDateString()));
+        return $query->whereHas('memberships', fn (Builder $q) => $valid($q)->whereDate('starts_on', '<=', $today->toDateString())->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today->toDateString())))
+            ->whereHas('memberships', fn (Builder $q) => $valid($q)->whereDate('starts_on', '<=', $today->copy()->subYears(max(0, $years))->toDateString()));
     }
 
     /** @param  array{starts: string, ends: string|null, lasting: bool}  $row */

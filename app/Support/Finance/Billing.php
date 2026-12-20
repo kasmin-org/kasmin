@@ -168,12 +168,11 @@ class Billing
                 continue; // nothing to pay in this instalment; a reduced place stays visible with 0
             }
             $d = $discounts[$p->id] ?? ['discount' => 0, 'position' => 0];
-            $discount = min($base, $d['discount']);
+            [$discount, $memberDiscount] = $this->share($event, $installment, $p, $d['discount']);
             $description = trans('finance.line', ['installment' => $installment->labelText($locale), 'name' => $p->person?->fullName()], $locale);
             // The discount is its own position on the invoice (B10).
             $label = $discount > 0 ? (string) trans('finance.discount_sibling', ['position' => $d['position']], $locale) : null;
             // The member discount (V5): on the same instalments as the sibling discount, as a position of its own after it.
-            $memberDiscount = $installment->discounts_apply ? min($base - $discount, $this->memberDiscount($event, $p)) : 0;
             $role = $event->roles->firstWhere('role_key', $p->role_key);
             $memberLabel = $role !== null && $role->member_discount_cents === 0 && $role->member_discount_percent > 0
                 ? (string) trans('event_memberships.discount_line_percent', ['percent' => $role->member_discount_percent], $locale) : (string) trans('event_memberships.discount_line', [], $locale);
@@ -227,6 +226,42 @@ class Billing
         }
 
         return $discounts;
+    }
+
+    /**
+     * What an instalment takes of the two discounts of a participant. Each discount is one amount for the whole event, so the
+     * instalments that take discounts share it in the order of the payment plan: a later one takes only what the earlier
+     * ones could not hold, and the sum over all instalments is never more than the discount.
+     *
+     *   sibling discount 25.00, deposit 10.00 and balance 410.00, both with discounts:  deposit 10.00 − 10.00, balance 410.00 − 15.00
+     *
+     * Worked out from the plan as it is now, not from what was invoiced: an invoice that no longer fits is corrected.
+     *
+     * @return array{0: int, 1: int} the sibling discount and the member discount of this instalment
+     */
+    private function share(Event $event, EventInstallment $installment, Participation $p, int $sibling): array
+    {
+        if (! $installment->discounts_apply) {
+            return [0, 0];
+        }
+        $member = $this->memberDiscount($event, $p);
+        foreach ($event->installments as $other) {
+            $current = $other->is($installment);
+            // A membership fee invoiced elsewhere is no line here, so it holds nothing.
+            if (! $other->discounts_apply || (! $current && $other->kind === 'member' && $this->feeAlreadyBilled($event, $other, $p))) {
+                continue;
+            }
+            $base = $this->base($event, $other, $p);
+            $takenSibling = min($base, $sibling);
+            $takenMember = min($base - $takenSibling, $member);
+            if ($current) {
+                return [$takenSibling, $takenMember];
+            }
+            $sibling -= $takenSibling;
+            $member -= $takenMember;
+        }
+
+        return [0, 0];
     }
 
     /** Is the instalment paid back after a cancellation (RF01)? */

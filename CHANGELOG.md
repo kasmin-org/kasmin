@@ -333,6 +333,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   stays on the page. The same holds for the choices of a custom field.
 - **The portal says which answers have to be looked at again** when a form could not be saved, with a way to each of them, and puts the focus
   on the first one.
+- **A sibling or member discount is taken off once per person**, also when several instalments have *Apply discounts*: the first such
+  instalment takes it, a later one only what did not fit. Before, each of them took the whole discount. The statistics count a
+  discount on two invoices as one person.
 
 ### Removed (N11)
 

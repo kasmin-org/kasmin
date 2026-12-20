@@ -19,7 +19,7 @@ return [
         'installments' => 'Payment plan', 'add_installment' => 'Add instalment', 'installment' => 'Instalment', 'installment_kind' => 'Kind',
         'installment_name_taken' => 'Two instalments of the payment plan cannot have the same name.',
         'amount' => 'Amount', 'due_date' => 'Due on', 'due_date_hint' => 'Fixed date; empty = days from the invoice date.',
-        'due_days' => 'Due after … days', 'due_on' => 'due on :date', 'due_in' => '{0} due at once|{1} due after 1 day|[2,*] due after :count days', 'rest' => 'rest', 'refundable' => 'Refundable', 'discounts_apply' => 'Apply discounts', 'discounts_apply_hint' => 'Usual: discounts only on the balance, not on the deposit.',
+        'due_days' => 'Due after … days', 'due_on' => 'due on :date', 'due_in' => '{0} due at once|{1} due after 1 day|[2,*] due after :count days', 'rest' => 'rest', 'refundable' => 'Refundable', 'discounts_apply' => 'Apply discounts', 'discounts_apply_hint' => 'A discount is taken off once per person: from the first instalment with this tick, and what does not fit there from the next one. Without the tick the instalment stays as it is, e.g. a deposit.',
         'number' => 'Number', 'type' => 'Type', 'payer' => 'Payer', 'lines' => 'Lines', 'payments' => 'Payments', 'payment' => 'Payment',
         'issue_and_send' => 'Issue and send', 'issue_and_send_hint' => 'The drafts get a number and a payment reference and are sent by e-mail with the PDF.',
         'issued_count' => ':count invoice(s) issued and sent', 'invoice_run' => 'Invoice run', 'invoice_run_hint' => 'Creates drafts per paying person for all registered participants without an invoice for this instalment. Then review and "Issue and send".',

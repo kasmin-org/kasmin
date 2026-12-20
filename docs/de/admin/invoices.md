@@ -61,7 +61,9 @@ Referenz ihrer QR-Rechnung, die Kasmin nicht kennt: Scannen Sie die Rechnung im 
   Veranstaltung eindeutig ist, und entweder ein **fester Betrag** (z. B. Anzahlung 100 €) oder der **Restbetrag** (Preis minus alle
   festen Raten). Jede
   Rate hat ein festes Fälligkeitsdatum oder „Fällig nach … Tagen“, kann als erstattbar markiert werden und hat den Schalter
-  *Ermäßigungen anwenden* – üblich sind Ermäßigungen nur beim Restbetrag, nicht bei der Anzahlung.
+  *Ermäßigungen anwenden*. Eine Ermäßigung wird je Person nur einmal abgezogen: von der ersten Rate mit diesem Häkchen, und was dort
+  nicht Platz hat, von der nächsten (Rabatt 25 €, Anzahlung 10 €: 10 € bei der Anzahlung, 15 € beim Restbetrag). Soll die Anzahlung
+  für alle gleich bleiben, nehmen Sie das Häkchen dort weg.
 - **Geschwisterrabatt** (*Weitere Funktionen hinzufügen → Geschwisterrabatt*):
   - *Gestaffelt*: Das 2. Kind bekommt den Betrag einmal, das 3. Kind zweimal und so weiter, bis zur **Obergrenze** (z. B. Obergrenze 3:
     Ab dem 3. Kind bleibt der Rabatt beim doppelten Betrag).
@@ -114,7 +116,7 @@ nach der Anmeldung Mitglied wird.
 
 - **Betrag**: z. B. 20,00. **Prozent**: vom Preis der Person (dem Preis der Rolle oder dem passenden Preis nach Alter oder Datum),
   auf den Cent gerundet – 10 % von 420,00 sind 42,00.
-- Er gilt für **dieselben Raten wie die anderen Ermäßigungen** (*Ermäßigungen anwenden*, meist der Restbetrag), nie mehr, als von
+- Er gilt für **dieselben Raten wie die anderen Ermäßigungen** (*Ermäßigungen anwenden*), insgesamt einmal, nie mehr, als von
   der Rate übrig ist, und nicht für einen ermäßigten Platz (dessen Preis von Hand festgelegt ist).
 - **Zusammen mit dem Geschwisterrabatt gelten beide**, jeder als **eigene Position** unter der Zeile, der
   Mitgliedsrabatt nach der anderen. Im Rechnungslauf, bei Korrekturen und in Gutschriften (mit umgekehrtem Vorzeichen) gleich.

@@ -61,7 +61,9 @@ tried with a bank yet – upload one small payment first.
   unique within the event, either a **fixed amount** (e.g. deposit 100 €) or the **remaining amount** (price minus all
   fixed instalments). Each
   instalment has a fixed due date or "due after … days", can be marked refundable, and has the switch *Apply
-  discounts* – usually discounts are applied to the balance only, not to the deposit.
+  discounts*. A discount is taken off once per person: from the first instalment with this tick, and what does not fit there from
+  the next one (discount 25 €, deposit 10 €: 10 € on the deposit, 15 € on the balance). If the deposit is to stay the same for
+  everybody, remove the tick there.
 - **Sibling discount** (*Add more functions → Sibling discount*):
   - *Staggered*: the 2nd child gets the amount once, the 3rd child twice and so on, up to the **cap** (e.g. cap 3:
     from the 3rd child on the discount stays at twice the amount).
@@ -111,7 +113,7 @@ registering.
 
 - **Amount**: e.g. 20.00. **Percentage**: of the price of the person (the price of the role, or of the price by age or date that
   fits), rounded to the cent – 10 % of 420.00 are 42.00.
-- It applies to the **same instalments as the other discounts** (*Apply discounts*, usually the balance), never more than is left
+- It applies to the **same instalments as the other discounts** (*Apply discounts*), once in total, never more than is left
   of the instalment, and not to a reduced place (its price is set by hand).
 - **Together with the sibling discount both apply**, each as a **position of its own** below the line, the member
   discount after the other one. In the invoice run, in corrections and in credit notes (with the opposite sign) alike.

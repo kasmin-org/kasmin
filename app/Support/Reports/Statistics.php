@@ -228,7 +228,7 @@ class Statistics
     }
 
     /**
-     * Sibling and member discounts of an event (AD65, V5): how many lines got which discount, and the sums.
+     * Sibling and member discounts of an event (AD65, V5): how many participants got which discount, and the sums.
      *
      * @return array{sibling: array<int, array{count: int, cents: int}>, member: array{count: int, cents: int}}
      */
@@ -237,14 +237,13 @@ class Statistics
         $valid = fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']);
         $members = InvoiceLine::query()->whereHas('invoice', $valid)->where('member_discount_cents', '>', 0)->get();
         $sibling = [];
-        foreach (InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get() as $line) {
-            $position = (int) $line->discount_position;
-            $sibling[$position]['count'] = ($sibling[$position]['count'] ?? 0) + 1;
-            $sibling[$position]['cents'] = ($sibling[$position]['cents'] ?? 0) + $line->discount_cents;
+        // A discount shared by two instalments is two lines of one participant: counted once.
+        foreach (InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get()->groupBy('discount_position') as $position => $lines) {
+            $sibling[(int) $position] = ['count' => $lines->unique('participation_id')->count(), 'cents' => (int) $lines->sum('discount_cents')];
         }
         ksort($sibling);
 
-        return ['sibling' => $sibling, 'member' => ['count' => $members->count(), 'cents' => (int) $members->sum('member_discount_cents')]];
+        return ['sibling' => $sibling, 'member' => ['count' => $members->unique('participation_id')->count(), 'cents' => (int) $members->sum('member_discount_cents')]];
     }
 
     /**

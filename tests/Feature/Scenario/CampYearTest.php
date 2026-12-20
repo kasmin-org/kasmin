@@ -310,7 +310,7 @@ class CampYearTest extends TestCase
         $this->get('/portal/children/'.$alder->public_id)->assertSee('Confirmed');
         $this->post('/logout');
         $this->assertSame('confirmed', app(Forms::class)->status($sheet, $alder));
-        $this->assertSame(1, $this->mails('ash', 'Thank you: safety sheet confirmed'));
+        $this->assertSame(0, $this->mails('ash', 'Thank you: safety sheet confirmed'), 'no mail carries the answers of a form');
 
         $this->travelTo(Carbon::parse('2027-06-10 19:00'));
         $this->tick();

@@ -549,7 +549,7 @@ packages](../admin/upgrading.md#signature-of-the-packages).
 The set-up script holds the public key it checks the package with – it is the anchor of trust of the installation. Every stable release on GitHub has the script of that version attached, **signed** like the package: `kasmin-setup.php` and
 `kasmin-setup.php.minisig`. Whoever has a command line can check it **before uploading it**, with
 [minisign](https://jedisct1.github.io/minisign/) and the public key of the project from
-[Signing releases](../development/signing.md#the-set-up-script-is-signed-too-101b):
+[Signing releases](../development/signing.md#verify-a-package-by-hand):
 
 ```sh
 # both files from the same release, e.g. v1.2.0, in one folder

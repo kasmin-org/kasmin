@@ -565,7 +565,7 @@ GitHub ausgetauscht hat. Mehr: [Kasmin aktualisieren → Signatur der Pakete](..
 Im Setup-Skript steckt der öffentliche Schlüssel, mit dem es das Paket prüft – es ist der Vertrauensanker der Installation. An jedem stabilen Release auf GitHub hängt das Skript dieser Version, **signiert** wie das Paket: `kasmin-setup.php` und
 `kasmin-setup.php.minisig`. Wer eine Kommandozeile hat, kann es **vor dem Hochladen** prüfen, mit
 [minisign](https://jedisct1.github.io/minisign/) und dem öffentlichen Schlüssel des Projekts aus
-[Signing releases](../../development/signing.md#the-set-up-script-is-signed-too-101b):
+[Signing releases](../../development/signing.md#verify-a-package-by-hand):
 
 ```sh
 # beide Dateien aus demselben Release, z. B. v1.2.0, in einem Ordner

@@ -378,6 +378,16 @@ mit Übernachtung)* is *Ferienlager (Kinder, mit Übernachtung)*. The German exa
 Package N9c (GUI review 12/2026, part 3 of 3): lists, phones and accessibility of the administration (findings G16–G18, G28–G30,
 G32–G34).
 
+### CI
+
+- **Container images are cleaned up.** The workflow *Clean up container images* deletes, once a week, images in `ghcr.io/kasmin-org/kasmin`
+  that nobody needs: release images and the newest image of `main` and `develop` always stay, the image of a commit (`sha-…`) stays 180 days
+  when it was pushed to `main` and 30 days otherwise, the image of a branch while its pull request is open; signatures go with their image. A
+  manual run only lists what it would delete ([CI](docs/development/ci.md#cleaning-up-container-images)).
+- **A push to `develop` publishes the image of its commit** as `:sha-…`. The tag `:develop` still comes from the nightly run.
+- The pages [CI](docs/development/ci.md) and [Signing releases](docs/development/signing.md) are a third as long: what runs when, what is
+  required, how to reproduce a failure, the settings of the repository, how to sign and verify.
+
 ### Documentation
 
 - **The rules for development are shorter and describe how Kasmin is really developed** ([guidelines](docs/development/guidelines.md)): for every
@@ -1608,7 +1618,7 @@ Security, installation, audit log and documentation (package 13).
   `kasmin-setup.php.minisig` (trusted comment `file:kasmin-setup.php` and the tag), taken from the tag, signed and verified in
   the job *publish*. The installation guide shows how to check it with minisign before uploading it – optional without a command
   line ([installation.md](docs/operations/installation.md#check-the-set-up-script-optional),
-  [signing.md](docs/development/signing.md#the-set-up-script-is-signed-too-101b-since-065)).
+  [signing.md](docs/development/signing.md#what-is-signed)).
 - **Downloads in the admin interface are in the audit log, too (91B).** The PDF of an invoice, a document of an event and the
   letters PDF (at once and from the background, also labels) were logged only over REST and MCP (15B). The admin interface now
   writes the same actions with `channel` `admin` – without name, address or amount
@@ -1625,7 +1635,7 @@ Security, installation, audit log and documentation (package 13).
   are published by a job without the environment *release* and without a signature; the set-up script installs them only with
   `--allow-unsigned` (or the box in the form). A stable tag `vX.Y.Z` on `main` is signed without an approval click; the job with
   the key checks once more that the tag is on `main`. The environment *release* now only needs the tag pattern `v*`
-  ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065),
+  ([signing.md](docs/development/signing.md#what-is-signed),
   [installation.md](docs/operations/installation.md#the-signature-of-the-package)).
 - **Docker: the image is signed in a job of its own (98B).** `id-token: write` only in the new job *Sign the Docker image*,
   which runs after the build, only for published images and never for a pull request; the job *Docker image* no longer has it
@@ -1673,7 +1683,7 @@ Security, installation, audit log and documentation (package 13).
 - **Release workflow: a signature from the artifact of the build could be published (97B, 101B).** The job *publish* took
   the `.minisig` files from the artifact of the job *package* (which runs Composer, npm and Vite) when it signed nothing itself
   – without the secret, while no public key is in the code. It now removes them before signing
-  ([signing.md](docs/development/signing.md#only-stable-releases-are-signed-97b-since-065)).
+  ([signing.md](docs/development/signing.md#what-is-signed)).
 
 - **Admin interface: the letters PDF downloaded with the click that made its last block was not logged (91B).** A selection
   of more than 40 letters goes to the background; the click that finishes it downloads the file at once – without the audit
@@ -1736,7 +1746,7 @@ Security, installation, audit log and documentation (package 13).
   the pre-release flag came from the job that runs third-party code and were pasted into scripts of the job with write access
   as `${{ … }}`. They now reach every script through `env:` only, the job *publish* compares the name with the ref of the run
   and checks the version before it downloads the artifact, and the release gets only the files of a release
-  ([signing.md](docs/development/signing.md#two-jobs)).
+  ([signing.md](docs/development/signing.md#how-the-release-workflow-protects-the-key)).
 - **`php artisan kasmin:release:verify` ends with code 1 when it verified nothing.** In a version without a public key it
   ended with code 0 and a warning, so a script that checks the code took an unverified package for a signed one
   ([upgrading.md](docs/admin/upgrading.md#signature-of-the-packages)).

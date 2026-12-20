@@ -163,7 +163,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['bus_seats' => null])->assertOk()->assertJsonPath('data.bus', null);
 
         // A registration is always binding (0.66): no event says otherwise, and nobody can be set to a request.
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['registration_binding' => false])->assertOk()->assertJsonMissingPath('data.registration_binding');
+        $this->withToken($token)->patchJson("/api/v1/events/{$event->public_id}", ['registration_binding' => false])->assertOk()->assertJsonMissingPath('data.registration_binding');
         $this->withToken($token)->patchJson("/api/v1/participations/{$first->id}", ['status' => 'requested'])->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->assertSame('registered', $first->refresh()->status);
 

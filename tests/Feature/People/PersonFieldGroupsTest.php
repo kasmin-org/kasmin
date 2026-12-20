@@ -119,8 +119,9 @@ class PersonFieldGroupsTest extends TestCase
         $car = $this->withToken($token)->postJson('/api/v1/person-fields', ['name' => 'Car', 'type' => 'text', 'applies_to' => 'groups', 'groups' => ['Team']])->assertCreated()->json('data');
         $this->assertSame([], array_intersect(['applies_to', 'groups'], array_keys((array) $car)));
         $read = $this->withToken($token)->patchJson('/api/v1/people/'.$other->public_id.'/fields', ['values' => ['Car' => 'VW', 'Hoodie size' => 'M']])->assertOk()->json('data');
-        $this->assertEquals(['Hoodie size' => 'M', 'Car' => 'VW'], array_column((array) $read, 'text', 'name'));
-        $this->assertArrayNotHasKey('applies', $read[0]);
+        $read = (array) $read;
+        $this->assertEquals(['Hoodie size' => 'M', 'Car' => 'VW'], array_column($read, 'text', 'name'));
+        $this->assertArrayNotHasKey('applies', (array) reset($read));
 
         $this->actingAs($this->admin());
         Livewire::test(EditPerson::class, ['record' => $other->getRouteKey()])->assertFormFieldIsVisible('person_fields.f'.$this->shirt->id);

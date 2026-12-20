@@ -431,7 +431,7 @@ class MembershipFeeIntervalsTest extends TestCase
         Livewire::test(ManageMembershipTypes::class)->mountAction('create')->fillForm(['pays_fee' => true])
             ->callAction($add('fee_run'))->assertSchemaStateSet(['fee_interval' => 'year', 'fee_run' => 'manual'])
             ->callAction($add('first_year'))->assertMountedActionModalSee(['no fee in the year of joining'])->assertMountedActionModalSeeHtml('data-function="first_year"')
-            ->assertFormFieldHidden('joining_fee_cents')
+            ->assertMountedActionModalDontSeeHtml('data-function="joining_fee"')
             // A shorter period has no first year, and is never invoiced by hand.
             ->fillForm(['fee_interval' => 'month'])->assertMountedActionModalDontSeeHtml('data-function="first_year"')->assertSchemaStateSet(['fee_run' => 'start'])
             ->assertMountedActionModalDontSee('by hand for a chosen year')

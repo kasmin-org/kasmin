@@ -32,6 +32,7 @@ use App\Support\People\Guardianships;
 use App\Support\People\MembershipOverlaps;
 use App\Support\People\Memberships;
 use App\Support\Settings;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -479,9 +480,10 @@ class MembershipNonpaymentTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
-        // 14 is the suggestion of a new type; only with a membership fee.
-        Livewire::test(ManageMembershipTypes::class)->mountAction('create')->fillForm(['pays_fee' => true])->assertSchemaStateSet(['nonpayment_end_days' => 14])
-            ->assertFormFieldVisible('nonpayment_end_days')->fillForm(['pays_fee' => false])->assertFormFieldHidden('nonpayment_end_days');
+        // Added to a type with a membership fee only; 14 days are the suggestion then.
+        Livewire::test(ManageMembershipTypes::class)->mountAction('create')->assertMountedActionModalDontSeeHtml('data-add-function="nonpayment"')->fillForm(['pays_fee' => true])
+            ->callAction(TestAction::make('add_nonpayment')->schemaComponent())->assertSchemaStateSet(['nonpayment_end_days' => 14])->assertMountedActionModalSeeHtml('data-function="nonpayment"')
+            ->fillForm(['pays_fee' => false])->assertMountedActionModalDontSeeHtml('data-function="nonpayment"');
         Livewire::test(ManageMembershipTypes::class)->callAction('create', data: ['name' => 'Form', 'pays_fee' => true, 'fee_cents' => '10', 'nonpayment_end_days' => 21])->assertHasNoActionErrors();
         $this->assertSame(['Form', 21], [MembershipType::query()->orderByDesc('id')->firstOrFail()->label(), MembershipType::query()->orderByDesc('id')->firstOrFail()->nonpayment_end_days]);
 

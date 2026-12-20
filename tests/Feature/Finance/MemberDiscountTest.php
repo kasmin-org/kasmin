@@ -139,8 +139,8 @@ class MemberDiscountTest extends TestCase
         $quest = MembershipType::query()->create(['name' => 'For the quest', 'pays_fee' => false]);
         $guest = $this->join('Guest', '1990-01-01', 'vision_seekers');
         Memberships::add(Person::factory()->create(), $this->member); // somebody else
-        $guest->person?->memberships()->create(['membership_type_id' => $quest->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31']);
-        $this->assertSame(35000, $this->invoice('balance', $guest->person)->total_cents, 'a membership for the duration of an event is no membership of a yearly type');
+        $guest->person?->memberships()->create(['membership_type_id' => $quest->id, 'participation_id' => $guest->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31']);
+        $this->assertSame(35000, $this->invoice('balance', $guest->person)->total_cents, 'a member for the duration of an event is no member of the club');
 
         $reduced = $this->join('Reduced', '1990-01-01', 'vision_seekers', member: true);
         $reduced->forceFill(['price_cents' => 20000, 'price_reason' => 'fund'])->save();

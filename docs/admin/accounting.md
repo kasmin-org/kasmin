@@ -655,7 +655,7 @@ the newest booking first:
 | Fixed asset | truck | the fixed assets, searched for the asset (purchase booked from its form, depreciation, disposal) |
 | Deferral | clock | the deposits for later events |
 | Opening | flag | the opening balance sheet, or the document of an opened item |
-| Closing | lock | the periods (closing, allocation, moves between cost centres) |
+| Closing | lock | the periods (closing, allocation) |
 
 A link is only shown to whom may open the page it leads to; an auditor sees all of them but changes nothing there.
 
@@ -699,9 +699,7 @@ Income and expenses always get a cost centre; without one, the standard cost cen
 centre is taken. Numbers run over all years. A booking is never changed or deleted: **Reverse** books the same amounts on the
 opposite sides, so everything stays traceable – on the day in the field *Date*, by default the day of the booking while its
 period is open, else today (it needs an open period, like every booking). Typed-in bookings, fund transfers and typed-in
-openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents. A reversal takes every line back on the cost centre it is
-on now: if the series of its event changed its cost centre since, on the new one ([Counter-bookings after a series changed its
-cost centre](#counter-bookings-after-a-series-changed-its-cost-centre)).
+openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents. A reversal takes every line back on the account and the cost centre it is on now.
 
 **The receipt file** is always a file uploaded in the form: Kasmin keeps it in the folder of receipts and opens only files of
 the receipt folders (typed bookings, expense claims, supplier invoices) as the receipt of a booking – never another private file
@@ -749,8 +747,9 @@ with the event later.
 
 <a id="cost-centres"></a>
 
-*Finance → Settings → Accounting → Use cost centres* (before in the global settings) is a toggle like *Use budgets* and *Use funds* (before, a button *Switch on cost centres …* at the top of the page). Switching it on opens the set-up with a preview (see
-[Switching cost centres on later](#switching-cost-centres-on-later)); switching it off is saved with the page. Internally every booking always has a cost centre; there is always one
+*Finance → Settings → Accounting → Use cost centres* is a toggle like *Use budgets* and *Use funds*. Switching it on and off asks once
+and takes effect at once; switched on later, everything booked stays where it is (see
+[A new cost centre counts from now on](#a-new-cost-centre-counts-from-now-on)). Internally every booking always has a cost centre; there is always one
 standard cost centre, *General*. Switched off, everything is booked on it and the field is hidden. It can be switched off again
 only while there is just one cost centre and it carries its result.
 
@@ -800,244 +799,23 @@ still tell the events of a series apart (see [The event of a booking](#the-event
 
 **Limits:** the field is only there while the accounting and cost centres are used; a series created before (or while they were
 switched off) has none – choose one when editing it. Renaming a series does not rename its cost centre. A single event has no cost centre of its own:
-REST and MCP refuse `cost_center` on an event and show the one of its series. Switched on later, Kasmin creates the cost centres
-of the series for you (next section).
+REST and MCP refuse `cost_center` on an event and show the one of its series.
 
-### Switching cost centres on later
+### A new cost centre counts from now on
 
-While *Use cost centres* is off, everything is booked on the standard cost centre and a new series gets no cost centre. Switching
-them on later moves booking lines, so it goes through a set-up dialog: switch on the toggle *Use cost centres* in the
-accounting settings. The setting is saved **only when the dialog is finished**:
+Kasmin never moves bookings by itself. What is booked stays on the cost centre it was booked on:
 
-```text
- Accounting                                     Set-up "Switch on cost centres"
- Use cost centres  [off] ── switched on ──▶    series ticked, preview …
-                     ▲                          [Switch on] ──▶ saved, the page reloads with the toggle on
-                     └──── [Cancel], Escape ────┘  nothing saved, the toggle springs back to off
-```
+| What you do | What happens |
+|---|---|
+| Switch *Use cost centres* on later | Everything booked so far stays on the standard cost centre. Series without a cost centre keep booking on it until you choose one when editing the series. |
+| Give a series a(nother) cost centre | From now on its events book on it. Their bookings so far stay on the old one. |
+| Delete a series | The dialog asks where its events go: to no series (standard cost centre) or into another series. From then on they book there; what is booked stays. |
 
-Saving the page with the toggle on but without the dialog is refused (*Cost centres are switched on with the set-up …*).
-Switching off has no dialog: switch the toggle off and save the page – allowed only under the rules above (just one cost
-centre, which carries its result); otherwise the reason is shown at the toggle. The dialog shows
+**It is easiest** to change at the beginning of a period: then every year is on one cost centre as a whole.
 
-1. **the series without a cost centre**, each with a tick *Create a cost centre for these series* (all ticked) – with the name of
-   the series, or the cost centre that already has that name;
-2. **the preview:** per cost centre how many booking lines move and their sums – income, expenses and deposits still deferred.
-
-Switching on then
-
-- creates the cost centres ticked (they carry their result into the general fund and are active in every open period) and gives
-  them to their series;
-- **moves the booking lines with an event** of a series with a cost centre – from invoices, payments, expense claims, supplier
-  invoices and typed bookings with an event – from the standard cost centre onto the cost centre of the series, in **open periods**,
-  by one booking per period of the kind *Moved to another cost centre*, dated today (or on the last day of the period, never before
-  the latest line it moves);
-- leaves **lines without an event** (e.g. the insurance of the organisation) on the standard cost centre, and **closed periods**
-  unchanged: their result and the funds stay as they were closed;
-- writes the audit log (*cost centres switched on*, with the series, the bookings and the number of lines).
-
-Example – period 2026 closed, 2027 open, two series without a cost centre; *Holiday camp* is ticked, *Alumni weekend* not:
-
-```text
- 2027, all on "General" before                      after switching on (04.03.2027)
-   Income from events  Holiday camp 2027  −400.00      Income from events  Holiday camp     −400.00
-   Income from events  Alumni weekend     −50.00      Income from events  General          −50.00   (no cost centre: stays)
-   Food                Holiday camp 2027    100.00     Food                Holiday camp       100.00
-   Insurance           (no event)           50.00     Insurance           General            50.00   (no event: stays)
-   Prepaid → Accommodation Holiday camp 2028 200.00    Prepaid → Accommodation Holiday camp 200.00   (deposit, moved later)
- 2026 (closed): Income from events Holiday camp 2026 −300.00 stays on "General"
-
- Preview: "Holiday camp": 3 lines – income 400.00, expenses 100.00, deposits still deferred 200.00
- Booking 04.03.2027 "Moved to another cost centre":
-   Income from events (General) 400.00 to Income from events (Holiday camp) 400.00
-   Food (Holiday camp) 100.00 to Food (General) 100.00
-   Prepaid → Accommodation (Holiday camp) 200.00 to Prepaid → Accommodation (General) 200.00
-```
-
-Debit and credit stay equal on every account: the bank, the open items and the total result do not change, only the cost centre.
-When the period of the camp of 2028 begins, the deposit goes into the result on *Holiday camp*.
-
-**Limits:** lines whose cost centre is not the standard one are left alone. A series not ticked keeps no cost centre: its events
-book on the standard cost centre until you choose one when editing it – then its lines in open periods move onto it after a preview
-([below](#a-series-that-gets-a-cost-centre-later)). Without an open period (e.g. the year is closed and the next one not created yet) nothing is moved:
-deposits still deferred then stay on the standard cost centre and go into the result there. The **income and expenditure account
-per cost centre** follows these moves: money with an event follows the cost centre of its series – what was paid
-or received in the period of the move, and what is still open and paid later ([below](#income-and-expenditure-per-cost-centre-follows-the-moves)). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
-`POST /accounting/cost-centers/switch-on`, scope `settings:write`; MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
-`PATCH /settings` with `use_cost_centers` `true` only works while there is nothing to create or move (otherwise `422`).
-
-### A series that gets a cost centre later
-
-A series without a cost centre – created while cost centres were off and not ticked when they were switched on – books its events
-on the standard cost centre. When it gets one later (*Event series → Edit → Cost centre*), Kasmin moves the booking
-lines **with an event of the series** in **open** periods from the standard cost centre onto it, as switching on does: one booking per
-open period (kind *Moved to another cost centre*), deposits still deferred included; lines without an event and closed periods stay.
-The form shows the preview below the field and asks for a box before saving:
-
-```text
-Event series "Alumni weekend" → Edit → Cost centre: "Alumni weekend"
-  This series books on the standard cost centre "General" so far. With the cost centre "Alumni weekend", 1 booking lines of its
-  1 events in open periods move onto it (income 50.00, expenses 0.00, deposits still deferred 0.00). Closed periods stay as they are.
-  [x] Yes, move 1 booking lines onto "Alumni weekend"            ── Save ──►  Income from events / General      +50.00
-                                                                              Income from events / Alumni weekend −50.00
-```
-
-Nothing to move (no line in an open period): saved at once, without the box. The series is locked and read again when saving – a
-double click or two people at once move the lines once; the audit log has `event.series_cost_center_assigned` with the bookings.
-**Name and cost centre are saved together**: the new name, a new cost centre *with the name of the series* and the
-moves are one transaction – if moving is refused (e.g. a line came in between and the box was not ticked, or the period was closed
-meanwhile), nothing is saved: the series keeps its old name and no new cost centre is left behind.
-
-**From one cost centre to another**: a series that **has** a cost centre and gets another one does the same – its
-lines with an event in open periods on the **old** cost centre move onto the new one, after the same preview and box (before 12c
-nothing moved). Lines without an event, closed periods and lines of its events on a third cost centre stay. Example: *Summer
-camp* books on *Summer camp* and moves to *Holiday camp*; in the open 2027 it has income 400.00, food 100.00 and a deposit of 200.00
-for 2028:
-
-```text
-Event series "Summer camp" → Edit → Cost centre: "Holiday camp"
-  This series books on the cost centre "Summer camp" so far. With the cost centre "Holiday camp", 3 booking lines of its 3 events
-  in open periods move from "Summer camp" onto it (income 400.00, expenses 100.00, deposits still deferred 200.00). Lines on other
-  cost centres and closed periods stay as they are.
-  [x] Yes, move 3 booking lines onto "Holiday camp"   ── Save ──►  one booking "Moved to another cost centre" in 2027:
-        Income from events  Summer camp +400.00 / Holiday camp −400.00
-        Food                Summer camp −100.00 / Holiday camp +100.00
-        Prepaid expenses    Summer camp −200.00 / Holiday camp +200.00   (the deposit goes into the result of 2028 on Holiday camp)
-```
-
-The same cost centre again moves nothing. *A new cost centre with the name of the series* takes the one of that name if it exists
-(as saving does), and the preview names it. REST: `PATCH
-/event-series/{id}` with `cost_center` answers `422` with the preview (`moved`: `lines`, `income`, `expense`, `deferred`) until
-`confirm` is `true`; MCP `update_event_series` with `confirm`. Scope `events:write`, as for deleting a series.
-
-### Deleting a series
-
-A series whose events book on its cost centre can be deleted – with a dialog on its page (*Delete*), not in the list
-with several at once. There is no cost centre per event, so the dialog asks **where the events go**:
-
-| Choice | The events then | Their booking lines in open periods |
-|---|---|---|
-| *No series* (preselected) | have no series | move to the standard cost centre |
-| another series, e.g. *Alumni weekend – cost centre "Alumni weekend"* | belong to that series | move to its cost centre |
-
-The dialog shows the number of events and the lines that move with their sums, e.g. *3 events. In open periods 3 booking lines move
-from "Holiday camp" to "Alumni weekend" (income 400.00, expenses 100.00, deposits still deferred 200.00). Closed periods stay as they
-are.* Deleting books one booking per open period (kind *Moved to another cost centre*), as switching on does, and writes the audit
-log. The cost centre of the series stays – with its bookings of closed years and its fund; delete or deactivate it on its own if it
-is no longer needed. The limits of switching on apply here too: without an open period nothing is moved; the income and expenditure account
-per cost centre follows the moves. The cost centre of the series the events go into is
-read when deleting (not when the dialog was opened); if that series was deleted meanwhile, nothing happens and Kasmin asks again.
-
-```text
- series "Holiday camp" ─── deleted, events into "Alumni weekend"
-   Holiday camp 2026 (closed period) ── lines stay on "Holiday camp"
-   Holiday camp 2027 (open period) ──── Income, Food: "Holiday camp" ──► "Alumni weekend"
-   Holiday camp 2028 (deposit) ──────── Prepaid → Accommodation: "Holiday camp" ──► "Alumni weekend"
-```
-
-REST: `GET /event-series/{id}/deletion` (preview) and `DELETE /event-series/{id}`, both with `into`; scope `events:write`; MCP
-`preview_event_series_deletion`, `delete_event_series`.
-
-### Counter-bookings after a series changed its cost centre
-
-A move (kind *Moved to another cost centre*) never changes the booking it moves: the invoice, the expense claim or the typed
-booking keeps the cost centre it was booked on, and the move books the amount from the old cost centre onto the new one. Every
-**counter-booking** of such a booking – a reversal, a credit note, *Cancel approval*, *Cancel the rest* of a supplier invoice, a
-donation – therefore takes the amount back on the cost centre the line is on **now**, not on the one written in the booking.
-Otherwise the old cost centre would end below zero and the new one would keep the cancelled amount:
-
-```text
- 10 Jul  typed booking: Material 120.00 on "Camp A" (series Camp) / Cash
- 15 Jul  the series changes to "Camp B": move  Material  Camp A −120.00 / Camp B +120.00
- 20 Jul  Reverse the booking of 10 Jul
-                                   Camp A      Camp B
-   on the cost centre of the booking:  −120.00     +120.00    wrong: both off, the total is right
-   on the cost centre it is on now:       0.00        0.00    right (Kasmin)
-```
-
-Kasmin follows the moves of the line from one to the next: the event and the account of the line, in the period of its booking,
-every move **away** from its cost centre after the booking. A chain is followed to its end (A → B → C: taken back on C), also back
-again (A → B → A: on A). A move **onto** the cost centre of the line (from another cost centre the series booked on) did not take the
-line along – it is taken back where it is.
-
-| Counter-booking | Where | What follows the moves |
-|---|---|---|
-| *Reverse* a typed booking, a fund transfer (REST `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`) | [Bookings](#bookings) | every line with an event |
-| Credit note of an invoice (*Cancel*, *Correct*, cancelling an event with its registrations) | [Invoices → Credit notes](invoices.md#credit-notes) | the income and the discounts |
-| *Cancel approval* of an expense claim | [Expense claims](expenses.md#taking-back-an-approval) | the expense |
-| Waiving a claim as a donation after the approval | [Expense claims](expenses.md#6-waiving-as-a-donation) | the donation goes onto the cost centre of the expense |
-| *Cancel the rest* of a supplier invoice | [Supplier invoices](supplier-invoices.md#5-cancelling-the-rest) | the expense |
-| Payout came back, cash payout cancelled, payment of a supplier invoice reversed, disposal undone | – | nothing to follow: money, open items, lines without an event |
-
-**Deposits** (lines for an event of a later period, on *Prepaid expenses* or *Deferred income*) are followed in the same way: a move of
-the deposit still deferred (in the open period of the move), then the step into the result when the event begins, then the moves in
-the period of the event. Example with an invoice of 200.00 for the camp of 2028, issued in 2027:
-
-```text
- 2027  invoice 200.00          Deferred income (Income from events) Camp A   −200.00
- 2027  series → Camp B         Deferred income  Camp A +200.00 / Camp B −200.00
- 2028  the camp begins         Deferred income  Camp B +200.00 / Income from events Camp B −200.00
- 2028  series → Camp C         Income from events  Camp B +200.00 / Camp C −200.00
- 2028  credit note             Income from events  Camp C +200.00                → A, B and C all 0.00
-```
-
-**Closed periods keep their result.** A move only moves lines of open periods (see above), so:
-
-- a line moved **before** its period was closed is on the new cost centre; reversed in a later year (today, the old year is
-  closed), the reversal goes there;
-- a line of a closed period that was not moved – the series changed only after the closing – stays on its cost centre; its
-  reversal (today) goes onto that cost centre too, not onto the one the series has now.
-
-```text
- 2027  typed 100.00 on A; series → B (moved); typed 50.00 on B; 2027 closed: Material B 150.00
- 2028  series → C (nothing of 2027 moves)
- 2028  both reversed (today)     Material B −150.00   → B 0.00 over both years, A and C untouched
-```
-
-**At the same moment as a change of the series.** A booking that reads the cost centre of a series – approving an expense claim,
-taking an approval back, a reversal, a credit note, cancelling the rest of a supplier invoice, a donation – first locks the series of
-its event and reads the cost centre only then, inside its transaction. Changing the cost centre of a series and deleting a
-series lock it in the same order (the series first), so the two never wait for each other in a circle:
-
-```text
- approval (Bo)                       series change (Toni, A → B)
- lock series "Camp" ───────────────► waits for the lock
- read cost centre: A, book on A
- save ─────────────────────────────► lock series, plan the moves: sees the expense on A, moves it onto B
-                    or, the other way round:
- waits for the lock ◄──────────────── lock series, save B (nothing of the claim to move yet)
- lock series, read cost centre: B, book on B
-```
-
-Either way the expense ends on B and A on zero.
-
-**"Please try again".** MariaDB and MySQL read without a lock from a *snapshot* of the transaction, taken at its first read – which
-can be before the lock of the series was granted, i.e. before the change it waited for was saved. A plain read would then miss the
-move: the counter-booking would go onto the old cost centre after all (MySQL), or a move would leave the booking it waited for on the
-old one. So a counter-booking and a move lock the open periods and the numbering of the bookings first (no other booking is saved
-until they are done) and check whether something was booked for the same event after their snapshot – a move (for a
-counter-booking) or any booking (for a move). If so, **nothing is booked** and Kasmin says: *While this was being booked, something
-was booked or moved for the same event (e.g. a new cost centre of its series). Nothing has been booked – please try again.* The
-second attempt reads the books as they are. It only happens when two people work on the same event in the same moment. On MariaDB
-from 11.6 the database itself can stop such a booking with *Record has changed since last read* – nothing is booked there either;
-try again. The form of a series locks the series before it reads anything else, so a change of its cost centre normally just waits
-for a booking in progress and then moves it along.
-
-```text
- Cancel approval (Bo)                 series change (Toni, A → B)
-                                      lock series, move the expense A → B, save
- read the booking (snapshot)
- lock series (waited) ─ lock numbering: a move of the camp after the snapshot?
-   yes → "please try again", nothing booked
- second attempt: taken back on B → A 0.00, B 0.00
-```
-
-Limits: invoices, supplier invoices and payments that are **booked for the first time** take the cost centre of the series when the
-document is booked (as before), without a lock of the series. A change of the series waits for such a booking once it holds the
-numbering and then moves it along; one that read the old cost centre a few milliseconds before the change locked the numbering can
-still land on the old cost centre – compare the cost centres in [Reports](#reports) after changing a series while documents are being
-booked, and correct a line left behind with a typed booking. The cost centre an expense claim remembers when it is entered is not
-changed by a move – its approval reads the series again ([Expense claims](expenses.md#4-approving-and-rejecting)).
+**Counter-bookings** – a reversal, a credit note, a cancelled approval of an expense claim, a cancelled supplier invoice – always
+take a line back where it is. Example: craft material of 61.70 was booked on *General*, then the series gets the cost centre
+*Alumni*. The approval is cancelled: *General* is at 0.00 again. Approved anew, the 61.70 are on *Alumni*.
 
 ## Funds
 
@@ -1613,24 +1391,6 @@ The last line, *Check (must be 0)*, shows exactly that. Opening bookings are no 
 start. With a **cost centre** chosen, the report shows only the income and expenditure of that cost centre (money is not kept per cost
 centre, so the money and the other receipts and payments are left out).
 
-#### Income and expenditure per cost centre follows the moves
-
-**Money with an event follows the cost centre of its series**: when the booking lines of events move onto
-another cost centre – cost centres switched on later, a series that gets a cost centre later, a series deleted –, the money of those
-events moves with them in the income and expenditure account per cost centre: what was paid or received in the period of the move,
-and what is still open (an invoice paid after the move counts on the new cost centre). Money without an event (a typed booking of
-the organisation) stays. So the income and expenditure account per cost centre shows the same cost centre as the income statement.
-The total of all cost centres does not change; closed periods stay as they were closed (moves are booked only in open periods).
-
-```text
- 1 Mar 2027  invoice camp 2027: 400.00 (cost centres off: "General")
- 4 Mar       paid 300.00; food 100.00 paid in cash
- 4 Mar       cost centres switched on, "Holiday camp" for the series ── the lines move: Income 400.00, Food 100.00
- 1 Apr       paid 100.00
- Income and expenditure 2027, cost centre "Holiday camp":  Income from events 400.00 (300.00 + 100.00), Food 100.00
- Income and expenditure 2027, cost centre "General":      only what has no event (e.g. insurance 50.00)
-```
-
 ### Example: one year, two views
 
 A small association, period 1 January – 31 December 2027:
@@ -1705,8 +1465,7 @@ for 2029 paid in cash on 1 April 2027 and the invoice of 400.00 paid on 20 Novem
 ```
 
 Over the years both views come to the same sum (−800.00); they only put it into different years. Chosen with a cost centre, the
-income and expenditure account shows the deposits on the cost centre of their series: a move in the period they were paid in takes
-them along (PR5, [above](#income-and-expenditure-per-cost-centre-follows-the-moves)); paid in an earlier period, they stay there. A refund of a deposit (e.g. the accommodation
+income and expenditure account shows the deposits on the cost centre they were booked on. A refund of a deposit (e.g. the accommodation
 pays it back after a cancellation) is money that comes back: it reduces the expenditure of the year it comes in.
 
 **Have your tax adviser confirm this treatment** when checking the export (see [Export for the tax adviser](#export-for-the-tax-adviser)):

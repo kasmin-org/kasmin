@@ -16,10 +16,8 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
-use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
-use App\Support\Accounting\SeriesCostCenter;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -243,12 +241,11 @@ class ExpenseCorrectionsTest extends TestCase
         $this->assertEquals($workshop->id, $center(), 'approved again on it');
     }
 
-    public function test_an_approval_taken_back_after_its_series_moved_its_lines_leaves_no_rest_on_the_old_cost_centre(): void
+    public function test_an_approval_taken_back_after_its_series_got_a_cost_centre_is_reversed_where_it_was_booked(): void
     {
-        // Kim's claim was approved on "General" while the series had no cost centre; the
-        // series then got "Alumni" through the preview, which moved the line onto "Alumni". Taking the approval back must reverse
-        // it where it is now ("Alumni") – reversed on "General", the new approval (on "Alumni") left General at -61.70 and
-        // Alumni at 123.40.
+        // Kim's claim was approved on "General" while the series had no cost centre; the series then got "Alumni" – which
+        // counts from then on and moves nothing. Taking the approval back reverses the expense on "General", where it was
+        // booked; the new approval books on "Alumni".
         Settings::set('use_cost_centers', '1');
         $series = EventSeries::query()->create(['name' => 'Alumni weekend']);
         $event = Event::query()->create(['title' => 'Alumni weekend 2027', 'starts_at' => '2027-07-03 10:00', 'ends_at' => '2027-07-04 16:00', 'event_series_id' => $series->id]);
@@ -257,104 +254,19 @@ class ExpenseCorrectionsTest extends TestCase
         $this->claims->approve($claim, $this->bo);
         $general = CostCenter::default();
         $alumni = CostCenter::query()->create(['name' => 'Alumni', 'carries' => true]);
-        $this->assertSame(1, app(SeriesCostCenter::class)->assign($series, $alumni, true, $this->bo)['lines']);
-
-        $this->claims->cancelApproval($claim->refresh(), $this->bo);
-        $this->claims->approve($claim->refresh(), $this->bo);
+        $series->update(['cost_center_id' => $alumni->id]);
         $material = Account::query()->where('name', 'Material')->value('id');
         $on = function (CostCenter $center) use ($material): int {
             $lines = DB::table('journal_lines')->where('account_id', $material)->where('cost_center_id', $center->id);
 
             return (int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents');
         };
+        $this->assertSame([6170, 0], [$on($general), $on($alumni)], 'the new cost centre of the series moves nothing');
+
+        $this->claims->cancelApproval($claim->refresh(), $this->bo);
+        $this->assertSame([0, 0], [$on($general), $on($alumni)]);
+        $this->claims->approve($claim->refresh(), $this->bo);
         $this->assertSame([0, 6170], [$on($general), $on($alumni)]);
-    }
-
-    public function test_an_approval_on_the_cost_centre_a_series_moves_onto_is_taken_back_there(): void
-    {
-        // The series "Camp" books on "Camp A". Kim's claim of 61.70 was approved on "Camp B" by hand, Toni's
-        // claim of 20.00 on "Camp A". The series changes to "Camp B": the move takes Toni's 20.00 from A onto B – Kim's line
-        // was on B already and does not move. Taking Kim's approval back must reverse it on B, not follow the move "back" to A.
-        Settings::set('use_cost_centers', '1');
-        $a = CostCenter::query()->create(['name' => 'Camp A', 'carries' => true]);
-        $b = CostCenter::query()->create(['name' => 'Camp B', 'carries' => true]);
-        $series = EventSeries::query()->create(['name' => 'Camp', 'cost_center_id' => $a->id]);
-        $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-07-03 10:00', 'ends_at' => '2027-07-10 16:00', 'event_series_id' => $series->id]);
-        $material = Account::query()->where('name', 'Material')->firstOrFail();
-        $kims = $this->claims->submit($this->kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $event->id, 'account_id' => $material->id], $this->toni);
-        $tonis = $this->claims->submit($this->toni, ['date' => '2027-07-02', 'amount_cents' => 2000, 'purpose' => 'Glue', 'event_id' => $event->id, 'account_id' => $material->id], $this->kim);
-        $this->claims->approve($kims, $this->bo, null, $b->id);
-        $this->claims->approve($tonis, $this->bo);
-        $this->assertSame(1, app(SeriesCostCenter::class)->assign($series, $b, true, $this->bo)['lines']);
-
-        $on = function (CostCenter $center) use ($material): int {
-            $lines = DB::table('journal_lines')->where('account_id', $material->id)->where('cost_center_id', $center->id);
-
-            return (int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents');
-        };
-        $this->claims->cancelApproval($kims->refresh(), $this->bo);
-        $this->assertSame([0, 2000], [$on($a), $on($b)], 'reversed on B');
-        $this->claims->approve($kims->refresh(), $this->bo);
-        $this->assertSame([0, 8170], [$on($a), $on($b)]);
-    }
-
-    public function test_a_deposit_moved_into_the_result_and_then_onto_another_cost_centre_is_taken_back_there(): void
-    {
-        // Kim's claim for the camp of 2028 was approved in 2027 on "Camp A" – a deposit (Prepaid expenses).
-        // The camp begins, the deposit moves into the result of 2028 (still "Camp A"); then the series changes to "Camp B",
-        // which moves the expense of 2028 onto B. Taking the approval back must reverse it on B.
-        Settings::set('use_cost_centers', '1');
-        app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
-        $a = CostCenter::query()->create(['name' => 'Camp A', 'carries' => true]);
-        $b = CostCenter::query()->create(['name' => 'Camp B', 'carries' => true]);
-        $series = EventSeries::query()->create(['name' => 'Camp', 'cost_center_id' => $a->id]);
-        $event = Event::query()->create(['title' => 'Camp 2028', 'starts_at' => '2028-07-03 10:00', 'ends_at' => '2028-07-10 16:00', 'event_series_id' => $series->id]);
-        $material = Account::query()->where('name', 'Material')->firstOrFail();
-        $claim = $this->claims->submit($this->kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $event->id, 'account_id' => $material->id], $this->toni);
-        $this->claims->approve($claim, $this->bo);
-        $this->assertNotNull(DB::table('journal_lines')->where('deferred_account_id', $material->id)->value('id'), 'a deposit');
-        $this->travelTo('2028-07-04 10:00');
-        app(Deferrals::class)->run();
-        app(SeriesCostCenter::class)->assign($series->refresh(), $b, true, $this->bo);
-
-        $on = function (CostCenter $center) use ($material): int {
-            $lines = DB::table('journal_lines')->where('account_id', $material->id)->where('cost_center_id', $center->id);
-
-            return (int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents');
-        };
-        $this->assertSame([0, 6170], [$on($a), $on($b)], 'in the result of 2028 on B');
-        $this->claims->cancelApproval($claim->refresh(), $this->bo);
-        $this->assertSame([0, 0], [$on($a), $on($b)]);
-    }
-
-    public function test_an_approval_taken_back_twice_follows_a_chain_of_moves(): void
-    {
-        // Approved on A; the series moves A → B → A; taken back (on A), approved again (A); the series moves
-        // A → C; taken back again (on C) and approved again – every cost centre but C ends at zero.
-        Settings::set('use_cost_centers', '1');
-        [$a, $b, $c] = array_map(fn (string $n) => CostCenter::query()->create(['name' => $n, 'carries' => true]), ['Camp A', 'Camp B', 'Camp C']);
-        $series = EventSeries::query()->create(['name' => 'Camp', 'cost_center_id' => $a->id]);
-        $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-07-03 10:00', 'ends_at' => '2027-07-10 16:00', 'event_series_id' => $series->id]);
-        $material = Account::query()->where('name', 'Material')->firstOrFail();
-        $claim = $this->claims->submit($this->kim, ['date' => '2027-07-02', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'event_id' => $event->id, 'account_id' => $material->id], $this->toni);
-        $on = (fn (): array => array_map(function (CostCenter $center) use ($material): int {
-            $lines = DB::table('journal_lines')->where('account_id', $material->id)->where('cost_center_id', $center->id);
-
-            return (int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents');
-        }, [$a, $b, $c]));
-        $assign = app(SeriesCostCenter::class);
-        $this->claims->approve($claim, $this->bo);
-        $assign->assign($series, $b, true, $this->bo);
-        $assign->assign($series->refresh(), $a, true, $this->bo);
-        $this->claims->cancelApproval($claim->refresh(), $this->bo);
-        $this->assertSame([0, 0, 0], $on());
-        $this->claims->approve($claim->refresh(), $this->bo);
-        $assign->assign($series->refresh(), $c, true, $this->bo);
-        $this->assertSame([0, 0, 6170], $on());
-        $this->claims->cancelApproval($claim->refresh(), $this->bo);
-        $this->assertSame([0, 0, 0], $on());
-        $this->claims->approve($claim->refresh(), $this->bo);
-        $this->assertSame([0, 0, 6170], $on());
     }
 
     public function test_the_person_gets_a_short_mail_when_an_approval_or_a_cash_payout_is_cancelled(): void

@@ -121,14 +121,12 @@ gegen **Offene Auslagen** der Person.
 **Welche Kostenstelle**: Das Formular schlägt die Kostenstelle vor, auf die die Freigabe bucht –
 
 1. eine Auslage **einer Veranstaltung**, deren Reihe eine Kostenstelle hat: diese Kostenstelle, **wie sie im Moment der Buchung
-   ist** – auch wenn die Auslage eingereicht wurde, als die Reihe noch auf eine andere buchte (die Auslage merkt sich die Kostenstelle
-   des Tages, an dem sie eingereicht wurde; die Reihe hat seither gewechselt, ihre übrigen Zeilen wurden mit umgebucht, siehe
-   [Buchhaltung → Eine Reihe bekommt später eine Kostenstelle](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle));
+   ist** – auch wenn die Auslage eingereicht wurde, als die Reihe noch auf eine andere buchte
+   ([Buchhaltung → Eine neue Kostenstelle gilt ab jetzt](accounting.md#eine-neue-kostenstelle-gilt-ab-jetzt));
 2. sonst die, mit der die Auslage eingereicht wurde, sonst die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle.
 
-Bleibt der Vorschlag stehen, liest Kasmin sie **beim Buchen neu**, nachdem die Reihe der Veranstaltung gesperrt ist: Ändert jemand die
-Kostenstelle der Reihe, während das Formular offen ist, folgt der Aufwand dem Wechsel, statt auf der alten Kostenstelle zu landen (wo
-ihn nichts mehr umbuchen würde). Eine andere im Formular gewählte Kostenstelle wird so gebucht, wie gewählt. Über REST und MCP genauso:
+Bleibt der Vorschlag stehen, liest Kasmin sie **beim Buchen neu**: Ändert jemand die Kostenstelle der Reihe, während das Formular
+offen ist, folgt der Aufwand dem Wechsel. Eine andere im Formular gewählte Kostenstelle wird so gebucht, wie gewählt. Über REST und MCP genauso:
 ohne `cost_center` die Regel oben, mit `cost_center` diese.
 
 ```text
@@ -161,15 +159,11 @@ Eine freigegebene Auslage, die **noch nicht ausbezahlt** ist – irrtümlich fre
 Kostenstelle, oder zweimal für denselben Beleg –, korrigiert **Freigabe stornieren** in ihrer Zeile:
 
 - der Aufwand wird **heute** in die Gegenrichtung gebucht (*Offene Auslagen* der Person an das Aufwandskonto, in der Kostenstelle, auf
-  der die Zeile jetzt steht – der der Freigabe oder der, auf die ihre Reihe sie inzwischen umgebucht hat; eine Zeile, die von
-  Hand auf die Kostenstelle freigegeben wurde, auf die die Reihe später umbucht, wurde nicht umgebucht und wird dort storniert; eine
-  Anzahlung, die seit Beginn ihrer Veranstaltung im Ergebnis steht, wird dorthin verfolgt, z. B. 2027 auf A freigegeben, im Ergebnis
-  2028 auf A, von der Reihe auf B umgebucht: auf B storniert; heute braucht eine offene Periode). So folgt jede Gegenbuchung
-  den Umbuchungen, siehe [Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat);
+  der die Zeile jetzt steht; heute braucht eine offene Periode);
 - die Auslage ist wieder **eingereicht**: neu freigeben – auch auf ein anderes Konto, eine andere Kostenstelle oder einen anderen Tag –
   oder ablehnen. Eine Auslage **mit Veranstaltung** vergisst die Kostenstelle der ersten Freigabe: Die neue Freigabe
   folgt der Reihe der Veranstaltung, wie sie jetzt ist – z. B. hat die Reihe inzwischen eine eigene Kostenstelle bekommen
-  ([Eine Reihe bekommt später eine Kostenstelle](accounting.md#eine-reihe-bekommt-später-eine-kostenstelle)). Das Konto bleibt; eine
+  ([Eine neue Kostenstelle gilt ab jetzt](accounting.md#eine-neue-kostenstelle-gilt-ab-jetzt)). Das Konto bleibt; eine
   Auslage ohne Veranstaltung oder zu einer Veranstaltung, deren Reihe keine Kostenstelle hat, behält ihre Kostenstelle;
 - ein Grund ist optional und kommt ins Protokoll (`expense_claim.approval_cancelled` mit der Nummer der Buchung);
 - die Person bekommt eine **kurze Mail**, wie bei der Freigabe – *Ihre Auslage wird noch einmal geprüft*: „Die

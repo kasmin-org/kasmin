@@ -72,12 +72,10 @@ trait HasInstantSwitches
         if ($switch->isOn() === $on) {
             return;
         }
-        if (($on && ($switch->onActionName() !== null || $switch->hasValues())) || $switch->confirmation($on) !== null) {
+        if (($on && $switch->hasValues()) || $switch->confirmation($on) !== null) {
             $this->resyncSwitches();
         }
-        if ($on && ($action = $switch->onActionName()) !== null) {
-            $this->mountAction($action);
-        } elseif ($on && $switch->hasValues()) {
+        if ($on && $switch->hasValues()) {
             $this->mountAction('switchValues', ['key' => $key]);
         } elseif ($switch->confirmation($on) !== null) {
             $this->mountAction('confirmSwitch', ['key' => $key, 'on' => $on]);

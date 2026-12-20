@@ -418,15 +418,10 @@ Scopes `events:read` / `events:write`.
   ([below](#taking-participants-along)).
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
   booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
-  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused. A series that gets
-  another cost centre with `PATCH` (also from one cost centre to another): its booking lines with an
-  event in open periods move from the cost centre it booked on (its own, or the standard one) onto the new one – with lines to move only with `confirm` `true`, otherwise `422` with the preview `moved` (`lines`, `income`, `expense`,
-  `deferred`); the answer names `moved` (`bookings`, `lines`) ([Accounting](accounting.md#a-series-that-gets-a-cost-centre-later)).
-  Deleting: `GET /event-series/{number}/deletion` shows what happens – `events`, `from` and `to` (the cost centres), `lines`,
-  `income`, `expense`, `deferred` – and `DELETE /event-series/{number}` deletes; both take `into` = the id of another series its
-  events go into (default none: they book on the standard cost centre). The booking lines of its events in open periods are moved
-  onto that cost centre (bookings of the kind `cost_center_move`), closed periods stay
-  ([Accounting → Deleting a series](accounting.md#deleting-a-series)). MCP `preview_event_series_deletion`, `delete_event_series`.
+  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused. Another cost centre
+  by `PATCH` counts from now on; what is booked stays ([Accounting](accounting.md#a-new-cost-centre-counts-from-now-on)). `DELETE /event-series/{number}` deletes, with
+  `into` = the id of another series its events go into (default none: they book on the standard cost centre); the answer names
+  `events`. MCP `delete_event_series`.
 - `POST /events/{id}/cancel` cancels an event: Kasmin holds its deferred deposits; `deposits_into_result` = `"all"` or a list
   of `{real_account, cost_center}` (ids or objects of a line of `GET /accounting/deferrals`, which can be sent as it is) books those into the result
   now, with `reason` and `date` (needs `finance:write` and `approvals:decide` as well, 403 without); one step – a deposit that cannot be booked leaves the event as it
@@ -717,10 +712,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   is active in all open periods), `PATCH /accounting/cost-centers/{id}` (`name`, `fund`, `sort`),
   `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`), `PUT /accounting/cost-centers/{id}/periods/{period}` with
   `active` `true` or `false` (the answer has `warnings`, e.g. money left in its fund), `POST /accounting/cost-centers/{id}/default`
-  makes it the standard one. Switching them on later (`settings:write`): `GET /accounting/cost-centers/switch-on` (preview:
-  `series` with `create` and `cost_center`, `moves` per series, `total`, `bookings`; `create` = ids of the series that get a cost
-  centre, default all without) and `POST /accounting/cost-centers/switch-on` with `create` (MCP `cost_centers_switch_on_preview`,
-  `switch_on_cost_centers`), see [Accounting → Switching cost centres on later](accounting.md#switching-cost-centres-on-later).
+  makes it the standard one.
   `DELETE /accounting/cost-centers/{id}` with `move_to` (the cost centre that gets the bookings) or
   with `delete_bookings` `true` and `confirm_count` – the number of its bookings (`bookings` in the list) instead of the sentence
   typed in the admin interface; only typed-in bookings in open periods can be deleted, and a backup is made before.
@@ -810,8 +802,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   answer `409`. They are switched off only while nothing of them is open (`422` with the reason). `use_cost_centers`, `use_funds`,
   `use_budgets` and `use_account_numbers` (all of them also with `finance:write`;
   off, the numbers of the accounts are kept but not shown) in `GET|PATCH /settings` (`settings:write`, MCP
-  `update_settings`), with the rules of the global settings (`use_cost_centers` `true` answers `422` while a series has
-  no cost centre or a booking line would move – switch them on with `POST /accounting/cost-centers/switch-on`) (`use_budgets` can always be changed; with the old and the new value
+  `update_settings`), with the rules of the global settings (`use_budgets` can always be changed; with the old and the new value
   in the audit log); `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
 - **Retention:** `retention_receipt_years` and `retention_iban_days` (`null` = kept for good) are part of `GET /settings`
@@ -1204,7 +1195,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Duplicates | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Events | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (whole event form: bus, prices, payment plan) | `events:read` / `events:write` |
-| Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `preview_event_series_deletion`, `delete_event_series`, `cancel_event`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
+| Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `delete_event_series`, `cancel_event`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Documents of events | `list_event_documents`, `download_event_document` / `delete_event_document` | `events:read` / `events:write` |
@@ -1221,7 +1212,6 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` (book into the result: also `approvals:decide`) |
-| Switching cost centres on later | `cost_centers_switch_on_preview` / `switch_on_cost_centers` | `settings:write` |
 | Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `continue_import`, `list_imports`, `rollback_import` | `import:write` |
@@ -1486,8 +1476,7 @@ What needs more than the scope of the area:
 | Book back a payout that came back, ignore an incoming payment – they release no money | `finance:write` | – |
 | Mark a refund as done (`POST /refunds/{id}/done`, `mark_refund_done`, or an outgoing line booked as `refund`), book money paid too much (an outgoing line booked as `overpaid`) – money left the account | `finance:write` **and** `approvals:decide` | – |
 | Book deposits into the result: when cancelling an event (`POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`) or on the page *Deposits* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – a decision about money, final | `events:write` (cancelling), `finance:write` **and** `approvals:decide` (cancelling without deposits: `events:write`) | – |
-| Switch cost centres on later (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – a global setting; moves booking lines, no money | `settings:write` (not `finance:write`) | – |
-| Delete an event series with `into` (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – moves booking lines onto the new cost centre, no money | `events:write` | – |
+| Delete an event series with `into` (`DELETE /event-series/{id}`, MCP `delete_event_series`) – books nothing, no money | `events:write` | – |
 | Read or change health data | `health:read` / `health:write` **and** the switch *Health data* | "AI processing allowed" = "All data" |
 | Switch "Use accounting" | `settings:write` **or** `finance:write` | – |
 | Give or take roles | `roles:write` | `approvals:decide` |
@@ -1592,7 +1581,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Accounting: bookings (type in, reverse), journal | yes | yes (receipt file as a download) | yes (receipt file up to 8 MB) | MCP: uploading a receipt |
 | Accounting: bank and cash accounts, reports | yes | yes (JSON, CSV, XLSX, PDF) | yes (table) | n/a for MCP: files |
 | Accounting: report pack, export for the tax adviser | yes | yes (JSON, PDF, CSV) | yes (tables) | n/a for MCP: files |
-| Accounting: switches (use accounting, cost centres, funds), four-eyes principle of expense claims, retention of receipts and IBAN copies | yes | yes (`use_accounting` alone also with `finance:write`; switching cost centres on later with `POST /accounting/cost-centers/switch-on`; four-eyes: a token for AI assistants also needs `approvals:decide`; retention periods read only) | yes (as REST: `update_settings`, `switch_on_cost_centers`) | REST and MCP: retention periods (deliberately interface only, Q42) |
+| Accounting: switches (use accounting, cost centres, funds), four-eyes principle of expense claims, retention of receipts and IBAN copies | yes | yes (`use_accounting` alone also with `finance:write`; four-eyes: a token for AI assistants also needs `approvals:decide`; retention periods read only) | yes (as REST: `update_settings`) | REST and MCP: retention periods (deliberately interface only, Q42) |
 | Accounting: budgets (per cost centre and per account, taken over from the previous period), the period of a booked day | yes | yes | yes | – |
 | Accounting: deposits (list, hold, book into the result) | yes | yes (book into the result: also `approvals:decide`) | yes (as REST) | – |
 | Payments not assigned yet: book on another account, ignore | yes | yes (`POST /payments/{id}/book-elsewhere`, `POST /payments/{id}/ignore`) | yes (as REST) | – |

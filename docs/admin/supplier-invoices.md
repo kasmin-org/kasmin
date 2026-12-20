@@ -150,9 +150,7 @@ discount** (Skonto) taken when paying, or an invoice entered by mistake:
 | the expense account of the invoice (the cost centre its expense is on now) | | what is open |
 
 The expense is lowered by the same amount, so the costs of the cost centre are what was really paid. **Which cost centre**:
-the one the expense is on now – if the series of the event of the invoice changed its cost centre since and moved
-the expense (e.g. 450.00 of tents from *Camp A* onto *Camp B*), the cancellation credits *Camp B*, and both end at zero
-([Accounting → Counter-bookings after a series changed its cost centre](accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)). For an invoice
+the one the expense is on now ([Accounting → A new cost centre counts from now on](accounting.md#a-new-cost-centre-counts-from-now-on)). For an invoice
 that bought a fixed asset the cost of the asset is lowered instead (only before its first depreciation). Afterwards the
 invoice is settled: *cancelled* if nothing was paid, *paid* if a part was. A cancellation is **final**: it cannot be
 undone, and the payments of the invoice cannot be reversed any more. A wrong invoice is cancelled completely and

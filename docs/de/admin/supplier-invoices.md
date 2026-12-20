@@ -154,9 +154,7 @@ beim Zahlen abgezogenen **Skonto** oder eine irrtümlich eingetragene Rechnung:
 | das Aufwandskonto der Rechnung (die Kostenstelle, auf der ihr Aufwand jetzt steht) | | was offen ist |
 
 Der Aufwand sinkt um denselben Betrag; die Kosten der Kostenstelle sind also, was wirklich bezahlt wurde. **Welche Kostenstelle**:
-die, auf der der Aufwand jetzt steht – hat die Reihe der Veranstaltung der Rechnung inzwischen die Kostenstelle
-gewechselt und den Aufwand umgebucht (z. B. 450,00 für Zelte von *Ferienlager A* auf *Ferienlager B*), entlastet das Stornieren *Ferienlager B*, und
-beide enden bei null ([Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat)). Bei einer
+die, auf der der Aufwand jetzt steht ([Buchhaltung → Eine neue Kostenstelle gilt ab jetzt](accounting.md#eine-neue-kostenstelle-gilt-ab-jetzt)). Bei einer
 Rechnung, die eine Anlage gekauft hat, sinken stattdessen deren Anschaffungskosten (nur vor ihrer ersten Abschreibung). Danach ist die
 Rechnung erledigt: *storniert*, wenn nichts bezahlt war, *bezahlt*, wenn ein Teil bezahlt war. Eine Stornierung ist
 **endgültig**: Sie lässt sich nicht rückgängig machen, und die Zahlungen der Rechnung lassen sich nicht mehr stornieren.

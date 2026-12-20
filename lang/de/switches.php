@@ -22,8 +22,8 @@ return [
         'off' => 'Kasmin stellt dann nur noch Rechnungen: Die Seiten der Buchhaltung verschwinden aus dem Menü und sind auch über die REST-API und MCP nicht mehr erreichbar. Ausschalten geht nur, solange nichts gebucht ist.',
     ],
     'cost_centers' => [
+        'on' => 'Eine Kostenstelle gilt ab dem Tag, an dem sie gewählt wird: Was schon gebucht ist, bleibt auf der Standard-Kostenstelle. Am einfachsten schalten Sie zu Beginn einer Periode ein. Ältere Buchungen können Sie in der Liste der Buchungen ankreuzen und mit „Ändern“ auf eine andere Kostenstelle setzen.',
         'off' => 'Alles wird dann auf die Standard-Kostenstelle gebucht, die Seite Kostenstellen und das Feld Kostenstelle verschwinden. Geht nur mit einer einzigen Kostenstelle, die ihr Ergebnis trägt, und ohne Fonds.',
-        'needs_dialog' => 'Kostenstellen werden mit der Einrichtung eingeschaltet: den Schalter umlegen und den Dialog abschließen.',
     ],
     'balance_sheet' => ['on' => 'Was in offenen Perioden schon für spätere Veranstaltungen gebucht ist, wird in der nächsten Nacht abgegrenzt: Es zählt dann erst in der Periode der Veranstaltung. Abgeschlossene Perioden bleiben, wie sie sind.'],
     'four_eyes' => [

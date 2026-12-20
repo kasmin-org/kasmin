@@ -665,7 +665,7 @@ Menüs, die neueste Buchung zuerst:
 | Anlage | Lastwagen | die Anlagen, gesucht nach der Anlage (Kauf aus ihrem Formular gebucht, Abschreibung, Abgang) |
 | Abgrenzung | Uhr | die Anzahlungen für spätere Veranstaltungen |
 | Eröffnung | Fahne | die Eröffnungsbilanz oder der Beleg eines eröffneten Postens |
-| Abschluss | Schloss | die Perioden (Abschluss, Umlage, Umbuchungen zwischen Kostenstellen) |
+| Abschluss | Schloss | die Perioden (Abschluss, Umlage) |
 
 Ein Link erscheint nur, wenn man die Seite öffnen darf, zu der er führt; die Rechnungsprüfung sieht alle, ändert dort aber nichts.
 
@@ -710,9 +710,7 @@ Standard-Kostenstelle. Die Nummern laufen über alle Jahre. Eine Buchung wird ni
 Beträge auf den Gegenseiten, so bleibt alles nachvollziehbar – am Tag im Feld *Datum*, ohne Änderung der Tag der Buchung, solange ihre
 Periode offen ist, sonst heute (er braucht wie jede Buchung eine offene Periode). Hier storniert werden eingegebene Buchungen,
 Umbuchungen zwischen Fonds und eingegebene Eröffnungen; Buchungen aus Belegen und die Eröffnung der offenen Posten werden über die Belege
-korrigiert. Ein Storno nimmt jede Zeile auf der Kostenstelle zurück, auf der sie jetzt steht: Hat die Reihe ihrer Veranstaltung
-inzwischen die Kostenstelle gewechselt, auf der neuen ([Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt
-hat](#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat)).
+korrigiert. Ein Storno nimmt jede Zeile auf dem Konto und der Kostenstelle zurück, auf denen sie jetzt steht.
 
 **Die Belegdatei** ist immer eine im Formular hochgeladene Datei: Kasmin legt sie im Ordner der Belege ab und öffnet als Beleg einer
 Buchung nur Dateien der Belegordner (eingegebene Buchungen, Auslagen, Eingangsrechnungen) – nie eine andere private Datei der
@@ -764,10 +762,9 @@ der Buchhaltung eingetragen, eine Auslage noch nicht entschieden): Sie bucht sp�
 
 <a id="cost-centres"></a>
 
-*Finanzen → Einstellungen → Buchhaltung → Kostenstellen verwenden* (vorher in den globalen Einstellungen) ist ein Schalter wie *Budgets verwenden* und *Fonds verwenden*
-(vorher ein Knopf *Kostenstellen einschalten …* oben auf der Seite). Einschalten öffnet die
-Einrichtung mit Vorschau (siehe [Kostenstellen nachträglich einschalten](#kostenstellen-nachträglich-einschalten)); Ausschalten
-wird mit der Seite gespeichert. Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
+*Finanzen → Einstellungen → Buchhaltung → Kostenstellen verwenden* ist ein Schalter wie *Budgets verwenden* und *Fonds verwenden*.
+Einschalten und Ausschalten fragen einmal nach und gelten sofort; später eingeschaltet, bleibt alles Gebuchte, wo es ist (siehe
+[Eine neue Kostenstelle gilt ab jetzt](#eine-neue-kostenstelle-gilt-ab-jetzt)). Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
 Standard-Kostenstelle, *Allgemein*. Ausgeschaltet wird alles auf sie gebucht, und das Feld ist ausgeblendet. Wieder ausschalten geht
 nur, solange es genau eine Kostenstelle gibt und sie ihr Ergebnis trägt.
 
@@ -820,258 +817,24 @@ Zeilen einer Buchung unterscheiden die Veranstaltungen einer Reihe trotzdem (sie
 **Grenzen:** Das Feld gibt es nur, solange Buchhaltung und Kostenstellen verwendet werden; eine Reihe, die vorher (oder während sie
 ausgeschaltet waren) angelegt wurde, hat keine – wählen Sie eine beim Bearbeiten. Eine Reihe umzubenennen benennt ihre Kostenstelle
 nicht um. Eine einzelne Veranstaltung hat keine eigene Kostenstelle: REST und MCP lehnen `cost_center` bei einer Veranstaltung ab und
-zeigen die ihrer Reihe. Werden Kostenstellen später eingeschaltet, legt Kasmin die Kostenstellen der Reihen für Sie an (nächster
-Abschnitt).
+zeigen die ihrer Reihe.
 
-### Kostenstellen nachträglich einschalten
+### Eine neue Kostenstelle gilt ab jetzt
 
-Solange *Kostenstellen verwenden* aus ist, wird alles auf die Standard-Kostenstelle gebucht, und eine neue Reihe bekommt keine
-Kostenstelle. Das spätere Einschalten bucht Zeilen um und geht deshalb über einen Einrichtungsdialog: Schalten Sie in
-den Buchhaltungs-Einstellungen den Schalter *Kostenstellen verwenden* ein. Gespeichert
-wird **erst, wenn der Dialog abgeschlossen ist**:
+Kasmin bucht nie von selbst um. Was gebucht ist, bleibt auf der Kostenstelle, auf die es gebucht wurde:
 
-```text
- Buchhaltung                                       Einrichtung „Kostenstellen einschalten“
- Kostenstellen verwenden  [aus] ── eingeschaltet ──▶  Reihen angehakt, Vorschau …
-                            ▲                         [Einschalten] ──▶ gespeichert, die Seite lädt mit Schalter an
-                            └──── [Abbrechen], Escape ─┘  nichts gespeichert, der Schalter springt auf aus zurück
-```
+| Was Sie tun | Was geschieht |
+|---|---|
+| *Kostenstellen verwenden* später einschalten | Alles bisher Gebuchte bleibt auf der Standard-Kostenstelle. Reihen ohne Kostenstelle buchen weiter darauf, bis Sie beim Bearbeiten der Reihe eine wählen. |
+| Einer Reihe eine (andere) Kostenstelle geben | Ab jetzt buchen ihre Veranstaltungen darauf. Ihre bisherigen Buchungen bleiben auf der alten. |
+| Eine Reihe löschen | Der Dialog fragt, wohin ihre Veranstaltungen kommen: in keine Reihe (Standard-Kostenstelle) oder in eine andere Reihe. Ab dann buchen sie dort; Gebuchtes bleibt. |
 
-Die Seite mit eingeschaltetem Schalter ohne den Dialog zu speichern, wird abgelehnt (*Kostenstellen werden mit der Einrichtung
-eingeschaltet …*). Ausschalten hat keinen Dialog: Schalter aus und die Seite speichern – nur nach den Regeln oben (genau eine
-Kostenstelle, die ihr Ergebnis trägt); sonst steht der Grund beim Schalter. Der Dialog zeigt
+**Am einfachsten** stellen Sie zu Beginn einer Periode um: Dann steht jedes Jahr ganz auf einer Kostenstelle.
 
-1. **die Reihen ohne Kostenstelle**, jede mit einem Häkchen *Kostenstelle anlegen für diese Reihen* (alle angehakt) – mit dem Namen
-   der Reihe oder der Kostenstelle, die diesen Namen schon hat;
-2. **die Vorschau:** je Kostenstelle, wie viele Buchungszeilen umgebucht werden, und ihre Summen – Erträge, Aufwände und noch
-   abgegrenzte Anzahlungen.
-
-Das Einschalten
-
-- legt die angehakten Kostenstellen an (sie tragen ihr Ergebnis in den Allgemeinen Fonds und sind in jeder offenen Periode aktiv) und
-  gibt sie ihren Reihen;
-- **bucht die Buchungszeilen mit Veranstaltung** einer Reihe mit Kostenstelle – aus Rechnungen, Zahlungen, Auslagen,
-  Eingangsrechnungen und eingegebenen Buchungen mit Veranstaltung – von der Standard-Kostenstelle auf die Kostenstelle der Reihe um,
-  in **offenen Perioden**, mit einer Buchung je Periode der Art *Auf andere Kostenstelle umgebucht*, datiert heute (oder am letzten Tag
-  der Periode, nie vor der letzten Zeile, die sie umbucht);
-- lässt **Zeilen ohne Veranstaltung** (z. B. die Versicherung des Vereins) auf der Standard-Kostenstelle und **abgeschlossene
-  Perioden** unverändert: Ihr Ergebnis und die Fonds bleiben, wie sie abgeschlossen wurden;
-- schreibt das Änderungsprotokoll (*Kostenstellen eingeschaltet*, mit den Reihen, den Buchungen und der Zahl der Zeilen).
-
-Beispiel – Periode 2026 abgeschlossen, 2027 offen, zwei Reihen ohne Kostenstelle; *Ferienlager* ist angehakt, *Ehemaligentreffen*
-nicht:
-
-```text
- 2027, vorher alles auf „Allgemein“                       nach dem Einschalten (04.03.2027)
-   Einnahmen aus Veranst.  Ferienlager 2027     −400,00     Einnahmen aus Veranst.  Ferienlager     −400,00
-   Einnahmen aus Veranst.  Ehemaligentreffen     −50,00     Einnahmen aus Veranst.  Allgemein        −50,00  (keine KSt: bleibt)
-   Verpflegung             Ferienlager 2027      100,00     Verpflegung             Ferienlager      100,00
-   Versicherung            (ohne Veranstaltung)   50,00     Versicherung            Allgemein         50,00  (ohne V.: bleibt)
-   Geleistete Anz. → Unterkunft  Ferienlager 2028 200,00    Geleistete Anz. → Unterkunft Ferienlager 200,00 (Anzahlung)
- 2026 (abgeschlossen): Einnahmen aus Veranstaltungen Ferienlager 2026 −300,00 bleibt auf „Allgemein“
-
- Vorschau: „Ferienlager“: 3 Zeilen – Erträge 400,00, Aufwände 100,00, noch abgegrenzte Anzahlungen 200,00
- Buchung 04.03.2027 „Auf andere Kostenstelle umgebucht“:
-   Einnahmen aus Veranstaltungen (Allgemein) 400,00 an Einnahmen aus Veranstaltungen (Ferienlager) 400,00
-   Verpflegung (Ferienlager) 100,00 an Verpflegung (Allgemein) 100,00
-   Geleistete Anzahlungen → Unterkunft (Ferienlager) 200,00 an Geleistete Anzahlungen → Unterkunft (Allgemein) 200,00
-```
-
-Soll und Haben bleiben auf jedem Konto gleich: Bank, offene Posten und das Gesamtergebnis ändern sich nicht, nur die Kostenstelle.
-Beginnt die Periode des Ferienlagers 2028, geht die Anzahlung auf *Ferienlager* ins Ergebnis.
-
-**Grenzen:** Zeilen, deren Kostenstelle nicht die Standard-Kostenstelle ist, bleiben unberührt. Eine nicht angehakte Reihe bekommt
-keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – dann werden ihre
-Zeilen in offenen Perioden nach einer Vorschau darauf umgebucht ([unten](#eine-reihe-bekommt-später-eine-kostenstelle)). Ohne offene Periode (z. B. das Jahr ist
-abgeschlossen und das nächste noch nicht angelegt) wird nichts umgebucht: Noch abgegrenzte Anzahlungen bleiben dann auf der
-Standard-Kostenstelle und gehen dort ins Ergebnis. Die **Einnahmen-Ausgaben-Rechnung je Kostenstelle** folgt diesen Umbuchungen:
-Geld mit Veranstaltung folgt der Kostenstelle ihrer Reihe – was in der Periode der Umbuchung bezahlt oder eingenommen
-wurde und was noch offen ist und später bezahlt wird ([unten](#einnahmen-ausgaben-je-kostenstelle-folgt-den-umbuchungen)). REST: `GET /accounting/cost-centers/switch-on`
-(Vorschau, `create` = IDs der Reihen) und `POST /accounting/cost-centers/switch-on`, Scope `settings:write`; MCP
-`cost_centers_switch_on_preview`, `switch_on_cost_centers`. `PATCH /settings` mit `use_cost_centers` `true` geht nur, solange nichts
-anzulegen oder umzubuchen ist (sonst `422`).
-
-### Eine Reihe bekommt später eine Kostenstelle
-
-Eine Reihe ohne Kostenstelle – angelegt, als Kostenstellen aus waren, und beim Einschalten nicht angehakt – bucht ihre Veranstaltungen auf
-die Standard-Kostenstelle. Bekommt sie später eine (*Veranstaltungsreihen → Bearbeiten → Kostenstelle*), bucht Kasmin die
-Buchungszeilen **mit einer Veranstaltung der Reihe** in **offenen** Perioden von der Standard-Kostenstelle darauf um, wie beim Einschalten:
-eine Buchung je offener Periode (Art *Auf andere Kostenstelle umgebucht*), noch abgegrenzte Anzahlungen eingeschlossen; Zeilen ohne
-Veranstaltung und abgeschlossene Perioden bleiben. Das Formular zeigt die Vorschau unter dem Feld und verlangt vor dem Speichern ein
-Häkchen:
-
-```text
-Veranstaltungsreihe „Ehemaligentreffen“ → Bearbeiten → Kostenstelle: „Ehemaligentreffen“
-  Diese Reihe bucht bisher auf die Standard-Kostenstelle „Allgemein“. Mit der Kostenstelle „Ehemaligentreffen“ werden 1 Buchungszeilen
-  ihrer 1 Veranstaltungen in offenen Perioden darauf umgebucht (Erträge 50,00, Aufwände 0,00, noch abgegrenzte Anzahlungen 0,00).
-  [x] Ja, 1 Buchungszeilen auf „Ehemaligentreffen“ umbuchen     ── Speichern ──►  Einnahmen aus Veranst. / Allgemein          +50,00
-                                                                                  Einnahmen aus Veranst. / Ehemaligentreffen  −50,00
-```
-
-Nichts umzubuchen (keine Zeile in einer offenen Periode): sofort gespeichert, ohne Häkchen. Die Reihe wird beim Speichern gesperrt und neu
-gelesen – ein Doppelklick oder zwei Personen gleichzeitig buchen die Zeilen einmal um; das Protokoll hat
-`event.series_cost_center_assigned` mit den Buchungen. **Name und Kostenstelle werden gemeinsam gespeichert**: Der neue
-Name, eine neue Kostenstelle *mit dem Namen der Reihe* und die Umbuchungen sind eine Transaktion – wird das Umbuchen abgelehnt (z. B. kam
-dazwischen eine Zeile dazu und das Häkchen fehlt, oder die Periode wurde inzwischen abgeschlossen), wird nichts gespeichert: Die Reihe
-behält ihren alten Namen, und es bleibt keine neue Kostenstelle zurück.
-
-**Von einer Kostenstelle auf eine andere**: Eine Reihe, die **schon** eine Kostenstelle hat und eine andere bekommt,
-macht dasselbe – ihre Zeilen mit Veranstaltung in offenen Perioden auf der **alten** Kostenstelle werden auf die neue umgebucht, nach
-derselben Vorschau und demselben Häkchen (vor 12c wurde nichts umgebucht). Zeilen ohne Veranstaltung, abgeschlossene Perioden und Zeilen
-ihrer Veranstaltungen auf einer dritten Kostenstelle bleiben. Beispiel: *Sommerlager* bucht auf *Sommerlager* und wechselt auf
-*Ferienlager*; im offenen 2027 hat es Erträge 400,00, Verpflegung 100,00 und eine Anzahlung von 200,00 für 2028:
-
-```text
-Veranstaltungsreihe „Sommerlager“ → Bearbeiten → Kostenstelle: „Ferienlager“
-  Diese Reihe bucht bisher auf die Kostenstelle „Sommerlager“. Mit der Kostenstelle „Ferienlager“ werden 3 Buchungszeilen ihrer
-  3 Veranstaltungen in offenen Perioden von „Sommerlager“ darauf umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
-  Anzahlungen 200,00). Zeilen auf anderen Kostenstellen und abgeschlossene Perioden bleiben, wie sie sind.
-  [x] Ja, 3 Buchungszeilen auf „Ferienlager“ umbuchen   ── Speichern ──►  eine Buchung „Auf andere Kostenstelle umgebucht“ in 2027:
-        Einnahmen aus Veranst.  Sommerlager +400,00 / Ferienlager −400,00
-        Verpflegung             Sommerlager −100,00 / Ferienlager +100,00
-        Geleistete Anzahlungen  Sommerlager −200,00 / Ferienlager +200,00   (die Anzahlung kommt 2028 auf Ferienlager in das Ergebnis)
-```
-
-Dieselbe Kostenstelle noch einmal bucht nichts um. *Neue Kostenstelle mit dem Namen der Reihe* nimmt die mit diesem Namen, wenn es sie
-gibt (wie das Speichern), und die Vorschau nennt sie. REST: `PATCH /event-series/{id}` mit `cost_center` antwortet mit `422` und der Vorschau
-(`moved`: `lines`, `income`, `expense`, `deferred`), bis `confirm` `true` ist; MCP `update_event_series` mit `confirm`. Scope
-`events:write`, wie beim Löschen einer Reihe.
-
-### Eine Reihe löschen
-
-Eine Reihe, deren Veranstaltungen auf ihre Kostenstelle buchen, lässt sich löschen – mit einem Dialog auf ihrer Seite
-(*Löschen*), nicht in der Liste mit mehreren auf einmal. Es gibt keine Kostenstelle je Veranstaltung, daher fragt der Dialog, **wohin
-die Veranstaltungen kommen**:
-
-| Auswahl | Die Veranstaltungen dann | Ihre Buchungszeilen in offenen Perioden |
-|---|---|---|
-| *Keine Reihe* (vorbelegt) | haben keine Reihe | auf die Standard-Kostenstelle |
-| eine andere Reihe, z. B. *Ehemaligentreffen – Kostenstelle „Ehemaligentreffen“* | gehören zu dieser Reihe | auf deren Kostenstelle |
-
-Der Dialog zeigt die Zahl der Veranstaltungen und die umgebuchten Zeilen mit ihren Summen, z. B. *3 Veranstaltungen. In offenen Perioden
-werden 3 Buchungszeilen von „Ferienlager“ auf „Ehemaligentreffen“ umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
-Anzahlungen 200,00). Abgeschlossene Perioden bleiben unverändert.* Das Löschen bucht wie das Einschalten eine Buchung je offene Periode
-(Art *Auf andere Kostenstelle umgebucht*) und schreibt das Änderungsprotokoll. Die Kostenstelle der Reihe bleibt – mit ihren Buchungen
-abgeschlossener Jahre und ihrem Fonds; löschen oder deaktivieren Sie sie eigens, wenn sie nicht mehr gebraucht wird. Die Grenzen des
-Einschaltens gelten auch hier: Ohne offene Periode wird nichts umgebucht; die Einnahmen-Ausgaben-Rechnung je Kostenstelle folgt den
-Umbuchungen. Die Kostenstelle der Reihe, in die die Veranstaltungen wechseln,
-gilt so, wie sie beim Löschen ist (nicht beim Öffnen des Dialogs); wurde diese Reihe inzwischen gelöscht, geschieht nichts und Kasmin
-fragt neu.
-
-```text
- Reihe „Ferienlager“ ─── gelöscht, Veranstaltungen in „Ehemaligentreffen“
-   Ferienlager 2026 (abgeschlossene Periode) ── Zeilen bleiben auf „Ferienlager“
-   Ferienlager 2027 (offene Periode) ────────── Einnahmen, Verpflegung: „Ferienlager“ ──► „Ehemaligentreffen“
-   Ferienlager 2028 (Anzahlung) ─────────────── Geleistete Anzahlungen → Unterkunft: „Ferienlager“ ──► „Ehemaligentreffen“
-```
-
-REST: `GET /event-series/{id}/deletion` (Vorschau) und `DELETE /event-series/{id}`, beide mit `into`; Scope `events:write`; MCP
-`preview_event_series_deletion`, `delete_event_series`.
-
-### Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat
-
-Eine Umbuchung (Art *Auf andere Kostenstelle umgebucht*) ändert die umgebuchte Buchung nie: Die Rechnung, die Auslage oder die
-eingegebene Buchung behält die Kostenstelle, auf die sie gebucht wurde, und die Umbuchung bucht den Betrag von der alten auf die neue
-Kostenstelle. Jede **Gegenbuchung** einer solchen Buchung – ein Storno, eine Gutschrift, *Freigabe stornieren*, *Rest stornieren* bei
-einer Lieferantenrechnung, eine Spende – nimmt den Betrag darum auf der Kostenstelle zurück, auf der die Zeile **jetzt** steht, nicht
-auf der, die in der Buchung steht. Sonst stünde die alte Kostenstelle unter null und die neue behielte den stornierten
-Betrag:
-
-```text
- 10.07.  eingegebene Buchung: Material 120,00 auf „Ferienlager A“ (Reihe Ferienlager) / Kassa
- 15.07.  die Reihe wechselt auf „Ferienlager B“: Umbuchung  Material  Ferienlager A −120,00 / Ferienlager B +120,00
- 20.07.  die Buchung vom 10.07. stornieren
-                                          Ferienlager A     Ferienlager B
-   auf der Kostenstelle der Buchung:      −120,00     +120,00    falsch: beide daneben, die Summe stimmt
-   auf der Kostenstelle von jetzt:           0,00        0,00    richtig (Kasmin)
-```
-
-Kasmin verfolgt die Umbuchungen der Zeile von einer zur nächsten: Veranstaltung und Konto der Zeile, in der Periode ihrer Buchung,
-jede Umbuchung **weg** von ihrer Kostenstelle nach der Buchung. Eine Kette wird bis zum Ende verfolgt (A → B → C: auf C storniert),
-auch wieder zurück (A → B → A: auf A). Eine Umbuchung **auf** die Kostenstelle der Zeile (von einer anderen Kostenstelle, auf die die
-Reihe gebucht hat) hat die Zeile nicht mitgenommen – sie wird dort storniert, wo sie steht.
-
-| Gegenbuchung | Wo | Was den Umbuchungen folgt |
-|---|---|---|
-| *Stornieren* einer eingegebenen Buchung, einer Fondsumbuchung (REST `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`) | [Buchungen](#buchungen) | jede Zeile mit Veranstaltung |
-| Gutschrift einer Rechnung (*Stornieren*, *Korrigieren*, Absage einer Veranstaltung mit ihren Anmeldungen) | [Rechnungen → Gutschriften](invoices.md#gutschriften) | Ertrag und Ermäßigungen |
-| *Freigabe stornieren* bei einer Auslage | [Auslagen](expenses.md#eine-freigabe-stornieren) | der Aufwand |
-| Verzicht als Spende nach der Freigabe | [Auslagen](expenses.md#6-verzicht-als-spende) | die Spende geht auf die Kostenstelle des Aufwands |
-| *Rest stornieren* bei einer Lieferantenrechnung | [Lieferantenrechnungen](supplier-invoices.md#5-rest-stornieren) | der Aufwand |
-| Rückläufer, Barauszahlung storniert, Zahlung einer Lieferantenrechnung storniert, Abgang rückgängig | – | nichts zu verfolgen: Geld, offene Posten, Zeilen ohne Veranstaltung |
-
-**Anzahlungen** (Zeilen für eine Veranstaltung einer späteren Periode, auf *Geleistete Anzahlungen* oder *Erhaltene Anzahlungen*) werden genauso
-verfolgt: eine Umbuchung der noch abgegrenzten Anzahlung (in der offenen Periode der Umbuchung), dann der Schritt ins Ergebnis, wenn die
-Veranstaltung beginnt, dann die Umbuchungen in der Periode der Veranstaltung. Beispiel mit einer Rechnung über 200,00 für das Ferienlager
-2028, ausgestellt 2027:
-
-```text
- 2027  Rechnung 200,00         Erhaltene Anzahlungen (Einnahmen aus Veranstaltungen) Ferienlager A   −200,00
- 2027  Reihe → Ferienlager B         Erhaltene Anz.  Ferienlager A +200,00 / Ferienlager B −200,00
- 2028  das Ferienlager beginnt       Erhaltene Anz.  Ferienlager B +200,00 / Einnahmen aus Veranstaltungen Ferienlager B −200,00
- 2028  Reihe → Ferienlager C         Einnahmen aus Veranstaltungen  Ferienlager B +200,00 / Ferienlager C −200,00
- 2028  Gutschrift              Einnahmen aus Veranstaltungen  Ferienlager C +200,00          → A, B und C alle 0,00
-```
-
-**Abgeschlossene Perioden behalten ihr Ergebnis.** Eine Umbuchung bucht nur Zeilen offener Perioden um (siehe oben), darum:
-
-- eine Zeile, die **vor** dem Abschluss ihrer Periode umgebucht wurde, steht auf der neuen Kostenstelle; in einem späteren Jahr
-  storniert (heute, das alte Jahr ist abgeschlossen), geht das Storno dorthin;
-- eine Zeile einer abgeschlossenen Periode, die nicht umgebucht wurde – die Reihe wechselte erst nach dem Abschluss –, bleibt auf ihrer
-  Kostenstelle; auch ihr Storno (heute) geht auf diese Kostenstelle, nicht auf die, die die Reihe jetzt hat.
-
-```text
- 2027  100,00 auf A eingegeben; Reihe → B (umgebucht); 50,00 auf B eingegeben; 2027 abgeschlossen: Material B 150,00
- 2028  Reihe → C (von 2027 wird nichts umgebucht)
- 2028  beide storniert (heute)   Material B −150,00   → B über beide Jahre 0,00, A und C unberührt
-```
-
-**Gleichzeitig mit einem Wechsel der Reihe.** Eine Buchung, die die Kostenstelle einer Reihe liest – Auslage freigeben, Freigabe
-stornieren, Storno, Gutschrift, Rest einer Lieferantenrechnung stornieren, Spende –, sperrt zuerst die Reihe ihrer Veranstaltung und
-liest die Kostenstelle erst dann, in ihrer Transaktion. Der Wechsel der Kostenstelle einer Reihe und das Löschen einer Reihe
-sperren in derselben Reihenfolge (zuerst die Reihe); die beiden warten darum nie im Kreis aufeinander:
-
-```text
- Freigabe (Bo)                         Wechsel der Reihe (Toni, A → B)
- Reihe „Ferienlager“ sperren ──────────────► wartet auf die Sperre
- Kostenstelle lesen: A, auf A buchen
- speichern ──────────────────────────► Reihe sperren, Umbuchungen planen: sieht den Aufwand auf A, bucht ihn auf B um
-                     oder umgekehrt:
- wartet auf die Sperre ◄─────────────── Reihe sperren, B speichern (von der Auslage noch nichts umzubuchen)
- Reihe sperren, Kostenstelle lesen: B, auf B buchen
-```
-
-So oder so steht der Aufwand am Ende auf B und A auf null.
-
-**„Bitte noch einmal versuchen“.** MariaDB und MySQL lesen ohne Sperre aus einem *Schnappschuss* der Transaktion, der beim ersten
-Lesen entsteht – das kann vor der Sperre der Reihe sein, also bevor die Änderung gespeichert war, auf die sie gewartet hat. Ein
-einfaches Lesen sähe die Umbuchung dann nicht: Die Gegenbuchung ginge doch auf die alte Kostenstelle (MySQL), oder eine Umbuchung ließe
-die Buchung, auf die sie gewartet hat, auf der alten zurück. Darum sperren eine Gegenbuchung und eine Umbuchung zuerst die offenen
-Perioden und die Nummerierung der Buchungen (keine andere Buchung wird gespeichert, bis sie fertig sind) und prüfen, ob nach ihrem
-Schnappschuss für dieselbe Veranstaltung gebucht wurde – eine Umbuchung (bei einer Gegenbuchung) oder irgendeine Buchung (bei einer
-Umbuchung). Dann wird **nichts gebucht**, und Kasmin meldet: *Während dieser Buchung wurde für dieselbe Veranstaltung gebucht oder
-umgebucht (z. B. eine neue Kostenstelle der Reihe). Es wurde nichts gebucht – bitte noch einmal versuchen.* Der zweite Versuch liest
-die Bücher, wie sie sind. Das passiert nur, wenn zwei Personen im selben Moment an derselben Veranstaltung arbeiten. Auf MariaDB ab
-11.6 kann die Datenbank eine solche Buchung selbst mit *Record has changed since last read* abbrechen – auch dann ist nichts gebucht;
-noch einmal versuchen. Das Formular einer Reihe sperrt die Reihe, bevor es etwas anderes liest: Ein Wechsel ihrer Kostenstelle
-wartet daher normalerweise einfach auf eine laufende Buchung und bucht sie dann mit um.
-
-```text
- Freigabe zurücknehmen (Bo)           Wechsel der Reihe (Toni, A → B)
-                                      Reihe sperren, Aufwand A → B umbuchen, speichern
- Buchung lesen (Schnappschuss)
- Reihe sperren (gewartet) ─ Nummerierung sperren: Umbuchung des Ferienlagers nach dem Schnappschuss?
-   ja → „bitte noch einmal versuchen“, nichts gebucht
- zweiter Versuch: auf B zurückgebucht → A 0,00, B 0,00
-```
-
-Grenzen: Rechnungen, Lieferantenrechnungen und Zahlungen, die **zum ersten Mal** gebucht werden, nehmen die Kostenstelle der Reihe wie
-bisher beim Buchen des Belegs, ohne Sperre der Reihe. Ein Wechsel der Reihe wartet auf eine solche Buchung, sobald sie die
-Nummerierung hält, und bucht sie dann mit um; eine, die die alte Kostenstelle wenige Millisekunden vor der Sperre der Nummerierung
-gelesen hat, kann noch auf der alten Kostenstelle landen – nach dem Wechsel einer Reihe, während Belege gebucht werden, die
-Kostenstellen in den [Berichten](#berichte) vergleichen und eine zurückgebliebene Zeile mit einer erfassten Buchung umbuchen. Die
-Kostenstelle, die sich eine Auslage beim Einreichen merkt, ändert eine Umbuchung nicht – ihre Freigabe liest die Reihe neu
-([Auslagen](expenses.md#4-freigeben-und-ablehnen)).
+**Gegenbuchungen** – Storno, Gutschrift, zurückgenommene Freigabe einer Auslage, stornierte Eingangsrechnung – nehmen eine Zeile
+immer dort zurück, wo sie steht. Beispiel: Bastelmaterial 61,70 wurde auf *Allgemein* gebucht, danach bekommt die Reihe die
+Kostenstelle *Alumni*. Die Freigabe wird zurückgenommen: *Allgemein* steht wieder auf 0,00. Neu freigegeben, stehen die 61,70 auf
+*Alumni*.
 
 ## Fonds
 
@@ -1658,25 +1421,6 @@ Die letzte Zeile, *Kontrolle (muss 0 sein)*, zeigt genau das. Eröffnungsbuchung
 Anfang. Mit einer gewählten **Kostenstelle** zeigt der Bericht nur die Einnahmen und Ausgaben dieser Kostenstelle (Geld wird nicht je
 Kostenstelle geführt, darum fehlen Geldbestand und sonstige Ein- und Auszahlungen).
 
-#### Einnahmen-Ausgaben je Kostenstelle folgt den Umbuchungen
-
-**Geld mit Veranstaltung folgt der Kostenstelle ihrer Reihe**: Werden Buchungszeilen von Veranstaltungen auf eine andere
-Kostenstelle umgebucht – Kostenstellen nachträglich eingeschaltet, eine Reihe bekommt später eine Kostenstelle, eine Reihe gelöscht –,
-wandert das Geld dieser Veranstaltungen in der Einnahmen-Ausgaben-Rechnung je Kostenstelle mit: was in der Periode der Umbuchung bezahlt
-oder eingenommen wurde, und was noch offen ist (eine Rechnung, die nach der Umbuchung bezahlt wird, zählt auf der neuen Kostenstelle).
-Geld ohne Veranstaltung (eine eingegebene Buchung des Vereins) bleibt. So zeigt die Einnahmen-Ausgaben-Rechnung je Kostenstelle dieselbe
-Kostenstelle wie die Erfolgsrechnung. Die Summe aller Kostenstellen ändert sich nicht; abgeschlossene Perioden bleiben, wie sie
-abgeschlossen wurden (Umbuchungen gibt es nur in offenen Perioden).
-
-```text
- 1. März 2027  Rechnung Ferienlager 2027: 400,00 (Kostenstellen aus: „Allgemein“)
- 4. März       300,00 bezahlt; Verpflegung 100,00 bar bezahlt
- 4. März       Kostenstellen eingeschaltet, „Ferienlager“ für die Reihe ── die Zeilen wandern: Erträge 400,00, Verpflegung 100,00
- 1. April      100,00 bezahlt
- Einnahmen-Ausgaben 2027, Kostenstelle „Ferienlager“:  Einnahmen aus Veranstaltungen 400,00 (300,00 + 100,00), Verpflegung 100,00
- Einnahmen-Ausgaben 2027, Kostenstelle „Allgemein“:    nur, was keine Veranstaltung hat (z. B. Versicherung 50,00)
-```
-
 ### Beispiel: ein Jahr, zwei Sichten
 
 Ein kleiner Verein, Periode 1. Jänner bis 31. Dezember 2027:
@@ -1752,9 +1496,7 @@ dazu 200,00 Verpflegung für 2029, am 1. April 2027 bar bezahlt, und die Rechnun
 ```
 
 Über die Jahre ergeben beide Sichten dieselbe Summe (−800,00); sie legen sie nur in verschiedene Jahre. Mit einer Kostenstelle gewählt,
-zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle ihrer Reihe: Eine Umbuchung in der Periode, in der sie bezahlt
-wurden, nimmt sie mit (PR5, [oben](#einnahmen-ausgaben-je-kostenstelle-folgt-den-umbuchungen)); in einer früheren Periode bezahlt, bleiben
-sie dort. Eine Rückzahlung einer Anzahlung (z. B. zahlt die
+zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle, auf die sie gebucht wurden. Eine Rückzahlung einer Anzahlung (z. B. zahlt die
 Unterkunft sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermindert die Ausgaben des Jahres, in dem sie eingeht.
 
 **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn sie den Export prüft (siehe

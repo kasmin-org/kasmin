@@ -197,11 +197,10 @@ class DocumentBookings
             ? $this->text('credit_note', ['number' => $invoice->number, 'invoice' => Invoice::query()->whereKey((int) $invoice->corrects_id)->value('number') ?? '–', 'payer' => $invoice->payer_name ?? '–'])
             : $this->text('invoice', ['number' => $invoice->number, 'payer' => $invoice->payer_name ?? '–']);
 
-        // A credit note mirrors the booking of its invoice on the cost centres the lines are on now: worked out and booked
-        // in one transaction, after the series of the event is locked – a move of the series waits, or is seen.
+        // A credit note mirrors the booking of its invoice as its lines are now: worked out and booked in one transaction.
         return DB::transaction(function () use ($invoice, $kind, $text) {
-            // The document first (as post() and a payment assigned to it lock it), then the series and the numbering
-            // (CostCenterMoves::mirror) – never the numbering before the document.
+            // The document first (as post() and a payment assigned to it lock it), then the numbering – never the numbering
+            // before the document.
             Invoice::query()->whereKey($invoice->id)->lockForUpdate()->first();
             $lines = $kind === 'credit_note' ? $this->creditNoteLines($invoice) : $this->invoiceLines($invoice);
             if (! $this->hasAmounts($lines)) {
@@ -539,7 +538,7 @@ class DocumentBookings
             // A deferred line (an invoice for a later event) is mirrored on its real account: the credit note is deferred
             // again if the event is still in a later period, else it takes the income back where it is now.
             return array_map(fn (array $l) => ['account' => $l['account'], 'debit' => $l['debit'], 'credit' => $l['credit'], 'cost_center' => $l['cost_center'],
-                'person_id' => $l['person_id'], 'organisation_id' => $l['organisation_id'], 'text' => $l['text'], 'event' => $l['event'], 'defer_until' => $l['defer_until']], CostCenterMoves::mirror($entry));
+                'person_id' => $l['person_id'], 'organisation_id' => $l['organisation_id'], 'text' => $l['text'], 'event' => $l['event'], 'defer_until' => $l['defer_until']], Journal::mirror($entry));
         }
         if ($original === null) {
             return $this->invoiceLines($credit); // its lines are negative: already the mirror

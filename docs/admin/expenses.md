@@ -116,14 +116,12 @@ pay back** of the person.
 **Which cost centre**: the form proposes the cost centre the approval books on –
 
 1. a claim **of an event** whose series has a cost centre: that cost centre **as it is at the moment of the booking** – also
-   when the claim was entered while the series still booked on another one (the claim remembers the cost centre of the
-   day it was entered; the series has changed since, and its other lines moved along, see
-   [Accounting → A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later));
+   when the claim was entered while the series still booked on another one
+   ([Accounting → A new cost centre counts from now on](accounting.md#a-new-cost-centre-counts-from-now-on));
 2. else the one the claim was entered on, else the standard cost centre of the account, else the standard cost centre.
 
-Left as proposed, Kasmin reads it **again when booking**, after locking the series of the event: if somebody changes the cost centre
-of the series while the form is open, the expense follows the change instead of landing on the old cost centre (where nothing would
-move it any more). Another cost centre chosen in the form is booked as chosen. Via REST and MCP the same: without `cost_center` the
+Left as proposed, Kasmin reads it **again when booking**: if somebody changes the cost centre of the series while the form is
+open, the expense follows the change. Another cost centre chosen in the form is booked as chosen. Via REST and MCP the same: without `cost_center` the
 rule above, with `cost_center` that one.
 
 ```text
@@ -155,14 +153,10 @@ An approved claim that is **not paid out yet** – approved by mistake, on the w
 receipt – is corrected with **Cancel approval** in its row:
 
 - the expense is booked the other way round **today** (*Expenses to pay back* of the person / the expense account, in the cost
-  centre the line is on now – that of the approval, or the one its series moved it to since; a line approved by hand on
-  the cost centre the series moves to later was not moved and is taken back there; a deposit moved into the result since its
-  event began is followed there, e.g. approved in 2027 on A, in the result of 2028 on A, moved by the series onto B: taken back on
-  B; today needs an open period). Every counter-booking follows the moves this way, see
-  [Accounting → Counter-bookings after a series changed its cost centre](accounting.md#counter-bookings-after-a-series-changed-its-cost-centre);
+  centre the line is on now; today needs an open period);
 - the claim is **submitted** again: approve it anew – also on another account, cost centre or day – or reject it. A claim **with an
   event** forgets the cost centre of the first approval: the new approval follows the series of the event as it
-  is now – e.g. the series got its own cost centre since ([A series that gets a cost centre later](accounting.md#a-series-that-gets-a-cost-centre-later)).
+  is now – e.g. the series got its own cost centre since ([A new cost centre counts from now on](accounting.md#a-new-cost-centre-counts-from-now-on)).
   The account stays; a claim without an event or of an event whose series has no cost centre keeps its cost centre;
 - a reason is optional and goes into the audit log (`expense_claim.approval_cancelled` with the number of the booking);
 - the person gets a **short mail**, as for the approval – *Your expense claim is being checked again*: "The

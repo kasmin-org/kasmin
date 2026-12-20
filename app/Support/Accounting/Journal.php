@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Period;
 use App\Support\Audit\Audit;
 use App\Support\Files\StoredFiles;
@@ -201,10 +202,25 @@ class Journal
     }
 
     /**
-     * A counter-entry with the opposite sides; dated on the original date while its period is open, else today. Every line on
-     * the cost centre it is on now (CostCenterMoves::mirror) – a series of its event that changed its cost
-     * centre since moved it –, with the series locked first.
+     * The counter-booking of an entry: its lines the other way round, each on the account and the cost centre it has now. A
+     * line on a deferral account goes back to its real account – the rule of the deferral applies again on the day of the
+     * counter-booking, so it is deferred again if its event is still in a later period, else it takes the amount out of the
+     * result.
+     *
+     * @return list<array{account: int, debit: int, credit: int, cost_center: int|null, fund: int|null, person_id: int|null, supplier_id: int|null, organisation_id: int|null, text: string|null, event: int|null, defer_until: string|null}>
      */
+    public static function mirror(JournalEntry $entry): array
+    {
+        $entry->loadMissing('lines');
+
+        return array_values($entry->lines->map(fn (JournalLine $l) => [
+            'account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
+            'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'organisation_id' => $l->organisation_id, 'text' => $l->text,
+            'event' => $l->event_id, 'defer_until' => $l->deferred_until?->toDateString(), // a membership fee waits for its period again
+        ])->all());
+    }
+
+    /** A counter-entry with the opposite sides; dated on the original date while its period is open, else today. */
     public function reverse(JournalEntry $entry, ?string $text = null, \DateTimeInterface|string|null $date = null): JournalEntry
     {
         if (! in_array($entry->kind, self::REVERSIBLE, true) || $entry->source_type !== null) {
@@ -215,8 +231,7 @@ class Journal
         $date ??= $original !== null && ! $original->isClosed() ? $entry->date : LocalTime::today();
         $this->periods->open($date);
         $reversal = DB::transaction(function () use ($entry, $text, $date) {
-            // The series of the events first, then the booking – locked and checked again: two clicks at once give one reversal.
-            CostCenterMoves::lockSeries($entry->lines()->whereNotNull('cost_center_id')->pluck('event_id')->map(fn (mixed $id) => is_numeric($id) ? (int) $id : null));
+            // Locked and checked again: two clicks at once give one reversal.
             $locked = JournalEntry::query()->whereKey($entry->id)->lockForUpdate()->firstOrFail();
             if ($locked->reverses_id !== null || $locked->reversal()->exists()) {
                 throw AccountingException::because('reversed');
@@ -224,8 +239,7 @@ class Journal
             if (($asset = self::assetOf($locked)) !== null) {
                 throw AccountingException::because('asset_acquisition_reverse', ['name' => $asset->name]);
             }
-            // A deferred line goes back to its real account: the rule of the deferral applies again on the day of the reversal.
-            $lines = CostCenterMoves::mirror($locked);
+            $lines = self::mirror($locked->load('lines')); // read under the lock: as the lines are now
             $reversal = $this->post(['date' => $date, 'text' => $text ?? __('accounting.reversal_of', ['number' => $entry->number, 'text' => $entry->text]),
                 'kind' => $entry->kind, 'reversal' => true], $lines);
             $reversal->forceFill(['reverses_id' => $entry->id])->save();
@@ -335,7 +349,7 @@ class Journal
      * The row is only inserted while it is missing (the first booking of an installation): an INSERT IGNORE of a row that
      * exists takes a shared lock on it in InnoDB, and two bookings at once that both held it and then asked for the lock for
      * update waited for each other – one of them failed with a deadlock. Only reads with a lock: a
-     * plain read here would fix the snapshot of the transaction before the wait (CostCenterMoves::current()).
+     * plain read here would fix the snapshot of the transaction before the wait.
      */
     public static function lockNumbering(): int
     {

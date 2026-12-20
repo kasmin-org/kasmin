@@ -6,14 +6,18 @@ use App\Filament\Resources\EventSeries\Pages\CreateEventSeries;
 use App\Filament\Resources\EventSeries\Pages\EditEventSeries;
 use App\Filament\Resources\EventSeries\Pages\ListEventSeries;
 use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
+use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventSeries;
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -113,6 +117,31 @@ class EventSeriesCostCentersTest extends TestCase
             ->setActionData(['into' => $walks->id])->callMountedAction()->assertHasNoActionErrors();
         $this->assertFalse(EventSeries::query()->whereKey($hiking->id)->exists());
         $this->assertSame([$walks->id, $walks->cost_center_id], [$event->refresh()->event_series_id, $event->costCenterId()]);
+    }
+
+    public function test_a_new_cost_centre_of_a_series_counts_from_now_on_and_moves_nothing(): void
+    {
+        // The series "Hiking" booked 61.70 for material on "General" while it had no cost centre. It gets "Hiking" (form),
+        // later the series is deleted: the booking stays on "General" each time, and no booking is added.
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $this->travelTo('2027-06-01 10:00');
+        $series = EventSeries::query()->create(['name' => 'Hiking']);
+        $event = Event::query()->create(['title' => 'Hike 2027', 'starts_at' => '2027-05-01 10:00', 'ends_at' => '2027-05-02 16:00', 'event_series_id' => $series->id]);
+        $material = Account::query()->where('name', 'Material')->firstOrFail();
+        app(Journal::class)->post(['date' => '2027-05-03', 'text' => 'Craft material'], [
+            ['account' => $material, 'debit' => 6170, 'event' => $event], ['account' => 'bank', 'credit' => 6170]]);
+        $on = fn (CostCenter $center): int => (int) JournalLine::query()->where('account_id', $material->id)->where('cost_center_id', $center->id)->sum('debit_cents');
+        $general = CostCenter::default();
+
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEventSeries::class, ['record' => $series->getRouteKey()])->fillForm(['cost_center_id' => EventSeriesForm::NEW])->call('save')->assertHasNoFormErrors();
+        $hiking = CostCenter::query()->where('name', 'Hiking')->sole();
+        $this->assertSame($hiking->id, $event->refresh()->costCenterId(), 'the next booking of the event goes on it');
+        $this->assertSame([6170, 0, 1], [$on($general), $on($hiking), JournalEntry::query()->count()]);
+
+        Livewire::test(EditEventSeries::class, ['record' => $series->getRouteKey()])->mountAction('delete')->callMountedAction()->assertHasNoActionErrors();
+        $this->assertNull($event->refresh()->event_series_id);
+        $this->assertSame([6170, 0, 1], [$on($general), $on($hiking), JournalEntry::query()->count()]);
     }
 
     public function test_rest_and_mcp_create_the_cost_centre_or_use_the_one_named(): void

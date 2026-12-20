@@ -113,8 +113,8 @@ class AccountingAdminTest extends TestCase
         // Funds need cost centres: the switch is locked, and refused on the server too.
         $page()->set('data.use_funds', true)->assertSet('data.use_funds', false);
         $this->assertFalse(Settings::bool('use_funds'));
-        // 0.42: switched on with the dialog (preview first).
-        $page()->set('data.use_cost_centers', true)->assertActionMounted('switchOnCostCenters')->callMountedAction()->assertHasNoActionErrors();
+        // Switched on after a confirmation that says a cost centre counts from now on; nothing is moved.
+        $page()->set('data.use_cost_centers', true)->assertActionMounted('confirmSwitch')->callMountedAction()->assertHasNoActionErrors();
         $this->assertTrue(Accounting::costCenters());
         $page()->set('data.use_funds', true)->assertNotified(__('switches.saved_on'))->assertRedirect(AccountingSettingsPage::getUrl());
         $this->assertTrue(Accounting::funds());

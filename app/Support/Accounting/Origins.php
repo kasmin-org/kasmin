@@ -26,7 +26,7 @@ final class Origins
         'asset' => ['depreciation', 'asset_disposal'],
         'deferral' => ['deferral', 'deferral_manual', 'deferral_postponed'],
         'opening' => ['opening'],
-        'closing' => ['allocation', 'closing', 'cost_center_move'],
+        'closing' => ['allocation', 'closing'],
     ];
 
     /** @var array<string, string> origin => icon (Heroicons, outline) */

@@ -281,7 +281,7 @@ class SupplierInvoices
             $original = Period::of($payment->paid_on);
             $date = $original !== null && ! $original->isClosed() ? $payment->paid_on->copy() : LocalTime::today();
             if ($entry !== null) {
-                $lines = CostCenterMoves::mirror($entry); // payables and money only: no cost centre to follow
+                $lines = Journal::mirror($entry);
                 $reversal = $this->journal->post([
                     'date' => $date, 'text' => self::text('entry.reversal', ['supplier' => $invoice->supplier->name, 'number' => $invoice->number, 'reason' => $reason]),
                     'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_payment', 'source' => $payment, 'once' => false, 'reversal' => true,
@@ -313,7 +313,6 @@ class SupplierInvoices
         }
         $date = Carbon::parse($on)->startOfDay();
         DB::transaction(function () use ($invoice, $date, $reason, $by) {
-            CostCenterMoves::lockSeries([$invoice->event_id]); // the series first, then the invoice
             $this->lock($invoice);
             $open = $invoice->openCents();
             if ($open <= 0) {
@@ -416,10 +415,8 @@ class SupplierInvoices
             return null;
         }
 
-        // The series first, then the invoice (the order of cancel()) – also when the backfill books it:
-        // the cost centre the expense is on now is read and booked in one transaction, a move of the series waits or is seen.
+        // The cost centre the expense is on now is read and booked in one transaction.
         return DB::transaction(function () use ($invoice, $by) {
-            CostCenterMoves::lockSeries([$invoice->event_id]);
             $this->lock($invoice);
             if ($invoice->cancelled_on === null || $invoice->cancelled_cents <= 0) {
                 return null;
@@ -436,13 +433,13 @@ class SupplierInvoices
         });
     }
 
-    /** The cost centre the expense of the invoice is on now: its booking followed through the moves, else the invoice's. */
+    /** The cost centre the expense of the invoice is on now: the one of its booking, else the invoice's. */
     private function costCenterNow(SupplierInvoice $invoice): ?int
     {
         $entry = $this->booking($invoice);
         $line = $entry?->lines()->where('debit_cents', '>', 0)->whereNotNull('cost_center_id')->orderBy('id')->first();
 
-        return $entry !== null && $line !== null ? CostCenterMoves::now($line, $entry) : $invoice->cost_center_id;
+        return $line !== null ? $line->cost_center_id : $invoice->cost_center_id;
     }
 
     /**

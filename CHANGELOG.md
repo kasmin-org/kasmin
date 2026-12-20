@@ -59,6 +59,19 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - The development of the REST API and of MCP is paused: the period of the filter, the dates worked out from the memberships and a new person with
   a membership are in the admin interface only.
 
+### Changed: cost centres
+
+- **BREAKING: Kasmin no longer moves old bookings by itself.** When cost centres were switched on later, a series got a(nother) cost
+  centre or a series was deleted, Kasmin moved the bookings of its events in open periods with bookings of its own, after a preview,
+  and every reversal and credit note looked for the cost centre a line was on "now". All of this is gone: **a new cost centre counts
+  from now on**, what is booked stays where it is, and a counter-booking takes a line back where it is. *Use cost centres* is an
+  ordinary switch that asks once; it is easiest to switch at the beginning of a period
+  ([accounting.md](docs/admin/accounting.md#a-new-cost-centre-counts-from-now-on)). REST and MCP: `GET|POST
+  /accounting/cost-centers/switch-on` and `GET /event-series/{id}/deletion` are gone, with the tools
+  `cost_centers_switch_on_preview`, `switch_on_cost_centers` and `preview_event_series_deletion`; `PATCH /event-series/{id}` has no
+  `confirm` and answers without `moved`; `DELETE /event-series/{id}` answers with `events` only; `PATCH /settings` switches
+  `use_cost_centers` on without conditions. The kind of booking `cost_center_move` no longer exists.
+
 ### Changed (N11)
 
 - **A mailing to an event reaches who is signed up for it**, also a person who chose *Receive no more information* – itself or as the legal guardian of
@@ -857,7 +870,7 @@ Settings in one way (package N5).
   stand next to the switch.
 - **BREAKING:** *Use cost centres*, *Use funds* and *Use budgets* moved from the global settings to *Finance → Settings →
   Accounting*, below *Use accounting*; whoever may edit the accounting settings switches them (REST: `finance:write` or
-  `settings:write`, also for `/accounting/cost-centers/switch-on`).
+  `settings:write`).
 - **BREAKING:** while cost centres or funds are switched off, their pages answer 403 and their REST/MCP endpoints 409.
 - The column *Active* of forms, public forms, automations, webhooks and organisations, and *Active*/*Required* of own
   fields of people, are switches with one click (with the right to edit; switching off a public form with open
@@ -958,42 +971,17 @@ Counter-bookings after a series changed its cost centre, and bookings locked aga
   the status chosen – e.g. *Announced* became *Registration open* a few minutes later. Such a change now counts as the check of
   the dates, as *Take place after all* since 0.65.1; later dates act as always
   ([event-planning.md](docs/admin/event-planning.md#status-by-date)).
-- **Counter-bookings follow the moves of the series (94A).** A reversal of a typed booking (also REST
-  `POST /accounting/bookings/{id}/reverse`, MCP `reverse_booking`), the credit note of an invoice, *Cancel the rest* of a supplier
-  invoice and a donation after the approval took the amount back on the cost centre written in the booking, even when the series
-  of its event had moved the line onto another cost centre since (73B, PR2, switching cost centres on, deleting a series): the
-  old cost centre ended below zero, the new one kept the cancelled amount – e.g. a credit note of 300.00 after A → B → C left
-  A at +300.00 and C at −300.00. Every counter-booking now uses the cost centre the line is on now, as *Cancel approval* did
-  since 0.62.1: the logic is one place (`CostCenterMoves::now()`, `CostCenterMoves::mirror()`), through chains of moves, deposits
-  still deferred and deposits moved into the result; closed periods keep their result (a line not moved before the closing is
-  taken back on its own cost centre)
-  ([accounting.md](docs/admin/accounting.md#counter-bookings-after-a-series-changed-its-cost-centre),
-  [invoices.md](docs/admin/invoices.md#credit-notes), [supplier-invoices.md](docs/admin/supplier-invoices.md#5-cancelling-the-rest)).
-- **Approving at the same moment as a change of the series (95A).** The approval of an expense claim read the cost centre of the
-  series before its transaction and without a lock: changed in between (73B), the expense landed on the old cost centre and stayed
-  there. Approving, *Cancel approval*, a donation, a reversal, a credit note and *Cancel the rest* now lock the series of the
-  event first and read the cost centre inside the transaction – in the order a change or deletion of a series locks (series
-  first), so the two never deadlock: either the move waits and takes the new line along, or the booking waits and books on the
-  new cost centre ([accounting.md](docs/admin/accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)).
 
 ### Fixed (review before 0.66, package 15)
 
-- **A counter-booking or a move could read the books from before a change it had waited for (MariaDB/MySQL).** A read without
-  a lock comes from the snapshot of the transaction, taken at its first read – before the lock of the series was granted. A
-  counter-booking (reversal, credit note, *Cancel approval*, *Cancel the rest*, donation) that waited for a change of the series
-  then still went onto the old cost centre on MySQL, and changing the cost centre in the form of a series could leave an
-  approval it had waited for on the old one. Both now lock the open periods and the numbering of the bookings and compare the
-  lines of the event with and without a lock: if something was booked or moved meanwhile, nothing is booked and Kasmin asks to
-  try again. The form of a series locks the series before it reads anything
-  ([accounting.md](docs/admin/accounting.md#counter-bookings-after-a-series-changed-its-cost-centre)).
 - **Two bookings at the same moment could fail with a deadlock.** Every booking inserted the row of the numbering with INSERT
   IGNORE before locking it; on an existing row that takes a shared lock (InnoDB), and two bookings that both held it waited for
   each other. The row is now only inserted while it is missing.
 - **A flat rate with a cost centre of its own lost it after *Cancel approval*.** Taking an approval back forgets the cost centre
   of a claim of an event with a series (78B), also of such a flat rate (R39) – approved again, it went onto the cost centre of
   the series. It now keeps its own ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
-- **The backfill of a cancelled supplier invoice** reads the cost centre of its expense and books in one transaction after
-  locking the series and the invoice, as *Cancel the rest* does; the credit note of an invoice locks the invoice first.
+- **The backfill of a cancelled supplier invoice** reads the cost centre of its expense and books in one transaction, as
+  *Cancel the rest* does; the credit note of an invoice locks the invoice first.
 - The documentation of package 15 named 0.67 instead of 0.66.
 
 <!-- test review -->

@@ -31,9 +31,6 @@ final class InstantSwitch
     /** @var (Closure(): mixed)|null */
     private ?Closure $summary = null;
 
-    /** @var (Closure(): ?string)|null a dialog of its own (action name) that switches it on, e.g. the set-up of cost centres */
-    private ?Closure $onAction = null;
-
     private bool $reloads = false;
 
     private ?string $offQuestion = null;
@@ -80,19 +77,6 @@ final class InstantSwitch
         $this->fill = $fill;
         $this->summary = $summary;
         $this->offQuestion = $offQuestion;
-
-        return $this;
-    }
-
-    /**
-     * Switching on opens another dialog of the page (e.g. the set-up of cost centres); the closure names the action or
-     * returns null when it is not needed now.
-     *
-     * @param  Closure(): ?string  $action
-     */
-    public function onAction(Closure $action): self
-    {
-        $this->onAction = $action;
 
         return $this;
     }
@@ -165,11 +149,6 @@ final class InstantSwitch
         $summary = $this->summary === null ? null : ($this->summary)();
 
         return is_string($summary) ? $summary : null;
-    }
-
-    public function onActionName(): ?string
-    {
-        return $this->onAction === null ? null : ($this->onAction)();
     }
 
     public function reloadsPage(): bool

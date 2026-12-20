@@ -2,26 +2,18 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
 use App\Filament\Support\Switches\InstantSwitch;
-use App\Models\CostCenter;
-use App\Models\EventSeries;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Chart;
-use App\Support\Accounting\CostCenterSwitch;
 use App\Support\Accounting\FourEyes;
-use App\Support\Accounting\Money;
 use App\Support\Accounting\Retention;
 use App\Support\Auth\Permissions;
 use BackedEnum;
-use Filament\Actions\Action;
-use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
@@ -77,9 +69,9 @@ class AccountingSettingsPage extends SettingsPage
             // 0.33: off = only invoicing; switched off only while nothing is booked (and no claim or supplier invoice is open).
             'use_accounting' => InstantSwitch::make('use_accounting', $used, fn (bool $on) => Accounting::set($on, 'accounting'))
                 ->confirm(fn (bool $on) => __($on ? 'switches.accounting.on' : 'switches.accounting.off'))->reloads(),
-            // Moved here from the global settings. Switched on with the set-up dialog of 0.42.
+            // Switched on later, nothing booked so far moves: a cost centre counts from the day it is chosen.
             'use_cost_centers' => InstantSwitch::make('use_cost_centers', fn () => Accounting::costCenters(), fn (bool $on) => Accounting::setCostCenters($on, 'accounting'))
-                ->onAction(fn () => 'switchOnCostCenters')->confirm(fn (bool $on) => $on ? null : __('switches.cost_centers.off'))
+                ->confirm(fn (bool $on) => __($on ? 'switches.cost_centers.on' : 'switches.cost_centers.off'))
                 ->allowed($used)->reloads(),
             'use_funds' => InstantSwitch::make('use_funds', fn () => Accounting::funds(), fn (bool $on) => Accounting::setFunds($on, 'accounting'))
                 ->allowed(fn () => Accounting::used() && Accounting::costCenters())->reloads(),
@@ -228,67 +220,5 @@ class AccountingSettingsPage extends SettingsPage
         $due = app(Retention::class)->due(Retention::receiptYears(), Retention::ibanDays());
 
         return Retention::counts($due['receipts'], $due['ibans']);
-    }
-
-    /**
-     * Switching cost centres on later (0.42): the series without a cost centre with a tick "create a cost centre" (all
-     * ticked), the preview of the lines that move (number and sums per cost centre), then switching on. Opened by the switch
-     * "Use cost centres"; closed without finishing, the switch springs back (HasInstantSwitches::unmountAction). On
-     * this page, for those who may edit the accounting settings (before: administrators in the global settings).
-     */
-    public function switchOnCostCentersAction(): Action
-    {
-        $preview = fn (Get $get) => app(CostCenterSwitch::class)->preview(self::seriesIds($get('create')));
-
-        return Action::make('switchOnCostCenters')->label(__('accounting.cost_center_switch.action'))->icon('heroicon-o-squares-plus')->color('gray')
-            ->visible(fn () => static::canAccess() && Accounting::used() && ! Accounting::costCenters())
-            ->modalHeading(__('accounting.cost_center_switch.heading'))->modalDescription(__('accounting.cost_center_switch.hint'))->modalWidth('2xl')
-            ->modalSubmitActionLabel(__('accounting.cost_center_switch.submit'))
-            ->fillForm(fn () => ['create' => EventSeries::query()->whereNull('cost_center_id')->pluck('id')->map(fn (mixed $id) => is_numeric($id) ? (int) $id : 0)->all()])
-            ->schema([
-                CheckboxList::make('create')->label(__('accounting.cost_center_switch.create'))->live()
-                    ->options(fn () => EventSeries::query()->whereNull('cost_center_id')->withCount('events')->orderBy('name')->get()
-                        ->mapWithKeys(fn (EventSeries $s) => [$s->id => __('accounting.cost_center_switch.series', ['series' => $s->name, 'count' => is_numeric($count = $s->getAttribute('events_count')) ? (int) $count : 0, 'center' => mb_substr(trim($s->name), 0, 120)])])->all()),
-                Text::make(fn (Get $get) => self::previewText($preview($get)))->extraAttributes(['style' => 'white-space: pre-line']),
-            ])
-            ->action(function (array $data) {
-                $person = auth()->user();
-                // Refused (e.g. switched on meanwhile by somebody else): the reason is shown, nothing changes.
-                $done = CostCenterResource::attempt(fn () => app(CostCenterSwitch::class)->switchOn(self::seriesIds($data['create'] ?? []), $person instanceof Person ? $person : null));
-                if ($done === null) {
-                    $this->redirect(static::getUrl());
-
-                    return;
-                }
-                Notification::make()->title(trans_choice('accounting.cost_center_switch.done', count($done['bookings']), ['count' => count($done['bookings']), 'lines' => $done['lines']]))->success()->send();
-                $this->redirect(static::getUrl()); // The menu shows the cost centres at once
-            });
-    }
-
-    /** @return list<int> the ids of the series ticked in the set-up dialog */
-    private static function seriesIds(mixed $value): array
-    {
-        return array_values(array_map(intval(...), array_filter(is_array($value) ? $value : [], is_numeric(...))));
-    }
-
-    /** @param  array{series: list<array{series: EventSeries, events: int, create: bool, cost_center: string|null, target: int|null, sums: array{lines: int, income: int, expense: int, deferred: int}}>, moves: list<mixed>, total: array{lines: int, income: int, expense: int, deferred: int}}  $preview */
-    public static function previewText(array $preview): string
-    {
-        if ($preview['moves'] === []) {
-            return __('accounting.cost_center_switch.nothing');
-        }
-        $rows = [];
-        $seen = [];
-        foreach ($preview['series'] as $row) {
-            if ($row['target'] === null || $row['sums']['lines'] === 0 || isset($seen[$row['target']])) {
-                continue;
-            }
-            $seen[$row['target']] = true;
-            $rows[] = __('accounting.cost_center_switch.row', ['center' => (string) $row['cost_center'], 'lines' => $row['sums']['lines'], 'income' => Money::format($row['sums']['income']),
-                'expense' => Money::format($row['sums']['expense']), 'deferred' => Money::format($row['sums']['deferred'])]);
-        }
-        $rows[] = __('accounting.cost_center_switch.total', ['lines' => $preview['total']['lines'], 'standard' => CostCenter::default()->name]);
-
-        return implode("\n", $rows);
     }
 }

@@ -202,7 +202,7 @@ class ExpenseClaimResource extends Resource
             // the series while the form is open is followed. Another one chosen is booked as chosen.
             ->fillForm(function (ExpenseClaim $record): array {
                 $account = $record->account ?? ExpenseClaims::defaultAccount();
-                $center = app(ExpenseClaims::class)->approvalCostCenter($record, $account, read: true);
+                $center = app(ExpenseClaims::class)->approvalCostCenter($record, $account);
 
                 return ['account_id' => $account?->id, 'cost_center_id' => $center, 'cost_center_proposed' => $center,
                     'date' => app(ExpenseClaims::class)->bookingDay($record)->toDateString()];

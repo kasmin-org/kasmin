@@ -22,8 +22,8 @@ return [
         'off' => 'Kasmin then only invoices: the pages of the accounting disappear from the menu and can no longer be reached through the REST API and MCP either. Switching off is possible only while nothing is booked.',
     ],
     'cost_centers' => [
+        'on' => 'A cost centre counts from the day it is chosen: what is booked already stays on the standard cost centre. It is easiest to switch on at the beginning of a period. Older bookings can be ticked in the list of bookings and set to another cost centre with "Change".',
         'off' => 'Everything is then booked to the standard cost centre; the page Cost centres and the field cost centre disappear. Possible only with one cost centre that carries its result and without funds.',
-        'needs_dialog' => 'Cost centres are switched on with their set-up: flip the switch and finish the dialog.',
     ],
     'balance_sheet' => ['on' => 'What is booked for later events in open periods already is deferred in the coming night: it then counts only in the period of the event. Closed periods stay as they are.'],
     'four_eyes' => [

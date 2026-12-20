@@ -135,7 +135,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/event-series', [EventSeriesController::class, 'index']);
     Route::post('/event-series', [EventSeriesController::class, 'store']);
     Route::patch('/event-series/{series}', [EventSeriesController::class, 'update'])->whereNumber('series');
-    Route::get('/event-series/{series}/deletion', [EventSeriesController::class, 'deletion'])->whereNumber('series');
     Route::delete('/event-series/{series}', [EventSeriesController::class, 'destroy'])->whereNumber('series');
     Route::get('/event-templates', [EventsController::class, 'templates']);
     Route::post('/event-templates', [EventsController::class, 'storeTemplate']);
@@ -235,8 +234,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::get('/opening-balance', [OpeningBalanceController::class, 'show']);
         Route::put('/opening-balance', [OpeningBalanceController::class, 'update']);
         Route::get('/cost-centers', [CostCentersController::class, 'index']);
-        Route::get('/cost-centers/switch-on', [CostCentersController::class, 'switchOnPreview']);
-        Route::post('/cost-centers/switch-on', [CostCentersController::class, 'switchOn']);
         Route::post('/cost-centers', [CostCentersController::class, 'store']);
         Route::patch('/cost-centers/{center}', [CostCentersController::class, 'update']);
         Route::post('/cost-centers/{center}/kind', [CostCentersController::class, 'kind']);

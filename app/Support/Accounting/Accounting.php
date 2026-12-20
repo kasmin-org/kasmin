@@ -145,8 +145,8 @@ final class Accounting
 
     /**
      * Switches "use cost centres" (the switch of the accounting settings), with the old and the new value in the audit
-     * log. Off only as whyCostCentersStay() allows; on here only while there is nothing to set up – otherwise the set-up
-     * dialog (CostCenterSwitch, with its preview) switches them on.
+     * log. Off only as whyCostCentersStay() allows. Switched on later, nothing booked so far changes: everything was booked
+     * on the standard cost centre and stays there; a series books on its own cost centre from the day it gets one.
      *
      * @throws AccountingException with the reason
      */
@@ -158,9 +158,6 @@ final class Accounting
         }
         if (! $on && ($why = self::whyCostCentersStay()) !== null) {
             throw new AccountingException($why);
-        }
-        if ($on && self::used() && app(CostCenterSwitch::class)->hasWork()) {
-            throw new AccountingException((string) __('switches.cost_centers.needs_dialog'));
         }
         Settings::set('use_cost_centers', $on ? '1' : '0');
         Audit::record('accounting.cost_centers_changed', null, ['use_cost_centers' => ['old' => $before, 'new' => $on]], ['section' => $section]);

@@ -79,7 +79,7 @@ ein.*
 Jeder Schalter wird bei jedem Klick auf dem Server neu geprüft (die Seite, der Eintrag, die Regel des Dienstes).
 *Kostenstellen verwenden*, *Fonds verwenden*, *Budgets verwenden*, *Auslagen verwenden* und *Anlagen und Abgrenzungen* gehören zu den Buchhaltungs-Einstellungen: Wer sie
 bearbeiten darf (*Finanzen – bearbeiten*), schaltet sie – in der Verwaltung, über REST (`finance:write` oder
-`settings:write`, auch `POST /accounting/cost-centers/switch-on`) und über MCP. Vorher lagen sie in den globalen
+`settings:write`) und über MCP. Vorher lagen sie in den globalen
 Einstellungen (Administration).
 
 Ein Feld eines Abschnitts wird gegen den Schalter **wie gespeichert** geprüft, nicht wie ihn der Browser zeigt: Solange
@@ -91,7 +91,7 @@ Ein Feld eines Abschnitts wird gegen den Schalter **wie gespeichert** geprüft, 
 | Ausschalten | Verwaltung (Menü und Adresse) | REST / MCP |
 |---|---|---|
 | Buchhaltung verwenden | Seiten der Buchhaltung 403 | 409 |
-| Kostenstellen verwenden | *Kostenstellen* 403 | `/accounting/cost-centers…` 409 (Einschalten bleibt offen) |
+| Kostenstellen verwenden | *Kostenstellen* 403 | `/accounting/cost-centers…` 409 |
 | Fonds verwenden | *Fonds* 403 | `/accounting/funds…` 409 |
 | Budgets verwenden | Budgetbericht und Dialoge weg | Budget-Endpunkte 409 |
 | Auslagen verwenden | *Auslagen* 403, nicht im Portal | `/expense-claims…` 409 |

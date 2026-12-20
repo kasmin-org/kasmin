@@ -429,22 +429,9 @@ Gut zu wissen:
 - **Buchung:** Die Gutschrift bucht die Konten ihrer Rechnung umgekehrt – den Ertrag mit dem Betrag vor der Ermäßigung, *Gewährte
   Ermäßigungen* mit der Ermäßigung. Ihre eigenen Zeilen tragen dieselben Beträge und dieselben Konten; Beleg und Buchung stimmen darum
   immer überein, auch bei einer Rechnung, die vor dem Start der Buchhaltung ausgestellt wurde.
-- **Kostenstelle nach einem Wechsel der Reihe**: Die Gutschrift nimmt den Ertrag auf der Kostenstelle zurück, auf
-  der er **jetzt** steht. Hat die Reihe der Veranstaltung nach der Rechnung die Kostenstelle gewechselt (die Umbuchung hat den Ertrag
-  mitgenommen), bucht die Gutschrift auf die neue – beide Kostenstellen enden bei null:
-
-  ```text
-   01.07.  Rechnung 300,00, Ferienlager der Reihe „Ferienlager“ auf „Ferienlager A“    Einnahmen aus Veranstaltungen  Ferienlager A −300,00
-   05.07.  Reihe → „Ferienlager B“    Umbuchung                           Ferienlager A +300,00 / Ferienlager B −300,00
-   09.07.  Reihe → „Ferienlager C“    Umbuchung                           Ferienlager B +300,00 / Ferienlager C −300,00
-   12.07.  Stornieren („doppelt angemeldet“) → Gutschrift            Einnahmen aus Veranstaltungen  Ferienlager C +300,00
-           Ferienlager A 0,00, Ferienlager B 0,00, Ferienlager C 0,00
-  ```
-
-  Eine Rechnung für eine spätere Veranstaltung (Anzahlung auf *Erhaltene Anzahlungen*) wird genauso verfolgt, auch nachdem
-  sie mit Beginn der Veranstaltung ins Ergebnis gegangen ist; eine Rechnung eines abgeschlossenen Jahres, die vor dem Abschluss nicht
-  umgebucht wurde, wird auf ihrer eigenen Kostenstelle zurückgenommen
-  ([Buchhaltung → Gegenbuchungen, nachdem eine Reihe die Kostenstelle gewechselt hat](accounting.md#gegenbuchungen-nachdem-eine-reihe-die-kostenstelle-gewechselt-hat)).
+- **Kostenstelle:** Die Gutschrift nimmt den Ertrag auf dem Konto und der Kostenstelle zurück, auf denen er **jetzt** steht – auch
+  wenn die Reihe der Veranstaltung inzwischen eine andere Kostenstelle hat oder die Buchung geändert wurde
+  ([Buchhaltung → Eine neue Kostenstelle gilt ab jetzt](accounting.md#eine-neue-kostenstelle-gilt-ab-jetzt)).
 - **Statistik:** *Kosten und Einnahmen* einer Veranstaltung zählen nur die gültigen Rechnungen: eine stornierte oder korrigierte Rechnung
   nicht mehr und ihre Gutschrift nicht ein zweites Mal. Auch Ermäßigungen werden
   an den gültigen Rechnungen gezählt.

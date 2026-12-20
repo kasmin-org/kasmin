@@ -237,14 +237,13 @@ class InstantSwitchesTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/accounting/funds', ['name' => 'Tents'])->assertStatus(409);
         $this->get('/admin/cost-centers')->assertOk();
 
-        // Cost centres off (one cost centre that carries its result): gone as well; switching on stays open.
+        // Cost centres off (one cost centre that carries its result): gone as well.
         $this->assertSame(1, CostCenter::query()->count());
         Livewire::test(AccountingSettingsPage::class)->set('data.use_cost_centers', false)->assertActionMounted('confirmSwitch')->callMountedAction()
             ->assertRedirect(AccountingSettingsPage::getUrl());
         $this->assertFalse(Accounting::costCenters());
         $this->get('/admin/cost-centers')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/accounting/cost-centers')->assertStatus(409)->assertJsonPath('message', __('switches.off_api.cost_centers'));
-        $this->withToken($token)->getJson('/api/v1/accounting/cost-centers/switch-on')->assertOk();
 
         // Budgets off: the endpoints answer 409 (0.39).
         Accounting::setBudgets(false, 'test');

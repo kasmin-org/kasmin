@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Chart;
-use App\Support\Accounting\CostCenterSwitch;
 use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
@@ -214,11 +213,6 @@ class SettingsController extends ApiController
         }
         if (array_key_exists('use_cost_centers', $data) && ! $data['use_cost_centers'] && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
             throw ValidationException::withMessages(['use_cost_centers' => [$why]]);
-        }
-        // Switched on later, cost centres are created for the series and booking lines moved – only with the preview
-        // of POST /accounting/cost-centers/switch-on; here only when there is nothing to do.
-        if (($data['use_cost_centers'] ?? false) && ! Accounting::costCenters() && Accounting::used() && app(CostCenterSwitch::class)->hasWork()) {
-            throw ValidationException::withMessages(['use_cost_centers' => [(string) __('accounting.cost_center_switch.api_refused')]]);
         }
         if (! array_key_exists('use_funds', $data)) {
             return;

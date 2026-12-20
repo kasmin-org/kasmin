@@ -8,7 +8,6 @@ use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Models\OpeningItem;
 use App\Models\Payment;
-use App\Models\Period;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -40,17 +39,10 @@ use Illuminate\Support\Facades\DB;
  * expense account is that account here, so the deposit is income or expenditure of the year the money moves (cash basis),
  * while the balance sheet, the journal and the statistics per event keep the deferral.
  *
- * Money with an event follows the cost centre of its series (PR5): a move of the lines of events onto another
- * cost centre (kind "cost_center_move": switching cost centres on, deleting a series, a series that gets a cost centre)
- * takes the money of those events with it – what moved in the period of the move, and what is still open (a receivable that
- * is paid later). So the income and expenditure account per cost centre shows what the income statement shows. Money and
- * open items are kept per event for that (an invoice of an event, an approved claim of an event); the report shows them per
- * account and cost centre.
- *
  * Nothing is stored: the result only depends on the bookings up to the end of the period, so the report of a closed
- * period never changes (moves are booked only in open periods). Bookings of the kind "opening" are the start, not a movement.
+ * period never changes (a booking line is only changed in an open period). Bookings of the kind "opening" are the start, not a movement.
  *
- * @phpstan-type Line array{account: int, value: int, cost_center: int, fund: int, person: int, event: int, deferred: bool}
+ * @phpstan-type Line array{account: int, value: int, cost_center: int, fund: int, person: int, deferred: bool}
  * @phpstan-type Chunk array{cat: string, cents: int, flow: int|null, tag: string|null}
  * @phpstan-type Flow array{entry: int, number: int, date: string, cents: int, parts: array<string, int>}
  * @phpstan-type Item array{cat: string, cents: int, flow: int|null, tag: string|null, pool: bool, personal: bool}
@@ -89,12 +81,6 @@ final class CashFlows
 
     private ?int $openExpenses = null;
 
-    /** @var array<string, int> "account:cost centre:event:period" => what the lines of an event put on a result account (PR5) */
-    private array $nets = [];
-
-    /** @var list<string> the first days of the periods, in order (PR5: a move takes the money of its own period) */
-    private array $periodStarts = [];
-
     private ?int $receivables = null;
 
     /**
@@ -111,8 +97,6 @@ final class CashFlows
         $this->accounts = [];
         $this->opened = [];
         $this->openedClaims = [];
-        $this->nets = [];
-        $this->periodStarts = array_values(Period::query()->oldest('starts_on')->get(['starts_on'])->map(fn (Period $p) => $p->starts_on->toDateString())->all());
         $this->receivables = Account::query()->where('system_key', 'receivables')->value('id');
         $this->openExpenses = Account::query()->where('system_key', 'open_expenses')->first()?->id;
         $this->cancels = $this->cancels($to);
@@ -152,7 +136,7 @@ final class CashFlows
                 // Outgoing lines of the statement on "Unclear payments" wait apart from the incoming money there: settled
                 // against each other, a line would take the place of a payment that turns out to be income later.
                 'person' => $row->kind === BankReconciliation::UNCLEAR ? self::OUTGOING_LINES : ($row->person_id !== null ? (int) $row->person_id : 0),
-                'event' => is_numeric($row->event_id) ? (int) $row->event_id : 0, 'deferred' => $deferred,
+                'deferred' => $deferred,
             ];
             if (($this->accounts[$line['account']]['money'] ?? null) !== null) {
                 $end[$line['account']] = ($end[$line['account']] ?? 0) + $line['value'];
@@ -173,7 +157,7 @@ final class CashFlows
             $this->entry($entry, $lines, $entry['date'] >= $first);
         }
 
-        return ['flows' => $this->collapse(), 'start' => $start, 'end' => $end];
+        return ['flows' => $this->flows, 'start' => $start, 'end' => $end];
     }
 
     /**
@@ -197,130 +181,11 @@ final class CashFlows
         }
         if ($entry['kind'] === 'opening') {
             $this->opening($lines, $tags, $entry['date']);
-        } elseif ($entry['kind'] === CostCenterMoves::KIND && ! $hasMoney && $this->onlyResults($lines)) {
-            $this->move($entry['date'], $lines);
         } elseif ($hasMoney) {
             $this->money($entry, $lines, $money, $inPeriod, $tags);
         } else {
             $this->withoutMoney($lines, $tags);
         }
-        $this->count($entry['date'], $lines);
-    }
-
-    /** @param  list<Line>  $lines */
-    private function onlyResults(array $lines): bool
-    {
-        foreach ($lines as $line) {
-            if ($this->kind($line['account']) !== 'result') {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /** The first day of the period of a day ('' before the first one). */
-    private function periodOf(string $date): string
-    {
-        $start = '';
-        foreach ($this->periodStarts as $first) {
-            if ($first > $date) {
-                break;
-            }
-            $start = $first;
-        }
-
-        return $start;
-    }
-
-    /**
-     * What the lines of events put on a result account per cost centre (PR5): per period, for deposits (deferred lines)
-     * over the years – as CostCenterMoves adds them up for a move.
-     */
-    private function netKey(int $account, int $center, int $event, bool $deferred, string $date): string
-    {
-        return $account.':'.$center.':'.$event.':'.($deferred ? 'd' : $this->periodOf($date));
-    }
-
-    /** @param  list<Line>  $lines */
-    private function count(string $date, array $lines): void
-    {
-        foreach ($lines as $line) {
-            if ($line['event'] !== 0 && $this->kind($line['account']) === 'result') {
-                $key = $this->netKey($line['account'], $line['cost_center'], $line['event'], $line['deferred'], $date);
-                $this->nets[$key] = ($this->nets[$key] ?? 0) + $line['value'];
-            }
-        }
-    }
-
-    /**
-     * A move of the lines of events onto another cost centre (PR5): for each account and event, the cost centre it leaves is
-     * the one whose lines the move brings to 0 (it moves all of them), the other one receives them. The money of the event
-     * on that account follows: what moved in the period of the move, and what is still open in a pool (it moves when paid).
-     * A move whose direction is not clear changes nothing here.
-     *
-     * @param  list<Line>  $lines
-     */
-    private function move(string $date, array $lines): void
-    {
-        $groups = [];
-        foreach ($lines as $line) {
-            $groups[$line['account'].':'.$line['event'].':'.($line['deferred'] ? 'd' : '')][] = $line;
-        }
-        $since = $this->periodOf($date);
-        foreach ($groups as $group) {
-            if (count($group) !== 2 || $group[0]['cost_center'] === $group[1]['cost_center'] || $group[0]['event'] === 0) {
-                continue;
-            }
-            $from = null;
-            foreach ([0, 1] as $i) {
-                $net = $this->nets[$this->netKey($group[$i]['account'], $group[$i]['cost_center'], $group[$i]['event'], $group[$i]['deferred'], $date)] ?? 0;
-                if ($net !== 0 && $net + $group[$i]['value'] === 0) {
-                    $from = $from === null ? $i : -1; // both would fit: not clear
-                }
-            }
-            if ($from === null || $from < 0) {
-                continue;
-            }
-            $old = 'r:'.$group[$from]['account'].':'.$group[$from]['cost_center'].':'.$group[$from]['event'];
-            $new = 'r:'.$group[1 - $from]['account'].':'.$group[1 - $from]['cost_center'].':'.$group[1 - $from]['event'];
-            foreach ($this->flows as $i => $flow) {
-                if ($flow['date'] >= $since && isset($flow['parts'][$old])) {
-                    $parts = $flow['parts'];
-                    $parts[$new] = ($parts[$new] ?? 0) + $parts[$old];
-                    unset($parts[$old]);
-                    $this->flows[$i]['parts'] = array_filter($parts, fn (int $cents) => $cents !== 0);
-                }
-            }
-            foreach ($this->pools as $pool => $chunks) {
-                $this->pools[$pool] = array_map(fn (array $chunk) => $chunk['cat'] === $old
-                    ? ['cat' => $new, 'cents' => $chunk['cents'], 'flow' => $chunk['flow'], 'tag' => $chunk['tag']] : $chunk, $chunks);
-            }
-        }
-    }
-
-    /**
-     * The flows as the report shows them: income and expenses per account and cost centre (the events they were kept with for
-     * the moves, PR5, added up).
-     *
-     * @return list<Flow>
-     */
-    private function collapse(): array
-    {
-        $flows = [];
-        foreach ($this->flows as $flow) {
-            $parts = [];
-            foreach ($flow['parts'] as $cat => $cents) {
-                if (str_starts_with($cat, 'r:')) {
-                    $cat = implode(':', array_slice(explode(':', $cat), 0, 3));
-                }
-                $parts[$cat] = ($parts[$cat] ?? 0) + $cents;
-            }
-            $flow['parts'] = array_filter($parts, fn (int $cents) => $cents !== 0);
-            $flows[] = $flow;
-        }
-
-        return $flows;
     }
 
     /**
@@ -376,8 +241,7 @@ final class CashFlows
     /** @param  Line  $line */
     private function category(array $line): string
     {
-        // Income and expenses with the event they belong to (PR5: their money follows a move of its lines).
-        return $this->kind($line['account']) === 'result' ? 'r:'.$line['account'].':'.$line['cost_center'].':'.$line['event'] : 'e:'.$line['account'].':'.$line['fund'];
+        return $this->kind($line['account']) === 'result' ? 'r:'.$line['account'].':'.$line['cost_center'] : 'e:'.$line['account'].':'.$line['fund'];
     }
 
     /** @param  Line  $line */

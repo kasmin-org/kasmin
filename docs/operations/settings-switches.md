@@ -72,8 +72,7 @@ That needs your confirmation – flip the switch by hand and type the sentence t
 
 Every switch is checked again on the server for each click (the page, the record, the rule of the service). The
 switches *Use cost centres*, *Use funds*, *Use budgets*, *Use expense claims* and *Fixed assets and deferrals* belong to the accounting settings: whoever may edit them
-(*Finance – edit*) switches them – in the admin interface, over REST (`finance:write` or `settings:write`, also
-`POST /accounting/cost-centers/switch-on`) and over MCP. Before, they were in the global settings (administrators).
+(*Finance – edit*) switches them – in the admin interface, over REST (`finance:write` or `settings:write`) and over MCP. Before, they were in the global settings (administrators).
 
 A field of a section is checked against the switch **as stored**, not as the browser shows it: while *numbers per year*
 is on, a number format without `{year}` is refused (example: `R-{number}` → error; `{year}-R-{number}` → saved). The
@@ -84,7 +83,7 @@ column *Active* of webhooks is switched only by administrators, like the page.
 | Switch off | Admin interface (menu and address) | REST / MCP |
 |---|---|---|
 | Use accounting | pages of the accounting 403 | 409 |
-| Use cost centres | *Cost centres* 403 | `/accounting/cost-centers…` 409 (switch-on stays open) |
+| Use cost centres | *Cost centres* 403 | `/accounting/cost-centers…` 409 |
 | Use funds | *Funds* 403 | `/accounting/funds…` 409 |
 | Use budgets | budget report and dialogs gone | budget endpoints 409 |
 | Use expense claims | *Expense claims* 403, not in the portal | `/expense-claims…` 409 |

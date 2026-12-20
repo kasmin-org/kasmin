@@ -244,5 +244,4 @@ class PersonFieldsSchema
 
         return $entry;
     }
-
 }

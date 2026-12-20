@@ -56,7 +56,6 @@ class LoginsController extends ApiController
         return $this->status($model->refresh());
     }
 
-
     private function status(Person $person): JsonResponse
     {
         $login = Overview::login($person, $this->me());

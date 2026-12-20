@@ -40,7 +40,7 @@ class Overview
      * The login of the person (0.34): may it log in now or why not, its login addresses (confirmed or not yet), the last
      * login. The reason of a lock only for administrators.
      *
-     * @return array{allowed: bool, refusal: string|null, addresses: list<array{address: string, confirmed: bool}>, last: Carbon|null, locked: array{at: Carbon, reason: string|null, by: string|null}|null, early: Carbon|null}
+     * @return array{allowed: bool, refusal: string|null, addresses: list<array{address: string, confirmed: bool}>, last: Carbon|null, locked: array{at: Carbon, reason: string|null, by: string|null}|null}
      */
     public static function login(Person $person, Person $viewer): array
     {

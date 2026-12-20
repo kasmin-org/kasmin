@@ -82,7 +82,13 @@ class McpTest extends TestCase
         $this->assertStringNotContainsString('holiday camp', $instructions);
         $this->assertStringNotContainsString('children informally', $instructions);
 
-        $tools = array_column((array) $this->rpc($token, 'tools/list')->assertOk()->json('result.tools'), null, 'name');
+        $tools = [];
+        $cursor = null;
+        do { // the list of the tools comes in pages
+            $page = $this->rpc($token, 'tools/list', $cursor !== null ? ['cursor' => $cursor] : [])->assertOk();
+            $tools += array_column((array) $page->json('result.tools'), null, 'name');
+            $cursor = $page->json('result.nextCursor');
+        } while (is_string($cursor) && $cursor !== '');
         $this->assertStringContainsString('before the due date of an invoice', (string) data_get($tools, 'update_event.inputSchema.properties.reminder_days_before.description'));
     }
 

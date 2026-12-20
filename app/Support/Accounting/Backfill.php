@@ -80,7 +80,8 @@ final class Backfill
     }
 
     /**
-     * Notes that the documents without a booking are to be booked. An open run goes on where it stands, unless $restart.
+     * Notes that the documents without a booking are to be booked. An open run goes on where it stands, unless $restart –
+     * or unless it leaves out documents this request asks for: it began for a later day ($from) than this one.
      * $from: only documents from this day on (the command line).
      */
     public function request(bool $restart = false, ?Carbon $from = null): void
@@ -90,7 +91,8 @@ final class Backfill
         }
         $this->locked(function (?array $run) use ($restart, $from): ?array {
             $open = $run !== null && $run['step'] !== null;
-            if ($open && ! $restart) {
+            $covered = ! $open || $run['from'] === null || ($from !== null && $from->toDateString() >= $run['from']);
+            if ($open && ! $restart && $covered) {
                 return null;
             }
             $count = BackfillWalk::count();

@@ -563,6 +563,12 @@ class BackfillInBlocksTest extends TestCase
         $this->assertSame([], app(Closing::class)->preview(Period::query()->firstOrFail())['errors'], 'the closing is not locked for good');
     }
 
+    /** The run as it is noted. @return array<string, mixed> */
+    private function noted(): array
+    {
+        return (array) json_decode((string) DB::table('system_meta')->where('key', self::STATE)->value('value'), true);
+    }
+
     public function test_what_a_block_books_has_no_author_and_a_reader_is_never_named(): void
     {
         $invoices = $this->documents(4);
@@ -588,5 +594,26 @@ class BackfillInBlocksTest extends TestCase
         $this->actingAs($this->admin);
         $mine = $this->invoice('2027-03-01', 700);
         $this->assertSame($this->admin->id, (int) JournalEntry::query()->where('kind', 'invoice')->where('source_id', $mine->id)->value('created_by_id'));
+    }
+
+    public function test_an_open_run_from_a_later_day_starts_anew_for_a_request_that_asks_for_more(): void
+    {
+        $invoices = $this->documents(6);
+        Period::query()->create(['name' => '2027', 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31', 'status' => 'open']);
+        $backfill = app(Backfill::class);
+        $backfill->request(from: Carbon::parse('2027-01-25')); // kasmin:book-documents --from=…, not at its end yet
+        $backfill->work(new TimeBudget);
+        $token = $this->noted()['token'];
+        $backfill->request(from: Carbon::parse('2027-01-28')); // asks for less: the open run covers it
+        $this->assertSame($token, $this->noted()['token']);
+        $backfill->start(); // "Book missing documents", REST, the nightly run: every document
+        $this->assertNotSame($token, $this->noted()['token'], 'the open run left out the documents before its day');
+        $this->assertNull($this->noted()['from']);
+        $this->finish();
+        foreach ($invoices as $invoice) {
+            $this->assertSame(1, JournalEntry::query()->where('kind', 'invoice')->where('source_id', $invoice->id)->count());
+        }
+        $this->assertSame([1], array_values(array_unique($this->timesBooked())));
+        $this->assertBooksAreWhole();
     }
 }

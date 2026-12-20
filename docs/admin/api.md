@@ -438,7 +438,7 @@ Scopes `events:read` / `events:write`.
   out. The answer is the event; the audit log records *event.reinstated*. 422 when the event is not cancelled.
   `PATCH /events/{id}` refuses another status for a cancelled event (422). MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
-- `PATCH /participations/{number}` changes `status` or `bus` (`true` or `false`: has a seat on the bus; `422` without a booked bus), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
+- `PATCH /participations/{number}` changes `status` (`registered`, `confirmed`, `attended`, `no_show` – only from one of these, `422` else – or `cancelled`) or `bus` (`true` or `false`: has a seat on the bus; `422` without a booked bus), or records a consent to the membership for the duration given later (`membership_consent: true`, RL8; 422 without such a membership or with a consent). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
   recalculated. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. On the waitlist:
   `priority` `true` with `priority_reason` puts the person first, `skip_reason` leaves it out of the offers (`null`: no longer). The

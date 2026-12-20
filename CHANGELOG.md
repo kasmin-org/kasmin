@@ -86,6 +86,14 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `warnings`; `sort` and `active_periods` give way to `active`; `DELETE` takes `move_to` only (no `delete_bookings`, `confirm_count`);
   `default_cost_center` of accounts and `installments[].cost_center` of events are gone.
 
+### Changed: registrations
+
+- **BREAKING: by hand a registration only gets the statuses *Registered*, *Confirmed*, *Attended* and *No-show*.** *Change status* is no
+  longer offered on the waitlist, for an offer or a cancelled registration: an offer by hand had no deadline and no mail, and
+  *Registered* from the waitlist went past the places. The waitlist, offers and cancellations keep their own actions. REST
+  `PATCH /participations/{number}` and MCP `update_participation_status` take `registered`, `confirmed`, `attended`, `no_show` (only from one of
+  them, `422` else) or `cancelled`.
+
 ### Changed (N11)
 
 - **A mailing to an event reaches who is signed up for it**, also a person who chose *Receive no more information* – itself or as the legal guardian of

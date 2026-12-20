@@ -456,7 +456,7 @@ Scopes `events:read` / `events:write`.
   Protokoll hält *event.reinstated* fest. 422, wenn die Veranstaltung nicht abgesagt ist.
   `PATCH /events/{id}` lehnt einen anderen Status für eine abgesagte Veranstaltung ab (422). MCP `reinstate_event`.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
-- `PATCH /participations/{number}` ändert `status` oder `bus` (`true` oder `false`: hat einen Platz im Bus; `422` ohne gebuchten Bus) oder trägt eine später gegebene Zustimmung zur Mitgliedschaft für die Dauer ein (`membership_consent: true`, RL8; 422 ohne solche Mitgliedschaft oder mit Zustimmung). Mit `status` `cancelled` wird ein
+- `PATCH /participations/{number}` ändert `status` (`registered`, `confirmed`, `attended`, `no_show` – nur von einem dieser aus, sonst `422` – oder `cancelled`) oder `bus` (`true` oder `false`: hat einen Platz im Bus; `422` ohne gebuchten Bus) oder trägt eine später gegebene Zustimmung zur Mitgliedschaft für die Dauer ein (`membership_consent: true`, RL8; 422 ohne solche Mitgliedschaft oder mit Zustimmung). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden
   neu berechnet. Eine Teilnahme mit dem Status Storniert, Abgesagt, Teilgenommen oder Nicht erschienen kann nicht storniert werden.
   Auf der Warteliste: `priority` `true` mit `priority_reason` reiht die Person nach vorne, `skip_reason` nimmt sie von den Angeboten

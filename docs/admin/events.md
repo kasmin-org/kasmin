@@ -30,7 +30,7 @@ Every event has five tabs at the top: **Registrations** · **Edit** · **Schedul
 *Recurring dates* for a date of a recurrence). In the list of events, **Registrations** and **Lists** in each row open the two used
 most; the dashboard links them too. You see only the tabs you have the right for.
 
-- **Registrations**: the list of registrations (register somebody, offer a place, change the status, bus, answers) and the
+- **Registrations**: the list of registrations (register somebody, offer a place, change the status, bus, answers; by hand only *Registered*, *Confirmed*, *Attended* and *No-show* – the waitlist, offers and cancellations have actions of their own) and the
   waiting list in its order – no longer at the bottom of the form.
 - **Edit**: the form in tabs – *General*, *Roles and places*, *Prices and instalments* – shows what every event needs. Under *General*
   the section **More details** (address, map, contact, organiser, image, documents, deadlines) is collapsed; a saved role or instalment

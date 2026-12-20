@@ -370,14 +370,16 @@ class EventsController extends ApiController
      * finance:write as well and calculates draft invoices anew; invoices already issued stay as they are.
      * Cancelling (status cancelled, with an optional reason
      * that is stored) frees the place for the waitlist, tells the family and recalculates draft invoices, as in the
-     * admin interface; a participation that is cancelled, declined, attended or a no-show cannot be cancelled.
+     * admin interface; a participation that is cancelled, declined, attended or a no-show cannot be cancelled. Other
+     * statuses by hand (since 0.66): only registered, confirmed, attended and no_show, and only from one of them (422 else);
+     * the waitlist and offers have endpoints of their own.
      */
     public function updateParticipation(Request $request, int $participation): JsonResponse
     {
         $this->scope('events:write');
         $model = Participation::query()->with('event', 'person')->findOrFail($participation);
         $data = $request->validate([
-            'status' => [Rule::requiredIf(! $request->hasAny(['bus', 'membership_consent', 'priority', 'skip_reason', 'price'])), Rule::in(Participation::STATUSES)], 'bus' => ['sometimes', 'boolean'],
+            'status' => [Rule::requiredIf(! $request->hasAny(['bus', 'membership_consent', 'priority', 'skip_reason', 'price'])), Rule::in([...Registrations::BY_HAND, 'cancelled'])], 'bus' => ['sometimes', 'boolean'],
             'priority' => ['sometimes', 'boolean'], 'priority_reason' => ['required_if_accepted:priority', 'nullable', 'string', 'max:250'], 'skip_reason' => ['sometimes', 'nullable', 'string', 'max:250'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:250', 'prohibited_unless:status,cancelled'],
             'membership_consent' => ['sometimes', 'accepted'],
@@ -423,7 +425,12 @@ class EventsController extends ApiController
                 app(Corrections::class)->refreshDrafts($model->event);
             }
         } else {
-            $model->fill(['status' => $data['status']])->save();
+            // By hand only registered, confirmed, attended and no_show; the waitlist and offers have endpoints of their own.
+            try {
+                app(Registrations::class)->setStatus($model, $data['status']);
+            } catch (RegistrationException $e) {
+                abort(422, $e->getMessage());
+            }
         }
 
         return response()->json(['data' => Presenter::participation($model->refresh()->load('event', 'person'))]);

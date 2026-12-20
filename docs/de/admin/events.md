@@ -31,7 +31,7 @@ Jede Veranstaltung hat oben fünf Reiter: **Anmeldungen** · **Bearbeiten** · *
 (und *Wiederkehrende Termine* bei einem Termin einer Wiederholung). In der Veranstaltungsliste öffnen **Anmeldungen** und **Listen** in
 jeder Zeile die beiden meistgebrauchten; das Dashboard verlinkt sie ebenfalls. Sie sehen nur die Reiter, für die Sie das Recht haben.
 
-- **Anmeldungen**: die Liste der Anmeldungen (Person anmelden, Platz anbieten, Status ändern, Bus, Antworten) und die
+- **Anmeldungen**: die Liste der Anmeldungen (Person anmelden, Platz anbieten, Status ändern, Bus, Antworten; von Hand nur *Angemeldet*, *Bestätigt*, *Teilgenommen* und *Nicht erschienen* – Warteliste, Platzangebot und Abmeldung haben eigene Aktionen) und die
   Warteliste in ihrer Reihenfolge – nicht mehr ganz unten im Formular.
 - **Bearbeiten**: Das Formular in Reitern – *Allgemein*, *Rollen und Plätze*, *Preise und Raten* – zeigt, was jede Veranstaltung braucht.
   Unter *Allgemein* ist der Abschnitt **Weitere Angaben** (Adresse, Karte, Kontakt, veranstaltende Person, Bild, Dokumente, Fristen)

@@ -120,6 +120,32 @@ class Registrations
         });
     }
 
+    /**
+     * The statuses a registration gets by hand (since 0.66). The waitlist, an offer of a place and a cancellation have
+     * actions of their own: they keep the places, the deadlines and the mails right.
+     */
+    public const BY_HAND = ['registered', 'confirmed', 'attended', 'no_show'];
+
+    /**
+     * Sets a status by hand, only between the statuses of BY_HAND. Automations start as for every change of the status.
+     *
+     * @return bool whether it changed
+     *
+     * @throws RegistrationException for another status, or a registration on the waitlist, offered, cancelled or declined
+     */
+    public function setStatus(Participation $participation, string $status): bool
+    {
+        if (! in_array($status, self::BY_HAND, true) || ! in_array($participation->status, self::BY_HAND, true)) {
+            throw RegistrationException::because('status_by_hand');
+        }
+        if ($participation->status === $status) {
+            return false;
+        }
+        $participation->update(['status' => $status]);
+
+        return true;
+    }
+
     public function cancel(Participation $participation, ?string $reason = null): Participation
     {
         $freed = in_array($participation->status, EventRole::OCCUPYING, true);

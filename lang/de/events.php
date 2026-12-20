@@ -2,6 +2,7 @@
 
 return [
     'errors' => [
+        'status_by_hand' => 'Von Hand gibt es nur Angemeldet, Bestätigt, Teilgenommen und Nicht erschienen. Warteliste, Platzangebot und Abmeldung haben eigene Aktionen.',
         'no_offer' => 'Für diesen Platz gibt es kein offenes Angebot (mehr).',
         'not_open' => 'Für diese Veranstaltung ist derzeit keine Anmeldung möglich.',
         'no_role' => 'Für diese Rolle ist keine Anmeldung vorgesehen.',

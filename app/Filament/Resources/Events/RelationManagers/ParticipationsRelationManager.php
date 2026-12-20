@@ -88,7 +88,8 @@ class ParticipationsRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('status')->label(__('admin.event.status'))->options(collect(__('events.status'))->except('cancelled')->all())->required(),
+            // Only the statuses set by hand; the waitlist, offers and cancellations have actions of their own.
+            Select::make('status')->label(__('admin.event.status'))->options(collect(__('events.status'))->only(Registrations::BY_HAND)->all())->required(),
         ]);
     }
 
@@ -226,7 +227,13 @@ class ParticipationsRelationManager extends RelationManager
                             app(Corrections::class)->refreshDrafts($record->event ?? throw new Halt);
                             Notification::make()->title(__('admin.event.cancelled_hint'))->success()->send();
                         }),
-                    EditAction::make()->visible(fn () => $this->mayEdit())->label(__('admin.event.change_status')),
+                    EditAction::make()->label(__('admin.event.change_status'))
+                        ->visible(fn (Participation $record) => $this->mayEdit() && in_array($record->status, Registrations::BY_HAND, true))
+                        ->using(function (Participation $record, array $data) {
+                            app(Registrations::class)->setStatus($record, (string) $data['status']);
+
+                            return $record;
+                        }),
                 ]),
             ], RecordActionsPosition::BeforeColumns)
             ->toolbarActions([BulkActionGroup::make([

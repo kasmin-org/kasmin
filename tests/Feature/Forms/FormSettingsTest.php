@@ -243,7 +243,7 @@ class FormSettingsTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['sensitivity' => 'health', 'confidential' => true]]] + $own)->assertOk();
         $this->assertTrue((bool) FormField::query()->where('key', 'a')->value('confidential'));
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['fields' => [$field + ['sensitivity' => 'normal', 'scope' => 'family', 'carry_over' => false]]] + $own)->assertOk();
-        $this->assertTrue((bool) FormField::query()->where('key', 'a')->value('confidential'), 'the field stays confidential: a definition without the tick changes nothing');
+        $this->assertSame(1, FormField::query()->where('key', 'a')->where('confidential', true)->count(), 'the field stays confidential: a definition without the tick changes nothing');
         // Reminders cannot be switched off apart from the form asked for for events any more: ignoring "false" would send mails the caller did not want.
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['send_reminders' => false] + $own)->assertStatus(422)->assertJsonValidationErrors('send_reminders');
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['send_reminders' => false, 'track_missing' => false] + $own)->assertOk()->assertJsonPath('data.track_missing', false);

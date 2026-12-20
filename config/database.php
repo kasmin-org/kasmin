@@ -66,10 +66,16 @@ return [
             // apply a prefix everywhere, e.g. not in whereJsonContains). DB_PREFIX is for MariaDB and MySQL.
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
+            // One request writes to the file at a time. A transaction takes its turn when it begins (IMMEDIATE) and waits
+            // for it up to busy_timeout (milliseconds). With SQLite's own way (DEFERRED) a transaction that had read and
+            // then wrote failed at once with "database is locked" whenever another request was writing – its own page that
+            // books documents in the background was enough. Ten seconds: a booking or a block of an import holds the file
+            // for well under a second, a backup of a small database for a few; and a request that has to wait twice still
+            // answers within the 30 seconds of a web hoster. A transaction that only reads waits for its turn as well.
+            'busy_timeout' => 10000,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

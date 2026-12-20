@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('mail_accounts', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('delivery', 8)->default('smtp'); // smtp (the provider's server, with login), relay (passes on, Kasmin signs) or direct (MX of the recipient)
+            $table->string('delivery', 8)->default('smtp'); // smtp (a mail server: of the provider or a relay, login optional) or direct (MX of the recipient)
             $table->string('smtp_host');
             $table->unsignedSmallInteger('smtp_port')->default(465);
             $table->string('smtp_encryption', 8)->default('ssl'); // ssl (implicit TLS) or tls (STARTTLS)
@@ -31,7 +31,7 @@ return new class extends Migration
             $table->dateTime('last_imap_check_at')->nullable();
             $table->string('dkim_domain')->nullable();
             $table->string('dkim_selector', 63)->nullable();
-            $table->text('dkim_private_key')->nullable(); // encrypted, only for direct delivery
+            $table->text('dkim_private_key')->nullable(); // encrypted; signs in direct delivery, optional
             $table->datetimes();
         });
 

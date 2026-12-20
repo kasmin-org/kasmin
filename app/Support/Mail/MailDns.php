@@ -9,9 +9,10 @@ use Symfony\Component\Mime\Crypto\DkimSigner;
 
 /**
  * DNS check of the sender domains: SPF and DMARC for every account, with concrete suggestions; warning if DMARC
- * is not "p=reject". DKIM only where Kasmin signs itself (SMTP relay without signature, direct delivery): whether
- * PHP can sign and whether the TXT record at <selector>._domainkey.<domain> holds exactly the public key of the account.
- * The server of a provider signs with its own key and selector, which Kasmin neither knows nor needs: no DKIM line.
+ * is not "p=reject". DKIM only in direct delivery, where Kasmin signs itself: whether a key exists (without one the mails
+ * go out unsigned, a warning), whether PHP can sign and whether the TXT record at <selector>._domainkey.<domain> holds exactly
+ * the public key of the account. A mail server signs with its own key and selector, which Kasmin neither knows nor needs: no
+ * DKIM line.
  */
 class MailDns
 {
@@ -25,7 +26,7 @@ class MailDns
     }
 
     /**
-     * @return list<array{domain: string, account: string, direct: bool, delivery: string, checks: list<array{record: string, status: string, found: ?string, suggestion: ?string, detail: string}>}>
+     * @return list<array{domain: string, account: string, direct: bool, checks: list<array{record: string, status: string, found: ?string, suggestion: ?string, detail: string}>}>
      */
     public function report(): array
     {
@@ -50,7 +51,7 @@ class MailDns
     }
 
     /**
-     * @return array{domain: string, account: string, direct: bool, delivery: string, checks: list<array{record: string, status: string, found: ?string, suggestion: ?string, detail: string}>}
+     * @return array{domain: string, account: string, direct: bool, checks: list<array{record: string, status: string, found: ?string, suggestion: ?string, detail: string}>}
      */
     public function check(string $domain, ?MailAccount $account): array
     {
@@ -66,8 +67,8 @@ class MailDns
             'detail' => $spf ? '' : __('system.dns.spf_missing'),
         ];
 
-        // DKIM: only where Kasmin signs. The record of exactly the configured selector, compared with the key.
-        if ($account !== null && $account->signsDkim()) {
+        // DKIM: only in direct delivery. The record of exactly the configured selector, compared with the key.
+        if ($account !== null && $direct) {
             $checks[] = $this->dkim($domain, $account);
         }
 
@@ -81,7 +82,7 @@ class MailDns
             'detail' => $dmarc ? ($policy === 'reject' ? '' : __('system.dns.dmarc_not_reject', ['policy' => $policy ?? '–'])) : __('system.dns.dmarc_missing'),
         ];
 
-        return ['domain' => $domain, 'account' => $account->name ?? __('system.dns.server_settings'), 'direct' => $direct, 'delivery' => $account->delivery ?? 'smtp', 'checks' => $checks];
+        return ['domain' => $domain, 'account' => $account->name ?? __('system.dns.server_settings'), 'direct' => $direct, 'checks' => $checks];
     }
 
     /** @return array{record: string, status: string, found: ?string, suggestion: ?string, detail: string} */
@@ -94,7 +95,7 @@ class MailDns
         $expected = $account->dkim_private_key ? $account->dkimRecord() : null;
         $selector = (string) $account->dkim_selector;
         if ($expected === null || $selector === '') {
-            return ['detail' => __('system.dns.dkim_no_key')] + $line;
+            return ['status' => 'warning', 'detail' => __('system.dns.dkim_no_key')] + $line; // allowed: the mails go out unsigned
         }
         $name = $selector.'._domainkey.'.$account->dkimDomain($senderDomain);
         $found = $this->txt($name, fn ($v) => str_contains($v, 'p='));

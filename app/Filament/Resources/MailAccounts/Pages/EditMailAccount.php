@@ -113,9 +113,9 @@ class EditMailAccount extends EditRecord
                         Notification::make()->title(__('admin.mail.test_failed'))->body(e($e->getMessage()))->danger()->send();
                     }
                 }),
-            // Only where Kasmin signs (as saved: after choosing another way of sending, save first).
+            // Only in direct delivery, where Kasmin signs (as saved: after choosing another way of sending, save first).
             Action::make('dkim')->label(__('admin.mail.dkim_generate'))->icon('heroicon-o-key')->color('gray')->requiresConfirmation()
-                ->visible(fn () => $this->account()->signsDkim())
+                ->visible(fn () => $this->account()->isDirect())
                 ->modalDescription(__('admin.mail.dkim_generate_hint'))
                 ->action(function () {
                     $value = $this->account()->generateDkimKey();

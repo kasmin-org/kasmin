@@ -127,15 +127,14 @@ stored moment – a login link that expires in 30 minutes still expires in 30 mi
   addresses (warning), a **warning** when Cloudflare is chosen without a list of its addresses or with one older than 3 days,
   and every open warning of the proxy setting (requests through Cloudflare without the setting, Cloudflare chosen but not
   used) – see [Hosting → Reverse proxies and Cloudflare](../operations/hosting.md#reverse-proxy)
-- **mail DNS records** of every sender domain: SPF and DMARC always, DKIM only where Kasmin signs itself – each with a
+- **mail DNS records** of every sender domain: SPF and DMARC always, DKIM only for direct delivery – each with a
   concrete suggestion for the DNS record. DMARC should use `p=reject`; anything weaker is shown as a warning. The heading
-  names the account and how it sends (*Mail server of the provider*, *SMTP relay without signature*, *Directly to the mail
-  servers of the recipients*). The **DKIM line** appears only for an *SMTP relay without
-  signature* and *direct delivery*: Kasmin reads the TXT record at `<selector>._domainkey.<DKIM domain>` and compares it with
-  the public key of the mail account – green when they match, red when the record is missing, differs (e.g. after a new
-  key) or no key has been generated yet. With the *mail server of the provider* there is no DKIM line at all: the provider
-  signs with a key and selector of its own that Kasmin neither knows nor needs – see
-  [Mail → Who signs with DKIM](mail.md#who-signs-with-dkim).
+  names the account and how it sends (*Mail server* or *Directly to the mail servers of the recipients*). The **DKIM
+  line** appears only for direct delivery: Kasmin reads the TXT record at `<selector>._domainkey.<DKIM domain>` and
+  compares it with the public key of the mail account – green when they match, red when the record is missing or differs
+  (e.g. after a new key), and a warning as long as no key has been generated (the mails go out unsigned then). With a
+  *mail server* there is no DKIM line at all: whether and with what it signs, Kasmin neither knows nor needs – see
+  [Mail → Two ways of sending](mail.md#two-ways-of-sending).
 
 At the end of the page, *PHP configuration (phpinfo)* shows what the server offers – versions, extensions, limits. Hosters ask for it.
 The keys and passwords of the installation are left out; every view is recorded in the log.

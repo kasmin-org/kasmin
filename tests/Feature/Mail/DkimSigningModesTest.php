@@ -16,15 +16,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\Message;
 use Symfony\Component\Mime\RawMessage;
 use Tests\TestCase;
 
 /**
- * The mail account says how mails leave Kasmin. Only where Kasmin signs itself (an SMTP relay
- * without signature, direct delivery) the DKIM fields are shown, Kasmin signs, and the system status checks the record at
- * <selector>._domainkey.<domain> against the key. With the server of a provider (which signs itself) there are no DKIM
- * fields, no signature by Kasmin and no DKIM line; SPF and DMARC are checked in every mode.
+ * The mail account says how mails leave Kasmin: through a mail server (of the provider or a relay, with or without login), or
+ * directly to the mail servers of the recipients. Only in direct delivery the DKIM fields are shown and Kasmin signs – when a key
+ * was generated; without one the mails go out unsigned and the system status warns. With a mail server there are no DKIM fields,
+ * no signature by Kasmin and no DKIM line; SPF and DMARC are checked in both ways.
  */
 class DkimSigningModesTest extends TestCase
 {
@@ -61,29 +64,39 @@ class DkimSigningModesTest extends TestCase
         return collect($report['checks'])->keyBy('record')->all();
     }
 
-    public function test_the_form_shows_dkim_only_where_kasmin_signs(): void
+    public function test_the_form_offers_two_ways_and_shows_dkim_only_for_direct_delivery(): void
     {
         $this->actingAsAdministrator();
-        $account = $this->account('smtp', ['dkim_selector' => 'provider1', 'dkim_domain' => 'example.org']);
+        $account = $this->account('smtp');
         $page = Livewire::test(EditMailAccount::class, ['record' => $account->id])->fillForm(['from_name' => 'Example Camp', 'from_address' => 'office@example.org'])
             ->assertFormSet(['delivery' => 'smtp'])->assertFormFieldHidden('dkim_selector')->assertFormFieldHidden('dkim_domain')
             ->assertFormFieldVisible('smtp_host')->assertActionHidden('dkim')
-            ->assertSee('Mail server of the provider (with login)')->assertSee('SMTP relay without signature');
-        // Saved in provider mode, the hidden DKIM data of before stays as it is.
+            ->assertSee('A relay without login')->assertSee('Leave empty if the mail server asks for no login')->assertDontSee('SMTP relay without signature');
+        // A mail server needs no login: user name and password stay empty.
         $page->call('save')->assertHasNoFormErrors();
-        $this->assertSame('provider1', $account->refresh()->dkim_selector);
+        $this->assertNull($account->refresh()->smtp_username);
 
-        $page->fillForm(['delivery' => 'relay'])->assertFormFieldVisible('dkim_selector')->assertFormFieldVisible('smtp_host')
-            ->fillForm(['delivery' => 'direct'])->assertFormFieldVisible('dkim_domain')->assertFormFieldHidden('smtp_host')
-            ->fillForm(['delivery' => 'something'])->call('save')->assertHasFormErrors(['delivery']);
-        $page->fillForm(['delivery' => 'relay', 'dkim_selector' => 'kasmin1'])->call('save')->assertHasNoFormErrors();
-        $this->assertSame('relay', $account->refresh()->delivery);
+        $page->fillForm(['delivery' => 'relay'])->call('save')->assertHasFormErrors(['delivery']);
+        $page->fillForm(['delivery' => 'direct'])->assertFormFieldVisible('dkim_domain')->assertFormFieldVisible('dkim_selector')->assertFormFieldHidden('smtp_host')
+            ->assertSee('without a DKIM key Kasmin still sends the mails, only unsigned')
+            ->fillForm(['dkim_selector' => 'kasmin1'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('direct', $account->refresh()->delivery);
+        $this->assertNull($account->dkim_private_key, 'saved without a key: the signature is optional');
         Livewire::test(EditMailAccount::class, ['record' => $account->id])->assertActionVisible('dkim')->callAction('dkim');
         $this->assertNotNull($account->refresh()->dkim_private_key);
         $this->assertSame('kasmin1', $account->refresh()->dkim_selector);
     }
 
-    public function test_kasmin_signs_only_for_a_relay_and_direct_delivery(): void
+    public function test_a_mail_server_without_login_gets_no_login(): void
+    {
+        $transport = (new Sender)->transport($this->account('smtp'));
+        $this->assertInstanceOf(EsmtpTransport::class, $transport);
+        $this->assertSame('', $transport->getUsername());
+        $this->assertSame('', $transport->getPassword());
+        $this->assertTrue($transport->getStream() instanceof SocketStream && $transport->getStream()->isTLS(), 'the connection stays encrypted');
+    }
+
+    public function test_kasmin_signs_only_in_direct_delivery_and_only_with_a_key(): void
     {
         /** @var ArrayObject<int, RawMessage> $sent */
         $sent = new ArrayObject;
@@ -91,6 +104,11 @@ class DkimSigningModesTest extends TestCase
         {
             /** @param  ArrayObject<int, RawMessage>  $sent */
             public function __construct(private readonly ArrayObject $sent) {}
+
+            protected function sendDirect(Message $email, string $to): void
+            {
+                $this->sent->append($email);
+            }
 
             public function transport(?MailAccount $account): TransportInterface
             {
@@ -113,32 +131,37 @@ class DkimSigningModesTest extends TestCase
                 };
             }
         };
-        $account = $this->account('smtp', ['dkim_selector' => 'kasmin1']);
-        $account->generateDkimKey();
+        $account = $this->account('direct', ['dkim_selector' => 'kasmin1']);
         $profile = SenderProfile::query()->create(['name' => 'Office', 'from_name' => 'Camp', 'from_address' => 'office@example.org', 'mail_account_id' => $account->id]);
         $mail = fn () => OutgoingMail::query()->create(['sender_profile_id' => $profile->id, 'to_address' => 'a@example.org', 'subject' => 'S', 'html' => '<p>x</p>', 'text' => 'x']);
 
-        $this->assertTrue($sender->send($mail(), $account->fresh()));
-        $this->assertStringNotContainsString('DKIM-Signature', (string) $sent[0]?->toString(), 'the provider signs, not Kasmin (a key of before is not used)');
+        $first = $mail();
+        $this->assertTrue($sender->send($first, $account->fresh()), 'direct delivery without a key sends all the same');
+        $this->assertSame('sent', $first->refresh()->status);
+        $this->assertStringNotContainsString('DKIM-Signature', (string) $sent[0]?->toString(), 'no key: unsigned');
 
-        $account->forceFill(['delivery' => 'relay'])->save();
+        $account->generateDkimKey();
         $this->assertTrue($sender->send($mail(), $account->fresh()));
         $this->assertMatchesRegularExpression('/DKIM-Signature:.*d=example\.org;.*s=kasmin1;/s', (string) $sent[1]?->toString());
+
+        $account->forceFill(['delivery' => 'smtp'])->save();
+        $this->assertTrue($sender->send($mail(), $account->fresh()));
+        $this->assertStringNotContainsString('DKIM-Signature', (string) $sent[2]?->toString(), 'a mail server signs or passes on, Kasmin never signs there');
     }
 
-    public function test_the_system_status_checks_dkim_only_where_kasmin_signs(): void
+    public function test_the_system_status_checks_dkim_only_for_direct_delivery(): void
     {
         $records = ['example.org' => [['txt' => 'v=spf1 mx -all']], '_dmarc.example.org' => [['txt' => 'v=DMARC1; p=reject']]];
 
-        // Provider: SPF and DMARC, no DKIM line – also with a selector and a key from before.
+        // Mail server: SPF and DMARC, no DKIM line.
         $account = $this->account('smtp', ['dkim_selector' => 'kasmin1']);
         $record = $account->generateDkimKey();
         $checks = $this->dns($account, $records + ['kasmin1._domainkey.example.org' => [['txt' => 'v=DKIM1; p=other']]]);
         $this->assertSame(['SPF', 'DMARC'], array_keys($checks));
         $this->assertSame(['ok', 'ok'], array_column($checks, 'status'));
 
-        // Relay: the record of exactly this selector, compared with the key.
-        $account->forceFill(['delivery' => 'relay'])->save();
+        // Direct delivery: the record of exactly this selector, compared with the key.
+        $account->forceFill(['delivery' => 'direct'])->save();
         $checks = $this->dns($account, $records);
         $this->assertSame(['SPF', 'DKIM', 'DMARC'], array_keys($checks));
         $this->assertSame('error', $checks['DKIM']['status']);
@@ -155,18 +178,18 @@ class DkimSigningModesTest extends TestCase
         $this->assertNull($checks['DKIM']['suggestion']);
 
         // The DKIM domain of the account wins over the domain of the sender.
-        $account->forceFill(['delivery' => 'direct', 'dkim_domain' => 'mail.example.org'])->save();
+        $account->forceFill(['dkim_domain' => 'mail.example.org'])->save();
         $this->assertSame('error', $this->dns($account, $records + ['kasmin1._domainkey.example.org' => [['txt' => $record]]])['DKIM']['status']);
         $this->assertSame('ok', $this->dns($account, $records + ['kasmin1._domainkey.mail.example.org' => [['txt' => $record]]])['DKIM']['status']);
 
-        // Kasmin is to sign, but there is no key yet.
+        // No key: allowed, the mails go out unsigned – a warning that says what follows from it.
         $account->forceFill(['dkim_private_key' => null])->save();
         $checks = $this->dns($account, $records);
-        $this->assertSame('error', $checks['DKIM']['status']);
-        $this->assertStringContainsString('no key has been generated', $checks['DKIM']['detail']);
+        $this->assertSame('warning', $checks['DKIM']['status']);
+        $this->assertStringContainsString('sends the mails unsigned, and many receivers then treat them as spam', $checks['DKIM']['detail']);
     }
 
-    public function test_the_system_page_shows_no_dkim_line_for_the_provider(): void
+    public function test_the_system_page_shows_no_dkim_line_for_a_mail_server(): void
     {
         $this->actingAsAdministrator();
         $account = $this->account('smtp', ['dkim_selector' => 'kasmin1']);
@@ -174,8 +197,8 @@ class DkimSigningModesTest extends TestCase
         SenderProfile::query()->create(['name' => 'Office', 'from_name' => 'Camp', 'from_address' => 'office@example.org', 'mail_account_id' => $account->id]);
         $this->app->instance(MailDns::class, new MailDns(fn () => []));
 
-        $this->get('/admin/system')->assertOk()->assertSee('Mail server of the provider (with login)')->assertSee('SPF')->assertDontSeeHtml('kasmin1._domainkey')->assertDontSeeText('No DKIM record');
-        $account->forceFill(['delivery' => 'relay'])->save();
-        $this->get('/admin/system')->assertOk()->assertSee('SMTP relay without signature')->assertSeeHtml('kasmin1._domainkey.example.org');
+        $this->get('/admin/system')->assertOk()->assertSee('(Standard, Mail server)')->assertSee('SPF')->assertDontSeeHtml('kasmin1._domainkey')->assertDontSeeText('No DKIM record');
+        $account->forceFill(['delivery' => 'direct'])->save();
+        $this->get('/admin/system')->assertOk()->assertSee('Directly to the mail servers of the recipients')->assertSeeHtml('kasmin1._domainkey.example.org');
     }
 }

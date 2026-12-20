@@ -383,6 +383,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Saved views of lists** (the button *Views*) are gone. Search, filters and sorting of a list stay while somebody is logged in; a lasting
   selection of people is a group with rules ([Lists](docs/admin/lists.md#filters)).
 - **The tick *Edit single mails before sending* of a mailing**: it was saved and had no effect. A single mail is edited in the list of mails of its mailing, as before.
+- **BREAKING: the mail account has two ways of sending instead of three.** *Mail server* is the server of the provider or a relay; user name
+  and password are optional (a relay without login works), and Kasmin never signs there. *Directly to the mail servers of the recipients*
+  signs with DKIM when a key was generated and sends unsigned without one – the form and the system status (a warning instead of an error)
+  say that many receivers then treat the mails as spam. The way *SMTP relay without signature*, where Kasmin signed for a relay, is gone
+  ([mail.md](docs/admin/mail.md#two-ways-of-sending)).
 - **BREAKING: an event has no meeting point and no place of return any more** (`meeting_point`, `return_point` in REST and MCP); only mails
   could show the first, nothing the second. Write them into the description or the mail. A mail template of your own that still contains
   `{{ event.meeting_point }}` is refused with a message that names it: take the line out.
@@ -2542,7 +2547,7 @@ zone of the settings, which can now be changed at any time.
   by Kasmin – also not with a key from before – and no DKIM line; the guessing of common selectors of providers is gone. SPF
   and DMARC stay for every way. A migration makes SMTP accounts with a key generated in Kasmin *SMTP relay without
   signature*; the others stay with the provider, their DKIM data kept but unused. Mail accounts are not in the REST API
-  ([mail.md](docs/admin/mail.md#who-signs-with-dkim), [system.md](docs/admin/system.md#system-status)).
+  ([mail.md](docs/admin/mail.md#two-ways-of-sending), [system.md](docs/admin/system.md#system-status)).
 - *Communication → To print*: its introduction is now the explanation of the page (the key `letters.intro` is gone).
 
 ### Fixed

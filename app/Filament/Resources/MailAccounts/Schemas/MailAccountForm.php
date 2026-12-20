@@ -45,18 +45,17 @@ class MailAccountForm
                     TextInput::make('mail_test_address')->label(__('admin.mail.test_mode_address'))->email()->maxLength(254)
                         ->visible(fn ($get) => (bool) $get('mail_test_mode'))->required(fn ($get) => (bool) $get('mail_test_mode')),
                 ]),
-            // How mails leave Kasmin decides who signs with DKIM. Only for a relay without signature and for direct
-            // delivery Kasmin signs, so only then the DKIM fields are shown (hidden fields are not saved: data kept from
-            // before stays as it is, unused).
+            // Kasmin signs with DKIM only in direct delivery, so only then the DKIM fields are shown (hidden fields are not
+            // saved). The signature is optional: without a key the mails go out unsigned.
             Section::make(__('admin.mail.account'))->columns(2)->schema([
                 Radio::make('delivery')->label(__('admin.mail.delivery_via'))->options([
-                    'smtp' => __('admin.mail.delivery_provider'), 'relay' => __('admin.mail.delivery_relay'), 'direct' => __('admin.mail.delivery_direct'),
+                    'smtp' => __('admin.mail.delivery_provider'), 'direct' => __('admin.mail.delivery_direct'),
                 ])->descriptions([
-                    'smtp' => __('admin.mail.delivery_provider_hint'), 'relay' => __('admin.mail.delivery_relay_hint'), 'direct' => __('admin.mail.delivery_direct_hint'),
+                    'smtp' => __('admin.mail.delivery_provider_hint'), 'direct' => __('admin.mail.delivery_direct_hint'),
                 ])->default('smtp')->required()->in(MailAccount::DELIVERIES)->live()->columnSpanFull(),
             ]),
             Section::make('DKIM')->description(__('admin.mail.dkim_signing_hint'))->columns(2)
-                ->visible(fn ($get) => in_array($get('delivery'), ['relay', 'direct'], true))->schema([
+                ->visible(fn ($get) => $get('delivery') === 'direct')->schema([
                     TextInput::make('dkim_domain')->label(__('admin.mail.dkim_domain'))->maxLength(253)->helperText(__('admin.mail.dkim_domain_hint')),
                     TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->alphaDash()->maxLength(63)->helperText(__('admin.mail.dkim_selector_hint')),
                 ]),
@@ -76,7 +75,7 @@ class MailAccountForm
                     ->afterStateUpdated(fn (mixed $state, mixed $old, Get $get, Set $set) => $set('smtp_port', MailEncryption::portAfterChange(self::text($old), self::text($state), self::text($get('smtp_port')))))
                     ->helperText(fn (Get $get) => MailSuggestions::warn(self::text($get('smtp_encryption')), self::text($get('smtp_host')), request()->server->all())
                         ? new HtmlString('<span style="display:block;background:#fffbeb;color:#1c1917;border-left:4px solid #b45309;padding:.4rem .6rem;border-radius:.4rem" data-mail-warning>'.e(__('install.mail.unencrypted_warning')).'</span>') : null),
-                TextInput::make('smtp_username')->label(__('admin.mail.username')),
+                TextInput::make('smtp_username')->label(__('admin.mail.username'))->helperText(__('admin.mail.login_optional_hint')),
                 TextInput::make('smtp_password')->label(__('admin.mail.password'))->password()->revealable()->dehydrated(fn ($state) => filled($state)),
             ]),
             Section::make('IMAP')->description(__('admin.mail.imap_hint'))->columns(2)->schema([

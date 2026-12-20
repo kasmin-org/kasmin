@@ -118,8 +118,8 @@ class Sender
         try {
             $profile = SenderProfile::main();
             $email = $this->build($mail, $profile, $account);
-            // Only where Kasmin signs (relay without signature, direct delivery); the provider signs its own mails.
-            if ($account !== null && $account->signsDkim() && $account->dkim_private_key && MailDns::canSignDkim()) {
+            // Only in direct delivery, and only with a key: without one the mail goes out unsigned. A mail server signs its own mails.
+            if ($account !== null && $account->isDirect() && $account->dkim_private_key && MailDns::canSignDkim()) {
                 $email = (new DkimSigner($account->dkim_private_key, $account->dkimDomain(Str::after($profile->from_address ?? '', '@')), (string) $account->dkim_selector))->sign($email);
             }
             $account?->isDirect() ? $this->sendDirect($email, self::testAddress() ?? $mail->to_address) : $this->transport($account)->send($email);

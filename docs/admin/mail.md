@@ -6,13 +6,12 @@
 
 - **Sender**: the name and the address every mail goes out with, and optionally a reply-to address for the answers.
   There is one sender. Templates and mailings do not choose one.
-- **Mail account**: how the mails are sent – *Send through* the mail server of the provider, an SMTP relay without
-  signature (both SMTP: SSL/TLS on port 465 or STARTTLS on 587, certificate always checked) or direct delivery, see
-  [Who signs with DKIM](#who-signs-with-dkim) – and optionally IMAP. Only with IMAP ("send and receive") Kasmin can store a copy
+- **Mail account**: how the mails are sent – *Send through* a mail server (SMTP: SSL/TLS on port 465 or STARTTLS on 587,
+  certificate always checked) or direct delivery, see [Two ways of sending](#two-ways-of-sending) – and optionally IMAP.
+  Only with IMAP ("send and receive") Kasmin can store a copy
   of every sent mail in a folder (e.g. `Sent`) and notice which mails could not be delivered. Rate limits
   (per minute, hour, day) follow the limits of your provider – mails above the limit go out in the next run.
-- *Send test mail* checks the connection; *Generate DKIM key* is there only where Kasmin signs (relay without signature,
-  direct delivery).
+- *Send test mail* checks the connection; *Generate DKIM key* is there only for direct delivery.
 
 The **installation** sets up the account and the sender already: `/install`, `kasmin:install` and optionally the set-up script
 ask for the SMTP data, log in to the server and send a test mail to the first administrator before anything is installed, so
@@ -22,30 +21,23 @@ entered there is shown and changed on this page like anything entered here.
 Why two parts on one page: the account is the technical connection (server, user, password), the sender is what
 recipients see. One of each is enough for an organisation and easy to keep right.
 
-### Who signs with DKIM
+### Two ways of sending
+
+| Send through | When | DKIM signature | DKIM line in the system status | SPF, DMARC |
+|---|---|---|---|---|
+| **Mail server** – the usual way: the mail server of your provider (web hoster, mailbox provider, Microsoft 365, Google) or a relay. User name and password are optional: a relay without login (e.g. in your own network) works the same way, the fields stay empty then | nearly always | up to the mail server; Kasmin never signs here | none | checked |
+| **Directly to the mail servers of the recipients** – Kasmin hands over every mail itself (port 25, encrypted, certificate checked) | your own server with an open port 25; mostly not possible on web hosting | optional, by Kasmin | record compared with the key; a warning without a key | checked |
 
 DKIM is a signature in the header of every mail; the receiving server checks it against a public key in the DNS of the
-sender domain (TXT record at `<selector>._domainkey.<domain>`). Exactly **one** party signs – and that decides what
-Kasmin has to do. The field *Send through* of the mail account says it:
-
-| Send through | Who signs | DKIM fields at the account | DKIM line in the system status | SPF, DMARC |
-|---|---|---|---|---|
-| **Mail server of the provider (with login)** – the usual way: web hoster, mailbox provider, Microsoft 365, Google | the provider, with its own key and selector | hidden | none | checked |
-| **SMTP relay without signature** – a server that only passes mails on (own network, a hoster without DKIM) | Kasmin | domain, selector, *Generate DKIM key* | record compared with the key | checked |
-| **Direct delivery** – Kasmin hands every mail to the mail server of the recipient itself (port 25) | Kasmin | domain, selector, *Generate DKIM key* | record compared with the key | checked |
+sender domain (TXT record at `<selector>._domainkey.<domain>`). **Without a DKIM key Kasmin still sends in direct
+delivery – unsigned. Many receivers treat such mails as spam**; generate the key if you can publish the DNS record.
 
 Kasmin has no delivery through PHP `mail()` or `sendmail`: on web hosting they send without encryption and without a
-signature under the name of the hoster; the three ways above cover what Kasmin supports.
+signature under the name of the hoster.
 
-```
-  Provider:          Kasmin ──login──► smtp.provider.example ──signs (s=provider1)──► recipient
-  Relay:             Kasmin ──signs (s=kasmin202612)──► relay.example ──passes on──► recipient
-  Direct delivery:   Kasmin ──signs (s=kasmin202612)──────────────────── port 25 ──► recipient
-```
+**Setting up DKIM for direct delivery**, e.g. for the sender `office@club.example`:
 
-**Setting up the relay or direct delivery**, e.g. for the sender `office@club.example`:
-
-1. *Send through: SMTP relay without signature* (or *direct delivery*), save.
+1. *Send through: Directly to the mail servers of the recipients*, save.
 2. *Generate DKIM key* (top of the page) makes a 2048-bit RSA key, sets the selector to `kasmin` plus year and month
    (e.g. `kasmin202612`) if the field is empty, and shows the record:
    `kasmin202612._domainkey.club.example TXT "v=DKIM1; k=rsa; p=MIIBIjAN…"`. The private key is stored encrypted with

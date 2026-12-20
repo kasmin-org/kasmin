@@ -128,15 +128,15 @@ Datensicherungen* – siehe [Schlüssel sichern](#schlüssel-sichern)
   Einträge darin, die keine Adressen sind (Warnung), eine **Warnung**, wenn Cloudflare ohne Liste seiner Adressen oder mit
   einer älter als 3 Tage gewählt ist, und jede offene Warnung der Proxy-Einstellung (Anfragen über Cloudflare ohne die
   Einstellung, Cloudflare gewählt, aber nicht verwendet) – siehe [Hosting → Reverse-Proxys und Cloudflare](../operations/hosting.md#reverse-proxy)
-- **DNS-Einträge für Mail** jeder Absenderdomain: SPF und DMARC immer, DKIM nur, wo Kasmin selbst signiert – jeweils mit
+- **DNS-Einträge für Mail** jeder Absenderdomain: SPF und DMARC immer, DKIM nur bei direkter Zustellung – jeweils mit
   einem konkreten Vorschlag für den DNS-Eintrag. DMARC sollte `p=reject` verwenden; alles Schwächere wird als Warnung
-  angezeigt. Die Überschrift nennt das Konto und den Versandweg (*Mailserver des Anbieters*, *SMTP-Relay ohne Signatur*,
-  *Direkt an den Mailserver der Empfänger*). Die **DKIM-Zeile** erscheint nur bei *SMTP-Relay
-  ohne Signatur* und *direkter Zustellung*: Kasmin liest den TXT-Eintrag unter `<Selektor>._domainkey.<DKIM-Domain>` und
-  vergleicht ihn mit dem öffentlichen Schlüssel des Mailkontos – grün, wenn sie übereinstimmen, rot, wenn der Eintrag fehlt,
-  abweicht (z. B. nach einem neuen Schlüssel) oder noch kein Schlüssel erzeugt ist. Beim *Mailserver des Anbieters* gibt es
-  keine DKIM-Zeile: Der Anbieter signiert mit eigenem Schlüssel und Selektor, die Kasmin weder kennt noch braucht – siehe
-  [Mail → Wer mit DKIM signiert](mail.md#wer-mit-dkim-signiert).
+  angezeigt. Die Überschrift nennt das Konto und den Versandweg (*Mailserver* oder *Direkt an den Mailserver der
+  Empfänger*). Die **DKIM-Zeile** erscheint nur bei direkter Zustellung: Kasmin liest den TXT-Eintrag unter
+  `<Selektor>._domainkey.<DKIM-Domain>` und vergleicht ihn mit dem öffentlichen Schlüssel des Mailkontos – grün, wenn sie
+  übereinstimmen, rot, wenn der Eintrag fehlt oder abweicht (z. B. nach einem neuen Schlüssel), und eine Warnung, solange
+  kein Schlüssel erzeugt ist (die Mails gehen dann unsigniert hinaus). Bei einem *Mailserver* gibt es keine DKIM-Zeile: Ob
+  und womit er signiert, kennt Kasmin nicht und braucht es nicht – siehe
+  [Mail → Zwei Versandwege](mail.md#zwei-versandwege).
 
 Am Ende der Seite zeigt *PHP-Konfiguration (phpinfo)*, was der Server bietet – Versionen, Erweiterungen, Grenzen. Hoster fragen danach.
 Die Schlüssel und Passwörter der Installation werden weggelassen; jede Ansicht wird protokolliert.

@@ -13,18 +13,15 @@ use App\Models\Participation;
 use App\Support\Mail\Letters;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Newsletter;
-use App\Support\Mail\SendTimes;
 use App\Support\People\Children;
 use App\Support\People\GroupTree;
 use App\Support\System\Docs;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -51,21 +48,8 @@ class MailingForm
                     ->helperText(__('admin.mail.mailing_templates_hint'))
                     // A template of the group newsletter suggests a newsletter.
                     ->live()->afterStateUpdated(fn ($state, Set $set) => Newsletter::enabled() && MailTemplate::query()->whereKey((int) $state)->value('group') === 'newsletter' ? $set('is_newsletter', true) : null),
-                // "Send from" with a quick choice to its right: a real point in time in the time zone of the settings.
-                // Over the whole width, so that "Send from" shows the whole date and time.
-                Grid::make(['default' => 1, 'sm' => 2])->columnSpanFull()->schema([
-                    DateTimePicker::make('scheduled_at')->label(__('admin.mail.scheduled_at'))->seconds(false)->helperText(__('admin.mail.scheduled_at_hint')),
-                    Select::make('send_time')->label(__('admin.mail.send_time'))->placeholder(__('admin.mail.send_time_placeholder'))->dehydrated(false)->live()
-                        ->options(fn () => SendTimes::options())
-                        ->afterStateUpdated(function ($state, Set $set): void {
-                            $at = is_string($state) ? SendTimes::at($state) : null;
-                            if ($at !== null) {
-                                // $set goes through the state cast of the field, which takes UTC like the database and shows it locally.
-                                $set('scheduled_at', $at->utc()->format('Y-m-d H:i:s'));
-                            }
-                            $set('send_time', null);
-                        }),
-                ]),
+                // A real point in time in the time zone of the settings.
+                DateTimePicker::make('scheduled_at')->label(__('admin.mail.scheduled_at'))->seconds(false)->helperText(__('admin.mail.scheduled_at_hint')),
                 FileUpload::make('attachments')->label(__('admin.mail.attachments'))->multiple()->disk('local')->directory(Mailings::ATTACHMENTS)->visibility('private')->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file): string => Mailings::fileName($file->getClientOriginalName(), $file->guessExtension()))->maxSize(Mailings::MAX_FILE_KB)->maxFiles(Mailings::MAX_FILES)
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText(__('admin.mail.attachments_hint'))->columnSpanFull(),
                 // Documents of an event: uploaded with the event; those of the chosen event come first.
@@ -88,10 +72,6 @@ class MailingForm
                 Select::make('recipients.event_id')->searchable()->label(__('admin.event.singular'))->placeholder(__('admin.mail.placeholders.event'))->live()->options(fn () => Event::query()->latest('starts_at')->pluck('title', 'id'))
                     // Statuses that do not occur at the new event drop out of the choice by themselves.
                     ->afterStateUpdated(fn ($state, Get $get, Set $set) => $set('recipients.statuses', array_values(array_intersect(self::strings($get('recipients.statuses')), array_keys(self::statusCounts(self::int($state))))))),
-                // AND/OR between groups and event (124): only with both chosen.
-                Radio::make('recipients.combine')->label(__('admin.mail.combine'))->options(__('admin.mail.combines'))->default('or')->inline()->live()->columnSpanFull()
-                    ->helperText(__('admin.mail.combine_hint'))->dehydratedWhenHidden()
-                    ->visible(fn (Get $get) => filled($get('recipients.group_ids')) && filled($get('recipients.event_id'))),
                 Select::make('recipients.statuses')->label(__('admin.event.status'))->placeholder(__('admin.mail.placeholders.statuses'))->multiple()->live()->helperText(__('admin.mail.statuses_hint'))
                     ->options(fn (Get $get) => collect(self::statusCounts(self::eventId($get)))
                         ->mapWithKeys(fn (int $count, string $status) => [$status => __('events.status.'.$status).' ('.$count.')'])->all())
@@ -123,7 +103,7 @@ class MailingForm
 
     /**
      * The choice of recipients in words – "Goes to: members of "Team" and people registered for "Camp 2027"
-     * (Confirmed); for children to their legal guardians." – for the preview below the choice.
+     * (Confirmed); for children to their legal guardians." – for the preview below the choice. Groups and an event add up.
      */
     public static function audience(Get $get): string
     {
@@ -138,9 +118,7 @@ class MailingForm
             : __('admin.mail.audience_sentence.event_statuses', ['event' => $quote($title), 'statuses' => implode(', ', $statuses)]));
         $people = count(self::ints($get('recipients.person_ids')));
 
-        $parts = $groups !== null && $event !== null && $get('recipients.combine') === 'and'
-            ? [__('admin.mail.audience_sentence.and', ['event' => $event, 'groups' => $groups])]
-            : array_values(array_filter([$groups, $event], fn ($part) => $part !== null));
+        $parts = array_values(array_filter([$groups, $event], fn ($part) => $part !== null));
         if ($people > 0) {
             $parts[] = trans_choice('admin.mail.audience_sentence.people', $people, ['count' => $people]);
         }
@@ -156,7 +134,8 @@ class MailingForm
             $who .= '; '.__('admin.mail.audience_sentence.routing.'.$routing);
         }
 
-        return __('admin.mail.audience_sentence.goes_to', ['who' => $who]).'.';
+        // Groups and an event add up; who wants only the people who are both is told where that is done.
+        return __('admin.mail.audience_sentence.goes_to', ['who' => $who]).'.'.($groups !== null && $event !== null ? ' '.__('admin.mail.audience_sentence.added_up') : '');
     }
 
     /**
@@ -239,7 +218,6 @@ class MailingForm
             'event_id' => self::eventId($get),
             'statuses' => self::strings($get('recipients.statuses')),
             'person_ids' => self::ints($get('recipients.person_ids')),
-            'combine' => $get('recipients.combine') === 'and' ? 'and' : 'or',
         ];
         $attributes = [
             'mail_template_id' => self::int($get('mail_template_id')), 'recipients' => $recipients, 'is_newsletter' => $newsletter,

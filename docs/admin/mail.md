@@ -144,15 +144,14 @@ The logo is shown at most 220 × 80 pixels large. [Technical details →](../ope
 *Communication → Mailings → New mailing*, from top to bottom (while there is none, the empty list explains it and offers
 the button):
 
-1. **Template** (those of the group *General*; with an event also *Event*), **Send from** – type a time or pick one of the
-   **quick choice** to its right (*Now*, *Today 19:00*, *Tomorrow 08:00*, *Tomorrow 19:00*, *Next Saturday 10:00*, *Next
-   Sunday 19:00*, *In a week*; in the time zone of the settings; empty = at once when sent).
+1. **Template** (those of the group *General*; with an event also *Event*), **Send from** – type date and time
+   (in the time zone of the settings; empty = at once when sent).
 2. **Attachments** are your own files for this mailing only. **Attach documents of an event** offers the documents uploaded
    with an event (field *Documents* of the event); those of the chosen event come first.
-3. **Recipients:** groups and an event are **added up (OR)** – everybody in one of the groups plus the participants of the
-   event (*All together*, OR). The **status** (only the statuses that occur at the chosen event, with their number) filters only the
-   participants, never the groups. With both chosen, **Groups and event** can be switched to **Only who is both** (AND): only participants
-   (with the status) who are also in one of the groups. **Single people** come in addition, chosen with the
+3. **Recipients:** groups and an event are **added up** – everybody in one of the groups plus the participants of the
+   event; the preview says so. The **status** (only the statuses that occur at the chosen event, with their number) filters only the
+   participants, never the groups. Only who is both (e.g. the team that comes along): filter the list of people with the
+   filter rules *Groups* and *Event*, select all and choose *Write to the selected*. **Single people** come in addition, chosen with the
    [people field](groups.md#choosing-people-in-forms); a group or event clicked there takes the people who are in it now (a
    fixed list), while the fields *Groups*, *Event* and *Status* work out the recipients only when the mailing is sent.
 4. **Send to** legal guardians / the person / both. With [letters by post](letters.md), who has no e-mail address or gets letters
@@ -174,7 +173,7 @@ the button):
 mailing twice. People left out are listed with the reason: *unsubscribed*, *no address* (neither e-mail nor a complete
 postal address), *only e-mail*, *bad address*, *no e-mail address*, *not subscribed*. Letters go to *Communication → To print*
 when the mailing is sent – see [Letters for people without e-mail](letters.md). REST and MCP have the same fields
-(`combine`, `by_email`, `by_post`, `one_per_family`, `scheduled_at`; `GET /mailings/{number}` has the `counts`).
+(`by_email`, `by_post`, `one_per_family`, `scheduled_at`; `GET /mailings/{number}` has the `counts`).
 
 [Technical details →](../operations/mailings.md)
 

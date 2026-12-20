@@ -124,7 +124,7 @@ class MailingAboutEventTest extends TestCase
         $people = Person::factory()->count(51)->create(['birth_date' => '1980-01-01']);
         $people->each(fn (Person $person) => $person->contactPoints()->create(['type' => 'email', 'value' => 'p'.$person->id.'@example.org']));
         $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>x</p>']);
-        $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['combine' => 'or', 'group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => $people->modelKeys()]]);
+        $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => $people->modelKeys()]]);
         $this->assertSame(51, app(Mailings::class)->prepare($mailing));
         $mailing->refresh()->forceFill(['status' => 'draft'])->save();
         OutgoingMail::created(fn () => Cache::lock('mailing-'.$mailing->id)->forceRelease()); // it has run out
@@ -136,7 +136,7 @@ class MailingAboutEventTest extends TestCase
     {
         [$kim, $lee] = [$this->guardian('Kim'), $this->guardian('Lee')];
         $template = MailTemplate::query()->create(['name' => 'News', 'group' => 'general', 'subject' => 'Hello', 'html' => '<p>{{ recipient.full_name }}</p>']);
-        $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['combine' => 'or', 'group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => [$kim->id, $lee->id]]]);
+        $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => [$kim->id, $lee->id]]]);
         $refused = [];
         OutgoingMail::created(function () use (&$refused): void {
             [$work, $this->during] = [$this->during, null];

@@ -383,6 +383,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Saved views of lists** (the button *Views*) are gone. Search, filters and sorting of a list stay while somebody is logged in; a lasting
   selection of people is a group with rules ([Lists](docs/admin/lists.md#filters)).
 - **The tick *Edit single mails before sending* of a mailing**: it was saved and had no effect. A single mail is edited in the list of mails of its mailing, as before.
+- **BREAKING: a mailing has no second choice of sending times and no choice between groups and event.** *Send from* takes the date and
+  time typed in; the *quick choice* next to it is gone. Groups and an event always add up, and the preview says so; the choice *Only who
+  is both* is gone – filter the list of people by group and event and use *Write to the selected* instead. REST and MCP: `combine` of a
+  mailing is gone (not taken, not returned) ([mailings.md](docs/operations/mailings.md#groups-and-event-add-up)).
 - **BREAKING: the mail account has two ways of sending instead of three.** *Mail server* is the server of the provider or a relay; user name
   and password are optional (a relay without login works), and Kasmin never signs there. *Directly to the mail servers of the recipients*
   signs with DKIM when a key was generated and sends unsigned without one – the form and the system status (a warning instead of an error)
@@ -575,8 +579,7 @@ G10–G15, G20–G26, G31, G35, G36), the event lists follow hidden fixed fields
   number ([Fixed fields](docs/operations/fixed-person-fields.md#lists-export-import-and-public-forms-n8)).
 - **Buttons say what they do (G4, G14, G35, G36).** The button of a create page names the record (*Create person*). A new
   mailing has only **Save as draft**; *End membership on …* for several people says *End the membership of 3 people* (up to
-  five names) and **End 3 memberships**; *Repeat* of an event is **Copy as further dates**. The recipients of a mailing are
-  chosen with *All together* / *Only who is both* instead of OR/AND, and the preview says in words who gets it (*Goes to:
+  five names) and **End 3 memberships**; *Repeat* of an event is **Copy as further dates**. The preview of a mailing says in words who gets it (*Goes to:
   members of "Choir" and people registered for "Summer camp" (Confirmed); for children to their legal guardians.*); its choice
   fields have their own placeholders and *Send from* the whole width. An empty list shows a neutral symbol instead of an *X*;
   mailings, events and people explain themselves and offer the first one
@@ -734,17 +737,13 @@ The form *Create mailing* (package 21).
 
 ### Added (package 21)
 
-- **AND/OR between groups and event:** groups and an event are added up as before (OR); switched to **AND**, only the
-  participants of the event (with the status filter) who are also in one of the groups get the mailing. The form explains the
-  recipients; REST/MCP `combine` (`or`, `and`).
 - **Ways e-mail and post:** two check boxes, both on by default (a mail, else a letter). Only e-mail leaves out who has no
   e-mail address or gets letters by post (reason *only e-mail*); only post sends a letter to everybody with a complete postal
   address, also with an e-mail address. At least one way; a newsletter only by e-mail. Opt-outs count for both ways.
   REST/MCP `by_email`, `by_post`.
 - **Preview** of the numbers in the form – mails, letters, left out – and the same on *Prepare* and *Review*; REST/MCP
   `GET /mailings/{number}` has `counts` and the `channel` of each recipient.
-- **Quick choice next to *Send from*:** now, today 19:00, tomorrow 08:00 / 19:00, next Saturday 10:00, next Sunday 19:00, in a
-  week – a real point in time in the time zone of the settings. REST/MCP `create_mailing` also takes `scheduled_at` and
+- ***Send from* is a real point in time** in the time zone of the settings. REST/MCP `create_mailing` also takes `scheduled_at` and
   `one_per_family`.
 - Documentation: [Mailings](docs/operations/mailings.md) in *Operations & technology* (de/en).
 

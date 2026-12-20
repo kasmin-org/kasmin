@@ -244,7 +244,6 @@ class MailController extends ApiController
             'documents' => ['nullable', 'array', 'max:20'], 'documents.*' => ['integer', 'exists:event_documents,id'],
             'routing' => ['sometimes', Rule::in(['guardians', 'person', 'both'])],
             'one_per_family' => ['nullable', 'boolean'],
-            'combine' => ['nullable', Rule::in(['or', 'and'])], // Groups and event added up (or) or intersected (and)
             'by_email' => ['nullable', 'boolean'], 'by_post' => ['nullable', 'boolean'], // The ways, at least one
             'scheduled_at' => ['nullable', 'date'],
             'newsletter' => ['nullable', 'boolean'], // Only to subscribed people, without recipients to all of them
@@ -265,7 +264,7 @@ class MailController extends ApiController
         if (! $byEmail && ! $byPost) {
             throw ValidationException::withMessages(['by_email' => [(string) __('admin.mail.no_way')]]);
         }
-        $before = ($mailing->recipients ?? []) + ['combine' => 'or', 'group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => []];
+        $before = ($mailing->recipients ?? []) + ['group_ids' => [], 'event_id' => null, 'statuses' => [], 'person_ids' => []];
         $ids = fn (string $key): array => array_values(array_map(intval(...), array_filter((array) $request->input($key), is_numeric(...))));
         $event = $request->has('event') ? ($request->filled('event') ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null) : $before['event_id'];
 
@@ -276,7 +275,6 @@ class MailController extends ApiController
             'is_newsletter' => $newsletter, 'by_email' => $byEmail, 'by_post' => $byPost,
             'document_ids' => $request->has('documents') ? $ids('documents') : $mailing?->document_ids,
             'recipients' => [
-                'combine' => $request->filled('combine') ? ($request->input('combine') === 'and' ? 'and' : 'or') : $before['combine'],
                 'group_ids' => $request->has('groups') ? $ids('groups') : $before['group_ids'],
                 'event_id' => $event,
                 'statuses' => $request->has('statuses') ? array_values(array_filter((array) $request->input('statuses'), is_string(...))) : $before['statuses'],
@@ -345,7 +343,7 @@ class MailController extends ApiController
     private function presentMailing(Mailing $m): array
     {
         return ['id' => $m->id, 'name' => $m->name, 'template' => $m->getAttribute('mail_template_id'), 'template_name' => $m->template?->label(), 'status' => $m->status, 'routing' => $m->routing, 'one_per_family' => $m->one_per_family, 'newsletter' => $m->is_newsletter,
-            'combine' => $m->recipients['combine'] ?? 'or', 'by_email' => $m->by_email, 'by_post' => $m->by_post, 'scheduled_at' => LocalTime::iso($m->scheduled_at),
+            'by_email' => $m->by_email, 'by_post' => $m->by_post, 'scheduled_at' => LocalTime::iso($m->scheduled_at),
             'files' => array_map(basename(...), array_values($m->attachments ?? [])), 'documents' => array_map(intval(...), array_values($m->document_ids ?? [])), 'mails_count' => (int) $m->getAttribute('mails_count')];
     }
 }

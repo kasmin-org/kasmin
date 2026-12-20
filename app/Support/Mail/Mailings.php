@@ -71,22 +71,10 @@ class Mailings
         }
         $members = $members->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->unique();
         $participants = $participants->map(fn ($id) => is_numeric($id) ? (int) $id : 0)->unique();
-        // OR (the default) adds groups and event up; AND takes the participants (with the status filter) who are
-        // also in one of the groups. Single people (person_ids) always come in addition.
-        $ids = $ids->merge(self::combinesWithAnd($r) ? $participants->intersect($members) : $members->merge($participants));
+        // Groups and event add up; single people (person_ids) come in addition.
+        $ids = $ids->merge($members)->merge($participants);
 
         return Person::query()->whereIn('id', $ids->unique())->with(['guardians'])->get();
-    }
-
-    /**
-     * Whether groups and event are combined with AND: only with both chosen; otherwise there is nothing to
-     * intersect and the one chosen counts.
-     *
-     * @param  array<string, mixed>  $recipients
-     */
-    public static function combinesWithAnd(array $recipients): bool
-    {
-        return ($recipients['combine'] ?? 'or') === 'and' && ($recipients['group_ids'] ?? []) !== [] && ($recipients['event_id'] ?? null) !== null;
     }
 
     /** A letter needs a complete postal address: street, postal code and town. */
@@ -136,7 +124,7 @@ class Mailings
         }
         $groupIds = array_map(intval(...), $mailing->recipients['group_ids'] ?? []);
         // With AND every recipient is in the one group: its opt-out counts as well.
-        if (count($groupIds) === 1 && (empty($mailing->recipients['event_id']) || self::combinesWithAnd($mailing->recipients))) {
+        if (count($groupIds) === 1 && empty($mailing->recipients['event_id'])) {
             $optedOut = [...$optedOut, ...Optouts::people('optout_group', $groupIds[0])];
         }
         $private = $this->privateSubjects($mailing);

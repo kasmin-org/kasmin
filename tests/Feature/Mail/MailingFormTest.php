@@ -4,6 +4,7 @@ namespace Tests\Feature\Mail;
 
 use App\Filament\Resources\Mailings\Pages\CreateMailing;
 use App\Filament\Resources\Mailings\Pages\EditMailing;
+use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\Mailings\Pages\ListMailings;
 use App\Filament\Resources\Mailings\Pages\ReviewMailing;
 use App\Models\ApiToken;
@@ -19,7 +20,6 @@ use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Mailings;
 use App\Support\Mail\Optouts;
-use App\Support\Mail\SendTimes;
 use App\Support\People\Children;
 use App\Support\People\GroupMembers;
 use App\Support\RuntimeSettings;
@@ -97,7 +97,7 @@ class MailingFormTest extends TestCase
         return $person;
     }
 
-    public function test_groups_and_event_with_or_and_and_and_the_status_filter(): void
+    public function test_groups_and_event_add_up_and_the_status_filters_only_the_participants(): void
     {
         [$ann, $ben, $cyd, $dan] = [$this->person('Ann'), $this->person('Ben'), $this->person('Cyd'), $this->person('Dan')];
         foreach ([$ann, $ben, $cyd] as $member) {
@@ -108,21 +108,29 @@ class MailingFormTest extends TestCase
         $this->participate($dan);
         $base = ['group_ids' => [$this->group->id], 'event_id' => $this->event->id];
 
-        // OR (the default, also without the key): the groups plus the participants; the status filters only the participants.
         $this->assertSame(['Ann', 'Ben', 'Cyd', 'Dan'], $this->names($this->mailing($base)));
-        $this->assertSame(['Ann', 'Ben', 'Cyd', 'Dan'], $this->names($this->mailing($base + ['statuses' => ['registered'], 'combine' => 'or'])));
+        $this->assertSame(['Ann', 'Ben', 'Cyd', 'Dan'], $this->names($this->mailing($base + ['statuses' => ['registered']])));
         $this->assertSame(['Ann', 'Ben', 'Cyd'], $this->names($this->mailing($base + ['statuses' => ['confirmed']])));
-        // AND: the participants (with the status) who are also in one of the groups.
-        $this->assertSame(['Ann', 'Ben'], $this->names($this->mailing($base + ['combine' => 'and'])));
-        $this->assertSame(['Ann'], $this->names($this->mailing($base + ['combine' => 'and', 'statuses' => ['registered']])));
-        $this->assertSame([], $this->names($this->mailing($base + ['combine' => 'and', 'statuses' => ['confirmed']])));
-        // With AND everybody is in the one group: who opted out of the group gets nothing; with OR they may come as participants.
-        Optouts::set($ben, 'optout_group', false, 'admin', $this->group->id);
-        $this->assertSame(['Ann'], $this->names($this->mailing($base + ['combine' => 'and'])));
-        $this->assertSame(['Ann', 'Ben', 'Cyd', 'Dan'], $this->names($this->mailing($base)));
-        // Single people always come in addition; AND without groups is the event alone.
-        $this->assertSame(['Ann', 'Dan'], $this->names($this->mailing($base + ['combine' => 'and', 'statuses' => ['registered'], 'person_ids' => [$dan->id]])));
-        $this->assertSame(['Ann', 'Dan'], $this->names($this->mailing(['event_id' => $this->event->id, 'statuses' => ['registered'], 'combine' => 'and'])));
+        // Single people come in addition.
+        $this->assertSame(['Ann', 'Dan'], $this->names($this->mailing(['event_id' => $this->event->id, 'statuses' => ['registered'], 'person_ids' => [$dan->id]])));
+    }
+
+    /** The rare case "only who is both": the list of people filters by group and event, and the selection gets a draft mailing. */
+    public function test_only_who_is_in_the_group_and_registered_is_reached_through_the_list_of_people(): void
+    {
+        $this->admin();
+        [$ann, $ben, $cyd] = [$this->person('Ann'), $this->person('Ben'), $this->person('Cyd')];
+        GroupMembers::join($this->group, $ann->id, 'admin', trigger: false);
+        GroupMembers::join($this->group, $ben->id, 'admin', trigger: false);
+        $this->participate($ann);
+        $this->participate($cyd);
+        $rule = fn (string $type, string $operator, int $id): array => ['type' => $type, 'data' => ['operator' => $operator, 'settings' => ['values' => [$id]]]];
+
+        $list = Livewire::test(ListPeople::class)
+            ->set('tableFilters.queryBuilder.rules', ['a' => $rule('groups', 'isRelatedTo', $this->group->id), 'b' => $rule('event', 'is', $this->event->id)])
+            ->assertCanSeeTableRecords([$ann])->assertCanNotSeeTableRecords([$ben, $cyd]);
+        $list->callTableBulkAction('mailing', [$ann], ['name' => 'Team that comes along', 'mail_template_id' => MailTemplate::query()->where('key', 'newsletter')->value('id'), 'routing' => 'person']);
+        $this->assertSame([$ann->id], Mailing::query()->where('name', 'Team that comes along')->sole()->recipients['person_ids'] ?? null);
     }
 
     public function test_the_ways_e_mail_and_post_and_the_reasons_for_leaving_people_out(): void
@@ -265,57 +273,19 @@ class MailingFormTest extends TestCase
             ->fillForm(['recipients.event_id' => null])->assertFormFieldIsHidden('recipients.statuses');
     }
 
-    public function test_the_quick_choice_of_send_from_in_the_time_zone_of_the_settings(): void
+    public function test_send_from_is_typed_in_the_time_zone_of_the_settings(): void
     {
         Settings::set('timezone', 'Europe/Vienna');
         RuntimeSettings::apply();
-        $at = fn (string $key) => SendTimes::at($key)?->format('Y-m-d H:i T');
-        $this->assertSame('2027-03-05 18:30 CET', $at('now'));
-        $this->assertSame('2027-03-05 19:00 CET', $at('today_evening'));
-        $this->assertSame('2027-03-06 08:00 CET', $at('tomorrow_morning'));
-        $this->assertSame('2027-03-06 19:00 CET', $at('tomorrow_evening'));
-        $this->assertSame('2027-03-06 10:00 CET', $at('saturday_morning'));
-        $this->assertSame('2027-03-07 19:00 CET', $at('sunday_evening'));
-        $this->assertSame('2027-03-12 18:30 CET', $at('in_a_week'));
-        // Across the change to summer time a week later is still the same local time.
-        $this->travelTo(Carbon::parse('2027-03-27 09:00', 'UTC')); // Saturday, 10:00 in Vienna
-        $this->assertSame('2027-04-03 10:00 CEST', $at('in_a_week'));
-        $this->assertSame('2027-04-03 10:00 CEST', $at('saturday_morning'), 'on a Saturday: the one of next week');
-        // Passed points of today are not offered.
-        $this->travelTo(Carbon::parse('2027-03-05 19:30', 'UTC'));
-        $this->assertArrayNotHasKey('today_evening', SendTimes::options());
-        $this->assertArrayHasKey('tomorrow_morning', SendTimes::options());
-
-        // The form puts the real point in time into the field; stored in UTC.
-        $this->travelTo(Carbon::parse('2027-03-05 17:30', 'UTC'));
         $this->admin();
         $template = MailTemplate::query()->where('key', 'newsletter')->value('id');
-        Livewire::test(CreateMailing::class)->fillForm(['name' => 'Invitation', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id]])
-            ->fillForm(['send_time' => 'tomorrow_morning'])->assertFormSet(['send_time' => null])->assertSet('data.scheduled_at', '2027-03-06 08:00')
+        Livewire::test(CreateMailing::class)->assertFormFieldDoesNotExist('send_time')
+            ->fillForm(['name' => 'Typed', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id], 'scheduled_at' => '2027-03-06 08:00'])
             ->call('create')->assertHasNoFormErrors();
-        $this->assertSame('2027-03-06 07:00:00', Mailing::query()->where('name', 'Invitation')->sole()->getRawOriginal('scheduled_at'), 'shown locally, stored in UTC');
-        // The same as typing the time into the field.
-        Livewire::test(CreateMailing::class)->fillForm(['name' => 'Typed', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id], 'scheduled_at' => '2027-03-06 08:00'])
-            ->call('create')->assertHasNoFormErrors();
-        $this->assertSame('2027-03-06 07:00:00', Mailing::query()->where('name', 'Typed')->sole()->getRawOriginal('scheduled_at'));
+        $this->assertSame('2027-03-06 07:00:00', Mailing::query()->where('name', 'Typed')->sole()->getRawOriginal('scheduled_at'), 'shown locally, stored in UTC');
     }
 
-    public function test_documents_of_the_chosen_event_come_first_and_the_hint_links_to_it(): void
-    {
-        $other = Event::query()->create(['title' => 'Autumn', 'starts_at' => '2027-10-01', 'ends_at' => '2027-10-03', 'status' => 'open']);
-        $a = EventDocument::query()->create(['event_id' => $other->id, 'title' => 'Map', 'path' => 'event-documents/a.pdf']);
-        $b = EventDocument::query()->create(['event_id' => $this->event->id, 'title' => 'Packing list', 'path' => 'event-documents/b.pdf']);
-        $this->admin();
-        Livewire::test(CreateMailing::class)
-            ->assertSee(__('admin.mail.event_documents'))
-            ->fillForm(['recipients.event_id' => $this->event->id])
-            ->assertFormFieldExists('document_ids', fn (Select $field) => $field->getOptions() === ['Summer camp' => [$b->id => 'Packing list'], 'Autumn' => [$a->id => 'Map']])
-            ->assertSee('/admin/events/'.$this->event->id.'/edit', false)
-            ->fillForm(['recipients.event_id' => $other->id])
-            ->assertFormFieldExists('document_ids', fn (Select $field) => array_keys($field->getOptions()) === ['Autumn', 'Summer camp']);
-    }
-
-    public function test_the_form_saves_the_ways_and_and_and_refuses_no_way(): void
+    public function test_the_form_saves_the_ways_and_refuses_no_way(): void
     {
         $this->admin();
         $ann = $this->person('Ann');
@@ -324,17 +294,17 @@ class MailingFormTest extends TestCase
         $template = MailTemplate::query()->where('key', 'newsletter')->value('id');
         Livewire::test(CreateMailing::class)->fillForm(['name' => 'None', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id], 'by_email' => false, 'by_post' => false])
             ->call('create')->assertHasFormErrors(['by_email']);
-        Livewire::test(CreateMailing::class)->assertFormFieldIsHidden('recipients.combine')
+        // Groups and an event add up – there is no choice about it, and the preview says so.
+        Livewire::test(CreateMailing::class)->assertFormFieldDoesNotExist('recipients.combine')
             ->fillForm(['name' => 'Both', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id], 'recipients.event_id' => $this->event->id])
-            ->assertFormFieldIsVisible('recipients.combine')
-            ->fillForm(['recipients.combine' => 'and', 'by_post' => false])
+            ->fillForm(['by_post' => false])
             ->assertSee(__('admin.mail.preview_counts_text', ['mails' => 1, 'letters' => 0, 'excluded' => 0]))
             ->call('create')->assertHasNoFormErrors();
         $mailing = Mailing::query()->where('name', 'Both')->sole();
-        $this->assertSame('and', $mailing->recipients['combine'] ?? null);
+        $this->assertArrayNotHasKey('combine', $mailing->recipients);
         $this->assertTrue($mailing->by_email);
         $this->assertFalse($mailing->by_post);
-        Livewire::test(EditMailing::class, ['record' => $mailing->id])->assertFormSet(['recipients.combine' => 'and', 'by_post' => false]);
+        Livewire::test(EditMailing::class, ['record' => $mailing->id])->assertFormSet(['by_post' => false]);
     }
 
     public function test_rest_and_mcp_take_and_show_the_new_fields(): void
@@ -347,13 +317,12 @@ class MailingFormTest extends TestCase
         $token = ApiToken::issue($admin, 'test', ['mail:read', 'mail:write'])['plain'];
         $body = ['name' => 'R', 'template' => (string) MailTemplate::query()->where('key', 'newsletter')->firstOrFail()->id, 'groups' => [$this->group->id], 'event' => $this->event->public_id, 'routing' => 'person'];
         $this->withToken($token)->postJson('/api/v1/mailings', $body + ['by_email' => false, 'by_post' => false])->assertUnprocessable()->assertJsonValidationErrors('by_email');
-        $this->withToken($token)->postJson('/api/v1/mailings', $body + ['combine' => 'nand'])->assertUnprocessable()->assertJsonValidationErrors('combine');
-        $this->withToken($token)->postJson('/api/v1/mailings', $body + ['combine' => 'and', 'scheduled_at' => '2027-03-06T08:00'])->assertCreated()
-            ->assertJsonPath('data.combine', 'and')->assertJsonPath('data.by_email', true)->assertJsonPath('data.by_post', true)
+        $this->withToken($token)->postJson('/api/v1/mailings', $body + ['scheduled_at' => '2027-03-06T08:00'])->assertCreated()
+            ->assertJsonMissingPath('data.combine')->assertJsonPath('data.by_email', true)->assertJsonPath('data.by_post', true)
             ->assertJsonPath('data.scheduled_at', '2027-03-06T08:00:00+00:00');
         $id = Mailing::query()->where('name', 'R')->sole()->id;
         $this->withToken($token)->getJson("/api/v1/mailings/$id")->assertOk()
-            ->assertJsonPath('data.counts', ['mails' => 0, 'letters' => 1, 'excluded' => 0, 'families' => 0])
+            ->assertJsonPath('data.counts', ['mails' => 1, 'letters' => 1, 'excluded' => 0, 'families' => 0])
             ->assertJsonPath('data.recipients.0.channel', 'post');
 
         Settings::set('ai_processing', 'non_confidential');
@@ -363,7 +332,6 @@ class MailingFormTest extends TestCase
         $rpc(['name' => 'M', 'by_email' => true, 'by_post' => false] + $body)->assertOk()->assertJsonPath('result.isError', false);
         $created = Mailing::query()->where('name', 'M')->sole();
         $this->assertFalse($created->by_post);
-        $this->assertSame('or', $created->recipients['combine'] ?? null);
         $this->assertSame(['mails' => 1, 'letters' => 0, 'excluded' => 1, 'families' => 0], app(Mailings::class)->summary($created));
     }
 
@@ -378,8 +346,7 @@ class MailingFormTest extends TestCase
             ->fillForm(['name' => 'Packing list', 'mail_template_id' => $template, 'recipients.group_ids' => [$this->group->id], 'recipients.event_id' => $this->event->id,
                 'recipients.statuses' => ['confirmed'], 'routing' => 'guardians'])
             ->assertSee('Goes to: members of "Choir" and people registered for "Summer camp" (Confirmed); for children to their legal guardians.')
-            ->fillForm(['recipients.combine' => 'and'])
-            ->assertSee('Goes to: people registered for "Summer camp" (Confirmed) who are also members of "Choir"');
+            ->assertSee('Groups and event add up: who is in one of the groups or is registered gets the mailing once.');
 
         // The button saves a draft – nothing is sent – and there is no "create another".
         $page->assertSee(__('admin.mail.save_draft'));

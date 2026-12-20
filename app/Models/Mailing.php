@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property int $mail_template_id
  * @property int|null $sender_profile_id
- * @property array{group_ids?: list<int>, event_id?: int|null, statuses?: list<string>, person_ids?: list<int>, combine?: 'or'|'and'} $recipients combine: groups and event added up (or, the default) or only the participants who are also in a group (and)
+ * @property array{group_ids?: list<int>, event_id?: int|null, statuses?: list<string>, person_ids?: list<int>} $recipients groups and event add up
  * @property string $routing
  * @property bool $one_per_family
  * @property bool $by_email the way e-mail

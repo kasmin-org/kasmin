@@ -132,12 +132,12 @@ class AssistantToolsTest extends TestCase
         $changed = $this->data($this->tool($token, 'update_mailing', ['id' => $id, 'groups' => [$group->id], 'event' => $event->public_id, 'statuses' => ['confirmed']]));
         $this->assertSame(['News in March', 'draft', 0], [$changed['name'], $changed['status'], $changed['mails_count']], 'prepared mails of the old version are gone');
         $mailing = Mailing::query()->findOrFail($id);
-        $this->assertEquals(['combine' => 'or', 'group_ids' => [$group->id], 'event_id' => $event->id, 'statuses' => ['confirmed'], 'person_ids' => [$kim->id]], $mailing->recipients);
+        $this->assertEquals(['group_ids' => [$group->id], 'event_id' => $event->id, 'statuses' => ['confirmed'], 'person_ids' => [$kim->id]], $mailing->recipients);
         $this->assertSame('2027-03-05 08:00', $mailing->scheduled_at?->setTimezone(LocalTime::timezone())->format('Y-m-d H:i'));
 
         $this->tool($token, 'update_mailing', ['id' => $id, 'clear' => ['event', 'people', 'scheduled_at', 'statuses']]);
         $mailing->refresh();
-        $this->assertEquals(['combine' => 'or', 'group_ids' => [$group->id], 'event_id' => null, 'statuses' => [], 'person_ids' => []], $mailing->recipients);
+        $this->assertEquals(['group_ids' => [$group->id], 'event_id' => null, 'statuses' => [], 'person_ids' => []], $mailing->recipients);
         $this->assertNull($mailing->scheduled_at);
     }
 

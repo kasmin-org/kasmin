@@ -23,26 +23,24 @@ wer eine Aussendung bekommt, auf welchem Weg, wer ausgeschlossen ist und warum �
                   eine Mail je Person (Geschwister)
 ```
 
-### ODER und UND
+### Gruppen und Veranstaltung zählen zusammen
 
 | Wahl | Wer | Beispiel: Gruppe *Chor* = Ann, Ben, Cyd; Teilnehmende Ann (angemeldet), Ben (Warteliste), Dan (angemeldet) |
 |---|---|---|
-| ODER (Standard) | alle aus einer der Gruppen **plus** die Teilnehmenden | Ann, Ben, Cyd, Dan |
-| ODER, Status *angemeldet* | die Gruppen plus die angemeldeten Teilnehmenden | Ann, Ben, Cyd, Dan (Ben und Cyd kommen über die Gruppe) |
-| UND | die Teilnehmenden, die auch in einer der Gruppen sind | Ann, Ben |
-| UND, Status *angemeldet* | die angemeldeten Teilnehmenden, die auch in einer der Gruppen sind | Ann |
+| Gruppe und Veranstaltung | alle aus einer der Gruppen **plus** die Teilnehmenden | Ann, Ben, Cyd, Dan |
+| mit Status *angemeldet* | die Gruppen plus die angemeldeten Teilnehmenden | Ann, Ben, Cyd, Dan (Ben und Cyd kommen über die Gruppe) |
 
 - Der **Status filtert nur die Teilnehmenden der Veranstaltung**, nie die Mitglieder der Gruppen.
-- UND ist nur sinnvoll, wenn Gruppen **und** eine Veranstaltung gewählt sind; mit nur einem von beiden bietet das Formular es
-  nicht an, und Kasmin nimmt das Gewählte.
-- Einzelne Personen (`people` in REST/MCP) kommen immer dazu, auch bei UND.
+- **Nur wer beides ist** (im Beispiel Ann und Ben) wählt das Formular nicht: In der Personenliste mit den Filterregeln
+  *Gruppen* und *Veranstaltung* filtern, alle markieren, *An die Auswahl schreiben* – ein Entwurf mit genau diesen Personen.
+  Die Regel *Status bei einer Veranstaltung* daneben meint den Status bei irgendeiner Veranstaltung, nicht nur bei der gewählten.
+- Einzelne Personen (`people` in REST/MCP) kommen immer dazu.
 - Angeboten werden die Status, die bei der gewählten Veranstaltung vorkommen, mit Anzahl („Angemeldet (48)“). Wird eine andere
   Veranstaltung gewählt, fallen Status, die sie nicht hat, aus der Auswahl; ohne Veranstaltung gibt es keinen Status.
-- Das Formular nennt die beiden Möglichkeiten mit ihrer Wirkung, nicht mit den Operatoren: *Alle zusammen* (ODER)
-  und *Nur wer beides ist* (UND). Unter der Auswahl sagt die Vorschau es in Worten (`MailingForm::audience()`): *Geht an:
-  Angemeldete von „Ferienlager“ (Bestätigt), die auch Mitglieder von „Chor“ sind; für Kinder an ihre Erziehungsberechtigten.* –
+- Unter der Auswahl sagt die Vorschau in Worten, wer die Aussendung bekommt (`MailingForm::audience()`): *Geht an:
+  Mitglieder von „Chor“ und Angemeldete von „Ferienlager“ (Bestätigt); für Kinder an ihre Erziehungsberechtigten.* –
   die Gruppen, die Veranstaltung mit ihren Status, die Zahl der einzelnen Personen, der Newsletter und, mit Kindern, der Weg zu
-  den Erziehungsberechtigten.
+  den Erziehungsberechtigten. Sind Gruppen und eine Veranstaltung gewählt, steht dabei, dass sie zusammenzählen.
 
 ## 2. Der Weg zu jeder Empfängerin und jedem Empfänger
 
@@ -86,19 +84,10 @@ oder mehr Kinder im Empfängerkreis** hat, gibt es eine Wahl:
   Kindern – oder, mit dem Kontrollkästchen aus, eine zu ihr selbst und eine je Kind.
 - *Senden an: die Person selbst* und Newsletter fassen nie etwas zusammen.
 
-## 4. Senden ab und die Schnellauswahl
+## 4. Senden ab
 
-*Senden ab* enthält einen echten Zeitpunkt; leer heißt sofort beim Senden der Aussendung. Die Schnellauswahl daneben füllt das
-Feld in der **Zeitzone der Einstellungen** (gespeichert in UTC, siehe [Einstellungen](settings-switches.md)):
-
-| Wahl | Beispiel am Freitag, 5. März, 18:30 |
-|---|---|
-| Jetzt | Fr 5. März 18:30 |
-| Heute 19:00 | Fr 5. März 19:00 (nach 19:00 nicht angeboten) |
-| Morgen 08:00 / 19:00 | Sa 6. März 08:00 / 19:00 |
-| Nächster Samstag 10:00 | Sa 6. März 10:00 (an einem Samstag: der der nächsten Woche) |
-| Nächster Sonntag 19:00 | So 7. März 19:00 |
-| In einer Woche | Fr 12. März 18:30 – dieselbe Ortszeit auch über die Umstellung auf Sommerzeit |
+*Senden ab* enthält einen echten Zeitpunkt in der **Zeitzone der Einstellungen** (gespeichert in UTC, siehe
+[Einstellungen](settings-switches.md)); leer heißt sofort beim Senden der Aussendung.
 
 ## 5. Dokumente und Anhänge
 
@@ -125,7 +114,7 @@ Das Formular zählt **Mails · Briefe · ausgeschlossen**, während es geändert
 Zahlen und die Ausgeschlossenen mit Grund. `GET /mailings/{number}` (MCP `get_mailing`) liefert jede Empfängerin und jeden
 Empfänger mit `channel` (`mail` oder `post`), `excluded` mit `reason` (`opt_out`, `no_email`, `no_address`, `only_email`,
 `bad_address`, `not_subscribed`) und `counts` (`mails`, `letters`, `excluded`, `families`). `POST /mailings` (MCP
-`create_mailing`) nimmt `combine`, `by_email`, `by_post`, `one_per_family` und `scheduled_at`.
+`create_mailing`) nimmt `by_email`, `by_post`, `one_per_family` und `scheduled_at`.
 
 Die Rechte bleiben, wie sie waren: Wer Aussendungen sehen und erstellen darf, legt die Rolle fest (*Aussendungen*); in den
 Protokollen steht nicht, wer eine Aussendung bekommt.

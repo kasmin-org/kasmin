@@ -38,7 +38,6 @@ class UpdateMailing extends ApiTool
             'statuses' => $schema->array()->items($schema->string())->description('participation statuses'),
             'documents' => $schema->array()->items($schema->integer())->description('documents of events to attach (ids from list_event_documents), replacing the ones chosen before'),
             'routing' => $schema->string()->description('guardians, person or both'),
-            'combine' => $schema->string()->description('or: groups and event added up; and: only participants of the event who are also in one of the groups'),
             'by_email' => $schema->boolean()->description('way e-mail'),
             'by_post' => $schema->boolean()->description('way post: letters on To print'),
             'one_per_family' => $schema->boolean()->description('siblings in one mail'),

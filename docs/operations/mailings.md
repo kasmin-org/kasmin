@@ -23,25 +23,24 @@ mailing, by which way, who is left out and why – with examples.
                        one mail per person (siblings)
 ```
 
-### OR and AND
+### Groups and event add up
 
 | Choice | Who | Example: group *Choir* = Ann, Ben, Cyd; event participants Ann (registered), Ben (waitlist), Dan (registered) |
 |---|---|---|
-| OR (default) | everybody in one of the groups **plus** the participants | Ann, Ben, Cyd, Dan |
-| OR, status *registered* | the groups plus the registered participants | Ann, Ben, Cyd, Dan (Ben and Cyd come through the group) |
-| AND | the participants who are also in one of the groups | Ann, Ben |
-| AND, status *registered* | the registered participants who are also in one of the groups | Ann |
+| group and event | everybody in one of the groups **plus** the participants | Ann, Ben, Cyd, Dan |
+| with status *registered* | the groups plus the registered participants | Ann, Ben, Cyd, Dan (Ben and Cyd come through the group) |
 
 - The **status filters only the participants of the event**, never the members of the groups.
-- AND only means something with groups **and** an event chosen; with only one of them the form does not offer it and Kasmin
-  takes the one chosen.
-- Single people (`people` in REST/MCP) always come in addition, also with AND.
+- **Only who is both** (Ann and Ben in the example) is not a choice of the form: filter the list of people with the filter
+  rules *Groups* and *Event*, select all, *Write to the selected* – a draft with exactly these people. The rule *Status at
+  an event* next to them means the status at any event, not only at the chosen one.
+- Single people (`people` in REST/MCP) always come in addition.
 - The statuses offered are the ones that occur at the chosen event, with their number ("Registered (48)"). Choosing another
   event drops the statuses it does not have from the choice; without an event there is no status.
-- The form names the two choices with what they do, not with the operators: *All together* (OR) and *Only who is
-  both* (AND). Below the choice the preview says it in words (`MailingForm::audience()`): *Goes to: people registered for
-  "Holiday camp" (Confirmed) who are also members of "Choir"; for children to their legal guardians.* – the groups, the event
-  with its statuses, the number of single people, the newsletter and, with children, the way to the legal guardians.
+- Below the choice the preview says in words who gets the mailing (`MailingForm::audience()`): *Goes to: members of
+  "Choir" and people registered for "Holiday camp" (Confirmed); for children to their legal guardians.* – the groups, the event
+  with its statuses, the number of single people, the newsletter and, with children, the way to the legal guardians. With
+  groups and an event chosen it adds that they add up.
 
 ## 2. The way to each recipient
 
@@ -83,19 +82,10 @@ children among the recipients** is there a choice:
   with the check box off, one about itself and one per child.
 - *Send to: the person* and newsletters never combine anything.
 
-## 4. Send from and the quick choice
+## 4. Send from
 
-*Send from* holds a real point in time; empty means at once when the mailing is sent. The quick choice next to it fills the
-field in the **time zone of the settings** (stored in UTC, see [Settings](settings-switches.md)):
-
-| Choice | Example on Friday, 5 March, 18:30 |
-|---|---|
-| Now | Fri 5 March 18:30 |
-| Today 19:00 | Fri 5 March 19:00 (not offered after 19:00) |
-| Tomorrow 08:00 / 19:00 | Sat 6 March 08:00 / 19:00 |
-| Next Saturday 10:00 | Sat 6 March 10:00 (on a Saturday: the one of next week) |
-| Next Sunday 19:00 | Sun 7 March 19:00 |
-| In a week | Fri 12 March 18:30 – the same local time also across the change to summer time |
+*Send from* holds a real point in time in the **time zone of the settings** (stored in UTC, see
+[Settings](settings-switches.md)); empty means at once when the mailing is sent.
 
 ## 5. Documents and attachments
 
@@ -121,7 +111,7 @@ The form counts **mails · letters · left out** while it is changed; *Prepare* 
 people left out with their reason. `GET /mailings/{number}` (MCP `get_mailing`) returns each recipient with its
 `channel` (`mail` or `post`), `excluded` with the `reason` (`opt_out`, `no_email`, `no_address`, `only_email`,
 `bad_address`, `not_subscribed`) and `counts` (`mails`, `letters`, `excluded`, `families`). `POST /mailings` (MCP
-`create_mailing`) takes `combine`, `by_email`, `by_post`, `one_per_family` and `scheduled_at`.
+`create_mailing`) takes `by_email`, `by_post`, `one_per_family` and `scheduled_at`.
 
 Rights stay as they were: who may see and create mailings is set by the role (*Mailings*); nothing in the logs names the
 recipients.

@@ -229,4 +229,15 @@ class OwnEventsTest extends TestCase
         $this->assertNull(Permissions::restriction());
         $this->assertNull(Permissions::restriction('people'));
     }
+
+    /** The days after the end can be changed: the help of the scope names where, and the number it names is the one of a new installation. */
+    public function test_the_help_of_the_scope_does_not_promise_a_fixed_number_of_days(): void
+    {
+        $default = (string) Settings::DEFAULTS['own_event_days'];
+        foreach (['en' => ['until 180 days', 'Administration → Organisation ('.$default.' unless changed)'], 'de' => ['bis 180 Tage', 'Administration → Organisation (Vorgabe '.$default.')']] as $locale => [$gone, $says]) {
+            $hint = (string) trans('roles.scope_hint', [], $locale);
+            $this->assertStringNotContainsString($gone, $hint);
+            $this->assertStringContainsString($says, $hint);
+        }
+    }
 }

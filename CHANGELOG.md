@@ -350,6 +350,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   names kind and source, and the members of a group and the timeline of a person say how somebody joined (*by hand, several at once* instead of *bulk*).
 - **The trigger *A field of a person changes* no longer offers *Language***, which people have not had for a while: an automation with that field
   alone never started.
+- **The help of *Scope* of a role names where the days after the end of an own event are set**, instead of a fixed 180 that may have been changed.
 - `php artisan kasmin:invoices:remind` describes itself correctly: nothing calls it, and it queues the reminders without an approval.
 
 ### Removed (N11)

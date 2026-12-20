@@ -222,15 +222,15 @@ class AnnualReports
                 $ids = (clone $entries)->limit($before)->pluck('id');
                 foreach ($ids->chunk(1000) as $chunk) {
                     $sums = JournalLine::query()->whereIn('journal_entry_id', $chunk->all())->selectRaw('coalesce(sum(debit_cents), 0) as debit, coalesce(sum(credit_cents), 0) as credit')->toBase()->first();
-                    $debit += (int) ($sums->debit ?? 0);
-                    $credit += (int) ($sums->credit ?? 0);
+                    $debit += is_numeric($sums?->debit) ? (int) $sums->debit : 0;
+                    $credit += is_numeric($sums?->credit) ? (int) $sums->credit : 0;
                 }
                 $rows[] = $sum((string) __('statements.journal.pages.brought'), $debit, $credit);
             }
             $entries->offset($before)->limit(self::$bookingsPerPage);
             $last = $page === $pages;
         }
-        ($page !== null ? $entries->get() : $entries->lazy(200))->each(function (JournalEntry $entry) use (&$rows, &$debit, &$credit, $centers) {
+        foreach ($page !== null ? $entries->get() : $entries->lazy(200) as $entry) {
             foreach ($entry->lines->values() as $i => $line) {
                 /** @var JournalLine $line */
                 $row = [
@@ -246,7 +246,7 @@ class AnnualReports
                 $debit += $line->debit_cents;
                 $credit += $line->credit_cents;
             }
-        });
+        }
         $headers = array_map(strval(...), [__('accounting.number_short'), __('accounting.date'), __('accounting.receipt'), __('accounting.text'), __('accounting.account'), __('accounting.debit'), __('accounting.credit')]);
         if ($centers) {
             $headers[] = (string) __('statements.journal.where');

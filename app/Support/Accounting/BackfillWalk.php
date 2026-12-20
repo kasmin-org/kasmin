@@ -5,6 +5,7 @@ namespace App\Support\Accounting;
 use App\Support\System\TimeBudget;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -92,19 +93,13 @@ final class BackfillWalk
         }
         $key = $query?->getModel()->getKeyName() ?? 'id';
         do {
-            $after = $this->after;
-            $page = $query === null ? null : (clone $query)
-                // Behind the last document done: a later value of the column the list is sorted by, or the same and a higher id.
-                ->when($after !== null && $date !== null, fn (Builder $q) => $q->where(fn (Builder $w) => $w->where($date, '>', $after[0])
-                    ->orWhere(fn (Builder $same) => $same->where($date, $after[0])->where($key, '>', $after[1]))))
-                ->when($after !== null && $date === null, fn (Builder $q) => $q->where($key, '>', $after[1]))
-                ->when($date !== null, fn (Builder $q) => $q->orderBy($date))->orderBy($key)->limit(self::PAGE)->get();
+            $page = $query === null ? null : self::page(clone $query, $date, $key, $this->after);
             foreach ($page ?? [] as $model) {
                 $book($model);
                 $this->seen++;
                 $this->worked = true;
                 $value = $date !== null ? $model->getRawOriginal($date) : null;
-                $this->after = [is_scalar($value) ? (string) $value : null, (int) $model->getKey()];
+                $this->after = [is_scalar($value) ? (string) $value : null, is_numeric($id = $model->getKey()) ? (int) $id : 0];
                 if ($this->budget?->over() === true) {
                     $this->stopped = true; // the next block goes on behind this document
 
@@ -114,6 +109,30 @@ final class BackfillWalk
         } while ($page !== null && $page->count() === self::PAGE);
         $this->step = $step + 1;
         $this->after = null;
+    }
+
+    /**
+     * The next documents of a step, behind the last one done: a later value of the column the list is sorted by, or the same
+     * value and a higher id.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  array{string|null, int}|null  $after
+     * @return Collection<int, TModel>
+     */
+    private static function page(Builder $query, ?string $date, string $key, ?array $after): Collection
+    {
+        if ($after !== null && $date === null) {
+            $query->where($key, '>', $after[1]);
+        } elseif ($after !== null) {
+            $query->where(fn (Builder $q) => $q->where($date, '>', $after[0])->orWhere(fn (Builder $same) => $same->where($date, $after[0])->where($key, '>', $after[1])));
+        }
+        if ($date !== null) {
+            $query->orderBy($date);
+        }
+
+        return $query->orderBy($key)->limit(self::PAGE)->get();
     }
 
     /** Whether the step is to be worked on now: not done by an earlier block, and the time of this block is not used up. */

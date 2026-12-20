@@ -494,10 +494,11 @@ class PersonFieldGroupsTest extends TestCase
 
         // Everybody without one, by the mode of the field.
         $ben = Person::factory()->create();
-        $ben->memberships()->create(['membership_type_id' => $guest->id, 'starts_on' => '2027-03-01', 'ends_on' => '2027-03-10']);
+        $his = Participation::query()->create(['event_id' => $camp->id, 'person_id' => $ben->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
+        $ben->memberships()->create(['membership_type_id' => $guest->id, 'participation_id' => $his->id, 'starts_on' => '2027-03-01', 'ends_on' => '2027-03-10']);
         PersonFieldValue::query()->where('person_id', $ben->id)->delete();
         $cid = Person::factory()->create();
-        $this->assertSame(0, $fields->assignMissing($year->refresh()), 'Ben has no yearly membership, Cid none at all');
+        $this->assertSame(0, $fields->assignMissing($year->refresh()), 'Ben is a member for an event only, Cid not at all');
         $this->assertSame(1, $fields->assignMissing($any->refresh()));
         $this->assertSame('C-3', $fields->values($ben)[$any->id] ?? null, 'C-2 was his, deleted: numbers are never given again');
         $this->assertArrayNotHasKey($manual->id, $fields->values($cid));

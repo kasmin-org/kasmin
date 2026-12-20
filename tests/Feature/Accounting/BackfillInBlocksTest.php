@@ -51,6 +51,9 @@ class BackfillInBlocksTest extends TestCase
 
     private const string STATE = 'accounting_backfill';
 
+    /** While true a line of a booking cannot be written (as if the database failed there). */
+    private bool $broken = false;
+
     private Person $admin;
 
     private Person $payer;
@@ -117,7 +120,8 @@ class BackfillInBlocksTest extends TestCase
     private function finish(): int
     {
         $backfill = app(Backfill::class);
-        for ($blocks = 0; $backfill->pending(); $blocks++) {
+        $blocks = 0;
+        for (; $backfill->pending(); $blocks++) {
             $this->assertLessThan(200, $blocks, 'the run never ends');
             $backfill->work(new TimeBudget);
         }
@@ -169,10 +173,10 @@ class BackfillInBlocksTest extends TestCase
      */
     private function journal(): array
     {
-        $accounts = Account::query()->pluck('name', 'id');
+        $accounts = Account::query()->get()->mapWithKeys(fn (Account $account): array => [$account->id => $account->name])->all();
 
-        return JournalEntry::query()->with('lines')->orderBy('number')->get()->map(fn (JournalEntry $e) => $e->number.' '.$e->date->toDateString().' '.$e->kind.' '.$e->text.' ['.$e->receipt.'] '
-            .$e->lines->map(fn (JournalLine $l) => $accounts[$l->account_id].' '.$l->debit_cents.'/'.$l->credit_cents.' p'.$l->person_id.' s'.$l->supplier_id.' c'.$l->cost_center_id)->implode(' | '))->all();
+        return array_values(JournalEntry::query()->with('lines')->orderBy('number')->get()->map(fn (JournalEntry $e) => $e->number.' '.$e->date->toDateString().' '.$e->kind.' '.$e->text.' ['.$e->receipt.'] '
+            .$e->lines->map(fn (JournalLine $l) => $accounts[$l->account_id].' '.$l->debit_cents.'/'.$l->credit_cents.' p'.$l->person_id.' s'.$l->supplier_id.' c'.$l->cost_center_id)->implode(' | '))->all());
     }
 
     public function test_a_new_period_answers_at_once_and_the_documents_are_booked_block_by_block(): void
@@ -298,11 +302,11 @@ class BackfillInBlocksTest extends TestCase
     public function test_a_booking_that_breaks_in_the_middle_leaves_nothing_behind_and_is_made_by_a_later_run(): void
     {
         $invoices = $this->documents(4);
-        $broken = true;
+        $this->broken = true;
         // The second line of the booking of the third invoice cannot be written (as if the database failed there).
-        JournalLine::creating(function (JournalLine $line) use (&$broken, $invoices): void {
+        JournalLine::creating(function (JournalLine $line) use ($invoices): void {
             $entry = JournalEntry::query()->find($line->journal_entry_id);
-            if ($broken && $entry?->kind === 'invoice' && (int) $entry->source_id === $invoices[2]->id && $entry->lines()->count() === 1) {
+            if ($this->broken && $entry?->kind === 'invoice' && (int) $entry->source_id === $invoices[2]->id && $entry->lines()->count() === 1) {
                 throw new RuntimeException('The database is gone.');
             }
         });
@@ -316,7 +320,7 @@ class BackfillInBlocksTest extends TestCase
         $this->assertSame(1, $status['failed']);
         $this->assertStringContainsString((string) $invoices[2]->number, $status['failures'][0]);
 
-        $broken = false;
+        $this->broken = false;
         app(Backfill::class)->start();
         $this->finish();
         $this->assertSame(1, JournalEntry::query()->where('kind', 'invoice')->where('source_id', $invoices[2]->id)->count());
@@ -522,7 +526,9 @@ class BackfillInBlocksTest extends TestCase
             ->assertJsonPath('data.pending', true)->assertJsonPath('data.done', 1)->assertJsonPath('data.total', 6)->assertJsonPath('data.booked', 1);
 
         $this->actingAs($this->admin);
-        Livewire::test(ManagePeriods::class)->callAction('book_documents')->assertDispatched('backfill-changed')->assertNotified((string) __('accounting.backfill.started'));
+        $page = Livewire::test(ManagePeriods::class)->callAction('book_documents');
+        $page->assertDispatched('backfill-changed');
+        $page->assertNotified((string) __('accounting.backfill.started'));
         $this->assertSame(2, $this->state()['done']);
 
         $response = $this->withToken($token)->postJson('/api/v1/accounting/book-documents');
@@ -533,7 +539,7 @@ class BackfillInBlocksTest extends TestCase
         }
         $response->assertOk()->assertJsonPath('data.pending', false)->assertJsonPath('data.booked', 6)->assertJsonPath('data.failed', 0)->assertJsonPath('data.failures', []);
         Backfill::$firstSeconds = 60.0; // nothing is missing: done in the request, and the page says so
-        Livewire::test(ManagePeriods::class)->callAction('book_documents')->assertNotified((string) trans_choice('accounting.periods.booked', 0, ['count' => 0]));
+        Livewire::test(ManagePeriods::class)->callAction('book_documents')->assertNotified(trans_choice('accounting.periods.booked', 0, ['count' => 0]));
         $this->assertSame(6, JournalEntry::query()->count());
     }
 

@@ -33,6 +33,9 @@ use Throwable;
  * - A document that cannot be booked is noted with the reason and the run goes on with the next one.
  * - While a run is open the books are incomplete: the pages of the accounting say so and no period can be closed.
  * - The accounting switched off, or no period left: the run ends without booking anything more.
+ *
+ * @phpstan-type Run array{token: string, step: int|null, after: array{string|null, int}|null, from: string|null, total: int, done: int, made: int, failed: int, failures: list<string>, stalls: int}
+ * step: the step the run goes on with, null when it has ended; after: the last document done of that step.
  */
 final class Backfill
 {
@@ -83,8 +86,9 @@ final class Backfill
         if (! Accounting::used() || ! Accounting::started()) {
             return;
         }
-        $this->locked(function (array $state) use ($restart, $from): ?array {
-            if (isset($state['step']) && ! $restart) {
+        $this->locked(function (?array $run) use ($restart, $from): ?array {
+            $open = $run !== null && $run['step'] !== null;
+            if ($open && ! $restart) {
                 return null;
             }
             $count = BackfillWalk::count();
@@ -92,34 +96,29 @@ final class Backfill
 
             return ['token' => Str::random(8), 'step' => 0, 'after' => null, 'from' => $from?->toDateString(), 'total' => $count->seen, 'done' => 0,
                 // What an open run booked before it starts again stays counted; its failures are found again.
-                'made' => isset($state['step']) ? (int) ($state['made'] ?? 0) : 0, 'failed' => 0, 'failures' => [], 'stalls' => 0];
+                'made' => $open ? $run['made'] : 0, 'failed' => 0, 'failures' => [], 'stalls' => 0];
         });
     }
 
     /** Whether a run is open: not every document is booked yet. */
     public function pending(): bool
     {
-        return isset($this->state()['step']);
+        return ($this->run()['step'] ?? null) !== null;
     }
 
     /**
-     * The open run, else how the last one ended; null before the first run.
+     * The open run, else how the last one ended; null before the first run. Read with the settings, which a page reads
+     * anyway: every page of the finance area asks.
      *
      * @return array{pending: bool, done: int, total: int, made: int, failed: int, failures: list<string>}|null
      */
     public function status(): ?array
     {
-        $state = $this->state();
-        if ($state === []) {
-            return null;
-        }
-        $pending = isset($state['step']);
-        $done = (int) ($state['done'] ?? 0);
+        $run = self::parse(Settings::get(self::STATE));
 
-        return ['pending' => $pending, 'done' => $done,
+        return $run === null ? null : ['pending' => $run['step'] !== null, 'done' => $run['done'],
             // Documents recorded since the run began are booked by it too: never "570 of 560".
-            'total' => max($done, (int) ($state['total'] ?? 0)), 'made' => (int) ($state['made'] ?? 0), 'failed' => (int) ($state['failed'] ?? 0),
-            'failures' => array_values(array_map(strval(...), (array) ($state['failures'] ?? [])))];
+            'total' => max($run['done'], $run['total']), 'made' => $run['made'], 'failed' => $run['failed'], 'failures' => $run['failures']];
     }
 
     /**
@@ -135,7 +134,7 @@ final class Backfill
             // The lock for one block at a time: a run to the end (the command line) lets the lock go between its blocks, so it
             // never ends by itself while the run is alive.
             $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
-            if (! $lock->get()) {
+            if ($lock->get() !== true) {
                 break; // another request or the cron job is on it
             }
             try {
@@ -144,6 +143,7 @@ final class Backfill
                 $lock->release();
             }
         } while ($open && $budget === null);
+        Settings::flush(); // another request may have booked meanwhile
 
         return $this->status() ?? ['pending' => false, 'done' => 0, 'total' => 0, 'made' => 0, 'failed' => 0, 'failures' => []];
     }
@@ -151,22 +151,21 @@ final class Backfill
     /** Books one block and notes where the run stands; whether the run is still open after it. */
     private function block(TimeBudget $budget): bool
     {
-        $state = $this->state();
-        if (! isset($state['step'])) {
+        $run = $this->run();
+        if ($run === null || $run['step'] === null) {
             return false;
         }
         Settings::flush(); // switched off by another request meanwhile?
         if (! Accounting::used() || ! Accounting::started()) {
-            $this->locked(fn (array $now): ?array => self::same($now, $state) ? [] : null);
+            $this->locked(fn (?array $now): ?array => self::same($now, $run) ? [] : null);
 
             return false;
         }
-        $after = is_array($state['after'] ?? null) ? [isset($state['after'][0]) ? (string) $state['after'][0] : null, (int) ($state['after'][1] ?? 0)] : null;
-        $walk = new BackfillWalk((int) $state['step'], $after, $budget, failedBefore: (int) ($state['failed'] ?? 0) > 0);
+        $walk = new BackfillWalk($run['step'], $run['after'], $budget, failedBefore: $run['failed'] > 0);
         $made = 0;
         $error = null;
         try {
-            $made = $this->bookings->backfill(isset($state['from']) ? Carbon::parse((string) $state['from']) : null, $walk);
+            $made = $this->bookings->backfill($run['from'] !== null ? Carbon::parse($run['from']) : null, $walk);
         } catch (Throwable $e) {
             // Every document is booked on its own and its failure noted; this is something else (the database is gone, a
             // bug). What was booked stays; the next block tries again from where this one came to.
@@ -175,14 +174,15 @@ final class Backfill
         }
         $failures = $this->bookings->failures;
         $open = true;
-        $this->locked(function (array $now) use ($state, $walk, $made, $failures, $error, &$open): ?array {
-            if (! self::same($now, $state)) {
+        $this->locked(function (?array $now) use ($run, $walk, $made, $failures, $error, &$open): ?array {
+            if (! self::same($now, $run)) {
                 return null; // asked for anew meanwhile, or another block came first: its note counts
             }
-            $next = ['made' => (int) ($state['made'] ?? 0) + $made, 'failed' => (int) ($state['failed'] ?? 0) + count($failures),
-                'failures' => array_slice([...array_values((array) ($state['failures'] ?? [])), ...$failures], 0, self::FAILURES_KEPT)];
-            $stalls = $error !== null && $walk->seen === 0 ? (int) ($state['stalls'] ?? 0) + 1 : 0;
-            if ($error !== null && $stalls >= self::STALLS) {
+            $next = ['made' => $run['made'] + $made, 'failed' => $run['failed'] + count($failures), 'done' => $run['done'] + $walk->seen,
+                'failures' => array_slice([...$run['failures'], ...$failures], 0, self::FAILURES_KEPT),
+                'stalls' => $error !== null && $walk->seen === 0 ? $run['stalls'] + 1 : 0] + $run;
+            $gaveUp = $next['stalls'] >= self::STALLS;
+            if ($gaveUp) {
                 // Given up, so that the books are not marked as incomplete for good; the nightly run tries again.
                 $next['failed']++;
                 $next['failures'] = array_slice([...$next['failures'], (string) __('accounting.backfill.gave_up')], 0, self::FAILURES_KEPT);
@@ -190,13 +190,13 @@ final class Backfill
                     ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
                     ['de' => (string) trans('accounting.backfill.gave_up', [], 'de'), 'en' => (string) trans('accounting.backfill.gave_up', [], 'en')]);
             }
-            if (($error === null && $walk->finished()) || $stalls >= self::STALLS) {
+            if ($gaveUp || ($error === null && $walk->finished())) {
                 $open = false;
 
-                return $next + ['total' => (int) ($state['done'] ?? 0) + $walk->seen, 'done' => (int) ($state['done'] ?? 0) + $walk->seen, 'finished_at' => now()->toDateTimeString()];
+                return ['step' => null, 'after' => null, 'total' => $next['done']] + $next;
             }
 
-            return $walk->position() + $next + ['done' => (int) ($state['done'] ?? 0) + $walk->seen, 'stalls' => $stalls] + $state;
+            return $walk->position() + $next;
         });
 
         return $open && $this->pending();
@@ -205,28 +205,46 @@ final class Backfill
     /**
      * Whether the run noted now is the one a block began with, at the same place.
      *
-     * @param  array<string, mixed>  $now
-     * @param  array<string, mixed>  $then
+     * @param  Run|null  $now
+     * @param  Run  $then
      */
-    private static function same(array $now, array $then): bool
+    private static function same(?array $now, array $then): bool
     {
-        return isset($now['step']) && [$now['token'] ?? null, $now['step'], $now['after'] ?? null] === [$then['token'] ?? null, $then['step'] ?? null, $then['after'] ?? null];
-    }
-
-    /** @return array<string, mixed> */
-    private function state(bool $lock = false): array
-    {
-        $value = DB::table('system_meta')->where('key', self::STATE)->when($lock, fn ($query) => $query->lockForUpdate())->value('value');
-        $state = is_string($value) ? json_decode($value, true) : null;
-
-        return is_array($state) ? $state : [];
+        return $now !== null && $now['step'] !== null && [$now['token'], $now['step'], $now['after']] === [$then['token'], $then['step'], $then['after']];
     }
 
     /**
-     * Changes the note of the run under the lock of its row: $change gets what is noted now and returns the new note, or
-     * null to leave it.
+     * The run as it is noted in this moment; null: none so far.
      *
-     * @param  Closure(array<string, mixed>): (array<string, mixed>|null)  $change
+     * @return Run|null
+     */
+    private function run(bool $lock = false): ?array
+    {
+        return self::parse(DB::table('system_meta')->where('key', self::STATE)->when($lock, fn ($query) => $query->lockForUpdate())->value('value'));
+    }
+
+    /** @return Run|null */
+    private static function parse(mixed $value): ?array
+    {
+        $run = is_string($value) ? json_decode($value, true) : null;
+        if (! is_array($run) || $run === []) {
+            return null;
+        }
+        $number = fn (string $key): int => is_numeric($run[$key] ?? null) ? (int) $run[$key] : 0;
+        $text = fn (mixed $given): ?string => is_scalar($given) ? (string) $given : null;
+        $after = $run['after'] ?? null;
+
+        return ['token' => (string) $text($run['token'] ?? null), 'step' => isset($run['step']) ? $number('step') : null,
+            'after' => is_array($after) && is_numeric($after[1] ?? null) ? [$text($after[0] ?? null), (int) $after[1]] : null, 'from' => $text($run['from'] ?? null),
+            'total' => $number('total'), 'done' => $number('done'), 'made' => $number('made'), 'failed' => $number('failed'),
+            'failures' => array_values(array_filter((array) ($run['failures'] ?? []), is_string(...))), 'stalls' => $number('stalls')];
+    }
+
+    /**
+     * Changes the note of the run under the lock of its row: $change gets the run noted now and returns the new one, an
+     * empty array for none, or null to leave it.
+     *
+     * @param  Closure(Run|null): (Run|array{}|null)  $change
      */
     private function locked(Closure $change): void
     {
@@ -235,7 +253,7 @@ final class Backfill
             if (DB::table('system_meta')->where('key', self::STATE)->lockForUpdate()->value('key') === null) {
                 DB::table('system_meta')->insertOrIgnore(['key' => self::STATE, 'value' => '[]', 'created_at' => now(), 'updated_at' => now()]);
             }
-            $next = $change($this->state(true));
+            $next = $change($this->run(true));
             if ($next !== null) {
                 DB::table('system_meta')->where('key', self::STATE)->update(['value' => (string) json_encode($next), 'updated_at' => now()]);
             }

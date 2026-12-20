@@ -45,8 +45,8 @@ class Closing
             $errors[] = __('accounting.errors.close_in_order');
         }
         // While documents are still being booked the results are not final: no period is closed until the run is done.
-        $backfill = app(Backfill::class)->status();
-        if ($backfill !== null && $backfill['pending']) {
+        $backfill = app(Backfill::class)->pending() ? app(Backfill::class)->status() : null;
+        if ($backfill !== null) {
             $errors[] = __('accounting.backfill.no_closing', ['done' => $backfill['done'], 'total' => $backfill['total']]);
         }
         $results = $this->balances->results($period, false);

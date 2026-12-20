@@ -69,6 +69,15 @@ class JournalPagesTest extends TestCase
         return app(AnnualReports::class)->journal($this->period->starts_on, $this->period->ends_on, null, $page)->rows;
     }
 
+    /**
+     * @param  list<list<string>>  $rows
+     * @return list<string> the last row
+     */
+    private static function last(array $rows): array
+    {
+        return $rows[count($rows) - 1] ?? [];
+    }
+
     public function test_every_page_starts_with_what_was_brought_forward_and_ends_with_what_it_carries_forward(): void
     {
         $this->eight();
@@ -83,18 +92,19 @@ class JournalPagesTest extends TestCase
         $second = $this->page(2);
         $this->assertSame(['Brought forward from the pages before', '60,00 €', '60,00 €'], [$second[0][0], $second[0][5], $second[0][6]]);
         $this->assertSame(['4', '15/04/2027'], array_slice($second[1], 0, 2));
-        $last = $second[array_key_last($second)];
+        $last = self::last($second);
         $this->assertSame(['Carried forward to the next page', '210,00 €', '210,00 €'], [$last[0], $last[5], $last[6]]);
 
         $third = $this->page(3);
         $this->assertSame(['Brought forward from the pages before', '210,00 €', '210,00 €'], [$third[0][0], $third[0][5], $third[0][6]]);
         $this->assertCount(1 + 2 * 2 + 1, $third, 'the two bookings that are left');
         $whole = $this->page(null);
-        $this->assertSame(['Total', '', '', '', '', '360,00 €', '360,00 €'], $third[array_key_last($third)]);
-        $this->assertSame($whole[array_key_last($whole)], $third[array_key_last($third)], 'the last page ends with the total of the whole journal');
+        $this->assertSame(['Total', '', '', '', '', '360,00 €', '360,00 €'], self::last($third));
+        $this->assertSame(self::last($whole), self::last($third), 'the last page ends with the total of the whole journal');
 
         // The pages one after the other, without their sums, are the whole journal.
-        $bookings = fn (array $rows): array => array_values(array_filter($rows, fn (array $row) => ! in_array($row[0], ['Total', 'Brought forward from the pages before', 'Carried forward to the next page'], true)));
+        /** @param list<list<string>> $rows */
+        $bookings = fn (array $rows): array => array_values(array_filter($rows, fn (mixed $row): bool => is_array($row) && ! in_array($row[0], ['Total', 'Brought forward from the pages before', 'Carried forward to the next page'], true)));
         $this->assertSame($bookings($whole), [...$bookings($first), ...$bookings($second), ...$bookings($third)]);
         $this->assertCount(8 * 2 + 1, $bookings($whole));
     }
@@ -105,7 +115,7 @@ class JournalPagesTest extends TestCase
         $this->donation('2027-01-02', 5); // entered last, the first by its date
         $first = $this->page(1);
         $this->assertSame(['9', '02/01/2027'], array_slice($first[0], 0, 2));
-        $this->assertSame('35,00 €', $first[array_key_last($first)][5], '5 + 10 + 20');
+        $this->assertSame('35,00 €', self::last($first)[5], '5 + 10 + 20');
         $second = $this->page(2);
         $this->assertSame(['35,00 €', '3'], [$second[0][5], $second[1][0]]);
     }
@@ -138,7 +148,11 @@ class JournalPagesTest extends TestCase
         $page->set('journalPage', 99)->assertSet('journalPage', 3)->assertSee('Donation of 80');
 
         // The exports: every booking, and no carry-over of a page.
-        $csv = base64_decode((string) $page->set('journalPage', 2)->call('export', 'csv')->assertFileDownloaded()->effects['download']['content'], true);
+        $page->set('journalPage', 2)->call('export', 'csv');
+        $page->assertFileDownloaded();
+        $content = data_get($page->__get('effects'), 'download.content');
+        $this->assertIsString($content);
+        $csv = base64_decode($content, true);
         $this->assertIsString($csv);
         foreach (range(1, 8) as $i) {
             $this->assertStringContainsString('Donation of '.($i * 10), $csv);

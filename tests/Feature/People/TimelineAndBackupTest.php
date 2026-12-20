@@ -139,19 +139,20 @@ class TimelineAndBackupTest extends TestCase
         $choir = Group::query()->create(['name' => 'Choir', 'kind' => 'manual']);
         GroupMembers::join($choir, $this->child->id, 'bulk', trigger: false);
         Optouts::set($this->child, 'optout_all', false, 'mail_link');
-        Optouts::set($this->child, 'optout_group', false, 'portal', $choir->id);
+        // A kind Kasmin no longer knows (e.g. from an older copy) is shown as stored, not hidden.
+        Consent::query()->create(['person_id' => $this->child->id, 'kind' => 'optout_group', 'granted' => false, 'source' => 'portal']);
         $this->child->refresh();
 
         $admin = $this->user('administrator');
         Livewire::actingAs($admin)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Joined Choir (by hand, several at once)')->assertDontSee('(bulk)');
         Livewire::actingAs($admin)->test(PeopleRelationManager::class, ['ownerRecord' => $choir, 'pageClass' => EditGroup::class])->assertSee('by hand, several at once')->assertDontSee('bulk');
-        Livewire::actingAs($admin)->test(ListConsents::class)->assertSee('Messages by e-mail')->assertSee('Messages of the group Choir')->assertSee('link in a mail')
-            ->assertDontSeeText('optout_all')->assertDontSeeText('optout_group')->assertDontSeeText('mail_link');
+        Livewire::actingAs($admin)->test(ListConsents::class)->assertSee('Messages by e-mail')->assertSee('link in a mail')
+            ->assertDontSeeText('optout_all')->assertDontSeeText('mail_link');
         $this->assertSame(['a_kind_of_later', null], [Consent::kindLabel('a_kind_of_later'), Consent::sourceLabel(null)], 'what has no words yet stays as stored');
 
         auth()->forgetUser();
         $this->actingAs(self::loginAddress($this->guardian->id, 'alex@example.org'))->get(route('portal.child', $this->child->public_id))->assertOk()
-            ->assertSee('Messages by e-mail: No')->assertSee('Messages of the group Choir: No')->assertDontSee('optout_');
+            ->assertSee('Messages by e-mail: No')->assertSee('optout_group: No')->assertDontSee('optout_all');
     }
 
     public function test_login_link_goes_only_to_the_known_address(): void

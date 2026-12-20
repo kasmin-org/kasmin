@@ -97,7 +97,7 @@ class PortalChildController extends Controller
             'open' => $this->registrations->openFor($child, $this->by($request, $child)),
             'self' => $child->is($this->guardian($request)),
             'childInvoices' => Invoice::query()->where('status', '!=', 'draft')->whereHas('lines', fn ($q) => $q->where('person_id', $child->id))->latest('id')->limit(20)->get()->filter(fn (Invoice $i) => $request->user() instanceof Person && InvoicePdfController::visibleTo($i, $request->user(), $viewer)),
-            'consents' => Consent::query()->where('person_id', $child->id)->latest('id')->get()->unique(fn (Consent $c) => $c->getAttribute('kind').$c->getAttribute('subject_id')),
+            'consents' => Consent::query()->where('person_id', $child->id)->latest('id')->get()->unique('kind'),
             'mayHaveLogin' => ! $child->is($this->guardian($request)) && app(Guardians::class)->mayHaveLogin($child),
             'registeredIds' => $participations->whereNotIn('status', ['cancelled', 'declined'])->pluck('event_id')->all(),
             'forms' => Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->get()

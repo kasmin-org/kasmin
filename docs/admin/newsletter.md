@@ -87,7 +87,7 @@ Example: 240 people are in the group *Members*, 95 of them subscribed. A newslet
 145 people as *not subscribed*. A newsletter without recipients goes to all subscribers, e.g. 95 members and 60 people from
 outside who subscribed with the public form: 155 mails.
 
-Ordinary mailings (switch off) respect *Receive no more information about events* and the opt-outs per event series and group
+Ordinary mailings (switch off) respect *Receive no more information about events*
 – and with a template of the group *Newsletter* also a refusal of the newsletter: who unsubscribed does not get it.
 
 **Changes after preparing:** a newsletter checks the subscription again when each mail is sent. Who unsubscribes while the mails
@@ -109,7 +109,7 @@ Opening the link changes nothing: mail scanners of companies open links in mails
 person. Only the button does. The link is signed: changing a character of it gives *403*. It works without login and is not
 bound to a time, so it also works in a newsletter from last year. Mails about the own registrations and invoices are always
 sent – the link ends only the newsletter. The footer of every mail keeps its link *Notifications and data* as well (all
-information mails, single event series and groups, deletion of the data).
+information mails, deletion of the data).
 
 ## In the portal
 
@@ -121,7 +121,7 @@ by an administrator (*View the portal of this person*) changes nothing.
 
 ## Limits
 
-- One newsletter per installation; there are no lists or topics within the newsletter (for topics: groups and their opt-outs).
+- One newsletter per installation; there are no lists or topics within the newsletter (for topics: a mailing to a group).
 - Kasmin does not check whether a subscription by hand or by the API has a consent – it records who made it.
 - Somebody without an e-mail address can be subscribed but gets nothing (listed as *no e-mail address*).
 

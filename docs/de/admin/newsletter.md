@@ -88,8 +88,7 @@ Beispiel: In der Gruppe *Mitglieder* sind 240 Personen, 95 davon eingetragen. Ei
 Prüfung zeigt 145 Personen als *nicht eingetragen*. Ein Newsletter ohne Empfänger:innen geht an alle Eingetragenen, z. B. 95
 Mitglieder und 60 Personen von außen, die sich über das öffentliche Formular eingetragen haben: 155 Mails.
 
-Gewöhnliche Aussendungen (Schalter aus) beachten *Keine weiteren Informationen zu Veranstaltungen erhalten* und die Abmeldungen je
-Veranstaltungsreihe und Gruppe – und mit einer Vorlage der Gruppe *Newsletter* auch eine Abmeldung vom Newsletter:
+Gewöhnliche Aussendungen (Schalter aus) beachten *Keine weiteren Informationen zu Veranstaltungen erhalten* – und mit einer Vorlage der Gruppe *Newsletter* auch eine Abmeldung vom Newsletter:
 Wer sich ausgetragen hat, bekommt sie nicht.
 
 **Änderungen nach dem Vorbereiten:** Ein Newsletter prüft die Eintragung beim Versand jeder Mail noch einmal. Wer sich austrägt,
@@ -112,7 +111,7 @@ Das Öffnen des Links ändert nichts: Mailscanner von Firmen öffnen Links in Ma
 der Knopf ändert etwas. Der Link ist signiert: Wer ein Zeichen ändert, bekommt *403*. Er funktioniert ohne Login und ist nicht an
 eine Frist gebunden, also auch in einem Newsletter vom Vorjahr. Mails zu den eigenen Anmeldungen und Rechnungen kommen immer – der
 Link beendet nur den Newsletter. Die Fußzeile jeder Mail behält außerdem ihren Link *Benachrichtigungen und Daten* (alle
-Informations-Mails, einzelne Veranstaltungsreihen und Gruppen, Löschung der Daten).
+Informations-Mails, Löschung der Daten).
 
 ## Im Portal
 
@@ -124,8 +123,8 @@ durch eine Administratorin oder einen Administrator (*Portal dieser Person anseh
 
 ## Grenzen
 
-- Ein Newsletter je Installation; Listen oder Themen innerhalb des Newsletters gibt es nicht (für Themen: Gruppen und ihre
-  Abmeldungen).
+- Ein Newsletter je Installation; Listen oder Themen innerhalb des Newsletters gibt es nicht (für Themen: eine Aussendung an
+  eine Gruppe).
 - Kasmin prüft nicht, ob es zu einer Eintragung von Hand oder über die API eine Einwilligung gibt – es hält fest, wer sie gemacht hat.
 - Wer keine E-Mail-Adresse hat, kann eingetragen sein, bekommt aber nichts (steht als *keine E-Mail-Adresse* in der Prüfung).
 

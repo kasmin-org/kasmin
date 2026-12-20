@@ -108,8 +108,7 @@ class Mailings
         $mails = [];
         $excluded = [];
         $template = $mailing->template;
-        // The latest choice counts: somebody who subscribed again gets the newsletter again. Opt-outs per event series and
-        // per group count for the mailings to exactly these.
+        // The latest choice counts: somebody who subscribed again gets the newsletter again.
         $optedOut = $mailing->is_newsletter ? [] : Optouts::people('optout_all');
         // A template of the group newsletter in an ordinary mailing (e.g. while the newsletter is off): who refused the
         // newsletter does not get it.
@@ -118,15 +117,6 @@ class Mailings
         }
         // A newsletter goes only to subscribed people, each to the person itself.
         $subscribed = $mailing->is_newsletter ? Newsletter::subscribers() : null;
-        $seriesId = ! empty($mailing->recipients['event_id']) ? Event::query()->whereKey($mailing->recipients['event_id'])->value('event_series_id') : null;
-        if ($seriesId !== null) {
-            $optedOut = [...$optedOut, ...Optouts::people('optout_series', (int) $seriesId)];
-        }
-        $groupIds = array_map(intval(...), $mailing->recipients['group_ids'] ?? []);
-        // With AND every recipient is in the one group: its opt-out counts as well.
-        if (count($groupIds) === 1 && empty($mailing->recipients['event_id'])) {
-            $optedOut = [...$optedOut, ...Optouts::people('optout_group', $groupIds[0])];
-        }
         $private = $this->privateSubjects($mailing);
         // The ways: a newsletter is only e-mail; otherwise e-mail, post or both (both: a mail, else a letter).
         $byEmail = $subscribed !== null || $mailing->by_email !== false;

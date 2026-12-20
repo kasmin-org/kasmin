@@ -233,7 +233,7 @@ class FamilySelfServiceTest extends TestCase
         $this->withSession(['login_scope' => 'limited'])->get('/portal/profile/export')->assertRedirect(route('step-up'));
     }
 
-    public function test_unsubscribing_without_an_earlier_choice_one_click_and_single_topics(): void
+    public function test_unsubscribing_without_an_earlier_choice_one_click_and_all_information(): void
     {
         $url = URL::temporarySignedRoute('mail.preferences', now()->addDay(), ['person' => $this->guardian->public_id]);
         // The newsletter only goes to people who subscribed: without a choice nobody gets it, so it is offered.
@@ -253,13 +253,14 @@ class FamilySelfServiceTest extends TestCase
         $count = fn (Mailing $m) => count(app(Mailings::class)->plan($m)['mails']);
         [$camp, $choir] = [$mailing(['event_id' => $this->event->id]), $mailing(['group_ids' => [$group->id]])];
         $this->assertSame([1, 1], [$count($camp), $count($choir)]);
-        $this->get($url)->assertSee('No more mails about: Summer camp')->assertSee('No more mails about: Choir');
-        $this->post($url, ['choice' => 'topic_off:series:'.$this->event->event_series_id]);
-        $this->assertSame([0, 1], [$count($camp), $count($choir)]);
-        $this->post($url, ['choice' => 'topic_off:group:'.$group->id]);
-        $this->post($url, ['choice' => 'topic_on:series:'.$this->event->event_series_id]);
-        $this->assertSame([1, 0], [$count($camp), $count($choir)]);
-        $this->post($url, ['choice' => 'topic_off:group:9999'])->assertNotFound();
+        // There is no opt-out per event series or group (any more): only the newsletter and all information mails.
+        $this->get($url)->assertDontSee('No more mails about')->assertDontSeeHtml('value="topic_');
+        $this->post($url, ['choice' => 'topic_off:series:'.$this->event->event_series_id])->assertSessionHasErrors('choice');
+        $this->assertSame([1, 1], [$count($camp), $count($choir)]);
+        $this->post($url, ['choice' => 'optout_all']);
+        $this->assertSame([0, 0], [$count($camp), $count($choir)]);
+        $this->post($url, ['choice' => 'optin_all']);
+        $this->assertSame([1, 1], [$count($camp), $count($choir)]);
         $this->post('/mail/preferences/'.$this->guardian->public_id, ['List-Unsubscribe' => 'One-Click'])->assertForbidden();
     }
 

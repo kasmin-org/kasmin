@@ -305,5 +305,5 @@ erziehungsberechtigte Person (außer *Was ein Kind selbst anmeldet* steht auf �
 
 ## Abbestellen
 
-Der Link in der Fußzeile bietet an: Newsletter, alle Informationsmails, einzelne Veranstaltungsreihen und Gruppen, Löschung der Daten. Mailprogramme können
+Der Link in der Fußzeile bietet an: Newsletter, alle Informationsmails (*Keine weiteren Informationen*), Löschung der Daten. Mailprogramme können
 mit einem Klick abbestellen. Die letzte Auswahl zählt. Rechnungen und Mails zu eigenen Anmeldungen werden immer gesendet.

@@ -382,11 +382,17 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([Login](docs/admin/login.md)).
 - **Saved views of lists** (the button *Views*) are gone. Search, filters and sorting of a list stay while somebody is logged in; a lasting
   selection of people is a group with rules ([Lists](docs/admin/lists.md#filters)).
+- **BREAKING: no more unsubscribing from single event series or groups.** The page behind the link in every mail offers
+  *Unsubscribe from the newsletter*, *Receive no more information*, and the deletion of the data; mail programs still unsubscribe
+  with one click (RFC 8058). Mailings no longer leave out people per event series or group; mails about the own registrations and
+  invoices still come to everybody. The consents have no columns `subject_type` and `subject_id` any more; a stored kind that
+  Kasmin no longer knows is shown as it is stored ([Mail](docs/admin/mail.md#unsubscribing)).
 - **The tick *Edit single mails before sending* of a mailing**: it was saved and had no effect. A single mail is edited in the list of mails of its mailing, as before.
 - **BREAKING: a mailing has no second choice of sending times and no choice between groups and event.** *Send from* takes the date and
   time typed in; the *quick choice* next to it is gone. Groups and an event always add up, and the preview says so; the choice *Only who
   is both* is gone – filter the list of people by group and event and use *Write to the selected* instead. REST and MCP: `combine` of a
-  mailing is gone (not taken, not returned) ([mailings.md](docs/operations/mailings.md#groups-and-event-add-up)).
+  mailing is gone and no longer returned; `combine` = `and` is refused with 422 (an older script would otherwise write to more people),
+  `or` is ignored ([mailings.md](docs/operations/mailings.md#groups-and-event-add-up)).
 - **BREAKING: the mail account has two ways of sending instead of three.** *Mail server* is the server of the provider or a relay; user name
   and password are optional (a relay without login works), and Kasmin never signs there. *Directly to the mail servers of the recipients*
   signs with DKIM when a key was generated and sends unsigned without one – the form and the system status (a warning instead of an error)

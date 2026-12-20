@@ -76,9 +76,7 @@ return new class extends Migration
         Schema::create('consents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('person_id')->constrained()->cascadeOnDelete();
-            $table->string('kind', 32); // newsletter, optout_all, optout_series, optout_group, deletion_request, deletion_done
-            $table->string('subject_type')->nullable();
-            $table->unsignedBigInteger('subject_id')->nullable();
+            $table->string('kind', 32); // newsletter, optout_all, deletion_request, deletion_done
             $table->boolean('granted');
             $table->string('source', 64)->nullable(); // portal, admin, api, mail_link, one_click, public_form, sign_up
             $table->text('text')->nullable();

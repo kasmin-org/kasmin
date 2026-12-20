@@ -27,7 +27,6 @@ class MailPreferencesController extends Controller
             // The newsletter only goes to subscribed people; null hides the choice while the newsletter is off.
             'newsletter' => Newsletter::enabled() ? Newsletter::subscribed($model) : null,
             'all' => Optouts::latest($model->id, 'optout_all') !== false,
-            'topics' => Optouts::topics($model),
             'action' => $request->fullUrl(),
         ]);
     }
@@ -42,14 +41,7 @@ class MailPreferencesController extends Controller
 
             return response()->noContent();
         }
-        $choice = (string) $request->validate(['choice' => ['required', 'regex:/^(newsletter_(on|off)|optout_all|optin_all|deletion_request|topic_(on|off):(series|group):\d+)$/']])['choice'];
-        if (preg_match('/^topic_(on|off):(series|group):(\d+)$/', $choice, $m) === 1) {
-            abort_unless(collect(Optouts::topics($model))->contains(fn (array $t) => $t['type'] === $m[2] && $t['id'] === (int) $m[3]), 404);
-            Optouts::set($model, 'optout_'.$m[2], $m[1] === 'on', 'mail_link', (int) $m[3]);
-
-            return back()->with('status', __('mail.preferences_saved'));
-        }
-
+        $choice = (string) $request->validate(['choice' => ['required', 'regex:/^(newsletter_(on|off)|optout_all|optin_all|deletion_request)$/']])['choice'];
         match ($choice) {
             'newsletter_off', 'newsletter_on' => Newsletter::enabled() || $choice === 'newsletter_off' ? Newsletter::set($model, $choice === 'newsletter_on', 'mail_link') : null,
             'optout_all', 'optin_all' => Optouts::set($model, 'optout_all', $choice === 'optin_all', 'mail_link'),

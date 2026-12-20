@@ -108,7 +108,7 @@ final class Newsletter
      */
     public static function limit(Builder $people, string $state): Builder
     {
-        $latest = DB::table('consents')->selectRaw('max(id)')->where('kind', 'newsletter')->whereNull('subject_id')->groupBy('person_id');
+        $latest = DB::table('consents')->selectRaw('max(id)')->where('kind', 'newsletter')->groupBy('person_id');
         $subscribed = DB::table('consents')->select('person_id')->where('granted', true)->whereIn('id', $latest);
 
         return match ($state) {
@@ -152,7 +152,7 @@ final class Newsletter
      */
     public static function subscribers(): array
     {
-        $latest = DB::table('consents')->selectRaw('max(id) as id')->where('kind', 'newsletter')->whereNull('subject_id')->groupBy('person_id');
+        $latest = DB::table('consents')->selectRaw('max(id) as id')->where('kind', 'newsletter')->groupBy('person_id');
 
         return array_values(Consent::query()->whereIn('id', $latest)->where('granted', true)
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->orderBy('person_id')->pluck('person_id')->map(fn ($id) => (int) $id)->all());

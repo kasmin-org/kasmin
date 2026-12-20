@@ -26,7 +26,7 @@ return [
         'privacy' => 'Datenschutz', 'system' => 'Einstellungen und System'],
     'consent' => 'Einwilligung', 'consents' => 'Einwilligungen und Abmeldungen', 'kind' => 'Art', 'granted' => 'Erteilt', 'source' => 'Quelle',
     // What a consent or an opt-out is about, and where it came from: shown instead of the stored keys.
-    'kinds' => ['optout_all' => 'Mitteilungen per E-Mail', 'optout_series' => 'Mitteilungen zur Veranstaltungsreihe', 'optout_group' => 'Mitteilungen der Gruppe', 'newsletter' => 'Newsletter',
+    'kinds' => ['optout_all' => 'Mitteilungen per E-Mail', 'newsletter' => 'Newsletter',
         'deletion_request' => 'Antrag auf Löschung der Daten', 'deletion_done' => 'Daten anonymisiert'],
     'sources' => ['portal' => 'Portal', 'admin' => 'Verwaltung', 'api' => 'Schnittstelle (REST oder MCP)', 'mail_link' => 'Link in einer Mail', 'one_click' => 'Abmelden im Mailprogramm',
         'public_form' => 'öffentliches Formular', 'sign_up' => 'Registrierung'],

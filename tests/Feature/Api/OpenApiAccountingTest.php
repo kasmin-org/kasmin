@@ -40,7 +40,6 @@ class OpenApiAccountingTest extends TestCase
     public function test_the_arguments_of_series_deletion_switching_on_and_cancelling_are_documented(): void
     {
         $paths = OpenApiDocument::paths($this);
-        $body = fn (string $path, string $method) => array_keys((array) ($paths[$path][$method]['requestBody']['content']['application/json']['schema']['properties'] ?? []));
         $query = fn (string $path, string $method) => array_values(array_map(fn (array $p) => $p['name'] ?? '', array_filter((array) ($paths[$path][$method]['parameters'] ?? []), fn (array $p) => ($p['in'] ?? '') === 'query')));
         $this->assertContains('into', $query('/event-series/{series}', 'delete'));
         $deposits = (array) ($paths['/events/{event}/cancel']['post']['requestBody']['content']['application/json']['schema']['properties']['deposits_into_result'] ?? []);

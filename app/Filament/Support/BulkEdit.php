@@ -29,10 +29,10 @@ use Throwable;
 final class BulkEdit
 {
     /** At most this many rows in one go: more would not fit into one request on simple web hosting. */
-    public const MAX = 500;
+    public const int MAX = 500;
 
     /** Rows named per reason in the window and the message. */
-    private const NAMED = 5;
+    private const int NAMED = 5;
 
     /**
      * @param  list<BulkProperty>  $properties
@@ -124,7 +124,7 @@ final class BulkEdit
                             $data = self::state($component);
                             $result = $preview($records, $data, $ticked($data));
 
-                            return self::summary($result['ok'], $result['refused'], 'admin.bulk_edit.will', $footer);
+                            return self::summary($result['ok'], $result['refused'], $footer);
                         }),
                     ]),
                 ];
@@ -143,7 +143,7 @@ final class BulkEdit
                 }
                 $result = $apply($records, $data, $keys);
                 Notification::make()->title(trans_choice('admin.bulk_edit.done', $result['changed'], ['count' => $result['changed']]))
-                    ->body($result['refused'] !== [] ? self::summary(null, $result['refused'], 'admin.bulk_edit.will') : null)
+                    ->body($result['refused'] !== [] ? self::summary(null, $result['refused']) : null)
                     ->color($result['refused'] === [] ? 'success' : 'warning')->send();
             })
             ->deselectRecordsAfterCompletion();
@@ -182,15 +182,15 @@ final class BulkEdit
      *
      * @param  array<string, list<string>>  $refused
      */
-    public static function summary(?int $ok, array $refused, string $key, ?string $footer = null): HtmlString
+    public static function summary(?int $ok, array $refused, ?string $footer = null): HtmlString
     {
         $lines = [];
         if ($ok !== null) {
-            $lines[] = e(trans_choice($key.'_change', $ok, ['count' => $ok]));
+            $lines[] = e(trans_choice('admin.bulk_edit.will_change', $ok, ['count' => $ok]));
         }
         foreach ($refused as $reason => $titles) {
             $named = implode(', ', array_slice($titles, 0, self::NAMED)).(count($titles) > self::NAMED ? ' …' : '');
-            $lines[] = e(trans_choice($key.'_not', count($titles), ['count' => count($titles), 'reason' => $reason, 'names' => $named]));
+            $lines[] = e(trans_choice('admin.bulk_edit.will_not', count($titles), ['count' => count($titles), 'reason' => $reason, 'names' => $named]));
         }
         if ($footer !== null) {
             $lines[] = e($footer);

@@ -52,7 +52,7 @@ class EventSeriesCostCentersTest extends TestCase
 
     public function test_a_new_series_gets_a_cost_centre_with_its_name_active_in_the_open_periods(): void
     {
-        $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(CreateEventSeries::class)->assertFormSet(['cost_center_id' => EventSeriesForm::NEW])
             ->fillForm(['name' => 'Summer camp'])->call('create')->assertHasNoFormErrors();

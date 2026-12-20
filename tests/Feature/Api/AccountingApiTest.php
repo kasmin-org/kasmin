@@ -148,7 +148,7 @@ class AccountingApiTest extends TestCase
     public function test_cost_centers_with_kind_active_and_deleting(): void
     {
         $token = $this->token();
-        $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertStatus(409); // Switched off, not there
         Settings::set('use_cost_centers', '1');
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertCreated()

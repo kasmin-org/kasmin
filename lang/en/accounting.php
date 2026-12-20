@@ -28,6 +28,7 @@ return [
     ],
     'reversal_of' => 'Reversal of no. :number: :text',
     'errors' => [
+        'confirmation' => 'The confirmation sentence does not match.',
         'expense_event' => 'This event does not exist.',
         'change_nothing' => 'Choose what is changed: the cost centre or an account.',
         'change_cost_center' => 'Choose an active cost centre.',
@@ -478,7 +479,7 @@ return [
             'claims' => 'Your expense claims', 'none_yet' => 'No expense claims yet.',
             'show_receipt' => 'Receipt',
         ],
-        'admin' => ['already_decided' => 'decided already (:status)', 'cost_center_event' => 'A claim with an event books on the cost centre of the series of the event.', 'no_event' => 'No event', 
+        'admin' => ['already_decided' => 'decided already (:status)', 'cost_center_event' => 'A claim with an event books on the cost centre of the series of the event.', 'no_event' => 'No event',
             'enter' => 'Enter expense claim', 'enter_hint' => 'For a person who does not submit in the portal. The receipt is optional; approval and payout follow as usual.',
             'person' => 'Person', 'date' => 'Date', 'amount' => 'Amount', 'purpose' => 'Purpose', 'account' => 'Expense account', 'event' => 'Event', 'cost_center' => 'Cost centre',
             'status' => 'Status', 'receipt' => 'Receipt', 'waived' => 'The person waives the refund (donation)',

@@ -112,7 +112,7 @@ class RuleGroupsNowTest extends TestCase
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01', 'ends_at' => '2027-07-08', 'status' => 'open']);
         $campers = Group::query()->create(['name' => 'Campers', 'kind' => 'event', 'event_id' => $event->id, 'filter' => ['statuses' => ['registered']]]);
         $kim = $this->child('Kim');
-        $participation = Participation::query()->create(['event_id' => $event->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
+        $participation = Participation::query()->create(['event_id' => $event->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_at' => now()]);
         $token = $this->token(['people:read', 'people:write', 'roles:write', 'events:read', 'events:write']);
 
         $this->withToken($token)->patchJson('/api/v1/people/'.$kim->public_id, ['birth_date' => '1999-01-01'])->assertOk();

@@ -4849,42 +4849,6 @@ parameters:
 			path: app/Support/Accounting/Closing.php
 
 		-
-			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Support/Accounting/CostCenterMoves.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 7
-			path: app/Support/Accounting/CostCenterMoves.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Support/Accounting/CostCenterMoves.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: app/Support/Accounting/CostCenterSwitch.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 2
-			path: app/Support/Accounting/CostCenterSwitch.php
-
-		-
-			message: '#^Parameter \#1 \$targets of method App\\Support\\Accounting\\CostCenterSwitch\:\:events\(\) expects array\<int, int\>, array\<int\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Accounting/CostCenterSwitch.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -8597,72 +8561,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/Accounting/CostCenterDeleteTest.php
-
-		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot access offset ''cost_center'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot access offset ''data'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 7
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot access offset ''deleted'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot access offset ''events'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot access offset ''lines'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot access offset ''to'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot access offset ''total'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot access offset ''use_cost_centers'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: array\{mixed, mixed, mixed\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/Accounting/CostCenterSwitchTest.php
 
 		-
 			message: '#^Cannot access offset ''held'' on mixed\.$#'

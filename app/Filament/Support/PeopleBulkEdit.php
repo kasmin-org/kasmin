@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Auth;
 final class PeopleBulkEdit
 {
     /** Own fields check more per person: fewer at once. */
-    public const MAX = 200;
+    public const int MAX = 200;
 
     public static function make(): BulkAction
     {

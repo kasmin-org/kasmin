@@ -28,6 +28,7 @@ return [
     ],
     'reversal_of' => 'Storno von Nr. :number: :text',
     'errors' => [
+        'confirmation' => 'Der Bestätigungssatz stimmt nicht.',
         'expense_event' => 'Diese Veranstaltung gibt es nicht.',
         'change_nothing' => 'Wählen Sie, was geändert wird: die Kostenstelle oder ein Konto.',
         'change_cost_center' => 'Wählen Sie eine aktive Kostenstelle.',
@@ -478,7 +479,7 @@ return [
             'claims' => 'Ihre Auslagen', 'none_yet' => 'Noch keine Auslagen.',
             'show_receipt' => 'Beleg',
         ],
-        'admin' => ['already_decided' => 'schon entschieden (:status)', 'cost_center_event' => 'Bei einer Auslage mit Veranstaltung gilt die Kostenstelle der Reihe der Veranstaltung.', 'no_event' => 'Keine Veranstaltung', 
+        'admin' => ['already_decided' => 'schon entschieden (:status)', 'cost_center_event' => 'Bei einer Auslage mit Veranstaltung gilt die Kostenstelle der Reihe der Veranstaltung.', 'no_event' => 'Keine Veranstaltung',
             'enter' => 'Auslage eintragen', 'enter_hint' => 'Für eine Person, die nicht im Portal einreicht. Der Beleg ist optional; Freigabe und Auszahlung laufen wie sonst.',
             'person' => 'Person', 'date' => 'Datum', 'amount' => 'Betrag', 'purpose' => 'Zweck', 'account' => 'Aufwandskonto', 'event' => 'Veranstaltung', 'cost_center' => 'Kostenstelle',
             'status' => 'Status', 'receipt' => 'Beleg', 'waived' => 'Die Person verzichtet auf die Erstattung (Spende)',

@@ -150,6 +150,11 @@ class MemberDatesTest extends TestCase
         Memberships::add($later, $this->regular, '2016-01-01');
         $none = $this->person('None');
 
+        // The days of joining and leaving as columns.
+        Livewire::test(ListPeople::class)->assertTableColumnStateSet('member_joined', '2012-01-01', $left)->assertTableColumnStateSet('member_left', '2015-06-30', $left)
+            ->assertTableColumnStateSet('member_joined', '2010-05-01', $lasting)->assertTableColumnStateSet('member_left', null, $lasting)
+            ->assertTableColumnStateSet('member_joined', null, $camper)->assertTableColumnStateSet('member_left', null, $camper);
+
         // A period: everybody who was a member on at least one of its days, also for the duration of an event – and told apart.
         $in2015 = ['state' => 'running', 'on' => '2015-01-01', 'until' => '2015-12-31'];
         Livewire::test(ListPeople::class)->filterTable('membership_state', $in2015)->assertCanSeeTableRecords([$lasting, $left, $camper])->assertCanNotSeeTableRecords([$later, $none])
@@ -166,14 +171,9 @@ class MemberDatesTest extends TestCase
         Livewire::test(ListPeople::class)->set('tableFilters.membership_state.year', '2015')
             ->assertSet('tableFilters.membership_state.on', '2015-01-01')->assertSet('tableFilters.membership_state.until', '2015-12-31');
 
-        // The days of joining and leaving as columns, without a query per row.
-        Livewire::test(ListPeople::class)->assertTableColumnStateSet('member_joined', '2012-01-01', $left)->assertTableColumnStateSet('member_left', '2015-06-30', $left)
-            ->assertTableColumnStateSet('member_joined', '2010-05-01', $lasting)->assertTableColumnStateSet('member_left', null, $lasting)
-            ->assertTableColumnStateSet('member_joined', null, $camper)->assertTableColumnStateSet('member_left', null, $camper);
-
         // Jubilees: a member today, joined at least so many years ago.
-        Livewire::test(ListPeople::class)->filterTable('member_years', ['years' => 15])->assertCanSeeTableRecords([$lasting])->assertCanNotSeeTableRecords([$left, $camper, $later, $none]);
-        Livewire::test(ListPeople::class)->filterTable('member_years', ['years' => 11])->assertCanSeeTableRecords([$lasting, $later])->assertCanNotSeeTableRecords([$left, $camper, $none]);
+        Livewire::test(ListPeople::class)->resetTableFilters()->filterTable('member_years', ['years' => 15])->assertCanSeeTableRecords([$lasting])->assertCanNotSeeTableRecords([$left, $camper, $later, $none]);
+        Livewire::test(ListPeople::class)->resetTableFilters()->filterTable('member_years', ['years' => 11])->assertCanSeeTableRecords([$lasting, $later])->assertCanNotSeeTableRecords([$left, $camper, $none]);
     }
 
     public function test_the_statistics_count_the_members_of_a_period_and_tell_event_members_apart(): void
@@ -192,7 +192,7 @@ class MemberDatesTest extends TestCase
 
         $this->login('board');
         Livewire::test(StatisticsPage::class)->call('membersInYear', 2015)->assertSet('membersOn', '2015-01-01')->assertSet('membersUntil', '2015-12-31')
-            ->assertSee('Associate member (for the duration of an event)')->assertSee(__('reports.members_event_only'));
+            ->assertSeeInOrder(['Regular member', 'Associate member', '(for the duration of an event)', __('reports.members_event_only')]);
     }
 
     public function test_groups_by_rules_take_members_for_good_and_know_the_years_of_membership(): void

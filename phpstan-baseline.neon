@@ -1797,18 +1797,12 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 7
+			count: 6
 			path: app/Filament/Resources/PersonFields/PersonFieldResource.php
 
 		-
 			message: '#^Casting to string something that''s already string\.$#'
 			identifier: cast.useless
-			count: 1
-			path: app/Filament/Resources/PersonFields/PersonFieldResource.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\|bool\|float\|GMP\|int\|resource\|SimpleXMLElement\|string\|null, int\=\)\: int given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/PersonFields/PersonFieldResource.php
 
@@ -1833,7 +1827,7 @@ parameters:
 		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
-			count: 7
+			count: 3
 			path: app/Filament/Resources/PersonFields/PersonFieldResource.php
 
 		-
@@ -3363,13 +3357,13 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 3
+			count: 2
 			path: app/Http/Controllers/Api/PersonFieldsController.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 3
+			count: 2
 			path: app/Http/Controllers/Api/PersonFieldsController.php
 
 		-
@@ -3392,12 +3386,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$data of static method App\\Filament\\Resources\\PersonFields\\PersonFieldResource\:\:clean\(\) expects array\<string, mixed\>, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/PersonFieldsController.php
-
-		-
-			message: '#^Parameter \#2 \$values of method App\\Support\\People\\PersonFields\:\:refuseNotApplying\(\) expects array\<int\|string, mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/PersonFieldsController.php
@@ -7143,7 +7131,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 3
+			count: 2
 			path: app/Support/Mail/Sender.php
 
 		-
@@ -7353,24 +7341,12 @@ parameters:
 		-
 			message: '#^Casting to int something that''s already int\.$#'
 			identifier: cast.useless
-			count: 6
-			path: app/Support/People/GroupDeletion.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
+			count: 3
 			path: app/Support/People/GroupDeletion.php
 
 		-
 			message: '#^Only booleans are allowed in a ternary operator condition, mixed given\.$#'
 			identifier: ternary.condNotBoolean
-			count: 1
-			path: app/Support/People/GroupDeletion.php
-
-		-
-			message: '#^Parameter \#1 \$ids of method App\\Support\\People\\RuleGroupRefresh\:\:mark\(\) expects int\|iterable\<int\|string\|null\>, array\<mixed\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Support/People/GroupDeletion.php
 
@@ -11859,12 +11835,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 2
-			path: tests/Feature/Forms/SafetySheetCompleteTest.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
 			count: 1
 			path: tests/Feature/Forms/SafetySheetCompleteTest.php
 
@@ -12685,12 +12655,6 @@ parameters:
 			path: tests/Feature/People/PersonFieldGroupsReviewTest.php
 
 		-
-			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/People/PersonFieldGroupsReviewTest.php
-
-		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -12709,19 +12673,7 @@ parameters:
 			path: tests/Feature/People/PersonFieldGroupsTest.php
 
 		-
-			message: '#^Cannot access offset ''applies'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
 			message: '#^Cannot access offset ''applies_to'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
-			message: '#^Cannot access offset ''fields'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Feature/People/PersonFieldGroupsTest.php
@@ -12729,13 +12681,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''groups'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
-			message: '#^Cannot access offset ''id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
+			count: 2
 			path: tests/Feature/People/PersonFieldGroupsTest.php
 
 		-
@@ -12745,49 +12691,13 @@ parameters:
 			path: tests/Feature/People/PersonFieldGroupsTest.php
 
 		-
-			message: '#^Cannot access offset ''value'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
 			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
-			message: '#^Parameter \#1 \$array of static method Illuminate\\Support\\Arr\:\:first\(\) expects iterable, mixed given\.$#'
-			identifier: argument.type
-			count: 4
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
-			message: '#^Parameter \#1 \$array of static method Illuminate\\Support\\Arr\:\:flatten\(\) expects iterable, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/People/PersonFieldGroupsTest.php
 
 		-
 			message: '#^Parameter \#2 \$callback of static method Illuminate\\Support\\Arr\:\:first\(\) expects \(callable\(mixed, int\|string\)\: bool\)\|null, Closure\(array\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Feature/People/PersonFieldGroupsTest.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertContains\(\) expects iterable, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Feature/People/PersonFieldGroupsTest.php

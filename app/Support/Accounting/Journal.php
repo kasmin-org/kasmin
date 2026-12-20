@@ -88,6 +88,37 @@ class Journal
 
     public function __construct(private readonly Periods $periods) {}
 
+    /** Whether Kasmin books by itself now (bySystem()). */
+    private static bool $bySystem = false;
+
+    /**
+     * Runs $work with bookings that have no author: Kasmin books by itself what documents need (the backfill in blocks),
+     * in the request of whoever happens to have a page open – also of somebody who may only read the finances.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $work
+     * @return T
+     */
+    public static function bySystem(\Closure $work): mixed
+    {
+        $before = self::$bySystem;
+        self::$bySystem = true;
+        try {
+            return $work();
+        } finally {
+            self::$bySystem = $before;
+        }
+    }
+
+    /** The person who books now: who is logged in, nobody while Kasmin books by itself (bySystem()) or in a command. */
+    public static function author(): ?int
+    {
+        $id = self::$bySystem ? null : auth()->id();
+
+        return is_numeric($id) ? (int) $id : null;
+    }
+
     /**
      * @param  array{date: \DateTimeInterface|string, text: string, receipt?: string|null, receipt_path?: string|null, kind?: string, source?: Model|null, once?: bool, reversal?: bool, period_closing_id?: int|null, created_by_id?: int|null}  $entry  once: false for a document that gets several entries of a kind (the money of a payment moving between receivables and credits); reversal: the counter-entry of a booking, which may use accounts and cost centres that are no longer active
      * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, organisation_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null, defer_until?: string|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves); defer_until: the first day of the period of a membership fee – income for a later accounting period is deferred until it begins
@@ -141,7 +172,7 @@ class Journal
                 'receipt' => $entry['receipt'] ?? null, 'receipt_path' => $receiptPath, 'kind' => $kind,
                 'source_type' => $source?->getMorphClass(), 'source_id' => $source?->getKey(),
                 // Made by the system (e.g. the opening) when created_by_id is given as null.
-                'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => array_key_exists('created_by_id', $entry) ? $entry['created_by_id'] : auth()->id(),
+                'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => array_key_exists('created_by_id', $entry) ? $entry['created_by_id'] : self::author(),
             ]);
             foreach ($rows as $row) {
                 $model->lines()->create($row);

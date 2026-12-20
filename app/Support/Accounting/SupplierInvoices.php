@@ -527,7 +527,7 @@ class SupplierInvoices
 
     private function userId(?Person $by): ?int
     {
-        return $by->id ?? (auth()->id() !== null ? (int) auth()->id() : null);
+        return $by->id ?? Journal::author();
     }
 
     /** @param  \Closure(): ?JournalEntry  $book */

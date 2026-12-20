@@ -804,7 +804,7 @@ class ExpenseClaims
         return [
             'date' => $date, 'text' => self::text('entry.'.$text, ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]),
             'receipt' => self::text('receipt_number', ['id' => $claim->id]), 'receipt_path' => $claim->receipt_path,
-            'kind' => $kind, 'source' => $claim, 'created_by_id' => $by->id ?? (auth()->id() !== null ? (int) auth()->id() : null),
+            'kind' => $kind, 'source' => $claim, 'created_by_id' => $by->id ?? Journal::author(),
         ];
     }
 

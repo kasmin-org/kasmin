@@ -31,6 +31,8 @@ use Throwable;
  *   a transaction of its own and a document is booked once, so a block that is stopped in the middle leaves no half
  *   booking: the next one looks at the documents since the last note again and books what is still missing.
  * - A document that cannot be booked is noted with the reason and the run goes on with the next one.
+ * - What a block books has no author: whoever has a page open (also somebody who may only read) or the cron job is not
+ *   the person who booked.
  * - While a run is open the books are incomplete: the pages of the accounting say so and no period can be closed.
  * - The accounting switched off, or no period left: the run ends without booking anything more.
  *
@@ -165,7 +167,8 @@ final class Backfill
         $made = 0;
         $error = null;
         try {
-            $made = $this->bookings->backfill($run['from'] !== null ? Carbon::parse($run['from']) : null, $walk);
+            // Without an author: the person on whose page this block runs did not book these documents.
+            $made = Journal::bySystem(fn (): int => $this->bookings->backfill($run['from'] !== null ? Carbon::parse($run['from']) : null, $walk));
         } catch (Throwable $e) {
             // Every document is booked on its own and its failure noted; this is something else (the database is gone, a
             // bug). What was booked stays; the next block tries again from where this one came to.

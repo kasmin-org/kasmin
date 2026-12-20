@@ -562,4 +562,31 @@ class BackfillInBlocksTest extends TestCase
         $this->assertNotNull(SystemNotification::query()->where('key', 'accounting_booking')->whereNull('resolved_at')->first());
         $this->assertSame([], app(Closing::class)->preview(Period::query()->firstOrFail())['errors'], 'the closing is not locked for good');
     }
+
+    public function test_what_a_block_books_has_no_author_and_a_reader_is_never_named(): void
+    {
+        $invoices = $this->documents(4);
+        $this->actingAs($this->admin);
+        Backfill::$firstSeconds = 0.0;
+        $this->year(); // the opening
+        app(Backfill::class)->work(new TimeBudget); // in the request of the administrator
+        $auditor = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Auditor']);
+        $auditor->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
+        $this->actingAs(self::loginAddress($auditor->id, 'auditor@example.org'));
+        Livewire::test(BackfillProgress::class)->call('tick')->call('tick'); // somebody who may only read has a page open
+        $this->assertSame(3, JournalEntry::query()->count());
+        $this->finish();
+        $this->assertSame(6, JournalEntry::query()->count());
+        $this->assertSame(0, JournalEntry::query()->whereNotNull('created_by_id')->count(), 'Kasmin booked them, not who had a page open');
+        $entry = JournalEntry::query()->where('kind', 'invoice')->where('source_id', $invoices[1]->id)->firstOrFail();
+        $shown = view('filament.accounting.entry', ['entry' => $entry->load('lines.account'), 'by' => Person::query()->find($entry->created_by_id)])->render();
+        $this->assertStringContainsString('Booked on', $shown);
+        $this->assertStringNotContainsString('Auditor', $shown);
+        $this->assertStringNotContainsString(' by ', strip_tags($shown));
+
+        // A document somebody issues is still booked in that person's name.
+        $this->actingAs($this->admin);
+        $mine = $this->invoice('2027-03-01', 700);
+        $this->assertSame($this->admin->id, (int) JournalEntry::query()->where('kind', 'invoice')->where('source_id', $mine->id)->value('created_by_id'));
+    }
 }

@@ -153,7 +153,7 @@ class PrivacyTest extends TestCase
         $this->assertSame(["2 addresses: zoe@example.org: Anonymised #{$zoe->id}, Max Muster (#{$other->id})"], $run->refresh()->report);
     }
 
-    public function test_answers_kept_for_the_family_move_on_and_the_children_of_an_anonymised_legal_guardian_have_none(): void
+    public function test_the_answers_of_an_anonymised_child_go_with_it_and_a_legal_guardian_of_children_is_refused(): void
     {
         $alex = Person::factory()->create(['first_name' => 'Alex']);
         $sam = Person::factory()->create(['first_name' => 'Sam']);
@@ -162,22 +162,22 @@ class PrivacyTest extends TestCase
             app(Guardianships::class)->add($child, $guardian, 'test');
         }
 
-        // Answers to the family questions are kept at the child they were first given for.
+        // The answers of an anonymised child go with it; those of other children stay.
         $form = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => 'Questions']);
         $camp = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
         $weekend = Event::query()->create(['title' => 'Weekend', 'starts_at' => now()->addMonths(2), 'ends_at' => now()->addMonths(2)->addDays(2), 'status' => 'open']);
+        $answers = [];
         foreach ([[$kim, $camp], [$lou, $camp], [$lou, $weekend]] as [$child, $event]) {
-            Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+            $participation = Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+            $answers[$child->id.':'.$event->id] = RegistrationAnswer::query()->create(['event_id' => $event->id, 'form_id' => $form->id, 'participation_id' => $participation->id, 'form_version' => 1, 'values' => ['heard' => 'friends']]);
         }
-        $answer = fn (Event $event) => RegistrationAnswer::query()->create(['event_id' => $event->id, 'form_id' => $form->id, 'person_id' => $lou->id, 'form_version' => 1, 'values' => ['heard' => 'friends']]);
-        [$inCamp, $inWeekend] = [$answer($camp), $answer($weekend)];
         app(Guardianships::class)->add($max, $alex, 'test');
         Participation::query()->create(['event_id' => $camp->id, 'person_id' => $max->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
 
         app(Privacy::class)->anonymise($lou, 'request');
-        $this->assertSame($max->id, $inCamp->refresh()->person_id, 'to another child of the same legal guardian in the event (P38)');
-        $this->assertSame(0, RegistrationAnswer::query()->where('person_id', $kim->id)->count(), 'never to a child of another legal guardian');
-        $this->assertNull(RegistrationAnswer::query()->find($inWeekend->id), 'no other child of the family takes part');
+        $this->assertNull(RegistrationAnswer::query()->find($answers[$lou->id.':'.$camp->id]->id));
+        $this->assertNull(RegistrationAnswer::query()->find($answers[$lou->id.':'.$weekend->id]->id));
+        $this->assertNotNull(RegistrationAnswer::query()->find($answers[$kim->id.':'.$camp->id]->id), 'the answers of another child stay');
 
         // The legal guardian of a child is not anonymised – the child would have none; the message names it and
         // the way. Once the administration ended (or changed) the guardianship, it is.

@@ -89,7 +89,7 @@ class RegistrationAnswersTest extends TestCase
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes', 'wish' => 'secret thing'])->assertSessionHasNoErrors();
 
         $own = RegistrationAnswer::query()->whereNotNull('participation_id')->sole();
-        $this->assertEquals(['bus' => self::chosen($this->bus, 'Yes'), 'terms' => 'yes'], $own->values);
+        $this->assertEquals(['bus' => self::chosen($this->bus, 'Yes'), 'heard' => 'friends', 'terms' => 'yes'], $own->values);
         $this->assertSame(['wish' => 'secret thing'], $own->confidential);
         $this->assertSame(['terms' => 'Terms – Version of 2027'], $own->consents);
         $this->assertStringNotContainsString('secret', (string) DB::table('registration_answers')->get()->toJson());

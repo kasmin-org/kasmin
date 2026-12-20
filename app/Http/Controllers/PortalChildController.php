@@ -159,7 +159,7 @@ class PortalChildController extends Controller
 
         return view('portal.register-event', [
             'child' => $child, 'event' => $model, 'role' => $eventRole, 'participation' => null, 'editable' => true, 'left' => $eventRole->directLeft(),
-            'fields' => $form !== null ? $this->questions($model, $form, $child) : collect(),
+            'fields' => $form !== null ? collect($form->fields->all()) : collect(),
             'values' => old('values', $form !== null ? app(FieldQuestions::class)->prefill($child, $form->fields, []) : []), 'price' => $billing->price($model, $draft),
             'installments' => $model->installments->map(fn (EventInstallment $i) => ['label' => $i->labelText(), 'amount' => $billing->base($model, $i, $draft)])->filter(fn (array $i) => $i['amount'] > 0)->all(),
             'terms' => CancellationTerms::for($draft),

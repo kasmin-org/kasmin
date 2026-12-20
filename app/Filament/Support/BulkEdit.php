@@ -110,7 +110,9 @@ final class BulkEdit
                         Checkbox::make('change_'.$property->key)->label($property->label)->live()
                             ->helperText($property->getHint()),
                         // Live, so that "What happens" is right before saving.
-                        Group::make(array_map(fn (Component $c) => match (true) { $c instanceof TextInput => $c->live(debounce: 500), $c instanceof Field => $c->live(), default => $c }, $property->components($on)))->visible($on),
+                        Group::make(array_map(fn (Component $c) => match (true) {
+                            $c instanceof TextInput => $c->live(debounce: 500), $c instanceof Field => $c->live(), default => $c
+                        }, $property->components($on)))->visible($on),
                     ]);
                 }
 

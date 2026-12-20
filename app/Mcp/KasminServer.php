@@ -2,10 +2,10 @@
 
 namespace App\Mcp;
 
+use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
-use Laravel\Mcp\Server;
 
 /**
  * MCP endpoint for AI assistants, on top of the REST API v1 with the same token and scopes. The tools only pass the

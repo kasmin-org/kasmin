@@ -2117,7 +2117,7 @@ zone of the settings, which can now be changed at any time.
 - **A series that changes its cost centre from A to B moves its lines too (73B).** As a series that gets its first cost centre
   (PR2): its booking lines with an event in open periods on A move onto B after the preview (form: box; REST `PATCH
   /event-series/{id}` and MCP `update_event_series`: `422` with `moved` until `confirm` `true`); before, nothing moved. The audit
-  entry `event.series_cost_center_assigned` names `from` ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+  entry `event.series_cost_center_assigned` names `from` ([accounting.md](docs/admin/accounting.md#a-new-cost-centre-counts-from-now-on)).
 - **A short mail when an approval or a cash payout of an expense claim is cancelled (74B).** *Cancel approval* (BH4) sends *Your
   expense claim is being checked again*, *Cancel cash payout* (BK8) *Your cash payout has been cancelled* – as the mails of the
   approval and the payout (German and English, in the language of the person), with date, amount and purpose; never the reason or
@@ -2125,7 +2125,7 @@ zone of the settings, which can now be changed at any time.
 - **The name and the cost centre of a series are saved in one transaction (76B).** *Event series → Edit* and `PATCH
   /event-series/{id}` (MCP `update_event_series`): when the moves of a series that gets a cost centre are refused, the new name and a
   new cost centre *with the name of the series* are not saved either; before, the name was saved first
-  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+  ([accounting.md](docs/admin/accounting.md#a-new-cost-centre-counts-from-now-on)).
 - **After *Cancel approval* a claim of an event follows its series again (78B).** The cost centre of the first approval is cleared
   (the account stays), so the new approval books on the cost centre of the series as it is now – e.g. after the series got its own;
   a claim without an event keeps its cost centre ([expenses.md](docs/admin/expenses.md#taking-back-an-approval)).
@@ -2342,12 +2342,12 @@ zone of the settings, which can now be changed at any time.
   cost centres were switched on) that gets one: its booking lines with an event in open periods move from the standard cost centre
   onto it, after a preview (*N booking lines, income/expenses/deposits*) and a box in the form; closed periods stay. REST
   `PATCH /event-series/{id}` answers `422` with `moved` until `confirm` is `true`; MCP `update_event_series` with `confirm`
-  ([accounting.md](docs/admin/accounting.md#a-series-that-gets-a-cost-centre-later)).
+  ([accounting.md](docs/admin/accounting.md#a-new-cost-centre-counts-from-now-on)).
 - **The income and expenditure account per cost centre follows the moves of event lines (PR5).** Money with an event follows the
   cost centre of its series: when lines of events move onto another cost centre (switching cost centres on, a series that gets a
   cost centre, deleting a series), what was paid or received in the period of the move and what is still open move along – before,
   money paid before the move stayed on the old cost centre. The total and closed periods do not change
-  ([accounting.md](docs/admin/accounting.md#income-and-expenditure-per-cost-centre-follows-the-moves)).
+  ([accounting.md](docs/admin/accounting.md#a-new-cost-centre-counts-from-now-on)).
 - **BREAKING (API): more ways of money need `approvals:decide` (PA2)** – for every token, on REST as on MCP, like releasing money
   (0.40): handing out an advance (`POST /advances`, `create_advance` – offered only with it), writing off the rest of an advance
   (`POST /advances/{id}/settle` with `write_off_reason`, `settle_advance`), marking a refund as done (`POST /refunds/{id}/done`,
@@ -2599,7 +2599,7 @@ zone of the settings, which can now be changed at any time.
 - **Cost centres are switched on with a toggle** (item 3): *Use cost centres* is a toggle in the section *Accounting* of the
   global settings like budgets and funds (the button *Switch on cost centres …* at the top is gone); switching it on opens the
   set-up dialog, and only finishing it saves – cancelled, the toggle springs back. Switching off is saved with the page as
-  before ([accounting.md](docs/admin/accounting.md#switching-cost-centres-on-later)).
+  before ([accounting.md](docs/admin/accounting.md#a-new-cost-centre-counts-from-now-on)).
 - **Mail test mode on the page *E-mail sending*** (item 6), as a toggle: the address appears only while it is on and is then
   required and a valid e-mail address. An address set before is the toggle switched on; switching off clears it. The yellow
   bar and the warning of the system status stay; changes are in the audit log ([mail.md](docs/admin/mail.md#test-mode)).

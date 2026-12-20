@@ -126,6 +126,7 @@ class AccountsController extends AccountingController
             $data['iban'] = $data['iban'] !== null ? strtoupper(str_replace(' ', '', (string) $data['iban'])) : null;
             abort_if($data['iban'] !== null && $money !== 'bank', 422, 'Only bank accounts have an IBAN.');
         }
+
         return $data;
     }
 

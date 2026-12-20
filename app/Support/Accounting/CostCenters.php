@@ -39,6 +39,7 @@ class CostCenters
             if ($existing !== null) {
                 return $existing;
             }
+
             return CostCenter::query()->create(['name' => $name, 'carries' => true]); // in the audit log as every new cost centre
         });
     }

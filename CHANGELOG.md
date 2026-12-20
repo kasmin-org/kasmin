@@ -20,6 +20,45 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   installation, or it mails every night that the update did not work. Step by step:
   [Updating](docs/admin/upgrading.md#from-a-version-before-066-a-new-installation).
 
+### Changed: memberships
+
+- **BREAKING: a membership type has no duration any more.** One type is enough: a membership is *for the duration of an event* when a
+  registration made it, and lasting otherwise – the same type (e.g. *Associate member*) can be held for good by one person and for one camp by
+  another. The fee for the duration is set per role of the event (*Add more functions → Membership for the duration of the event*), not by the
+  type; the text of the consent stays with the type. Who is a member only for the duration of an event owes no membership fee of the type and no
+  joining fee, gets no member discount and is not put into groups by the rule *Membership*
+  ([Membership for the duration of an event](docs/admin/event-memberships.md)). REST and MCP: `validity` of a membership type is gone; a role of
+  an event has `event_membership_fee` besides `event_membership_type`, which takes any type; `POST /people/{id}/memberships` takes any type.
+- **BREAKING: three membership types come with the standard content** – *Regular member* and *Associate member* (with a fee), *Honorary member*
+  (without). *Supporting member*, *Former member*, *Child (associate member)* and the type *Junior counsellor* are no longer created; the content
+  for children and for camps creates no membership type. Every type can be renamed, deleted, and others added.
+- **The form of a membership type shows the name and the fee.** Fee interval and invoice run, the fee in the year of joining, the end on
+  non-payment, the joining fee, income account and cost centre, and the text of the consent come with *Add more functions* and stay visible once
+  they are used. **BREAKING:** a new type no longer ends memberships on non-payment unless that function is added (before: 14 days were preset).
+- **BREAKING: the date of joining is no field any more.** Kasmin works out from the memberships whether somebody is a member (*running*, *begins
+  on …*, *ended on …*, *never a member*), the **date of joining** (first day of the first lasting membership) and the **date of leaving** (last
+  day of the last one, while none is open). They are on the person page, columns of the list of people (*Date of joining*, *Date of leaving*
+  instead of *Member since* and *Member until*), columns of the lists of an event and of own lists, and placeholders in mails
+  (`recipient.member_since`, `recipient.member_until`). The custom field *Member since* of the standard content is gone, and a date field no
+  longer fills itself in from the memberships (`auto_assign` is for automatic numbers only; the button *Fill in for everybody without a date* is
+  gone). The first administrator of an installation gets no date of joining ([Memberships](docs/admin/memberships.md)).
+- **Who was a member in 2015?** The filter *Membership* of the list of people and the block *Members* of the statistics take a period besides a
+  reference day, with the quick choice *Whole year*. Memberships for the duration of an event count and are told apart: the list names the event,
+  the statistics show them as rows of their own. A new filter *Member for at least … years* finds jubilees. **BREAKING** (REST): `members.types[]`
+  of `GET /statistics` has `for_event`, `members.total` counts people with a lasting membership, and `members.event_only` those who are members
+  only for the duration of an event.
+- **The memberships of a person at a glance**: the newest first, e.g. *Regular member – since 01/03/2023 – running* and *Holiday camp 2015
+  (Associate member) – 01/08/2015 to 08/08/2015*. A membership for the duration of an event links to the event and is changed there; of every
+  other one the type, the first and the last day can be corrected. A new person becomes a member with *Membership type* and *Date of joining* in
+  the form *Create person*.
+- **Groups by rules**: the rule *Membership* counts lasting memberships only, and the new rule *Years of membership* (from/to) replaces a rule on
+  a date field, e.g. for everybody who has been a member for 25 years.
+- **Import**: a row with a date of joining or of leaving but without a membership type becomes a membership of the first type of the list;
+  columns called *Date of joining*, *Member since*, *Eintrittsdatum* or *Austrittsdatum* are assigned by themselves, also from Webling
+  ([Import](docs/admin/import.md)).
+- The development of the REST API and of MCP is paused: the period of the filter, the dates worked out from the memberships and a new person with
+  a membership are in the admin interface only.
+
 ### Changed (N11)
 
 - **Pages ask the database less.** The settings, the rights of the person, who gets the system notifications and the counters of the menu are

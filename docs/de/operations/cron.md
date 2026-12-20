@@ -56,10 +56,10 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 | `kasmin:backup` | die tägliche Sicherung der Datenbank (und die Kopie außerhalb des Servers, wenn eingerichtet) | täglich ab 2:30 |
 | `kasmin:groups:update` | Gruppen mit Regeln: wer jetzt dazugehört (Änderungen zählen sofort; dieser Lauf ist für Daten und das Sicherheitsnetz) | stündlich; beim nächsten Aufruf, wenn eine Anfrage Personen übergeben hat ([Gruppen](../admin/groups.md#wann-regelgruppen-neu-berechnet-werden)) |
 | `kasmin:events:status` | Status der Veranstaltungen: Anmeldung öffnet, schließt, die Veranstaltung endet | bei jedem Aufruf |
-| `kasmin:book-documents` | bucht fällige Belege (Buchhaltung) | täglich ab 3:15 |
+| `kasmin:book-documents` | bucht fällige Belege (Buchhaltung); viele davon in Etappen, `kasmin:continue` macht weiter | täglich ab 3:15 |
 | `kasmin:automations:run` | Automatisierungen, deren Zeit gekommen ist (Erinnerungen vor einer Veranstaltung …) | stündlich |
 | `kasmin:webhooks:deliver` | stellt wartende Webhooks zu | bei jedem Aufruf |
-| `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs und Mappen der Veranstaltung; löscht ihre Dateien nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
+| `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs, Mappen der Veranstaltung und die Buchungen vorhandener Belege; löscht ihre Dateien nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
 | `kasmin:privacy:retention` | löscht oder anonymisiert Daten, deren Aufbewahrungsfrist um ist | täglich ab 3:30 |
 | `kasmin:accounting:retention` | Aufbewahrung der Buchhaltungsdaten und Belege | täglich ab 3:40 |
 | `kasmin:person-fields:remind` | Erinnerungen an Daten von Stammdatenfeldern (z. B. ein Nachweis, der abläuft) | täglich ab 6:45 |

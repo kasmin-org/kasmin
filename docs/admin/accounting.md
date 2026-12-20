@@ -383,11 +383,17 @@ Every booking needs an **open period on its day**. What happens when there is no
   New period*. Creating it books every waiting document of its days at once. Moving the last period's end later, or the first
   period's start earlier (*Change name and dates*), books the documents of the days it covers now in the same way.
 - **The period is closed** (e.g. a payment with a date in a year that is already closed): Kasmin never moves the booking to
-  another day by itself. If the document belongs into that year, reopen the period and use *Book missing documents*; otherwise
+  another day by itself. If the document belongs into that year, reopen the period – this books the waiting documents; otherwise
   leave it unbooked.
 - *Book missing documents* (*Periods*; also REST `POST /accounting/book-documents` and MCP `book_documents`) books everything
   that waits, from the first period on. Kasmin also tries every night (as an alternative on the command line:
   `php artisan kasmin:book-documents`). Every document is booked only once, so it can run at any time.
+- **Many documents are booked in blocks.** A booking takes a moment, and a web hosting stops a page after about 30 seconds. So
+  the page answers at once and Kasmin goes on booking: the pages of *Finance* show the progress at the top (*Existing documents
+  are being booked: 120 of 560 documents booked*) and you can go on working. If you close the pages, the cron job goes on.
+  Until all are booked, the journal and the reports are incomplete and no period can be closed. A document that cannot be
+  booked does not stop the others; *Periods* names it with the reason afterwards. Example: an association with 560 invoices
+  and payments creates its first period – the page is back after two seconds, a minute or two later everything is booked.
 
 Limitation: as long as a period is missing, the documents of its days are in no report – create the period in time.
 
@@ -1513,8 +1519,12 @@ several minutes and more than 256 MB. The **report pack** then contains every re
 journal ("The journal of this period is long: it is printed in 5 parts …"). REST: `?format=pdf&part=2`, the header
 `X-Journal-Parts` says how many.
 
-The page shows at most **1,000 rows** of a report (a note says how many there are); the downloads have all of them – the
-journal of 10,000 bookings as a page needed more memory than a small web hosting gives.
+**On the page the journal comes in pages** of 100 bookings (a booking is never split): *Back*, *Next* or the number of the page,
+above and below the table. The sums run on as in the parts: page 2 and later start with *Brought forward from the pages
+before*, every page ends with *Carried forward to the next page*, the last one with the *Total* of the period. Example: 340
+bookings → 4 pages; the downloads contain all 340.
+
+Of every other report the page shows at most **1,000 rows** (a note says how many there are); the downloads have all of them.
 
 Two more buttons at the top of the page: **Report pack (PDF)** for the audit and **Export for the tax adviser** – both below.
 

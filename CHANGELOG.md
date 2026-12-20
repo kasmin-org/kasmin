@@ -30,6 +30,19 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   between two greetings by age, is gone.
 - **REST and MCP pause for new functions.** New functions come to the user interface first, so that development is faster. What REST and MCP offer
   already keeps working; what is missing is listed in the [description](docs/admin/api.md#what-is-missing-at-present).
+- **Existing documents are booked in blocks.** The first period of an association with a few hundred invoices and payments took
+  longer than the 30 seconds a web hosting allows, and the page broke off. Now the page answers at once (a small association is
+  booked in the same moment) and Kasmin goes on booking: the pages of *Finance* show the progress (*120 of 560 documents booked*),
+  and the cron job goes on when they are closed. The same holds for a period that is moved or reopened, for *Use accounting*, for
+  *Book missing documents* and for the nightly run. Until all documents are booked, no period can be closed. A document that
+  cannot be booked does not stop the others and is named with its reason on *Periods*; an error in one line of a bank statement
+  no longer stops the nightly run. **Reopening a period now books the documents that waited for it** – before, *Book missing
+  documents* was needed. **BREAKING (REST, MCP):** `POST /accounting/book-documents` answers `202` with `pending: true`, `done`
+  and `total` while documents are left – send it again, or leave the rest to the cron job; the answer has `failed` in addition
+  ([Accounting](docs/admin/accounting.md#documents-wait-for-their-period)).
+- **The journal on the reports page comes in pages** of 100 bookings with *Back* and *Next* – a year at once was a megabyte and slow
+  on a phone. Every page starts with what the pages before brought forward and ends with what it carries forward, the last one
+  with the total of the period. Excel, CSV and PDF contain the whole journal as before ([Accounting](docs/admin/accounting.md#reports)).
 - **BREAKING: the lists are a tab of the event.** The page *Events → Lists* is gone, and with it the choice of the event: *Lists* in each row of
   the list of events, or at the top of an event, opens them. Who may see only the health data of an event finds it in the list of events as well,
   with its lists and nothing else. The dashboard leads from the number of missing forms to the names. The actions of a row in the list of

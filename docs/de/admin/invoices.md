@@ -509,8 +509,9 @@ Gut zu wissen:
   die Rechnung oder Zahlung trotzdem gespeichert, und ihre Buchung wartet; die Administration bekommt die Systemmeldung
   *Eine Buchung ist fehlgeschlagen*, die die betroffene Periode nennt und auf die Buchungsperioden verlinkt. Kasmin legt nie
   selbst eine Periode an: Legen Sie die fehlende Periode an (*Finanzen → Perioden → Neue
-  Periode*) – das bucht die wartenden Belege ihrer Tage sofort – oder öffnen Sie die abgeschlossene wieder und verwenden Sie
-  **Fehlende Belege buchen** auf derselben Seite (auch REST `POST /accounting/book-documents`, MCP `book_documents`). Kasmin
+  Periode*) oder öffnen Sie die abgeschlossene wieder – beides bucht die wartenden Belege sofort (viele davon
+  in Etappen, mit dem Fortschritt oben auf der Seite). **Fehlende Belege buchen**
+  auf derselben Seite macht es jederzeit (auch REST `POST /accounting/book-documents`, MCP `book_documents`). Kasmin
   versucht es außerdem jede Nacht. Jeder Beleg wird nur einmal gebucht, all das kann also jederzeit laufen. Mit
   Kommandozeile macht `php artisan kasmin:book-documents` dasselbe – nur als Alternative. Siehe
   [Buchhaltung → Belege warten auf ihre Periode](accounting.md#belege-warten-auf-ihre-periode).

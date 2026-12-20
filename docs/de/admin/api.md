@@ -783,7 +783,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `message`, die eine Buchung an dem Tag bekommt (`null`, wenn gebucht werden kann). Jeder Endpunkt, der an einem Tag ohne offene
   Periode bucht, antwortet mit `422` und dieser Meldung. MCP: `check_booking_date`.
 - **Fehlende Belege:** `POST /accounting/book-documents` bucht jede Rechnung, Gutschrift, Zahlung und Rückzahlung ab dem Beginn der
-  ersten Periode, die noch keine Buchung hat; die Antwort enthält `booked` (wie viele) und `failures`. MCP: `book_documents`.
+  ersten Periode, die noch keine Buchung hat; die Antwort enthält `booked` (wie viele), `failures` (die ersten 20 Texte) und `failed` (wie viele). Viele Belege werden in Etappen
+  gebucht: Solange die Antwort `202` mit `pending: true` ist (`done` von `total` Belegen), senden Sie die Anfrage erneut – oder überlassen
+  den Rest dem Cronjob; bis dahin kann keine Periode abgeschlossen werden. MCP: `book_documents`.
 - **Budget:** `GET /accounting/periods/{id}/budgets` – je Kostenstelle `amount` (das geplante Ergebnis), `per_account` und `accounts`
   (`account`, `type`, `amount`: das Budget je Konto, wie die Erfolgsrechnung es zeigt – Erträge und Kosten positiv).
   `PUT /accounting/periods/{id}/budgets` mit `budgets`: `cost_center` (ID oder genauer Name) und `amount` setzt das geplante Ergebnis

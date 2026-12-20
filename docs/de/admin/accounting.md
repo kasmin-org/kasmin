@@ -388,11 +388,18 @@ Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es
   nach hinten oder der Beginn der ersten nach vorne verschoben (*Name und Daten ändern*), bucht Kasmin genauso die Belege der Tage,
   die sie jetzt abdeckt.
 - **Die Periode ist abgeschlossen** (z. B. eine Zahlung mit einem Datum in einem schon abgeschlossenen Jahr): Kasmin verschiebt die
-  Buchung nie selbst auf einen anderen Tag. Gehört der Beleg in dieses Jahr, öffnen Sie die Periode wieder und verwenden Sie
-  *Fehlende Belege buchen*; sonst bleibt er ungebucht.
+  Buchung nie selbst auf einen anderen Tag. Gehört der Beleg in dieses Jahr, öffnen Sie die Periode wieder – das bucht die
+  wartenden Belege; sonst bleibt er ungebucht.
 - *Fehlende Belege buchen* (*Buchungsperioden*; auch REST `POST /accounting/book-documents` und MCP `book_documents`) bucht alles,
   was wartet, ab der ersten Periode. Kasmin versucht es außerdem jede Nacht (als Alternative auf der Kommandozeile:
   `php artisan kasmin:book-documents`). Jeder Beleg wird nur einmal gebucht, es kann also jederzeit laufen.
+- **Viele Belege werden in Etappen gebucht.** Eine Buchung braucht einen Moment, und ein Webhosting bricht eine Seite nach etwa
+  30 Sekunden ab. Deshalb antwortet die Seite sofort, und Kasmin bucht weiter: Die Seiten der *Finanzen* zeigen oben den
+  Fortschritt (*Vorhandene Belege werden gebucht: 120 von 560 Belegen gebucht*), und Sie können weiterarbeiten. Schließen Sie die
+  Seiten, bucht der Cronjob weiter. Bis alle gebucht sind, sind Journal und Berichte unvollständig, und keine Periode kann
+  abgeschlossen werden. Ein Beleg, der sich nicht buchen lässt, hält die anderen nicht auf; *Buchungsperioden* nennt ihn danach
+  mit dem Grund. Beispiel: Ein Verein mit 560 Rechnungen und Zahlungen legt seine erste Periode an – die Seite ist nach zwei
+  Sekunden wieder da, ein bis zwei Minuten später ist alles gebucht.
 
 Grenze: Solange eine Periode fehlt, stehen die Belege ihrer Tage in keinem Bericht – legen Sie die Periode rechtzeitig an.
 
@@ -1556,8 +1563,12 @@ etwa 15 s; als ein PDF dauerten sie mehrere Minuten und brauchten mehr als 256 M
 Bericht, nennt aber statt des Journals seine Teile („Das Journal dieser Periode ist lang: Es wird in 5 Teilen … gedruckt“). REST:
 `?format=pdf&part=2`, der Header `X-Journal-Parts` sagt, wie viele.
 
-Die Seite zeigt höchstens **1.000 Zeilen** eines Berichts (ein Hinweis sagt, wie viele es sind); die Downloads haben alle – das
-Journal von 10.000 Buchungen als Seite brauchte mehr Speicher, als ein kleines Webhosting hergibt.
+**Auf der Seite kommt das Journal seitenweise**, je 100 Buchungen (eine Buchung wird nie geteilt): *Zurück*, *Weiter* oder die
+Nummer der Seite, über und unter der Tabelle. Die Summen laufen weiter wie bei den Teilen: Seite 2 und die weiteren beginnen mit
+*Übertrag von den Seiten davor*, jede Seite endet mit *Übertrag auf die nächste Seite*, die letzte mit der *Summe* der Periode.
+Beispiel: 340 Buchungen → 4 Seiten; die Downloads enthalten alle 340.
+
+Von jedem anderen Bericht zeigt die Seite höchstens **1.000 Zeilen** (ein Hinweis sagt, wie viele es sind); die Downloads haben alle.
 
 Oben auf der Seite gibt es zwei weitere Knöpfe: **Berichtspaket (PDF)** für die Rechnungsprüfung und **Export für die Steuerberatung**
 – beide weiter unten.

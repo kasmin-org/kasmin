@@ -751,7 +751,9 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   the `message` a booking on that day gets (`null` when it can be booked). Every endpoint that books on a day without an open
   period answers `422` with this message. MCP: `check_booking_date`.
 - **Missing documents:** `POST /accounting/book-documents` books every invoice, credit note, payment and refund from the start of
-  the first period on that has no booking yet; the answer has `booked` (how many) and `failures`. MCP: `book_documents`.
+  the first period on that has no booking yet; the answer has `booked` (how many), `failures` (the first 20 texts) and `failed` (how many). Many documents are booked in blocks:
+  while the answer is `202` with `pending: true` (`done` of `total` documents), send the request again – or leave the rest to the cron
+  job; no period can be closed until then. MCP: `book_documents`.
 - **Budget:** `GET /accounting/periods/{id}/budgets` – per cost centre `amount` (the planned result), `per_account` and `accounts`
   (`account`, `type`, `amount`: the budget per account, as the income statement shows it – income and costs positive).
   `PUT /accounting/periods/{id}/budgets` with `budgets`: `cost_center` (id or exact name) and `amount` sets the planned result

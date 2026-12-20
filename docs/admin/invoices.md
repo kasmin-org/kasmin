@@ -497,9 +497,10 @@ Good to know:
 - If a booking fails – e.g. because no period covers its day yet, or its period is closed –, the invoice or payment is
   saved anyway and its booking waits; administrators get the system notification *A booking failed*, which names the
   period in the way and links to the periods. Kasmin never creates a period by itself: create the missing period
-  (*Finance → Periods → New period*) – this books the waiting documents of its days at once – or reopen the
-  closed one and use **Book missing documents** on the same page (also REST `POST /accounting/book-documents`, MCP
-  `book_documents`). Kasmin also tries every night. Every document is booked only once, so all of this can run at any
+  (*Finance → Periods → New period*) or reopen the closed one – both book the waiting documents at once (many of them
+  in blocks, with the progress at the top of the page). **Book missing
+  documents** on the same page does it at any time (also REST `POST /accounting/book-documents`, MCP `book_documents`). Kasmin
+  also tries every night. Every document is booked only once, so all of this can run at any
   time. With a command line, `php artisan kasmin:book-documents` does the same – an alternative only. See
   [Accounting → Documents wait for their period](accounting.md#documents-wait-for-their-period).
 

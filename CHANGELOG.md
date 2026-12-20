@@ -475,6 +475,8 @@ G32–G34).
 
 ### Dependencies
 
+- `pragmarx/google2fa` and `pragmarx/google2fa-qrcode` are required by Kasmin itself: the login with a second factor calls them, and they were
+  installed only because Filament needs them. The installed versions stay.
 - Updated Laravel 13.47, Filament 5.12.6, Livewire 4.4.13, laravel/mcp 1.4.0, ImapEngine 1.28.0, Larastan 3.16.0,
   Rector 2.9.4, Vite 8.4.2 and Playwright 1.66.0 (minor and patch updates, no security fixes). Larastan 3.16 knows the
   types better: the PHPStan baseline shrank accordingly.

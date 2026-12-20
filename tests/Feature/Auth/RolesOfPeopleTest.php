@@ -64,7 +64,7 @@ class RolesOfPeopleTest extends TestCase
     /** @return list<string> the titles of the events in the personal calendar because of a role */
     private function calendar(Person $person): array
     {
-        return array_values(array_map(fn ($entry) => $entry->event->title, app(Feeds::class)->personal($person)));
+        return array_map(fn ($entry) => $entry->event->title, app(Feeds::class)->personal($person));
     }
 
     /**

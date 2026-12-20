@@ -268,17 +268,20 @@ class Permissions
     /**
      * People who have one of the roles today.
      *
-     * @param  array<int|string>  $roleIds
+     * @param  array<array-key, mixed>  $roleIds
      * @return list<int>
      */
     public static function holders(array $roleIds): array
     {
         $today = LocalTime::today()->toDateString();
 
-        return array_values(RoleAssignment::query()->whereIn('role_id', $roleIds)
+        /** @var list<int> $ids */
+        $ids = RoleAssignment::query()->whereIn('role_id', $roleIds)
             ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))
-            ->pluck('person_id')->map(fn ($id) => (int) $id)->unique()->all());
+            ->distinct()->orderBy('person_id')->pluck('person_id')->all();
+
+        return $ids;
     }
 
     /** @return list<int> people who are administrators today and may log in (not locked, with a login address) */

@@ -29,7 +29,7 @@ class Approvals
     public function approvers(AutomationRun $run): Collection
     {
         $roles = $run->automation?->approverRoles() ?? ['board', 'administrator'];
-        $roleIds = Role::query()->whereIn('key', $roles)->get()->modelKeys();
+        $roleIds = Role::query()->whereIn('key', $roles)->pluck('id')->all();
 
         // Only people who may log in (not locked).
         return Logins::scope(Person::query())->whereIn('id', Permissions::holders($roleIds))->orderBy('id')->get();

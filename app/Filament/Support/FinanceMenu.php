@@ -217,7 +217,7 @@ final class FinanceMenu
     private static function open(string $class, ?string $page): bool
     {
         $switched = match (true) {
-            $class === Resources\ArchivedInvoices\ArchivedInvoiceResource::class => once(fn (): bool => ArchivedInvoice::query()->exists()),
+            $class === Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ArchivedInvoice::any(),
             $class === Resources\CostCenters\CostCenterResource::class => Accounting::costCenters(),
             $class === Resources\Funds\FundResource::class => Accounting::funds(),
             $class === Pages\AccountingReportsPage::class && $page === 'budget' => Accounting::budgets(),

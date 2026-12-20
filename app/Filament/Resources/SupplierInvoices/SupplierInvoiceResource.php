@@ -19,6 +19,7 @@ use App\Support\Accounting\Money;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -82,7 +83,7 @@ class SupplierInvoiceResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $due = SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<=', LocalTime::today()->addWeek()->toDateString())->count();
+        $due = RequestMemo::count('badge|'.self::class, fn (): int => SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<=', LocalTime::today()->addWeek()->toDateString())->count());
 
         return $due > 0 ? (string) $due : null;
     }

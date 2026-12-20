@@ -10,6 +10,7 @@ use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Sender;
+use App\Support\RequestMemo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -51,12 +52,16 @@ class SystemNotifications
     /** @return Collection<int, Person> */
     public function administrators(): Collection
     {
-        $roleId = Role::query()->where('key', 'administrator')->value('id');
         $today = LocalTime::today()->toDateString();
 
-        return Logins::scope(Person::query())->whereHas('roleAssignments', fn ($q) => $q->where('role_id', $roleId)
-            ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today)))->orderBy('id')->get();
+        // Asked for every notification of a page and for the counter of the menu: once per request (RequestMemo).
+        return RequestMemo::remember('notified_administrators|'.$today, function () use ($today): Collection {
+            $roleId = Role::query()->where('key', 'administrator')->value('id');
+
+            return Logins::scope(Person::query())->whereHas('roleAssignments', fn ($q) => $q->where('role_id', $roleId)
+                ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
+                ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today)))->orderBy('id')->get();
+        });
     }
 
     /** @return Collection<int, SystemNotification> notifications the person has not dismissed yet */

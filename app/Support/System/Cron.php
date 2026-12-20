@@ -7,6 +7,7 @@ use App\Models\PrintJob;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Requirements;
 use App\Support\Mail\PrintJobs;
+use App\Support\RequestMemo;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Closure;
@@ -392,6 +393,8 @@ class Cron
             return null;
         }
         $level = DB::transactionLevel();
+        // Many tasks run in one process: none works with what the one before has read about rights and settings.
+        RequestMemo::end();
         try {
             if ($task->due !== null && ! ($task->due)()) {
                 return null;

@@ -9,13 +9,9 @@ use App\Filament\Support\Switches\TimedNotification;
 use App\Filament\Support\Uploads;
 use App\Http\Middleware\RequiresAccounting;
 use App\Http\Middleware\RequiresLetters;
-use App\Models\GroupRoleAssignment;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\Role;
-use App\Models\RoleAssignment;
 use App\Support\Api\Presenter;
-use App\Support\Auth\Permissions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
@@ -29,6 +25,7 @@ use App\Support\Mail\MailImages;
 use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
 use App\Support\Proxy\Proxy;
+use App\Support\RequestMemo;
 use App\Support\RuntimeSettings;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -84,8 +81,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(Blueprint::class, TableBlueprint::class);
         // 02g: the compiled proxy settings, read once per request.
         $this->app->singleton(Proxy::class);
-        // The own events of the people asked about in this request or job (Permissions::ownEvents).
-        $this->app->scoped(Permissions::CACHE, fn () => new \ArrayObject);
+        // What this request or job has asked the database about rights and counters, until something is written (RequestMemo).
+        $this->app->scoped(RequestMemo::STORE, fn () => new \ArrayObject);
         // G3 (0.50): the people whose groups with rules are recalculated at the end of this request or command.
         $this->app->singleton(RuleGroupRefresh::class);
         // N5: "Saved" for about five seconds, errors until they are closed (TimedNotification).
@@ -144,11 +141,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         self::defineLogin();
-        // What the own events of a person depend on (Permissions::ownEvents): a change forgets those worked out so far.
-        foreach ([\App\Models\Event::class, Participation::class, Role::class, RoleAssignment::class, GroupRoleAssignment::class] as $model) {
-            $model::saved(fn () => Permissions::forget());
-            $model::deleted(fn () => Permissions::forget());
-        }
+        RequestMemo::watch();
         // PDFs carry only the characters they use, not the whole font: an invoice was 880 KB, every mail with one 1.2 MB.
         config(['dompdf.options.enable_font_subsetting' => true]);
         self::keepTheSessionOutOfFrames();

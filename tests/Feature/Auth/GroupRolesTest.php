@@ -21,6 +21,7 @@ use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
+use App\Support\RequestMemo;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -316,6 +317,7 @@ class GroupRolesTest extends TestCase
     {
         $member = $this->person('Many');
         $count = function () use ($member): int {
+            RequestMemo::forget(); // as in a new request: the roles are asked once in each
             DB::flushQueryLog();
             DB::enableQueryLog();
             $member->activeRoleKeys();

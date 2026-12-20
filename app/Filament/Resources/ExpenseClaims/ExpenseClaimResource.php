@@ -18,6 +18,7 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Finance\Iban;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -81,7 +82,7 @@ class ExpenseClaimResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = ExpenseClaim::query()->whereIn('status', ExpenseClaim::OPEN)->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => ExpenseClaim::query()->whereIn('status', ExpenseClaim::OPEN)->count());
 
         return $open > 0 ? (string) $open : null;
     }

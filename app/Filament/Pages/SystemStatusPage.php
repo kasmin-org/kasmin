@@ -6,6 +6,7 @@ use App\Filament\Support\InArea;
 use App\Models\Person;
 use App\Models\SystemNotification;
 use App\Support\Mail\MailDns;
+use App\Support\RequestMemo;
 use App\Support\System\CronBudget;
 use App\Support\System\CronCommands;
 use App\Support\System\Disclaimer;
@@ -45,7 +46,7 @@ class SystemStatusPage extends Page
     public static function getNavigationBadge(): ?string
     {
         $person = auth()->user();
-        $count = $person instanceof Person ? app(SystemNotifications::class)->hiddenCount($person) : 0;
+        $count = RequestMemo::count('badge|'.self::class.'|'.($person instanceof Person ? $person->id : 0), fn (): int => $person instanceof Person ? app(SystemNotifications::class)->hiddenCount($person) : 0);
 
         return $count > 0 ? (string) $count : null;
     }

@@ -19,6 +19,7 @@ use App\Models\SupplierInvoice;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\Money;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -81,7 +82,7 @@ class OutgoingPaymentResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->count());
 
         return $open > 0 ? (string) $open : null;
     }

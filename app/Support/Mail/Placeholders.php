@@ -177,11 +177,7 @@ class Placeholders
 
     public static function organisationName(): string
     {
-        try {
-            return (string) (DB::table('system_meta')->where('key', 'organisation_name')->value('value') ?? config('app.name'));
-        } catch (\Throwable) {
-            return (string) config('app.name');
-        }
+        return (string) (Settings::get('organisation_name') ?? config('app.name')); // also before the installation: no table, no name
     }
 
     /** @return array<string, mixed> */

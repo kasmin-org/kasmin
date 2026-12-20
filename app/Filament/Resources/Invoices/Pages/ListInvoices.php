@@ -42,7 +42,7 @@ class ListInvoices extends ListRecords
         return [...$this->listTools(),
             // N11: while the archive is empty it has no tab; this is the way to the first import.
             Action::make('archive')->label(__('finance.archive.first_import'))->icon('heroicon-o-archive-box-arrow-down')->color('gray')
-                ->url(fn (): string => ArchivedInvoiceResource::getUrl('index', ['action' => 'import']))->visible(fn (): bool => Money::canManage() && ArchivedInvoice::query()->doesntExist()),
+                ->url(fn (): string => ArchivedInvoiceResource::getUrl('index', ['action' => 'import']))->visible(fn (): bool => Money::canManage() && ! ArchivedInvoice::any()),
             // A single invoice (AD24): a draft, checked and issued like all others.
             Action::make('single')->label(__('admin.finance.single_invoice'))->modalSubmitActionLabel(__('admin.do.draft'))->icon('heroicon-o-plus')->color('gray')->visible(fn () => Money::canManage())
                 ->schema([

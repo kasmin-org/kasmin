@@ -16,6 +16,7 @@ use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use App\Support\Mail\PrintJobs;
 use App\Support\People\Children;
+use App\Support\RequestMemo;
 use App\Support\System\Docs;
 use App\Support\System\TimeBudget;
 use BackedEnum;
@@ -106,7 +107,7 @@ class LetterResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = self::waiting()->count();
+        $count = RequestMemo::count('badge|'.self::class, fn (): int => self::waiting()->count());
 
         return $count > 0 ? (string) $count : null;
     }

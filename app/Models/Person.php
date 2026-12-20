@@ -8,6 +8,7 @@ use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use App\Support\People\ContactDetails;
 use App\Support\People\Guardianships;
 use Database\Factories\PersonFactory;
@@ -242,7 +243,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     /** A role that opens the admin interface, directly or through a group. */
     public function isAdministrative(): bool
     {
-        return Role::query()->whereIn('key', $this->activeRoleKeys())->where('is_admin', true)->exists();
+        return Permissions::administrative($this);
     }
 
     /**
@@ -253,11 +254,12 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     {
         $today = LocalTime::today()->toDateString();
 
-        return $this->exists && DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')
+        // A page asks this up to forty times: once per request, and again after anything was written (RequestMemo).
+        return $this->exists && RequestMemo::remember('administrator|'.$this->id.'|'.$today, fn (): bool => DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')
             ->where('role_assignments.person_id', $this->id)->where('roles.key', 'administrator')
             ->where(fn ($q) => $q->whereNull('role_assignments.starts_on')->orWhereDate('role_assignments.starts_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))
-            ->exists();
+            ->exists());
     }
 
     public function requiresSecondFactor(): bool
@@ -393,6 +395,13 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     public function activeRoleKeys(): array
     {
         $today = LocalTime::today()->toDateString();
+
+        return RequestMemo::remember('role_keys|'.$this->id.'|'.$today, fn (): array => $this->readRoleKeys($today));
+    }
+
+    /** @return list<string> */
+    private function readRoleKeys(string $today): array
+    {
         $direct = DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')->where('role_assignments.person_id', $this->id)
             ->where(fn ($q) => $q->whereNull('role_assignments.starts_on')->orWhereDate('role_assignments.starts_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))

@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Support\Lists\EventLists;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
@@ -86,12 +87,10 @@ class Permissions
     public static function ownEvents(Person $person, string $area = 'events', string $level = 'view', bool $admin = true): array
     {
         // Asked again and again while a page is drawn – once per date of a recurrence, per field of the event form, per row of
-        // a table: worked out once per request (or job), and again after a change of what it depends on (forget()).
-        $cache = app(self::CACHE);
-        $key = implode('|', [$person->id, $area, $level, $admin ? 1 : 0, LocalTime::today()->toDateString(), self::ownEventDays()]);
-        $cache[$key] ??= self::workOutOwnEvents($person, $area, $level, $admin);
+        // a table: worked out once per request (or job), and again after anything was written (RequestMemo).
+        $key = implode('|', ['own_events', $person->id, $area, $level, $admin ? 1 : 0, LocalTime::today()->toDateString(), self::ownEventDays()]);
 
-        return $cache[$key];
+        return RequestMemo::remember($key, fn (): array => self::workOutOwnEvents($person, $area, $level, $admin));
     }
 
     /**
@@ -101,22 +100,13 @@ class Permissions
      */
     private static function rolesOf(Person $person): array
     {
-        $cache = app(self::CACHE);
-        $key = 'roles|'.$person->id.'|'.LocalTime::today()->toDateString();
-        $cache[$key] ??= array_values(Role::query()->whereIn('key', $person->activeRoleKeys())->get()->all());
-
-        return $cache[$key];
+        return RequestMemo::remember('roles|'.$person->id.'|'.LocalTime::today()->toDateString(), fn (): array => array_values(Role::query()->whereIn('key', $person->activeRoleKeys())->get()->all()));
     }
 
-    /** The container key of the own events worked out in this request (a scoped binding, AppServiceProvider). */
-    public const CACHE = 'kasmin.own_events';
-
-    /** Forgets the own events worked out so far: an event, a registration, a role or its assignment changed. */
+    /** Forgets the roles and own events worked out so far. Every statement that writes does this by itself (RequestMemo). */
     public static function forget(): void
     {
-        if (app()->resolved(self::CACHE)) {
-            app(self::CACHE)->exchangeArray([]);
-        }
+        RequestMemo::forget();
     }
 
     /** @return list<int> */
@@ -256,7 +246,7 @@ class Permissions
 
     public static function administrative(?Person $person): bool
     {
-        return $person !== null && Role::query()->whereIn('key', $person->activeRoleKeys())->where('is_admin', true)->exists();
+        return $person !== null && array_any(self::rolesOf($person), fn (Role $role): bool => $role->is_admin);
     }
 
     /**

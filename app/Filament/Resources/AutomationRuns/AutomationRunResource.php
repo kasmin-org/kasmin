@@ -9,6 +9,7 @@ use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\InArea;
 use App\Models\AutomationApproval;
 use App\Models\AutomationRun;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -56,7 +57,7 @@ class AutomationRunResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $pending = AutomationRun::query()->where('status', 'pending_approval')->where('expires_at', '>', now())->count();
+        $pending = RequestMemo::count('badge|'.self::class, fn (): int => AutomationRun::query()->where('status', 'pending_approval')->where('expires_at', '>', now())->count());
 
         return $pending > 0 ? (string) $pending : null;
     }

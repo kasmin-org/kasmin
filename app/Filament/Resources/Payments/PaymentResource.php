@@ -19,6 +19,7 @@ use App\Support\Finance\Credits;
 use App\Support\Finance\Currency;
 use App\Support\Finance\Payments;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -65,7 +66,7 @@ class PaymentResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = Payment::query()->whereIn('match', ['suggested', 'unmatched'])->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => Payment::query()->whereIn('match', ['suggested', 'unmatched'])->count());
 
         return $open > 0 ? (string) $open : null;
     }

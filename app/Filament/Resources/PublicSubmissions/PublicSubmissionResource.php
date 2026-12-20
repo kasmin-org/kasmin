@@ -13,6 +13,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\FormValue;
 use App\Support\Lists\EventLists;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -63,7 +64,7 @@ class PublicSubmissionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = PublicSubmission::query()->where('status', 'pending')->count();
+        $open = RequestMemo::count('badge|'.self::class, fn (): int => PublicSubmission::query()->where('status', 'pending')->count());
 
         return $open > 0 ? (string) $open : null;
     }

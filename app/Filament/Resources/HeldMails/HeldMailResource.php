@@ -11,6 +11,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Mail\HeldMails;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\PreviewFrame;
+use App\Support\RequestMemo;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -66,7 +67,7 @@ class HeldMailResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = HeldMails::waiting()->count();
+        $count = RequestMemo::count('badge|'.self::class, fn (): int => HeldMails::waiting()->count());
 
         return $count > 0 ? (string) $count : null;
     }

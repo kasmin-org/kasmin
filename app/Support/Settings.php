@@ -78,20 +78,50 @@ class Settings
         'proxy_addresses' => '', // the addresses of a proxy of the server (IP addresses and ranges)
     ];
 
-    /** @var array<string, string|null> */
-    private static array $cache = [];
+    /** Values up to this length are read together; the few long ones (lists of releases, states of the cron job) only when asked for. */
+    private const int SHORT = 500;
+
+    /**
+     * What this request has read: every short value of the table with one query (a page asks for ten to forty of them),
+     * a long one when it is asked for. Never kept longer than a request, and read again after every change of the table
+     * (RequestMemo).
+     *
+     * @var array<string, string|null>|null
+     */
+    private static ?array $cache = null;
+
+    /** @var array<string, true> the keys with a long value, which the query for all has left out */
+    private static array $long = [];
 
     public static function get(string $key, ?string $default = null): ?string
     {
-        if (! array_key_exists($key, self::$cache)) {
-            try {
-                self::$cache[$key] = DB::table('system_meta')->where('key', $key)->value('value');
-            } catch (\Throwable) {
-                return $default ?? self::DEFAULTS[$key] ?? null;
+        try {
+            if (self::$cache === null) {
+                self::readShort();
             }
+            if (isset(self::$long[$key])) {
+                self::$cache[$key] = DB::table('system_meta')->where('key', $key)->value('value');
+                unset(self::$long[$key]);
+            }
+        } catch (\Throwable) {
+            return $default ?? self::DEFAULTS[$key] ?? null;
         }
 
         return self::$cache[$key] ?? $default ?? self::DEFAULTS[$key] ?? null;
+    }
+
+    private static function readShort(): void
+    {
+        $value = DB::connection()->getQueryGrammar()->wrap('value');
+        $cache = $long = [];
+        foreach (DB::table('system_meta')->select('key')->selectRaw('case when length('.$value.') <= '.self::SHORT.' then '.$value.' end as short_value, length('.$value.') as value_length')->get() as $row) {
+            if ((int) $row->value_length > self::SHORT) {
+                $long[(string) $row->key] = true;
+            } else {
+                $cache[(string) $row->key] = $row->short_value === null ? null : (string) $row->short_value;
+            }
+        }
+        [self::$cache, self::$long] = [$cache, $long];
     }
 
     public static function int(string $key): int
@@ -115,9 +145,13 @@ class Settings
         if (in_array($key, self::EMAILS, true) && $value !== null) {
             $value = EmailAddress::normalise($value);
         }
+        [$known, $long] = [self::$cache, self::$long];
         // In one statement: looking for the row first would miss one that somebody else has just added.
         DB::table('system_meta')->upsert([['key' => $key, 'value' => $value, 'created_at' => now(), 'updated_at' => now()]], ['key'], ['value', 'updated_at']);
-        self::$cache[$key] = $value;
+        // The statement above made this request forget what it had read; what was read before is still right, with this value.
+        if ($known !== null) {
+            [self::$cache, self::$long] = [[$key => $value] + $known, array_diff_key($long, [$key => true])];
+        }
     }
 
     /**
@@ -135,6 +169,7 @@ class Settings
 
     public static function flush(): void
     {
-        self::$cache = [];
+        self::$cache = null;
+        self::$long = [];
     }
 }

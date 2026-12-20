@@ -34,6 +34,6 @@ class EventSeriesOverview extends Widget
         $own = Permissions::current('finance') ? null : Permissions::restriction();
         $data = app(DashboardData::class);
 
-        return ['blocks' => $own === null ? $data->series($person instanceof Person && $person->canViewFinance()) : array_values(Event::query()->whereIn('id', $own)->with('series')->orderBy('starts_at')->get()->map(fn (Event $e) => $data->eventBlock($e, $e->series?->name, false))->all())];
+        return ['blocks' => $own === null ? $data->series($person instanceof Person && $person->canViewFinance()) : $data->blocks(Event::query()->whereIn('id', $own)->with('series')->orderBy('starts_at')->get(), false)];
     }
 }

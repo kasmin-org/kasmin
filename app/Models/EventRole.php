@@ -304,17 +304,52 @@ class EventRole extends BaseModel
         return $counts;
     }
 
-    public function occupied(): int
+    /**
+     * The same of many roles (of one event or of several) with one query, by the id of the role – for pages that show them
+     * all. Only for showing: before a place is given, the role is asked itself, at that moment.
+     *
+     * @param  iterable<self>  $roles
+     * @return array<int, array{regular: int, reserve: int, waiting: int}>
+     */
+    public static function countsOf(iterable $roles): array
     {
-        $counts = $this->counts();
+        $ids = $counts = $events = [];
+        foreach ($roles as $role) {
+            $events[$role->event_id] = $role->event_id;
+            $ids[$role->event_id.'|'.$role->role_key] = $role->id;
+            $counts[$role->id] = ['regular' => 0, 'reserve' => 0, 'waiting' => 0];
+        }
+        if ($ids === []) {
+            return [];
+        }
+        $rows = Participation::query()->whereIn('event_id', array_values($events))->whereIn('status', [...self::OCCUPYING, 'waitlist'])
+            ->toBase()->select('event_id', 'role_key', 'status', 'reserve_place')->selectRaw('count(*) as people')->groupBy('event_id', 'role_key', 'status', 'reserve_place')->get();
+        foreach ($rows as $row) {
+            $id = $ids[$row->event_id.'|'.$row->role_key] ?? null;
+            if ($id !== null) {
+                $counts[$id][$row->status === 'waitlist' ? 'waiting' : ((bool) $row->reserve_place ? 'reserve' : 'regular')] += is_numeric($row->people) ? (int) $row->people : 0;
+            }
+        }
+
+        return $counts;
+    }
+
+    /** @param  array{regular: int, reserve: int, waiting: int}|null  $counts  from countsOf(), for a page that shows many roles */
+    public function occupied(?array $counts = null): int
+    {
+        $counts ??= $this->counts();
 
         return $counts['regular'] + $counts['reserve'];
     }
 
-    /** Regular places that nobody has (places − reserve places − people with a regular place), null = unlimited. */
-    public function bookableLeft(): ?int
+    /**
+     * Regular places that nobody has (places − reserve places − people with a regular place), null = unlimited.
+     *
+     * @param  array{regular: int, reserve: int, waiting: int}|null  $counts
+     */
+    public function bookableLeft(?array $counts = null): ?int
     {
-        return $this->capacity === null ? null : max(0, $this->capacity - $this->reserve_places - $this->counts()['regular']);
+        return $this->capacity === null ? null : max(0, $this->capacity - $this->reserve_places - ($counts ?? $this->counts())['regular']);
     }
 
     /**
@@ -327,14 +362,16 @@ class EventRole extends BaseModel
         return $this->waitlist_first || $this->waitlistLength() > 0 ? 0 : $this->bookableLeft();
     }
 
-    public function reserveLeft(): int
+    /** @param  array{regular: int, reserve: int, waiting: int}|null  $counts */
+    public function reserveLeft(?array $counts = null): int
     {
-        return max(0, $this->reserve_places - $this->counts()['reserve']);
+        return max(0, $this->reserve_places - ($counts ?? $this->counts())['reserve']);
     }
 
-    public function waitlistLength(): int
+    /** @param  array{regular: int, reserve: int, waiting: int}|null  $counts */
+    public function waitlistLength(?array $counts = null): int
     {
-        return $this->counts()['waiting'];
+        return ($counts ?? $this->counts())['waiting'];
     }
 
     public function allowsAge(?int $age): bool

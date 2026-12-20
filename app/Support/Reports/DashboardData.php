@@ -22,6 +22,7 @@ use App\Support\Forms\Forms;
 use App\Support\LocalTime;
 use App\Support\Mail\HeldMails;
 use App\Support\People\Duplicates;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -37,30 +38,49 @@ class DashboardData
      */
     public function series(bool $withFinance): array
     {
-        $blocks = [];
+        $events = new EloquentCollection;
         foreach (EventSeries::query()->orderBy('name')->get() as $series) {
             $event = Event::query()->where('event_series_id', $series->id)->whereNotIn('status', ['cancelled', 'draft'])->where('ends_at', '>=', now())->oldest('starts_at')->first()
                 ?? Event::query()->where('event_series_id', $series->id)->latest('starts_at')->first();
             if ($event !== null) {
-                $blocks[] = $this->eventBlock($event, $series->name, $withFinance);
+                $events->push($event->setRelation('series', $series));
             }
         }
         foreach (Event::query()->whereNull('event_series_id')->whereNotIn('status', ['cancelled', 'draft'])->where('ends_at', '>=', now())->oldest('starts_at')->limit(3)->get() as $event) {
-            $blocks[] = $this->eventBlock($event, null, $withFinance);
+            $events->push($event->setRelation('series', null));
         }
 
-        return $blocks;
+        return $this->blocks($events, $withFinance);
     }
 
-    /** @return array<string, mixed> */
-    public function eventBlock(Event $event, ?string $series, bool $withFinance): array
+    /**
+     * The blocks of several events, with the places of all their roles counted at once.
+     *
+     * @param  EloquentCollection<int, Event>  $events  with their series
+     * @return list<array<string, mixed>>
+     */
+    public function blocks(EloquentCollection $events, bool $withFinance): array
+    {
+        $events->loadMissing('roles');
+        $counts = EventRole::countsOf($events->flatMap(fn (Event $event) => $event->roles));
+
+        return array_values($events->map(fn (Event $event): array => $this->eventBlock($event, $event->series?->name, $withFinance, $counts))->all());
+    }
+
+    /**
+     * @param  array<int, array{regular: int, reserve: int, waiting: int}>|null  $counts  the places of the roles when several blocks are made (blocks())
+     * @return array<string, mixed>
+     */
+    public function eventBlock(Event $event, ?string $series, bool $withFinance, ?array $counts = null): array
     {
         $event->loadMissing('roles');
+        $counts ??= EventRole::countsOf($event->roles);
         $occupying = ['requested', 'registered', 'confirmed', 'offered', 'attended'];
-        $roles = $event->roles->map(fn ($r) => [
-            'role' => $r->label(), 'role_id' => $r->id, 'capacity' => $r->capacity, 'occupied' => $r->occupied(), 'bookable_left' => $r->bookableLeft(),
-            'reserve_left' => $r->reserveLeft(), 'waitlist' => $r->waitlistLength(),
+        $roles = $event->roles->map(fn (EventRole $r) => [
+            'role' => $r->label(), 'role_id' => $r->id, 'capacity' => $r->capacity, 'occupied' => $r->occupied($counts[$r->id] ?? null), 'bookable_left' => $r->bookableLeft($counts[$r->id] ?? null),
+            'reserve_left' => $r->reserveLeft($counts[$r->id] ?? null), 'waitlist' => $r->waitlistLength($counts[$r->id] ?? null),
         ])->values()->all();
+        $bus = Bus::status($event);
         $block = [
             'id' => $event->id, 'series' => $series, 'title' => $event->title, 'starts_at' => $event->starts_at, 'status' => $event->status,
             'days' => (int) LocalTime::today()->diffInDays(LocalTime::date($event->starts_at), false),
@@ -69,8 +89,8 @@ class DashboardData
             'open_places' => collect($roles)->contains(fn ($r) => $r['capacity'] !== null) ? (int) collect($roles)->sum(fn ($r) => $r['bookable_left'] ?? 0) : null, // roles without a limit do not count
             'reserve_left' => array_sum(array_column($roles, 'reserve_left')),
             'roles' => $roles,
-            'bus' => Bus::status($event),
-            'bus_summary' => Bus::summary($event),
+            'bus' => $bus,
+            'bus_summary' => Bus::line($bus),
             'latest' => Participation::query()->where('event_id', $event->id)->whereNotIn('status', ['cancelled', 'declined'])->with('person')
                 ->orderByDesc('registered_at')->limit(3)->get()
                 ->map(fn (Participation $p) => ['name' => $p->person?->fullName(), 'at' => $p->registered_at, 'role' => EventRole::nameIn($event, $p->role_key), 'status' => $p->status])->all(),
@@ -174,14 +194,17 @@ class DashboardData
             return [];
         }
         $result = [];
-        foreach (Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])->oldest('starts_at')->limit(4)->get() as $event) {
-            $people = [];
-            foreach (Participation::query()->where('event_id', $event->id)->whereIn('status', ['registered', 'confirmed', 'offered'])->with('person.guardians')->get() as $p) {
-                if ($p->person !== null) {
-                    $people[] = $p->person;
-                }
+        $events = Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])->oldest('starts_at')->limit(4)->get();
+        // The people of all these events and what they have filled in, read at once and not once per event.
+        $byEvent = [];
+        foreach (Participation::query()->whereIn('event_id', $events->modelKeys())->whereIn('status', ['registered', 'confirmed', 'offered'])->with('person.guardians')->orderBy('id')->get() as $p) {
+            if ($p->person !== null) {
+                $byEvent[$p->event_id][] = $p->person;
             }
-            $status = app(Forms::class)->forPeople($people);
+        }
+        $status = app(Forms::class)->forPeople(collect($byEvent)->flatten(1)->unique('id')->values()->all());
+        foreach ($events as $event) {
+            $people = $byEvent[$event->id] ?? [];
             foreach ($forms as $form) {
                 $counts = ['confirmed' => 0, 'missing' => 0, 'changed' => 0];
                 foreach ($people as $person) {

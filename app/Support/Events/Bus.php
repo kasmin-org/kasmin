@@ -26,17 +26,28 @@ class Bus
         if ($event->bus_seats === null) {
             return null;
         }
-        $people = fn (bool $bus): int => Participation::query()->where('event_id', $event->id)->whereIn('status', self::STATUSES)->where('bus', $bus)->count();
-        $riders = $people(true);
+        $people = [0, 0]; // not on the bus, on the bus
+        foreach (Participation::query()->where('event_id', $event->id)->whereIn('status', self::STATUSES)->toBase()->select('bus')->selectRaw('count(*) as people')->groupBy('bus')->get() as $row) {
+            $people[(bool) $row->bus ? 1 : 0] += is_numeric($row->people) ? (int) $row->people : 0;
+        }
+        $riders = $people[1];
 
-        return ['seats' => $event->bus_seats, 'riders' => $riders, 'free' => max(0, $event->bus_seats - $riders), 'over' => max(0, $riders - $event->bus_seats), 'not_on_bus' => $people(false)];
+        return ['seats' => $event->bus_seats, 'riders' => $riders, 'free' => max(0, $event->bus_seats - $riders), 'over' => max(0, $riders - $event->bus_seats), 'not_on_bus' => $people[0]];
     }
 
     /** One line for the team, e.g. "Bus: 48 of 50 seats taken, 2 free. Not on the bus: 6." Null without a booked bus. */
     public static function summary(Event $event): ?string
     {
-        $status = self::status($event);
+        return self::line(self::status($event));
+    }
 
+    /**
+     * The same line from a status already worked out.
+     *
+     * @param  array{seats: int, riders: int, free: int, over: int, not_on_bus: int}|null  $status
+     */
+    public static function line(?array $status): ?string
+    {
         return $status === null ? null : (string) __($status['over'] > 0 ? 'events.bus.over' : 'events.bus.ok', $status);
     }
 

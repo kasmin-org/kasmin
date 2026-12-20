@@ -61,7 +61,7 @@ exist. A mail to everybody knows no invoice number:
 |---|---|---|
 | General | mail to everybody or to a group, newsletter, mails about the login | none |
 | Event | information about an event, mailings to its participants | event, registration |
-| Forms | asking for a person form: request, yearly confirmation, reminder, thanks (the safety sheet and the general templates *Fill in a form* …) | event, form |
+| Forms | asking for a person form: request, yearly confirmation, reminder (the safety sheet and the general templates *Fill in a form* …) | event, form |
 | Registration and waitlist | confirmation, waitlist position, offer of a place, cancellation | event, registration |
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |
 | Membership and groups | offer of a place in a group, membership ended on non-payment | group, membership |
@@ -99,7 +99,7 @@ available):
 | `{{ organisation.name }}` | your organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | personal login link (limited, valid 30 days) and portal |
 
-**Mails of the safety sheet** (request, yearly confirmation, thanks, reminder): for an adult who fills in its own sheet the
+**Mails of the safety sheet** (request, yearly confirmation, reminder): for an adult who fills in its own sheet the
 standard texts say "your safety sheet" instead of "the safety sheet of Kim"; for a legal guardian they name the children,
 e.g. "the safety sheet of Ann and Ben".
 

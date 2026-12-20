@@ -68,15 +68,13 @@ class SafetySheetPortalTest extends TestCase
         $this->travel(400)->days();
         $page = $this->get($this->url)->assertOk()->assertSee('We have prefilled all existing information – please check it and confirm.');
         $page->assertSee('Inhaler, 2 puffs, mornings')->assertSeeHtml('Sleeps badly');
-        // The summary by e-mail is still offered at the bottom.
-        $page->assertSeeHtml('name="summary"');
 
         // Confirmed unchanged by sending the prefilled form.
-        $this->post($this->url, ['values' => app(Forms::class)->prefill($this->sheet, $this->child), 'contacts_shown' => '1', 'summary' => 'without_numbers'])->assertRedirect();
+        $this->post($this->url, ['values' => app(Forms::class)->prefill($this->sheet, $this->child), 'contacts_shown' => '1'])->assertRedirect();
         $this->assertSame('confirmed', app(Forms::class)->status($this->sheet, $this->child));
-        $this->assertSame(['form.confirmed_unchanged', 'form.summary_sent'], AuditEvent::query()->where('action', 'like', 'form.%')->latest('id')->limit(2)->pluck('action')->reverse()->values()->all());
+        $this->assertSame('form.confirmed_unchanged', AuditEvent::query()->where('action', 'like', 'form.%')->latest('id')->value('action'));
         $this->assertSame(2, FormResponse::query()->count());
-        $this->assertTrue(OutgoingMail::query()->exists(), 'thank-you mail with the summary');
+        $this->assertFalse(OutgoingMail::query()->exists(), 'the portal says that the form is saved; no mail follows');
     }
 
     public function test_emergency_contacts_are_a_numbered_list_with_the_legal_guardian_first_and_fixed(): void

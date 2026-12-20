@@ -76,7 +76,7 @@ final class AuditCategories
      * Actions that are about health data when their entry says so ('confidential' => true in the details): saving a form
      * with confidential fields (the safety sheet), sending its summary, reminding of it, exporting a list with health data.
      */
-    public const array CONFIDENTIAL = ['form.saved', 'form.saved_by_api', 'form.confirmed_unchanged', 'form.summary_sent', 'form.reminded', 'list.exported'];
+    public const array CONFIDENTIAL = ['form.saved', 'form.saved_by_api', 'form.confirmed_unchanged', 'form.reminded', 'list.exported'];
 
     /** An export of a table of the admin interface belongs to the area of its page (details: 'area'). */
     private const array AREAS = [

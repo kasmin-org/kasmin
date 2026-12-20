@@ -390,6 +390,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   with one click (RFC 8058). Mailings no longer leave out people per event series or group; mails about the own registrations and
   invoices still come to everybody. The consents have no columns `subject_type` and `subject_id` any more; a stored kind that
   Kasmin no longer knows is shown as it is stored ([Mail](docs/admin/mail.md#unsubscribing)).
+- **BREAKING: no mail after a form.** The *thank-you mail after filling in* of a form and the *summary by e-mail* are gone: the summary
+  sent the health data of a child as a PDF by unencrypted mail, which Kasmin avoids everywhere else. The portal says that the form is
+  saved, and the answers can be read there at any time. The mail templates *Thank you for a form* and *Thank you, safety sheet confirmed*
+  are no longer installed. REST and MCP: `thanks` in `mail_templates` of a form definition is gone (refused with 422, as every unknown
+  kind).
 - **BREAKING: a registration is always binding.** The tick *Registration binding immediately* of an event and the state *Requested* are
   gone: such a request was on no list, got no invoice, and nobody was told when the team confirmed it. Where the team decides who takes
   part, tick *New registrations go to the waitlist* in the role and offer the places from the waitlist

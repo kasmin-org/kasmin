@@ -30,7 +30,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $request_template_id
  * @property int|null $confirm_template_id
  * @property int|null $reminder_template_id
- * @property int|null $thanks_template_id
  */
 class Form extends BaseModel
 {
@@ -84,24 +83,19 @@ class Form extends BaseModel
     /** The groups of mail templates a form may use for its mails – the admin interface offers only these, REST and MCP refuse others. */
     public const array MAIL_TEMPLATE_GROUPS = ['form', 'event'];
 
-    public const array MAILS = ['request' => 'form_request', 'confirm' => 'form_confirm', 'reminder' => 'form_reminder', 'thanks' => 'form_thanks'];
+    public const array MAILS = ['request' => 'form_request', 'confirm' => 'form_confirm', 'reminder' => 'form_reminder'];
 
     /**
      * The template of a mail of the form: its own, else the general standard template; null when neither is active. A
-     * request or a yearly confirmation without an active template becomes a reminder; a thank-you mail is only sent with
-     * a template chosen at the form.
+     * request or a yearly confirmation without an active template becomes a reminder.
      */
     public function mailTemplate(string $kind): ?MailTemplate
     {
-        $fallback = fn () => in_array($kind, ['reminder', 'thanks'], true) ? null : $this->mailTemplate('reminder');
+        $fallback = fn () => $kind === 'reminder' ? null : $this->mailTemplate('reminder');
         $own = $this->getAttribute($kind.'_template_id');
         if ($own !== null) {
             return MailTemplate::query()->whereKey($own)->where('active', true)->first() ?? $fallback();
         }
-        if ($kind === 'thanks') {
-            return null;
-        }
-
         return MailTemplate::query()->where('key', self::MAILS[$kind])->where('active', true)->first() ?? $fallback();
     }
 

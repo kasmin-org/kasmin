@@ -60,11 +60,7 @@ Das Sicherheitsblatt enthält Gesundheitsdaten. Darum:
   Personen, und jede Ansicht wird protokolliert;
 - stehen die Werte nie in Mails;
 - stehen Ihre **Notfallkontakte** auf dem Blatt (Sie zuerst, dann weitere Kontakte), mit dem Link **Notfallkontakte
-  ändern** (siehe [Notfallkontakte](emergency-contacts.md));
-- bekommen Sie nach dem Speichern oder Bestätigen des Sicherheitsblatts eines Kindes eine Dankesmail. Unter
-  *Zusammenfassung per E-Mail an mich selbst* können Sie **Alle Angaben außer Versicherungsnummern** wählen: Dann enthält
-  die Mail eine Zusammenfassung für Ihre Unterlagen, nur an Ihre eigene Adresse. Voreingestellt ist *Keine
-  Zusammenfassung*.
+  ändern** (siehe [Notfallkontakte](emergency-contacts.md)).
 
 Ein Kind mit eigenem Zugang sieht sein Sicherheitsblatt, kann es aber nicht ändern.
 

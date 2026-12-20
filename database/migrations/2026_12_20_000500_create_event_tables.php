@@ -61,7 +61,6 @@ return new class extends Migration
                 $table->foreignId('request_template_id')->nullable()->constrained('mail_templates')->nullOnDelete();
                 $table->foreignId('confirm_template_id')->nullable()->constrained('mail_templates')->nullOnDelete();
                 $table->foreignId('reminder_template_id')->nullable()->constrained('mail_templates')->nullOnDelete();
-                $table->foreignId('thanks_template_id')->nullable()->constrained('mail_templates')->nullOnDelete();
                 $table->datetimes();
             });
 

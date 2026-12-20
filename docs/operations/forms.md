@@ -1,13 +1,13 @@
 # Form settings – technical details
 
-No form of Kasmin is special because of its internal key. What the safety sheet does – confidential lists, reminders, the dashboard, the thank-you mail – are **settings of every person form**. This page explains the
+No form of Kasmin is special because of its internal key. What the safety sheet does – confidential lists, reminders, the dashboard – are **settings of every person form**. This page explains the
 settings, where each one acts and the limits. The short version for daily work is on the page
 [Forms and safety sheet](../admin/forms.md).
 
 ## Why settings instead of a fixed safety sheet
 
 The reminder automation, the list *Forms still missing*, the dashboard, the notification *Health data*, the
-confidential lists, the tasks in the portal and the thank-you mail all ask for a setting of the form, never for a certain form. So
+confidential lists and the tasks in the portal all ask for a setting of the form, never for a certain form. So
 an organisation can have a second form with reminders – say a bike check before a cycling tour – or call its sheet
 differently; the safety sheet simply has all of these settings switched on.
 
@@ -18,7 +18,7 @@ differently; the safety sheet simply has all of these settings switched on.
 | **Contains health data** | in the administration the answers are seen only by who may see health data: page of the person, event folder, list *Changes*; only such a person puts them onto an [own list](../admin/lists.md#own-lists) that is not confidential; a change goes to the topic *Health data* (otherwise *Updated information*); a child with its own login sees the form only once it is filled in; the list *Answers* shows the other forms |
 | **Ask for it for events** | list *Forms still missing*, the dashboard box *Forms for events*, the task in the portal, the period *confirm again … days before the event* of an event |
 | **Send reminders** | the automation *Form reminders* and the button *Remind* of the list *Forms still missing* |
-| **Mail templates** | first request, yearly confirmation, reminder, thank-you mail (see below) |
+| **Mail templates** | first request, yearly confirmation, reminder (see below) |
 | **Minimum / maximum age** | the status of the form: younger or older → *does not apply* / *no longer needed* |
 | **Emergency contacts on top** | unchanged: the contacts in the form and on the person page |
 
@@ -44,7 +44,6 @@ standard templates name the form by a placeholder:
 | Fill in a form | `form_request` | first mail of a reminder series, when something is missing |
 | Yearly confirmation of a form | `form_confirm` | first mail, when every form of the family only has to be confirmed |
 | Form reminder | `form_reminder` | every further mail; the button *Remind* |
-| Thank you for a form | `form_thanks` | only when chosen at a form |
 
 A form uses its own template when one is chosen, else the general one. A request or confirmation without an active template
 becomes a reminder; without a reminder template no mail is sent. The placeholders of the group **Forms**:
@@ -70,7 +69,7 @@ are under **Earlier forms** (collapsed).
 
 The form definition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) carries
 `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` and `mail_templates`
-(`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, internal keys; `null` = general template).
+(`{"request": "safety_sheet_request", "confirm": …, "reminder": …}`, internal keys; `null` = general template).
 The list of forms (`GET /api/v1/forms`)
 shows the ages and the three settings. The action of the automation is `form_reminder`; without `config.form` it
 reminds of every form with *Send reminders*, with `config.form` only of that form – and only while it has *Send reminders*:

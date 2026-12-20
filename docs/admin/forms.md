@@ -211,8 +211,8 @@ tetanus. It offers a choice instead of a free entry:
 ```
 
 - **Stored** is the year (`{"year": 2010}`) or the choice taken (`{"option": 15}`), as for every choice.
-- **Shown** with the age where the person is known: the portal, the read-only view of a child, the person page, the
-  summary by e-mail and the event folder show "2010 (Vincent was 3 years old)". Lists and exports show the year ("2010")
+- **Shown** with the age where the person is known: the portal, the read-only view of a child, the person page
+  and the event folder show "2010 (Vincent was 3 years old)". Lists and exports show the year ("2010")
   or "No" / "Unknown".
 - **The age** is the year minus the birth year – the age the person reached in that year (Vincent turned 3 in 2010).
 - **Checked:** a year from the birth year to this year, or one of the choices. A birth date in the future (a typing error)
@@ -347,13 +347,12 @@ information and is confirmed with the button at the bottom after a look at every
   yes                 "We have prefilled all existing information – please check it and confirm."
   no                  "Please fill in the form, check your information and confirm it at the very bottom."
 
-  … emergency contacts … questions … summary by e-mail … [ Save and confirm ]
+  … emergency contacts … questions … [ Save and confirm ]
 ```
 
 Every save or confirmation is a new version with date and person; the history shows which fields changed. Sending the
 prefilled form unchanged is recorded as *confirmed unchanged*. An answer to a question that was removed from the form
-since does not count as a change. The **summary by e-mail** can still be chosen when the form is sent (see
-*Confidentiality*).
+since does not count as a change. The portal confirms that the form is saved; no mail follows.
 
 **Carried over** fields are prefilled in the next period; a field without *Carry over* is empty again once the
 confirmation is due. *Other important information you would like to tell us* is carried over.
@@ -382,7 +381,6 @@ Every person form has **settings** (section *Behaviour*) – the safety sheet ha
 | *Contains health data* | the answers are in the confidential lists; changes go to the notification *Health data* |
 | *Ask for it for events* | list *Forms still missing*, dashboard, task in the portal |
 | *Send reminders* | automation *Form reminders* and the button *Remind*, with the **mail template for reminders** of the form (empty = the general template that names the form with `{{ form.title }}`) |
-| *Thank-you mail after filling in* | mail to the legal guardian after confirming (empty = none) |
 
 So a second form – e.g. a bike check before a cycling tour – can be asked for and reminded of like the safety sheet.
 Confidential fields stay encrypted and protected with or without *Contains health data*.
@@ -400,9 +398,7 @@ Webhook `form.confirmed`: form, person and time, never values or field names.
 
 - Values are **encrypted** in the database.
 - Health and ID fields are **confidential**: they never appear in mails, notifications or the audit log (the log
-  records *which* fields changed, never the values). The only exception: a legal guardian can send **themselves** a
-  summary after confirming, without insurance and ID numbers (default: no summary). The file is made when the mail is
-  sent and is not stored with the mail; it can be sent for 48 hours.
+  records *which* fields changed, never the values).
 - In the admin interface only the **health officer** and **administrators** see the health data; every view is logged.
 - Children with their own login see their safety sheet read-only; adults fill in their own.
 

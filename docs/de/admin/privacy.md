@@ -155,7 +155,7 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 
 Zwei Aktionen hängen davon ab, worum es geht, wie der Eintrag sagt:
 
-- **Vertrauliche Daten:** Ein Formular speichern, unverändert bestätigen und seine Zusammenfassung senden ist *Formulare* – aber
+- **Vertrauliche Daten:** Ein Formular speichern und unverändert bestätigen ist *Formulare* – aber
   *Gesundheitsdaten*, wenn das Formular vertrauliche Felder hat (das Sicherheitsblatt). Eine Liste exportieren ist *Veranstaltungen* – aber
   *Gesundheitsdaten* bei einer vertraulichen Liste (Notfallkontakte, Küche …).
 - **Exporte einer Tabelle** (`table.exported`) gehören zum Bereich der Seite: der Export der Rechnungen zu *Finanzen und Buchhaltung*, der

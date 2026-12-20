@@ -38,7 +38,6 @@ return [
     'other_person' => 'Another person', 'other_person_name' => 'Name of the other person', 'person_number' => 'Insurance number',
     'format_invalid' => 'Please check the number: it is not a valid entry (:format).',
     'formats' => ['at_social_insurance' => 'Austria: social insurance number', 'de_health_insurance' => 'Germany: health insurance number', 'ch_ahv' => 'Switzerland: AHV number'],
-    'summary' => 'Summary by e-mail to myself', 'summary_none' => 'No summary', 'summary_without_numbers' => 'All information except insurance numbers', 'summary_hint' => 'The summary contains health information and goes only to your own e-mail address.',
     // A label once per form
     'duplicate_labels' => 'A label appears only once in a form; twice now: :labels. Please give the fields different labels.',
 ];

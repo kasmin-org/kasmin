@@ -217,7 +217,7 @@ einer freien Eingabe gibt es eine Auswahl:
 ```
 
 - **Gespeichert** wird das Jahr (`{"year": 2010}`) oder die gewählte Möglichkeit (`{"option": 15}`), wie bei jeder Auswahl.
-- **Angezeigt** mit dem Alter, wo die Person bekannt ist: Portal, Leseansicht eines Kindes, Personenseite, Zusammenfassung per E-Mail
+- **Angezeigt** mit dem Alter, wo die Person bekannt ist: Portal, Leseansicht eines Kindes, Personenseite
   und Mappe der Veranstaltung zeigen „2010 (Vincent war 3 Jahre alt)“. Listen und Exporte zeigen das Jahr („2010“) bzw. „Nein“ / „Unbekannt“.
 - **Das Alter** ist das Jahr minus Geburtsjahr – das Alter, das die Person in diesem Jahr erreicht hat (Vincent wurde 2010 drei).
 - **Geprüft:** ein Jahr vom Geburtsjahr bis heute oder eine der Möglichkeiten. Ein Geburtsdatum in der Zukunft (ein Tippfehler) bietet
@@ -287,7 +287,7 @@ Platzhalter in Mailvorlagen funktionieren also weiter.
 ### Eine Bezeichnung nur einmal je Formular
 
 In einem Formular kommt **jede Bezeichnung nur einmal** vor: Zwei Felder *Allergien* ließen sich in Listen, im
-Excel-Export, in der Zusammenfassung, in Mail-Platzhaltern und im Verlauf nicht unterscheiden. Bezeichnungen gelten ohne Rücksicht
+Excel-Export, in Mail-Platzhaltern und im Verlauf nicht unterscheiden. Bezeichnungen gelten ohne Rücksicht
 auf Groß-/Kleinschreibung und Leerzeichen als gleich – *Allergien*, *allergien* und *Allergien* mit einem Leerzeichen am Ende sind dieselbe Bezeichnung. Der
 Formular-Editor zeigt den Fehler bei den Feldern und speichert nichts; die API (`PUT /forms/{form}/definition`) und MCP
 (`save_form_definition`) antworten mit 422 (Feld `fields`). Verschiedene Formulare dürfen natürlich dieselbe Bezeichnung verwenden.
@@ -351,13 +351,12 @@ und wird nach dem Durchsehen mit dem Knopf ganz unten bestätigt.
   ja                    „Wir haben alle bestehenden Angaben vorausgefüllt – bitte kontrollieren und bestätigen.“
   nein                  „Bitte füllen Sie das Formular aus, prüfen Sie Ihre Angaben und bestätigen Sie sie ganz unten.“
 
-  … Notfallkontakte … Fragen … Zusammenfassung per E-Mail … [ Speichern und bestätigen ]
+  … Notfallkontakte … Fragen … [ Speichern und bestätigen ]
 ```
 
 Jedes Speichern und jede Bestätigung ist eine neue Version mit Datum und Person; der Verlauf zeigt, welche Felder sich geändert haben.
 Wird das vorausgefüllte Formular unverändert abgeschickt, gilt es als *unverändert bestätigt*. Eine Antwort auf eine Frage, die
-inzwischen aus dem Formular entfernt wurde, zählt nicht als Änderung. Die **Zusammenfassung per E-Mail** lässt sich beim Abschicken
-weiterhin wählen (siehe *Vertraulichkeit*).
+inzwischen aus dem Formular entfernt wurde, zählt nicht als Änderung. Das Portal bestätigt, dass das Formular gespeichert ist; eine Mail folgt nicht.
 
 Felder mit **Übernahme** sind in der nächsten Periode vorausgefüllt; ein Feld ohne *Übernahme* ist leer, sobald die Bestätigung fällig
 ist. *Sonstige wichtige Informationen, die Sie uns mitteilen möchten* wird übernommen.
@@ -386,7 +385,6 @@ Jedes Personenformular hat **Einstellungen** (Abschnitt *Verhalten*) – beim Si
 | *Enthält Gesundheitsdaten* | die Antworten stehen in den vertraulichen Listen; Änderungen gehen an die Benachrichtigung *Gesundheitsdaten* |
 | *Für Veranstaltungen verlangen* | Liste *Fehlende Formulare*, Dashboard, Aufgabe im Portal |
 | *Erinnerungen schicken* | Automation *Erinnerungen an Formulare* und Knopf *Erinnern*, mit der **Mailvorlage für Erinnerungen** des Formulars (leer = die allgemeine Vorlage, die das Formular mit `{{ form.title }}` nennt) |
-| *Dankesmail nach dem Ausfüllen* | Mail an die erziehungsberechtigte Person nach der Bestätigung (leer = keine) |
 
 So lässt sich ein zweites Formular – etwa ein Fahrrad-Check vor einer Radtour – wie das Sicherheitsblatt verlangen und erinnern.
 Vertrauliche Felder bleiben mit und ohne *Enthält Gesundheitsdaten* verschlüsselt und geschützt.
@@ -405,9 +403,7 @@ Webhook `form.confirmed`: Formular, Person und Zeit, nie Werte oder Feldnamen.
 
 - Werte werden in der Datenbank **verschlüsselt**.
 - Felder zu Gesundheit und Ausweis sind **vertraulich**: Sie erscheinen nie in Mails, Benachrichtigungen oder im Audit-Protokoll (das Protokoll
-  hält fest, *welche* Felder sich geändert haben, nie die Werte). Die einzige Ausnahme: Eine erziehungsberechtigte Person kann **sich selbst** nach der Bestätigung
-  eine Zusammenfassung senden, ohne Versicherungs- und Ausweisnummern (Voreinstellung: keine Zusammenfassung). Die Datei wird beim Senden der Mail
-  erzeugt und nicht mit der Mail gespeichert; sie kann 48 Stunden lang gesendet werden.
+  hält fest, *welche* Felder sich geändert haben, nie die Werte).
 - In der Verwaltung sehen nur die **Rolle Gesundheitsdaten** und **Administratorinnen und Administratoren** die Gesundheitsdaten; jede Ansicht wird protokolliert.
 - Kinder mit eigenem Zugang sehen ihr Sicherheitsblatt, können es aber nicht ändern; Erwachsene füllen ihr eigenes aus.
 

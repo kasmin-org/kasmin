@@ -86,8 +86,6 @@ class FormForm
                     ->placeholder(__('admin.form.general_template'))->visible(fn ($get) => (bool) $get('send_reminders')),
                 Select::make('confirm_template_id')->label(__('admin.form.confirm_template'))->options(fn () => self::mailTemplates())->searchable()
                     ->placeholder(__('admin.form.general_template'))->visible(fn ($get) => (bool) $get('send_reminders')),
-                Select::make('thanks_template_id')->label(__('admin.form.thanks_template'))->options(fn () => self::mailTemplates())->searchable()
-                    ->placeholder(__('admin.form.no_thanks'))->hintIcon(...$hint('thanks_template')),
             ]),
             Section::make(__('admin.form.fields'))->description(__('admin.form.fields_hint'))->columnSpanFull()->schema([
                 // Every field starts collapsed; its label and type are in its title.

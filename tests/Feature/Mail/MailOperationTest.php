@@ -53,7 +53,7 @@ class MailOperationTest extends TestCase
 
     private function mailing(Person ...$people): Mailing
     {
-        $template = MailTemplate::query()->where('key', 'safety_sheet_thanks')->firstOrFail();
+        $template = MailTemplate::query()->where('key', 'safety_sheet_reminder')->firstOrFail();
 
         return Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['person_ids' => array_map(fn (Person $p) => $p->id, $people)]]);
     }

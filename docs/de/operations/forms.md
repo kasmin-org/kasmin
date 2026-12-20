@@ -1,14 +1,14 @@
 # Einstellungen von Formularen – technische Details
 
 Kein Formular von Kasmin ist wegen seines internen Schlüssels besonders. Was das Sicherheitsblatt kann – vertrauliche
-Listen, Erinnerungen, das Dashboard, die Dankesmail –, sind **Einstellungen jedes
+Listen, Erinnerungen, das Dashboard –, sind **Einstellungen jedes
 Personenformulars**. Diese Seite erklärt die Einstellungen, wo jede wirkt, und die Grenzen. Die
 Kurzfassung für die tägliche Arbeit steht auf der Seite [Formulare und Sicherheitsblatt](../admin/forms.md).
 
 ## Warum Einstellungen statt eines festen Sicherheitsblatts
 
 Die Erinnerungs-Automation, die Liste *Fehlende Formulare*, das Dashboard, die Benachrichtigung *Gesundheitsdaten*, die
-vertraulichen Listen, die Aufgaben im Portal und die Dankesmail fragen alle nach einer Einstellung des Formulars, nie
+vertraulichen Listen und die Aufgaben im Portal fragen alle nach einer Einstellung des Formulars, nie
 nach einem bestimmten Formular. So kann ein Verein ein zweites Formular mit Erinnerungen haben – etwa einen Fahrrad-Check vor
 einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einfach alle diese Einstellungen an.
 
@@ -19,7 +19,7 @@ einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einf
 | **Enthält Gesundheitsdaten** | die Antworten sieht in der Verwaltung nur, wer Gesundheitsdaten sehen darf: Seite der Person, Mappe der Veranstaltung, Liste *Änderungen*; in eine [eigene Liste](../admin/lists.md#eigene-listen), die nicht vertraulich ist, nimmt sie nur so eine Person auf; eine Änderung geht an das Thema *Gesundheitsdaten* (sonst *Geänderte Angaben*); ein Kind mit eigenem Login sieht das Formular erst, wenn es ausgefüllt ist; die Liste *Antworten* zeigt die anderen Formulare |
 | **Für Veranstaltungen verlangen** | Liste *Fehlende Formulare*, Dashboard-Kasten *Formulare für Veranstaltungen*, Aufgabe im Portal, die Frist *… Tage vor der Veranstaltung neu bestätigen* einer Veranstaltung |
 | **Erinnerungen schicken** | die Automation *Erinnerungen an Formulare* und der Knopf *Erinnern* der Liste *Fehlende Formulare* |
-| **Mailvorlagen** | erste Aufforderung, jährliche Bestätigung, Erinnerung, Dankesmail (siehe unten) |
+| **Mailvorlagen** | erste Aufforderung, jährliche Bestätigung, Erinnerung (siehe unten) |
 | **Mindest- / Höchstalter** | der Status des Formulars: jünger oder älter → *gilt nicht* / *nicht mehr nötig* |
 | **Notfallkontakte oben anzeigen** | unverändert: die Kontakte im Formular und auf der Personenseite |
 
@@ -45,7 +45,6 @@ allgemeine Standardvorlagen nennen das Formular über einen Platzhalter:
 | Formular ausfüllen | `form_request` | erste Mail einer Erinnerungsreihe, wenn etwas fehlt |
 | Formular jährlich bestätigen | `form_confirm` | erste Mail, wenn alle Formulare der Familie nur zu bestätigen sind |
 | Erinnerung Formular | `form_reminder` | jede weitere Mail; der Knopf *Erinnern* |
-| Danke für ein Formular | `form_thanks` | nur, wenn beim Formular gewählt |
 
 Ein Formular nimmt seine eigene Vorlage, wenn eine gewählt ist, sonst die allgemeine. Eine Aufforderung oder Bestätigung ohne
 aktive Vorlage wird zur Erinnerung; ohne Erinnerungsvorlage geht keine Mail. Die Platzhalter der Gruppe **Formulare**:
@@ -71,7 +70,7 @@ stehen unter **Frühere Formulare** (eingeklappt).
 
 Die Formulardefinition (`GET/PUT /api/v1/forms/{form}/definition`, MCP `get_form_definition` / `save_form_definition`) enthält
 `min_age`, `max_age`, `health_data`, `send_reminders`, `track_missing` und `mail_templates`
-(`{"request": "safety_sheet_request", "confirm": …, "reminder": …, "thanks": …}`, interne Schlüssel; `null` = allgemeine Vorlage).
+(`{"request": "safety_sheet_request", "confirm": …, "reminder": …}`, interne Schlüssel; `null` = allgemeine Vorlage).
 Die Liste der Formulare
 (`GET /api/v1/forms`) zeigt die Alter und die drei Einstellungen. Die Aktion der Automation ist
 `form_reminder`; ohne `config.form` erinnert sie an jedes Formular mit *Erinnerungen schicken*, mit `config.form` nur an

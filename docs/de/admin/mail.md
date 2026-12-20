@@ -62,7 +62,7 @@ es gibt. Eine Mail an alle kennt keine Rechnungsnummer:
 |---|---|---|
 | Allgemein | Mail an alle oder an eine Gruppe, Newsletter, Mails zur Anmeldung | keine |
 | Veranstaltung | Informationen zu einer Veranstaltung, Aussendungen an ihre Teilnehmenden | Veranstaltung, Anmeldung |
-| Formulare | Bitte um ein Personenformular: Aufforderung, jährliche Bestätigung, Erinnerung, Dank (das Sicherheitsblatt und die allgemeinen Vorlagen *Formular ausfüllen* …) | Veranstaltung, Formular |
+| Formulare | Bitte um ein Personenformular: Aufforderung, jährliche Bestätigung, Erinnerung (das Sicherheitsblatt und die allgemeinen Vorlagen *Formular ausfüllen* …) | Veranstaltung, Formular |
 | Anmeldung und Warteliste | Bestätigung, Wartelistenplatz, Platzangebot, Abmeldung | Veranstaltung, Anmeldung |
 | Rechnung und Zahlung | Rechnung, Zahlungserinnerung, Mahnung, Zahlungsbestätigung | Rechnung, Veranstaltung |
 | Mitgliedschaft und Gruppen | Platzangebot einer Gruppe, Mitgliedschaft wegen Nichtzahlung beendet | Gruppe, Mitgliedschaft |
@@ -100,7 +100,7 @@ zur Verfügung):
 | `{{ organisation.name }}` | Ihre Organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | persönlicher Anmeldelink (eingeschränkt, 30 Tage gültig) und Portal |
 
-**Mails zum Sicherheitsblatt** (Anfrage, jährliche Bestätigung, Dank, Erinnerung): Für eine erwachsene Person, die ihr eigenes
+**Mails zum Sicherheitsblatt** (Anfrage, jährliche Bestätigung, Erinnerung): Für eine erwachsene Person, die ihr eigenes
 Blatt ausfüllt, sagen die Standardtexte „Ihr Sicherheitsblatt“ statt „das Sicherheitsblatt von Kim“; für eine
 erziehungsberechtigte Person nennen sie die Kinder, z. B. „das Sicherheitsblatt von Ann und Ben“.
 

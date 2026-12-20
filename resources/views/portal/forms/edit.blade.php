@@ -25,7 +25,6 @@
         @foreach ($form->fields as $field)
             @include('portal.forms.field', ['field' => $field, 'values' => $values])
         @endforeach
-        @include('portal.forms.summary', ['id' => 'save'])
         <button class="w-full rounded-lg bg-kasmin-600 hover:bg-kasmin-700 px-4 py-3 font-semibold text-white" data-confirm-form>{{ __('forms.save_confirm') }}</button>
         <x-first-error />
     </form>

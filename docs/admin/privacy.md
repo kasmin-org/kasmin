@@ -146,7 +146,7 @@ categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-cate
 
 Two actions depend on what they are about, as the entry says:
 
-- **Confidential data:** saving a form, confirming it unchanged and sending its summary is *Forms* – but *Health data* when the form has
+- **Confidential data:** saving a form and confirming it unchanged is *Forms* – but *Health data* when the form has
   confidential fields (the safety sheet). Exporting a list is *Events* – but *Health data* for a confidential list (emergency contacts, kitchen …).
 - **Exports of a table** (`table.exported`) belong to the area of the page: the export of the invoices to *Finance and accounting*, of
   the people to *People and memberships*; an export of the audit log itself is *Settings and system*.

@@ -150,11 +150,11 @@ class AdultSelfServiceTest extends TestCase
         app(Guardianships::class)->add($kim, $guardian, 'test');
         $this->actingAs($guardian);
         $this->post('/portal/children/'.$kim->public_id.'/forms/'.$this->sheet->id, ['values' => $this->answers()])->assertRedirect();
-        // Kim is 16 a year later: the safety sheet no longer applies – neither filled in nor confirmed (nor its summary mailed).
+        // Kim is 16 a year later: the safety sheet no longer applies – neither filled in nor confirmed.
         $this->travelTo(Carbon::parse('2028-07-01 10:00'));
         $this->assertSame('not_applicable', app(Forms::class)->status($this->sheet, $kim));
         $this->get('/portal/children/'.$kim->public_id.'/forms/'.$this->sheet->id)->assertNotFound();
-        $this->post('/portal/children/'.$kim->public_id.'/forms/'.$this->sheet->id.'/confirm', ['summary' => 'without_numbers'])->assertNotFound();
+        $this->post('/portal/children/'.$kim->public_id.'/forms/'.$this->sheet->id.'/confirm')->assertNotFound();
         $this->assertSame(1, FormResponse::query()->where('person_id', $kim->id)->count());
     }
 

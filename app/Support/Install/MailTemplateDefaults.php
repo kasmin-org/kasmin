@@ -19,7 +19,7 @@ class MailTemplateDefaults
      * The mail templates of the form with the safety information of a child – part of the children content
      * (ChildrenDefaults), not of the base for adults.
      */
-    public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_thanks', 'safety_sheet_reminder', ...self::GUARDIANS];
+    public const array CHILDREN = ['safety_sheet_request', 'safety_sheet_confirm', 'safety_sheet_reminder', ...self::GUARDIANS];
 
     /** What Kasmin itself writes as soon as there are legal guardians, also without the children content (Children::set()). */
     public const array GUARDIANS = ['guardianship_ended'];
@@ -278,13 +278,6 @@ class MailTemplateDefaults
                 'Reminder: “{{ form.title }}”{% if event %} for {{ event.title }}{% endif %}',
                 '<p>Hello {{ recipient.full_name }},</p><p>the form “{{ form.title }}”'.$forEn.' is still missing or not confirmed. Please complete it in the portal'.$dueEn.' – it only takes a few minutes.</p>'.$button('Do it now').$endEn,
             ]],
-            'form_thanks' => ['guardians', ['de' => 'Danke für ein Formular', 'en' => 'Thank you for a form'], [
-                'Danke: „{{ form.title }}“ bestätigt',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>vielen Dank, die Angaben im Formular „{{ form.title }}“'.$forDe.' sind gespeichert und bestätigt. Sie können sie im Portal jederzeit ansehen und ändern.</p>'.$button('Formular öffnen').$endDe,
-            ], [
-                'Thank you: “{{ form.title }}” confirmed',
-                '<p>Hello {{ recipient.full_name }},</p><p>thank you, the information in the form “{{ form.title }}”'.$forEn.' has been saved and confirmed. You can view and change it in the portal at any time.</p>'.$button('Open the form').$endEn,
-            ]],
         ];
     }
 
@@ -321,13 +314,6 @@ class MailTemplateDefaults
             ], [
                 'Please confirm the safety sheet',
                 '<p>Hello {{ recipient.full_name }},</p><p>before {{ event.title }} we need your confirmation that '.$en('your safety sheet', 'the safety sheet').' is still correct. The information is prefilled in the portal – please check it and confirm it at the bottom.</p>'.$button('Open the safety sheet').$privacyEn.$endEn,
-            ]],
-            'safety_sheet_thanks' => ['guardians', ['de' => 'Danke, Sicherheitsblatt bestätigt', 'en' => 'Thank you, safety sheet confirmed'], [
-                'Danke: Sicherheitsblatt bestätigt',
-                '<p>Guten Tag {{ recipient.full_name }},</p><p>vielen Dank, '.$de('Ihr Sicherheitsblatt', 'das Sicherheitsblatt').' ist gespeichert und bestätigt. Sie können es im Portal jederzeit ansehen und ändern.</p>'.$button('Sicherheitsblatt öffnen').$endDe,
-            ], [
-                'Thank you: safety sheet confirmed',
-                '<p>Hello {{ recipient.full_name }},</p><p>thank you, '.$en('your safety sheet', 'the safety sheet').' has been saved and confirmed. You can view and change it in the portal at any time.</p>'.$button('Open the safety sheet').$endEn,
             ]],
             'safety_sheet_reminder' => ['guardians', ['de' => 'Erinnerung Sicherheitsblatt', 'en' => 'Safety sheet reminder'], [
                 'Erinnerung: Sicherheitsblatt für {{ event.title }}',

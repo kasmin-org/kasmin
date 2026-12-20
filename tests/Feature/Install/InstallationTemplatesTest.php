@@ -178,7 +178,7 @@ class InstallationTemplatesTest extends TestCase
         $nothing = ['forms' => 0, 'form_fields' => 0, 'mail_templates' => 0, 'event_templates' => 0, 'lists' => 0];
         $this->install('club', 'de');
         $this->assertSame(0, OwnList::query()->count(), 'no own lists without children');
-        $this->assertEquals(['forms' => 1, 'mail_templates' => 5, 'event_templates' => 1, 'lists' => 4] + $nothing, app(ChildrenDefaults::class)->install('de'));
+        $this->assertEquals(['forms' => 1, 'mail_templates' => 4, 'event_templates' => 1, 'lists' => 4] + $nothing, app(ChildrenDefaults::class)->install('de'));
         $sheet = Form::query()->sole();
         $this->assertStringContainsString('Sicherheitsblatt', (string) $sheet->name);
         $this->assertNotNull($sheet->request_template_id);

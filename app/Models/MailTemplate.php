@@ -43,8 +43,8 @@ class MailTemplate extends BaseModel
     public const STANDARD_GROUPS = [
         'registration_confirmation' => 'registration', 'application_welcome' => 'registration', 'place_offer' => 'registration', 'own_registration_notice' => 'registration',
         'waitlist_position' => 'registration', 'waitlist_offer' => 'registration', 'cancellation_confirmation' => 'registration', 'offer_expired' => 'registration', 'event_cancelled' => 'registration',
-        'safety_sheet_request' => 'form', 'safety_sheet_confirm' => 'form', 'safety_sheet_thanks' => 'form', 'safety_sheet_reminder' => 'form', 'event_information' => 'event',
-        'form_request' => 'form', 'form_confirm' => 'form', 'form_reminder' => 'form', 'form_thanks' => 'form',
+        'safety_sheet_request' => 'form', 'safety_sheet_confirm' => 'form', 'safety_sheet_reminder' => 'form', 'event_information' => 'event',
+        'form_request' => 'form', 'form_confirm' => 'form', 'form_reminder' => 'form',
         'invoice' => 'invoice', 'payment_reminder' => 'invoice', 'payment_overdue' => 'invoice', 'payment_confirmation' => 'invoice',
         'group_place_offer' => 'membership', 'guardianship_ended' => 'general', 'newsletter' => 'newsletter', 'membership_ended_nonpayment' => 'membership',
     ];

@@ -273,7 +273,7 @@ class Letters
                         $invoices[] = [DocumentTemplates::forInvoice($invoice, is_string($key) ? $key : null), DocumentContext::invoice($invoice, $paid, $locale)];
                         $enclosures[] = app(InvoicePdf::class)->fileName($invoice, $paid);
                     }
-                } elseif (isset($attachment['name']) || isset($attachment['file']) || isset($attachment['document_id']) || isset($attachment['form_response_id'])) {
+                } elseif (isset($attachment['name']) || isset($attachment['file']) || isset($attachment['document_id'])) {
                     $enclosures[] = (string) ($attachment['name'] ?? basename((string) ($attachment['file'] ?? __('letters.enclosure'))));
                 }
             }

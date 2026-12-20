@@ -57,10 +57,7 @@ The safety sheet holds health data. That is why:
   logged;
 - the values never appear in mails;
 - your **emergency contacts** are shown on the sheet (you first, then further contacts) with the link **Change the
-  emergency contacts** (see [Emergency contacts](emergency-contacts.md));
-- after saving or confirming the safety sheet of a child you get a thank-you mail. Under *Summary by e-mail to myself* you can choose **All
-  information except insurance numbers**: then the mail has a summary for your own records, sent only to your own
-  address. The default is *No summary*.
+  emergency contacts** (see [Emergency contacts](emergency-contacts.md)).
 
 A child with an own login sees its safety sheet but cannot change it.
 

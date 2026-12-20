@@ -6,11 +6,9 @@ use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Person;
-use App\Support\Audit\Audit;
 use App\Support\Auth\PortalPerson;
 use App\Support\Forms\Audience;
 use App\Support\Forms\Forms;
-use App\Support\Mail\Composer;
 use App\Support\People\Children;
 use App\Support\People\EmergencyContacts;
 use Illuminate\Http\RedirectResponse;
@@ -74,34 +72,15 @@ class PortalFormController extends Controller
         $rules = $this->forms->rules($model, $person, $before) + ($contacts ? EmergencyContacts::rules('contacts', 2 * EmergencyContacts::MAX) + ['contacts.*.all' => ['nullable', 'boolean']] : []);
         $data = $request->validate($rules, [], $this->forms->attributes($model) + ($contacts ? EmergencyContacts::attributes('contacts') : []));
         // The form and its emergency contacts are confirmed together.
-        $response = DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
+        DB::transaction(function () use ($model, $person, $data, $request, $contacts) {
             if ($contacts) {
                 app(EmergencyContacts::class)->saveSheetRows($person, $this->guardian($request), (array) ($data['contacts'] ?? []), 'portal');
             }
 
-            return $this->forms->save($model, $person, (array) ($data['values'] ?? []), $this->guardian($request));
+            $this->forms->save($model, $person, (array) ($data['values'] ?? []), $this->guardian($request));
         });
-        $this->thank($request, $model, $person, $response);
 
         return to_route('portal.child', $person->public_id)->with('status', __('forms.saved', ['form' => $model->label()]));
-    }
-
-    /**
-     * Thank-you mail of a form that names one (before: the safety sheet); the summary only if the legal guardian asks for
-     * it.
-     */
-    private function thank(Request $request, Form $form, Person $child, FormResponse $response): void
-    {
-        $guardian = $this->guardian($request);
-        $template = $form->mailTemplate('thanks');
-        if ($template === null || $guardian->is($child)) {
-            return;
-        }
-        $summary = $request->input('summary') === 'without_numbers';
-        $mail = app(Composer::class)->queue($template, $guardian, ['children' => [$child], 'form' => $form], attachments: $summary ? [['form_response_id' => $response->id]] : null);
-        if ($summary && $mail !== null) {
-            Audit::record('form.summary_sent', $child, null, ['form' => $form->key, 'confidential' => true]); // the safety sheet (health data)
-        }
     }
 
     /**

@@ -77,7 +77,7 @@ class MailTextsTest extends TestCase
         app(Defaults::class)->install('de');
         $event = Event::query()->create(['title' => 'Wanderung', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-01 16:00', 'status' => 'open']);
         $adult = $this->guardian();
-        foreach (['safety_sheet_request' => 'brauchen wir Ihr aktuelles Sicherheitsblatt.', 'safety_sheet_confirm' => 'dass Ihr Sicherheitsblatt noch stimmt', 'safety_sheet_thanks' => 'vielen Dank, Ihr Sicherheitsblatt ist gespeichert', 'safety_sheet_reminder' => 'Ihr Sicherheitsblatt fehlt noch'] as $key => $text) {
+        foreach (['safety_sheet_request' => 'brauchen wir Ihr aktuelles Sicherheitsblatt.', 'safety_sheet_confirm' => 'dass Ihr Sicherheitsblatt noch stimmt', 'safety_sheet_reminder' => 'Ihr Sicherheitsblatt fehlt noch'] as $key => $text) {
             $html = strip_tags((string) app(Composer::class)->queue($key, $adult, ['event' => $event, 'children' => [$adult]])?->html);
             $this->assertStringContainsString($text, $html, $key);
             $this->assertStringNotContainsString('von Kim', $html, $key);

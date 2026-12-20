@@ -12,7 +12,6 @@ use App\Models\SenderProfile;
 use App\Support\Audit\Audit;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\InvoicePdf;
-use App\Support\Forms\SummaryPdf;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use DirectoryTree\ImapEngine\Mailbox;
@@ -172,10 +171,6 @@ class Sender
                 $content = (StoredFiles::usable($file['file'], [Mailings::ATTACHMENTS, EventDocument::DIRECTORY]) ? Storage::disk('local')->get((string) $file['file']) : null)
                     ?? throw new MailException('Attachment missing: '.($file['name'] ?? ''));
                 $email->attach($content, (string) ($file['name'] ?? basename((string) $file['file'])));
-            }
-            if (isset($attachment['form_response_id'])) {
-                $summary = app(SummaryPdf::class)->for($mail, (int) $attachment['form_response_id']) ?? throw new MailException('The summary is no longer available.');
-                $email->attach($summary['content'], $summary['name'], 'application/pdf');
             }
             if (isset($attachment['invoice_id'])) {
                 $invoice = Invoice::query()->whereKey((int) $attachment['invoice_id'])->first();

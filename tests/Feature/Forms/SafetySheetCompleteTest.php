@@ -6,11 +6,11 @@ use App\Filament\Resources\Events\Pages\EventListsPage;
 use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Filament\Resources\Forms\Pages\ListForms;
 use App\Models\ApiToken;
+use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\FieldChoice;
 use App\Models\Form;
 use App\Models\FormField;
-use App\Models\FormResponse;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
@@ -23,7 +23,6 @@ use App\Support\Forms\Formats;
 use App\Support\Forms\FormDefinitions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
-use App\Support\Forms\SummaryPdf;
 use App\Support\Install\Defaults;
 use App\Support\Install\FormDefaults;
 use App\Support\People\Families;
@@ -235,8 +234,8 @@ class SafetySheetCompleteTest extends TestCase
     public function test_an_emergency_contact_without_phone_shows_its_e_mail_address(): void
     {
         // The upgrade made the other legal guardian an emergency contact with its e-mail address, also when
-        // Kasmin had no phone number of it. The safety sheet in the portal said "no phone number on file", the summary and
-        // the event folder showed nothing, and a contact without a relation showed "()".
+        // Kasmin had no phone number of it. The safety sheet in the portal said "no phone number on file", the
+        // event folder showed nothing, and a contact without a relation showed "()".
         [$user, $guardian, $child] = $this->family();
         $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'sort' => 0]);
         $child->emergencyContacts()->create(['name' => 'Gran', 'relation' => null, 'phone' => '+43 1', 'sort' => 1]);
@@ -245,9 +244,6 @@ class SafetySheetCompleteTest extends TestCase
         $this->post('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), ['values' => $this->answers(), 'contacts_shown' => '1', 'contacts' => [
             ['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '', 'email' => 'sam@example.org', 'all' => '0'],
         ]])->assertSessionHasErrors('contacts.0.phone');
-        $html = view('pdf.form-summary', ['form' => $this->sheet, 'person' => $child, 'response' => new FormResponse, 'rows' => [], 'contacts' => app(Forms::class)->emergencyContacts($child)])->render();
-        $this->assertStringContainsString('<td>sam@example.org</td>', $html);
-        $this->assertStringNotContainsString('Gran ()', $html);
     }
 
     public function test_confirmation_period_per_event(): void
@@ -269,34 +265,16 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertSame(['confirmed', 'expired', 'confirmed', 'confirmed'], $seen);
     }
 
-    public function test_thank_you_mail_and_summary_only_on_request_without_numbers_and_never_stored(): void
+    public function test_the_portal_says_that_the_sheet_is_saved_and_no_mail_carries_it(): void
     {
-        [$user, $guardian, $child] = $this->family();
+        [$user, , $child] = $this->family();
         $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
-        $this->actingAs($user)->post($url, ['values' => $this->answers()])->assertSessionHasNoErrors();
-        $mail = OutgoingMail::query()->where('subject', 'Thank you: safety sheet confirmed')->sole();
-        $this->assertNull($mail->attachments);
-        $this->assertStringNotContainsString('Peanuts', $mail->html.$mail->text);
-
-        $this->post($url, ['values' => $this->answers(), 'summary' => 'without_numbers']);
-        $mail = OutgoingMail::query()->where('subject', 'Thank you: safety sheet confirmed')->latest('id')->firstOrFail();
-        $this->assertSame('robin@example.org', $mail->to_address);
-        $this->assertStringNotContainsString('Peanuts', (string) json_encode($mail->getAttributes()));
-        $id = (int) ($mail->attachments[0]['form_response_id'] ?? 0);
-        $summary = app(SummaryPdf::class);
-        $this->assertStringStartsWith('%PDF', (string) ($summary->for($mail, $id)['content'] ?? ''));
-
-        $rows = view('pdf.form-summary', ['form' => $this->sheet, 'person' => $child, 'response' => app(Forms::class)->current($this->sheet, $child), 'contacts' => [], 'rows' => $this->sheet->fields->reject(fn (FormField $f) => $f->sensitivity === 'identity')->map(fn (FormField $f) => ['label' => $f->labelText(), 'value' => 'v'])->all()])->render();
-        $this->assertStringNotContainsString('Insurance number', $rows);
-
-        // Never to another address, a person who is no longer a guardian, or later.
-        $this->assertNull($summary->for((clone $mail)->forceFill(['to_address' => 'else@example.org']), $id));
-        $this->assertNull($summary->for((clone $mail)->forceFill(['person_id' => Person::factory()->create()->id]), $id));
-        $child->guardians()->updateExistingPivot($guardian->id, ['ends_on' => now()->subDay()]);
-        $this->assertNull($summary->for($mail, $id));
-        $child->guardians()->newPivotStatement()->update(['ends_on' => null]);
-        $this->travel(3)->days();
-        $this->assertNull($summary->for($mail, $id));
+        // No mail after a form (0.66): health data stays in the portal, also for who asks for a summary as before.
+        $this->actingAs($user)->get($url)->assertOk()->assertDontSeeHtml('name="summary"');
+        $this->post($url, ['values' => $this->answers(), 'summary' => 'without_numbers'])->assertSessionHasNoErrors()
+            ->assertSessionHas('status', __('forms.saved', ['form' => $this->sheet->label()]));
+        $this->assertSame(0, OutgoingMail::query()->count());
+        $this->assertFalse(AuditEvent::query()->where('action', 'form.summary_sent')->exists());
     }
 
     public function test_one_click_reminder_to_selected_families(): void

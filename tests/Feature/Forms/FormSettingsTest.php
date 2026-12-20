@@ -94,13 +94,12 @@ class FormSettingsTest extends TestCase
     {
         $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
         $this->assertSame([true, true, true, null, 15], [$sheet->health_data, $sheet->send_reminders, $sheet->track_missing, $sheet->min_age, $sheet->max_age]);
-        foreach (['request', 'confirm', 'reminder', 'thanks'] as $kind) {
+        foreach (['request', 'confirm', 'reminder'] as $kind) {
             $this->assertSame('safety_sheet_'.$kind, $sheet->mailTemplate($kind)?->key, $kind);
         }
         $general = $this->generalForm()->refresh();
         $this->assertSame([false, false, false], [$general->health_data, $general->send_reminders, $general->track_missing]);
         $this->assertSame('form_reminder', $general->mailTemplate('reminder')?->key, 'the general template');
-        $this->assertNull($general->mailTemplate('thanks'), 'a thank-you mail only with a template of the form');
         $this->assertSame('form', MailTemplate::query()->where('key', 'safety_sheet_request')->value('group'));
     }
 
@@ -242,6 +241,9 @@ class FormSettingsTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['reminder' => 'payment_reminder']] + $own)->assertStatus(422)
             ->assertJsonValidationErrors('mail_templates.reminder');
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['reminder' => 'event_information']] + $own)->assertOk();
+        // A form has no thank-you mail (0.66): an old definition that still names one is refused like every unknown kind of mail.
+        $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['mail_templates' => ['thanks' => 'form_reminder']] + $own)->assertStatus(422)
+            ->assertJsonValidationErrors('mail_templates');
     }
 
     public function test_create_event_offers_empty_template_and_existing_event(): void

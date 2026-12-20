@@ -449,6 +449,11 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([E-mail](docs/admin/mail.md#undeliverable-addresses)).
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
+- **BREAKING: no login before the minimum age for a single child.** *Allow the login before the minimum age* and *Withdraw the early login*
+  on the person page are gone; a child logs in from the minimum age of the settings, without exceptions. Who wants younger children to log in
+  lowers the minimum age (*Administration → Organisation*). REST: `POST /people/{id}/login/early` is gone (`404`) and
+  `GET /people/{id}/login` has no `early_login_allowed_at`; MCP: `set_early_login` is gone; the copy of the data has no early login
+  ([Login](docs/admin/login.md#children-and-the-minimum-age)).
 - The tables of a job queue and `QUEUE_CONNECTION` (Kasmin never used a queue worker), the developer tool `laravel/tinker`, 129
   texts that nothing used, and the code that read data, logins, settings, backups and files of versions before 0.66.
 

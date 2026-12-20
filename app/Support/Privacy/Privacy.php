@@ -121,7 +121,7 @@ class Privacy
                 'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'notes' => null,
                 'birth_date' => $person->birth_date?->copy()->startOfYear(), 'anonymised_at' => now(),
                 'last_login_at' => null,
-                'login_locked_at' => null, 'login_locked_reason' => null, 'login_locked_by_id' => null, 'early_login_allowed_at' => null, 'early_login_allowed_by_id' => null,
+                'login_locked_at' => null, 'login_locked_reason' => null, 'login_locked_by_id' => null,
             ])->save();
             Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_done', 'granted' => true, 'source' => 'admin']);
             Audit::record('privacy.anonymised', $person, null, ['reason' => $reason, 'deleted' => $plan['delete'], 'kept' => array_map(fn ($k) => $k['count'], $plan['keep'])]);

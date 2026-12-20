@@ -62,7 +62,6 @@ class DataExport
                 'last_login_at' => $person->last_login_at?->toIso8601String(),
                 // The reason of a lock only in the copy of the own data, not in the one of a legal guardian.
                 'locked_at' => $person->login_locked_at?->toIso8601String(), 'locked_reason' => $person->is($viewer) ? $person->login_locked_reason : null,
-                'early_login_allowed_at' => $person->early_login_allowed_at?->toIso8601String(),
             ],
             'fields' => app(PersonFields::class)->export($person), // own fields, also those switched off
             // One for the duration of an event names the event; the days of joining and leaving follow from these.

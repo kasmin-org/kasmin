@@ -173,9 +173,6 @@ class Duplicates
         if ($keep->login_locked_at === null && $duplicate->login_locked_at !== null) {
             $login += ['login_locked_at' => $duplicate->login_locked_at, 'login_locked_reason' => $duplicate->login_locked_reason, 'login_locked_by_id' => $duplicate->login_locked_by_id];
         }
-        if ($keep->early_login_allowed_at === null && $duplicate->early_login_allowed_at !== null) {
-            $login += ['early_login_allowed_at' => $duplicate->early_login_allowed_at, 'early_login_allowed_by_id' => $duplicate->early_login_allowed_by_id];
-        }
         if ($duplicate->last_login_at !== null && ($keep->last_login_at === null || $duplicate->last_login_at->gt($keep->last_login_at))) {
             $login['last_login_at'] = $duplicate->last_login_at;
         }

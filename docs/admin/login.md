@@ -181,7 +181,6 @@ Kasmin keeps no accounts next to the people. Every person can be the login, and 
 |---|---|
 | Last login | when the person last logged in |
 | Emergency lock | since when, the reason, and who locked the login |
-| Early login of a child | since when and by whom a child may log in before the minimum age |
 
 Sessions, login links and codes, remembered devices ([How long a login lasts](#how-long-a-login-lasts)), API tokens, approval
 links of automations, the columns *created by*, *changed by* and *decided by*, notifications and the audit
@@ -197,8 +196,8 @@ There is no switch "can log in". A person may log in when all of this holds:
 2. it is **not anonymised**;
 3. its login is **not locked** ([Emergency lock](#emergency-lock));
 4. while *Use children and legal guardians* is on: it has reached the **minimum age** (*Administration → Organisation → Children
-   and legal guardians → Own login from age*, default **14**), or the administration has allowed its login before that age
-   ([Children and the minimum age](#children-and-the-minimum-age)). A person without a date of birth counts as old enough. While
+   and legal guardians → Own login from age*, default **14**;
+   [Children and the minimum age](#children-and-the-minimum-age)). A person without a date of birth counts as old enough. While
    the switch is off, there is no minimum age.
 
 Kasmin checks these in this order and names the first that fails: `anonymised`, `locked`, `no_address`, `too_young`. The same
@@ -255,7 +254,6 @@ guardian, the invoices of a member, the admin interface of a role (see [The port
 | Ben | `ben@example.org` (*Information* only) | 38 | No login: no e-mail address with the purpose "Login" |
 | Cleo | `cleo@example.org` (*Login*) | 16 | May log in |
 | Kim | `kim@example.org` (*Login*) | 12 | No login yet: younger than the minimum age for an own login |
-| Kim, after *Allow the login before the minimum age* | the same | 12 | May log in |
 | Lou | `lou@example.org` (*Login*) | no date of birth | May log in (counts as old enough) |
 | Max | `max@example.org` (*Login*), login locked | 35 | No login: locked by an administrator |
 | Noa | none (anonymised) | – | No login: the person is anonymised |
@@ -384,27 +382,17 @@ Children and legal guardians → Own login from age*, 6 to 18, default **14**). 
   guardian made, nor answer a place offered for them; the legal guardian keeps seeing everything.
 - **Before the minimum age** the child cannot log in, even with a login address: the person page says *No login yet: younger than
   the minimum age for an own login*.
-- **An exception for one child:** people with *People – Edit* can press *Allow the login before the minimum age* on the person
-  page. The confirmation warns: "The person is 12; the settings allow an own login only from 14. This differs from the global
-  setting – allow it only on purpose." The child needs a login address, which the administration enters in the person form (the
-  portal offers it to the legal guardian only from the minimum age). In the audit log as `login.early_allowed` with age and minimum
-  age; the person page shows *May log in before the minimum age (since …)*.
-- ***Withdraw the early login*** ends the exception: until the minimum age the child cannot log in and is logged out everywhere
-  (sessions, links, tokens), `login.early_withdrawn`.
-- From the minimum age the exception no longer matters: the child may log in anyway.
-- REST `POST /people/{id}/login/early` with `{"allowed": true}` or `false` (scope `people:write`; `422` if the person has reached
-  the minimum age or there is none), MCP `set_early_login`.
+- There is no exception for a single child. Who wants younger children to log in, e.g. for a junior team, lowers the minimum age
+  in the settings; it then applies to every child.
 
-**Example.** Minimum age 14. Kim was born on 2015-03-10 and is 12 on 2027-06-01. The administration decides that Kim may log in
-already, e.g. for a junior team. It enters `kim@example.org` with *Login* – the person page says *No login yet*. After
-*Allow the login before the minimum age* Kim logs in. On 2029-03-10 Kim turns 14; from then on the exception does not count any
-more, and withdrawing it would change nothing.
+**Example.** Minimum age 14. Kim was born on 2015-03-10 and is 12 on 2027-06-01. The administration enters `kim@example.org` with
+*Login* – the person page says *No login yet*. On 2029-03-10 Kim turns 14 and can log in from that day. If the organisation lowers
+the minimum age to 12, Kim can log in at once.
 
 ```text
  age:        10      11      12      13    │ 14      15
  ──────────────────────────────────────────┼──────────────────►
  login:      no (too_young)                │ yes (minimum age reached)
- with the exception: ──── yes from the day it was allowed ────── yes
 ```
 
 Without children and legal guardians there is no minimum age; the setting is hidden and its value kept.
@@ -491,12 +479,10 @@ The **overview** of the person page has a line *Login*:
   address with the purpose "Login"*, *No login yet: younger than the minimum age for an own login*;
 - every login address with *confirmed* or *not confirmed yet (with the first login)*;
 - a lock: *Locked since …*, for administrators with who locked and the reason;
-- an early login of a child: *May log in before the minimum age (since …)*;
 - the last login (or *never*).
 
 The actions of the person page: *Send login link* (*People – Edit*, only while the person may log in; the link goes to its login
-address), *Make links in mails invalid*, *Allow the login before the minimum age* and *Withdraw the early login* (*People –
-Edit*), *Lock the login for now* and *Lift the lock* (administrators).
+address), *Make links in mails invalid* (*People – Edit*), *Lock the login for now* and *Lift the lock* (administrators).
 
 REST `GET /people/{id}/login` (scope `people:read`), MCP `get_login`:
 
@@ -504,12 +490,12 @@ REST `GET /people/{id}/login` (scope `people:read`), MCP `get_login`:
 {"data": {"may_log_in": false, "refusal": "too_young",
   "addresses": [{"address": "kim@example.org", "confirmed": false}],
   "last_login_at": null, "locked": null,
-  "early_login_allowed_at": null, "minimum_age": 14}}
+  "minimum_age": 14}}
 ```
 
 `refusal` is `null` or one of `anonymised`, `locked`, `no_address`, `too_young`; `locked` is `null` or has `at`, `reason` and `by`.
 The copy of the data of a person has a section `login` with the same facts (addresses with the time of the confirmation, last
-login, lock with its reason, early login).
+login, lock with its reason).
 
 ## The portal for everybody who may log in
 
@@ -529,7 +515,7 @@ invoices; **legal guardians** their children. The admin interface opens **only t
 
 ## Anonymising and merging duplicates
 
-- **Anonymising** empties every field of the login (remembered devices, last login, lock, early login) and ends all
+- **Anonymising** empties every field of the login (remembered devices, last login, lock) and ends all
   sessions, links and tokens; the e-mail addresses are deleted anyway ([Data protection](privacy.md)).
 - **Merging duplicates**: the duplicate is logged out everywhere, its links and tokens end. A lock of either of the two stays; the later last login counts. The **e-mail address**
   of the duplicate comes along only when it is chosen in the merge dialog (and then as not confirmed; the dialog chooses no
@@ -544,7 +530,7 @@ invoices; **legal guardians** their children. The admin interface opens **only t
 - **People look after themselves.** Members, team members and newsletter readers change their address, get the copy of their
   data or ask for the deletion without writing to the administration.
 - **No extra mail before the first login.** Imported members log in the next day; the first login confirms their address.
-- **One rule, checked on every request.** A lock, a removed login address or the end of an early login counts at the next click,
+- **One rule, checked on every request.** A lock or a removed login address counts at the next click,
   whatever stores the sessions.
 - **One step in an emergency.** The lock ends sessions, devices, links, codes and tokens together, instead of hunting them one by one.
 - **Rights stay with roles.** The login gives only the own data; nothing opens the admin interface but a role.
@@ -557,6 +543,6 @@ invoices; **legal guardians** their children. The admin interface opens **only t
 - **A wrong address reaches somebody else.** Mails with personal links give the reader a limited session. If a person says it gets
   no mails, check its address – *not confirmed yet* is a hint that nobody has logged in with it.
 - **The minimum age follows the date of birth.** A missing date of birth counts as old enough; a wrong one gives a wrong age.
-- **Legal guardians cannot allow an early login**; only the administration can, for one child at a time.
+- **No exception for a single child.** Who wants younger children to log in lowers the minimum age; it applies to everybody.
 - **The lock stops the login, not the mails.** Mails still go to the addresses of the person; replace a taken-over address.
 - **A locked person has no portal.** Copy and deletion go by mail or letter, as long as the lock lasts.

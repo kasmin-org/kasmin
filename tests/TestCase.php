@@ -137,14 +137,14 @@ abstract class TestCase extends BaseTestCase
     /**
      * Gives a person a login address (0.34: the person is the login): an e-mail address with the purpose login, confirmed
      * unless said otherwise. Written without the checks of the admin interface, as a fixture. Like a login of the versions
-     * before, it works whatever the age of the (random) person: below the minimum age the early login is allowed, unless
-     * $young is false.
+     * before, it works whatever the age of the (random) person: a person below the minimum age is made exactly that old
+     * (still a minor, so a child keeps its legal guardians), unless $young is false.
      */
     public static function loginAddress(Person|int $person, string $email, bool $confirmed = true, bool $young = true): Person
     {
         $person = $person instanceof Person ? $person : Person::query()->findOrFail($person);
-        if ($young && Logins::belowMinimumAge($person) && $person->early_login_allowed_at === null) {
-            $person->forceFill(['early_login_allowed_at' => now()])->saveQuietly();
+        if ($young && Logins::belowMinimumAge($person)) {
+            $person->forceFill(['birth_date' => Logins::cutoff()])->saveQuietly();
         }
         $email = mb_strtolower(trim($email));
         // The one e-mail address of the person (replaces one it had).

@@ -34,7 +34,6 @@ use App\Support\People\Overview;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use App\Support\Settings;
-use Filament\Actions\Action;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -47,7 +46,7 @@ use Tests\TestCase;
 
 /**
  * The person is the login (0.34): who may log in, the confirmation of the address, one person per address, the
- * emergency lock of administrators and the early login of a child. Security-critical: the guard, the provider, the
+ * emergency lock of administrators and the minimum age of children. Security-critical: the guard, the provider, the
  * links, the tokens and the sessions.
  */
 class PersonLoginTest extends TestCase
@@ -137,16 +136,14 @@ class PersonLoginTest extends TestCase
             'adult' => $this->person('Adult', 'adult@example.org'),
             'no_address' => $this->person('None'),
             'child' => $this->person('Child', 'child@example.org', now()->subYears(10)->toDateString()),
-            'young_allowed' => $this->person('Young', 'young@example.org', now()->subYears(9)->toDateString()),
             'fourteen' => $this->person('Fourteen', 'fourteen@example.org', now()->subYears(14)->toDateString()),
             'unknown_age' => $this->person('Unknown', 'unknown@example.org', null),
             'locked' => $this->person('Locked', 'locked@example.org'),
             'anonymised' => $this->person('Gone', 'gone@example.org'),
         ];
-        $people['young_allowed']->forceFill(['early_login_allowed_at' => now()])->save();
         $people['locked']->forceFill(['login_locked_at' => now(), 'login_locked_reason' => 'test'])->save();
         $people['anonymised']->forceFill(['anonymised_at' => now()])->save();
-        $expected = ['adult' => null, 'no_address' => 'no_address', 'child' => 'too_young', 'young_allowed' => null, 'fourteen' => null, 'unknown_age' => null, 'locked' => 'locked', 'anonymised' => 'anonymised'];
+        $expected = ['adult' => null, 'no_address' => 'no_address', 'child' => 'too_young', 'fourteen' => null, 'unknown_age' => null, 'locked' => 'locked', 'anonymised' => 'anonymised'];
         $allowed = Person::query()->mayLogIn()->pluck('id')->all();
         foreach ($people as $key => $person) {
             $person->refresh();
@@ -398,39 +395,30 @@ class PersonLoginTest extends TestCase
         $this->assertNull($token['token']->refresh()->revoked_at);
     }
 
-    public function test_a_child_logs_in_from_the_minimum_age_or_with_the_permission_of_the_administration(): void
+    public function test_a_child_logs_in_only_from_the_minimum_age_without_an_exception_for_a_single_child(): void
     {
         Settings::set('min_login_age', '14');
         $board = $this->role($this->person('Bo', 'bo@example.org'), 'board');
-        $leader = $this->role($this->person('Lee', 'lee@example.org'), 'treasurer'); // sees people, does not change them
+        $token = ApiToken::issue($this->admin(), 'people', ['people:read', 'people:write'])['plain'];
         $kim = $this->person('Kim', 'kim@example.org', now()->subYears(11)->toDateString());
         $this->assertSame('too_young', Logins::refusal($kim));
         Mail::fake();
         $this->post('/login', ['email' => 'kim@example.org']);
         Mail::assertNothingSent();
 
-        Livewire::actingAs($leader)->test(ViewPerson::class, ['record' => $kim->id])->assertActionHidden('early_login');
-        try {
-            Logins::allowEarly($kim, $leader);
-            $this->fail('a camp leader allowed it');
-        } catch (AuthorizationException) {
-        }
-        Livewire::actingAs($board)->test(ViewPerson::class, ['record' => $kim->id])->assertActionVisible('early_login')
-            ->assertActionExists('early_login', fn (Action $action) => str_contains(strip_tags((string) json_encode($action->getModalDescription())), 'This differs from the global setting'))
-            ->callAction('early_login')->assertHasNoActionErrors();
-        $this->assertTrue($kim->refresh()->mayLogIn());
-        $this->assertDatabaseHas('audit_events', ['action' => 'login.early_allowed', 'subject_id' => $kim->id]);
-        $this->assertNotNull($this->loginMail('kim@example.org'));
-
-        $admin = $this->admin();
-        $token = ApiToken::issue($admin, 'people', ['people:read', 'people:write'])['plain'];
-        $this->withToken($token)->postJson("/api/v1/people/{$kim->public_id}/login/early", ['allowed' => false])->assertOk()->assertJsonPath('data.refusal', 'too_young');
+        // Not even the board can let a single child in earlier: neither on the person page nor by REST or MCP.
+        Livewire::actingAs($board)->test(ViewPerson::class, ['record' => $kim->id])
+            ->assertActionDoesNotExist('early_login')->assertActionDoesNotExist('withdraw_early_login');
+        $this->withToken($token)->postJson("/api/v1/people/{$kim->public_id}/login/early", ['allowed' => true])->assertNotFound();
+        $this->withToken($token)->getJson("/api/v1/people/{$kim->public_id}/login")->assertOk()
+            ->assertJsonPath('data.refusal', 'too_young')->assertJsonPath('data.minimum_age', 14)->assertJsonMissingPath('data.early_login_allowed_at');
         $this->assertFalse($kim->refresh()->mayLogIn());
-        $this->withToken($token)->postJson("/api/v1/people/{$kim->public_id}/login/early", ['allowed' => true])->assertOk()->assertJsonPath('data.may_log_in', true);
-        $adult = $this->person('Adult', 'adult@example.org');
-        $this->withToken($token)->postJson("/api/v1/people/{$adult->public_id}/login/early", ['allowed' => true])->assertUnprocessable();
-        $read = ApiToken::issue($admin, 'r', ['people:read'])['plain'];
-        $this->withToken($read)->postJson("/api/v1/people/{$kim->public_id}/login/early", ['allowed' => false])->assertForbidden();
+        $this->assertNotContains($kim->id, Person::query()->mayLogIn()->pluck('id')->all());
+
+        // Who wants younger children to log in lowers the minimum age for everybody.
+        Settings::set('min_login_age', '11');
+        $this->assertTrue($kim->refresh()->mayLogIn());
+        $this->assertNotNull($this->loginMail('kim@example.org'));
     }
 
     public function test_anonymising_ends_the_login_and_empties_its_fields(): void
@@ -454,9 +442,9 @@ class PersonLoginTest extends TestCase
     public function test_the_fields_of_the_login_are_never_filled_from_input(): void
     {
         $robin = $this->person('Robin', 'robin@example.org');
-        $robin->update(['first_name' => 'Rob', 'login_locked_at' => now(), 'early_login_allowed_at' => now()]);
+        $robin->update(['first_name' => 'Rob', 'login_locked_at' => now()]);
         $robin->refresh();
-        $this->assertSame(['Rob', null, null], [$robin->first_name, $robin->login_locked_at, $robin->early_login_allowed_at]);
+        $this->assertSame(['Rob', null], [$robin->first_name, $robin->login_locked_at]);
     }
 
     public function test_a_person_asks_for_the_deletion_in_the_portal(): void

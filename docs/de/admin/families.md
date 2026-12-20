@@ -234,15 +234,12 @@ Alter darf sich ein Kind selbst anmelden ([Anmelden](login.md#kinder-und-das-min
   erziehungsberechtigte Person gemacht hat, storniert es nicht, ihre Antworten ändert es nicht, und auf einen dafür angebotenen
   Platz antwortet es nicht (seine eigenen Anmeldungen ändert es weiterhin). Die erziehungsberechtigte Person sieht und erledigt
   weiterhin alles dafür.
-- Vor dem Mindestalter kann sich das Kind nicht anmelden, auch nicht mit einer Anmelde-Adresse. **Die Verwaltung kann es für ein
-  Kind erlauben**: *Anmeldung vor dem Mindestalter erlauben* auf der Seite der Person (*Personen – Bearbeiten*), mit einer Warnung,
-  dass das von der globalen Einstellung abweicht; *Frühe Anmeldung zurücknehmen* meldet das Kind überall ab. Beides steht im
-  Audit-Protokoll. Erziehungsberechtigte können es nicht erlauben.
+- Vor dem Mindestalter kann sich das Kind nicht anmelden, auch nicht mit einer Anmelde-Adresse. Eine Ausnahme für ein einzelnes
+  Kind gibt es nicht: Wer jüngere Kinder anmelden lassen will, senkt das Mindestalter für alle.
 - Das Mindestalter ist am Geburtstag erreicht; ein Kind ohne Geburtsdatum gilt als alt genug.
 
-Beispiel: Mindestalter 14, Kim ist 12. Alex kann Kim noch keine eigene Anmelde-Adresse geben. Die Verwaltung trägt
-`kim@example.org` als E-Mail-Adresse von Kim ein und erlaubt die frühe Anmeldung: Kim meldet sich mit 12 an. Ab dem 14.
-Geburtstag spielt die Ausnahme keine Rolle mehr.
+Beispiel: Mindestalter 14, Kim ist 12. Alex kann Kim noch keine eigene Anmelde-Adresse geben, und Kim kann sich nicht anmelden. Ab
+dem 14. Geburtstag kann Alex Kim eine geben; senkt die Organisation das Mindestalter auf 12, sofort.
 
 ## Schalter „Kinder und Erziehungsberechtigte verwenden“
 

@@ -55,7 +55,7 @@ class Overview
             'allowed' => $refusal === null, 'refusal' => $refusal,
             'addresses' => array_values(Logins::addresses($person)->map(fn ($c) => ['address' => (string) $c->value, 'confirmed' => $c->getAttribute('verified_at') !== null])->all()),
             'last' => $person->last_login_at,
-            'locked' => $locked, 'early' => $person->early_login_allowed_at,
+            'locked' => $locked,
         ];
     }
 

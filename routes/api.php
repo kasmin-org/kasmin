@@ -93,11 +93,10 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/people/{person}/roles', [RolesController::class, 'ofPerson']);
     Route::post('/people/{person}/roles', [RolesController::class, 'store']);
     Route::delete('/people/{person}/roles/{assignment}', [RolesController::class, 'destroy'])->whereNumber('assignment');
-    // The login of a person (0.34): status, emergency lock, child before the minimum age.
+    // The login of a person (0.34): status and emergency lock.
     Route::get('/people/{person}/login', [LoginsController::class, 'show']);
     Route::post('/people/{person}/login/lock', [LoginsController::class, 'lock']);
     Route::post('/people/{person}/login/unlock', [LoginsController::class, 'unlock']);
-    Route::post('/people/{person}/login/early', [LoginsController::class, 'early']);
     Route::get('/duplicates', [DuplicatesController::class, 'index']);
     Route::post('/duplicates/merge', [DuplicatesController::class, 'merge']);
     Route::post('/duplicates/dismiss', [DuplicatesController::class, 'dismiss']);

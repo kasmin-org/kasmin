@@ -47,7 +47,7 @@ class ViewPerson extends ViewRecord
             NewsletterAction::make(),
             CalendarLinkAction::make(), // End the link of the personal calendar feed
             Action::make('timeline')->label(__('people.timeline'))->icon('heroicon-o-clock')->color('gray')->url(fn () => PersonResource::getUrl('timeline', ['record' => $this->getRecord()])),
-            // Login link, links in mails, child before the minimum age, emergency lock (0.34).
+            // Login link, links in mails, emergency lock (0.34).
             ...LoginActions::all(),
             Action::make('export')->label(__('portal.export'))->icon('heroicon-o-arrow-down-tray')->color('gray')->requiresConfirmation()
                 ->visible(fn () => Permissions::administrator() && $this->person()->getAttribute('anonymised_at') === null)

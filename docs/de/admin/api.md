@@ -242,10 +242,8 @@ Scopes `people:read` / `people:write`.
   Details: [Kontaktdaten und Land](../operations/contact-details.md).
 - Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
   `refusal` (`locked`, `no_address` oder `too_young`; eine anonymisierte Person antwortet mit `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
-  `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht für ein Token für KI-Assistenten), `early_login_allowed_at` und `minimum_age`.
-  `POST /people/{id}/login/early` (`people:write`, `allowed` `true` oder `false`) erlaubt einem Kind die Anmeldung vor dem
-  Mindestalter der Einstellungen oder nimmt sie zurück (das Kind wird überall abgemeldet); `422`, wenn die Person das Mindestalter
-  erreicht hat. Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,
+  `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht für ein Token für KI-Assistenten) und `minimum_age`.
+  Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,
   höchstens 500 Zeichen) beendet sofort alle Sitzungen, Links in Mails, Anmeldecodes, Freigabe-Links und API-Tokens der Person;
   `POST /people/{id}/login/unlock` (freiwillig `note`) hebt sie auf. Die eigene Anmeldung und die letzte Administration, die sich
   anmelden kann, werden abgelehnt (`403`), eine zweite Sperre oder ein Aufheben ohne Sperre antwortet mit `422`. Alle vier
@@ -1241,7 +1239,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Token | `whoami` | – |
 | Personen | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Kontaktdaten (`email`, `mobile`, `notes` der Person) | `get_person` / `update_person` | `people:read` / `people:write` |
-| Anmeldung einer Person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **und** `approvals:decide` |
+| Anmeldung einer Person | `get_login` / `lock_login`, `unlock_login` | `people:read` / `logins:write` **und** `approvals:decide` |
 | Die erziehungsberechtigte Person (die auch zahlt) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` | `people:read` / `people:write` |
 | Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (mit dem Schalter *Gesundheitsdaten*; ein Token für KI-Assistenten nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
@@ -1603,7 +1601,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 |---|---|---|---|---|
 | Personen: suchen, lesen, anlegen, ändern | ja | ja | ja | – |
 | Kontaktdaten, die erziehungsberechtigte Person | ja | ja | ja | – |
-| Anmeldung einer Person: Stand, frühe Anmeldung eines Kindes, Notfall-Sperre | ja | ja (Sperre mit `logins:write`; Sperren und Aufheben: ein Token für KI-Assistenten braucht zusätzlich approvals:decide) | ja (wie REST) | – |
+| Anmeldung einer Person: Stand, Notfall-Sperre | ja | ja (Sperre mit `logins:write`; Sperren und Aufheben: ein Token für KI-Assistenten braucht zusätzlich approvals:decide) | ja (wie REST) | – |
 | Erziehungsberechtigte Person wechseln, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Doppelte Einträge: anführen, zusammenführen, als verschieden markieren | ja | ja | ja | – |
 | Mitgliedschaften einer Person (Art zuweisen) | ja | ja | ja | – |

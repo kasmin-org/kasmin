@@ -7,7 +7,6 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\LoginLock;
-use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
 use App\Support\Mail\MailLinks;
@@ -20,15 +19,14 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The login on the person page (0.34): send a login link, end links in mails, allow a child to log in before the minimum
- * age (people, edit), and the emergency lock (administrators only).
+ * The login on the person page (0.34): send a login link, end links in mails, and the emergency lock (administrators only).
  */
 final class LoginActions
 {
     /** @return list<Action> */
     public static function all(): array
     {
-        return [self::sendLink(), self::revokeLinks(), self::allowEarly(), self::withdrawEarly(), self::lock(), self::unlock()];
+        return [self::sendLink(), self::revokeLinks(), self::lock(), self::unlock()];
     }
 
     /** The link only goes to the address the person uses for the login. */
@@ -57,25 +55,6 @@ final class LoginActions
                 $count = app(LoginLinks::class)->revokeMailLinks($record);
                 Notification::make()->title(trans_choice('portal.mail_links_ended', $count, ['count' => $count]))->success()->send();
             });
-    }
-
-    /** A child below the minimum age of the settings may log in all the same: with a warning. */
-    public static function allowEarly(): Action
-    {
-        return Action::make('early_login')->label(__('people.login.allow_early'))->icon('heroicon-o-lock-open')->color('warning')->requiresConfirmation()
-            ->modalHeading(__('people.login.allow_early'))
-            ->modalDescription(fn (Person $record) => __('people.login.allow_early_warning', ['age' => (int) $record->ageAt(), 'minimum' => Logins::minimumAge()]))
-            ->visible(fn (Person $record) => Permissions::current('people', 'edit') && $record->getAttribute('anonymised_at') === null
-                && Logins::belowMinimumAge($record) && $record->early_login_allowed_at === null)
-            ->action(fn (Person $record) => self::run(fn (Person $by) => Logins::allowEarly($record, $by), __('people.login.early_allowed')));
-    }
-
-    public static function withdrawEarly(): Action
-    {
-        return Action::make('withdraw_early_login')->label(__('people.login.withdraw_early'))->icon('heroicon-o-lock-closed')->color('gray')->requiresConfirmation()
-            ->modalDescription(__('people.login.withdraw_early_hint'))
-            ->visible(fn (Person $record) => Permissions::current('people', 'edit') && $record->early_login_allowed_at !== null)
-            ->action(fn (Person $record) => self::run(fn (Person $by) => Logins::withdrawEarly($record, $by), __('people.login.early_withdrawn')));
     }
 
     /** Only administrators see the emergency lock. */

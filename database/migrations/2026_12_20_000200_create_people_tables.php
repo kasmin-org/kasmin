@@ -29,8 +29,6 @@ return new class extends Migration
             $table->dateTime('login_locked_at')->nullable();
             $table->string('login_locked_reason', 500)->nullable();
             $table->foreignId('login_locked_by_id')->nullable()->constrained('people')->nullOnDelete();
-            $table->dateTime('early_login_allowed_at')->nullable();
-            $table->foreignId('early_login_allowed_by_id')->nullable()->constrained('people')->nullOnDelete();
             $table->dateTime('logins_valid_from')->nullable();
             $table->boolean('postal_mail')->default(false);
             $table->text('notes')->nullable();

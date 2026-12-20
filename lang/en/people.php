@@ -44,7 +44,7 @@ return [
     'payer' => ['credit_of' => 'Credit of'],
     'emergency' => ['singular' => 'emergency contact', 'plural' => 'emergency contacts', 'add' => 'Add emergency contact', 'none' => 'No further emergency contacts.', 'hint' => 'The legal guardian is an emergency contact of its children anyway. Further contacts (e.g. the other legal guardian) apply to the person and to its children.'],
     'revoke_links' => 'Make links in mails invalid', 'revoke_links_hint' => 'All links in earlier mails to this person become invalid (e.g. when a mail was forwarded). The person can log in again at any time.',
-    // The login of a person (0.34): who may log in, the emergency lock, children before the minimum age.
+    // The login of a person (0.34): who may log in and the emergency lock.
     'login' => [
         'status' => [
             'allowed' => 'May log in', 'anonymised' => 'No login: the person is anonymised', 'locked' => 'No login: locked by an administrator',
@@ -60,11 +60,6 @@ return [
         'locked' => 'The login of :name is locked; all sessions, links and tokens have ended.', 'locked_since' => 'Locked since :date',
         'unlock' => 'Lift the lock', 'unlock_hint' => 'The person can log in again with a new login link or code. Links and tokens that ended with the lock stay invalid.', 'unlock_note' => 'Note (in the audit log, optional)',
         'unlocked' => 'The lock of :name is lifted.',
-        'allow_early' => 'Allow the login before the minimum age',
-        'allow_early_warning' => 'The person is :age; the settings allow an own login only from :minimum. This differs from the global setting – allow it only on purpose. The person logs in with its own login address; the legal guardian keeps seeing everything.',
-        'early_allowed' => 'The person may log in before the minimum age.', 'early_not_needed' => 'The person has reached the minimum age (:minimum) already.',
-        'withdraw_early' => 'Withdraw the early login', 'withdraw_early_hint' => 'Until the minimum age, the person can no longer log in and is logged out everywhere.',
-        'early_withdrawn' => 'The early login is withdrawn.', 'early_since' => 'May log in before the minimum age (since :date)',
     ],
     'country_invalid' => '":code" is not a valid country code (ISO 3166-1, two letters, e.g. AT – Austria).',
     'contacts_moved' => [

@@ -10,11 +10,9 @@ use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\Settings;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Who may log in (0.34). There is no switch "can log in": every person may log in who
@@ -50,8 +48,7 @@ final class Logins
         $query->whereNull('people.anonymised_at')->whereNull('people.login_locked_at')
             ->whereExists(fn (QueryBuilder $points) => $points->from('contact_points')->whereColumn('contact_points.person_id', 'people.id')->where('contact_points.type', 'email'));
         if (Children::used()) {
-            $query->where(fn (Builder $q) => $q->whereNull('people.birth_date')->orWhereDate('people.birth_date', '<=', self::cutoff())
-                ->orWhereNotNull('people.early_login_allowed_at'));
+            $query->where(fn (Builder $q) => $q->whereNull('people.birth_date')->orWhereDate('people.birth_date', '<=', self::cutoff()));
         }
 
         return $query;
@@ -75,19 +72,13 @@ final class Logins
             return 'no_address';
         }
 
-        return self::tooYoung($person) ? 'too_young' : null;
+        return self::belowMinimumAge($person) ? 'too_young' : null;
     }
 
-    /** Younger than the minimum age for an own login (while children are used), whether or not it was allowed before. */
+    /** Younger than the minimum age for an own login (while children are used): no exception for a single child. */
     public static function belowMinimumAge(Person $person): bool
     {
         return Children::used() && $person->birth_date !== null && $person->birth_date->toDateString() > self::cutoff();
-    }
-
-    /** Below the minimum age and not allowed before it by the administration. */
-    public static function tooYoung(Person $person): bool
-    {
-        return self::belowMinimumAge($person) && $person->early_login_allowed_at === null;
     }
 
     /** Who was born on or before this day has reached the minimum age today. */
@@ -100,39 +91,6 @@ final class Logins
     public static function minimumAge(): int
     {
         return Settings::int('min_login_age');
-    }
-
-    /**
-     * The administration lets a child log in before the minimum age (in any age, with a warning that it differs from
-     * the settings). People (edit); in the audit log.
-     */
-    public static function allowEarly(Person $child, Person $by): void
-    {
-        if (! Permissions::allows($by, 'people', 'edit')) {
-            throw new AuthorizationException(__('people.login.not_allowed'));
-        }
-        if (! self::belowMinimumAge($child)) {
-            throw ValidationException::withMessages(['person' => __('people.login.early_not_needed', ['minimum' => self::minimumAge()])]);
-        }
-        if ($child->early_login_allowed_at !== null) {
-            return;
-        }
-        $child->forceFill(['early_login_allowed_at' => now(), 'early_login_allowed_by_id' => $by->id])->save();
-        Audit::record('login.early_allowed', $child, null, ['age' => $child->ageAt(), 'minimum' => self::minimumAge()]);
-    }
-
-    /** Withdraws it: the child is logged out everywhere until it reaches the minimum age. */
-    public static function withdrawEarly(Person $child, Person $by): void
-    {
-        if (! Permissions::allows($by, 'people', 'edit')) {
-            throw new AuthorizationException(__('people.login.not_allowed'));
-        }
-        if ($child->early_login_allowed_at === null) {
-            return;
-        }
-        $child->forceFill(['early_login_allowed_at' => null, 'early_login_allowed_by_id' => null])->save();
-        $ended = self::allows($child) ? [] : LoginLock::endEverything($child);
-        Audit::record('login.early_withdrawn', $child, null, $ended !== [] ? $ended : null);
     }
 
     /**

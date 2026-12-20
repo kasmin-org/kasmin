@@ -48,8 +48,6 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $login_locked_at emergency lock of the login, set by an administrator
  * @property string|null $login_locked_reason
  * @property int|null $login_locked_by_id
- * @property Carbon|null $early_login_allowed_at a child may log in before the minimum age
- * @property int|null $early_login_allowed_by_id
  * @property Carbon|null $logins_valid_from sessions that began before (a lock) are no longer logged in (PersonGuard)
  * @property bool $postal_mail letters instead of mails: what Kasmin would mail goes to the print queue
  * @property string|null $notes notes of the administration (also what the update to one address and number removed)
@@ -65,7 +63,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
 
     /** The fields of the login are never filled from input: only the login and the lock write them. */
     public const LOGIN_FIELDS = [
-        'last_login_at', 'login_locked_at', 'login_locked_reason', 'login_locked_by_id', 'early_login_allowed_at', 'early_login_allowed_by_id', 'logins_valid_from',
+        'last_login_at', 'login_locked_at', 'login_locked_reason', 'login_locked_by_id', 'logins_valid_from',
     ];
 
     protected $guarded = ['id', 'public_id', ...self::LOGIN_FIELDS];
@@ -171,7 +169,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return [
             'birth_date' => 'date', 'anonymised_at' => 'datetime', 'payout_iban' => 'encrypted',
             'last_login_at' => 'datetime',
-            'login_locked_at' => 'datetime', 'early_login_allowed_at' => 'datetime', 'logins_valid_from' => 'datetime',
+            'login_locked_at' => 'datetime', 'logins_valid_from' => 'datetime',
             'postal_mail' => 'boolean',
         ];
     }

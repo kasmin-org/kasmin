@@ -220,14 +220,12 @@ child may log in itself ([Login](login.md#children-and-the-minimum-age)).
 - A child with an own login reads its forms, also the safety sheet, but does not change them. Registrations its legal guardian
   made it does not cancel, it does not change their answers and does not answer a place offered for them (its own registrations
   it still changes). The legal guardian keeps seeing and doing everything for it.
-- Before the minimum age the child cannot log in, even with a login address. **The administration can allow it for one child**:
-  *Allow the login before the minimum age* on the person page (*People – Edit*), with a warning that this differs from the global
-  setting; *Withdraw the early login* logs the child out everywhere. Both are in the audit log. Legal guardians cannot allow it.
+- Before the minimum age the child cannot log in, even with a login address. There is no exception for a single child: who wants
+  younger children to log in lowers the minimum age for everybody.
 - The minimum age is reached on the birthday; a child without a date of birth counts as old enough.
 
-Example: minimum age 14, Kim is 12. Alex cannot give Kim an own login address yet. The administration enters
-`kim@example.org` as e-mail address of Kim and allows the early login: Kim logs in at 12. From the 14th birthday the exception no
-longer matters.
+Example: minimum age 14, Kim is 12. Alex cannot give Kim an own login address yet, and Kim cannot log in. From the 14th birthday
+Alex can give Kim one; if the organisation lowers the minimum age to 12, at once.
 
 ## Switch "Use children and legal guardians"
 

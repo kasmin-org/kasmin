@@ -236,9 +236,7 @@ Scopes `people:read` / `people:write`.
   country](../operations/contact-details.md).
 - Login of a person ([Login](login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
   (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
-  `locked` (`at`, `reason`, `by`, or `null`; the reason not for a token for AI assistants), `early_login_allowed_at` and `minimum_age`. `POST /people/{id}/login/early`
-  (`people:write`, `allowed` `true` or `false`) lets a child log in before the minimum age of the settings or withdraws it (the
-  child is logged out everywhere); `422` if the person has reached the minimum age. The emergency lock needs the own scope
+  `locked` (`at`, `reason`, `by`, or `null`; the reason not for a token for AI assistants) and `minimum_age`. The emergency lock needs the own scope
   `logins:write`: `POST /people/{id}/login/lock` (`reason`, required, at most 500 characters) ends at once all sessions, links in
   mails, login codes, approval links and API tokens of the person; `POST /people/{id}/login/unlock` (optional `note`) lifts it.
   The own login and the last administrator who can log in are refused (`403`), a second lock or an unlock without lock answers
@@ -1196,7 +1194,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Token | `whoami` | – |
 | People | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Contact data (`email`, `mobile`, `notes` of the person) | `get_person` / `update_person` | `people:read` / `people:write` |
-| Login of a person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **and** `approvals:decide` |
+| Login of a person | `get_login` / `lock_login`, `unlock_login` | `people:read` / `logins:write` **and** `approvals:decide` |
 | The legal guardian (who also pays) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health data*; a token for AI assistants only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
@@ -1554,7 +1552,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 |---|---|---|---|---|
 | People: search, read, create, change | yes | yes | yes | – |
 | Contact data, the legal guardian | yes | yes | yes | – |
-| Login of a person: status, early login of a child, emergency lock | yes | yes (lock with `logins:write`; lock and unlock: a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
+| Login of a person: status, emergency lock | yes | yes (lock with `logins:write`; lock and unlock: a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
 | Changing the legal guardian, address, emergency contacts | yes | yes (emergency contacts need health:read) | yes (as REST; a token for AI assistants only with "All data") | – |
 | Duplicates: list, merge, dismiss | yes | yes | yes | – |
 | Memberships of a person (assign type) | yes | yes | yes | – |

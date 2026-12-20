@@ -189,7 +189,6 @@ Kasmin führt neben den Personen keine Konten. Jede Person kann der Zugang sein,
 |---|---|
 | Letzte Anmeldung | wann sich die Person zuletzt angemeldet hat |
 | Notfall-Sperre | seit wann, die Begründung und wer die Anmeldung gesperrt hat |
-| Frühe Anmeldung eines Kindes | seit wann und von wem ein Kind sich vor dem Mindestalter anmelden darf |
 
 Sitzungen, Anmeldelinks und Codes, gemerkte Geräte ([Wie lange eine Anmeldung gilt](#wie-lange-eine-anmeldung-gilt)), API-Tokens,
 Freigabe-Links von Automatisierungen, die Spalten *angelegt von*, *geändert von* und *entschieden von*, Benachrichtigungen
@@ -206,8 +205,8 @@ genau eine E-Mail-Adresse, für Anmeldung, Informationen und Rechnungen.
 2. Sie ist **nicht anonymisiert**.
 3. Ihre Anmeldung ist **nicht gesperrt** ([Notfall-Sperre](#notfall-sperre)).
 4. Solange *Kinder und Erziehungsberechtigte verwenden* an ist: Sie hat das **Mindestalter** erreicht (*Administration →
-   Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter*, Standard **14**), oder die Verwaltung hat ihre
-   Anmeldung vor diesem Alter erlaubt ([Kinder und das Mindestalter](#kinder-und-das-mindestalter)). Eine Person ohne Geburtsdatum
+   Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter*, Standard **14**;
+   [Kinder und das Mindestalter](#kinder-und-das-mindestalter)). Eine Person ohne Geburtsdatum
    gilt als alt genug. Ist der Schalter aus, gibt es kein Mindestalter.
 
 Kasmin prüft in dieser Reihenfolge und nennt das Erste, das nicht passt: `anonymised`, `locked`, `no_address`, `too_young`. Dieselbe
@@ -267,7 +266,6 @@ erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung ü
 | Ben | `ben@example.org` (nur *Informationen*) | 38 | Keine Anmeldung: keine E-Mail-Adresse mit der Verwendung „Anmeldung“ |
 | Cleo | `cleo@example.org` (*Anmeldung*) | 16 | Darf sich anmelden |
 | Kim | `kim@example.org` (*Anmeldung*) | 12 | Noch keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang |
-| Kim, nach *Anmeldung vor dem Mindestalter erlauben* | dieselbe | 12 | Darf sich anmelden |
 | Lou | `lou@example.org` (*Anmeldung*) | ohne Geburtsdatum | Darf sich anmelden (gilt als alt genug) |
 | Max | `max@example.org` (*Anmeldung*), Anmeldung gesperrt | 35 | Keine Anmeldung: von Administrator:innen gesperrt |
 | Noa | keine (anonymisiert) | – | Keine Anmeldung: die Person ist anonymisiert |
@@ -404,27 +402,17 @@ Geburtstag erreicht.
   erziehungsberechtigte Person sieht weiterhin alles.
 - **Vor dem Mindestalter** kann sich das Kind nicht anmelden, auch nicht mit einer Anmelde-Adresse: Die Seite der Person sagt *Noch
   keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang*.
-- **Eine Ausnahme für ein Kind:** Wer *Personen – Bearbeiten* hat, kann auf der Seite der Person *Anmeldung vor dem Mindestalter
-  erlauben* drücken. Die Bestätigung warnt: „Die Person ist 12; die Einstellungen erlauben einen eigenen Zugang erst ab 14. Das weicht
-  von der globalen Einstellung ab – nur bewusst erlauben.“ Das Kind braucht eine Anmelde-Adresse, die die Verwaltung im Formular der
-  Person einträgt (das Portal bietet sie der erziehungsberechtigten Person erst ab dem Mindestalter an). Im Audit-Protokoll als
-  `login.early_allowed` mit Alter und Mindestalter; die Seite der Person zeigt *Darf sich vor dem Mindestalter anmelden (seit …)*.
-- ***Frühe Anmeldung zurücknehmen*** beendet die Ausnahme: Bis zum Mindestalter kann sich das Kind nicht mehr anmelden und wird überall
-  abgemeldet (Sitzungen, Links, Tokens), `login.early_withdrawn`.
-- Ab dem Mindestalter spielt die Ausnahme keine Rolle mehr: Das Kind darf sich ohnehin anmelden.
-- REST `POST /people/{id}/login/early` mit `{"allowed": true}` oder `false` (Scope `people:write`; `422`, wenn die Person das
-  Mindestalter erreicht hat oder es keines gibt), MCP `set_early_login`.
+- Eine Ausnahme für ein einzelnes Kind gibt es nicht. Wer jüngere Kinder anmelden lassen will, z. B. für ein Nachwuchsteam, senkt
+  das Mindestalter in den Einstellungen; es gilt dann für alle Kinder.
 
-**Beispiel.** Mindestalter 14. Kim ist am 2015-03-10 geboren und am 2027-06-01 zwölf Jahre alt. Die Verwaltung entscheidet, dass sich
-Kim schon anmelden darf, z. B. für ein Nachwuchsteam. Sie trägt `kim@example.org` mit *Anmeldung* ein – die Seite der Person sagt
-*Noch keine Anmeldung*. Nach *Anmeldung vor dem Mindestalter erlauben* meldet sich Kim an. Am 2029-03-10 wird Kim 14; ab dann zählt die
-Ausnahme nicht mehr, und sie zurückzunehmen würde nichts ändern.
+**Beispiel.** Mindestalter 14. Kim ist am 2015-03-10 geboren und am 2027-06-01 zwölf Jahre alt. Die Verwaltung trägt
+`kim@example.org` mit *Anmeldung* ein – die Seite der Person sagt *Noch keine Anmeldung*. Am 2029-03-10 wird Kim 14 und kann sich ab
+diesem Tag anmelden. Senkt die Organisation das Mindestalter auf 12, kann sich Kim sofort anmelden.
 
 ```text
  Alter:      10      11      12      13    │ 14      15
  ──────────────────────────────────────────┼──────────────────►
  Anmeldung:  nein (too_young)              │ ja (Mindestalter erreicht)
- mit der Ausnahme: ──── ja ab dem Tag der Erlaubnis ───────────── ja
 ```
 
 Ohne Kinder und Erziehungsberechtigte gibt es kein Mindestalter; die Einstellung ist ausgeblendet, ihr Wert bleibt.
@@ -516,12 +504,10 @@ Der **Überblick** auf der Seite der Person hat eine Zeile *Anmeldung*:
   Mindestalter für einen eigenen Zugang*;
 - jede Anmelde-Adresse mit *bestätigt* oder *noch nicht bestätigt (mit der ersten Anmeldung)*;
 - eine Sperre: *Gesperrt seit …*, für Administrator:innen mit der Person, die gesperrt hat, und der Begründung;
-- eine frühe Anmeldung eines Kindes: *Darf sich vor dem Mindestalter anmelden (seit …)*;
 - die letzte Anmeldung (oder *nie*).
 
 Die Aktionen auf der Seite der Person: *Anmeldelink senden* (*Personen – Bearbeiten*, nur solange sich die Person anmelden darf; der
-Link geht an ihre Anmelde-Adresse), *Links in Mails ungültig machen*, *Anmeldung vor dem Mindestalter erlauben* und *Frühe Anmeldung
-zurücknehmen* (*Personen – Bearbeiten*), *Anmeldung vorübergehend sperren* und *Sperre aufheben* (Administrator:innen).
+Link geht an ihre Anmelde-Adresse), *Links in Mails ungültig machen* (*Personen – Bearbeiten*), *Anmeldung vorübergehend sperren* und *Sperre aufheben* (Administrator:innen).
 
 REST `GET /people/{id}/login` (Scope `people:read`), MCP `get_login`:
 
@@ -529,12 +515,12 @@ REST `GET /people/{id}/login` (Scope `people:read`), MCP `get_login`:
 {"data": {"may_log_in": false, "refusal": "too_young",
   "addresses": [{"address": "kim@example.org", "confirmed": false}],
   "last_login_at": null, "locked": null,
-  "early_login_allowed_at": null, "minimum_age": 14}}
+  "minimum_age": 14}}
 ```
 
 `refusal` ist `null` oder eines von `anonymised`, `locked`, `no_address`, `too_young`; `locked` ist `null` oder hat `at`, `reason` und
 `by`. Die Kopie der Daten einer Person hat einen Abschnitt `login` mit denselben Angaben (Adressen mit dem Zeitpunkt der Bestätigung,
-letzte Anmeldung, Sperre mit Begründung, frühe Anmeldung).
+letzte Anmeldung, Sperre mit Begründung).
 
 ## Das Portal für alle, die sich anmelden dürfen
 
@@ -555,7 +541,7 @@ Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder. Die Verw
 
 ## Anonymisieren und doppelte Einträge
 
-- **Anonymisieren** leert jedes Feld der Anmeldung (gemerkte Geräte, letzte Anmeldung, Sperre, frühe Anmeldung) und
+- **Anonymisieren** leert jedes Feld der Anmeldung (gemerkte Geräte, letzte Anmeldung, Sperre) und
   beendet alle Sitzungen, Links und Tokens; die E-Mail-Adressen werden ohnehin gelöscht ([Datenschutz](privacy.md)).
 - **Doppelte Einträge zusammenführen**: Der doppelte Eintrag wird überall abgemeldet, seine Links und Tokens enden. Eine
   Sperre einer der beiden bleibt; die spätere
@@ -573,7 +559,7 @@ Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder. Die Verw
   ihrer Daten oder beantragen die Löschung, ohne der Verwaltung zu schreiben.
 - **Keine zusätzliche Mail vor der ersten Anmeldung.** Importierte Mitglieder melden sich am nächsten Tag an; die erste Anmeldung
   bestätigt ihre Adresse.
-- **Eine Regel, bei jeder Anfrage geprüft.** Eine Sperre, eine entfernte Anmelde-Adresse oder das Ende einer frühen Anmeldung gilt
+- **Eine Regel, bei jeder Anfrage geprüft.** Eine Sperre oder eine entfernte Anmelde-Adresse gilt
   beim nächsten Klick, gleich, wo die Sitzungen gespeichert sind.
 - **Ein Schritt im Notfall.** Die Sperre beendet Sitzungen, Geräte, Links, Codes und Tokens auf einmal, statt sie einzeln zu suchen.
 - **Rechte bleiben bei den Rollen.** Die Anmeldung gibt nur die eigenen Daten; nichts außer einer Rolle öffnet die Verwaltung.
@@ -587,7 +573,7 @@ Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder. Die Verw
   jemand, dass keine Mails ankommen, prüfen Sie die Adresse – *noch nicht bestätigt* ist ein Hinweis, dass sich damit noch niemand
   angemeldet hat.
 - **Das Mindestalter folgt dem Geburtsdatum.** Ein fehlendes Geburtsdatum gilt als alt genug; ein falsches ergibt ein falsches Alter.
-- **Erziehungsberechtigte können keine frühe Anmeldung erlauben**; das kann nur die Verwaltung, für jeweils ein Kind.
+- **Keine Ausnahme für ein einzelnes Kind.** Wer jüngere Kinder anmelden lassen will, senkt das Mindestalter; es gilt für alle.
 - **Die Sperre stoppt die Anmeldung, nicht die Mails.** Mails gehen weiter an die Adressen der Person; ersetzen Sie eine übernommene
   Adresse.
 - **Eine gesperrte Person hat kein Portal.** Kopie und Löschung gehen per Mail oder Brief, solange die Sperre besteht.

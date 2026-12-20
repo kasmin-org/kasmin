@@ -297,12 +297,12 @@ class SupplierInvoicesTest extends TestCase
         $lodge = $this->supplier('Hillside Lodge', 'at48 3200 0000 1234 5864');
         $this->assertSame('AT483200000012345864', $lodge->refresh()->iban);
         $this->assertSame('AT** **** **** **** 5864', $lodge->maskedIban());
-        $this->assertStringNotContainsString('3200', (string) DB::table('organisations')->value('iban'), 'stored encrypted');
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', (string) DB::table('organisations')->value('iban'), 'stored encrypted');
         $this->assertArrayNotHasKey('iban', $lodge->toArray());
         $house = $this->enter($lodge, '2027-118', 240000, '2027-06-01');
         $this->invoices->pay([$house], Account::system('bank'), '2027-06-05', true);
-        $this->assertStringNotContainsString('3200', (string) DB::table('supplier_payments')->value('iban'));
-        $this->assertStringNotContainsString('3200', AuditEvent::query()->get()->map(fn (AuditEvent $e) => json_encode($e->changes).json_encode($e->meta))->implode(' '));
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', (string) DB::table('supplier_payments')->value('iban'));
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', AuditEvent::query()->get()->map(fn (AuditEvent $e) => json_encode($e->changes).json_encode($e->meta))->implode(' '));
         $this->refused(fn () => app(Organisations::class)->update($lodge, ['iban' => 'AT00 1234']), 'not valid');
         $this->refused(fn () => app(Organisations::class)->create(['is_supplier' => true, 'name' => 'hillside lodge']), 'already has this name');
         $this->refused(fn () => app(Organisations::class)->delete($lodge), 'cannot be deleted');

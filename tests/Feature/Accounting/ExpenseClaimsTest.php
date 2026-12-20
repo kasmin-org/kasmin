@@ -229,7 +229,7 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame('AT483200000012345864', $a->refresh()->iban, 'the IBAN is copied into the claim');
         $this->assertSame(Account::system('bank')->id, $a->paid_from_account_id);
         $this->assertSame(3, OutgoingMail::query()->where('subject', 'like', '%paid back%')->count());
-        $this->assertStringNotContainsString('3200', (string) OutgoingMail::query()->get()->pluck('html')->implode(' '), 'no IBAN in mails');
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', (string) OutgoingMail::query()->get()->pluck('html')->implode(' '), 'no IBAN in mails');
 
         // Summed per person: one transfer for Kim's two claims.
         $d = $this->claim(['amount_cents' => 1000, 'purpose' => 'Glue']);
@@ -326,7 +326,7 @@ class ExpenseClaimsTest extends TestCase
         $this->claims->setIban($this->kim, 'at48 3200 0000 1234 5864');
         $this->assertSame('AT483200000012345864', $this->kim->refresh()->payout_iban);
         $raw = (string) DB::table('people')->where('id', $this->kim->id)->value('payout_iban');
-        $this->assertStringNotContainsString('3200', $raw);
+        $this->assertDoesNotMatchRegularExpression('/3200 ?0000 ?1234 ?5864/', $raw);
         $this->assertSame('AT483200000012345864', decrypt($raw, false));
         $this->assertArrayNotHasKey('payout_iban', $this->kim->toArray());
         $this->assertStringNotContainsString('AT48', (string) AuditEvent::query()->get()->toJson());

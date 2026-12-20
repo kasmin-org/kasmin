@@ -13,7 +13,7 @@ return [
     'history_hint' => 'All memberships, the newest first. Ending never deletes: the history stays. A membership for the duration of an event follows the registration and is changed there.',
     'period' => 'Period', 'period_since' => 'since :from', 'period_until' => ':from to :until',
     // Joining, leaving and the status are always worked out from the memberships.
-    'joined' => 'Date of joining', 'left' => 'Date of leaving', 'member' => 'Member',
+    'joined' => 'Date of joining', 'left' => 'Date of leaving', 'member' => 'Member', 'no_membership' => 'no member',
     'member_status' => ['running' => 'running', 'future' => 'begins on :date', 'ended' => 'ended on :date', 'never' => 'never a member'],
     'dates_hint' => 'Worked out from the memberships: joining is the first day of the first lasting membership, leaving the last day of the last one – while none is open any more. Memberships for the duration of an event do not count for them.',
     'column_type' => 'Membership',

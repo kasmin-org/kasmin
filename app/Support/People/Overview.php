@@ -28,8 +28,6 @@ class Overview
                 ->map(fn ($p) => ['title' => (string) $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status,
                     'url' => Permissions::allowsEvent($viewer, $p->event_id, 'edit') ? url('/admin/events/'.$p->event_id.'/edit') : null])->values()->all(),
             'groups' => $person->groups()->orderBy('name')->pluck('name')->all(),
-            'memberships' => $person->memberships()->with('type')->get()->filter(fn ($m) => $m->getAttribute('ends_on') === null || Carbon::parse($m->getAttribute('ends_on'))->isFuture())
-                ->map(fn ($m) => (string) ($m->type?->label() ?? '–'))->values()->all(),
             'roles' => $person->activeRoleKeys(),
             'invoices' => ! $viewer->canViewFinance() ? null : $this->invoices(Invoice::query()->where(fn ($q) => $q->where('payer_id', $person->id)->orWhereHas('lines', fn ($l) => $l->where('person_id', $person->id)))),
             'consents' => ! Permissions::allows($viewer, 'privacy') ? null : Consent::query()->where('person_id', $person->id)->latest('id')->limit(10)->get()

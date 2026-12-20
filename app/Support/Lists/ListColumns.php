@@ -12,6 +12,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Auth\Permissions;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
+use Illuminate\Support\Carbon;
 
 /**
  * The columns that can be chosen for a list of an event, the same for own lists and the attendance list:
@@ -27,6 +28,7 @@ final class ListColumns
         'person' => [
             'first_name' => ['first_name'], 'last_name' => ['last_name'], 'birth_date' => ['birth_date'], 'age' => ['birth_date'], 'gender' => ['gender'], 'address' => ['address'],
             'phone' => ['mobile'], 'email' => ['email'], 'guardians' => ['guardian'], 'guardian_phone' => ['guardian', 'mobile'], 'emergency_contacts' => [],
+            'member_joined' => [], 'member_left' => [],
         ],
         'registration' => ['role' => [], 'status' => [], 'division' => []],
     ];
@@ -55,8 +57,8 @@ final class ListColumns
 
     /**
      * Whether a fixed column can be shown: none of a fixed field that is hidden in the administration (243A), none of legal guardians while they are not used
-     * (S7). In an event also: the address only for who may see its people – it is on their page, not on the lists of an event –, and the division only
-     * when there is one.
+     * (S7). In an event also: the address and the days of joining and leaving only for who may see its people – they are on their page, not on the
+     * lists of an event –, and the division only when there is one.
      */
     public static function shown(string $key, ?Event $event = null): bool
     {
@@ -67,7 +69,7 @@ final class ListColumns
         }
 
         return $event === null || match ($key) {
-            'address' => self::mayPeople($event),
+            'address', 'member_joined', 'member_left' => self::mayPeople($event),
             'division' => EventDivision::query()->where('event_id', $event->id)->exists(),
             default => true,
         };
@@ -100,6 +102,8 @@ final class ListColumns
             'emergency_contacts' => (string) __('forms.emergency_contacts'),
             'role', 'status' => (string) __('admin.event.'.$key),
             'division' => (string) __('events.divisions.unit'),
+            'member_joined' => (string) __('memberships.joined'),
+            'member_left' => (string) __('memberships.left'),
             default => (string) __('lists.own.'.$key),
         };
     }
@@ -121,6 +125,7 @@ final class ListColumns
             'role' => $registration?->roleName() ?? '',
             'status' => (string) __($registration !== null ? 'events.status.'.$registration->status : 'calendar.attendance.not_registered'),
             'division' => $registration !== null ? $people->units($registration) : '',
+            'member_joined', 'member_left' => ($day = $people->memberDates($person)[$key === 'member_joined' ? 'joined' : 'left']) !== null ? Carbon::parse($day)->isoFormat('L') : '',
             default => '',
         };
     }

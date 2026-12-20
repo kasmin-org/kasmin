@@ -65,7 +65,9 @@ class DataExport
                 'early_login_allowed_at' => $person->early_login_allowed_at?->toIso8601String(),
             ],
             'fields' => app(PersonFields::class)->export($person), // own fields (V8), also those switched off
-            'memberships' => $person->memberships()->with('type')->get()->map(fn (Membership $m) => ['type' => $m->type?->label(), 'from' => (string) $m->getAttribute('starts_on'), 'to' => $m->getAttribute('ends_on') !== null ? (string) $m->getAttribute('ends_on') : null])->values()->all(),
+            // One for the duration of an event names the event; the days of joining and leaving follow from these.
+            'memberships' => $person->memberships()->with('type', 'participation.event')->get()->map(fn (Membership $m) => ['type' => $m->type?->label(), 'from' => (string) $m->getAttribute('starts_on'),
+                'to' => $m->getAttribute('ends_on') !== null ? (string) $m->getAttribute('ends_on') : null] + ($m->isForEvent() ? ['event' => $m->participation?->event?->title] : []))->values()->all(),
             'groups' => $person->groups()->pluck('name')->all(),
             'group_waitlists' => GroupWaitlistEntry::query()->where('person_id', $person->id)->with('group')->get()->map(fn (GroupWaitlistEntry $e) => ['group' => $e->group?->name, 'status' => $e->status, 'since' => $e->listed_at->toIso8601String(), 'skip_reason' => $e->skip_reason])->values()->all(),
             'registrations' => $person->participations()->with('event', 'person')->get()->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(function (Participation $p) use ($answers) {

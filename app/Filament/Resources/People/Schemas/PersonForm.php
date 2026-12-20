@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\Schemas;
 
 use App\Filament\Support\CheckOnBlur;
 use App\Filament\Support\DateField;
+use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonFieldSection;
 use App\Support\Auth\Permissions;
@@ -14,10 +15,12 @@ use App\Support\Mail\Letters;
 use App\Support\People\Children;
 use App\Support\People\ContactDetails;
 use App\Support\People\CoreFields;
+use App\Support\People\Memberships;
 use App\Support\Settings;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -25,6 +28,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
@@ -67,7 +71,30 @@ class PersonForm
                 Textarea::make('notes')->hiddenLabel()->rows(3)->maxLength(5000)->helperText(__('admin.person.notes_hint')),
             ]),
             PersonFieldsSchema::saver(), // the own fields (V8), saved after the person
+            self::membership(), // after the own fields: a member number typed in is there before the membership would give one
         ]);
+    }
+
+    /**
+     * A new person is usually a new member: the type and the day of joining are enough here. Everything else about memberships – the
+     * last day, a second one, the history – is on the page of the person.
+     */
+    private static function membership(): Section
+    {
+        return Section::make(__('memberships.singular'))->columnSpanFull()->columns(['default' => 1, 'md' => 2])
+            ->visible(fn (string $operation): bool => $operation === 'create' && Permissions::current('people', 'edit') && MembershipType::query()->exists())
+            ->schema([
+                Select::make('membership_type_id')->label(__('memberships.type'))->placeholder(__('memberships.no_membership'))->live()->dehydrated(false)
+                    ->options(fn (): array => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $type): array => [$type->id => $type->label()])->all()),
+                DatePicker::make('membership_starts_on')->label(__('memberships.joined'))->default(fn (): string => LocalTime::today()->toDateString())->required()->dehydrated(false)
+                    ->visible(fn (Get $get): bool => filled($get('membership_type_id'))),
+                Hidden::make('membership_saver')->dehydrated(false)->saveRelationshipsUsing(function (Get $get, Person $record): void {
+                    $type = is_numeric($get('membership_type_id')) ? MembershipType::query()->find((int) $get('membership_type_id')) : null;
+                    if ($type !== null) {
+                        Memberships::add($record, $type, is_string($get('membership_starts_on')) ? $get('membership_starts_on') : null);
+                    }
+                }),
+            ]);
     }
 
     /**

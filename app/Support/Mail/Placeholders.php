@@ -15,6 +15,7 @@ use App\Models\Person;
 use App\Support\Documents\SwissQr;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\MemberDates;
 use App\Support\People\PersonFields;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -38,8 +39,8 @@ class Placeholders
         $aboutSelf = $children !== [] && collect($children)->every(fn (Person $child) => $child->is($recipient));
 
         return [
-            'recipient' => $this->person($recipient) + ['about_self' => $aboutSelf],
-            'children' => array_map($this->person(...), $children),
+            'recipient' => $this->person($recipient, $locale) + ['about_self' => $aboutSelf],
+            'children' => array_map(fn (Person $child): array => $this->person($child, $locale), $children),
             'organisation' => ['name' => self::organisationName()],
             'group' => isset($about['group']) ? ['name' => $about['group']->name, 'offer_until' => isset($about['offer_until']) ? $about['offer_until']->copy()->settings(['locale' => $locale])->isoFormat('LL') : ''] : null,
             'event' => isset($about['event']) ? $this->event($about['event'], $locale) : null,
@@ -65,7 +66,7 @@ class Placeholders
     public function forOrganisation(Organisation $organisation, string $locale, array $about = []): array
     {
         return [
-            'recipient' => ['first_name' => (string) $organisation->contact_person, 'last_name' => $organisation->name, 'full_name' => filled($organisation->contact_person) ? $organisation->contact_person : $organisation->name, 'age' => null, 'fields' => [], 'about_self' => false],
+            'recipient' => ['first_name' => (string) $organisation->contact_person, 'last_name' => $organisation->name, 'full_name' => filled($organisation->contact_person) ? $organisation->contact_person : $organisation->name, 'age' => null, 'member_since' => '', 'member_until' => '', 'fields' => [], 'about_self' => false],
             'children' => [],
             'organisation' => ['name' => self::organisationName()],
             'group' => null,
@@ -156,7 +157,8 @@ class Placeholders
         $locale = app()->getLocale();
         $say = fn (string $what): string => (string) __('mail.sample.'.$what);
         $day = fn (string $date): string => $mail->date($date, $locale, $locale === 'de' ? 'd.m.Y' : 'j F Y');
-        $person = fn (string $name, int $age): array => ['first_name' => $name, 'last_name' => $say('last_name'), 'full_name' => $name.' '.$say('last_name'), 'age' => $age, 'fields' => app(PersonFields::class)->sample()];
+        $person = fn (string $name, int $age): array => ['first_name' => $name, 'last_name' => $say('last_name'), 'full_name' => $name.' '.$say('last_name'), 'age' => $age,
+            'member_since' => $day('2021-03-01'), 'member_until' => '', 'fields' => app(PersonFields::class)->sample()];
         $child = $person('Kim', 10);
 
         return [
@@ -179,10 +181,18 @@ class Placeholders
         return (string) (Settings::get('organisation_name') ?? config('app.name')); // also before the installation: no table, no name
     }
 
-    /** @return array<string, mixed> */
-    private function person(Person $person): array
+    /**
+     * The days of joining and leaving are worked out from the memberships (MemberDates); '' while there is none.
+     *
+     * @return array<string, mixed>
+     */
+    private function person(Person $person, string $locale): array
     {
+        $member = MemberDates::of($person);
+        $day = fn (?string $date): string => $date !== null ? $this->date($date, $locale, $locale === 'de' ? 'd.m.Y' : 'j F Y') : '';
+
         return ['first_name' => $person->first_name, 'last_name' => $person->last_name, 'full_name' => $person->fullName(), 'age' => $person->ageAt(),
+            'member_since' => $day($member['joined']), 'member_until' => $day($member['left']),
             'fields' => app(PersonFields::class)->placeholders($person)]; // own fields (V8) by their internal key
     }
 

@@ -13,6 +13,7 @@ use App\Support\Forms\Forms;
 use App\Support\Forms\FormsOfPeople;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\MemberDates;
 use App\Support\People\PersonFields;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * The people of a list of an event with what a list shows of them: their forms, their answers to the questions of the event, their own fields. Each is
  * read at once for everybody when it is first asked for – as many queries for fifty people as for five.
+ *
+ * @phpstan-import-type Dates from MemberDates
  */
 final class ListPeople
 {
@@ -45,6 +48,9 @@ final class ListPeople
 
     /** @var array<string, array<string, string>> the names in the answers to a question for a person */
     private array $names = [];
+
+    /** @var array<int, Dates>|null by person: since when and until when they are members */
+    private ?array $memberDates = null;
 
     /**
      * @param  Collection<int, Participation>  $participations  with their people (EventLists::participants())
@@ -105,6 +111,18 @@ final class ListPeople
         }
 
         return $this->answers[$participation->id] ?? null;
+    }
+
+    /**
+     * Since when and until when the person is a member, worked out from the memberships.
+     *
+     * @return Dates
+     */
+    public function memberDates(Person $person): array
+    {
+        $this->memberDates ??= MemberDates::forPeople(array_keys($this->people));
+
+        return $this->memberDates[$person->id] ?? MemberDates::NEVER;
     }
 
     /** @return list<int> ids of the groups the person is a member of today */

@@ -13,7 +13,7 @@ return [
     'history_hint' => 'Alle Mitgliedschaften, die neueste zuerst. Beenden löscht nichts: Der Verlauf bleibt. Eine Mitgliedschaft für die Dauer einer Veranstaltung folgt der Anmeldung und wird dort geändert.',
     'period' => 'Zeitraum', 'period_since' => 'seit :from', 'period_until' => ':from bis :until',
     // Eintritt, Austritt und Stand rechnet Kasmin immer aktuell aus den Mitgliedschaften.
-    'joined' => 'Eintrittsdatum', 'left' => 'Austrittsdatum', 'member' => 'Mitglied',
+    'joined' => 'Eintrittsdatum', 'left' => 'Austrittsdatum', 'member' => 'Mitglied', 'no_membership' => 'kein Mitglied',
     'member_status' => ['running' => 'läuft', 'future' => 'beginnt am :date', 'ended' => 'beendet am :date', 'never' => 'nie Mitglied'],
     'dates_hint' => 'Aus den Mitgliedschaften berechnet: Eintritt ist der erste Tag der ersten dauerhaften Mitgliedschaft, Austritt der letzte Tag der letzten – solange keine mehr offen ist. Mitgliedschaften für die Dauer einer Veranstaltung zählen dafür nicht.',
     'column_type' => 'Mitgliedschaft',

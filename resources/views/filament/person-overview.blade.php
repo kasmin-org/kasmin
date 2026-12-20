@@ -12,7 +12,6 @@
     @endif
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.overview.roles') }}</div><div style="{{ $dd }}">{{ collect($o['roles'])->map(fn ($r) => \App\Models\Role::query()->where('key', $r)->first()?->label() ?? $r)->implode(', ') ?: '–' }}</div></div>
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.group.plural') }}</div><div style="{{ $dd }}">{{ implode(', ', $o['groups']) ?: '–' }}</div></div>
-    <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.overview.memberships') }}</div><div style="{{ $dd }}">{{ implode(', ', $o['memberships']) ?: '–' }}</div></div>
     @if ($o['events'] !== null)
         <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.event.plural') }}</div><div style="{{ $dd }}">
             @forelse ($o['events'] as $e)

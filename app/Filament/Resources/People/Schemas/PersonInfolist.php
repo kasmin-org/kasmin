@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Schemas;
 
 use App\Models\Form;
+use App\Models\MembershipType;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
@@ -12,6 +13,7 @@ use App\Support\People\AgeToday;
 use App\Support\People\Children;
 use App\Support\People\CoreFields;
 use App\Support\People\Guardianships;
+use App\Support\People\MemberDates;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
@@ -32,6 +34,7 @@ class PersonInfolist
                     ->state(fn (Person $record) => Guardianships::guardianOf($record)?->fullName())->placeholder('–'),
                 TextEntry::make('address')->label(CoreFields::label('address'))->visible(CoreFields::shownInAdmin('address'))->state(fn (Person $record) => $record->addressLines() ?: null)->placeholder('–')
                     ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
+                ...self::membership(),
             ]),
             // N3: one e-mail address and one mobile number, over the full width, one below the other on a phone.
             Section::make(__('admin.person.section_contacts'))->columnSpanFull()->columns(['default' => 1, 'md' => 3])->schema([
@@ -69,6 +72,27 @@ class PersonInfolist
         }
 
         return $schema->components($sections);
+    }
+
+    /**
+     * Whether somebody is a member and since when: worked out from the memberships below, not kept in a field. Nothing about it
+     * where no membership type exists (an organisation that only runs events).
+     *
+     * @return list<TextEntry>
+     */
+    private static function membership(): array
+    {
+        if (! MembershipType::query()->exists()) {
+            return [];
+        }
+
+        return [
+            TextEntry::make('member_status')->label(__('memberships.member'))->state(fn (Person $record): string => MemberDates::summary($record))
+                ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('memberships.dates_hint')),
+            TextEntry::make('member_joined')->label(__('memberships.joined'))->date()->placeholder('–')->state(fn (Person $record): ?string => MemberDates::of($record)['joined']),
+            TextEntry::make('member_left')->label(__('memberships.left'))->date()->state(fn (Person $record): ?string => MemberDates::of($record)['left'])
+                ->visible(fn (Person $record): bool => MemberDates::of($record)['left'] !== null),
+        ];
     }
 
     /** Whether the form applies to the person (its status is not "not applicable"). */

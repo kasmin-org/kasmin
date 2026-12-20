@@ -60,12 +60,22 @@ final class MemberDates
      */
     public static function years(Person $person): ?int
     {
-        $today = LocalTime::today()->toDateString();
-        $runs = $person->memberships->contains(fn (Membership $m): bool => ($row = self::row($m))['lasting'] && $row['starts'] !== '' && $row['starts'] <= $today
-            && ($row['ends'] === null || ($row['ends'] >= $today && $row['ends'] >= $row['starts'])));
+        $runs = $person->memberships->contains(fn (Membership $m): bool => ! $m->isForEvent() && self::runsToday(self::row($m)));
         $joined = self::of($person)['joined'];
 
         return $runs && $joined !== null ? (int) Carbon::parse($joined)->diffInYears(LocalTime::today()) : null;
+    }
+
+    /**
+     * The status in words with what somebody is today: "Regular member – running", "begins on 01/01/2027", "ended on 28/02/2023" or
+     * "never a member". Needs the memberships with their types (and, for one for the duration of an event, nothing more).
+     */
+    public static function summary(Person $person): string
+    {
+        $types = $person->memberships->filter(fn (Membership $m): bool => self::runsToday(self::row($m)))
+            ->map(fn (Membership $m): string => $m->type?->label().($m->isForEvent() ? ' ('.__('event_memberships.for_an_event').')' : ''))->unique()->implode(', ');
+
+        return ($types !== '' ? $types.' – ' : '').self::statusText(self::of($person));
     }
 
     /**
@@ -93,6 +103,14 @@ final class MemberDates
             ->whereHas('memberships', fn ($q) => $valid($q)->whereDate('starts_on', '<=', $today->copy()->subYears(max(0, $years))->toDateString()));
     }
 
+    /** @param  array{starts: string, ends: string|null, lasting: bool}  $row */
+    private static function runsToday(array $row): bool
+    {
+        $today = LocalTime::today()->toDateString();
+
+        return $row['starts'] !== '' && $row['starts'] <= $today && ($row['ends'] === null || ($row['ends'] >= $today && $row['ends'] >= $row['starts']));
+    }
+
     /** @return array{starts: string, ends: string|null, lasting: bool} */
     private static function row(Membership $membership): array
     {
@@ -114,7 +132,7 @@ final class MemberDates
         $open = array_filter($lasting, fn (array $m): bool => $m['ends'] === null) !== [];
         $dates = ['joined' => $lasting !== [] ? min(array_column($lasting, 'starts')) : null,
             'left' => $lasting !== [] && ! $open ? max(array_map(fn (array $m): string => (string) $m['ends'], $lasting)) : null];
-        if (array_filter($valid, fn (array $m): bool => $m['starts'] <= $today && ($m['ends'] === null || $m['ends'] >= $today)) !== []) {
+        if (array_filter($valid, self::runsToday(...)) !== []) {
             return ['status' => 'running', 'day' => null] + $dates;
         }
         $later = array_filter(array_column($valid, 'starts'), fn (string $day): bool => $day > $today);

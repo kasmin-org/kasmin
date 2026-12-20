@@ -108,6 +108,29 @@ class GroupTreeTest extends TestCase
         $closed->sortTable('kind')->assertSeeText('Team › Küche ›');
     }
 
+    /** The column "last 30 days" is read for the whole list at once: its queries do not grow with the number of groups. */
+    public function test_the_changes_of_the_last_30_days_are_read_once_for_the_whole_list(): void
+    {
+        $this->actingAs($this->admin());
+        [$joined, $left, $long] = [Person::factory()->create(), Person::factory()->create(), Person::factory()->create()];
+        $member = fn (Person $person, string $from, ?string $until = null): bool => DB::table('group_memberships')->insert(['group_id' => $this->board->id, 'person_id' => $person->id,
+            'ended_id' => $until === null ? 0 : $person->id, 'starts_on' => $from, 'ends_on' => $until, 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
+        $member($joined, now()->subDays(3)->toDateString());
+        $member($left, now()->subDays(200)->toDateString(), now()->subDays(5)->toDateString());
+        $member($long, now()->subDays(200)->toDateString());
+
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            // The queries for the column alone: on the memberships, not the list itself (which counts the members of each group).
+            if (preg_match('/^select .* from .?group_memberships.? where/', $query->sql) === 1) {
+                $queries[] = $query->sql;
+            }
+        });
+        $page = Livewire::test(ListGroups::class);
+        $page->assertSeeTextInOrder(['Team', '+0 / −0', 'Vorstand', '+1 / −1']);
+        $this->assertLessThanOrEqual(2, count($queries), 'five groups, and not two queries for each of them: '.implode(' | ', $queries));
+    }
+
     public function test_the_export_has_all_groups_and_the_group_above_as_a_column(): void
     {
         $this->actingAs($this->admin());

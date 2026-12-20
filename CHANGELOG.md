@@ -355,6 +355,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Example addresses fit any club**: `club.example.org`, in German `verein.example.org` (before `camp.…` and `ferienlager.…`), in the field
   *Public address*, the set-up script, `compose.yaml` and the documentation. The documentation calls the area *Finance*, as the menu does,
   where it said *Accounting*.
+- **The list of groups reads the column *Last 30 days* with two queries for the whole list**, no longer with two for every group.
+- **The texts for AI assistants (MCP) fit**: Kasmin is described as software for any club, everybody is addressed formally, and `reminder_days_before`
+  of an event is described as days before the due date of an invoice, not before the start.
 - `php artisan kasmin:invoices:remind` describes itself correctly: nothing calls it, and it queues the reminders without an approval.
 
 ### Removed (N11)

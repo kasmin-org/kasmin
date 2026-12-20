@@ -5,12 +5,15 @@ namespace App\Filament\Resources\Groups\Pages;
 use App\Filament\Resources\Groups\GroupResource;
 use App\Filament\Support\ListTools;
 use App\Models\Group;
+use App\Support\LocalTime;
 use App\Support\People\GroupTree;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Session;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -33,6 +36,9 @@ class ListGroups extends ListRecords
 
     /** @var array<int, Branch>|null all groups, read anew for every query of the list */
     private ?array $tree = null;
+
+    /** @var array<int, array{0: int, 1: int}>|null who joined and who left each group in the last 30 days, read once per request */
+    private ?array $changes = null;
 
     protected function getHeaderActions(): array
     {
@@ -81,6 +87,27 @@ class ListGroups extends ListRecords
         }
 
         return $query->whereKeyNot($hidden)->orderByRaw('case id'.str_repeat(' when ? then ?', count($this->tree)).' end', $places);
+    }
+
+    /**
+     * The cell "last 30 days", e.g. "+2 / −1": who joined and who left. Read for all groups with two queries when the first
+     * row asks, not with two queries for every row of the list.
+     */
+    public function changes(Group $group): string
+    {
+        if ($this->changes === null) {
+            $today = LocalTime::today();
+            $count = fn (QueryBuilder $memberships): array => $memberships->groupBy('group_id')->selectRaw('group_id, count(*) as changes')->pluck('changes', 'group_id')->all();
+            $joined = $count(DB::table('group_memberships')->where('starts_on', '>=', $today->copy()->subDays(30)->toDateString()));
+            $left = $count(DB::table('group_memberships')->whereBetween('ends_on', [$today->copy()->subDays(31)->toDateString(), $today->copy()->subDay()->toDateString()]));
+            $this->changes = [];
+            foreach (array_unique([...array_keys($joined), ...array_keys($left)]) as $id) {
+                $this->changes[(int) $id] = [(int) ($joined[$id] ?? 0), (int) ($left[$id] ?? 0)];
+            }
+        }
+        [$in, $out] = $this->changes[$group->id] ?? [0, 0];
+
+        return '+'.$in.' / −'.$out;
     }
 
     /** The cell with the name: indented in the tree, else with the groups above. */

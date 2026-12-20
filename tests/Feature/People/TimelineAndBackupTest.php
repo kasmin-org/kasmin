@@ -3,11 +3,15 @@
 namespace Tests\Feature\People;
 
 use App\Filament\Resources\AuditEvents\AuditEventResource;
+use App\Filament\Resources\Consents\Pages\ListConsents;
+use App\Filament\Resources\Groups\Pages\EditGroup;
+use App\Filament\Resources\Groups\RelationManagers\PeopleRelationManager;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\People\Pages\PersonTimeline;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Mail\LoginLinkMail;
 use App\Models\AuditEvent;
+use App\Models\Consent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\Group;
@@ -25,6 +29,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
+use App\Support\Mail\Optouts;
 use App\Support\Mail\Routing;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
@@ -126,6 +131,27 @@ class TimelineAndBackupTest extends TestCase
         $page('administrator')->assertSee('login.succeeded');
         $page('health_officer')->assertSee('Known allergies')->assertDontSee('12,34');
         $page('auditor')->assertNotFound();
+    }
+
+    /** Pages name where a membership or a consent came from and what it is about in words, never by the key that is stored. */
+    public function test_sources_and_consents_are_shown_in_words(): void
+    {
+        $choir = Group::query()->create(['name' => 'Choir', 'kind' => 'manual']);
+        GroupMembers::join($choir, $this->child->id, 'bulk', trigger: false);
+        Optouts::set($this->child, 'optout_all', false, 'mail_link');
+        Optouts::set($this->child, 'optout_group', false, 'portal', $choir->id);
+        $this->child->refresh();
+
+        $admin = $this->user('administrator');
+        Livewire::actingAs($admin)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Joined Choir (by hand, several at once)')->assertDontSee('(bulk)');
+        Livewire::actingAs($admin)->test(PeopleRelationManager::class, ['ownerRecord' => $choir, 'pageClass' => EditGroup::class])->assertSee('by hand, several at once')->assertDontSee('bulk');
+        Livewire::actingAs($admin)->test(ListConsents::class)->assertSee('Messages by e-mail')->assertSee('Messages of the group Choir')->assertSee('link in a mail')
+            ->assertDontSee('optout_all')->assertDontSee('optout_group')->assertDontSee('mail_link');
+        $this->assertSame(['a_kind_of_later', null], [Consent::kindLabel('a_kind_of_later'), Consent::sourceLabel(null)], 'what has no words yet stays as stored');
+
+        auth()->forgetUser();
+        $this->actingAs(self::loginAddress($this->guardian->id, 'alex@example.org'))->get(route('portal.child', $this->child->public_id))->assertOk()
+            ->assertSee('Messages by e-mail: No')->assertSee('Messages of the group Choir: No')->assertDontSee('optout_');
     }
 
     public function test_login_link_goes_only_to_the_known_address(): void

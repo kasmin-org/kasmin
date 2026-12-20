@@ -25,4 +25,9 @@ return [
         'health' => 'Health data', 'finance' => 'Finance and accounting', 'mail' => 'Mail and mailings', 'automations' => 'Automations and approvals',
         'privacy' => 'Data protection', 'system' => 'Settings and system'],
     'consent' => 'Consent', 'consents' => 'Consents and opt-outs', 'kind' => 'Kind', 'granted' => 'Granted', 'source' => 'Source',
+    // What a consent or an opt-out is about, and where it came from: shown instead of the stored keys.
+    'kinds' => ['optout_all' => 'Messages by e-mail', 'optout_series' => 'Messages about the event series', 'optout_group' => 'Messages of the group', 'newsletter' => 'Newsletter',
+        'deletion_request' => 'Request to delete the data', 'deletion_done' => 'Data anonymised'],
+    'sources' => ['portal' => 'portal', 'admin' => 'administration', 'api' => 'interface (REST or MCP)', 'mail_link' => 'link in a mail', 'one_click' => 'unsubscribe in the mail program',
+        'public_form' => 'public form', 'sign_up' => 'sign-up'],
 ];

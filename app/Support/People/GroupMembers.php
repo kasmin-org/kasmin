@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\Rule;
 
 /**
@@ -439,6 +440,12 @@ class GroupMembers
         }
 
         return Person::query()->whereHas('groups', fn ($q) => $q->whereIn('groups.id', $ids))->pluck('id')->map(fn ($id) => (int) $id);
+    }
+
+    /** How somebody came into a group, in words: pages show this instead of the stored source ("bulk", "public_form"). */
+    public static function sourceLabel(?string $source): ?string
+    {
+        return $source === null || ! Lang::has('admin.group.sources.'.$source) ? $source : (string) __('admin.group.sources.'.$source);
     }
 
     /**

@@ -51,11 +51,11 @@ class ConsentResource extends Resource
         return $table->defaultSort('id', 'desc')->columns([
             TextColumn::make('created_at')->label(__('privacy.time'))->dateTime()->sortable(),
             TextColumn::make('person.last_name')->label(__('admin.person.singular'))->state(fn (Consent $r) => $r->person?->fullName())->searchable(['first_name', 'last_name']),
-            TextColumn::make('kind')->label(__('privacy.kind'))->badge(),
+            TextColumn::make('kind')->label(__('privacy.kind'))->badge()->formatStateUsing(fn (Consent $r) => $r->label()),
             IconColumn::make('granted')->label(__('privacy.granted'))->boolean(),
-            TextColumn::make('source')->label(__('privacy.source'))->toggleable(),
+            TextColumn::make('source')->label(__('privacy.source'))->formatStateUsing(fn (?string $state) => Consent::sourceLabel($state))->toggleable(),
         ])->filters([
-            SelectFilter::make('kind')->label(__('privacy.kind'))->options(fn () => Consent::query()->distinct()->pluck('kind', 'kind')->all()),
+            SelectFilter::make('kind')->label(__('privacy.kind'))->options(fn () => Consent::query()->distinct()->pluck('kind', 'kind')->map(fn (string $kind) => Consent::kindLabel($kind))->all()),
         ]);
     }
 

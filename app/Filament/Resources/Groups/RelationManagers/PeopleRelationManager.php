@@ -46,7 +46,7 @@ class PeopleRelationManager extends RelationManager
         return $table->defaultSort('last_name')->columns([
             TextColumn::make('last_name')->label(__('admin.person.singular'))->formatStateUsing(fn (Person $record) => $record->fullName())->searchable(['first_name', 'last_name']),
             TextColumn::make('pivot.starts_on')->label(__('roles.from'))->date()->placeholder('–'),
-            TextColumn::make('pivot.source')->label(__('admin.group.source'))->placeholder('–'),
+            TextColumn::make('pivot.source')->label(__('admin.group.source'))->formatStateUsing(fn (?string $state) => GroupMembers::sourceLabel($state))->placeholder('–'),
         ])->headerActions([
             Action::make('update')->label(__('admin.group.update'))->icon('heroicon-o-arrow-path')->color('gray')->visible(fn () => $this->group()->kind !== 'manual')
                 ->action(fn () => app(GroupMembers::class)->updateWithDependents($this->group())),

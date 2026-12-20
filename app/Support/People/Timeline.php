@@ -54,7 +54,7 @@ class Timeline
             }
         }
         foreach (! Permissions::allows($viewer, 'people') ? [] : DB::table('group_memberships')->join('groups', 'groups.id', '=', 'group_memberships.group_id')->where('person_id', $person->id)->get(['groups.name', 'starts_on', 'ends_on', 'source']) as $row) {
-            $add($this->date($row->starts_on), 'group', (string) __('people.timeline_joined', ['group' => $row->name, 'source' => $row->source ?? '–']));
+            $add($this->date($row->starts_on), 'group', (string) __('people.timeline_joined', ['group' => $row->name, 'source' => GroupMembers::sourceLabel($row->source) ?? '–']));
             $add($this->date($row->ends_on), 'group', (string) __('people.timeline_left', ['group' => $row->name]));
         }
         if (Permissions::allows($viewer, 'mailings')) {

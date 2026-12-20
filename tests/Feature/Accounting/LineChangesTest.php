@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Accounting;
 
+use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Models\Account;
 use App\Models\AllocationRule;
 use App\Models\AuditEvent;
@@ -32,7 +33,9 @@ use App\Support\Finance\Organisations;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\Support\WholeAccounting;
 use Tests\TestCase;
 
@@ -268,5 +271,31 @@ class LineChangesTest extends TestCase
         $this->assertThrows(fn () => app(LineChanges::class)->apply([$entry->id], ['cost_center' => $this->camp->id], '  ', $this->treasurer), AccountingException::class, 'short reason');
         $this->assertThrows(fn () => app(LineChanges::class)->apply(range(1, 501), ['cost_center' => $this->camp->id], 'x', $this->treasurer), AccountingException::class, 'At most 500');
         $this->assertSame($this->general->id, $entry->lines()->whereNotNull('cost_center_id')->value('cost_center_id'));
+    }
+
+    public function test_the_window_of_the_list_of_bookings(): void
+    {
+        $material = $this->account('Material');
+        $food = $this->account('Food');
+        $open = app(Journal::class)->post(['date' => '2027-03-14', 'text' => 'Craft material'], [['account' => $material->id, 'debit' => 6170], ['account' => 'bank', 'credit' => 6170]]);
+        $money = app(Journal::class)->post(['date' => '2027-03-15', 'text' => 'Cash'], [['account' => 'cash', 'debit' => 500], ['account' => 'bank', 'credit' => 500]]);
+        $auditor = $this->user('auditor', 'Ari');
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $data = ['change_cost_center' => true, 'cost_center' => $this->camp->id, 'change_account' => true, 'account_from' => $material->id, 'account_to' => $food->id, 'reason' => 'wrong account'];
+
+        // The window says beforehand what changes and what does not, and why.
+        Livewire::test(ManageJournalEntries::class)->mountTableBulkAction('bulk_edit', [$open, $money])->setTableBulkActionData($data)
+            ->assertMountedActionModalSee(['1 changes.', '1 does not: No. '.$money->number.' – no line on the account '.$material->name, 'Amount, date, text, receipt']);
+        // A reason is needed.
+        Livewire::test(ManageJournalEntries::class)->callTableBulkAction('bulk_edit', [$open, $money], ['reason' => ''] + $data)->assertHasTableBulkActionErrors(['reason' => 'required']);
+        Livewire::test(ManageJournalEntries::class)->callTableBulkAction('bulk_edit', [$open, $money], $data)->assertHasNoTableBulkActionErrors()->assertNotified('1 changed.');
+        $this->assertSame([0, 6170], [$this->on($material), $this->on($food, $this->camp)]);
+        // The note is shown at the booking.
+        Livewire::test(ManageJournalEntries::class)->mountTableAction('lines', $open)->assertMountedActionModalSee('Reason: wrong account');
+
+        // Somebody who may only view the finances has no such button.
+        $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageJournalEntries::class)->assertTableBulkActionHidden('bulk_edit');
     }
 }

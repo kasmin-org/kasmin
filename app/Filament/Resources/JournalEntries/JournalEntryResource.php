@@ -8,6 +8,8 @@ use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\BookingLinks;
+use App\Filament\Support\BulkEdit;
+use App\Filament\Support\BulkProperty;
 use App\Filament\Support\ExportableColumn;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
@@ -22,14 +24,17 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\SupplierPayment;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ActivePeriod;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
+use App\Support\Accounting\LineChanges;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\Origins;
 use App\Support\LocalTime;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -38,7 +43,9 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\IconSize;
+use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -47,6 +54,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -178,7 +187,10 @@ class JournalEntryResource extends Resource
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('event_id', (int) $data['value'])) : $query),
                 SelectFilter::make('on_account')->searchable()->label(__('accounting.account'))->options(fn () => Account::query()->orderBy('sort')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
-            ])->recordActions([
+                SelectFilter::make('on_cost_center')->searchable()->label(__('accounting.cost_center'))->visible(fn () => Accounting::costCenters())
+                    ->options(fn () => CostCenter::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('cost_center_id', $data['value'])) : $query),
+            ])->toolbarActions([self::bulkEdit()])->recordActions([
                 Action::make('lines')->label(__('accounting.show'))->iconButton()->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
                     ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount'),
                         'by' => Person::query()->find($record->created_by_id)])->render())),
@@ -194,6 +206,71 @@ class JournalEntryResource extends Resource
                     ->schema([BookingDate::make('date', __('accounting.date'))->required()])
                     ->action(fn (JournalEntry $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->reverse($record, null, $data['date'] ?? null))),
             ]);
+    }
+
+    /**
+     * "Change several" for bookings (since 0.66): the cost centre and an account of the income and expense lines, through
+     * LineChanges with its rules and a reason that stays at every booking. Amount, date, text and the money side never change.
+     */
+    private static function bulkEdit(): BulkAction
+    {
+        $result = fn (): array => Account::query()->whereIn('type', ['income', 'expense'])->where(fn (Builder $q) => $q->whereNull('system_key')->orWhereNotIn('system_key', LineChanges::FIXED_ACCOUNTS))
+            ->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all();
+        $change = fn (array $data, array $keys): array => [
+            'cost_center' => in_array('cost_center', $keys, true) && filled($data['cost_center'] ?? null) ? (int) $data['cost_center'] : null,
+            'account_from' => in_array('account', $keys, true) && filled($data['account_from'] ?? null) ? (int) $data['account_from'] : null,
+            'account_to' => in_array('account', $keys, true) && filled($data['account_to'] ?? null) ? (int) $data['account_to'] : null,
+        ];
+        $title = fn (JournalEntry|int $entry): string => __('accounting.number_short').' '.($entry instanceof JournalEntry ? $entry->number : $entry);
+        $numbers = fn (array $refused): array => array_map(fn (array $list) => array_map($title, $list), $refused);
+
+        return BulkEdit::make([
+            BulkProperty::make('cost_center', __('accounting.cost_center'))->allowed(fn () => self::canCreate() && Accounting::costCenters())
+                ->fields(fn (\Closure $on) => [Select::make('cost_center')->hiddenLabel()->searchable()->required($on)->options(fn () => CostCenter::options())]),
+            BulkProperty::make('account', __('accounting.line_changes.account'))->allowed(fn () => self::canCreate())
+                ->fields(fn (\Closure $on) => [
+                    Select::make('account_from')->label(__('accounting.line_changes.replace'))->searchable()->required($on)->live()->options($result),
+                    Select::make('account_to')->label(__('accounting.line_changes.by'))->searchable()->required($on)
+                        ->options(fn (Get $get) => ($from = Account::query()->find($get('account_from'))) === null ? [] : array_filter($result(),
+                            fn (string $label, int $id) => $id !== $from->id && Account::query()->whereKey($id)->where('type', $from->type)->where('active', true)->exists(), ARRAY_FILTER_USE_BOTH)),
+                ]),
+        ], $title, extra: [TextInput::make('reason')->label(__('accounting.line_changes.reason'))->helperText(__('accounting.line_changes.reason_hint'))->required()->maxLength(250)],
+            footer: __('accounting.line_changes.footer'), max: LineChanges::MAX,
+            preview: function (Collection $records, array $data, array $keys) use ($change, $numbers): array {
+                $result = self::checked($change($data, $keys)) ?? app(LineChanges::class)->preview($records, $change($data, $keys));
+
+                return ['ok' => count($result['ok']), 'refused' => $numbers($result['refused'])];
+            },
+            apply: function (Collection $records, array $data, array $keys) use ($change, $numbers): array {
+                $by = Auth::user();
+                if (! $by instanceof Person) {
+                    throw new Halt;
+                }
+                $result = CostCenterResource::attempt(fn () => app(LineChanges::class)->apply($records->modelKeys(), $change($data, $keys), (string) ($data['reason'] ?? ''), $by))
+                    ?? throw new Halt;
+
+                return ['changed' => $result['changed'], 'refused' => $numbers($result['refused'])];
+            });
+    }
+
+    /**
+     * A change that is not possible at all (e.g. an account replaced by one of another type), as the preview says it.
+     *
+     * @param  array{cost_center: int|null, account_from: int|null, account_to: int|null}  $change
+     * @return array{ok: list<int>, refused: array<string, list<int>>}|null
+     */
+    private static function checked(array $change): ?array
+    {
+        if ($change['cost_center'] === null && ($change['account_from'] === null || $change['account_to'] === null)) {
+            return ['ok' => [], 'refused' => []]; // not filled in yet
+        }
+        try {
+            app(LineChanges::class)->check($change);
+
+            return null;
+        } catch (AccountingException $e) {
+            return ['ok' => [], 'refused' => [$e->getMessage() => []]];
+        }
     }
 
     /**

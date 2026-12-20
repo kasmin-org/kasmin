@@ -73,6 +73,28 @@ final class ListDefaults
         ];
     }
 
+    /**
+     * A button that names the number of the selection, e.g. "Change 3" from the pattern "Change 1|Change :count": the
+     * same counting as the group of the bulk actions.
+     *
+     * @return array<string, string>
+     */
+    public static function countingAttributes(string $pattern): array
+    {
+        $locale = str_replace('_', '-', app()->getLocale());
+        $label = 'getSelectedRecordsCountLabel('.Js::from($pattern)->toHtml().', '.Js::from($locale)->toHtml().')';
+
+        return [
+            'data-bulk-label' => e($pattern),
+            'x-init' => 'const apply = () => { if (! getSelectedRecordsCount()) { return } const label = '.$label.'; '
+                .'if ($el.getAttribute(\'aria-label\') !== label) { $el.setAttribute(\'aria-label\', label) } '
+                .'const text = [...$el.querySelectorAll(\'span\'), $el].flatMap((n) => [...n.childNodes]).find((node) => node.nodeType === 3 && node.textContent.trim() !== \'\'); '
+                .'if (text && text.textContent.trim() !== label) { text.textContent = label } }; '
+                .'$el._kasminBulkLabel = apply; new MutationObserver(apply).observe($el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: [\'aria-label\'] })',
+            'x-effect' => '$el._kasminBulkLabel && $el._kasminBulkLabel()',
+        ];
+    }
+
     /** The pattern of the label, e.g. "Actions for 1 person|Actions for :count people" (:count is filled in by the browser). */
     public static function bulkPattern(?Table $table): string
     {

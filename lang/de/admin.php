@@ -238,6 +238,18 @@ return [
     'help' => ['title' => 'Öffnet die Dokumentation dieser Version in einem neuen Tab', 'link' => 'Hilfe zu dieser Seite', 'guide' => 'Anleitung'],
     'overview' => ['title' => 'Überblick', 'roles' => 'Rollen', 'login' => 'Anmeldung', 'last_login' => 'letzte Anmeldung', 'never' => 'nie', 'yes' => 'ja', 'no' => 'nein'],
     'bulk' => ['add_to_group' => 'Zu einer Gruppe hinzufügen', 'remove_from_group' => 'Aus einer Gruppe entfernen', 'manual_only' => 'Nur Gruppen, die von Hand gefüllt werden. Gruppen nach Regeln und von Veranstaltungen füllen sich selbst.', 'added' => '{0} Alle waren schon in der Gruppe.|{1} Eine Person hinzugefügt.|[2,*] :count Personen hinzugefügt.', 'removed' => '{0} Niemand war in der Gruppe.|{1} Eine Person entfernt.|[2,*] :count Personen entfernt.', 'mailing' => 'An die Auswahl schreiben', 'mailing_hint' => 'Legt einen Versand als Entwurf für die ausgewählten Personen an. Dort sehen Sie die Vorschau und senden; Regeln für Freigaben gelten.', 'selection' => 'Auswahl vom :date', 'status' => 'Status ändern', 'status_hint' => 'Abmeldungen gehen hier nicht: Sie brauchen einen Grund und informieren die Betroffenen.', 'status_done' => '{0} Nichts geändert.|{1} Eine Anmeldung geändert.|[2,*] :count Anmeldungen geändert.'],
+    'bulk_edit' => [
+        'button' => 'Ändern', 'counted' => '1 ändern|:count ändern', 'submit' => 'Ändern',
+        'heading' => '{1} 1 Eintrag ändern|[2,*] :count Einträge ändern',
+        'what_happens' => 'Was passiert',
+        'will_change' => '{0} Nichts wird geändert.|{1} 1 wird geändert.|[2,*] :count werden geändert.',
+        'will_not' => '{1} 1 nicht: :names – :reason|[2,*] :count nicht: :names – :reason',
+        'done' => '{0} Nichts geändert.|{1} 1 geändert.|[2,*] :count geändert.',
+        'nothing' => 'Haken Sie an, was geändert werden soll.',
+        'too_many' => 'Höchstens :max auf einmal – bitte filtern Sie enger.',
+        'failed' => 'ein Fehler ist aufgetreten',
+        'unchanged' => 'hat diesen Wert schon',
+    ],
     'areas' => ['label' => 'Bereiche', 'dashboard' => 'Dashboard', 'people' => 'Personen', 'events' => 'Veranstaltungen', 'communication' => 'Kommunikation', 'finance' => 'Finanzen', 'administration' => 'Administration', 'home' => 'Kasmin – zum Dashboard', 'search' => 'Suchen'],
     'combobox_none' => 'Kein Treffer – wählbar sind nur die Einträge der Liste.',
     // 02h: what each page of the navigation is for, under its heading (PageExplanation) – with two examples from different areas.

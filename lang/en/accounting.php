@@ -210,6 +210,9 @@ return [
     'money_compare_hint' => 'Compare the balances of the bookings with the bank statement: type in the balance of the statement. The balances of all accounts are in the chart of accounts.',
     'statement_balance' => 'Balance on the bank statement', 'statement_matches' => 'Matches the bookings.', 'statement_difference' => 'Difference to the bookings: :amount',
     'line_changes' => [
+        'account' => 'Account', 'replace' => 'Replace the account', 'by' => 'by',
+        'reason' => 'Reason', 'reason_hint' => 'A short sentence for all bookings chosen, e.g. “wrong account”. It stays at every booking.',
+        'footer' => 'Only income and expense lines change. Amount, date, text, receipt and the bank or cash side stay the same; every booking then says what was changed, when and by whom.',
         'note' => 'Changed on :date by :name: :what. Reason: :reason',
         'what' => ['account' => 'account :old → :new', 'cost_center' => 'cost centre :old → :new'],
         'none' => 'none',

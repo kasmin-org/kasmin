@@ -210,6 +210,9 @@ return [
     'money_compare_hint' => 'Vergleichen Sie die Stände der Buchhaltung mit dem Kontoauszug: Tragen Sie den Stand laut Kontoauszug ein. Die Stände aller Konten zeigt der Kontenplan.',
     'statement_balance' => 'Stand laut Kontoauszug', 'statement_matches' => 'Stimmt mit den Buchungen überein.', 'statement_difference' => 'Differenz zu den Buchungen: :amount',
     'line_changes' => [
+        'account' => 'Konto', 'replace' => 'Konto ersetzen', 'by' => 'durch',
+        'reason' => 'Grund', 'reason_hint' => 'Ein kurzer Satz für alle gewählten Buchungen, z. B. „falsch kontiert“. Er bleibt an jeder Buchung stehen.',
+        'footer' => 'Nur Ertrags- und Aufwandszeilen ändern sich. Betrag, Datum, Text, Beleg und die Bank- oder Kassaseite bleiben gleich; an jeder Buchung steht danach, was wann von wem geändert wurde.',
         'note' => 'Geändert am :date von :name: :what. Grund: :reason',
         'what' => ['account' => 'Konto :old → :new', 'cost_center' => 'Kostenstelle :old → :new'],
         'none' => 'keine',

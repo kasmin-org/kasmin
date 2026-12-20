@@ -238,6 +238,18 @@ return [
     'help' => ['title' => 'Opens the documentation of this version in a new tab', 'link' => 'Help for this page', 'guide' => 'Guide'],
     'overview' => ['title' => 'Overview', 'roles' => 'Roles', 'login' => 'Login', 'last_login' => 'last login', 'never' => 'never', 'yes' => 'yes', 'no' => 'no'],
     'bulk' => ['add_to_group' => 'Add to a group', 'remove_from_group' => 'Remove from a group', 'manual_only' => 'Only groups that are filled by hand. Groups by rules and of events fill themselves.', 'added' => '{0} Everybody was in the group already.|{1} One person added.|[2,*] :count people added.', 'removed' => '{0} Nobody was in the group.|{1} One person removed.|[2,*] :count people removed.', 'mailing' => 'Write to the selected', 'mailing_hint' => 'Creates a mailing as a draft for the selected people. You see the preview and send it there; rules for approvals apply.', 'selection' => 'Selection of :date', 'status' => 'Change the status', 'status_hint' => 'Cancellations are not done here: they need a reason and inform the people concerned.', 'status_done' => '{0} Nothing changed.|{1} One registration changed.|[2,*] :count registrations changed.'],
+    'bulk_edit' => [
+        'button' => 'Change', 'counted' => 'Change 1|Change :count', 'submit' => 'Change',
+        'heading' => '{1} Change 1 entry|[2,*] Change :count entries',
+        'what_happens' => 'What happens',
+        'will_change' => '{0} Nothing changes.|{1} 1 changes.|[2,*] :count change.',
+        'will_not' => '{1} 1 does not: :names – :reason|[2,*] :count do not: :names – :reason',
+        'done' => '{0} Nothing changed.|{1} 1 changed.|[2,*] :count changed.',
+        'nothing' => 'Tick what shall be changed.',
+        'too_many' => 'At most :max at once – please filter more narrowly.',
+        'failed' => 'an error occurred',
+        'unchanged' => 'has this value already',
+    ],
     'areas' => ['label' => 'Areas', 'dashboard' => 'Dashboard', 'people' => 'People', 'events' => 'Events', 'communication' => 'Communication', 'finance' => 'Finance', 'administration' => 'Administration', 'home' => 'Kasmin – go to the dashboard', 'search' => 'Search'],
     'combobox_none' => 'No match – only the entries of the list can be chosen.',
     // 02h: what each page of the navigation is for, under its heading (PageExplanation) – with two examples from different areas.

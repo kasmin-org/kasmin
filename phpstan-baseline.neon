@@ -5821,18 +5821,6 @@ parameters:
 			path: app/Support/Auth/Permissions.php
 
 		-
-			message: '#^Method App\\Support\\Auth\\Permissions\:\:ownEvents\(\) should return list\<int\> but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/Auth/Permissions.php
-
-		-
-			message: '#^Method App\\Support\\Auth\\Permissions\:\:rolesOf\(\) should return list\<App\\Models\\Role\> but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/Auth/Permissions.php
-
-		-
 			message: '#^Only booleans are allowed in \|\|, mixed given on the right side\.$#'
 			identifier: booleanOr.rightNotBoolean
 			count: 2
@@ -8123,18 +8111,6 @@ parameters:
 			identifier: cast.string
 			count: 1
 			path: app/Support/Schema/SchemaGuard.php
-
-		-
-			message: '#^Method App\\Support\\Settings\:\:get\(\) should return string\|null but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/Settings.php
-
-		-
-			message: '#^Static property App\\Support\\Settings\:\:\$cache \(array\<string, string\|null\>\) does not accept array\<string, mixed\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Support/Settings.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'

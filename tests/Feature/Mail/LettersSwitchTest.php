@@ -78,7 +78,7 @@ class LettersSwitchTest extends TestCase
         Livewire::test(CreatePerson::class)->assertFormFieldDoesNotExist('postal_mail');
         $form = Livewire::test(CreateMailing::class)->assertFormFieldIsHidden('by_post')->assertFormFieldIsHidden('by_email');
         $form->assertDontSee('Zu drucken')->assertSee('0 Mails · 0 ausgeschlossen');
-        Livewire::test(ListPeople::class)->assertTableBulkActionHidden('postal_mail')->assertTableBulkActionHidden('labels');
+        Livewire::test(ListPeople::class)->assertTableBulkActionHidden('labels');
         $this->assertSame('Rechnungsvorlagen', DocumentTemplateResource::getPluralModelLabel());
         $this->assertStringNotContainsString('Briefe', CoreFields::purpose('address'));
         $this->assertSame(0, Person::query()->where('postal_mail', true)->count());

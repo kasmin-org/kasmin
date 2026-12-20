@@ -36,8 +36,8 @@ class PeopleBulkEditTest extends TestCase
     {
         $honour = PersonField::query()->create(['name' => 'Honour 2027', 'type' => 'choice', 'choices' => ['Silver', 'Gold']]);
         $course = PersonField::query()->create(['name' => 'First aid course', 'type' => 'date']);
-        PersonField::query()->create(['name' => 'Locker', 'type' => 'text', 'is_unique' => true]);
-        PersonField::query()->create(['name' => 'Allergy', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
+        PersonField::query()->create(['name' => 'Locker', 'type' => 'auto_number']); // unique numbers are never set for several at once
+        PersonField::query()->create(['name' => 'Allergy', 'type' => 'text', 'view_area' => 'health']);
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $lou = Person::factory()->create(['first_name' => 'Lou', 'last_name' => 'Lane']);
         $gone = Person::factory()->create(['first_name' => 'Gone', 'last_name' => 'Away', 'anonymised_at' => now()]);

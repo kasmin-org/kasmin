@@ -531,6 +531,6 @@ The 20.00 are paid back: *Credits* 20.00 to *Bank* 20.00. Afterwards the payer o
 
 | Command | Purpose |
 |---|---|
-| `php artisan kasmin:invoices:remind` | queue all reminders that are due at once, without approval (normally the automation does this) |
+| `php artisan kasmin:invoices:remind` | queue all reminders that are due at once, without approval. Nothing calls it by itself: normally the automation *Payment reminders* sends them, after its approval |
 | `php artisan kasmin:book-documents [--from=2027-01-01]` | book the invoices, credit notes, payments and refunds that have no booking yet (from the first period or the given day on) |
 | `php artisan kasmin:login-link <e-mail>` | print a one-time login link for the person who logs in with this login address (support, or when mail does not work yet); refused when nobody may log in with it (no such address, locked, anonymised or too young). The link does not confirm the address |

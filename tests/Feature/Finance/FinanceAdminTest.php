@@ -24,9 +24,12 @@ use App\Support\Finance\Reminders;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
+use App\Support\System\CronTasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -232,6 +235,20 @@ class FinanceAdminTest extends TestCase
         $this->assertSame([200, 300, 0], [$reminders->feeCents(7), $reminders->feeCents(21), $reminders->feeCents(14)], 'a day that is no reminder keeps its place in the list');
         Settings::set('invoice_overdue_fees', '1');
         $this->assertSame(0, $reminders->feeCents(21), 'no fee entered for it');
+    }
+
+    /** What kasmin:invoices:remind really does, and its description says so: nothing calls it, and it asks nobody. */
+    public function test_the_command_for_reminders_queues_at_once_and_is_no_part_of_the_cron_job(): void
+    {
+        Settings::set('invoice_overdue_days', '7,21');
+        $invoice = $this->issued('deposit');
+        $this->travelTo(Carbon::parse('2027-02-20 12:00'));
+        $this->artisan('kasmin:invoices:remind')->expectsOutputToContain('Reminders queued: 1')->assertSuccessful();
+        $this->assertSame(1, DB::table('invoice_reminders')->where('invoice_id', $invoice->id)->count(), 'queued without an approval');
+        $this->assertNull(CronTasks::find('kasmin:invoices:remind'));
+        $description = Artisan::all()['kasmin:invoices:remind']->getDescription();
+        $this->assertStringContainsString('without an approval', $description);
+        $this->assertStringNotContainsString('scheduler', $description);
     }
 
     public function test_no_reminders_while_the_event_is_cancelled(): void

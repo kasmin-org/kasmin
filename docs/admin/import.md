@@ -91,9 +91,9 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 | `guardian2_…` | a second legal guardian, same fields: it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address; first name and phone are needed, as for every emergency contact – otherwise the row says *guardian2 is no emergency contact … – left out*), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
 | `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
 | `groups` | group names, comma-separated (created if missing); only groups kept by hand – a group with rules is refused ([below](#groups-with-rules-in-the-column-groups)) |
-| `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`). A type the person already has or had is not imported again; a running membership of another type ends the day before `membership_start` (a [change of the type](memberships.md#a-change-of-the-type), undone by a rollback); an overlap that cannot be resolved so is a message of the row – a person has one membership on any day |
+| `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Associate member`). `membership_start` and `membership_end` are the days of joining and leaving; a row with them but without `membership_type` becomes a membership of the first type of the list (with the standard content: *Regular member*). Columns called e.g. *Date of joining*, *Member since* or *Eintrittsdatum* are assigned by themselves, also from Webling. A type the person already has or had is not imported again; a running membership of another type ends the day before `membership_start` (a [change of the type](memberships.md#a-change-of-the-type), undone by a rollback); an overlap that cannot be resolved so is a message of the row – a person has one membership on any day |
 | `participations` | past participations: `Event title:role:status;…` with the name of the role, e.g. `Holiday camp 2026:Child:attended` (the event and its role must exist) |
-| `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
+| `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:First aid until` |
 | `postal_mail` | only with [letters by post](letters.md): letters instead of mails: `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has |
 
 The import follows the rules of the admin interface: a person that has another legal guardian already gets no second one
@@ -144,13 +144,11 @@ Step 2 of the wizard has a section *Custom fields* with the fields the user may 
 assigned by itself. Values are checked like on the person page – dates also as `31.12.2027`, choices by their label
 (upper and lower case do not matter; see below). An **empty cell leaves the value** the person has; a value is never emptied
 by an import. An **automatic number** from the file is taken as it is, and the person gets no new number for that field
-(the counter skips numbers that are taken). In the same way a date from the file counts before the one that
-[comes with the membership](person-fields.md#a-date-from-the-first-membership-member-since); without one it is
-`membership_start`. The values of a row are all set or none: a number that another person has
+(the counter skips numbers that are taken). The values of a row are all set or none: a number that another person has
 already is reported for the row, and the other fields of that row stay as they were.
 
 ```
-  first_name;last_name;source_id;Member number;Member since;Rank
+  first_name;last_name;source_id;Member number;First aid until;Rank
   Ann;Ash;17;M-0500;01.03.2001;corporal      → M-0500, 2001-03-01, Corporal
   Ben;Ash;18;;;                               → gets the next free number (with "to every new person")
 ```

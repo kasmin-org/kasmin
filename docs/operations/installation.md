@@ -577,8 +577,8 @@ would like to begin with**. Each template has everything of the one before it:
 |---|---|---|---|
 | Children and legal guardians | **off** ([switch](../admin/families.md#switch-use-children-and-legal-guardians)) | on | on |
 | Person forms | – | *Safety sheet*, short: health insurance, diet, intolerances, allergies, medication, medical needs, photos, other information – for children, with its four mail templates | in it also vaccinations, co-insurance and swimming; for everybody up to 15 |
-| Custom fields | *Member number* (`M-0001`, with the first open-ended membership, shown in the portal) and *Member since* ([fills itself in with this membership](../admin/person-fields.md#a-date-from-the-first-membership-member-since); for the person who installs Kasmin the day of the installation) | – | – |
-| Membership types | Regular member, Supporting member, Honorary member, Former member | Child (associate member) | Junior counsellor |
+| Custom fields | *Member number* (`M-0001`, with the first membership, shown in the portal). The dates of joining and leaving are no fields: Kasmin works them out from the [memberships](../admin/memberships.md) | – | – |
+| Membership types | Regular member, Associate member, Honorary member | – | – |
 | Event templates | Event with registration (roles *Participant* and *Team*, price); Meeting (free); General meeting (role *Member*) | Event for children (roles *Child* and *Team*, no limits of age, one price) | Camp (roles *Child* 8–13, *Junior counsellor* 14–15 and *Team* from 16, deposit and balance, staggered sibling discount) |
 | Automations (all switched off) | the standard automations | – | – |
 

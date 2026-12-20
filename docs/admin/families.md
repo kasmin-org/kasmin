@@ -234,7 +234,7 @@ longer matters.
 *Administration → Global settings → Children and legal guardians* (administrators only), **on** by default. For a club without
 children (e.g. historical re-enactment, allotment garden) Kasmin is a plain club management with it off; an installation as *Club*
 ([templates](../operations/installation.md#templates)) switches it off. While it is on, two buttons below it create what is still missing:
-**Create children content** (short safety sheet, membership type *Child*, *Event for children*) and **Create camp content** (also
+**Create children content** (short safety sheet, *Event for children*) and **Create camp content** (also
 vaccinations, co-insurance and swimming in the safety sheet, junior counsellors and the template *Camp* with the sibling discount).
 
 | Area | While the switch is off |

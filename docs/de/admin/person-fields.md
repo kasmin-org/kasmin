@@ -13,7 +13,7 @@ Kasmin hat zwei Arten, mehr über eine Person zu speichern, nebeneinander:
 
 | | Stammdatenfeld | Formular (z. B. Sicherheitsblatt) |
 |---|---|---|
-| Für | einfache Angaben, die oft gebraucht werden: Mitgliedsnummer, Eintrittsdatum, Führerschein, Auto, „gültig bis“ | vertrauliche Angaben: Gesundheit, Medikamente, Allergien, Notfallkontakte, Zustimmungen für den Notfall |
+| Für | einfache Angaben, die oft gebraucht werden: Mitgliedsnummer, Führerschein, Auto, „gültig bis“ | vertrauliche Angaben: Gesundheit, Medikamente, Allergien, Notfallkontakte, Zustimmungen für den Notfall |
 | Gespeichert | **unverschlüsselt** | verschlüsselt mit dem Schlüssel der Installation |
 | Versionen | ein Wert; das Protokoll nennt nur das geänderte Feld | **jede gespeicherte Version bleibt**: wer wann was geändert hat |
 | Bestätigung und Status | keine – ein Wert ist einfach da oder nicht | einmal im Jahr oder vor einer Veranstaltung **bestätigt**; Status *fehlt*, *abgelaufen*, *bestätigt*, Erinnerungen und Aufgaben im Portal |
@@ -27,7 +27,7 @@ Formular, nicht in ein Stammdatenfeld. Gesundheitsdaten kommen nie in ein Stammd
 | Angabe | Wohin | Warum |
 |---|---|---|
 | Mitgliedsnummer | **Stammdatenfeld** (automatische Nummer) | von Kasmin vergeben, eindeutig, gebraucht in Listen, Mails, Rechnungen und im Export |
-| Eintrittsdatum | **Stammdatenfeld** (Datum) | ein einfaches Datum, das sich mit der ersten Mitgliedschaft [selbst einträgt](#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum); Filter „seit 25 Jahren Mitglied“, Regeln von Gruppen |
+| Eintrittsdatum, Austrittsdatum | **keines von beiden** | Kasmin berechnet sie aus den [Mitgliedschaften](memberships.md#mitglied-eintrittsdatum-austrittsdatum); Filter „Mitglied seit mindestens 25 Jahren“, Regel *Jahre der Mitgliedschaft* |
 | Führerschein | **Stammdatenfeld** (Auswahl) | ein Wert, gebraucht als Spalte der Teamliste und für den Fahrtenplan |
 | Auto (Kennzeichen, Sitzplätze) | **Stammdatenfeld** (Text), nur für das Team | gebraucht für den Fahrtenplan; nicht vertraulich |
 | Erste-Hilfe-Kurs gültig bis | **Stammdatenfeld** (Datum mit Erinnerung) | Kasmin erinnert vor Ablauf; Filter und Gruppe „Kurs läuft ab“ |
@@ -45,7 +45,7 @@ im Portal und in den Listen:
 
 | Feld / Formular | Gilt für | Feldgruppe |
 |---|---|---|
-| Mitgliedsnummer (automatisch, bei erster unbefristeter Mitgliedschaft) | alle Personen | – (*Weitere Angaben*) |
+| Mitgliedsnummer (automatisch, bei erster Mitgliedschaft) | alle Personen | – (*Weitere Angaben*) |
 | Schlafplatz | alle Personen | *Für das Ferienlager* |
 | Schulklasse | Gruppe *Kinder* | *Für das Ferienlager* |
 | Auto, Erste-Hilfe-Kurs bis (Erinnerung 60 Tage) | Gruppe *Betreuer:innen* | *Für das Ferienlager* |
@@ -114,7 +114,6 @@ des Bereichs *Gesundheitsdaten* selbst öffnen (in der API braucht das Token die
 | Eindeutig | Text und Zahl: keine zwei Personen haben denselben Wert (Groß- und Kleinschreibung zählen nicht) |
 | Wer sieht es / Wer bearbeitet es | ein Bereich der Rechte der Rollen (siehe unten) |
 | Erinnerung vor Ablauf | Datumsfelder: eine Benachrichtigung so viele Tage vor dem Datum |
-| Automatisch eintragen | Datumsfelder: der erste Tag der ersten Mitgliedschaft, siehe [Abschnitt 4](#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum) |
 | Format, nächste Nummer, Nummer vergeben bei | automatische Nummern, siehe Abschnitt 4 |
 | Gilt für, Gruppen | *alle Personen* (Voreinstellung) oder *nur Mitglieder ausgewählter Gruppen*, siehe Abschnitt 15 |
 | Feldgruppe | die Überschrift, unter der das Feld auf der Personenseite und im Portal steht, siehe Abschnitt 16; leer: *Weitere Angaben* |
@@ -234,21 +233,21 @@ Einstellungen):
 | Einstellung | Wer bekommt eine Nummer, und wann | Typisch für |
 |---|---|---|
 | *jeder neuen Person* | wer neu dazukommt (Formular der Verwaltung, Import, API, öffentliches Formular, Portal), sofort | eine Kunden- oder Teilnehmernummer |
-| *erster unbefristeter Mitgliedschaft* (Voreinstellung) | eine Person bekommt eine Nummer mit ihrer ersten Mitgliedschaft einer Art mit der Dauer **unbefristet** | die Mitgliedsnummer eines Vereins |
+| *erster Mitgliedschaft (nicht für die Dauer einer Veranstaltung)* (Voreinstellung) | eine Person bekommt eine Nummer mit ihrer ersten dauerhaften Mitgliedschaft | die Mitgliedsnummer eines Vereins |
 | *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* | wie oben, aber auch eine Mitgliedschaft, die nur für die Dauer einer Veranstaltung gilt (siehe [Mitgliedschaften für eine Veranstaltung](event-memberships.md)), zählt | ein Verein, dessen Gäste für das Ferienlager Mitglied werden und dann schon ihre Nummer bekommen sollen |
 | *nur von Hand* | mit dem Knopf auf der Personenseite, der Sammelaktion der Liste, *Allen ohne Nummer eine vergeben* in der Liste der Felder oder `POST /person-fields/{field}/numbers` | Nummern aus einem früheren System, Spinde |
 
 ```
-  Ann: 01.03. Gastmitgliedschaft „Ferienlager“ (für die Veranstaltung)   → 15.04. unbefristete Mitgliedschaft „Mitglied“
+  Ann: 01.03. Gastmitgliedschaft „Ferienlager“ (für die Veranstaltung)   → 15.04. dauerhafte Mitgliedschaft „Ordentliches Mitglied“
 
-  erster unbefristeter Mitgliedschaft   –                                   M-0042 am 15.04.
+  erster Mitgliedschaft (nicht Veranst.) –                                   M-0042 am 15.04.
   erster Mitgliedschaft, auch Veranst.  M-0042 am 01.03.                    (behält M-0042, keine zweite Nummer)
   jeder neuen Person                    M-0042, als Ann angelegt wurde
   nur von Hand                          –                                   –   (Knopf, Sammelaktion)
 ```
 
 Eine Person bekommt je Feld nur einmal eine Nummer: Eine spätere Mitgliedschaft gibt keine zweite. *Allen ohne Nummer eine
-vergeben* folgt der Einstellung ebenfalls: bei *erster unbefristeter Mitgliedschaft* alle Personen mit einer unbefristeten
+vergeben* folgt der Einstellung ebenfalls: bei *erster Mitgliedschaft (nicht für die Dauer einer Veranstaltung)* alle Personen mit einer dauerhaften
 Mitgliedschaft, bei *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* alle Personen mit irgendeiner
 Mitgliedschaft (API: `year_membership` und `any_membership`). Die
 Nummer wird allein nach dieser Einstellung vergeben, auch bei einem Feld nur für bestimmte Gruppen (Abschnitt 15): *Gilt für*
@@ -275,8 +274,8 @@ Nummer gelöscht, der Zähler läuft weiter. Eine Nummer im Formular zu leeren b
 Versehen verloren); die API leert sie mit `null`.
 
 **Einmal alle nummerieren**: Nach dem Anlegen des Feldes nummeriert *Allen ohne Nummer eine vergeben* die Personen in
-der Reihenfolge, in der sie in Kasmin angelegt wurden (bei *erster unbefristeter Mitgliedschaft*: alle Personen mit
-einer unbefristeten Mitgliedschaft).
+der Reihenfolge, in der sie in Kasmin angelegt wurden (mit der Voreinstellung: alle Personen mit
+einer dauerhaften Mitgliedschaft).
 
 **Viele Personen auf einmal:** Nummern werden in **Blöcken zu 100 Personen** vergeben, jeder in einer Transaktion
 (zuerst werden die Personen des Blocks gesperrt, dann das Feld – dieselbe Reihenfolge wie bei einer einzelnen Nummer, sodass sich
@@ -287,31 +286,11 @@ unter der Anzahl, und der **Cronjob** vergibt den Rest in den nächsten Minuten 
 klicken noch einmal, um gleich weiterzumachen. Eine Auswahl der Sammelaktion wartet als diese Auswahl; *Allen ohne Nummer eine
 vergeben* geht einer Auswahl vor. Die API antwortet mit `remaining`.
 
-### Ein Datum aus der ersten Mitgliedschaft (Eintrittsdatum)
+### Das Eintrittsdatum ist kein Feld
 
-Auch ein **Datumsfeld** kann sich selbst füllen. Dafür gibt es *Automatisch eintragen*:
-
-| Einstellung | Was Kasmin einträgt |
-|---|---|
-| *nicht automatisch* (Voreinstellung) | nichts |
-| *erster Tag der ersten unbefristeten Mitgliedschaft* | den ersten Tag der frühesten Mitgliedschaft einer Art mit der Dauer **unbefristet**. So ist das *Eintrittsdatum* der Grundausstattung eingestellt |
-| *erster Tag der ersten Mitgliedschaft, auch für die Dauer einer Veranstaltung* | wie oben, aber auch eine Mitgliedschaft nur für eine Veranstaltung zählt |
-
-Kasmin trägt das Datum ein, sobald eine Mitgliedschaft dazukommt und das Feld **leer** ist – auf der Personenseite, mit einem
-Mitgliedsantrag, einem Import oder über die API gleichermaßen. Ein Datum, das schon da ist, ändert Kasmin **nie**: nicht, wenn die
-Art der Mitgliedschaft wechselt oder sie endet, und auch nicht, wenn Sie ihren ersten Tag später berichtigen. Dann ändern Sie das
-Datum von Hand.
-
-```
-  Ann   Mitglied ab 01.03.2027                              → Eintrittsdatum 01.03.2027
-        ab 01.01.2031 Ehrenmitglied                         → bleibt 01.03.2027
-  Ben   Import: field:Eintrittsdatum 12.05.2001,
-        membership_start 01.01.2027                         → 12.05.2001 (was in der Datei steht, zählt)
-```
-
-*Bei allen ohne Datum eintragen* in der Liste der Felder füllt das Feld bei allen, die schon Mitglied sind – z. B. wenn Sie es erst
-später anlegen (API: `POST /person-fields/{field}/numbers`). Wer Kasmin installiert, hat noch keine Mitgliedschaft und bekommt den Tag
-der Installation; er lässt sich auf der Personenseite ändern.
+Kein Datumsfeld trägt sich selbst ein. Seit wann jemand Mitglied ist – und bis wann –, berechnet Kasmin aus den
+Mitgliedschaften und zeigt es auf der Personenseite, in Listen, Filtern, Regeln und Mails: siehe
+[Mitgliedschaften](memberships.md#mitglied-eintrittsdatum-austrittsdatum).
 
 ## 5. Erinnerung vor Ablauf
 
@@ -423,8 +402,8 @@ Spalten `field:<Feld>`, im Assistenten ein Abschnitt *Stammdatenfelder*: siehe [
 Eine Frage der Art *Stammdatenfeld* in den Fragen einer Veranstaltung oder eines öffentlichen Formulars schreibt die
 Antwort in das Feld – in ein leeres Feld immer, über einen Wert nur im Portal und nur, wenn die Person das Feld dort ändern
 darf: siehe [Formulare](forms.md#fragen-die-in-stammdatenfelder-schreiben). **Beispiel:** Der Mitgliedsantrag (öffentliches
-Formular, Art *Bewerbung*) fragt *Kraftname* und *Eintrittsdatum*; nach der Bestätigung hat das neue Mitglied beide Felder
-ausgefüllt und, bei *Nummer vergeben bei: erster unbefristeter Mitgliedschaft*, mit seiner Mitgliedschaft seine Mitgliedsnummer.
+Formular, Art *Bewerbung*) fragt *Kraftname* und *Erste Hilfe bis*; nach der Bestätigung hat das neue Mitglied beide Felder
+ausgefüllt und, bei *Nummer vergeben bei: erster Mitgliedschaft*, mit seiner Mitgliedschaft seine Mitgliedsnummer.
 
 ## 14. REST-API und MCP
 
@@ -514,7 +493,7 @@ ebenso. Eine Feldgruppe ohne ein Feld, das die Person sieht, wird nicht gezeigt.
 ```
   Feldgruppen:  1. Für das Ferienlager   2. Vorstand
 
-  Weitere Angaben     Mitgliedsnummer, Eintrittsdatum         (Felder ohne Feldgruppe)
+  Weitere Angaben     Mitgliedsnummer, Führerschein           (Felder ohne Feldgruppe)
   Für das Ferienlager       Schlafplatz, Auto, Erste Hilfe bis
   Vorstand            Funktion im Vorstand                    (Bereich Einstellungen: nur wer ihn sehen darf)
 ```

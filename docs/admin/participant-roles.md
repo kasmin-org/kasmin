@@ -22,7 +22,7 @@ Event "Vision quest 2027"
 | **New registrations go to the waitlist** | nobody gets a place directly, the team gives the places ([Waitlist](events.md#waitlist)). |
 | **Minimum and maximum age** | at the start of the event or at its reference date. |
 | **Registered by** | *legal guardians* (children), *the person* (adults register themselves) or *team only*. While *Use children and legal guardians* is off, only *the person* and *team only*. The kind proposes it: participants are registered by their legal guardians (without children: by themselves), people of the team only by the team. REST and MCP use the same when `registered_by` is not given. |
-| **Price**, **member discount** | the price of the role ([Invoices](invoices.md)); the member discount is for members with an open-ended membership ([Invoices → Member discount](invoices.md#member-discount)). |
+| **Price**, **member discount** | the price of the role ([Invoices](invoices.md)); the member discount is for members, not for who is a member only for the duration of an event ([Invoices → Member discount](invoices.md#member-discount)). |
 | **Questions** | the form with the questions at the registration, per role. |
 | **Membership for the duration** | who is no member on the first day becomes a member of this type for the duration of the event ([Membership for the duration of an event](event-memberships.md)). |
 

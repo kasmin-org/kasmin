@@ -251,7 +251,7 @@ never open health data.
 ### Questions that write into custom fields
 
 A question of an event (or of a public form) can be a [custom field](person-fields.md), e.g. *Spirit name* on the form
-of a vision quest or *Member since* on a membership application. It is asked like a question of the type of the field
+of a vision quest or *First aid until* on a membership application. It is asked like a question of the type of the field
 (text, number, date, a choice with the choices of the field), is checked like the field, kept as an answer, and goes
 into the field of the person:
 

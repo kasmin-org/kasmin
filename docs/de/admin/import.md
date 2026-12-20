@@ -93,9 +93,9 @@ Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000
 | `guardian2_…` | eine zweite erziehungsberechtigte Person, dieselben Felder: Sie wird **Notfallkontakt des Kindes** (Name, Beziehung „erziehungsberechtigt“, Telefon, E-Mail-Adresse; Vorname und Telefon sind nötig wie bei jedem Notfallkontakt – sonst meldet die Zeile *guardian2 is no emergency contact … – left out*), keine Person mit Zugang – jedes Kind hat genau eine erziehungsberechtigte Person ([Kinder und ihre erziehungsberechtigte Person](families.md)) |
 | `family` | optionaler Schlüssel der Familie: In Zeilen mit demselben Schlüssel werden Erziehungsberechtigte ohne E-Mail-Adresse an ihrem Namen als dieselbe Person erkannt |
 | `groups` | Namen von Gruppen, durch Beistriche getrennt (werden angelegt, wenn sie fehlen); nur von Hand geführte Gruppen – eine Regelgruppe wird abgelehnt ([unten](#regelgruppen-in-der-spalte-groups)) |
-| `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Kind (außerordentliches Mitglied)`). Eine Art, die die Person hat oder hatte, wird nicht noch einmal importiert; eine laufende Mitgliedschaft einer anderen Art endet am Tag vor `membership_start` (ein [Wechsel der Art](memberships.md#ein-wechsel-der-art), den ein Rückgängigmachen aufhebt); eine Überschneidung, die sich so nicht lösen lässt, ist eine Meldung der Zeile – eine Person hat an jedem Tag eine Mitgliedschaft |
+| `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Außerordentliches Mitglied`). `membership_start` und `membership_end` sind Eintritts- und Austrittsdatum; eine Zeile damit, aber ohne `membership_type`, wird eine Mitgliedschaft der ersten Art der Liste (mit den Standardinhalten: *Ordentliches Mitglied*). Spalten, die z. B. *Eintrittsdatum*, *Eintritt* oder *Austrittsdatum* heißen, werden von selbst zugeordnet, auch aus Webling. Eine Art, die die Person hat oder hatte, wird nicht noch einmal importiert; eine laufende Mitgliedschaft einer anderen Art endet am Tag vor `membership_start` (ein [Wechsel der Art](memberships.md#ein-wechsel-der-art), den ein Rückgängigmachen aufhebt); eine Überschneidung, die sich so nicht lösen lässt, ist eine Meldung der Zeile – eine Person hat an jedem Tag eine Mitgliedschaft |
 | `participations` | frühere Teilnahmen: `Titel der Veranstaltung:Rolle:Status;…` mit dem Namen der Rolle, z. B. `Ferienlager 2026:Kind:attended` (die Veranstaltung und ihre Rolle muss es geben) |
-| `field:<Feld>` | ein [Stammdatenfeld](person-fields.md), mit seinem internen Schlüssel, seiner ID oder seinem Namen: `field:mitgliedsnummer`, `field:Eintrittsdatum` |
+| `field:<Feld>` | ein [Stammdatenfeld](person-fields.md), mit seinem internen Schlüssel, seiner ID oder seinem Namen: `field:mitgliedsnummer`, `field:Erste Hilfe bis` |
 | `postal_mail` | nur mit [Briefen per Post](letters.md): Briefe statt Mails: `ja`/`nein` (auch `yes`/`no`, `1`/`0`). Leer: Eine neue Person ohne E-Mail-Adresse und ohne Erziehungsberechtigte bekommt *per Post*, eine bestehende behält, was sie hat |
 
 Der Import folgt den Regeln der Verwaltung: Eine Person, die schon eine andere erziehungsberechtigte Person hat, bekommt keine
@@ -150,14 +150,12 @@ Schritt 2 des Assistenten hat einen Abschnitt *Stammdatenfelder* mit den Feldern
 die wie ein Feld heißt, wird von selbst zugeordnet. Die Werte werden wie auf der Personenseite geprüft – Datumswerte auch als
 `31.12.2027`, Auswahlen mit der Bezeichnung der Möglichkeit (Groß- und Kleinschreibung zählen nicht; siehe unten). Eine **leere Zelle lässt den
 Wert**, den die Person hat; ein Import leert nie einen Wert. Eine **automatische Nummer** aus der Datei wird so übernommen, und
-die Person bekommt für dieses Feld keine neue Nummer (der Zähler überspringt vergebene Nummern). Ebenso zählt ein Datum aus der
-Datei vor dem, das sich [mit der Mitgliedschaft einträgt](person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum);
-ohne Angabe gilt `membership_start`. Die Werte einer Zeile werden
+die Person bekommt für dieses Feld keine neue Nummer (der Zähler überspringt vergebene Nummern). Die Werte einer Zeile werden
 alle gesetzt oder keiner: Eine Nummer, die schon eine andere Person hat, wird für die Zeile gemeldet, und die anderen Felder
 dieser Zeile bleiben, wie sie waren.
 
 ```
-  first_name;last_name;source_id;Mitgliedsnummer;Eintrittsdatum;Dienstgrad
+  first_name;last_name;source_id;Mitgliedsnummer;Erste Hilfe bis;Dienstgrad
   Ann;Ash;17;M-0500;01.03.2001;korporal       → M-0500, 2001-03-01, Korporal
   Ben;Ash;18;;;                               → bekommt die nächste freie Nummer (bei „jeder neuen Person“)
 ```

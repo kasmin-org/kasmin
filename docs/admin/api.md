@@ -224,7 +224,7 @@ Scopes `people:read` / `people:write`.
   `address` and `legal_guardian` (id and name of the legal guardian, who also pays; `null` without one).
   `POST /people` also takes the `country` and custom fields as `fields` – an object of field id or exact name => value, checked
   as by `PATCH /people/{id}/fields` (scope of the area of the field; nothing is created when one is wrong). Example:
-`{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Member since": "2027-03-01"}}`. A
+`{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"First aid until": "2027-03-01"}}`. A
   `membership_type` creates the membership as an import does, **without a joining fee** (as for members who joined before); for a
   new member who owes the fee create the person first and then the membership with `POST /people/{id}/memberships`.
 - Contact data: every person has **one e-mail address and one mobile number** – `email`, `mobile` in `POST /people`
@@ -270,8 +270,7 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   would overlap another membership answers 422 (field `type`). `POST /memberships/end` (`people`, `ends_on`, optional `type`) ends the memberships of
   several people on a day. See [Memberships](memberships.md).
 - Membership types: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = id or name; `name`,
-  unique, `validity` – the field *Duration* – `year` = open-ended or `event` = for the duration of an event (see
-  [Membership for the duration of an event](event-memberships.md)), `pays_fee` – the switch *Membership fee* –, `fee`,
+  unique, `pays_fee` – the checkbox *Membership fee* –, `fee`,
   `revenue_account` and `cost_center`: what the fee is booked on in the accounting, the id or the exact name.
   `revenue_account` is **required**: a type created without it gets *Membership fees*, `null` or an
   empty value answers 422; `null` empties `cost_center`; `joining_fee`, `joining_fee_installments`, `first_year` =
@@ -298,8 +297,8 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   and with `newsletter` (`subscribed`, `not`, or `only` for people who get [nothing but the newsletter](newsletter.md#people-who-only-get-the-newsletter)).
   `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
   portal; an automatic number is never `editable` (it becomes `visible`). `auto_assign` of an automatic number is `new`,
-  `year_membership` (the default; *with the first open-ended membership*), `any_membership` or `manual`; for a date `year_membership` or
-  `any_membership` fills in the first day of the first such membership while it is empty (default `manual`). `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
+  `year_membership` (the default; with the first membership that is not for the duration of an event), `any_membership` or `manual`; no other
+  type fills itself in. `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
   field one for the members of some groups only: `PATCH /people/{id}/fields` refuses a value for anybody else with 422 (emptying is allowed), and
   `GET /people/{id}/fields` gives such a field with `"applies": false` and `value: null`. `section` (id or name) puts a
   field under a heading; the sections: `GET /person-field-sections` (`people:read`), `POST /person-field-sections`,

@@ -14,14 +14,14 @@ Both put people together, but for different purposes:
 | | **Membership type** | **Group** |
 |---|---|---|
 | What it is | a **legal membership** of your organisation | a **set of people** |
-| Examples | *Regular member*, *Supporting member*, *Associate member (event)* | *Team*, *Board*, *Kitchen*, *Children 8–12*, *Members with a member number* |
-| Has | a first and a last day, a **fee** per month, quarter, half year or year (or a fee per event), a joining fee | members by hand, or by **rules** (age, membership, role, custom field …) |
+| Examples | *Regular member*, *Associate member*, *Honorary member* | *Team*, *Board*, *Kitchen*, *Children 8–12*, *Members with a member number* |
+| Has | a first and a last day, a **fee** per month, quarter, half year or year, a joining fee | members by hand, or by **rules** (age, membership, role, custom field …) |
 | A person has | one running membership of a type at a time (memberships of the same type never overlap) – usually just one | **any number** of groups at the same time |
 | Used for | who is a member, the yearly fee invoices, the member number | mailings, rights in the administration, forms and fields for some people only, lists |
 
 ```text
                      Alex                      Kim (10)                  Robin
- Membership type     Regular member            –                         Supporting member
+ Membership type     Regular member            –                         Associate member 
                      since 2024, pays 30.00                              since 2026, pays 15.00
  Groups              Team, Board,              Children 8–12             Members (by rule)
                      Members (by rule)         (by rule: age)
@@ -37,12 +37,12 @@ up to date by itself.
 *People → Membership types → New membership type* (a window opens):
 
 1. **Name**: e.g. `Regular member`.
-2. **Duration**: *open-ended* (the usual case: the membership runs until it is ended). *For the duration of an event* is for
-   people who become members only for one event ([Membership for the duration of an event](../admin/event-memberships.md)).
-   This cannot be changed once the type has memberships.
-3. **Membership fee**: on, then **Yearly fee**, e.g. `30.00`. The **income account** is
-   required; leave the preselected *Membership fees*. Leave *Fee in the year of joining* at *full fee* for now.
-4. **Create**.
+2. **Membership fee**: ticked, then **Yearly fee**, e.g. `30.00`.
+3. **Create**. Everything else (fee interval, joining fee, income account …) can be added later with *Add more functions*.
+
+The standard content already brings *Regular member*, *Associate member* and *Honorary member*; rename or delete them as you
+like. People who are members only for one event need no type of their own
+([Membership for the duration of an event](../admin/event-memberships.md)).
 
 The yearly fee is invoiced later by the automation *Membership fees* ([Memberships](../admin/memberships.md#membership-types-and-fees)).
 

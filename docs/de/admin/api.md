@@ -229,7 +229,7 @@ Scopes `people:read` / `people:write`.
   `address` und `legal_guardian` (ID und Name der erziehungsberechtigten Person, die auch zahlt; `null` ohne).
   `POST /people` nimmt auch das Land (`country`) und Stammdatenfelder als `fields` – ein Objekt aus Feld-ID
   oder genauem Namen => Wert, geprüft wie bei `PATCH /people/{id}/fields` (Scope des Bereichs des Felds; ist eines falsch, wird
-  nichts angelegt). Beispiel: `{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Eintrittsdatum":
+  nichts angelegt). Beispiel: `{"first_name": "Kim", "last_name": "Ash", "country": "AT", "fields": {"Erste Hilfe bis":
   "2027-03-01"}}`. Ein `membership_type` legt die Mitgliedschaft wie ein Import an, **ohne Beitrittsgebühr** (wie für Mitglieder,
   die schon früher beigetreten sind); für ein neues Mitglied, das die Gebühr schuldet, zuerst die Person anlegen und dann die
   Mitgliedschaft mit `POST /people/{id}/memberships`.
@@ -278,8 +278,7 @@ Scopes `people:read` / `people:write`.
   `starts_on` beginnt, oder ein `PATCH`, der eine andere Mitgliedschaft überschneiden würde, antwortet 422 (Feld `type`). `POST /memberships/end` (`people`, `ends_on`, optional `type`)
   beendet die Mitgliedschaften mehrerer Personen zu einem Tag. Siehe [Mitgliedschaften](memberships.md).
 - Mitgliedsarten: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = ID oder Name; `name`,
-  eindeutig, `validity` – das Feld *Dauer* – `year` = unbefristet oder `event` = für die Dauer einer Veranstaltung (siehe
-  [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)), `pays_fee` – der Schalter *Mitgliedsbeitrag* –,
+  eindeutig, `pays_fee` – das Kästchen *Mitgliedsbeitrag* –,
   `fee`, `revenue_account` und `cost_center`: worauf der Beitrag in der Buchhaltung gebucht wird, die ID oder der genaue Name.
   `revenue_account` ist **Pflicht**: Eine ohne es angelegte Art bekommt *Mitgliedsbeiträge*, `null` oder ein
   leerer Wert antwortet 422; `null` leert `cost_center`; `joining_fee`, `joining_fee_installments`, `first_year` =
@@ -310,9 +309,8 @@ Scopes `people:read` / `people:write`.
   [nur den Newsletter bekommen](newsletter.md#personen-die-nur-den-newsletter-bekommen)). `portal` (`hidden` – die
   Voreinstellung –, `visible`, `editable`) sagt, ob die Person das Feld im Portal sieht und ändert; eine automatische
   Nummer ist nie `editable` (sie wird `visible`). `auto_assign` einer automatischen Nummer ist `new`, `year_membership`
-  (Voreinstellung; *erster unbefristeter Mitgliedschaft*), `any_membership` oder `manual`; bei einem Datum trägt
-  `year_membership` oder `any_membership` den ersten Tag der ersten solchen Mitgliedschaft ein, solange es leer ist (Voreinstellung
-  `manual`).
+  (Voreinstellung; mit der ersten Mitgliedschaft, die nicht für die Dauer einer Veranstaltung gilt), `any_membership` oder
+  `manual`; keine andere Feldart trägt sich selbst ein.
   `applies_to` (`all`, `groups`) mit `groups` (IDs oder Namen) macht ein Feld zu einem Feld nur für Mitglieder
   bestimmter Gruppen: `PATCH /people/{id}/fields` lehnt einen Wert für alle anderen mit 422 ab (Leeren geht), und
   `GET /people/{id}/fields` liefert ein solches Feld mit `"applies": false` und `value: null`. `section` (ID oder Name)

@@ -65,14 +65,14 @@ wichtigste Zahl. Die übrigen Spalten erscheinen ab 768 px (`visibleFrom('md')`)
 
 | Liste | Am Handy | Ab 768 px zusätzlich |
 |---|---|---|
-| Personen | **Person** (Nach- und Vorname, darunter *Alter 12*) und die Mitgliedschaft | Nachname, Vorname, Alter; Geburtsdatum, Ort, Mitglied seit/bis zuschaltbar |
+| Personen | **Person** (Nach- und Vorname, darunter *Alter 12*) und die Mitgliedschaft | Nachname, Vorname, Alter; Geburtsdatum, Ort, Eintritts- und Austrittsdatum zuschaltbar |
 | Veranstaltungen | Titel, Status, Plätze | Reihe, Veranstalter, Beginn |
 | Rechnungen | Zahlungspflichtig, offen, Status | Nummer, Veranstaltung, Rate, Gesamt, fällig |
 | Anmeldungen einer Veranstaltung | Person, Status, Häkchen *Fährt mit dem Bus* | Rolle, Warteliste, Reserveplatz, angemeldet |
 
 - Die Spalte *Person* gibt es nur am Handy (`hiddenFrom('md')`); Suche und Sortierung wirken auf sie wie auf Nach- und Vorname.
   Der Export lässt sie weg – er exportiert die Spalten des Computers.
-- **Weniger Spalten zu Beginn:** Die Personenliste zeigt das Alter, nicht das Geburtsdatum; *Mitglied seit* und *Mitglied bis*
+- **Weniger Spalten zu Beginn:** Die Personenliste zeigt das Alter, nicht das Geburtsdatum; *Eintrittsdatum* und *Austrittsdatum*
   sind aus und im Spaltenmenü zuschaltbar.
 - *Anzeigen* und *Bearbeiten* in einer Personenzeile und *Anzeigen* in einer Rechnungszeile fehlen am Handy: Die Zeile selbst
   öffnet den Eintrag.

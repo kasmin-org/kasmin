@@ -13,7 +13,7 @@ Kasmin has two ways to store more about a person, side by side:
 
 | | Custom field | Form (e.g. safety sheet) |
 |---|---|---|
-| For | plain details that are used a lot: member number, date of joining, driving licence, car, "valid until" | confidential details: health, medication, allergies, emergency contacts, consents for an emergency |
+| For | plain details that are used a lot: member number, driving licence, car, "valid until" | confidential details: health, medication, allergies, emergency contacts, consents for an emergency |
 | Stored | **unencrypted** | encrypted with the key of the installation |
 | Versions | one value; the audit log only names the changed field | **every saved version is kept**: who changed what and when |
 | Confirmation and status | none – a value is simply there or not | **confirmed** once a year or before an event; status *missing*, *expired*, *confirmed*, reminders and tasks in the portal |
@@ -27,7 +27,7 @@ form, not into a custom field. Health data never go into a custom field.
 | Detail | Where | Why |
 |---|---|---|
 | Member number | **custom field** (automatic number) | given out by Kasmin, unique, needed in lists, mails, invoices and the export |
-| Date of joining (*Member since*) | **custom field** (date) | a plain date that [fills itself in](#a-date-from-the-first-membership-member-since) with the first membership; filter "members for 25 years", rules of groups |
+| Date of joining, date of leaving | **neither** | Kasmin works them out from the [memberships](memberships.md#member-date-of-joining-date-of-leaving); filter "member for at least 25 years", rule *Years of membership* |
 | Driving licence | **custom field** (choice) | one value, needed as a column of the list of the team and to plan the trips |
 | Car (number plate, seats) | **custom field** (text), only for the team | needed for the plan of the drives; not confidential |
 | First aid course valid until | **custom field** (date with reminder) | Kasmin reminds before it expires; filter and group "course runs out" |
@@ -45,7 +45,7 @@ the portal and in the lists:
 
 | Field / form | For whom | Section |
 |---|---|---|
-| Member number (automatic, with the first open-ended membership) | all people | – (*More details*) |
+| Member number (automatic, with the first membership) | all people | – (*More details*) |
 | Sleeps in | all people | *For the camp* |
 | School class | group *Children* | *For the camp* |
 | Car, First aid course until (reminder 60 days) | group *Counsellors* | *For the camp* |
@@ -111,7 +111,6 @@ deleted only by who may change the field itself – otherwise the board could op
 | Unique | text and number: no two people have the same value (upper and lower case do not count) |
 | Who sees it / Who edits it | an area of the permissions of the roles (see below) |
 | Reminder before expiry | dates: a notification this many days before the date |
-| Filled in automatically | dates: the first day of the first membership, see [section 4](#a-date-from-the-first-membership-member-since) |
 | Format, next number, given out | automatic numbers, see section 4 |
 | For whom, groups | *All people* (default) or *Only members of chosen groups*, see section 15 |
 | Section | the heading the field is shown under on the person page and in the portal, see section 16; empty: *More details* |
@@ -224,22 +223,22 @@ The format needs `{number}` or `{number:N}` exactly once. **Given out** (0.43: f
 | Setting | Who gets a number, and when | Typical use |
 |---|---|---|
 | *to every new person* | whoever is added (form of the admin interface, import, API, public form, portal), at once | a customer or participant number |
-| *with the first open-ended membership* (default) | a person gets a number with its first membership of a type with the duration **open-ended** | the member number of a club |
-| *with the first membership, also one for the duration of an event* | as above, but also a membership that is only valid for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose guests become members for the camp and shall get their number then |
+| *with the first membership (not one for the duration of an event)* (default) | a person gets a number with its first lasting membership | the member number of a club |
+| *with the first membership, also one for the duration of an event* | as above, but also a membership for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose guests become members for the camp and shall get their number then |
 | *only by hand* | with the button on the person page, the bulk action of the list, *Give numbers to everybody without one* in the list of fields, or `POST /person-fields/{field}/numbers` | numbers from an earlier system, lockers |
 
 ```
-  Ann: 01.03. guest membership for "Holiday camp" (for the event)   → 15.04. open-ended membership "Member"
+  Ann: 01.03. guest membership for "Holiday camp" (for the event)   → 15.04. lasting membership "Regular member"
 
-  first open-ended membership       –                                  M-0042 on 15.04.
+  first membership (not for event)  –                                  M-0042 on 15.04.
   first membership, also event      M-0042 on 01.03.                   (keeps M-0042, no second number)
   every new person                  M-0042 when Ann was added
   only by hand                      –                                  –   (button, bulk action)
 ```
 
 A person gets a number only once per field: a later membership gives no second number. *Give numbers to everybody
-without one* follows the setting too: with the setting *with the first open-ended membership* it numbers every person with an
-open-ended membership, with *with the first membership, also one for the duration of an event* every person with any
+without one* follows the setting too: with the setting *with the first membership (not one for the duration of an event)* it numbers every person with a
+lasting membership, with *with the first membership, also one for the duration of an event* every person with any
 membership (API: `year_membership` and `any_membership`). The number is given out
 by this setting alone, also for a field only for some groups (section 15): *For whom* decides who sees the number, not who
 gets one – a member number must not depend on how groups by rules are calculated.
@@ -263,8 +262,8 @@ Numbers are not given out again: when a person is anonymised, its number is dele
 number in the form does nothing (a number is not taken away by mistake); the API empties it with `null`.
 
 **Numbering everybody once**: after creating the field, *Give numbers to everybody without one* numbers the people in
-the order they were added to Kasmin (with the setting *with the first open-ended membership*: all people with an
-open-ended membership).
+the order they were added to Kasmin (with the default setting: all people with a
+lasting membership).
 
 **Many people at once:** numbers are given in **blocks of 100 people**, each in one transaction (the people of
 the block are locked first, then the field – the same order as a single number, so the two never block each other), for at
@@ -273,30 +272,11 @@ most about 20 seconds per click or API call. 4,000 people take about 9 seconds a
 the rest in the next minutes (one block of 20 seconds per run) – or click again to go on at once. A selection of the bulk
 action waits as this selection; *Give numbers to everybody* wins over a selection. The API answers `remaining`.
 
-### A date from the first membership (Member since)
+### The date of joining is no field
 
-A **date** can fill itself in, too. That is what *Filled in automatically* is for:
-
-| Setting | What Kasmin fills in |
-|---|---|
-| *not automatically* (default) | nothing |
-| *first day of the first open-ended membership* | the first day of the earliest membership of a type with the duration **open-ended**. *Member since* of the standard content is set to this |
-| *first day of the first membership, also one for the duration of an event* | as above, but a membership for one event only counts as well |
-
-Kasmin fills in the date as soon as a membership is added and the field is **empty** – on the person page, with a membership
-application, an import or by the API alike. A date that is there already is **never** changed: not when the type of the membership
-changes or it ends, and not when you correct its first day later. Change the date by hand then.
-
-```
-  Ann   member from 01.03.2027                              → Member since 01.03.2027
-        honorary member from 01.01.2031                     → stays 01.03.2027
-  Ben   import: field:Member since 12.05.2001,
-        membership_start 01.01.2027                         → 12.05.2001 (what the file says counts)
-```
-
-*Fill in for everybody without a date* in the list of fields fills the field for everybody who is a member already – e.g. when you add
-it later (API: `POST /person-fields/{field}/numbers`). Whoever installs Kasmin has no membership yet and gets the day of the
-installation; it can be changed on the person page.
+No date field fills itself in. Since when somebody is a member – and until when – Kasmin works out from the memberships and
+shows it on the person page, in lists, filters, rules and mails: see
+[Memberships](memberships.md#member-date-of-joining-date-of-leaving).
 
 ## 5. Reminders before a date expires
 
@@ -406,7 +386,7 @@ Columns `field:<field>`, in the wizard a section *Custom fields*: see [Import](i
 A question of the type *Custom field* in the questions of an event or of a public form writes the answer into the field
 – into an empty field always, over a value only in the portal and only if the person may change the field there: see
 [Forms](forms.md#questions-that-write-into-custom-fields). **Example:** the membership application (public form, kind
-*application*) asks *Spirit name* and *Member since*; after the confirmation the new member has both fields filled and,
+*application*) asks *Spirit name* and *First aid until*; after the confirmation the new member has both fields filled and,
 with the mode *with the first membership*, its member number.
 
 ## 14. REST API and MCP
@@ -493,7 +473,7 @@ order, each with its fields in their order; the portal does the same. A section 
 ```
   Sections:  1. For the camp   2. Board
 
-  More details        Member number, Date of joining          (fields without a section)
+  More details        Member number, Driving licence          (fields without a section)
   For the camp        Sleeps in, Car, First aid until
   Board               Board function                          (area Settings: only who may see it)
 ```

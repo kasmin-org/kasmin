@@ -256,7 +256,7 @@ Formulare allein öffnet nie Gesundheitsdaten.
 ### Fragen, die in Stammdatenfelder schreiben
 
 Eine Frage einer Veranstaltung (oder eines öffentlichen Formulars) kann ein [Stammdatenfeld](person-fields.md) sein, z. B.
-*Kraftname* im Formular einer Visionssuche oder *Eintrittsdatum* im Mitgliedsantrag. Sie wird wie eine Frage der Art des
+*Kraftname* im Formular einer Visionssuche oder *Erste Hilfe bis* im Mitgliedsantrag. Sie wird wie eine Frage der Art des
 Felds gestellt (Text, Zahl, Datum, Auswahl mit den Möglichkeiten des Felds), wie das Feld geprüft, als Antwort gespeichert
 und kommt in das Feld der Person:
 

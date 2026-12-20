@@ -16,14 +16,14 @@ Beide fassen Personen zusammen, aber für verschiedene Zwecke:
 | | **Mitgliedsart** | **Gruppe** |
 |---|---|---|
 | Was es ist | eine **rechtliche Mitgliedschaft** in Ihrer Organisation | eine **Zusammenfassung von Personen** |
-| Beispiele | *Ordentliches Mitglied*, *Förderndes Mitglied*, *Außerordentliches Mitglied (Veranstaltung)* | *Team*, *Vorstand*, *Küche*, *Kinder 8–12*, *Mitglieder mit Mitgliedsnummer* |
-| Hat | einen ersten und letzten Tag, einen **Beitrag** je Monat, Quartal, Halbjahr oder Jahr (oder einen Beitrag je Veranstaltung), eine Beitrittsgebühr | Mitglieder von Hand oder nach **Regeln** (Alter, Mitgliedschaft, Rolle, Stammdatenfeld …) |
+| Beispiele | *Ordentliches Mitglied*, *Außerordentliches Mitglied*, *Ehrenmitglied* | *Team*, *Vorstand*, *Küche*, *Kinder 8–12*, *Mitglieder mit Mitgliedsnummer* |
+| Hat | einen ersten und letzten Tag, einen **Beitrag** je Monat, Quartal, Halbjahr oder Jahr, eine Beitrittsgebühr | Mitglieder von Hand oder nach **Regeln** (Alter, Mitgliedschaft, Rolle, Stammdatenfeld …) |
 | Eine Person hat | je Art eine laufende Mitgliedschaft (Mitgliedschaften derselben Art überschneiden sich nie) – meist nur eine | **beliebig viele** Gruppen zugleich |
 | Wofür | wer Mitglied ist, die Rechnungen über den Jahresbeitrag, die Mitgliedsnummer | Aussendungen, Rechte in der Verwaltung, Formulare und Felder nur für manche Personen, Listen |
 
 ```text
                      Alex                      Kim (10)                  Robin
- Mitgliedsart        Ordentliches Mitglied     –                         Förderndes Mitglied
+ Mitgliedsart        Ordentliches Mitglied     –                         Außerordentl. Mitglied
                      seit 2024, zahlt 30,00                              seit 2026, zahlt 15,00
  Gruppen             Team, Vorstand,           Kinder 8–12               Mitglieder (nach Regel)
                      Mitglieder (nach Regel)   (nach Regel: Alter)
@@ -39,13 +39,13 @@ Mitgliedschaft einer Art in die Gruppe auf, und sie bleibt von selbst aktuell.
 *Personen → Mitgliedsarten → Mitgliedsart anlegen* (ein Fenster öffnet sich):
 
 1. **Name**: z. B. `Ordentliches Mitglied`.
-2. **Dauer**: *unbefristet* (der übliche Fall: Die Mitgliedschaft läuft, bis sie beendet wird). *Für die Dauer einer
-   Veranstaltung* ist für Personen, die nur für eine Veranstaltung Mitglied werden ([Mitgliedschaft für die Dauer einer
-   Veranstaltung](../admin/event-memberships.md)). Das lässt sich nicht mehr ändern, sobald die Art Mitgliedschaften hat.
-3. **Mitgliedsbeitrag**: ein, dann **Jahresbeitrag**, z. B. `30,00`. Das **Ertragskonto** ist
-   Pflicht; lassen Sie das vorausgewählte *Mitgliedsbeiträge*. *Beitrag im Eintrittsjahr* lassen Sie vorerst auf
-   *voller Beitrag*.
-4. **Anlegen**.
+2. **Mitgliedsbeitrag**: angehakt, dann **Jahresbeitrag**, z. B. `30,00`.
+3. **Anlegen**. Alles Weitere (Beitragsintervall, Beitrittsgebühr, Ertragskonto …) kommt später mit *Weitere Funktionen
+   hinzufügen* dazu.
+
+Die Standardinhalte bringen schon *Ordentliches Mitglied*, *Außerordentliches Mitglied* und *Ehrenmitglied* mit; benennen
+Sie sie um oder löschen Sie sie nach Bedarf. Wer nur für eine Veranstaltung Mitglied wird, braucht keine eigene Art
+([Mitgliedschaft für die Dauer einer Veranstaltung](../admin/event-memberships.md)).
 
 Den Jahresbeitrag verrechnet später die Automatisierung *Mitgliedsbeiträge*
 ([Mitgliedschaften](../admin/memberships.md#mitgliedsarten-und-beiträge)).

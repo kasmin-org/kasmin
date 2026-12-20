@@ -23,7 +23,7 @@ Veranstaltung „Visionssuche 2027“
 | **Neue Anmeldungen kommen auf die Warteliste** | niemand bekommt direkt einen Platz, das Team vergibt die Plätze ([Warteliste](events.md#warteliste)). |
 | **Mindest- und Höchstalter** | zum Beginn der Veranstaltung oder zu ihrem Stichtag. |
 | **Anmeldung durch** | *Erziehungsberechtigte* (Kinder), *Person selbst* (Erwachsene melden sich selbst an) oder *Nur Team*. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, nur *Person selbst* und *Nur Team*. Vorgeschlagen nach der Art: Teilnehmende melden ihre Erziehungsberechtigten an (ohne Kinder: sie selbst), Personen des Teams nur das Team. REST und MCP nehmen dasselbe, wenn `registered_by` fehlt. |
-| **Preis**, **Mitgliedsrabatt** | der Preis der Rolle ([Rechnungen](invoices.md)); der Mitgliedsrabatt gilt für Mitglieder mit einer unbefristeten Mitgliedschaft ([Rechnungen → Mitgliedsrabatt](invoices.md#mitgliedsrabatt)). |
+| **Preis**, **Mitgliedsrabatt** | der Preis der Rolle ([Rechnungen](invoices.md)); der Mitgliedsrabatt gilt für Mitglieder, nicht für Personen, die nur für die Dauer einer Veranstaltung Mitglied sind ([Rechnungen → Mitgliedsrabatt](invoices.md#mitgliedsrabatt)). |
 | **Fragen** | das Formular mit den Fragen bei der Anmeldung, je Rolle. |
 | **Mitgliedschaft für die Dauer** | wer am ersten Tag kein Mitglied ist, wird für die Dauer der Veranstaltung Mitglied dieser Art ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)). |
 

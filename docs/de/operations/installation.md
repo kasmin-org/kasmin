@@ -593,8 +593,8 @@ fragt, **womit Sie beginnen möchten**. Jede Vorlage enthält alles der vorigen:
 |---|---|---|---|
 | Kinder und Erziehungsberechtigte | **aus** ([Schalter](../admin/families.md#schalter-kinder-und-erziehungsberechtigte-verwenden)) | an | an |
 | Personenformulare | – | *Sicherheitsblatt*, kurz: Krankenversicherung, Ernährung, Unverträglichkeiten, Allergien, Medikamente, medizinische Bedürfnisse, Fotos, Sonstiges – für Kinder, mit seinen vier Mailvorlagen | darin auch Impfungen, Mitversicherung und Schwimmen; für alle bis 15 |
-| Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten unbefristeten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* ([trägt sich mit dieser Mitgliedschaft ein](../admin/person-fields.md#ein-datum-aus-der-ersten-mitgliedschaft-eintrittsdatum); bei der Person, die Kasmin installiert, der Tag der Installation) | – | – |
-| Mitgliedsarten | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied | Kind (außerordentliches Mitglied) | Nachwuchs-Betreuung |
+| Stammdatenfelder | *Mitgliedsnummer* (`M-0001`, mit der ersten Mitgliedschaft, im Portal sichtbar). Eintritts- und Austrittsdatum sind keine Felder: Kasmin berechnet sie aus den [Mitgliedschaften](../admin/memberships.md) | – | – |
+| Mitgliedsarten | Ordentliches Mitglied, Außerordentliches Mitglied, Ehrenmitglied | – | – |
 | Veranstaltungsvorlagen | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen (gratis); Generalversammlung (Rolle *Mitglied*) | Veranstaltung für Kinder (Rollen *Kind* und *Team*, ohne Altersgrenzen, ein Preis) | Ferienlager (Rollen *Kind* 8–13, *Nachwuchs-Betreuung* 14–15 und *Team* ab 16, Anzahlung und Restbetrag, gestaffelter Geschwisterrabatt) |
 | Automationen (alle ausgeschaltet) | die Standard-Automationen | – | – |
 

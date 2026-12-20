@@ -62,14 +62,14 @@ other columns appear from 768 px on (`visibleFrom('md')`); on a computer nothing
 
 | List | On a phone | From 768 px on, in addition |
 |---|---|---|
-| People | **Person** (last and first name, *Age 12* below) and the membership | last name, first name, age; date of birth, city, member since/until can be switched on |
+| People | **Person** (last and first name, *Age 12* below) and the membership | last name, first name, age; date of birth, city, date of joining and of leaving can be switched on |
 | Events | title, status, places | series, organiser, start |
 | Invoices | payer, open, status | number, event, instalment, total, due |
 | Registrations of an event | person, status, tick *Takes the bus* | role, waiting list, reserve place, registered |
 
 - The column *Person* exists only on a phone (`hiddenFrom('md')`); search and sorting work on it as on last and first name. The
   export leaves it out – it exports the columns of a computer.
-- **Fewer columns at first:** the list of people shows the age, not the date of birth; *Member since* and *Member until* are
+- **Fewer columns at first:** the list of people shows the age, not the date of birth; *Date of joining* and *Date of leaving* are
   off and can be switched on in the column menu.
 - *View* and *Edit* in a row of people and *View* in a row of invoices are left out on a phone: the row itself opens the record.
 - A long badge (e.g. *Ordinary member (team, board)*) wraps on a phone instead of pushing the list sideways.

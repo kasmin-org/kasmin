@@ -249,7 +249,7 @@ Geburtstag spielt die Ausnahme keine Rolle mehr.
 *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte* (nur Administrator:innen), Standard **an**. Für einen
 Verein ohne Kinder (z. B. historische Nachstellung, Kleingartenverein) ist Kasmin damit eine normale Vereinsverwaltung. Eine
 Installation als *Verein* ([Vorlagen](../operations/installation.md#vorlagen)) schaltet ihn aus. Ist er an, stehen darunter zwei Knöpfe, die
-anlegen, was noch fehlt: **Kinder-Inhalte anlegen** (kurzes Sicherheitsblatt, Mitgliedsart *Kind*, *Veranstaltung für Kinder*) und
+anlegen, was noch fehlt: **Kinder-Inhalte anlegen** (kurzes Sicherheitsblatt, *Veranstaltung für Kinder*) und
 **Ferienlager-Inhalte anlegen** (dazu Impfungen, Mitversicherung und Schwimmen im Sicherheitsblatt, Nachwuchs-Betreuung und die Vorlage
 *Ferienlager* mit Geschwisterrabatt).
 

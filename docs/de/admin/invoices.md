@@ -108,7 +108,7 @@ nach Art.
 ### Mitgliedsrabatt
 
 Je Rolle einer Veranstaltung (*Preise und Raten → Weitere Funktionen hinzufügen → Mitgliedsrabatt*) **Mitgliedsrabatt (Betrag)** oder **Mitgliedsrabatt (%)** – eines davon, nicht
-beides. Er gilt für alle, die **am Tag der Anmeldung eine laufende unbefristete Mitgliedschaft** haben (das Anmeldedatum in der
+beides. Er gilt für alle, die **am Tag der Anmeldung eine laufende Mitgliedschaft** haben (das Anmeldedatum in der
 Liste der Teilnehmenden): nicht für Personen, die nur für die Dauer einer Veranstaltung Mitglied sind, und nicht für wer erst
 nach der Anmeldung Mitglied wird.
 

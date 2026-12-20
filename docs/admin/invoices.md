@@ -105,7 +105,7 @@ discounts by kind.
 ### Member discount
 
 Per role of an event (*Prices and instalments → Add more functions → Member discount*), **Member discount (amount)** or **Member discount (%)** – one of them, not both. It is for
-everybody who has a **running open-ended membership on the day of the registration** (the date of the registration in the
+everybody who has a **running membership on the day of the registration** (the date of the registration in the
 list of participants): not for people who are members only for the duration of an event, and not for who becomes a member after
 registering.
 

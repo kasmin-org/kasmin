@@ -216,13 +216,22 @@ class JournalEntryResource extends Resource
     {
         $result = fn (): array => Account::query()->whereIn('type', ['income', 'expense'])->where(fn (Builder $q) => $q->whereNull('system_key')->orWhereNotIn('system_key', LineChanges::FIXED_ACCOUNTS))
             ->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all();
+        $id = fn (array $data, string $key): ?int => is_numeric($data[$key] ?? null) ? (int) $data[$key] : null;
         $change = fn (array $data, array $keys): array => [
-            'cost_center' => in_array('cost_center', $keys, true) && filled($data['cost_center'] ?? null) ? (int) $data['cost_center'] : null,
-            'account_from' => in_array('account', $keys, true) && filled($data['account_from'] ?? null) ? (int) $data['account_from'] : null,
-            'account_to' => in_array('account', $keys, true) && filled($data['account_to'] ?? null) ? (int) $data['account_to'] : null,
+            'cost_center' => in_array('cost_center', $keys, true) ? $id($data, 'cost_center') : null,
+            'account_from' => in_array('account', $keys, true) ? $id($data, 'account_from') : null,
+            'account_to' => in_array('account', $keys, true) ? $id($data, 'account_to') : null,
         ];
-        $title = fn (JournalEntry|int $entry): string => __('accounting.number_short').' '.($entry instanceof JournalEntry ? $entry->number : $entry);
-        $numbers = fn (array $refused): array => array_map(fn (array $list) => array_map($title, $list), $refused);
+        $title = fn (mixed $entry): string => __('accounting.number_short').' '.($entry instanceof JournalEntry ? $entry->number : (is_int($entry) ? $entry : ''));
+        /** @var \Closure(array<string, list<int>>): array<string, list<string>> $numbers */
+        $numbers = function (array $refused) use ($title): array {
+            $out = [];
+            foreach ($refused as $reason => $list) {
+                $out[$reason] = array_values(array_map(fn (int $number): string => $title($number), $list));
+            }
+
+            return $out;
+        };
 
         return BulkEdit::make([
             BulkProperty::make('cost_center', __('accounting.cost_center'))->allowed(fn () => self::canCreate() && Accounting::costCenters())
@@ -231,13 +240,13 @@ class JournalEntryResource extends Resource
                 ->fields(fn (\Closure $on) => [
                     Select::make('account_from')->label(__('accounting.line_changes.replace'))->searchable()->required($on)->live()->options($result),
                     Select::make('account_to')->label(__('accounting.line_changes.by'))->searchable()->required($on)
-                        ->options(fn (Get $get) => ($from = Account::query()->find($get('account_from'))) === null ? [] : array_filter($result(),
+                        ->options(fn (Get $get) => ($from = Account::query()->whereKey(is_numeric($get('account_from')) ? (int) $get('account_from') : 0)->first()) === null ? [] : array_filter($result(),
                             fn (string $label, int $id) => $id !== $from->id && Account::query()->whereKey($id)->where('type', $from->type)->where('active', true)->exists(), ARRAY_FILTER_USE_BOTH)),
                 ]),
         ], $title, extra: [TextInput::make('reason')->label(__('accounting.line_changes.reason'))->helperText(__('accounting.line_changes.reason_hint'))->required()->maxLength(250)],
             footer: __('accounting.line_changes.footer'), max: LineChanges::MAX,
             preview: function (Collection $records, array $data, array $keys) use ($change, $numbers): array {
-                $result = self::checked($change($data, $keys)) ?? app(LineChanges::class)->preview($records, $change($data, $keys));
+                $result = self::checked($change($data, $keys)) ?? app(LineChanges::class)->preview($records->filter(fn (mixed $r) => $r instanceof JournalEntry), $change($data, $keys));
 
                 return ['ok' => count($result['ok']), 'refused' => $numbers($result['refused'])];
             },
@@ -246,7 +255,7 @@ class JournalEntryResource extends Resource
                 if (! $by instanceof Person) {
                     throw new Halt;
                 }
-                $result = CostCenterResource::attempt(fn () => app(LineChanges::class)->apply($records->modelKeys(), $change($data, $keys), (string) ($data['reason'] ?? ''), $by))
+                $result = CostCenterResource::attempt(fn () => app(LineChanges::class)->apply(array_values(array_filter($records->map(fn (mixed $r) => $r instanceof JournalEntry ? $r->id : null)->all(), is_int(...))), $change($data, $keys), is_string($data['reason'] ?? null) ? $data['reason'] : '', $by))
                     ?? throw new Halt;
 
                 return ['changed' => $result['changed'], 'refused' => $numbers($result['refused'])];

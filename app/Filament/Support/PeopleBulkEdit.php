@@ -54,7 +54,7 @@ final class PeopleBulkEdit
     private static function fields(): array
     {
         return array_values(PersonField::query()->where('active', true)->whereIn('type', ['text', 'number', 'date', 'choice'])
-            ->where('view_area', 'people')->where('edit_area', 'people')->with('choices')->orderBy('sort')->orderBy('name')->get()
+            ->where('view_area', 'people')->with('choices')->orderBy('sort')->orderBy('name')->get()
             ->reject(fn (PersonField $f) => $f->isUnique())->all());
     }
 

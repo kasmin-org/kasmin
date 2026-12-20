@@ -172,10 +172,10 @@ class SupplierInvoiceResource extends Resource
                     ->fields(fn (\Closure $on) => [DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->hiddenLabel()->required($on)])
                     ->why(fn (SupplierInvoice $record, array $data) => match (true) {
                         ! in_array($record->status, SupplierInvoice::OPEN, true) => (string) __('accounting.suppliers.not_open'),
-                        filled($data['due_on'] ?? null) && Carbon::parse((string) $data['due_on'])->lt($record->issued_on) => (string) __('accounting.errors.supplier_due'),
+                        is_string($data['due_on'] ?? null) && $data['due_on'] !== '' && Carbon::parse($data['due_on'])->lt($record->issued_on) => (string) __('accounting.errors.supplier_due'),
                         default => null,
                     })
-                    ->apply(fn (SupplierInvoice $record, array $data) => app(SupplierInvoices::class)->update($record, ['due_on' => $data['due_on']])),
+                    ->apply(fn (SupplierInvoice $record, array $data) => app(SupplierInvoices::class)->update($record, ['due_on' => is_string($data['due_on'] ?? null) ? $data['due_on'] : null])),
             ], fn (SupplierInvoice $record) => $record->supplier->name.' '.$record->number),
             BulkAction::make('pay_selected')->label(__('accounting.suppliers.pay_selected'))->icon('heroicon-o-banknotes')->visible(fn () => self::canCreate())
                 ->modalDescription(fn (Collection $records) => __('accounting.suppliers.pay_hint').' '.self::payees($records))

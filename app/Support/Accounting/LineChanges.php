@@ -114,7 +114,7 @@ class LineChanges
         $lines = $this->group($entry)->flatMap(fn (JournalEntry $e) => $this->lines($e, $change));
         if ($lines->isEmpty()) {
             return (string) __(($change['account_from'] ?? null) !== null ? 'accounting.line_changes.why.no_account' : 'accounting.line_changes.why.no_result',
-                ['account' => (string) Account::query()->whereKey((int) ($change['account_from'] ?? 0))->value('name')]);
+                ['account' => Account::query()->whereKey($change['account_from'] ?? 0)->value('name') ?? '']);
         }
 
         return null;
@@ -197,12 +197,12 @@ class LineChanges
                 continue;
             }
             if (is_string($result[1] ?? null)) {
-                $refused[$result[1]][] = (int) $result[0];
+                $refused[$result[1]][] = is_int($result[0]) ? $result[0] : 0;
 
                 continue;
             }
             foreach ($result as $changedId) {
-                $done[(int) $changedId] = true;
+                $done[is_int($changedId) ? $changedId : 0] = true;
             }
             $changed++;
         }
@@ -243,7 +243,7 @@ class LineChanges
 
         return JournalLineChange::query()->create([
             'journal_entry_id' => $line->journal_entry_id, 'journal_line_id' => $line->id, 'field' => $field, 'old_id' => $old, 'new_id' => $new,
-            'old_name' => $name($old), 'new_name' => (string) $name($new), 'reason' => mb_substr($reason, 0, 250), 'batch' => $batch,
+            'old_name' => $name($old), 'new_name' => $name($new) ?? '', 'reason' => mb_substr($reason, 0, 250), 'batch' => $batch,
             'changed_by_id' => $by->id, 'changed_by_name' => $by->fullName(), 'changed_at' => now(),
         ]);
     }

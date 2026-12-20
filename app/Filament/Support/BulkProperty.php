@@ -13,16 +13,12 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class BulkProperty
 {
-    /** @var Closure(Closure): list<Component> */
     private Closure $fields;
 
-    /** @var Closure(): bool */
     private Closure $allowed;
 
-    /** @var Closure(Model, array<string, mixed>): ?string */
     private Closure $why;
 
-    /** @var Closure(Model, array<string, mixed>): void */
     private Closure $apply;
 
     private ?string $hint = null;
@@ -41,44 +37,49 @@ final class BulkProperty
     }
 
     /**
-     * The fields of the property; they are shown while its tick is set. $on tells a closure of a field whether it is ticked
-     * (for required()).
-     *
-     * @param  Closure(Closure): list<Component>  $fields
+     * The fields of the property, as fn (Closure $on): list<Component>; they are shown while its tick is set. $on tells a
+     * closure of a field whether it is ticked (for required()).
      */
     public function fields(Closure $fields): self
     {
-        return $this->with('fields', $fields);
+        $copy = clone $this;
+        $copy->fields = $fields;
+
+        return $copy;
     }
 
-    /** @param  Closure(): bool  $allowed  who may change it; the others do not see it */
+    /** Who may change it, as fn (): bool; the others do not see it. */
     public function allowed(Closure $allowed): self
     {
-        return $this->with('allowed', $allowed);
+        $copy = clone $this;
+        $copy->allowed = $allowed;
+
+        return $copy;
     }
 
-    /** @param  Closure(Model, array<string, mixed>): ?string  $why  why a row cannot get it (null: it can), in plain words */
+    /** Why a row cannot get it, as fn (Model $record, array $data): ?string – null: it can; in plain words. */
     public function why(Closure $why): self
     {
-        return $this->with('why', $why);
+        $copy = clone $this;
+        $copy->why = $why;
+
+        return $copy;
     }
 
-    /** @param  Closure(Model, array<string, mixed>): void  $apply  sets it for one row, through the service of the row */
+    /** Sets it for one row, as fn (Model $record, array $data), through the service of the row. */
     public function apply(Closure $apply): self
     {
-        return $this->with('apply', $apply);
+        $copy = clone $this;
+        $copy->apply = $apply;
+
+        return $copy;
     }
 
     /** A sentence shown below the tick, e.g. that automations start. */
     public function hint(string $hint): self
     {
-        return $this->with('hint', $hint);
-    }
-
-    private function with(string $property, mixed $value): self
-    {
         $copy = clone $this;
-        $copy->{$property} = $value;
+        $copy->hint = $hint;
 
         return $copy;
     }
@@ -86,18 +87,22 @@ final class BulkProperty
     /** @return list<Component> */
     public function components(Closure $on): array
     {
-        return ($this->fields)($on);
+        $fields = ($this->fields)($on);
+
+        return is_array($fields) ? array_values(array_filter($fields, fn (mixed $c) => $c instanceof Component)) : [];
     }
 
     public function isAllowed(): bool
     {
-        return ($this->allowed)();
+        return ($this->allowed)() === true;
     }
 
     /** @param  array<string, mixed>  $data */
     public function whyNot(Model $record, array $data): ?string
     {
-        return ($this->why)($record, $data);
+        $why = ($this->why)($record, $data);
+
+        return is_string($why) ? $why : null;
     }
 
     /** @param  array<string, mixed>  $data */

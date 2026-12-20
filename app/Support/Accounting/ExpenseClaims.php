@@ -293,7 +293,7 @@ class ExpenseClaims
      * it books nothing yet, the approval reads the values. The cost centre of an event is the one of its series, as when it
      * is entered. Logged.
      *
-     * @param  array{account_id?: int|string|null, cost_center_id?: int|string|null, event_id?: int|string|null}  $data  only what changes
+     * @param  array<string, mixed>  $data  only what changes: account_id, cost_center_id, event_id
      */
     public function change(ExpenseClaim $claim, array $data, Person $by): ExpenseClaim
     {
@@ -308,7 +308,7 @@ class ExpenseClaims
                 $values['account_id'] = $this->account($data['account_id'])?->id;
             }
             if (array_key_exists('event_id', $data)) {
-                $values['event_id'] = filled($data['event_id']) ? (Event::query()->find((int) $data['event_id'])?->id ?? throw AccountingException::because('expense_event')) : null;
+                $values['event_id'] = is_numeric($data['event_id']) ? (Event::query()->whereKey((int) $data['event_id'])->value('id') ?? throw AccountingException::because('expense_event')) : null;
             }
             if (array_key_exists('cost_center_id', $data) || array_key_exists('event_id', $data)) {
                 $chosen = $data['cost_center_id'] ?? $claim->cost_center_id;

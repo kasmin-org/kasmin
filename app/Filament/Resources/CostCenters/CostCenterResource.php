@@ -79,7 +79,7 @@ class CostCenterResource extends Resource
         ])->recordActions([
             EditAction::make()->using(fn (CostCenter $record, array $data) => self::attemptOrStay(function () use ($record, $data) {
                 $warnings = app(CostCenters::class)->setActive($record, (bool) ($data['active'] ?? $record->active));
-                $record->update(array_diff_key($data, ['active' => true]));
+                $record->update(['name' => $data['name'] ?? $record->name] + (array_key_exists('fund_id', $data) ? ['fund_id' => $data['fund_id']] : []));
                 foreach ($warnings as $warning) {
                     Notification::make()->title($warning)->warning()->send();
                 }

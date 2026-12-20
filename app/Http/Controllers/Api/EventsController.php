@@ -427,7 +427,7 @@ class EventsController extends ApiController
         } else {
             // By hand only registered, confirmed, attended and no_show; the waitlist and offers have endpoints of their own.
             try {
-                app(Registrations::class)->setStatus($model, $data['status']);
+                app(Registrations::class)->setStatus($model, (string) $request->string('status'));
             } catch (RegistrationException $e) {
                 abort(422, $e->getMessage());
             }

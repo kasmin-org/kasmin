@@ -36,8 +36,8 @@ class PeopleBulkEditTest extends TestCase
     {
         $honour = PersonField::query()->create(['name' => 'Honour 2027', 'type' => 'choice', 'choices' => ['Silver', 'Gold']]);
         $course = PersonField::query()->create(['name' => 'First aid course', 'type' => 'date']);
-        $unique = PersonField::query()->create(['name' => 'Locker', 'type' => 'text', 'is_unique' => true]);
-        $health = PersonField::query()->create(['name' => 'Allergy', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
+        PersonField::query()->create(['name' => 'Locker', 'type' => 'text', 'is_unique' => true]);
+        PersonField::query()->create(['name' => 'Allergy', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $lou = Person::factory()->create(['first_name' => 'Lou', 'last_name' => 'Lane']);
         $gone = Person::factory()->create(['first_name' => 'Gone', 'last_name' => 'Away', 'anonymised_at' => now()]);
@@ -45,8 +45,6 @@ class PeopleBulkEditTest extends TestCase
 
         $page = Livewire::test(ListPeople::class)->mountTableBulkAction('bulk_edit', [$kim, $lou]);
         $page->assertMountedActionModalSee(['Honour 2027', 'First aid course'])->assertMountedActionModalDontSee(['Locker', 'Allergy']);
-        $this->assertNotNull($unique->id);
-        $this->assertNotNull($health->id);
 
         $data = ['change_field_'.$honour->id => true, 'field_'.$honour->id => $silver, 'change_field_'.$course->id => true, 'field_'.$course->id => '2027-03-12'];
         Livewire::test(ListPeople::class)->callTableBulkAction('bulk_edit', [$kim, $lou, $gone], $data)->assertNotified('2 changed.');

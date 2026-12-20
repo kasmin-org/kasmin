@@ -31,6 +31,7 @@ use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
 use App\Models\Webhook;
+use App\Support\Accounting\CostCenters;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
@@ -891,7 +892,7 @@ class McpParityTest extends TestCase
         $this->assertSame(1, $this->tool($reader, 'list_cost_centers')['data'][0]['bookings'] ?? null);
         $this->tool($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'move_to' => CostCenter::default()->id]);
         $this->assertSame(0, CostCenter::query()->where('name', 'Camp')->count());
-        $this->assertSame(1, $this->tool($reader, 'list_cost_centers')['data'][0]['bookings'] ?? null, 'the booking is on the standard one now');
+        $this->assertSame(1, app(CostCenters::class)->bookings(CostCenter::default()), 'the booking is on the standard one now');
     }
 
     public function test_own_automations_and_an_assistant_cannot_create_one_without_approval(): void

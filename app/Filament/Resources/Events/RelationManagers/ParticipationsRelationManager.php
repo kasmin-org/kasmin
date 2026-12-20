@@ -84,7 +84,7 @@ class ParticipationsRelationManager extends RelationManager
             BulkProperty::make('status', __('admin.event.status'))->allowed(fn () => $this->mayEdit())->hint(__('admin.bulk_edit.automations'))
                 ->fields(fn (\Closure $on) => [Select::make('status')->label(__('admin.event.status'))->hiddenLabel()->required($on)->options(collect(__('events.status'))->only(Registrations::BY_HAND)->all())])
                 ->why(fn (Participation $record) => in_array($record->status, Registrations::BY_HAND, true) ? null : (string) __('admin.bulk_edit.own_action', ['status' => __('events.status.'.$record->status)]))
-                ->apply(fn (Participation $record, array $data) => app(Registrations::class)->setStatus($record, (string) $data['status'])),
+                ->apply(fn (Participation $record, array $data) => app(Registrations::class)->setStatus($record, (is_string($data['status'] ?? null) ? $data['status'] : ''))),
             BulkProperty::make('bus', __('events.bus.title'))->allowed(fn () => $this->mayEdit() && $this->hasBus())
                 ->fields(fn (\Closure $on) => [Radio::make('bus')->label(__('events.bus.title'))->hiddenLabel()->required($on)->boolean(__('events.bus.rides'), __('events.bus.rides_not'))->inline()])
                 ->why(fn (Participation $record) => in_array($record->status, Bus::STATUSES, true) ? null : (string) __('admin.bulk_edit.no_place', ['status' => __('events.status.'.$record->status)]))
@@ -250,7 +250,7 @@ class ParticipationsRelationManager extends RelationManager
                     EditAction::make()->label(__('admin.event.change_status'))
                         ->visible(fn (Participation $record) => $this->mayEdit() && in_array($record->status, Registrations::BY_HAND, true))
                         ->using(function (Participation $record, array $data) {
-                            app(Registrations::class)->setStatus($record, (string) $data['status']);
+                            app(Registrations::class)->setStatus($record, (is_string($data['status'] ?? null) ? $data['status'] : ''));
 
                             return $record;
                         }),

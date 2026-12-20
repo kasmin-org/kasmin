@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * A cost centre (Kostenstelle): what a booking was for. One over all years; an inactive one is no longer offered for
@@ -56,9 +57,9 @@ class CostCenter extends BaseModel
     public static function inPeriod(Period $period): Builder
     {
         return self::query()->where(fn (Builder $q) => $q->where('active', true)
-            ->orWhereExists(fn ($l) => $l->from('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->orWhereExists(fn (QueryBuilder $l) => $l->from('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
                 ->whereColumn('journal_lines.cost_center_id', 'cost_centers.id')->whereBetween('journal_entries.date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()]))
-            ->orWhereExists(fn ($b) => $b->from('budgets')->whereColumn('budgets.cost_center_id', 'cost_centers.id')->where('budgets.period_id', $period->id)))
+            ->orWhereExists(fn (QueryBuilder $b) => $b->from('budgets')->whereColumn('budgets.cost_center_id', 'cost_centers.id')->where('budgets.period_id', $period->id)))
             ->orderBy('name');
     }
 
@@ -69,7 +70,12 @@ class CostCenter extends BaseModel
      */
     public static function options(?int $chosen = null): array
     {
-        return self::query()->where(fn ($q) => $q->where('active', true)->when($chosen !== null, fn ($q) => $q->orWhere('id', $chosen)))
-            ->orderBy('name')->pluck('name', 'id')->all();
+        $options = [];
+        foreach (self::query()->where(fn (Builder $q) => $q->where('active', true)->when($chosen !== null, fn (Builder $q) => $q->orWhere('id', $chosen)))
+            ->orderBy('name')->get(['id', 'name']) as $center) {
+            $options[$center->id] = $center->name;
+        }
+
+        return $options;
     }
 }

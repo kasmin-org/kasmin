@@ -227,7 +227,7 @@ class LineChangesTest extends TestCase
         $results = app(Balances::class)->results($this->period, false);
         $this->assertSame([-30000, -1000, 0], [$results[$this->camp->id] ?? 0, $results[$admin->id] ?? 0, $results[$this->general->id] ?? 0]);
         // The report of the cost centres: the camp 300.00 against a budget of −200.00 (the allocation comes with the closing).
-        $row = collect(app(Reports::class)->costCenters($this->period)->rows)->firstWhere(0, 'Summer camp');
+        $row = collect(app(Reports::class)->costCenters($this->period)->rows)->first(fn (array $r) => $r[0] === 'Summer camp');
         $this->assertSame(['Summer camp', Money::format(0), Money::format(30000), '', Money::format(-30000), Money::format(-20000), Money::format(-10000)], $row);
 
         // Closing: the camp fund carries −310.00 (its own and the allocated administration).

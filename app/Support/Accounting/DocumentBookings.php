@@ -506,7 +506,7 @@ class DocumentBookings
         // The fee of a membership for the duration of an event: on the account and cost centre of its type, not of the instalment.
         $member = $line->kind === 'event_membership';
         // Membership fees can belong to a project, e.g. as a fixed part of the costs of the camp.
-        $center = $line->cost_center_id ?? $type?->cost_center_id ?? $event?->costCenterId()
+        $center = $line->cost_center_id ?? $type->cost_center_id ?? $event?->costCenterId()
             ?? $feeFor?->lines->first()?->cost_center_id;
         $configured = $line->revenue_account_id ?? ($member ? null : $installment?->revenue_account_id) ?? $type?->revenue_account_id;
         $configured = $configured !== null ? Account::query()->find($configured) : null; // an account deleted since: by the rules below

@@ -31,6 +31,9 @@ Rules:
 TXT)]
 class KasminServer extends Server
 {
+    /** The list of the tools in pages of 50 (the most the package gives) and not of 15: an assistant is ready after six requests instead of twenty. */
+    public int $defaultPaginationLength = 50;
+
     protected array $tools = [
         Tools\WhoAmI::class,
         // People, legal guardians, memberships, roles

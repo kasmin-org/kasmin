@@ -56,6 +56,22 @@ class McpTest extends TestCase
         $this->flushHeaders()->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertUnauthorized();
     }
 
+    public function test_the_list_of_the_tools_comes_in_pages_of_fifty(): void
+    {
+        Settings::set('ai_processing', 'non_confidential');
+        $token = $this->token(ApiToken::SCOPES);
+        $pages = [];
+        $cursor = null;
+        do {
+            $page = $this->rpc($token, 'tools/list', $cursor !== null ? ['cursor' => $cursor] : [])->assertOk();
+            $pages[] = count((array) $page->json('result.tools'));
+            $cursor = $page->json('result.nextCursor');
+        } while (is_string($cursor) && $cursor !== '');
+        $this->assertGreaterThan(100, array_sum($pages));
+        $this->assertSame(50, $pages[0]);
+        $this->assertCount((int) ceil(array_sum($pages) / 50), $pages, 'twenty requests with pages of 15');
+    }
+
     public function test_tools_follow_the_scopes_and_call_the_api(): void
     {
         Settings::set('ai_processing', 'non_confidential');

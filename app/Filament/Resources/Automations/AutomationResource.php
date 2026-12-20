@@ -27,6 +27,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
+use App\Support\Automations\Triggers;
 use App\Support\Finance\Currency;
 use App\Support\Finance\Invoices;
 use App\Support\LocalTime;
@@ -91,6 +92,17 @@ class AutomationResource extends Resource
         return $record instanceof Automation && ! $record->is_standard && Permissions::current('automations', 'edit');
     }
 
+    /**
+     * The fields of a person whose change can start an automation, with their names: exactly those the trigger looks at, so
+     * the form never offers one that would start nothing.
+     *
+     * @return array<string, string>
+     */
+    public static function personFields(): array
+    {
+        return array_combine(Triggers::FIELDS, array_map(fn (string $field): string => (string) __('automations.fields.'.$field), Triggers::FIELDS));
+    }
+
     public static function form(Schema $schema): Schema
     {
         $action = fn (Get $get) => (string) $get('action');
@@ -123,7 +135,7 @@ class AutomationResource extends Resource
                 Select::make('trigger_config.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->visible(fn (Get $get) => $get('trigger') === 'on_status')->required(fn (Get $get) => $get('trigger') === 'on_status'),
                 Select::make('trigger_config.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('trigger') === 'on_status'),
                 Select::make('trigger_config.group')->searchable()->label(__('admin.group.singular'))->options(fn () => GroupTree::options())->visible(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true))->required(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true)),
-                Select::make('trigger_config.fields')->label(__('automations.fields_label'))->multiple()->options(__('automations.fields'))->visible(fn (Get $get) => $get('trigger') === 'on_person_changed')->required(fn (Get $get) => $get('trigger') === 'on_person_changed'),
+                Select::make('trigger_config.fields')->label(__('automations.fields_label'))->multiple()->options(fn (): array => self::personFields())->visible(fn (Get $get) => $get('trigger') === 'on_person_changed')->required(fn (Get $get) => $get('trigger') === 'on_person_changed'),
                 TextInput::make('trigger_config.days')->label(__('automations.days'))->numeric()->minValue(0)
                     ->visible(fn (Get $get) => in_array($get('trigger'), ['before_event', 'after_event'], true)),
                 Select::make('trigger_config.series')->searchable()->label(__('automations.series'))->options(fn () => EventSeries::query()->pluck('name', 'id')->all())

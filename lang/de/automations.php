@@ -112,7 +112,7 @@ return [
     ],
     'create' => 'Eigene Automatisierung', 'approvals_needed' => 'Nötige Freigaben', 'approvals_needed_hint' => 'So viele Personen müssen zustimmen, bevor etwas passiert. Eine Ablehnung bricht ab.', 'approvals_so_far' => 'Freigaben',
     'weekday' => 'Wochentag', 'weekdays' => [1 => 'Montag', 2 => 'Dienstag', 3 => 'Mittwoch', 4 => 'Donnerstag', 5 => 'Freitag', 6 => 'Samstag', 7 => 'Sonntag'], 'month_day' => 'Tag des Monats',
-    'fields_label' => 'Geänderte Felder', 'fields' => ['birth_date' => 'Geburtsdatum', 'locale' => 'Sprache', 'first_name' => 'Vorname', 'last_name' => 'Nachname', 'gender' => 'Geschlecht'],
+    'fields_label' => 'Geänderte Felder', 'fields' => ['birth_date' => 'Geburtsdatum', 'first_name' => 'Vorname', 'last_name' => 'Nachname', 'gender' => 'Geschlecht'],
     'target' => 'Für wen', 'source' => 'Personen', 'sources' => ['subject' => 'Die Person des Auslösers', 'event' => 'Teilnehmende der Veranstaltung', 'group' => 'Mitglieder einer Gruppe', 'people' => 'Alle Personen, auf die die Bedingungen zutreffen'],
     'source_mismatch' => 'Bei Änderungen als Auslöser „Die Person des Auslösers“ wählen, bei allen anderen etwas anderes.', 'event_needed' => 'Dieser Auslöser hat keine Veranstaltung. Bitte andere Personen wählen oder einen Auslöser vor oder nach einer Veranstaltung.',
     'conditions' => 'Bedingungen', 'once' => 'Nur einmal pro Person', 'steps_title' => 'Was passiert', 'step' => 'Schritt', 'add_step' => 'Schritt hinzufügen',

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Automations;
 
+use App\Filament\Resources\Automations\AutomationResource;
 use App\Filament\Resources\Automations\Pages\CreateAutomation;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
 use App\Models\Automation;
@@ -126,6 +127,18 @@ class OwnAutomationsTest extends TestCase
         $old->update(['gender' => 'male']);
         $old->update(['last_name' => 'Other']);
         $this->assertSame(1, $own->runs()->count(), 'once per person, and only for the chosen field');
+    }
+
+    /** The form offers exactly the fields the trigger looks at, each with a name: one it does not know would never start anything. */
+    public function test_the_trigger_for_a_changed_field_offers_only_fields_that_start_it(): void
+    {
+        foreach (['en', 'de'] as $locale) {
+            app()->setLocale($locale);
+            $offered = AutomationResource::personFields();
+            $this->assertSame(Triggers::FIELDS, array_keys($offered));
+            $this->assertSame(Triggers::FIELDS, array_keys((array) trans('automations.fields')), 'no name is left over for a field that is gone');
+            $this->assertSame([], array_filter($offered, fn (string $name) => str_contains($name, 'automations.')), 'every field has a name');
+        }
     }
 
     public function test_automations_never_run_in_circles_and_never_stop_a_change(): void

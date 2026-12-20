@@ -112,7 +112,7 @@ return [
     ],
     'create' => 'Own automation', 'approvals_needed' => 'Approvals needed', 'approvals_needed_hint' => 'How many people have to approve before anything happens. One denial is enough to cancel.', 'approvals_so_far' => 'Approvals',
     'weekday' => 'Weekday', 'weekdays' => [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'], 'month_day' => 'Day of the month',
-    'fields_label' => 'Changed fields', 'fields' => ['birth_date' => 'Date of birth', 'locale' => 'Language', 'first_name' => 'First name', 'last_name' => 'Last name', 'gender' => 'Gender'],
+    'fields_label' => 'Changed fields', 'fields' => ['birth_date' => 'Date of birth', 'first_name' => 'First name', 'last_name' => 'Last name', 'gender' => 'Gender'],
     'target' => 'For whom', 'source' => 'People', 'sources' => ['subject' => 'The person of the trigger', 'event' => 'Participants of the event', 'group' => 'Members of a group', 'people' => 'All people that fit the conditions'],
     'source_mismatch' => 'Choose "The person of the trigger" for changes as trigger, and something else for all others.', 'event_needed' => 'This trigger has no event. Choose other people, or a trigger before or after an event.',
     'conditions' => 'Conditions', 'once' => 'Only once per person', 'steps_title' => 'What happens', 'step' => 'Step', 'add_step' => 'Add step',

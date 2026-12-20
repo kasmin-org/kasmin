@@ -348,6 +348,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   unencrypted and that allergies, medication and diagnoses belong into a form; the documentation says the same next to its example.
 - **Stored keys are no longer shown in place of words**: the portal says *Messages by e-mail: No* instead of *optout_all: No*, the list of consents
   names kind and source, and the members of a group and the timeline of a person say how somebody joined (*by hand, several at once* instead of *bulk*).
+- **The trigger *A field of a person changes* no longer offers *Language***, which people have not had for a while: an automation with that field
+  alone never started.
 - `php artisan kasmin:invoices:remind` describes itself correctly: nothing calls it, and it queues the reminders without an approval.
 
 ### Removed (N11)

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\People;
 
-use App\Filament\Pages\StatisticsPage;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Models\Account;
 use App\Models\ApiToken;
@@ -39,7 +38,6 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 

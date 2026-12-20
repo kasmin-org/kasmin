@@ -8,7 +8,6 @@ use App\Support\Countries;
 use App\Support\Finance\Currency;
 use App\Support\Input\EmailAddress;
 use App\Support\LocalTime;
-use App\Support\People\PersonFields;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\Schema\Tables;

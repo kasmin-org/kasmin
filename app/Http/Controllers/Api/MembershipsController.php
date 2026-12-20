@@ -11,7 +11,6 @@ use App\Support\People\Memberships;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Memberships of a person: which membership type from when to when (V2). Scopes: people:read, people:write. At most one

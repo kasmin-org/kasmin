@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $joining_fee_cents what the member owes for joining, taken from the type when the membership is added (V18)
  * @property int $joining_fee_installments
  * @property int|null $participation_id the registration a membership for the duration of an event belongs to; without one the
- *                                       membership lasts until it is ended. The type says nothing about it: the same type can be
- *                                       held for good or for one event.
+ *                                      membership lasts until it is ended. The type says nothing about it: the same type can be
+ *                                      held for good or for one event.
  */
 class Membership extends BaseModel
 {

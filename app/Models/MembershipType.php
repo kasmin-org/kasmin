@@ -28,7 +28,7 @@ use App\Support\Settings;
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
  * @property string|null $consent_text what people consent to when a registration makes them members of this type for the duration of
- *                                    an event; null = the standard text
+ *                                     an event; null = the standard text
  */
 class MembershipType extends BaseModel
 {

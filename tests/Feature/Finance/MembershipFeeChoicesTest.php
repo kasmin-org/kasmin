@@ -19,6 +19,7 @@ use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\People\Memberships;
 use App\Support\Settings;
+use Filament\Actions\Testing\TestAction;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -158,8 +159,9 @@ class MembershipFeeChoicesTest extends TestCase
         $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ManageMembershipTypes::class)->mountAction('create')->fillForm(['pays_fee' => true, 'fee_interval' => 'quarter'])
-            ->assertSchemaStateSet(['first_period' => 'months', 'fee_approval' => true])->assertFormFieldVisible('first_period')->assertFormFieldVisible('fee_approval')
+        // Both belong to the invoicing of the fee, which is added to the form of a type.
+        Livewire::test(ManageMembershipTypes::class)->mountAction('create')->fillForm(['pays_fee' => true])->callAction(TestAction::make('add_fee_run')->schemaComponent())
+            ->fillForm(['fee_interval' => 'quarter'])->assertSchemaStateSet(['first_period' => 'months'])->assertFormFieldVisible('first_period')->assertFormFieldVisible('fee_approval')
             ->fillForm(['fee_interval' => 'year', 'fee_run' => 'manual'])->assertFormFieldHidden('first_period')->assertFormFieldHidden('fee_approval');
 
         $token = ApiToken::issue($user, 'rest', ['people:read', 'people:write'])['plain'];

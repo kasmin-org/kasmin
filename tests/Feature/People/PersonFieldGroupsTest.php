@@ -485,7 +485,9 @@ class PersonFieldGroupsTest extends TestCase
         $fields = app(PersonFields::class);
 
         $ann = Person::factory()->create();
-        $ann->memberships()->create(['membership_type_id' => $guest->id, 'starts_on' => '2027-03-01', 'ends_on' => '2027-03-10']);
+        $camp = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-03-01 10:00', 'ends_at' => '2027-03-10 16:00']);
+        $registration = Participation::query()->create(['event_id' => $camp->id, 'person_id' => $ann->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
+        $ann->memberships()->create(['membership_type_id' => $guest->id, 'participation_id' => $registration->id, 'starts_on' => '2027-03-01', 'ends_on' => '2027-03-10']);
         $this->assertSame([$any->id => 'C-1'], $fields->values($ann), 'a membership for an event counts only for "any membership"');
         $ann->memberships()->create(['membership_type_id' => $yearly->id, 'starts_on' => '2027-04-01']);
         $this->assertEquals([$year->id => 'M-1', $any->id => 'C-1'], $fields->values($ann), 'the first yearly membership; no second number');

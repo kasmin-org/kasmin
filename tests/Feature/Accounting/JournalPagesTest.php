@@ -172,4 +172,22 @@ class JournalPagesTest extends TestCase
         Livewire::test(AccountingReportsPage::class)->set('report', 'journal')->set('period', $this->period->id)
             ->assertSee('Donation of 10')->assertSee('Total')->assertDontSeeHtml('data-journal-pages');
     }
+
+    public function test_a_page_with_many_lines_is_shown_whole(): void
+    {
+        // Three bookings of 400 lines each on the first page (an opening or a closing has that many), a fourth on the second.
+        $lines = [];
+        foreach (range(1, 200) as $n) {
+            $lines[] = ['account' => 'bank', 'debit' => 100];
+            $lines[] = ['account' => 'donations', 'credit' => 100];
+        }
+        foreach (['2027-01-10', '2027-01-11', '2027-01-12', '2027-01-13'] as $day) {
+            app(Journal::class)->post(['date' => $day, 'text' => 'Many lines '.$day], $lines);
+        }
+        $this->assertGreaterThan(AccountingReportsPage::SCREEN_ROWS, count($this->page(1)));
+        $page = Livewire::test(AccountingReportsPage::class)->set('period', $this->period->id)->set('report', 'journal');
+        $page->assertSee('Many lines 2027-01-12')->assertSee('Carried forward to the next page')->assertDontSee('The page shows the first')->assertDontSee('Many lines 2027-01-13');
+        $this->assertSame(count($this->page(1)), substr_count($page->html(), '<tr class="border-t'), 'every row of the page, none cut');
+        $page->set('journalPage', 2)->assertSee('Brought forward from the pages before')->assertSee('Many lines 2027-01-13');
+    }
 }

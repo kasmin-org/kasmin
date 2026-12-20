@@ -42,8 +42,10 @@
                 <thead><tr>@foreach ($table->headers as $i => $header)<th class="py-1" style="text-align:{{ $i === 0 ? 'start' : 'end' }}">{{ $header }}</th>@endforeach</tr></thead>
                 <tbody>
                 {{-- At most SCREEN_ROWS rows on the page (0.45): a ledger of 10,000 lines as HTML needs more than the 128 MB of a
-                     web hoster; the exports have every row. The journal comes in pages (below). --}}
-                @forelse (array_slice($table->rows, 0, \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS) as $row)
+                     web hoster; the exports have every row. The journal comes in pages of whole bookings instead and is never
+                     cut: the rows behind the cut would be on no page, and the page would lose its row "carried forward". --}}
+                @php($cut = $report !== 'journal' && count($table->rows) > \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS)
+                @forelse ($cut ? array_slice($table->rows, 0, \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS) : $table->rows as $row)
                     {{-- Two spaces in front of the first cell are one step in; a row with nothing but its first cell is a heading. --}}
                     @php($first = (string) ($row[0] ?? ''))
                     @php($level = intdiv(strlen($first) - strlen(ltrim($first, ' ')), 2))
@@ -56,7 +58,7 @@
                 </tbody>
             </table></div>
             @includeWhen($report === 'journal' && $journalPages > 1, 'filament.accounting.journal-pages')
-            @if (count($table->rows) > \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS)
+            @if ($cut)
                 <p class="mt-3 text-sm text-gray-500" data-report-cut>{{ __('accounting.reports.cut', ['shown' => \App\Filament\Pages\AccountingReportsPage::SCREEN_ROWS, 'rows' => count($table->rows)]) }}</p>
             @endif
         </x-filament::section>

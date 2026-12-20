@@ -705,7 +705,7 @@ Einkauf für Verpflegung und Material, bar bezahlt:
 | Material | 12,50 | |
 | Kasse | | 42,50 |
 
-Erträge und Aufwände bekommen immer eine Kostenstelle; ohne Angabe die Standard-Kostenstelle. Die Nummern laufen über alle Jahre. Eine Buchung wird nie geändert oder gelöscht: **Stornieren** bucht dieselben
+Erträge und Aufwände bekommen immer eine Kostenstelle; ohne Angabe die Standard-Kostenstelle. Die Nummern laufen über alle Jahre. Eine Buchung wird nie gelöscht, und Beträge, Datum, Text und Geldseite ändern sich nie (nur Kostenstelle und Konto einer Ertrags- oder Aufwandszeile, [mit Vermerk](#mehrere-buchungen-auf-einmal-ändern)): **Stornieren** bucht dieselben
 Beträge auf den Gegenseiten, so bleibt alles nachvollziehbar – am Tag im Feld *Datum*, ohne Änderung der Tag der Buchung, solange ihre
 Periode offen ist, sonst heute (er braucht wie jede Buchung eine offene Periode). Hier storniert werden eingegebene Buchungen,
 Umbuchungen zwischen Fonds und eingegebene Eröffnungen; Buchungen aus Belegen und die Eröffnung der offenen Posten werden über die Belege
@@ -827,12 +827,43 @@ Kasmin bucht nie von selbst um. Was gebucht ist, bleibt auf der Kostenstelle, au
 | Einer Reihe eine (andere) Kostenstelle geben | Ab jetzt buchen ihre Veranstaltungen darauf. Ihre bisherigen Buchungen bleiben auf der alten. |
 | Eine Reihe löschen | Der Dialog fragt, wohin ihre Veranstaltungen kommen: in keine Reihe (Standard-Kostenstelle) oder in eine andere Reihe. Ab dann buchen sie dort; Gebuchtes bleibt. |
 
-**Am einfachsten** stellen Sie zu Beginn einer Periode um: Dann steht jedes Jahr ganz auf einer Kostenstelle.
+**Am einfachsten** stellen Sie zu Beginn einer Periode um: Dann steht jedes Jahr ganz auf einer Kostenstelle. Schon gemachte
+Buchungen stellen Sie bei Bedarf mit [Mehrere Buchungen auf einmal ändern](#mehrere-buchungen-auf-einmal-ändern) um: nach der
+Veranstaltung oder der Kostenstelle filtern, alle anhaken, *Ändern* → *Kostenstelle*.
 
 **Gegenbuchungen** – Storno, Gutschrift, zurückgenommene Freigabe einer Auslage, stornierte Eingangsrechnung – nehmen eine Zeile
 immer dort zurück, wo sie steht. Beispiel: Bastelmaterial 61,70 wurde auf *Allgemein* gebucht, danach bekommt die Reihe die
 Kostenstelle *Alumni*. Die Freigabe wird zurückgenommen: *Allgemein* steht wieder auf 0,00. Neu freigegeben, stehen die 61,70 auf
 *Alumni*.
+
+### Mehrere Buchungen auf einmal ändern
+
+Haken Sie in *Buchungen* die Buchungen an und klicken Sie **3 ändern**. Haken Sie *Kostenstelle* und/oder *Konto* an (*Konto
+ersetzen* … *durch* …), geben Sie einen kurzen Grund für alle an und sehen Sie unter *Was passiert* nach: Dort stehen die Buchungen,
+die sich nicht ändern, mit dem Grund. Es ändern sich nur Ertrags- und Aufwandszeilen; Betrag, Datum, Text, Beleg und die Bank- oder
+Kassaseite nie. Der Beleg hinter der Buchung (Auslage, Eingangsrechnung, woanders gebuchte Zahlung, Position einer Einzelrechnung)
+ändert sich mit.
+
+Beispiel: Buchung Nr. 412 vom 14.03.2027, Bastelmaterial 61,70, wurde auf *7600 Sonstiger Aufwand* und *Allgemein* gebucht.
+
+```text
+vorher   Soll  7600 Sonstiger Aufwand  61,70   Allgemein     Haben  2800 Bank  61,70
+nachher  Soll  7200 Material           61,70   Ferienlager   Haben  2800 Bank  61,70
+         Geändert am 20.12.2027 von Alex Ash: Kostenstelle Allgemein → Ferienlager, Konto 7600 Sonstiger Aufwand → 7200 Material.
+         Grund: falsch kontiert
+```
+
+Der Vermerk bleibt dauerhaft an der Buchung (in einer eigenen Tabelle, nicht mit dem Protokoll gelöscht). Ein späteres Storno, eine
+Gutschrift, eine zurückgenommene Freigabe oder eine stornierte Eingangsrechnung nimmt die Zeile dort zurück, wo sie jetzt steht:
+7200 und *Ferienlager* stehen wieder auf 0,00.
+
+**Was sich nicht ändert:** Buchungen in abgeschlossenen Perioden (zuerst wiedereröffnen; der neue Abschluss rechnet neu), stornierte
+Buchungen und Stornos, Buchungen, zu deren Beleg es eine Gutschrift oder ein Storno gibt (das Paar muss sich aufheben), Buchungen,
+die Kasmin nach eigenen Regeln macht (Abschluss, Umlage, Eröffnung, Abschreibung, Ausscheiden von Anlagen, Abgrenzungen), und Zeilen
+auf Konten mit eigener Bedeutung (Ermäßigungen, Mahn- und Stornogebühren, Abschreibung, Umlagen, Anlagenverkäufe). Ein Konto wird nur
+durch ein aktives derselben Art ersetzt (Aufwand durch Aufwand, Ertrag durch Ertrag); die neue Kostenstelle ist aktiv. Alle Buchungen
+desselben Belegs ändern sich gemeinsam. Höchstens 500 auf einmal; nur wer die Finanzen bearbeiten darf. Ein schon für die
+Steuerberatung exportierter Zeitraum zeigt in dieser Datei die alten Werte – exportieren Sie ihn neu.
 
 ## Fonds
 

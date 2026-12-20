@@ -75,7 +75,6 @@ return [
     'bus' => [
         'title' => 'Bus', 'seats' => 'Sitzplätze im Bus', 'seats_hint' => 'Ohne Fahrerin oder Fahrer. Alle sind zuerst im Bus; wer anders kommt, wird bei den Anmeldungen abgewählt.',
         'rides' => 'Fährt mit dem Bus', 'rides_not' => 'Fährt nicht mit dem Bus',
-        'bulk_done' => '{0} Niemand wurde geändert.|{1} Eine Person fährt jetzt mit dem Bus.|[2,*] :count Personen fahren jetzt mit dem Bus.', 'bulk_done_not' => '{0} Niemand wurde geändert.|{1} Eine Person fährt jetzt nicht mehr mit dem Bus.|[2,*] :count Personen fahren jetzt nicht mehr mit dem Bus.',
         'ok' => 'Bus: :riders von :seats Plätzen belegt, :free frei. Nicht im Bus: :not_on_bus.',
         'over' => 'Bus überbucht: :riders Personen für :seats Plätze, :over zu viel. Nicht im Bus: :not_on_bus.',
     ],

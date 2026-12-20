@@ -695,7 +695,7 @@ e.g. one shop receipt for food and material paid in cash:
 | Material | 12.50 | |
 | Cash | | 42.50 |
 
-Income and expenses always get a cost centre; without one, the standard cost centre is taken. Numbers run over all years. A booking is never changed or deleted: **Reverse** books the same amounts on the
+Income and expenses always get a cost centre; without one, the standard cost centre is taken. Numbers run over all years. A booking is never deleted, and its amounts, date, text and money side never change (only the cost centre and the account of an income or expense line can, [with a note](#changing-several-bookings-at-once)): **Reverse** books the same amounts on the
 opposite sides, so everything stays traceable – on the day in the field *Date*, by default the day of the booking while its
 period is open, else today (it needs an open period, like every booking). Typed-in bookings, fund transfers and typed-in
 openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents. A reversal takes every line back on the account and the cost centre it is on now.
@@ -809,11 +809,40 @@ Kasmin never moves bookings by itself. What is booked stays on the cost centre i
 | Give a series a(nother) cost centre | From now on its events book on it. Their bookings so far stay on the old one. |
 | Delete a series | The dialog asks where its events go: to no series (standard cost centre) or into another series. From then on they book there; what is booked stays. |
 
-**It is easiest** to change at the beginning of a period: then every year is on one cost centre as a whole.
+**It is easiest** to change at the beginning of a period: then every year is on one cost centre as a whole. Bookings already made
+are moved, if wanted, with [Change several bookings at once](#changing-several-bookings-at-once): filter by the event or the
+cost centre, tick all, *Change* → *Cost centre*.
 
 **Counter-bookings** – a reversal, a credit note, a cancelled approval of an expense claim, a cancelled supplier invoice – always
 take a line back where it is. Example: craft material of 61.70 was booked on *General*, then the series gets the cost centre
 *Alumni*. The approval is cancelled: *General* is at 0.00 again. Approved anew, the 61.70 are on *Alumni*.
+
+### Changing several bookings at once
+
+In *Bookings*, tick the bookings and click **Change 3**. Tick *Cost centre* and/or *Account* (*Replace the account* … *by* …),
+give a short reason for all of them, and look at *What happens*: it names the bookings that do not change and why. Only income and
+expense lines change; amount, date, text, receipt and the bank or cash side never. The document behind the booking (an expense
+claim, a supplier invoice, a payment booked elsewhere, the line of a single invoice) changes with it.
+
+Example: booking no. 412 of 14/03/2027, craft material 61.70, was booked on *7600 Other expenses* and *General*.
+
+```text
+before   debit  7600 Other expenses   61.70   General      credit  2800 Bank  61.70
+after    debit  7200 Material         61.70   Holiday camp credit  2800 Bank  61.70
+         Changed on 20/12/2027 by Alex Ash: cost centre General → Holiday camp, account 7600 Other expenses → 7200 Material.
+         Reason: wrong account
+```
+
+The note stays at the booking for good (in its own table, not deleted with the audit log). A later reversal, credit note,
+cancelled approval or cancelled supplier invoice takes the line back where it is now: 7200 and *Holiday camp* are at 0.00 again.
+
+**What does not change:** bookings in closed periods (reopen first; the new closing counts anew), reversed bookings and reversals,
+bookings whose document has a credit note or a cancellation (the pair must cancel out), bookings Kasmin makes by its own rules
+(closing, allocation, opening, depreciation, disposal of assets, deferrals) and lines on accounts with a meaning of their own
+(discounts, reminder and cancellation fees, depreciation, allocations, sales of assets). An account is only replaced by an active
+one of the same type (expense by expense, income by income); the new cost centre is active. All bookings of the same document
+change together. At most 500 at once; only who may edit the finances. A period exported for the tax adviser before shows the old
+values in that file – export it again.
 
 ## Funds
 

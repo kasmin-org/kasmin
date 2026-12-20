@@ -75,7 +75,6 @@ return [
     'bus' => [
         'title' => 'Bus', 'seats' => 'Seats on the bus', 'seats_hint' => 'Without the driver. Everybody is on the bus at first; who comes another way is unticked in the registrations.',
         'rides' => 'Takes the bus', 'rides_not' => 'Does not take the bus',
-        'bulk_done' => '{0} Nobody was changed.|{1} One person takes the bus now.|[2,*] :count people take the bus now.', 'bulk_done_not' => '{0} Nobody was changed.|{1} One person no longer takes the bus.|[2,*] :count people no longer take the bus.',
         'ok' => 'Bus: :riders of :seats seats taken, :free free. Not on the bus: :not_on_bus.',
         'over' => 'Bus overbooked: :riders people for :seats seats, :over too many. Not on the bus: :not_on_bus.',
     ],

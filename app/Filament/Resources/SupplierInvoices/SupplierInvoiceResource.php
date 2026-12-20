@@ -7,6 +7,8 @@ use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
+use App\Filament\Support\BulkEdit;
+use App\Filament\Support\BulkProperty;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -41,6 +43,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -163,6 +166,17 @@ class SupplierInvoiceResource extends Resource
                     ]))),
             ]),
         ], RecordActionsPosition::BeforeColumns)->toolbarActions([
+            // "Change several": the due date of open invoices, through the rules of a single change (not before the invoice date).
+            BulkEdit::make([
+                BulkProperty::make('due_on', __('accounting.suppliers.due_on'))->allowed(fn () => self::canCreate())
+                    ->fields(fn (\Closure $on) => [DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->hiddenLabel()->required($on)])
+                    ->why(fn (SupplierInvoice $record, array $data) => match (true) {
+                        ! in_array($record->status, SupplierInvoice::OPEN, true) => (string) __('accounting.suppliers.not_open'),
+                        filled($data['due_on'] ?? null) && Carbon::parse((string) $data['due_on'])->lt($record->issued_on) => (string) __('accounting.errors.supplier_due'),
+                        default => null,
+                    })
+                    ->apply(fn (SupplierInvoice $record, array $data) => app(SupplierInvoices::class)->update($record, ['due_on' => $data['due_on']])),
+            ], fn (SupplierInvoice $record) => $record->supplier->name.' '.$record->number),
             BulkAction::make('pay_selected')->label(__('accounting.suppliers.pay_selected'))->icon('heroicon-o-banknotes')->visible(fn () => self::canCreate())
                 ->modalDescription(fn (Collection $records) => __('accounting.suppliers.pay_hint').' '.self::payees($records))
                 ->schema(self::paySchema(true))

@@ -107,9 +107,14 @@ class BusTest extends TestCase
         $table->call('updateTableColumnState', 'bus', (string) $waiting->id, false);
         $this->assertTrue($waiting->refresh()->bus);
 
-        $table->callTableBulkAction('no_bus', [$adult, $child, $waiting])->assertNotified('One person no longer takes the bus.');
+        // "Change several": who has no place is named and stays as it is.
+        $table->mountTableBulkAction('bulk_edit', [$adult, $child, $waiting])->setTableBulkActionData(['change_bus' => true, 'bus' => 0])
+            ->assertMountedActionModalSee(['2 change.', '1 does not: Waiting Ash – Waitlist has no place']);
+        Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EventRegistrations::class])
+            ->callTableBulkAction('bulk_edit', [$adult, $child, $waiting], ['change_bus' => true, 'bus' => 0])->assertHasNoTableBulkActionErrors()->assertNotified('2 changed.');
         $this->assertSame([false, false, true], [$adult->refresh()->bus, $child->refresh()->bus, $waiting->refresh()->bus]);
-        $table->callTableBulkAction('bus', [$adult, $child])->assertNotified('2 people take the bus now.');
+        Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EventRegistrations::class])
+            ->callTableBulkAction('bulk_edit', [$adult, $child], ['change_bus' => true, 'bus' => 1])->assertNotified('2 changed.');
         $this->assertSame([true, true], [$adult->refresh()->bus, $child->refresh()->bus]);
     }
 
@@ -120,7 +125,7 @@ class BusTest extends TestCase
         $this->actingAs(self::loginAddress($member->id, 'treasurer@example.org'));
         $child = $this->join('Child', '2016-01-01');
         Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EventRegistrations::class])
-            ->call('updateTableColumnState', 'bus', (string) $child->id, false)->assertTableBulkActionHidden('no_bus');
+            ->call('updateTableColumnState', 'bus', (string) $child->id, false)->assertTableBulkActionHidden('bulk_edit');
         $this->assertTrue($child->refresh()->bus);
     }
 
@@ -134,7 +139,7 @@ class BusTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EventRegistrations::class])
-            ->assertTableColumnHidden('bus')->assertTableBulkActionHidden('no_bus')->assertDontSee('Bus:');
+            ->assertTableColumnHidden('bus')->assertDontSee('Bus:');
         $this->assertSame([], array_intersect(['bus', 'not_on_bus'], EventLists::keysFor($admin, $this->event)));
         Livewire::test(EventListsPage::class, ['record' => $this->event->id])->assertDontSee('Bus list')->assertDontSee('Not on the bus');
 

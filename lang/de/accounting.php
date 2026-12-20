@@ -28,6 +28,7 @@ return [
     ],
     'reversal_of' => 'Storno von Nr. :number: :text',
     'errors' => [
+        'expense_event' => 'Diese Veranstaltung gibt es nicht.',
         'change_nothing' => 'Wählen Sie, was geändert wird: die Kostenstelle oder ein Konto.',
         'change_cost_center' => 'Wählen Sie eine aktive Kostenstelle.',
         'change_account' => 'Ein Konto lässt sich nur durch ein anderes aktives Konto derselben Art ersetzen (Aufwand durch Aufwand, Ertrag durch Ertrag), nicht durch eines mit eigener Bedeutung wie Ermäßigungen, Gebühren oder Abschreibung.',
@@ -477,7 +478,7 @@ return [
             'claims' => 'Ihre Auslagen', 'none_yet' => 'Noch keine Auslagen.',
             'show_receipt' => 'Beleg',
         ],
-        'admin' => [
+        'admin' => ['already_decided' => 'schon entschieden (:status)', 'cost_center_event' => 'Bei einer Auslage mit Veranstaltung gilt die Kostenstelle der Reihe der Veranstaltung.', 'no_event' => 'Keine Veranstaltung', 
             'enter' => 'Auslage eintragen', 'enter_hint' => 'Für eine Person, die nicht im Portal einreicht. Der Beleg ist optional; Freigabe und Auszahlung laufen wie sonst.',
             'person' => 'Person', 'date' => 'Datum', 'amount' => 'Betrag', 'purpose' => 'Zweck', 'account' => 'Aufwandskonto', 'event' => 'Veranstaltung', 'cost_center' => 'Kostenstelle',
             'status' => 'Status', 'receipt' => 'Beleg', 'waived' => 'Die Person verzichtet auf die Erstattung (Spende)',
@@ -516,7 +517,7 @@ return [
         'iban_remove' => 'Gespeicherte IBAN entfernen', 'create' => 'Neue Lieferant:in', 'delete' => 'Löschen', 'open' => 'Offen',
         'status' => ['open' => 'offen', 'partially_paid' => 'teilweise bezahlt', 'paid' => 'bezahlt', 'cancelled' => 'storniert'],
         'methods' => ['sepa' => 'SEPA-Datei', 'transfer' => 'Überweisung', 'cash' => 'bar'],
-        'number' => 'Rechnungsnr.', 'issued_on' => 'Rechnungsdatum', 'due_on' => 'Fällig am', 'amount' => 'Betrag', 'paid' => 'Bezahlt', 'account' => 'Konto',
+        'not_open' => 'bezahlt oder storniert', 'number' => 'Rechnungsnr.', 'issued_on' => 'Rechnungsdatum', 'due_on' => 'Fällig am', 'amount' => 'Betrag', 'paid' => 'Bezahlt', 'account' => 'Konto',
         'cost_center' => 'Kostenstelle', 'text' => 'Wofür', 'receipt' => 'Rechnung (PDF oder Foto)', 'overdue' => 'überfällig', 'due_in' => 'fällig in :days Tagen',
         'event' => 'Veranstaltung', 'event_hint' => 'Optional: die Veranstaltung, für die die Rechnung ist. Der Aufwand bucht auf die Kostenstelle ihrer Reihe; für eine Veranstaltung in einer späteren Periode (eine Anzahlung) wird er abgegrenzt, bis die Periode der Veranstaltung beginnt.',
         'enter' => 'Eingangsrechnung eintragen', 'enter_hint' => 'Kasmin bucht den Aufwand am Rechnungsdatum gegen die Verbindlichkeiten der Lieferant:in. Bezahlt wird später hier – ganz oder in Teilen, auch mehrere auf einmal mit einer SEPA-Datei.',

@@ -315,8 +315,24 @@ Haken Sie Zeilen in *Personen* oder bei den Anmeldungen einer Veranstaltung an; 
   ([Mail](mail.md)).
 - **Platz anbieten** – bietet diesen Personen einen Platz einer Veranstaltung an, die Sie bearbeiten dürfen
   ([Plätze anbieten](events.md#plätze-anbieten)).
-- **Status ändern** (nur Teilnehmende) – z. B. mehrere als *Teilgenommen* markieren. Stornierungen erfolgen einzeln, weil sie einen
-  Grund brauchen und die Familie informieren.
+
+### Mehrere auf einmal ändern
+
+Ein zweiter Knopf, **3 ändern**, setzt Eigenschaften für alle angehakten Zeilen zugleich. Das Fenster zeigt jede Eigenschaft, die
+sich für alle setzen lässt; haken Sie an, was sich ändern soll – was nicht angehakt ist, bleibt, wie es ist. Vor dem Speichern sagt
+*Was passiert*, wie viele Zeilen sich ändern und welche nicht, mit dem Grund (z. B. *1 nicht: Ben Child – Warteliste hat eine
+eigene Aktion*). Höchstens 500 auf einmal (Personen: 200); bei mehr filtern Sie enger.
+
+| Liste | Eigenschaften |
+|---|---|
+| Anmeldungen einer Veranstaltung | Status (*Angemeldet*, *Bestätigt*, *Teilgenommen*, *Nicht erschienen* – Automationen starten wie bei einer einzelnen Änderung), Bus |
+| Personen | *Per Post*, eigene Felder der Arten Text, Zahl, Datum und Auswahl (keine eindeutigen, keine automatischen Nummern, keine Felder eines anderen Bereichs wie Gesundheit) |
+| Buchungen | Kostenstelle, Konto – mit Grund ([Buchhaltung](accounting.md#mehrere-buchungen-auf-einmal-ändern)) |
+| Auslagen (nur eingereichte) | Konto, Kostenstelle, Veranstaltung |
+| Lieferantenrechnungen (nur offene) | Fälligkeit |
+
+Beispiel: Nach dem Ferienlager die Anmeldungen nach der Rolle *Kind* filtern, alle anhaken, *60 ändern* → *Status* anhaken →
+*Teilgenommen*. Warteliste, Platzangebote und Abmeldungen behalten ihre eigenen Aktionen. REST und MCP haben diese Funktion noch nicht.
 
 ## Filter
 

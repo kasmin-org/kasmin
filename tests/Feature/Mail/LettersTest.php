@@ -401,7 +401,7 @@ class LettersTest extends TestCase
         $this->actAsAdmin();
         $lou = $this->withMail('Lou');
         Livewire::test(ListPeople::class)->callTableBulkAction('labels', [$this->kim, $lou], ['layout' => '3x8', 'start' => 1])->assertFileDownloaded();
-        Livewire::test(ListPeople::class)->callTableBulkAction('postal_mail', [$lou], ['postal_mail' => true]);
+        Livewire::test(ListPeople::class)->callTableBulkAction('bulk_edit', [$lou], ['change_postal_mail' => true, 'postal_mail' => true]);
         $this->assertTrue($lou->refresh()->postal_mail);
         Livewire::test(ListPeople::class)->filterTable('post', 'post')->assertCanSeeTableRecords([$this->kim, $lou])->assertCanNotSeeTableRecords([$this->admin]);
         $none = Person::factory()->create(['first_name' => 'Noel', 'last_name' => 'None']);

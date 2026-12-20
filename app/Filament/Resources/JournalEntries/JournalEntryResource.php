@@ -226,7 +226,7 @@ class JournalEntryResource extends Resource
 
         return BulkEdit::make([
             BulkProperty::make('cost_center', __('accounting.cost_center'))->allowed(fn () => self::canCreate() && Accounting::costCenters())
-                ->fields(fn (\Closure $on) => [Select::make('cost_center')->hiddenLabel()->searchable()->required($on)->options(fn () => CostCenter::options())]),
+                ->fields(fn (\Closure $on) => [Select::make('cost_center')->label(__('accounting.cost_center'))->hiddenLabel()->searchable()->required($on)->options(fn () => CostCenter::options())]),
             BulkProperty::make('account', __('accounting.line_changes.account'))->allowed(fn () => self::canCreate())
                 ->fields(fn (\Closure $on) => [
                     Select::make('account_from')->label(__('accounting.line_changes.replace'))->searchable()->required($on)->live()->options($result),

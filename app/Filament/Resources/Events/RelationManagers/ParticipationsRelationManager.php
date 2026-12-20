@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Events\RelationManagers;
 
+use App\Filament\Support\BulkEdit;
+use App\Filament\Support\BulkProperty;
 use App\Filament\Support\FlagColumn;
 use App\Filament\Support\Money;
 use App\Filament\Support\PeopleBulkActions;
@@ -33,6 +35,7 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -70,6 +73,24 @@ class ParticipationsRelationManager extends RelationManager
         $event = $this->getOwnerRecord();
 
         return $event instanceof Event && Bus::booked($event);
+    }
+
+    /**
+     * "Change several": the status (only those set by hand, automations start as for a single change) and the bus. Cancelling,
+     * the waitlist and offers stay actions of their own.
+     */
+    private function bulkEdit(): BulkAction
+    {
+        return BulkEdit::make([
+            BulkProperty::make('status', __('admin.event.status'))->allowed(fn () => $this->mayEdit())->hint(__('admin.bulk_edit.automations'))
+                ->fields(fn (\Closure $on) => [Select::make('status')->label(__('admin.event.status'))->hiddenLabel()->required($on)->options(collect(__('events.status'))->only(Registrations::BY_HAND)->all())])
+                ->why(fn (Participation $record) => in_array($record->status, Registrations::BY_HAND, true) ? null : (string) __('admin.bulk_edit.own_action', ['status' => __('events.status.'.$record->status)]))
+                ->apply(fn (Participation $record, array $data) => app(Registrations::class)->setStatus($record, (string) $data['status'])),
+            BulkProperty::make('bus', __('events.bus.title'))->allowed(fn () => $this->mayEdit() && $this->hasBus())
+                ->fields(fn (\Closure $on) => [Radio::make('bus')->label(__('events.bus.title'))->hiddenLabel()->required($on)->boolean(__('events.bus.rides'), __('events.bus.rides_not'))->inline()])
+                ->why(fn (Participation $record) => in_array($record->status, Bus::STATUSES, true) ? null : (string) __('admin.bulk_edit.no_place', ['status' => __('events.status.'.$record->status)]))
+                ->apply(fn (Participation $record, array $data) => $record->update(['bus' => (bool) $data['bus']])),
+        ], fn (Participation $record) => (string) $record->person?->fullName());
     }
 
     /** How many people wait for the role chosen in a form. */
@@ -236,28 +257,7 @@ class ParticipationsRelationManager extends RelationManager
                         }),
                 ]),
             ], RecordActionsPosition::BeforeColumns)
-            ->toolbarActions([BulkActionGroup::make([
-                BulkAction::make('status')->label(__('admin.bulk.status'))->icon('heroicon-o-arrows-right-left')->visible(fn () => $this->mayEdit())
-                    ->modalDescription(__('admin.bulk.status_hint'))
-                    ->schema([Select::make('status')->label(__('admin.event.status'))->options(collect(__('events.status'))->only(['registered', 'confirmed', 'attended', 'no_show'])->all())->required()])
-                    ->action(function (Collection $records, array $data) {
-                        $changed = 0;
-                        foreach ($records as $record) {
-                            /** @var Participation $record */
-                            if (! in_array($record->status, ['cancelled', 'declined', 'waitlist', 'offered', $data['status']], true)) {
-                                $record->update(['status' => $data['status']]);
-                                $changed++;
-                            }
-                        }
-                        Notification::make()->title(trans_choice('admin.bulk.status_done', $changed, ['count' => $changed]))->success()->send();
-                    })->deselectRecordsAfterCompletion(),
-                ...array_map(fn (bool $rides) => BulkAction::make($rides ? 'bus' : 'no_bus')->label(__($rides ? 'events.bus.rides' : 'events.bus.rides_not'))->icon('heroicon-o-truck')
-                    ->visible(fn () => $this->mayEdit() && $this->hasBus())
-                    ->action(function (Collection $records) use ($rides) {
-                        $changed = $records->filter(fn ($record) => $record instanceof Participation && in_array($record->status, Bus::STATUSES, true) && $record->bus !== $rides)
-                            ->each(fn (Model $record) => $record->update(['bus' => $rides]))->count();
-                        Notification::make()->title(trans_choice($rides ? 'events.bus.bulk_done' : 'events.bus.bulk_done_not', $changed, ['count' => $changed]))->success()->send();
-                    })->deselectRecordsAfterCompletion(), [true, false]),
+            ->toolbarActions([$this->bulkEdit(), BulkActionGroup::make([
                 ...PeopleBulkActions::make(PeopleBulkActions::ofParticipations()),
             ])]);
     }

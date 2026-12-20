@@ -10,7 +10,9 @@ administrator role or may no longer log in (e.g. its login is locked: the lock r
 New functions come to the user interface first, so that development is faster. REST and MCP follow later; what they offer already keeps
 working. REST and MCP always offer the same. Missing at present compared with the user interface:
 
-- nothing yet – this list grows with every new function.
+- **Change several at once** (since 0.66): changing the cost centre or the account of bookings afterwards, with the note at the
+  booking, and setting a property for several registrations, people, expense claims or supplier invoices at once. Single changes
+  that existed before (`PATCH /participations/{number}`, people, expense claims) keep working one by one.
 
 ## API tokens
 

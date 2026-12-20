@@ -86,6 +86,20 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `warnings`; `sort` and `active_periods` give way to `active`; `DELETE` takes `move_to` only (no `delete_bookings`, `confirm_count`);
   `default_cost_center` of accounts and `installments[].cost_center` of events are gone.
 
+### Added: change several at once
+
+- **Tick rows, click *Change 3*, set what shall change for all.** The window lists every property that can be set for all ticked rows;
+  each is ticked on its own, and what is not ticked stays. Before saving it says how many change and which do not, with the reason.
+  At most 500 at once (people: 200). Registrations of an event: status and bus (the two bulk actions *Change the status* and *Takes the
+  bus / does not* are gone in it, **BREAKING**); people: *By post* (instead of the bulk action *Letters by post on/off*) and own fields
+  of the kinds text, number, date and choice; expense claims not yet decided: account, cost centre, event; supplier invoices still
+  open: due date ([Lists](docs/admin/lists.md#change-several-at-once)).
+- **Bookings get another cost centre or account afterwards**, with a reason and a note that stays at the booking (who, when, old and
+  new). Only income and expense lines in open periods; amount, date, text, receipt and the money side never change, and the document
+  behind the booking changes with it, so that a later reversal, credit note or cancellation lands where the line is now
+  ([Accounting](docs/admin/accounting.md#changing-several-bookings-at-once)). The list of bookings has a filter by cost centre.
+- REST and MCP do not have this yet ([What is missing at present](docs/admin/api.md#what-is-missing-at-present)).
+
 ### Changed: registrations
 
 - **BREAKING: by hand a registration only gets the statuses *Registered*, *Confirmed*, *Attended* and *No-show*.** *Change status* is no

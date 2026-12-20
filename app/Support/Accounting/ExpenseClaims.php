@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Permissions;
 use App\Support\Files\StoredFiles;
 use App\Support\Finance\Currency;
 use App\Support\Finance\Iban;
@@ -285,6 +286,42 @@ class ExpenseClaims
         $fresh = ExpenseClaim::query()->whereKey($claim->id)->lockForUpdate()->firstOrFail();
         $claim->setRawAttributes($fresh->getAttributes(), true);
         $this->expect($claim, $statuses);
+    }
+
+    /**
+     * Changes account, cost centre or event of a claim that is submitted and not decided yet (since 0.66, "Change several"):
+     * it books nothing yet, the approval reads the values. The cost centre of an event is the one of its series, as when it
+     * is entered. Logged.
+     *
+     * @param  array{account_id?: int|string|null, cost_center_id?: int|string|null, event_id?: int|string|null}  $data  only what changes
+     */
+    public function change(ExpenseClaim $claim, array $data, Person $by): ExpenseClaim
+    {
+        if (! Permissions::allows($by, 'finance', 'edit')) {
+            throw AccountingException::because('change_rights');
+        }
+
+        return DB::transaction(function () use ($claim, $data) {
+            $this->lockAndExpect($claim, ['submitted']);
+            $values = [];
+            if (array_key_exists('account_id', $data)) {
+                $values['account_id'] = $this->account($data['account_id'])?->id;
+            }
+            if (array_key_exists('event_id', $data)) {
+                $values['event_id'] = filled($data['event_id']) ? (Event::query()->find((int) $data['event_id'])?->id ?? throw AccountingException::because('expense_event')) : null;
+            }
+            if (array_key_exists('cost_center_id', $data) || array_key_exists('event_id', $data)) {
+                $chosen = $data['cost_center_id'] ?? $claim->cost_center_id;
+                if (array_key_exists('cost_center_id', $data) && filled($chosen) && CostCenter::query()->whereKey((int) $chosen)->where('active', true)->doesntExist()) {
+                    throw AccountingException::because('change_cost_center');
+                }
+                $event = Event::query()->find($values['event_id'] ?? $claim->event_id);
+                $values['cost_center_id'] = $this->costCenterFor($event, $chosen);
+            }
+            $claim->forceFill($values)->save(); // in the audit log as every change of a claim
+
+            return $claim;
+        });
     }
 
     public function reject(ExpenseClaim $claim, Person $by, string $reason): ExpenseClaim

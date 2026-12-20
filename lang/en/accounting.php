@@ -28,6 +28,7 @@ return [
     ],
     'reversal_of' => 'Reversal of no. :number: :text',
     'errors' => [
+        'expense_event' => 'This event does not exist.',
         'change_nothing' => 'Choose what is changed: the cost centre or an account.',
         'change_cost_center' => 'Choose an active cost centre.',
         'change_account' => 'An account can only be replaced by another active account of the same type (expense by expense, income by income), not by one with a meaning of its own such as discounts, fees or depreciation.',
@@ -477,7 +478,7 @@ return [
             'claims' => 'Your expense claims', 'none_yet' => 'No expense claims yet.',
             'show_receipt' => 'Receipt',
         ],
-        'admin' => [
+        'admin' => ['already_decided' => 'decided already (:status)', 'cost_center_event' => 'A claim with an event books on the cost centre of the series of the event.', 'no_event' => 'No event', 
             'enter' => 'Enter expense claim', 'enter_hint' => 'For a person who does not submit in the portal. The receipt is optional; approval and payout follow as usual.',
             'person' => 'Person', 'date' => 'Date', 'amount' => 'Amount', 'purpose' => 'Purpose', 'account' => 'Expense account', 'event' => 'Event', 'cost_center' => 'Cost centre',
             'status' => 'Status', 'receipt' => 'Receipt', 'waived' => 'The person waives the refund (donation)',
@@ -516,7 +517,7 @@ return [
         'iban_remove' => 'Remove the saved IBAN', 'create' => 'New supplier', 'delete' => 'Delete', 'open' => 'Open',
         'status' => ['open' => 'open', 'partially_paid' => 'partially paid', 'paid' => 'paid', 'cancelled' => 'cancelled'],
         'methods' => ['sepa' => 'SEPA file', 'transfer' => 'transfer', 'cash' => 'cash'],
-        'number' => 'Invoice no.', 'issued_on' => 'Invoice date', 'due_on' => 'Due on', 'amount' => 'Amount', 'paid' => 'Paid', 'account' => 'Account',
+        'not_open' => 'paid or cancelled', 'number' => 'Invoice no.', 'issued_on' => 'Invoice date', 'due_on' => 'Due on', 'amount' => 'Amount', 'paid' => 'Paid', 'account' => 'Account',
         'cost_center' => 'Cost centre', 'text' => 'What for', 'receipt' => 'Invoice (PDF or photo)', 'overdue' => 'overdue', 'due_in' => 'due in :days days',
         'event' => 'Event', 'event_hint' => 'Optional: the event the invoice is for. The expense books on the cost centre of its series; for an event in a later period (a deposit) it is deferred until the period of the event starts.',
         'enter' => 'Enter supplier invoice', 'enter_hint' => 'Kasmin books the expense against the payables of the supplier on the invoice date. Pay it later here – partly or in full, also several at once with a SEPA file.',

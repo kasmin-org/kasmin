@@ -10,7 +10,6 @@ use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
-use Filament\Forms\Components\Checkbox;
 use Filament\Notifications\Notification;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,8 +18,8 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Letters for people without e-mail on the pages of people and groups: address labels for a selection or a group,
- * "by post" switched on or off for a selection, and the filter that finds who has no e-mail address.
+ * Letters for people without e-mail on the pages of people and groups: address labels for a selection or a group and
+ * the filter that finds who has no e-mail address. "By post" for a selection is part of "Change several" (PeopleBulkEdit).
  */
 class PostalActions
 {
@@ -31,17 +30,6 @@ class PostalActions
             BulkAction::make('labels')->label(__('letters.labels.action'))->modalSubmitActionLabel(__('admin.do.pdf'))->icon('heroicon-o-tag')->visible(fn (): bool => Letters::used())
                 ->schema(LetterResource::labelFields(people: true))
                 ->action(fn (Collection $records, array $data) => self::labels(Person::query()->whereKey($records->modelKeys())->orderBy('last_name')->orderBy('first_name')->get(), $data, 'people')),
-            BulkAction::make('postal_mail')->label(__('letters.bulk_postal'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-envelope-open')
-                ->visible(fn () => Letters::used() && Permissions::current('people', 'edit'))
-                ->schema([Checkbox::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))->default(true)])
-                ->action(function (Collection $records, array $data) {
-                    $count = 0;
-                    foreach (Person::query()->whereKey($records->modelKeys())->whereNull('anonymised_at')->get() as $person) {
-                        $person->postal_mail = (bool) ($data['postal_mail'] ?? false);
-                        $count += $person->isDirty('postal_mail') && $person->save() ? 1 : 0;
-                    }
-                    Notification::make()->title(__('letters.bulk_postal_done', ['count' => $count]))->success()->send();
-                })->deselectRecordsAfterCompletion(),
         ];
     }
 

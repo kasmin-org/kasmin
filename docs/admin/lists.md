@@ -302,8 +302,24 @@ people*). Choose there:
 - **Write to the selected** – creates a mailing as a draft for exactly these people; preview, approval and sending follow there
   ([Mail](mail.md)).
 - **Offer a place** – offers these people a place of an event you may edit ([Offering places](events.md#offering-places)).
-- **Change the status** (participants only) – e.g. mark several as *attended*. Cancellations are done one by one, because they need a
-  reason and inform the family.
+
+### Change several at once
+
+A second button, **Change 3**, sets properties for all ticked rows at once. The window lists every property that can be set for all
+of them; tick the ones to change – what is not ticked stays as it is. Before you save, *What happens* says how many rows change and
+which do not, with the reason (e.g. *1 does not: Ben Child – Waitlist has an action of its own*). At most 500 at once (people: 200);
+with more, filter more narrowly.
+
+| List | Properties |
+|---|---|
+| Registrations of an event | status (*Registered*, *Confirmed*, *Attended*, *No-show* – automations start as for a single change), bus |
+| People | *By post*, own fields of the kinds text, number, date and choice (not unique ones, automatic numbers or fields of another area such as health) |
+| Bookings | cost centre, account – with a reason ([Accounting](accounting.md#changing-several-bookings-at-once)) |
+| Expense claims (only submitted ones) | account, cost centre, event |
+| Supplier invoices (only open ones) | due date |
+
+Example: after the holiday camp, filter the registrations by the role *Child*, tick all, *Change 60* → tick *Status* → *Attended*. The
+waitlist, offers and cancellations keep their own actions. REST and MCP have no such function yet.
 
 ## Filters
 

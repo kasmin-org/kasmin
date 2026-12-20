@@ -7,6 +7,7 @@ use App\Filament\Support\MembershipColumns;
 use App\Filament\Support\NewsletterColumns;
 use App\Filament\Support\PastEventColumns;
 use App\Filament\Support\PeopleBulkActions;
+use App\Filament\Support\PeopleBulkEdit;
 use App\Filament\Support\PostalActions;
 use App\Models\Event;
 use App\Models\Group;
@@ -115,7 +116,7 @@ class PeopleTable
             ])
             // On a phone the row itself opens the person; the two buttons would push the list sideways.
             ->recordActions([ViewAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden']), EditAction::make()->extraAttributes(['class' => 'kasmin-phone-hidden'])])
-            ->toolbarActions([BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction(), ...PostalActions::bulk()])]);
+            ->toolbarActions([PeopleBulkEdit::make(), BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction(), ...PostalActions::bulk()])]);
     }
 
     /** A day chosen in a filter. */

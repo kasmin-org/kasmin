@@ -42,8 +42,6 @@ return [
     'part' => 'Part',
     'part_hint' => 'At most :max in one PDF: print the parts one after the other.',
     'nothing' => 'No letter with an address to print.',
-    'bulk_postal' => 'Letters by post on/off',
-    'bulk_postal_done' => '{0} Nothing changed|{1} Changed for 1 person|[2,*] Changed for :count people',
     'filter' => 'Mails',
     'filter_post' => 'by post',
     'filter_unreachable' => 'no e-mail address and not by post',

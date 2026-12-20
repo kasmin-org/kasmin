@@ -10,7 +10,9 @@ ihre Anmeldung gesperrt ist: Die Sperre widerruft alle ihre Tokens, siehe [Anmel
 Neue Funktionen kommen vorerst nur in die Oberfläche, damit die Entwicklung schneller vorangeht. REST und MCP folgen später; was es dort schon
 gibt, bleibt nutzbar. REST und MCP bieten immer dasselbe. Gegenüber der Oberfläche fehlt derzeit:
 
-- noch nichts – diese Liste wächst mit jeder neuen Funktion.
+- **Mehrere auf einmal ändern** (seit 0.66): Kostenstelle oder Konto von Buchungen nachträglich ändern, mit dem Vermerk an der
+  Buchung, und eine Eigenschaft für mehrere Anmeldungen, Personen, Auslagen oder Lieferantenrechnungen zugleich setzen. Einzelne
+  Änderungen, die es schon gab (`PATCH /participations/{number}`, Personen, Auslagen), gehen weiter einzeln.
 
 ## API-Tokens
 

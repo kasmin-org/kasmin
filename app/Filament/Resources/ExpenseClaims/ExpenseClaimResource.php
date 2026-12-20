@@ -4,9 +4,12 @@ namespace App\Filament\Resources\ExpenseClaims;
 
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
+use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\BadgeTooltip;
 use App\Filament\Support\BookingDate;
+use App\Filament\Support\BulkEdit;
+use App\Filament\Support\BulkProperty;
 use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\CostCenter;
@@ -178,6 +181,7 @@ class ExpenseClaimResource extends Resource
                     ->action(fn (ExpenseClaim $record) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->donate($record, self::user()))),
             ]),
         ], RecordActionsPosition::BeforeColumns)->toolbarActions([
+            self::bulkEdit(),
             self::payAction(BulkAction::make('pay_selected')->label(__('accounting.expenses.admin.pay_selected'))->visible(fn () => self::canCreate()), true)
                 ->action(function (Collection $records, array $data) {
                     $claims = [];
@@ -190,6 +194,28 @@ class ExpenseClaimResource extends Resource
                     return self::pay($claims, $data);
                 }),
         ]);
+    }
+
+    /**
+     * "Change several" for claims that are submitted and not decided yet: account, cost centre and event. Nothing is booked
+     * yet; the approval reads the values.
+     */
+    private static function bulkEdit(): BulkAction
+    {
+        $submitted = fn (ExpenseClaim $record): ?string => $record->status === 'submitted' ? null
+            : (string) __('accounting.expenses.admin.already_decided', ['status' => __('accounting.expenses.status.'.$record->status)]);
+        $change = fn (string $field) => fn (ExpenseClaim $record, array $data) => app(ExpenseClaims::class)->change($record, [$field => $data[$field] ?? null], self::user());
+
+        return BulkEdit::make([
+            BulkProperty::make('account', __('accounting.expenses.admin.account'))->allowed(fn () => self::canCreate())->why($submitted)->apply($change('account_id'))
+                ->fields(fn (\Closure $on) => [Select::make('account_id')->label(__('accounting.expenses.admin.account'))->hiddenLabel()->required($on)
+                    ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())]),
+            BulkProperty::make('cost_center', __('accounting.expenses.admin.cost_center'))->allowed(fn () => self::canCreate() && Accounting::costCenters())->why($submitted)
+                ->hint(__('accounting.expenses.admin.cost_center_event'))->apply($change('cost_center_id'))
+                ->fields(fn (\Closure $on) => [Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->hiddenLabel()->searchable()->required($on)->options(fn () => CostCenter::options())]),
+            BulkProperty::make('event', __('accounting.expenses.admin.event'))->allowed(fn () => self::canCreate())->why($submitted)->apply($change('event_id'))
+                ->fields(fn (\Closure $on) => [Select::make('event_id')->label(__('accounting.expenses.admin.event'))->hiddenLabel()->searchable()->placeholder(__('accounting.expenses.admin.no_event'))->options(fn () => AccountingFields::events())]),
+        ], fn (ExpenseClaim $record) => $record->person->fullName().' – '.$record->purpose);
     }
 
     private static function approveAction(): Action

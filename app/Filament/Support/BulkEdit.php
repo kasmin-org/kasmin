@@ -5,6 +5,8 @@ namespace App\Filament\Support;
 use Closure;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
@@ -107,7 +109,8 @@ final class BulkEdit
                     $rows[] = Group::make([
                         Checkbox::make('change_'.$property->key)->label($property->label)->live()
                             ->helperText($property->getHint()),
-                        Group::make($property->components($on))->visible($on),
+                        // Live, so that "What happens" is right before saving.
+                        Group::make(array_map(fn (Component $c) => match (true) { $c instanceof TextInput => $c->live(debounce: 500), $c instanceof Field => $c->live(), default => $c }, $property->components($on)))->visible($on),
                     ]);
                 }
 

@@ -42,8 +42,6 @@ return [
     'part' => 'Teil',
     'part_hint' => 'Höchstens :max in einem PDF: drucken Sie die Teile nacheinander.',
     'nothing' => 'Kein Brief mit Anschrift zu drucken.',
-    'bulk_postal' => 'Briefe per Post ein/aus',
-    'bulk_postal_done' => '{0} Nichts geändert|{1} Für 1 Person geändert|[2,*] Für :count Personen geändert',
     'filter' => 'Post',
     'filter_post' => 'per Post',
     'filter_unreachable' => 'ohne E-Mail-Adresse und nicht per Post',

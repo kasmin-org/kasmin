@@ -11,7 +11,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * A booking: date, text, receipt and balanced lines. Numbers run over all years. Entries are never deleted but
- * reversed; the only exception are manual entries in open periods when a cost centre is deleted.
+ * reversed. In an open period the account and the cost centre of an income or expense line may be changed afterwards, with
+ * a note that stays at the booking (LineChanges, since 0.66).
  *
  * @property int $id
  * @property int $number
@@ -43,6 +44,12 @@ class JournalEntry extends BaseModel
     public function lines(): HasMany
     {
         return $this->hasMany(JournalLine::class);
+    }
+
+    /** @return HasMany<JournalLineChange, $this> the notes of changes made afterwards, oldest first */
+    public function lineChanges(): HasMany
+    {
+        return $this->hasMany(JournalLineChange::class)->orderBy('id');
     }
 
     /** @return BelongsTo<JournalEntry, $this> */

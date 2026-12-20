@@ -22,4 +22,8 @@
         @endforeach
         </tbody>
     </table></div>
+    {{-- Account or cost centre changed afterwards: the old values stay readable at the booking. --}}
+    @foreach (\App\Support\Accounting\LineChanges::notes($entry) as $note)
+        <p class="text-gray-500" data-line-change>{{ $note }}</p>
+    @endforeach
 </div>

@@ -28,6 +28,12 @@ return [
     ],
     'reversal_of' => 'Reversal of no. :number: :text',
     'errors' => [
+        'change_nothing' => 'Choose what is changed: the cost centre or an account.',
+        'change_cost_center' => 'Choose an active cost centre.',
+        'change_account' => 'An account can only be replaced by another active account of the same type (expense by expense, income by income), not by one with a meaning of its own such as discounts, fees or depreciation.',
+        'change_rights' => 'Only people who may edit the finances can change bookings.',
+        'change_reason' => 'Please give a short reason.',
+        'change_too_many' => 'At most :max bookings at once – please filter more narrowly.',
         'statement_other_columns' => 'This file was taken in on :date already, with these columns: :columns. With other columns its payments would come in a second time. Please give the same columns.',
         'opening_balance_closed' => 'The opening balance sheet can be changed only while the first period is open. Reopen it first.',
         'opening_balance_row' => 'Not a line of the opening balance sheet: :key.',
@@ -203,6 +209,19 @@ return [
     ],
     'money_compare_hint' => 'Compare the balances of the bookings with the bank statement: type in the balance of the statement. The balances of all accounts are in the chart of accounts.',
     'statement_balance' => 'Balance on the bank statement', 'statement_matches' => 'Matches the bookings.', 'statement_difference' => 'Difference to the bookings: :amount',
+    'line_changes' => [
+        'note' => 'Changed on :date by :name: :what. Reason: :reason',
+        'what' => ['account' => 'account :old → :new', 'cost_center' => 'cost centre :old → :new'],
+        'none' => 'none',
+        'why' => [
+            'reversed' => 'reversed or a reversal itself',
+            'kind' => 'a booking made by Kasmin (:kind)',
+            'closed' => 'lies in the closed period :period',
+            'countered' => 'its document has a credit note or a cancellation',
+            'no_result' => 'no income or expense line that can be changed',
+            'no_account' => 'no line on the account :account',
+        ],
+    ],
     'cost_centers' => [
         'plural' => 'Cost centres', 'standard' => 'Standard cost centre', 'kind' => 'Kind',
         'carries' => 'Carries its result', 'allocated' => 'Is allocated',

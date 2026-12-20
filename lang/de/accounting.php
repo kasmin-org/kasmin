@@ -28,6 +28,12 @@ return [
     ],
     'reversal_of' => 'Storno von Nr. :number: :text',
     'errors' => [
+        'change_nothing' => 'Wählen Sie, was geändert wird: die Kostenstelle oder ein Konto.',
+        'change_cost_center' => 'Wählen Sie eine aktive Kostenstelle.',
+        'change_account' => 'Ein Konto lässt sich nur durch ein anderes aktives Konto derselben Art ersetzen (Aufwand durch Aufwand, Ertrag durch Ertrag), nicht durch eines mit eigener Bedeutung wie Ermäßigungen, Gebühren oder Abschreibung.',
+        'change_rights' => 'Buchungen ändern darf nur, wer die Finanzen bearbeiten darf.',
+        'change_reason' => 'Bitte geben Sie einen kurzen Grund an.',
+        'change_too_many' => 'Höchstens :max Buchungen auf einmal – bitte filtern Sie enger.',
         'statement_other_columns' => 'Diese Datei wurde am :date schon eingelesen, mit diesen Spalten: :columns. Mit anderen Spalten kämen ihre Zahlungen ein zweites Mal herein. Bitte dieselben Spalten angeben.',
         'opening_balance_closed' => 'Die Eröffnungsbilanz lässt sich nur ändern, solange die erste Periode offen ist. Öffnen Sie sie zuerst wieder.',
         'opening_balance_row' => 'Keine Zeile der Eröffnungsbilanz: :key.',
@@ -203,6 +209,19 @@ return [
     ],
     'money_compare_hint' => 'Vergleichen Sie die Stände der Buchhaltung mit dem Kontoauszug: Tragen Sie den Stand laut Kontoauszug ein. Die Stände aller Konten zeigt der Kontenplan.',
     'statement_balance' => 'Stand laut Kontoauszug', 'statement_matches' => 'Stimmt mit den Buchungen überein.', 'statement_difference' => 'Differenz zu den Buchungen: :amount',
+    'line_changes' => [
+        'note' => 'Geändert am :date von :name: :what. Grund: :reason',
+        'what' => ['account' => 'Konto :old → :new', 'cost_center' => 'Kostenstelle :old → :new'],
+        'none' => 'keine',
+        'why' => [
+            'reversed' => 'storniert oder selbst ein Storno',
+            'kind' => 'eine Buchung von Kasmin (:kind)',
+            'closed' => 'liegt im abgeschlossenen Zeitraum :period',
+            'countered' => 'zum Beleg gibt es eine Gutschrift oder ein Storno',
+            'no_result' => 'keine Ertrags- oder Aufwandszeile, die sich ändern lässt',
+            'no_account' => 'keine Zeile auf dem Konto :account',
+        ],
+    ],
     'cost_centers' => [
         'plural' => 'Kostenstellen', 'standard' => 'Standard-Kostenstelle', 'kind' => 'Art',
         'carries' => 'Trägt ihr Ergebnis', 'allocated' => 'Wird umgelegt',

@@ -122,6 +122,24 @@ return new class extends Migration
             $table->index(['account_id', 'cost_center_id']);
         });
 
+        // The note at a booking whose account or cost centre was changed afterwards (LineChanges): kept as long as the booking,
+        // never changed and not deleted by the retention of the audit log. The names are kept as they were.
+        Schema::create('journal_line_changes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('journal_entry_id')->constrained()->cascadeOnDelete();
+            $table->unsignedBigInteger('journal_line_id')->index();
+            $table->string('field', 16); // account, cost_center
+            $table->unsignedBigInteger('old_id')->nullable();
+            $table->unsignedBigInteger('new_id');
+            $table->string('old_name', 140)->nullable();
+            $table->string('new_name', 140);
+            $table->string('reason', 250);
+            $table->string('batch', 36)->index(); // the changes made together in one go
+            $table->foreignId('changed_by_id')->nullable()->constrained('people')->nullOnDelete();
+            $table->string('changed_by_name', 200)->nullable();
+            $table->dateTime('changed_at');
+        });
+
         Schema::create('opening_items', function (Blueprint $table) {
             $table->id();
             $table->string('source_type', 40);

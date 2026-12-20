@@ -258,7 +258,7 @@ class FamilySelfServiceTest extends TestCase
         $this->post($url, ['choice' => 'topic_off:series:'.$this->event->event_series_id])->assertSessionHasErrors('choice');
         $this->assertSame([1, 1], [$count($camp), $count($choir)]);
         $this->post($url, ['choice' => 'optout_all']);
-        $this->assertSame([0, 0], [$count($camp), $count($choir)]);
+        $this->assertSame([1, 0], [$count($camp), $count($choir)], 'the camp the child is registered for still reaches the family, the choir no longer');
         $this->post($url, ['choice' => 'optin_all']);
         $this->assertSame([1, 1], [$count($camp), $count($choir)]);
         $this->post('/mail/preferences/'.$this->guardian->public_id, ['List-Unsubscribe' => 'One-Click'])->assertForbidden();

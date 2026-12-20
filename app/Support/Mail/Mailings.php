@@ -120,8 +120,9 @@ class Mailings
         }
         // Who chose "no further information" still gets a mailing to an event it is signed up for – itself or a child of
         // its: the meeting point of the own camp is not "further information". Cancelled and declined registrations do not count.
-        $signedUp = ! $mailing->is_newsletter && ! empty($mailing->recipients['event_id'])
-            ? Participation::query()->where('event_id', $mailing->recipients['event_id'])->whereIn('status', self::SIGNED_UP)->pluck('person_id')->map(fn ($id) => (int) $id)->all() : [];
+        $eventId = $mailing->recipients['event_id'] ?? null;
+        $signedUp = ! $mailing->is_newsletter && $eventId !== null
+            ? Participation::query()->where('event_id', $eventId)->whereIn('status', self::SIGNED_UP)->pluck('person_id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->all() : [];
         // A newsletter goes only to subscribed people, each to the person itself.
         $subscribed = $mailing->is_newsletter ? Newsletter::subscribers() : null;
         $private = $this->privateSubjects($mailing);

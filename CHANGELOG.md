@@ -579,7 +579,7 @@ set-up script get it with their next update ([Installation](docs/operations/inst
 - **Undo of a retention period (230A)** that would let the nightly run delete more now says so: how much it would delete, and
   to flip the switch by hand and type the sentence (before: "The confirmation sentence is wrong").
 - CI: the job *Webhoster limits* runs its suite once more when PHP itself crashed (a segmentation fault in the kernel log);
-  any other failure fails at once ([CI](docs/development/ci.md#webhoster-limits-since-045)).
+  any other failure fails at once ([CI](docs/development/ci.md#webhoster-limits)).
 
 <!-- package 22 -->
 
@@ -845,7 +845,7 @@ Test review: when the CI runs what, and the jobs that failed now and then (devel
   passed a full run already): full matrix plus MariaDB 10.11, webhoster limits, installer, upgrade, Semgrep, ZAP, image
   `:develop`, container, GUI, Trivy, npm audit, badges of `develop`; a failure opens the issue *Nightly run of develop failed*,
   as the weekly run does. A pull request to `main` runs everything as before, so all twelve required checks report. It takes
-  effect with the release that brings `nightly.yml` to `main` ([ci.md](docs/development/ci.md#the-quick-run-of-develop-and-the-nightly-run)).
+  effect with the release that brings `nightly.yml` to `main` ([ci.md](docs/development/ci.md#the-quick-run-and-the-nightly-run)).
 - The prefix of the tables is tested on both databases: both PHP 8.5 jobs run with `DB_PREFIX=kasmin_` (before: only MariaDB).
 - **Webhoster limits on MariaDB** with the prefix `kasmin_` (before: a SQLite file), as at a web hoster. `CampOf400ChildrenTest`
   is now `CampOf400PeopleTest` (`WEBHOSTER_CAMP_SIZE` takes another number). It ended twice in about 100 runs with "child
@@ -1956,7 +1956,7 @@ zone of the settings, which can now be changed at any time.
 - **The documentation check is prepared as a required check (69A).** `docs/development/ci.md` lists *Documentation (Markdown lint,
   links, languages)* among the required checks of the rule sets of `main` and `develop` and explains why it reports in every pull
   request run (stable name, no matrix, no `needs`, runs in the fast path and the full run); the workflow says so at the job. The
-  rule sets themselves are changed by a maintainer ([ci.md](docs/development/ci.md#the-documentation-check-as-a-required-check)).
+  rule sets themselves are changed by a maintainer ([ci.md](docs/development/ci.md#required-checks)).
 
 ## [0.61.1] - 2026-12-05
 
@@ -2714,7 +2714,7 @@ Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
 - **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
   one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
   installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
-  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
+  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#tests)).
 
 Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
 

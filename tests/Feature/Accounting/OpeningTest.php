@@ -423,6 +423,34 @@ class OpeningTest extends TestCase
         $this->assertSame(0, app(DocumentBookings::class)->backfill(), 'nothing twice');
     }
 
+    /**
+     * Two requests at the same moment: one books a payment from before the start (it has decided to add it to the opening
+     * and waits for the lock of the opening), the other one saves an earlier period, which removes the opening. The first
+     * one must not add the payment to an opening that is gone – it would stay there next to its own booking.
+     */
+    public function test_a_payment_is_not_added_to_an_opening_that_an_earlier_period_has_just_removed(): void
+    {
+        $this->invoice(9000);
+        $this->on('2026-10-19');
+        $first = $this->start();
+        $this->on('2026-11-03');
+        $late = Payment::query()->create(['amount_cents' => 9000, 'paid_on' => '2026-10-15', 'method' => 'bank', 'match' => 'unmatched', 'payer_name' => 'A. Ash']);
+        // What the other request has committed by the time the lock is free: no opening, and a period that covers 15 October.
+        app(Opening::class)->forget();
+        Period::query()->create(['name' => '2026', 'starts_on' => '2026-10-01', 'ends_on' => '2026-10-18', 'status' => 'open']);
+
+        $this->assertNull(app(Opening::class)->include($late));
+        $this->assertSame(0, OpeningItem::query()->count());
+        $this->assertSame(0, JournalEntry::query()->where('kind', 'opening')->count());
+
+        // The run the new period asks for makes the opening for the new start and books the payment as one of the accounting.
+        app(DocumentBookings::class)->backfill();
+        $this->assertSame(0, OpeningItem::query()->where('source_type', $late->getMorphClass())->count());
+        $this->assertSame(1, JournalEntry::query()->where('kind', 'payment')->where('source_id', $late->id)->count());
+        $this->assertSame([-9000, 9000], [$this->balance('suspense'), $this->balance('bank')]);
+        $this->assertSame('2026-10-19', $first->refresh()->starts_on->toDateString());
+    }
+
     public function test_the_opening_waits_for_its_day_and_is_made_once(): void
     {
         $this->invoice(5000);

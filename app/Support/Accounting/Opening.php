@@ -71,6 +71,18 @@ class Opening
     }
 
     /**
+     * made(), read past what a transaction saw before (locking reads, as has() with $fresh): what is committed in this
+     * moment.
+     */
+    private function madeNow(): bool
+    {
+        $first = Period::query()->orderBy('starts_on')->sharedLock()->first();
+        $marker = DB::table('system_meta')->where('key', self::MARKER)->sharedLock()->value('value');
+
+        return $first !== null && $marker === $first->starts_on->toDateString();
+    }
+
+    /**
      * Whether the opening is still to come: the start is known, the opening not made yet, and it can be made – its day has
      * not come yet, or the first period is open. (An accounting that started before 0.33 and closed its first period
      * keeps going without it: the documents from before its start stay unbooked.)
@@ -151,7 +163,10 @@ class Opening
             // Every change of the start states holds the marker: one at a time, and the check below sees the latest.
             $this->lock();
             $document->newQuery()->whereKey($document->getKey())->lockForUpdate()->first();
-            if ($this->has($document, true)) {
+            // While this request waited for the lock, the start of the accounting may have moved (an earlier period): the
+            // opening it wanted to add to is gone then, and the document may lie inside the accounting now. Nothing is
+            // added to an opening that is not there: the run the new period asks for books the document.
+            if (! $this->madeNow() || $this->has($document, true)) {
                 return null;
             }
             $items = $document instanceof Payment ? $this->paymentItems($document) : $this->refundItems($document);

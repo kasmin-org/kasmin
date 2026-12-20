@@ -122,15 +122,18 @@ class Periods
             if ($copyBudgets && $previous !== null) {
                 app(Budgets::class)->copy($previous, $period); // a new period starts without a budget unless asked
             }
+            // The documents that waited for these days are booked now: the first period starts the accounting with the
+            // opening (an earlier one makes it start earlier), a next one takes the documents after the last. All that waits,
+            // from the first period on: also a move of an older payment dated on a day that had no period. The run is noted
+            // here, with the period: a period without its run would leave an older run going on behind the new days.
+            app(Backfill::class)->request(restart: true);
 
             return $period;
         });
-        // The documents that waited for these days are booked now: the first period starts the accounting with the opening
-        // (an earlier one makes it start earlier), a next one takes the documents after the last. After the commit, never
-        // inside a caller's transaction, so the many bookings do not hold locks for long or roll back with it.
-        // All that waits, from the first period on: also a move of an older payment dated on a day that had no period. In
-        // blocks (Backfill): the first one here, the rest by the pages of the accounting and the cron job.
-        DB::afterCommit(fn () => app(Backfill::class)->start(restart: true));
+        // The bookings themselves after the commit, never inside a caller's transaction, so that they do not hold locks for
+        // long or roll back with it – in blocks (Backfill): the first one here, the rest by the pages of the accounting and
+        // the cron job.
+        DB::afterCommit(fn () => app(Backfill::class)->first());
 
         return $period;
     }
@@ -177,7 +180,7 @@ class Periods
             default => null,
         };
 
-        DB::transaction(function () use ($period, $start, $end, $before, $after, $restart, $opening) {
+        DB::transaction(function () use ($period, $start, $end, $before, $after, $restart, $opening, $newDays) {
             if ($restart) {
                 $opening->forget();
                 self::moveOpeningBalance($period->starts_on, $start);
@@ -193,9 +196,12 @@ class Periods
             }
             $period->forceFill(['starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString()])->save();
             Audit::record('period.moved', $period, null, ['from' => $old, 'to' => [$start->toDateString(), $end->toDateString()]]);
+            if ($newDays !== null) {
+                app(Backfill::class)->request(restart: true); // everything that waits, also before $newDays; noted with the move
+            }
         });
         if ($newDays !== null) {
-            DB::afterCommit(fn () => app(Backfill::class)->start(restart: true)); // everything that waits, also before $newDays
+            DB::afterCommit(fn () => app(Backfill::class)->first());
         }
 
         return ['moved' => $moved];
@@ -275,9 +281,10 @@ class Periods
                 $p->forceFill(['status' => 'open', 'closed_at' => null, 'closed_by_id' => null, 'reopened_reason' => trim($reason)])->save();
                 Audit::record('period.reopened', $p, null, ['reason' => trim($reason)]);
             }
+            // Documents that waited because their period was closed are booked now, as after a new period (noted with it).
+            app(Backfill::class)->request(restart: true);
         });
-        // Documents that waited because their period was closed are booked now, as after a new period.
-        DB::afterCommit(fn () => app(Backfill::class)->start(restart: true));
+        DB::afterCommit(fn () => app(Backfill::class)->first());
 
         return $periods;
     }

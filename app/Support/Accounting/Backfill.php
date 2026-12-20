@@ -85,6 +85,20 @@ final class Backfill
     }
 
     /**
+     * The first block of a run that was asked for together with the change that needs it – a period created, moved or
+     * reopened notes the run in its own transaction (request()), so the run exists whenever the change does. An error here
+     * is logged and not thrown: the change is saved, and the pages and the cron job go on with the run.
+     */
+    public function first(): void
+    {
+        try {
+            $this->work(new TimeBudget(self::$firstSeconds ?? self::FIRST_SECONDS));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
      * Notes that the documents without a booking are to be booked. An open run goes on where it stands, unless $restart –
      * or unless it leaves out documents this request asks for: it began for a later day ($from) than this one.
      * $from: only documents from this day on (the command line).

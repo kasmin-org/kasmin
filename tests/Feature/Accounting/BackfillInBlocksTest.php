@@ -631,6 +631,86 @@ class BackfillInBlocksTest extends TestCase
         $this->assertBooksAreWhole();
     }
 
+    public function test_a_period_is_not_saved_without_the_run_that_books_its_documents(): void
+    {
+        $invoices = $this->documents(4);
+        $this->year('2027-02-01', '2027-12-31'); // the first two invoices are from before the start: part of the opening
+        $backfill = app(Backfill::class);
+        $backfill->work(new TimeBudget);
+        $backfill->work(new TimeBudget);
+        $before = [$this->noted(), OpeningItem::query()->count(), JournalEntry::query()->count()];
+        $this->assertGreaterThan(0, $before[1]);
+        $this->theNoteCannotBeWritten();
+
+        // An earlier period while the run is open: the request for the new run cannot be noted (the database is locked).
+        $this->broken = true;
+        try {
+            app(Periods::class)->create('January', '2027-01-01', '2027-01-31');
+            $this->fail('the period was saved although its run could not be noted');
+        } catch (\PDOException) {
+        }
+        $this->assertSame(1, Period::query()->count(), 'no period without its run: the older run would end behind the new days');
+        $this->assertSame($before, [$this->noted(), OpeningItem::query()->count(), JournalEntry::query()->count()], 'the opening and the open run are as before');
+        try {
+            app(Periods::class)->move(Period::query()->firstOrFail(), '2027-01-01', '2027-12-31');
+            $this->fail('the period was moved although its run could not be noted');
+        } catch (\PDOException) {
+        }
+        $this->assertSame('2027-02-01', Period::query()->firstOrFail()->starts_on->toDateString());
+
+        // The same again once the database answers: the period and its run, and every document of January is booked.
+        $this->broken = false;
+        app(Periods::class)->create('January', '2027-01-01', '2027-01-31');
+        $this->assertNotSame($before[0]['token'], $this->noted()['token'], 'asked for anew');
+        $this->finish();
+        foreach ($invoices as $invoice) {
+            $this->assertSame(1, JournalEntry::query()->where('kind', 'invoice')->where('source_id', $invoice->id)->count());
+        }
+        $this->assertSame(0, $this->state()['failed']);
+        $this->assertSame([1], array_values(array_unique($this->timesBooked())));
+    }
+
+    public function test_the_first_block_that_fails_does_not_undo_or_hide_the_period(): void
+    {
+        $this->documents(2);
+        // The lock of the blocks cannot be taken (the cache is not there): the period is saved, the run is noted and goes on later.
+        $cache = Cache::getFacadeRoot();
+        Cache::shouldReceive('lock')->once()->andThrow(new RuntimeException('The cache is gone.'));
+        try {
+            $period = $this->withoutExceptionHandling()->year();
+        } finally {
+            Cache::swap($cache);
+        }
+        $this->assertTrue($period->exists);
+        $this->assertTrue(app(Backfill::class)->pending());
+        $this->finish();
+        $this->assertSame(3, JournalEntry::query()->count());
+    }
+
+    public function test_the_accounting_is_not_switched_on_without_the_run_that_books_the_documents(): void
+    {
+        $this->documents(2);
+        $this->year();
+        $this->finish();
+        DB::table('journal_lines')->delete();
+        DB::table('journal_entries')->delete();
+        Settings::set('use_accounting', '0');
+        $this->theNoteCannotBeWritten();
+        $this->broken = true;
+        try {
+            Accounting::set(true, 'test');
+            $this->fail('switched on although the run could not be noted');
+        } catch (\PDOException) {
+        }
+        $this->assertFalse(Accounting::used());
+        Settings::flush();
+        $this->assertFalse(Accounting::used(), 'also in the database');
+        $this->broken = false;
+        Accounting::set(true, 'test');
+        $this->finish();
+        $this->assertSame(3, JournalEntry::query()->count());
+    }
+
     public function test_a_run_whose_blocks_never_get_to_their_note_is_given_up(): void
     {
         $this->documents(4);

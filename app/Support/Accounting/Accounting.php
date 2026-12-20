@@ -13,6 +13,7 @@ use App\Models\SupplierInvoice;
 use App\Support\Audit\Audit;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Switches of the accounting: "use accounting" (0.33: off = only invoicing), "use cost centres",
@@ -248,12 +249,24 @@ final class Accounting
         if ($before && ! $on && ($why = self::whyAccountingStays()) !== null) {
             throw new AccountingException($why);
         }
-        Settings::set('use_accounting', $on ? '1' : '0');
-        if ($before !== $on) {
-            Audit::record('accounting.use_changed', null, ['use_accounting' => ['old' => $before, 'new' => $on]], ['section' => $section]);
-            if ($on && self::started()) {
-                DB::afterCommit(fn () => app(Backfill::class)->start(restart: true));
-            }
+        try {
+            // The switch and the run it asks for together: switched on without its run, nothing would book the documents.
+            DB::transaction(function () use ($before, $on, $section): void {
+                Settings::set('use_accounting', $on ? '1' : '0');
+                if ($before !== $on) {
+                    Audit::record('accounting.use_changed', null, ['use_accounting' => ['old' => $before, 'new' => $on]], ['section' => $section]);
+                    if ($on && self::started()) {
+                        app(Backfill::class)->request(restart: true);
+                    }
+                }
+            });
+        } catch (Throwable $e) {
+            Settings::flush(); // not saved: what this request remembers of the settings is read again
+
+            throw $e;
+        }
+        if ($before !== $on && $on && self::started()) {
+            DB::afterCommit(fn () => app(Backfill::class)->first());
         }
     }
 

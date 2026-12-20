@@ -1,8 +1,7 @@
 name: Update develop after a release
 
-# Until 1.0 the maintainers release from main (feature branch -> pull request to main -> tag vX.Y.Z), while develop
-# takes the pull requests of contributors (see docs/development/versioning.md). After every stable release develop is
-# brought up to the release, so that it carries the same VERSION as main and contributions start from the newest code:
+# Work happens on develop, a release goes to main by a pull request (docs/development/versioning.md). After every stable release develop is
+# brought up to it, so that it has the merge commit of the release:
 #
 #   develop is an ancestor of the tag  -> fast-forward develop to the tag (push with the GITHUB_TOKEN, which starts no
 #                                         other workflow)

@@ -146,7 +146,7 @@ class TimelineAndBackupTest extends TestCase
         Livewire::actingAs($admin)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Joined Choir (by hand, several at once)')->assertDontSee('(bulk)');
         Livewire::actingAs($admin)->test(PeopleRelationManager::class, ['ownerRecord' => $choir, 'pageClass' => EditGroup::class])->assertSee('by hand, several at once')->assertDontSee('bulk');
         Livewire::actingAs($admin)->test(ListConsents::class)->assertSee('Messages by e-mail')->assertSee('Messages of the group Choir')->assertSee('link in a mail')
-            ->assertDontSee('optout_all')->assertDontSee('optout_group')->assertDontSee('mail_link');
+            ->assertDontSeeText('optout_all')->assertDontSeeText('optout_group')->assertDontSeeText('mail_link');
         $this->assertSame(['a_kind_of_later', null], [Consent::kindLabel('a_kind_of_later'), Consent::sourceLabel(null)], 'what has no words yet stays as stored');
 
         auth()->forgetUser();

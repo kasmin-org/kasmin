@@ -534,7 +534,7 @@ class ProxyTest extends TestCase
         $this->assertFileDoesNotExist($cache.'.direct');
 
         // A browser past Cloudflare names the host of the website (any case, a port, a dot at the end).
-        $from('192.0.2.44', 'https://Camp.Example.org.:8443/proxy-probe');
+        $from('192.0.2.44', 'https://Club.Example.org.:8443/proxy-probe');
         $this->assertFileExists($cache.'.direct');
 
         // Behind a proxy of KASMIN_TRUSTED_PROXIES that sets its own host: the forwarded host counts.

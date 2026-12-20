@@ -124,7 +124,7 @@ class EventPagesTest extends TestCase
     {
         auth()->logout();
         $contact = function (array $details): string {
-            $this->event->forceFill(['contact_name' => null, 'contact_email' => null, 'contact_phone' => null] + $details)->save();
+            $this->event->forceFill(['public_page' => true, 'contact_name' => null, 'contact_email' => null, 'contact_phone' => null] + $details)->save();
             preg_match('/<p[^>]*data-contact[^>]*>(.*?)<\/p>/s', (string) $this->get('/events/'.$this->event->public_id)->assertOk()->getContent(), $found);
 
             return trim(html_entity_decode(strip_tags($found[1] ?? '')));

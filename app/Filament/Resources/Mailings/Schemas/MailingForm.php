@@ -114,7 +114,6 @@ class MailingForm
                     }),
                 Checkbox::make('by_post')->label(__('admin.mail.by_post'))->default(true)->live()->visible(fn (): bool => Letters::used())->helperText(__('admin.mail.by_post_hint'))
                     ->disabled(fn (Get $get) => (bool) $get('is_newsletter'))->dehydrated(),
-                Checkbox::make('edit_before_sending')->label(__('admin.mail.edit_before_sending')),
                 TextEntry::make('preview_counts')->label(__('admin.mail.preview_counts'))->columnSpanFull()
                     ->state(fn (Get $get, ?Mailing $record) => self::audience($get).' '.Letters::text('admin.mail.preview_counts_text', self::summary($get)))
                     ->extraAttributes(['aria-live' => 'polite']),

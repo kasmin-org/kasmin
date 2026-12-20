@@ -101,7 +101,6 @@ return new class extends Migration
             $table->json('recipients'); // {group_ids: [], event_id: null, statuses: [], person_ids: []}
             $table->string('routing', 16)->default('guardians'); // guardians, person, both
             $table->boolean('one_per_family')->default(true);
-            $table->boolean('edit_before_sending')->default(false);
             $table->string('status', 16)->default('draft'); // draft, prepared, sending, sent, cancelled
             $table->dateTime('scheduled_at')->nullable();
             $table->foreignId('created_by_id')->nullable()->constrained('people')->nullOnDelete();

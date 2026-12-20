@@ -347,6 +347,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **The tick *Edit single mails before sending* of a mailing**: it was saved and had no effect. A single mail is edited in the list of mails of its mailing, as before.
 - **BREAKING: an event has no meeting point and no place of return any more** (`meeting_point`, `return_point` in REST and MCP); only mails
   could show the first, nothing the second. Write them into the description or the mail. A mail template of your own that still contains
   `{{ event.meeting_point }}` is refused with a message that names it: take the line out.

@@ -28,6 +28,7 @@ use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -235,6 +236,14 @@ class MailingFormTest extends TestCase
             ->fillForm(['recipients.group_ids' => [$this->group->id]])->assertFormFieldIsVisible('one_per_family')
             ->assertSee(__('admin.mail.one_per_family_hint', ['count' => 1]))
             ->fillForm(['routing' => 'person'])->assertFormFieldIsHidden('one_per_family');
+    }
+
+    /** A tick that was saved and never read is gone; single mails are edited in the list of mails of the mailing, as before. */
+    public function test_the_form_has_no_tick_without_an_effect(): void
+    {
+        $this->admin();
+        Livewire::test(CreateMailing::class)->assertFormFieldDoesNotExist('edit_before_sending')->assertDontSee('Edit single mails before sending');
+        $this->assertFalse(Schema::hasColumn('mailings', 'edit_before_sending'));
     }
 
     public function test_the_statuses_are_those_of_the_chosen_event_and_drop_out_when_it_changes(): void

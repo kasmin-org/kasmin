@@ -46,13 +46,10 @@ Like every right it counts **for 180 days after the end of an event** (*Administ
 access after the end*), then the event is no longer one of its own.
 
 The installation has the standard role **Event organiser**: *counts for own events only*, *People: view*, *Events: edit*,
-*May create own events*. Like every role it can be changed or given through a [group](roles.md#roles-through-groups):
+*May create own events*. Like every role it can be changed. Give it to each person who shall enter events (*Person → Roles*):
 
 ```
- group "Evening circles" (kept by hand)        role of the group: Event organiser
- ┌──────────────────────────────┐
- │ Alex  │ Bo  │ Cleo          │ ───────▶  everybody in the group enters events with
- └──────────────────────────────┘            themselves as organiser and edits only these
+ Alex, Bo and Cleo have the role "Event organiser"
 
  Alex creates "Drum circle, 5 March"   → organiser Alex, Alex edits it, Bo does not see it
  Bo creates "Story evening, 9 March"   → organiser Bo

@@ -381,10 +381,6 @@ Reading with `people:read`, changing with the own scope `roles:write`.
   cannot be removed anywhere.
 - A person who gets a role for the admin interface logs in with its e-mail address (every address is a login address).
   Give `roles:write` only to tokens a person controls.
-- Roles of groups kept by hand ([Roles through groups](roles.md#roles-through-groups)): `GET /groups/{number}/roles`,
-  `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – with `roles:write`, a token for AI assistants also
-  `approvals:decide`; the role administrator is refused (403), groups by rules or with a waitlist answer 422.
-  `GET /people/{id}/roles` lists the roles through groups in `via_groups`.
 
 ### Events and participants
 
@@ -587,10 +583,7 @@ Scopes `events:read` / `events:write`.
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH|DELETE /groups/{number}`,
 `POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. `parent` (id or exact name) makes a group a
 [subgroup](groups.md) of another one, `null` a group of its own; the answer has its id and the `path` (*Team › Kitchen*). A circle
-answers `422`. A group shows its `roles`; the members of a
-group with roles are changed only with a token of an administrator that also has `roles:write` (a token for AI assistants also `approvals:decide`),
-otherwise 403 – the same holds for deleting such a group. Members of groups with rules follow every change at once (also
-through the API), see [Groups](groups.md#when-groups-with-rules-are-recalculated).
+answers `422`. Members of groups with rules follow every change at once (also through the API), see [Groups](groups.md#when-groups-with-rules-are-recalculated).
 
 `DELETE /groups/{number}` (MCP: `delete_group`): a group that custom fields or person forms are only for answers
 **409** with these fields and forms and nothing is deleted; `last: true` means the group is their only one – they apply to
@@ -1211,7 +1204,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health data*; a token for AI assistants only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
 | Custom fields | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (fields of the area *Health data*: `health:read`, `health:write` with the switch *Health data*) |
-| Roles | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **and** `approvals:decide` |
+| Roles | `list_roles`, `list_person_roles` / `assign_role`, `remove_role` | `people:read` / `roles:write` **and** `approvals:decide` |
 | Duplicates | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Events | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (whole event form: bus, prices, payment plan) | `events:read` / `events:write` |
@@ -1387,9 +1380,8 @@ change the name, trigger and settings of an automation and to switch it on or of
   switch such an automation on. Switching off and renaming stay possible;
 - change the setting `mailing_approval_above` (from how many recipients a mailing needs an approval) or
   `expense_four_eyes` (approval of expense claims by a second person) with `update_settings`;
-- give or take a role (`assign_role`, `remove_role`, `assign_group_role`, `remove_group_role`, members of a group with
-  roles): a role can make somebody an approver or open the admin interface. The tools are only offered with `roles:write`
-  **and** `approvals:decide`. The role *administrator* can never be given or taken with a token;
+- give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin interface. The tools are only
+  offered with `roles:write` **and** `approvals:decide`. The role *administrator* can never be given or taken with a token;
 - give a supplier or a person an IBAN or another one (`create_organisation`, `update_organisation`, `create_expense_claim`, and
   `merge_duplicates` when the kept person takes the IBAN of the duplicate):
   the IBAN decides where money goes;
@@ -1503,7 +1495,7 @@ What needs more than the scope of the area:
 | Delete an event series with `into` (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – moves booking lines onto the new cost centre, no money | `events:write` | – |
 | Read or change health data | `health:read` / `health:write` **and** the switch *Health data* | "AI processing allowed" = "All data" |
 | Switch "Use accounting" | `settings:write` **or** `finance:write` | – |
-| Give or take roles (also through a group with roles) | `roles:write` | `approvals:decide` |
+| Give or take roles | `roles:write` | `approvals:decide` |
 | Lock a login, lift the lock | `logins:write` | `approvals:decide` |
 | Give a supplier or a person an IBAN or another one | `finance:write` (merging duplicates: `people:write`) | `approvals:decide` |
 | Change who approves an automation, or one that runs without approval | `automations:write` | `approvals:decide` |
@@ -1574,7 +1566,6 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Custom fields: fields, values, filter, automatic numbers | yes | yes | yes | – |
 | Saving the key of the installation | yes | no | no | n/a: deliberately interface only (see [System](system.md#why-not-in-the-rest-api-or-mcp)) |
 | Roles: list, assign to a person | yes | yes (not the role administrator; a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
-| Roles of groups (not administrator) | yes | yes (a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
 | Newsletter: settings, subscribers, subscribe a person | yes | yes | yes | – |
 | Groups, members | yes | yes | yes | – |
 | Group waitlist | yes | no | no | both |

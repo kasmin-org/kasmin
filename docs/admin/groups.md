@@ -3,7 +3,7 @@
 *People → Groups*. A person can be in any number of groups.
 
 **Subgroups.** A group can be a *subgroup of* another one, as deep as you like. What that means is simple: **mailings** and address
-labels of a group also go to its subgroups. **Nothing else** is passed on – no roles, no custom fields, no forms, no rules
+labels of a group also go to its subgroups. **Nothing else** is passed on – no custom fields, no forms, no rules
 ([what groups decide](#several-groups-subgroups-and-what-groups-decide)). Leave the field empty for a group of its own.
 
 ```
@@ -23,8 +23,8 @@ as groups of their own.
 
 | Kind | Members |
 |---|---|
-| By hand | added and removed on the page of the group, by imports, public forms or after payments. A group by hand can also give its members **roles** (see [Roles](roles.md#roles-through-groups)); its members are then changed only by administrators |
-| By rules | people who fit the [rules](#rules): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role (also through a group), member of another group, number of past events, the [newsletter](newsletter.md#people-who-only-get-the-newsletter) (subscribed, or newsletter only), a [custom field](person-fields.md). With an event, the age counts at that event and only events of its series are counted |
+| By hand | added and removed on the page of the group, by imports, public forms or after payments |
+| By rules | people who fit the [rules](#rules): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role, member of another group, number of past events, the [newsletter](newsletter.md#people-who-only-get-the-newsletter) (subscribed, or newsletter only), a [custom field](person-fields.md). With an event, the age counts at that event and only events of its series are counted |
 | Participants of an event | by status and role |
 
 Groups by rules and of events follow every change of their people **at once** (see
@@ -92,7 +92,7 @@ custom field, REST and MCP, the import, payments and automations.
 | memberships | added, changed, ended or deleted (rule *Membership*) |
 | registrations | registered, status changed, cancelled (groups of events, rule *Past events*) |
 | newsletter | subscribed or unsubscribed |
-| roles | a role of the person; a role given to or taken from a group kept by hand (all its members) |
+| roles | a role given to the person or taken from it (rule *Role*) |
 | groups | joining or leaving a group – by hand, mass action, import, public form, payment, waitlist or automation; deleting a group (rule *Member of group*) |
 | merging duplicates | the kept person, with everything it took over |
 
@@ -175,33 +175,17 @@ members, whatever other groups they are in:
 
 | A group decides … | for a person in several groups | for members of a subgroup |
 |---|---|---|
-| **roles** (groups kept by hand, see [Roles](roles.md#several-groups-and-subgroups)) | the roles of **all** their groups together | **nothing** – a subgroup does not pass on the roles of its parent group |
 | **custom fields** for the group ([Custom fields](person-fields.md#15-for-some-people-only-fields-for-groups)) | the field is shown when the person is in **at least one** of the groups of the field | not shown, unless the subgroup is chosen as well |
 | **person forms** for the group ([Forms](forms.md#only-for-members-of-some-groups)) | the form applies when the person is in at least one of its groups | does not apply, unless the subgroup is chosen as well |
 | the rule *Member of group* of another group or of an automation | fits when the person is in that group | does not fit |
 | **mailings** to the group | one mail per person, even when it is in several of the groups | **included** – a mailing to a group also goes to its subgroups |
 
-**Example:** the group *Team* (kept by hand) gives the role *Team*; its subgroup *Team holiday camp* (kept by hand) gives
-the role *Leader – only for "Holiday camp 2027"*:
-
-```
- Team                         ── role Team
- └─ Team holiday camp          ── role Leader (Holiday camp 2027)
-
-            member of                        roles                                    a mailing to "Team" reaches
- Alex       Team, Team holiday camp           Team + Leader (holiday camp)         yes
- Bo         Team holiday camp                 Leader (holiday camp) – NOT role Team yes (subgroup)
- Cleo       Team                             Team                                     yes
-```
-
-Bo is only in the subgroup and therefore gets only its role. If Bo shall have the role *Team* too, add Bo to the group *Team* as
-well (or give *Team holiday camp* the role *Team* too). This is on purpose: who gets which rights is always visible on the group that
-gives them, and moving a group under another one never hands out rights by itself.
+A group gives **no rights**: roles are given to a person ([Roles](roles.md#assign-roles)).
 
 ## Deleting a group
 
 *Delete* on the page of a group (or several at once in the list). Its members leave it; groups with the rule *Member of group*
-follow at once, and a group with roles takes these roles from its members (only administrators delete such a group).
+follow at once.
 
 A group that [custom fields](person-fields.md#15-for-some-people-only-fields-for-groups) or
 [person forms](forms.md#only-for-members-of-some-groups) are "only for" **can be deleted as well**: it **drops out

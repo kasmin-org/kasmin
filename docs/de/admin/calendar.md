@@ -49,13 +49,10 @@ Veranstaltungen: Tage Zugriff nach dem Ende*), danach ist die Veranstaltung kein
 
 Die Installation hat die Standardrolle **Veranstalter:in**: *gilt nur für eigene Veranstaltungen*, *Personen: Ansehen*,
 *Veranstaltungen: Bearbeiten*, *Darf eigene Veranstaltungen anlegen*. Wie jede Rolle lässt sie
-sich ändern oder über eine [Gruppe](roles.md#rollen-über-gruppen) vergeben:
+sich ändern. Geben Sie sie jeder Person, die Veranstaltungen eintragen soll (*Person → Rollen*):
 
 ```
- Gruppe „Abendkreise“ (von Hand gepflegt)       Rolle der Gruppe: Veranstalter:in
- ┌──────────────────────────────┐
- │ Alex  │ Bo  │ Cleo          │ ───────▶  alle in der Gruppe tragen Veranstaltungen mit sich
- └──────────────────────────────┘            selbst ein und bearbeiten nur diese
+ Alex, Bo und Cleo haben die Rolle „Veranstalter:in“
 
  Alex legt „Trommelkreis, 5. März“ an   → veranstaltet von Alex, Alex bearbeitet ihn, Bo sieht ihn nicht
  Bo legt „Erzählabend, 9. März“ an      → veranstaltet von Bo

@@ -6,75 +6,18 @@
 its e-mail address ([Login](login.md#who-may-log-in)). Please name at least **two administrators**, so that the organisation does not depend on
 one person. The last administrator cannot be removed.
 
-## Roles through groups
+A role is always given **to a person**. A group never gives rights, whoever is in it; that a role is needed only for a time is said by
+*until*, and a role that counts for [own events only](#own-events-only) can be given for one event.
 
-A role can also be given to a **group kept by hand** (*People → Groups → group → Roles*, administrators only): everybody who is a
-member of the group has the role **while they are a member**. This suits teams that change every year:
-
-```
- group "Team holiday camp 2027" (kept by hand)          roles of the group
- ┌──────────────────────────────────────┐            ┌─────────────────────────────────────────┐
- │ Alex   member since 2027-03-01       │  ───────▶  │ Team – only for "Holiday camp 2027"      │
- │ Bo     member since 2027-04-12       │            │ Leader – only for "Holiday camp 2027"│ (if given)
- │ Cleo   left on 2027-08-20 ✗          │            └─────────────────────────────────────────┘
- └──────────────────────────────────────┘
- Alex and Bo have the roles today; Cleo lost them at the end of 2027-08-19 (the day before leaving counts as last day).
-```
-
-- **Optionally for one event**, as for a person: a role that counts for the own events (Leader, Team) can be given for
-  one event; without an event it counts for the events the person takes part in as team member.
-- **Leaving the group ends the role at once**: a member removed today is no longer a member today, and every check of rights reads
-  the memberships of today – there is nothing to recalculate. An open session in the admin interface loses its access with the
-  next click.
-- **Never the role administrator.** Administrators are always assigned to the person itself (with the protection of the last
-  administrator). The role is not offered for groups, and an assignment written past the interface does not count.
-- **Only groups kept by hand without waitlist.** Groups by rules or of an event change their members by themselves, and with a
-  waitlist whoever accepts a place would get the role without anybody deciding. A group with roles therefore stays kept by hand: its
-  kind cannot be changed and it cannot get a waitlist while it has roles.
-- **The members of such a group are protected like roles**: only administrators add and remove them – by hand, in bulk, by an
-  import, or by the API with a token that has `roles:write` (a token for AI assistants also `approvals:decide`, REST and MCP alike). Somebody with *People: edit* sees the
-  members but cannot change them. **Automations, public forms, payments (*after payment: add to group*) and waitlists never add
-  anybody to a group with roles** – the step is skipped. Removing (e.g. an automation *remove from group*) stays possible. A group
-  with roles is deleted only by administrators; deleting takes its roles.
-- Members who get a role for the admin interface log in with their e-mail address, as with an assignment to a person.
-- The roles through groups count everywhere a role counts: rights in the admin interface, own events, approvers
-  of automations, the four-eyes principle of expense claims, the group rule *Role*. The person page shows them below its own roles
-  (*Through groups: Team · Holiday camp 2027 (Team holiday camp 2027)*).
-- **Audit log**: giving and taking a role of a group (*GroupRoleAssignment.created/deleted*) and every member who joins or leaves
-  such a group (*role.group_member_joined/left*, with the group and its roles).
-
-**Advantages:** one place for the team of an event; at the end of the event, remove the people from the group (or let the
-assignment for the event run out with the event) and all their rights are gone. **Limits:** members of subgroups do not get the
-roles of the parent group; a role through a group has no period of its own (it lasts as long as the membership in the group).
-
-### Several groups and subgroups
-
-**A person in several groups has the roles of all of them together.** Kasmin reads, for every check of rights, all groups the
-person is a member of today and adds up their roles with the roles given to the person itself – the most generous right of an
-area wins, as with several roles of a person. **Subgroups give nothing on:** a group below another one is a group of its own;
-its members get its roles, not those of the group above it. Nor do members of the group above get the roles of the subgroup.
-
-**Example "Team" / "Team holiday camp":**
+**The team of an event:** give each person the role *Team* (or *Leader*) once, without an event, and register them in the team of
+the event. The role then counts for every event in whose team the person is, until some time after its end – next year the
+registration is enough:
 
 ```
- Team                      (kept by hand)   roles: Team
- └─ Team holiday camp       (kept by hand)   roles: Leader – only for "Holiday camp 2027"
-
- person   member of                    roles today                                 why
- ───────  ───────────────────────────  ──────────────────────────────────────────  ──────────────────────────────────
- Alex     Team, Team holiday camp       Team + Leader (Holiday camp 2027)        both groups, added up
- Bo       Team holiday camp             Leader (Holiday camp 2027)              subgroup only: NOT role Team
- Cleo     Team                         Team                                        NOT Leader of the subgroup
- Dana     Team; own role Treasurer     Team + Treasurer                            group and own roles, added up
+ Alex   role Team (no event)   in the team of "Holiday camp 2027"   → sees Holiday camp 2027, nothing else
+ Bo     role Team (no event)   registered for no event             → sees nothing
+ Cleo   no role                in the team of "Holiday camp 2027"   → sees nothing: the registration alone gives no rights
 ```
-
-If Bo shall have the role *Team* too: add Bo to the group *Team* as well, or give *Team holiday camp* the role *Team* too. Why no
-inheritance: rights must be visible where they are given. With inheritance, moving a group under another one (or creating a
-subgroup for a project) would quietly hand out rights – e.g. the right to see health data of the parent group *First aid* to
-every member of a subgroup. The person page lists every role with the group it comes from (*Through groups: …*), so it is
-always clear why somebody has a right. The other things groups decide work the same way – see
-[Groups](groups.md#several-groups-subgroups-and-what-groups-decide): a mailing to a group is the only thing that includes its
-subgroups.
 
 ## Permissions
 
@@ -198,7 +141,7 @@ A role can count for **everything** or for **own events only** (*Administration 
 Own events are events
 
 - the role was assigned for (*Person → Roles → Event*),
-- the person takes part in in a role of the kind *care* or *team* ([Participant roles](participant-roles.md)), e.g. as team
+- the person takes part in in a role of the kind *Team* ([Participant roles](participant-roles.md)), e.g. as team
   member or junior counsellor. Somebody who only registered itself does not count until the team confirms it, and
 - the person **organises** (field *Organiser* of the event, 0.36) – for the areas *Events* and *People* only; *Health data*,
   *Finance* and the others need the role for the event or a confirmed place in the team.
@@ -216,5 +159,5 @@ birthdays. Every view is logged, and a link in a mail is not enough to open it.
 The switch **May create own events** of a role (*Administration → Roles*) lets people enter events with themselves as
 organiser and edit only these – e.g. the leaders of groups or circles. The standard role **Event organiser** has it (own events
 only, *People: view*, *Events: edit*). Editing **all** events stays *Events: edit* with *Counts for: everything*; administrators
-and these roles enter any person as organiser. The right can also be given through a group. Details, examples and the REST/MCP
+and these roles enter any person as organiser. Details, examples and the REST/MCP
 rules: [Recurring dates, calendars and organisers](calendar.md#delegating-the-right-may-create-own-events).

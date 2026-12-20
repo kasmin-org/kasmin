@@ -3,7 +3,7 @@
 *Personen → Gruppen*. Eine Person kann in beliebig vielen Gruppen sein.
 
 **Untergruppen.** Eine Gruppe kann *Untergruppe von* einer anderen sein, beliebig tief. Das bedeutet genau eines: **Aussendungen** und
-Adressetiketten einer Gruppe gehen auch an ihre Untergruppen. **Sonst** wird **nichts** weitergegeben – keine Rollen, keine
+Adressetiketten einer Gruppe gehen auch an ihre Untergruppen. **Sonst** wird **nichts** weitergegeben – keine
 Stammdatenfelder, keine Formulare, keine Regeln ([was Gruppen entscheiden](#mehrere-gruppen-untergruppen-und-was-gruppen-entscheiden)).
 Leer bedeutet: eine eigenständige Gruppe.
 
@@ -24,8 +24,8 @@ gelöscht, bleiben ihre Untergruppen als eigenständige Gruppen.
 
 | Art | Mitglieder |
 |---|---|
-| Von Hand | werden auf der Seite der Gruppe hinzugefügt und entfernt, durch Importe, öffentliche Formulare oder nach Zahlungen. Eine Gruppe von Hand kann ihren Mitgliedern auch **Rollen** geben (siehe [Rollen](roles.md#rollen-über-gruppen)); ihre Mitglieder ändern dann nur Administrator:innen |
-| Nach Regeln | Personen, die zu den [Regeln](#regeln) passen: Alter, Mitgliedschaft (läuft heute: begonnen und nicht beendet, siehe [Mitgliedschaften](memberships.md)), Rolle (auch über eine Gruppe), Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen, der [Newsletter](newsletter.md#personen-die-nur-den-newsletter-bekommen) (eingetragen, oder nur Newsletter), ein [Stammdatenfeld](person-fields.md). Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
+| Von Hand | werden auf der Seite der Gruppe hinzugefügt und entfernt, durch Importe, öffentliche Formulare oder nach Zahlungen |
+| Nach Regeln | Personen, die zu den [Regeln](#regeln) passen: Alter, Mitgliedschaft (läuft heute: begonnen und nicht beendet, siehe [Mitgliedschaften](memberships.md)), Rolle, Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen, der [Newsletter](newsletter.md#personen-die-nur-den-newsletter-bekommen) (eingetragen, oder nur Newsletter), ein [Stammdatenfeld](person-fields.md). Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
 | Teilnehmende einer Veranstaltung | nach Status und Rolle |
 
 Gruppen nach Regeln und von Veranstaltungen folgen jeder Änderung ihrer Personen **sofort** (siehe
@@ -92,7 +92,7 @@ Formular, das in ein Stammdatenfeld schreibt, REST und MCP, Import, Zahlungen un
 | Mitgliedschaften | angelegt, geändert, beendet oder gelöscht (Regel *Mitgliedschaft*) |
 | Anmeldungen | angemeldet, Status geändert, storniert (Gruppen von Veranstaltungen, Regel *Bisherige Veranstaltungen*) |
 | Newsletter | eingetragen oder abgemeldet |
-| Rollen | eine Rolle der Person; eine Rolle, die eine von Hand gepflegte Gruppe bekommt oder verliert (alle ihre Mitglieder) |
+| Rollen | eine Rolle, die die Person bekommt oder verliert (Regel *Rolle*) |
 | Gruppen | eine Gruppe betreten oder verlassen – von Hand, Massenaktion, Import, öffentliches Formular, Zahlung, Warteliste oder Automation; eine Gruppe löschen (Regel *Mitglied der Gruppe*) |
 | Duplikate zusammenführen | die behaltene Person mit allem, was sie übernommen hat |
 
@@ -177,34 +177,17 @@ für jedes ihrer Mitglieder, egal in welchen Gruppen es sonst noch ist:
 
 | Eine Gruppe entscheidet … | für eine Person in mehreren Gruppen | für Mitglieder einer Untergruppe |
 |---|---|---|
-| **Rollen** (von Hand gepflegte Gruppen, siehe [Rollen](roles.md#mehrere-gruppen-und-untergruppen)) | die Rollen **aller** ihrer Gruppen zusammen | **nichts** – eine Untergruppe gibt die Rollen der übergeordneten Gruppe nicht weiter |
 | **Stammdatenfelder** für die Gruppe ([Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen)) | das Feld wird gezeigt, wenn die Person in **mindestens einer** Gruppe des Felds ist | nicht gezeigt, außer die Untergruppe ist mit ausgewählt |
 | **Personenformulare** für die Gruppe ([Formulare](forms.md#nur-für-mitglieder-bestimmter-gruppen)) | das Formular gilt, wenn die Person in mindestens einer seiner Gruppen ist | gilt nicht, außer die Untergruppe ist mit ausgewählt |
 | die Regel *Mitglied der Gruppe* einer anderen Gruppe oder einer Automation | passt, wenn die Person in dieser Gruppe ist | passt nicht |
 | **Aussendungen** an die Gruppe | eine Mail je Person, auch wenn sie in mehreren der Gruppen ist | **eingeschlossen** – eine Aussendung an eine Gruppe geht auch an ihre Untergruppen |
 
-**Beispiel:** Die Gruppe *Team* (von Hand gepflegt) gibt die Rolle *Team*; ihre Untergruppe *Team Ferienlager* (von Hand
-gepflegt) gibt die Rolle *Leitung – nur für „Ferienlager 2027“*:
-
-```
- Team                         ── Rolle Team
- └─ Team Ferienlager          ── Rolle Leitung (Ferienlager 2027)
-
-            Mitglied von                     Rollen                                     Aussendung an „Team“ erreicht
- Alex       Team, Team Ferienlager           Team + Leitung (Ferienlager)          ja
- Bo         Team Ferienlager                 Leitung (Ferienlager) – NICHT Rolle Team ja (Untergruppe)
- Cleo       Team                             Team                                       ja
-```
-
-Bo ist nur in der Untergruppe und bekommt deshalb nur ihre Rolle. Soll Bo auch die Rolle *Team* haben, nehmen Sie Bo zusätzlich in die
-Gruppe *Team* auf (oder geben Sie auch *Team Ferienlager* die Rolle *Team*). Das ist Absicht: Wer welche Rechte bekommt, steht immer bei der
-Gruppe, die sie gibt, und eine Gruppe unter eine andere zu verschieben, verteilt nie von selbst Rechte.
+Eine Gruppe gibt **keine Rechte**: Rollen bekommt immer eine Person ([Rollen](roles.md#rollen-zuweisen)).
 
 ## Gruppe löschen
 
 *Löschen* auf der Seite einer Gruppe (oder mehrere auf einmal in der Liste). Ihre Mitglieder verlassen sie; Gruppen mit der Regel
-*Mitglied der Gruppe* folgen sofort, und eine Gruppe mit Rollen nimmt ihren Mitgliedern diese Rollen (eine solche Gruppe löschen nur
-Administrator:innen).
+*Mitglied der Gruppe* folgen sofort.
 
 Auch eine Gruppe, für die [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen) oder
 [Personenformulare](forms.md#nur-für-mitglieder-bestimmter-gruppen) „nur gelten“, **lässt sich löschen**: Sie **fällt aus

@@ -41,7 +41,7 @@ A camp has children and a team. With two **groups by rules** both get exactly wh
 the portal and in the lists:
 
 - group *Children*: rule *Age* up to 17;
-- group *Counsellors*: rule *Role* is *Team* (also through a group).
+- group *Counsellors*: rule *Role* is *Team*.
 
 | Field / form | For whom | Section |
 |---|---|---|

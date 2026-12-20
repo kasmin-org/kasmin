@@ -370,6 +370,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: a group gives no roles any more.** A role is given to a person, with its first and last day and, where it counts for the own
+  events, for one event. The tab *Roles* of a group is gone, and with it the special rules for the members of such groups: whoever may edit
+  people changes the members of every group kept by hand, and forms, payments, imports and automations may fill each of them. The team of an event has its rights as
+  before through the role *Team* or *Leader* and the registration in the team. The rule *Role* of a group stays. REST: `/groups/{id}/roles`, `roles` of a group and
+  `via_groups` of `GET /people/{id}/roles` are gone; MCP: `list_group_roles`, `assign_group_role`, `remove_group_role`
+  ([Roles](docs/admin/roles.md#assign-roles)).
 - **BREAKING: the second factor** (authenticator app), which only the line `KASMIN_SECOND_FACTOR` in `.env` could switch on, is gone. Kasmin has
   one way to log in: the link or the code in a mail. Every login with an administrative role is still reported to all administrators, and
   saving the key still asks for a code by mail. REST `GET /people/{id}/login` and MCP `get_login` have no `second_factor` any more

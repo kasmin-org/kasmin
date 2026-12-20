@@ -7,82 +7,18 @@ Verwaltung bekommt, meldet sich mit ihrer E-Mail-Adresse an ([Anmelden](login.md
 mindestens **zwei Administratorinnen oder Administratoren**, damit die Organisation nicht von einer Person abhängt. Die letzte
 Administration kann nicht entfernt werden.
 
-## Rollen über Gruppen
+Eine Rolle bekommt immer **eine Person**. Eine Gruppe gibt nie Rechte, egal wer darin ist. Dass eine Rolle nur für eine Zeit gilt, sagt
+*bis*; eine Rolle, die [nur für eigene Veranstaltungen](#nur-eigene-veranstaltungen) gilt, lässt sich für eine Veranstaltung geben.
 
-Eine Rolle lässt sich auch einer **von Hand gepflegten Gruppe** geben (*Personen → Gruppen → Gruppe → Rollen*, nur
-Administrator:innen): Alle, die Mitglied der Gruppe sind, haben die Rolle, **solange sie Mitglied sind**. Das passt zu Teams, die
-jedes Jahr wechseln:
-
-```
- Gruppe „Team Ferienlager 2027“ (von Hand gepflegt)    Rollen der Gruppe
- ┌──────────────────────────────────────┐            ┌──────────────────────────────────────────┐
- │ Alex   Mitglied seit 2027-03-01      │  ───────▶  │ Team – nur für „Ferienlager 2027“        │
- │ Bo     Mitglied seit 2027-04-12      │            │ Leitung – nur für „Ferienlager 2027“│ (falls vergeben)
- │ Cleo   ausgetreten am 2027-08-20 ✗   │            └──────────────────────────────────────────┘
- └──────────────────────────────────────┘
- Alex und Bo haben die Rollen heute; Cleo hat sie mit Ende 2027-08-19 verloren (der Tag vor dem Austritt ist der letzte Tag).
-```
-
-- **Optional für eine Veranstaltung**, wie bei einer Person: Eine Rolle, die für die eigenen Veranstaltungen gilt (Leitung,
-  Team), lässt sich für eine Veranstaltung vergeben; ohne Veranstaltung gilt sie für die Veranstaltungen, an denen die Person im
-  Team teilnimmt.
-- **Wer die Gruppe verlässt, verliert die Rolle sofort**: Wer heute entfernt wird, ist heute kein Mitglied mehr, und jede
-  Rechteprüfung liest die Mitgliedschaften von heute – es gibt nichts nachzurechnen. Eine offene Sitzung in der Verwaltung verliert
-  den Zugang beim nächsten Klick.
-- **Nie die Rolle Administrator:in.** Administrator:innen werden immer der Person selbst zugewiesen (mit dem Schutz der letzten
-  Administratorin bzw. des letzten Administrators). Die Rolle wird Gruppen nicht angeboten, und eine Zuweisung an der Oberfläche
-  vorbei zählt nicht.
-- **Nur von Hand gepflegte Gruppen ohne Warteliste.** Gruppen nach Regeln oder aus einer Veranstaltung ändern ihre Mitglieder von
-  selbst, und mit einer Warteliste bekäme die Rolle, wer einen Platz annimmt, ohne dass jemand entscheidet. Eine Gruppe mit Rollen
-  bleibt deshalb von Hand gepflegt: Ihre Art lässt sich nicht ändern, und sie bekommt keine Warteliste, solange sie Rollen hat.
-- **Die Mitglieder einer solchen Gruppe sind wie Rollen geschützt**: Nur Administrator:innen nehmen sie auf und entfernen sie – von
-  Hand, als Sammelaktion, über einen Import oder über die API mit einem Token mit `roles:write` (ein Token für
-  KI-Assistenten zusätzlich `approvals:decide`, in REST und über MCP gleich). Wer *Personen: Bearbeiten* hat, sieht die Mitglieder, kann sie aber nicht ändern. **Automationen, öffentliche
-  Formulare, Zahlungen (*nach Zahlung: in Gruppe aufnehmen*) und Wartelisten nehmen nie jemanden in eine Gruppe mit Rollen auf** – der
-  Schritt wird ausgelassen. Entfernen (z. B. eine Automation *aus Gruppe entfernen*) bleibt möglich. Eine Gruppe mit Rollen löschen
-  nur Administrator:innen; das Löschen nimmt ihre Rollen mit.
-- Mitglieder, die eine Rolle für die Verwaltung bekommen, melden sich mit ihrer E-Mail-Adresse an, wie bei einer Zuweisung an eine
-  Person.
-- Rollen über Gruppen gelten überall, wo eine Rolle gilt: Rechte in der Verwaltung, eigene Veranstaltungen,
-  Freigebende von Automationen, Vier-Augen-Prinzip bei Auslagen, die Gruppenregel *Rolle*. Die Personenseite zeigt sie unter den
-  eigenen Rollen (*Über Gruppen: Team · Ferienlager 2027 (Team Ferienlager 2027)*).
-- **Protokoll**: Vergeben und Entziehen einer Rolle einer Gruppe (*GroupRoleAssignment.created/deleted*) und jedes Mitglied, das
-  einer solchen Gruppe beitritt oder sie verlässt (*role.group_member_joined/left*, mit Gruppe und ihren Rollen).
-
-**Vorteile:** ein Ort für das Team einer Veranstaltung; nach der Veranstaltung die Personen aus der Gruppe entfernen (oder die
-Zuweisung für die Veranstaltung mit ihr auslaufen lassen), und alle Rechte sind weg. **Grenzen:** Mitglieder von Untergruppen
-bekommen die Rollen der übergeordneten Gruppe nicht; eine Rolle über eine Gruppe hat keinen eigenen Zeitraum (sie gilt, solange die
-Mitgliedschaft in der Gruppe läuft).
-
-### Mehrere Gruppen und Untergruppen
-
-**Eine Person in mehreren Gruppen hat die Rollen aller dieser Gruppen zusammen.** Kasmin liest bei jeder Rechteprüfung alle
-Gruppen, in denen die Person heute Mitglied ist, und zählt ihre Rollen zu den Rollen, die die Person selbst hat – das
-großzügigste Recht eines Bereichs gewinnt, wie bei mehreren Rollen einer Person. **Untergruppen geben nichts weiter:** Eine
-Gruppe unter einer anderen ist eine eigene Gruppe; ihre Mitglieder bekommen ihre Rollen, nicht die der Gruppe darüber. Ebenso
-bekommen Mitglieder der Gruppe darüber nicht die Rollen der Untergruppe.
-
-**Beispiel „Team“ / „Team Ferienlager“:**
+**Das Team einer Veranstaltung:** Geben Sie jeder Person einmal die Rolle *Team* (oder *Leitung*), ohne Veranstaltung, und melden Sie
+sie im Team der Veranstaltung an. Die Rolle gilt dann für jede Veranstaltung, in deren Team die Person ist, bis einige Zeit nach
+dem Ende – im nächsten Jahr reicht die Anmeldung:
 
 ```
- Team                      (von Hand)   Rollen: Team
- └─ Team Ferienlager       (von Hand)   Rollen: Leitung – nur für „Ferienlager 2027“
-
- Person   Mitglied von                 Rollen heute                                 warum
- ───────  ───────────────────────────  ───────────────────────────────────────────  ─────────────────────────────────
- Alex     Team, Team Ferienlager       Team + Leitung (Ferienlager 2027)       beide Gruppen, zusammengezählt
- Bo       Team Ferienlager             Leitung (Ferienlager 2027)              nur Untergruppe: NICHT Rolle Team
- Cleo     Team                         Team                                         NICHT Leitung der Untergruppe
- Dana     Team; eigene Rolle Finanzen  Team + Finanzen                              Gruppe und eigene Rollen zusammen
+ Alex   Rolle Team (ohne Veranstaltung)   im Team von „Ferienlager 2027“     → sieht Ferienlager 2027, sonst nichts
+ Bo     Rolle Team (ohne Veranstaltung)   bei keiner Veranstaltung angemeldet → sieht nichts
+ Cleo   keine Rolle                       im Team von „Ferienlager 2027“     → sieht nichts: Die Anmeldung allein gibt keine Rechte
 ```
-
-Soll Bo auch die Rolle *Team* haben: Bo zusätzlich in die Gruppe *Team* aufnehmen oder auch *Team Ferienlager* die Rolle *Team* geben. Warum
-kein Vererben: Rechte müssen dort sichtbar sein, wo sie vergeben werden. Mit Vererbung würde das Verschieben einer Gruppe unter eine
-andere (oder eine Untergruppe für ein Projekt) still Rechte verteilen – z. B. das Recht, Gesundheitsdaten zu sehen, der
-übergeordneten Gruppe *Erste Hilfe* an jedes Mitglied einer Untergruppe. Die Personenseite führt jede Rolle mit der Gruppe an, von
-der sie kommt (*Über Gruppen: …*); es ist also immer klar, warum jemand ein Recht hat. Die anderen Dinge, die Gruppen entscheiden,
-funktionieren genauso – siehe [Gruppen](groups.md#mehrere-gruppen-untergruppen-und-was-gruppen-entscheiden): Nur eine Aussendung an
-eine Gruppe schließt ihre Untergruppen ein.
 
 ## Rechte
 
@@ -232,6 +168,6 @@ Der Schalter **Darf eigene Veranstaltungen anlegen** einer Rolle (*Administratio
 sich selbst als veranstaltender Person eintragen und nur diese bearbeiten – z. B. die Leitungen von Gruppen oder Kreisen. Die
 Standardrolle **Veranstalter:in** hat ihn (nur eigene Veranstaltungen, *Personen: Ansehen*, *Veranstaltungen: Bearbeiten*).
 **Alle** Veranstaltungen zu bearbeiten bleibt *Veranstaltungen: Bearbeiten* mit *Gilt für: alles*; Administrator:innen und diese
-Rollen tragen jede Person als veranstaltende Person ein. Das Recht lässt sich auch über eine Gruppe vergeben. Einzelheiten,
+Rollen tragen jede Person als veranstaltende Person ein. Einzelheiten,
 Beispiele und die Regeln für REST/MCP: [Wiederkehrende Termine, Kalender und veranstaltende
 Personen](calendar.md#delegieren-das-recht-darf-eigene-veranstaltungen-anlegen).

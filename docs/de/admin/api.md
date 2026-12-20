@@ -394,10 +394,6 @@ Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
   kann nirgends entfernt werden.
 - Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt, meldet sich mit ihrer E-Mail-Adresse an (jede Adresse ist
 eine Anmelde-Adresse). Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
-- Rollen von Gruppen, die von Hand gepflegt werden ([Rollen über Gruppen](roles.md#rollen-über-gruppen)): `GET /groups/{number}/roles`,
-  `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – mit `roles:write`, ein Token für
-  KI-Assistenten zusätzlich `approvals:decide`; die Rolle Administrator:in wird abgelehnt (403), Gruppen nach Regeln oder mit Warteliste antworten
-  mit 422. `GET /people/{id}/roles` zeigt die Rollen über Gruppen in `via_groups`.
 
 ### Veranstaltungen und Teilnehmende
 
@@ -612,10 +608,7 @@ es auch über MCP, mit denselben Rechten: `download_event_folder` (sofort) und `
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH|DELETE /groups/{number}`,
 `POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. `parent` (ID oder genauer Name) macht eine
 Gruppe zur [Untergruppe](groups.md) einer anderen, `null` zu einer eigenständigen; die Antwort hat ihre ID und den `path` (*Team ›
-Küche*). Ein Kreis antwortet mit `422`. Eine Gruppe zeigt ihre `roles`; die
-Mitglieder einer Gruppe mit Rollen ändert nur ein Token einer Administratorin oder eines Administrators, das zusätzlich `roles:write`
-hat (ein Token für KI-Assistenten auch `approvals:decide`), sonst 403 – dasselbe gilt fürs Löschen einer solchen Gruppe. Die
-Mitglieder von Regelgruppen folgen jeder Änderung sofort (auch über die API), siehe
+Küche*). Ein Kreis antwortet mit `422`. Die Mitglieder von Regelgruppen folgen jeder Änderung sofort (auch über die API), siehe
 [Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden).
 
 `DELETE /groups/{number}` (MCP: `delete_group`): Eine Gruppe, für die Stammdatenfelder oder Personenformulare gelten,
@@ -1256,7 +1249,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (mit dem Schalter *Gesundheitsdaten*; ein Token für KI-Assistenten nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
 | Stammdatenfelder | `list_person_fields`, `list_person_field_sections`, `list_person_core_fields`, `update_person_core_field` (`settings:write`), `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Gesundheitsdaten*: `health:read`, `health:write` mit dem Schalter *Gesundheitsdaten*) |
-| Rollen | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **und** `approvals:decide` |
+| Rollen | `list_roles`, `list_person_roles` / `assign_role`, `remove_role` | `people:read` / `roles:write` **und** `approvals:decide` |
 | Doppelte Einträge | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Gruppen | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Veranstaltungen | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (das ganze Veranstaltungsformular: Bus, Preise, Ratenplan) | `events:read` / `events:write` |
@@ -1433,9 +1426,8 @@ KI-Assistenten ohne `approvals:decide` wird abgelehnt (403), wenn es versucht,
   eine solche Automatisierung einzuschalten. Ausschalten und Umbenennen bleiben möglich;
 - die Einstellung `mailing_approval_above` (ab wie vielen Mails eine Aussendung eine Freigabe braucht) oder
   `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person) mit `update_settings` zu ändern;
-- eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`, `assign_group_role`, `remove_group_role`, Mitglieder einer
-  Gruppe mit Rollen): Eine Rolle kann jemanden zur Freigabe berechtigen oder die Verwaltung öffnen. Die Tools werden nur mit
-  `roles:write` **und** `approvals:decide` angeboten. Die Rolle *administrator* kann mit einem Token nie gegeben oder genommen werden;
+- eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
+  Verwaltung öffnen. Die Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle *administrator* kann mit einem Token nie gegeben oder genommen werden;
 - einer Lieferant:in oder einer Person eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation`,
   `create_expense_claim` und `merge_duplicates`, wenn die Person, die bleibt, die IBAN des doppelten Eintrags übernimmt): Die IBAN entscheidet, wohin Geld geht;
 - eine Anmeldung zu sperren oder die Sperre aufzuheben (`lock_login`, `unlock_login`): Ein Assistent darf niemanden von sich aus
@@ -1553,7 +1545,7 @@ Was mehr braucht als den Scope des Bereichs:
 | Reihe mit `into` löschen (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – bucht Zeilen auf die neue Kostenstelle um, kein Geld | `events:write` | – |
 | Gesundheitsdaten lesen oder ändern | `health:read` / `health:write` **und** der Schalter *Gesundheitsdaten* | „KI-Verarbeitung erlaubt“ = „Alle Daten“ |
 | Schalter „Buchhaltung verwenden“ | `settings:write` **oder** `finance:write` | – |
-| Rollen geben oder nehmen (auch über eine Gruppe mit Rollen) | `roles:write` | `approvals:decide` |
+| Rollen geben oder nehmen | `roles:write` | `approvals:decide` |
 | Anmeldung sperren, Sperre aufheben | `logins:write` | `approvals:decide` |
 | Lieferant:in oder Person eine IBAN oder eine andere geben | `finance:write` (Zusammenführen: `people:write`) | `approvals:decide` |
 | Ändern, wer eine Automatisierung freigibt, oder eine, die ohne Freigabe läuft | `automations:write` | `approvals:decide` |
@@ -1623,7 +1615,6 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Stammdatenfelder: Felder, Werte, Filter, automatische Nummern | ja | ja | ja | – |
 | Schlüssel der Installation sichern | ja | nein | nein | n/a: bewusst nur in der Verwaltung (siehe [System](system.md#warum-nicht-über-die-rest-api-oder-mcp)) |
 | Rollen: anführen, einer Person zuweisen | ja | ja (nicht die Rolle Administration; ein Token für KI-Assistenten braucht zusätzlich approvals:decide) | ja (wie REST) | – |
-| Rollen von Gruppen (nicht Administration) | ja | ja (ein Token für KI-Assistenten braucht zusätzlich approvals:decide) | ja (wie REST) | – |
 | Newsletter: Einstellungen, Eingetragene, Person eintragen | ja | ja | ja | – |
 | Gruppen, Mitglieder | ja | ja | ja | – |
 | Warteliste einer Gruppe | ja | nein | nein | beide |

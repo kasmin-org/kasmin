@@ -41,7 +41,7 @@ Ein Ferienlager hat Kinder und ein Team. Mit zwei **Regelgruppen** bekommen beid
 im Portal und in den Listen:
 
 - Gruppe *Kinder*: Regel *Alter* bis 17;
-- Gruppe *Betreuer:innen*: Regel *Rolle* ist *Team* (auch über eine Gruppe).
+- Gruppe *Betreuer:innen*: Regel *Rolle* ist *Team*.
 
 | Feld / Formular | Gilt für | Feldgruppe |
 |---|---|---|

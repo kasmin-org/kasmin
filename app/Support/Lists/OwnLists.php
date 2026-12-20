@@ -142,7 +142,7 @@ final class OwnLists
                 if ($people->questions($participation->role_key)?->id !== $form->id) {
                     return ListCell::notAsked();
                 }
-                $none = ! $people->answered($participation, $question); // then also a question that may stay empty is still missing: nobody has asked yet
+                $none = ! $people->answered($participation); // then also a question that may stay empty is still missing: nobody has asked yet
 
                 return ListCell::answer($question, $people->answers($participation)[$question->key] ?? null, $none ? (string) __('forms.status.missing') : $people->questionCell($question, $participation), $none);
             }

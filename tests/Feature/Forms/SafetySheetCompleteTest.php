@@ -343,18 +343,18 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertSame('Yes, namely: Peanuts', FormValue::text($this->sheet->fields()->where('key', 'allergies')->sole(), app(Forms::class)->current($this->sheet, $child)->values['allergies'] ?? null));
 
         $this->expectException(ValidationException::class);
-        $definitions->import(['fields' => [['key' => 'x', 'type' => 'script', 'label' => 'x', 'sensitivity' => 'normal']]] + $export);
+        $definitions->import(['fields' => [['key' => 'x', 'type' => 'script', 'label' => 'x', 'confidential' => false]]] + $export);
     }
 
     public function test_form_rights_do_not_open_health_data(): void
     {
         [, , $child] = $this->family();
         $allergies = FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->firstOrFail();
-        $allergies->update(['sensitivity' => 'identity']); // still confidential
+        $allergies->update(['confidential' => true]); // still confidential
         app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
         $this->login('board');
         foreach ([
-            fn () => $allergies->fresh()?->update(['sensitivity' => 'normal']),
+            fn () => $allergies->fresh()?->update(['confidential' => false]),
             fn () => $allergies->fresh()?->update(['key' => 'renamed']),
             fn () => $allergies->fresh()?->delete(),
             fn () => $this->sheet->fresh()?->update(['family_emergency_contacts' => false]),
@@ -364,13 +364,13 @@ class SafetySheetCompleteTest extends TestCase
                 $attempt();
                 $this->fail('attempt '.$i.' was allowed');
             } catch (ValidationException) {
-                $this->assertSame('identity', $allergies->fresh()?->sensitivity);
+                $this->assertTrue($allergies->fresh()?->confidential);
             }
         }
         FormField::query()->findOrFail($allergies->id)->update(['label' => 'Allergies!']); // ordinary changes stay possible
         $this->login('health_officer');
-        FormField::query()->findOrFail($allergies->id)->update(['sensitivity' => 'normal']);
-        $this->assertSame('normal', FormField::query()->whereKey($allergies->id)->value('sensitivity'));
+        FormField::query()->findOrFail($allergies->id)->update(['confidential' => false]);
+        $this->assertFalse((bool) FormField::query()->whereKey($allergies->id)->value('confidential'));
     }
 
     public function test_builder_keeps_both_languages_and_all_settings_of_a_field(): void
@@ -401,10 +401,23 @@ class SafetySheetCompleteTest extends TestCase
         $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertOk();
         $this->assertNull(ApiContext::token(), 'the token is only known during the request');
         foreach ($definition['fields'] as $i => $field) {
-            $definition['fields'][$i]['sensitivity'] = 'normal';
+            $definition['fields'][$i]['confidential'] = false;
         }
         $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $definition)->assertUnprocessable();
-        $this->assertSame('health', FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('sensitivity'));
+        $this->assertTrue((bool) FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('confidential'));
+
+        // An old definition with the three levels: "health" and "identity" without the tick are refused (ignoring them would
+        // show the answers to more people), "normal" and the removed settings of a field are ignored.
+        $old = $definition;
+        foreach ($old['fields'] as $i => $field) {
+            unset($old['fields'][$i]['confidential']);
+            $old['fields'][$i] += ['sensitivity' => 'normal', 'scope' => 'family', 'carry_over' => false];
+        }
+        $old['fields'][2]['sensitivity'] = 'identity';
+        $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $old)->assertUnprocessable()->assertJsonValidationErrors('fields.2.sensitivity');
+        $old['fields'][2]['sensitivity'] = 'normal';
+        $this->withToken($settings)->putJson('/api/v1/forms/Safety%20sheet/definition', $old)->assertOk();
+        $this->assertTrue((bool) FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('confidential'), 'a definition without the tick changes nothing');
     }
 
     /** Portal addresses name a form by its number. */

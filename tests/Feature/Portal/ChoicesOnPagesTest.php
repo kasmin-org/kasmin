@@ -177,7 +177,7 @@ class ChoicesOnPagesTest extends TestCase
     {
         Mail::fake();
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Questions']);
-        $diet = $questions->fields()->create(['key' => 'diet', 'label' => 'Diet', 'type' => 'choice', 'sensitivity' => 'health', 'required' => true, 'sort' => 1, 'choices' => [['label' => 'None', 'means_none' => true], ['label' => 'Yes, namely:', 'with_text' => true]]]);
+        $diet = $questions->fields()->create(['key' => 'diet', 'label' => 'Diet', 'type' => 'choice', 'confidential' => true, 'required' => true, 'sort' => 1, 'choices' => [['label' => 'None', 'means_none' => true], ['label' => 'Yes, namely:', 'with_text' => true]]]);
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
         $event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'registered_by' => 'guardian', 'registration_form_id' => $questions->id]);
         $event->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self', 'registration_form_id' => $questions->id]);

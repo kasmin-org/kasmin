@@ -118,7 +118,7 @@ class PortalChildController extends Controller
         if ($form !== null) {
             $this->forms->fromPage($form, $request);
             $this->answers->normalise($request, $form, $child);
-            $values = (array) ($request->validate($this->answers->rules($form, $this->questions($event, $form, $child), $child), [], $this->forms->attributes($form))['values'] ?? []);
+            $values = (array) ($request->validate($this->answers->rules($form, null, $child), [], $this->forms->attributes($form))['values'] ?? []);
         }
         // Membership for the duration of the event: a required consent, kept with the registration.
         $membership = EventMemberships::forRegistration($event->load('roles'), $role, $child);
@@ -206,12 +206,6 @@ class PortalChildController extends Controller
         abort_if($form === null, 404);
 
         return [$participation, $form];
-    }
-
-    /** @return Collection<int, FormField> questions to ask now; those of the family only once */
-    private function questions(Event $event, Form $form, Person $child): Collection
-    {
-        return $this->answers->asksFamily($event, $form, $child) ? collect($form->fields->all()) : collect($form->fields->where('scope', '!=', 'family')->all());
     }
 
     public function cancel(Request $request, string $publicId, int $participation): RedirectResponse

@@ -291,17 +291,9 @@ class Forms
     }
 
     /**
-     * Values to pre-fill: the current version, without fields that are not carried over once a new period starts. A field
-     * "person" that names somebody who is no longer the legal guardian (a change, or the other legal guardian after the upgrade
+     * Values to pre-fill: the current version of the answers, always – also in a new year, when the confirmation is due again. A
+     * field "person" that names somebody who is no longer the legal guardian (a change, or the other legal guardian after the upgrade
      * to 0.44) names that person as "another person" with its stored name: the choice offers the legal guardian only.
-     *
-     * Whether the period is over follows the last confirmed version: a change without a confirmation (the
-     * administration, REST/MCP) does not bring last year's notes back. Such a field stays when its value was changed after
-     * that confirmation – then it is new.
-     *
-     *   confirmed 2026 "Broken arm"   changed 2027 (no confirmation)     prefill 2027
-     *   notes: Broken arm             allergies: Pollen, notes unchanged   notes: –        allergies: Pollen
-     *   notes: Broken arm             notes: Afraid of the dark            notes: Afraid of the dark
      *
      * A question that takes only one choice since is asked again when there are several: which one counts is not for Kasmin to say.
      *
@@ -314,15 +306,9 @@ class Forms
             return [];
         }
         $values = $current->values;
-        $confirmed = $current->confirmed_at !== null ? $current : FormResponse::query()->where('form_id', $form->id)
-            ->where('person_id', $person->id)->whereNotNull('confirmed_at')->latest('id')->first();
-        $confirmedValues = $confirmed->values ?? [];
-        $over = $confirmed?->confirmed_at !== null && $this->periodOver($form, $person, $confirmed->confirmed_at);
         $guardian = null;
         foreach ($form->fields as $field) {
-            if ($over && ! $field->carry_over && FormValue::same($values[$field->key] ?? null, $confirmedValues[$field->key] ?? null)) {
-                unset($values[$field->key]);
-            } elseif ($field->takesChoices() && ! $field->isMultiple() && count(Choices::entries($values[$field->key] ?? null)) > 1) {
+            if ($field->takesChoices() && ! $field->isMultiple() && count(Choices::entries($values[$field->key] ?? null)) > 1) {
                 unset($values[$field->key]);
             } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
                 $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;

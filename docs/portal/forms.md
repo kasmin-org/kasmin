@@ -61,12 +61,10 @@ The safety sheet holds health data. That is why:
 
 A child with an own login sees its safety sheet but cannot change it.
 
-## Questions of an event and "once per family"
+## Questions of an event
 
 Questions that belong to one event (e.g. "arrives by bus?", the consent to the cancellation conditions) are not a form
 on the child's page: they are asked when you register, and you change them under the registration with **Answers** (see
 [Registrations](registrations.md#changing-answers)).
 
-Some of these questions are asked **once per family**: they are answered for the first child you register for the
-event and are not asked again for its brothers and sisters with the same legal guardian. Answers about the family
-(e.g. who picks the children up) therefore apply to all your children in this event.
+Every child gets the questions on its own: with two children you answer them twice, or write "see sibling".

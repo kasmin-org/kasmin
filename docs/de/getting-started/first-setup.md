@@ -107,7 +107,6 @@ Die Fragen, die bei einer Anmeldung gestellt werden, sind ein Formular der Art *
    - **Bezeichnung** `Ich akzeptiere die Stornobedingungen.`,
    - **Hilfetext (Tooltip)** eine kurze Zusammenfassung, z. B. `Kostenlose Stornierung bis 1. Juni; danach wird die
      Anzahlung nicht erstattet.`,
-   - **Gefragt** *pro teilnehmender Person* (oder *einmal pro Familie*),
    - **Pflichtfeld** ein – eine Pflicht-Einwilligung muss mit *Ja* beantwortet werden, sonst wird die Anmeldung nicht
      abgeschickt.
 3. Weitere Fragen nach Wunsch, z. B. *Anreise mit dem Bus?* (*Ja / Nein*).

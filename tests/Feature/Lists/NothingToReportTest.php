@@ -118,7 +118,7 @@ class NothingToReportTest extends TestCase
     {
         $this->answer($this->child('Ben'), self::nothing());
         $this->assertSame([], $this->cells('Küche'));
-        self::addColumn('Küche', $this->sheet->fields()->create(['label' => 'Zöliakie', 'type' => 'choice', 'sensitivity' => 'health', 'sort' => 45, 'choices' => [['label' => 'Nein', 'means_none' => true], 'Ja']]));
+        self::addColumn('Küche', $this->sheet->fields()->create(['label' => 'Zöliakie', 'type' => 'choice', 'confidential' => true, 'sort' => 45, 'choices' => [['label' => 'Nein', 'means_none' => true], 'Ja']]));
         $this->sheet = $this->standardSheet();
         $this->assertSame('Fehlt noch', $this->cells('Küche')['Ben']['Zöliakie'], 'also when it is not required: "No" can be said');
         $this->answer(Person::query()->where('first_name', 'Ben')->sole(), ['zoliakie' => 'Nein'] + self::nothing());
@@ -156,7 +156,7 @@ class NothingToReportTest extends TestCase
     {
         $this->sheet->update(['active' => false]);
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Fragen']);
-        $food = $questions->fields()->create(['key' => 'food', 'label' => 'Essen', 'type' => 'choice', 'sensitivity' => 'health', 'required' => true, 'sort' => 1, 'choices' => [['label' => 'Alles', 'means_none' => true], 'Vegetarisch']]);
+        $food = $questions->fields()->create(['key' => 'food', 'label' => 'Essen', 'type' => 'choice', 'confidential' => true, 'required' => true, 'sort' => 1, 'choices' => [['label' => 'Alles', 'means_none' => true], 'Vegetarisch']]);
         self::addColumn('Küche', $food);
         $this->event->roles()->update(['registration_form_id' => $questions->id]);
         $people = ['Anna' => 'Vegetarisch', 'Ben' => 'Alles', 'Cem' => null];

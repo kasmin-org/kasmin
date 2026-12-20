@@ -159,15 +159,6 @@ class Privacy
     {
         $name = $person->fullName();
         $anonymous = __('privacy.anonymous').' #'.$person->id;
-        // Answers given once for the family and kept at this person go to another child of the same legal guardian in the
-        // event: they are shared by the children of one legal guardian.
-        $guardian = Guardianships::guardianId($person->id);
-        $family = $guardian !== null ? array_values(array_diff(Families::members($person->id), [$person->id, $guardian])) : [];
-        foreach (RegistrationAnswer::query()->whereNull('participation_id')->where('person_id', $person->id)->get() as $answer) {
-            $other = Participation::query()->where('event_id', $answer->event_id)->whereIn('person_id', $family)->orderBy('id')->value('person_id');
-            $other !== null ? $answer->forceFill(['person_id' => (int) $other])->save() : $answer->delete();
-        }
-
         // Import data: "before" copies and source ids of the person, the contact data and the login.
         $records = fn (string $type, array $ids) => DB::table('import_records')->where('model_type', $type)->whereIn('model_id', $ids)->delete();
         $records(Person::class, [$person->id]);
@@ -297,7 +288,7 @@ class Privacy
     {
         $years = (int) Settings::get('retention_health_years', '7');
         $limit = now()->subYears($years);
-        $forms = Form::query()->whereHas('fields', fn ($q) => $q->whereIn('sensitivity', ['health', 'identity']))->pluck('id');
+        $forms = Form::query()->whereHas('fields', fn ($q) => $q->where('confidential', true))->pluck('id');
         if ($forms->isEmpty()) {
             return [];
         }
@@ -320,7 +311,7 @@ class Privacy
     /** Deletes what the retention plan lists; returns the number of deleted answers. */
     public function runRetention(): int
     {
-        $forms = Form::query()->whereHas('fields', fn ($q) => $q->whereIn('sensitivity', ['health', 'identity']))->pluck('id');
+        $forms = Form::query()->whereHas('fields', fn ($q) => $q->where('confidential', true))->pluck('id');
         $deleted = 0;
         foreach ($this->retentionPlan() as $entry) {
             $count = FormResponse::query()->where('person_id', $entry['person']->id)->whereIn('form_id', $forms)->delete();

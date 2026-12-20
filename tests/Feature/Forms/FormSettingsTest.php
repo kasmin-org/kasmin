@@ -182,7 +182,7 @@ class FormSettingsTest extends TestCase
     public function test_health_data_decides_lists_and_notifications(): void
     {
         $form = $this->ownForm();
-        $form->fields()->create(['key' => 'pills', 'type' => 'text', 'label' => 'Pills', 'sensitivity' => 'health', 'sort' => 20]);
+        $form->fields()->create(['key' => 'pills', 'type' => 'text', 'label' => 'Pills', 'confidential' => true, 'sort' => 20]);
         $child = $this->child('Dune');
         $answers = fn (): array => app(EventLists::class)->build($this->event, 'answers')->headers;
         $forms = fn (): array => array_column(app(EventFolder::class)->sheets($this->event)[0]['forms'], 'title');
@@ -218,7 +218,7 @@ class FormSettingsTest extends TestCase
         $this->assertArrayNotHasKey('send_reminders', $definition);
 
         $own = ['format' => 'kasmin-form/1', 'kind' => 'person', 'name' => 'Own sheet', 'max_age' => 15, 'track_missing' => true,
-            'fields' => [['key' => 'a', 'type' => 'text', 'label' => 'A', 'sensitivity' => 'normal']]];
+            'fields' => [['key' => 'a', 'type' => 'text', 'label' => 'A', 'confidential' => false]]];
         $saved = $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', $own)->assertOk()->json('data');
         $this->assertSame([15, true], [$saved['max_age'], $saved['track_missing']]);
         $this->withToken($token)->putJson('/api/v1/forms/Own%20sheet/definition', ['min_age' => 10, 'max_age' => 8] + $own)->assertStatus(422);

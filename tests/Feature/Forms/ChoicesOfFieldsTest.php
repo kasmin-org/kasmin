@@ -65,7 +65,7 @@ class ChoicesOfFieldsTest extends TestCase
     {
         $form = Form::query()->create(['name' => 'Camp '.uniqid(), 'kind' => $kind]);
 
-        return $form->fields()->create($more + ['label' => 'Allergies', 'type' => 'choice', 'sensitivity' => 'health', 'sort' => 1,
+        return $form->fields()->create($more + ['label' => 'Allergies', 'type' => 'choice', 'confidential' => true, 'sort' => 1,
             'choices' => [['label' => 'None', 'means_none' => true], ['label' => 'Yes, namely:', 'with_text' => true], 'Pollen']]);
     }
 
@@ -265,7 +265,7 @@ class ChoicesOfFieldsTest extends TestCase
     public function test_a_choice_of_a_custom_field_is_kept_for_the_answers_to_a_question_on_it(): void
     {
         $custom = PersonField::query()->create(['name' => 'Rank', 'type' => 'choice', 'choices' => ['Private', 'Corporal']]);
-        $field = $this->question(['label' => 'Rank', 'type' => 'person_field', 'sensitivity' => 'normal', 'options' => ['person_field' => $custom->key], 'choices' => null], 'registration');
+        $field = $this->question(['label' => 'Rank', 'type' => 'person_field', 'confidential' => false, 'options' => ['person_field' => $custom->key], 'choices' => null], 'registration');
         $public = PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join', 'active' => true, 'form_id' => $field->form_id]);
         PublicSubmission::query()->create(['public_form_id' => $public->id, 'token_hash' => str_repeat('a', 64), 'data' => ['values' => [$field->key => self::chosen($custom, 'Corporal')]], 'expires_at' => now()->addDay()]);
         $custom->update(['choices' => ['Private']]);
@@ -350,7 +350,7 @@ class ChoicesOfFieldsTest extends TestCase
         $this->assertTrue($field->choices()->where('label', 'no')->sole()->with_text, 'one that is there stays as it is');
 
         // A new choice of yes and no: "No" has nothing to report.
-        $page = Livewire::test(CreateForm::class)->fillForm(['name' => 'New', 'kind' => 'person', 'fields' => [['type' => 'choice', 'label' => 'Car', 'sensitivity' => 'normal']]]);
+        $page = Livewire::test(CreateForm::class)->fillForm(['name' => 'New', 'kind' => 'person', 'fields' => [['type' => 'choice', 'label' => 'Car', 'confidential' => false]]]);
         $list = substr(self::row($page, 'data.fields', 0), 5).'.choices';
         $page->call('create')->assertHasFormErrors([$list]);
         $page->callAction(self::on('add_yes_no', $list))->call('create')->assertHasNoFormErrors();
@@ -360,7 +360,7 @@ class ChoicesOfFieldsTest extends TestCase
     public function test_a_year_since_birth_proposes_its_choices_in_the_editor(): void
     {
         $this->actingAs($this->user('administrator'));
-        $page = Livewire::test(CreateForm::class)->fillForm(['name' => 'Vaccinations', 'kind' => 'person', 'fields' => [['type' => 'text', 'label' => 'Measles', 'sensitivity' => 'health']]]);
+        $page = Livewire::test(CreateForm::class)->fillForm(['name' => 'Vaccinations', 'kind' => 'person', 'fields' => [['type' => 'text', 'label' => 'Measles', 'confidential' => true]]]);
         $row = self::row($page, 'data.fields', 0);
         $page->set($row.'.type', 'year_since_birth');
         $this->assertSame([['No', true], ['Unknown', true]], self::rows($page, $row.'.choices'));

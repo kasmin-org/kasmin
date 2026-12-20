@@ -25,9 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *                                              repeater: fields (key => label of a column); person_field: person_field (key of the custom field)
  * @property-read Collection<int, FieldChoice> $choices
  * @property bool $required
- * @property string $scope
- * @property string $sensitivity
- * @property bool $carry_over
+ * @property bool $confidential never in mails, notifications or logs; only for who may see health data
  */
 class FormField extends BaseModel
 {
@@ -37,22 +35,19 @@ class FormField extends BaseModel
 
     public const TYPES = ['text', 'choice', 'number', 'date', YearSinceBirth::TYPE, 'phone', 'email', 'person', 'consent', 'repeater', 'person_field'];
 
-    /** What makes a field confidential: health data, identity and insurance numbers. */
-    public const array CONFIDENTIAL = ['health', 'identity'];
-
     protected $guarded = ['id'];
 
-    protected $attributes = ['sensitivity' => 'normal', 'carry_over' => true, 'required' => false, 'scope' => 'participant'];
+    protected $attributes = ['confidential' => false, 'required' => false];
 
     protected function casts(): array
     {
-        return ['options' => 'array', 'required' => 'boolean', 'carry_over' => 'boolean'];
+        return ['options' => 'array', 'required' => 'boolean', 'confidential' => 'boolean'];
     }
 
     protected static function booted(): void
     {
         static::updating(fn (FormField $field) => SensitivityGuard::field($field));
-        static::updated(fn (FormField $field) => $field->wasChanged('sensitivity') && ! $field->isConfidential() && $field->form?->health_data === true ? OwnLists::close([$field->id]) : null);
+        static::updated(fn (FormField $field) => $field->wasChanged('confidential') && ! $field->isConfidential() && $field->form?->health_data === true ? OwnLists::close([$field->id]) : null);
         static::deleting(fn (FormField $field) => SensitivityGuard::field($field, deleting: true));
     }
 
@@ -65,7 +60,7 @@ class FormField extends BaseModel
     /** Confidential fields never appear in mails, notifications or logs. */
     public function isConfidential(): bool
     {
-        return in_array($this->sensitivity, self::CONFIDENTIAL, true);
+        return $this->confidential;
     }
 
     /** The key of a field is made from its label once; answers and placeholders refer to it. */

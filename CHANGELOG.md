@@ -373,6 +373,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Removed (N11)
 
+- **BREAKING: a form field has fewer settings.** *Carry over to next year* is gone: every answer is prefilled again, also after the yearly confirmation is
+  due (an outdated note is changed when the form is confirmed). *Confidentiality* in three levels is one tick, **Confidential**: what was *health* or
+  *ID/insurance number* is confidential, as before (encrypted, never in mails, notifications or logs, only for who may see health data), the standard safety
+  sheet keeps all its confidential fields. *Asked: once per family* is gone: the question of an event stands at each child, and nothing is stored for a family any
+  more. REST and MCP: in a form definition `carry_over`, `scope` and `sensitivity` of a field are replaced by `confidential` (true/false); an older definition that
+  still sends `carry_over` or `scope`, or `sensitivity: normal`, is read and the value is ignored, but `sensitivity: health` or `identity` without
+  `confidential: true` answers 422, because ignoring it would show the answers to more people.
 - **BREAKING: one mail template for all forms.** The four mail templates a form could choose (first request, yearly confirmation, reminder) and the
   six standard templates *Fill in a form*, *Yearly confirmation of a form*, *Safety sheet …* are replaced by one, **Reminder of a form**: it names the form,
   asks to fill it in or to confirm the prefilled answers, and the association may edit it like any template. The two ticks *Ask for it for events* and

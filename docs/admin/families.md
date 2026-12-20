@@ -50,7 +50,7 @@ Rules that always apply (portal, administration, import, REST and MCP):
 - two records of a child with different legal guardians are not merged as duplicates – end or change one guardianship first.
 
 **Why only one?** In practice one person registers and pays, and everything else follows from that: who gets the invoice,
-whose children count as siblings, who may answer the questions "once per family", who is called first. Two legal guardians with
+whose children count as siblings, who is called first. Two legal guardians with
 equal rights would need rules for all of this. The other legal guardian is on the safety sheet, where it matters in an emergency.
 
 ## The family: a legal guardian and its children
@@ -75,7 +75,6 @@ What uses the family:
 | Sibling discount | the children of the same legal guardian who take part in the event count – as the family was on the first day of the event (a guardianship that ends or changes later changes no invoice afterwards) |
 | Waitlist | shows *Sibling takes part* for whoever has a sibling (same legal guardian) taking part; the team decides whether that gives priority |
 | Group division | "siblings apart / together" treats the children of the same legal guardian as siblings |
-| Questions "once per family" | answered for the first child of a legal guardian, not asked again for its other children in the event |
 | Mails to families | one mail per recipient listing its children (see [Mailings](mail.md#mailings)) |
 
 ## Who pays

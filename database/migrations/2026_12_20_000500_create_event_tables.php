@@ -69,10 +69,8 @@ return new class extends Migration
                 $table->text('help')->nullable(); // tooltip / description
                 $table->longText('options')->nullable(); // multiline, multiple, limits, columns … (JSON, the order of the columns stays)
                 $table->boolean('required')->default(false);
-                $table->string('sensitivity', 16)->default('normal'); // normal, health, identity
-                $table->boolean('carry_over')->default(true);
+                $table->boolean('confidential')->default(false); // health data, insurance and identity numbers: encrypted, never in mails or logs
                 $table->unsignedInteger('sort')->default(0);
-                $table->string('scope', 16)->default('participant');
                 $table->datetimes();
                 $table->unique(['form_id', 'key']);
             });

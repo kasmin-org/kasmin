@@ -1056,7 +1056,7 @@ class McpParityTest extends TestCase
         Settings::set('ai_processing', 'all');
         $token = $this->token(['people:read', 'people:write', 'health:read']);
         $questions = Form::query()->create(['key' => 'team_questions', 'kind' => 'registration', 'name' => 'Questions']);
-        $questions->fields()->create(['key' => 'diet', 'type' => 'text', 'label' => 'Diet', 'sensitivity' => 'health']);
+        $questions->fields()->create(['key' => 'diet', 'type' => 'text', 'label' => 'Diet', 'confidential' => true]);
         $questions->fields()->create(['key' => 'skills', 'type' => 'text', 'label' => 'Skills']);
         $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => 'Join the team', 'active' => true, 'needs_approval' => true, 'form_id' => $questions->id]);
         $make = fn (string $first) => PublicSubmission::query()->create([

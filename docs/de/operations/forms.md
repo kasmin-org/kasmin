@@ -23,8 +23,7 @@ einer Radtour – oder sein Blatt anders nennen; beim Sicherheitsblatt sind einf
 | **Mindest- / Höchstalter** | der Status des Formulars: jünger oder älter → *gilt nicht* / *nicht mehr nötig* |
 | **Notfallkontakte oben anzeigen** | unverändert: die Kontakte im Formular und auf der Personenseite |
 
-Die Vertraulichkeit hängt **nicht** an *Enthält Gesundheitsdaten*: Jedes Feld behält seine eigene Vertraulichkeit (*Gesundheit*,
-*Identität*), wird verschlüsselt gespeichert und nur Personen mit dem Recht *Gesundheitsdaten* gezeigt –
+Die Vertraulichkeit hängt **nicht** an *Enthält Gesundheitsdaten*: Jedes Feld behält sein eigenes Häkchen *Vertraulich*, wird verschlüsselt gespeichert und nur Personen mit dem Recht *Gesundheitsdaten* gezeigt –
 in jedem Formular, mit oder ohne Einstellung. Die Einstellung auszuschalten, sobald es Antworten gibt, braucht dieses Recht
 ebenfalls (REST und MCP: Scope `health:write`); ein Formular aus den vertraulichen Listen zu nehmen, öffnet also nie etwas.
 

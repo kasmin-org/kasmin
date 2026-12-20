@@ -50,8 +50,8 @@ class RegistrationAnswersTest extends TestCase
         $form = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => 'Questions']);
         $field = fn (string $key, string $type, array $more = []) => $form->fields()->create($more + ['key' => $key, 'type' => $type, 'label' => ucfirst($key)]);
         $this->bus = $field('bus', 'choice', ['required' => true, 'choices' => ['Yes', 'No']]);
-        $field('wish', 'text', ['sensitivity' => 'health']);
-        $field('heard', 'text', ['scope' => 'family', 'required' => true]);
+        $field('wish', 'text', ['confidential' => true]);
+        $field('heard', 'text', ['required' => true]);
         $field('terms', 'consent', ['required' => true, 'help' => 'Version of 2027']);
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open', 'answers_until' => '2027-07-01']);
         $this->event->roles()->create(['role_key' => 'child', 'name' => 'Child', 'capacity' => 40, 'price_cents' => 42000, 'registration_form_id' => $form->id]);
@@ -96,35 +96,20 @@ class RegistrationAnswersTest extends TestCase
         $this->assertStringNotContainsString('secret', (string) AuditEvent::query()->get()->toJson());
     }
 
-    public function test_family_questions_are_asked_once(): void
+    /** The question stands at each child; what was answered for the sister is no answer for the brother. */
+    public function test_every_child_is_asked_every_question(): void
     {
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
-        $this->get(route('portal.child.register.form', [$this->ben->public_id, $this->event->public_id, 'child']))->assertOk()->assertDontSee('Heard');
-        $this->register($this->ben, ['bus' => 'no', 'terms' => 'yes'])->assertSessionHasNoErrors();
-        // Stored once for the family, at the child it was first given for.
-        $family = RegistrationAnswer::query()->whereNull('participation_id')->sole();
-        $this->assertSame($this->ann->id, $family->person_id);
-        $this->assertEquals(['heard' => 'friends'], $family->values);
-        $this->assertSame(2, RegistrationAnswer::query()->whereNotNull('participation_id')->whereNull('person_id')->count());
+        $this->get(route('portal.child.register.form', [$this->ben->public_id, $this->event->public_id, 'child']))->assertOk()->assertSee('Heard');
+        $this->register($this->ben, ['bus' => 'no', 'terms' => 'yes'])->assertSessionHasErrors('values.heard');
+        $this->register($this->ben, ['bus' => 'no', 'heard' => 'website', 'terms' => 'yes'])->assertSessionHasNoErrors();
+        $this->assertSame(2, RegistrationAnswer::query()->whereNotNull('participation_id')->count());
+        $this->assertSame(2, RegistrationAnswer::query()->count(), 'one row per participant, nothing kept for the family');
         $answers = app(EventLists::class)->build($this->event, 'answers');
         $column = array_search('Heard', $answers->headers, true);
         $this->assertIsInt($column);
-        $this->assertSame(['friends', 'friends'], array_column($answers->rows, $column));
+        $this->assertEqualsCanonicalizing(['friends', 'website'], array_column($answers->rows, $column));
         $this->assertNotContains('Wish', $answers->headers, 'confidential answers are not on the list');
-
-        // Shared between the children of the same legal guardian (0.44): a child of another legal guardian is asked
-        // again; when Ben changes to another legal guardian, Ben is asked again too.
-        $form = Form::query()->where('key', 'camp_questions')->with('fields')->firstOrFail();
-        $robin = Person::factory()->create();
-        $other = Person::factory()->create(['birth_date' => '2017-01-01']);
-        app(Guardianships::class)->add($other, $robin, 'test');
-        $this->assertTrue(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $other));
-        $this->assertFalse(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $this->ben->refresh()));
-        app(Guardianships::class)->change($this->ben, $robin, 'test');
-        $this->assertTrue(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $this->ben->refresh()), 'Ben has another legal guardian now than Ann');
-        $twin = Person::factory()->create(['birth_date' => '2016-01-01']);
-        app(Guardianships::class)->add($twin, Person::query()->findOrFail($this->person->id), 'portal'); // the guardian adds its own child in the portal
-        $this->assertFalse(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $twin), 'the same legal guardian as Ann: shared');
     }
 
     public function test_answers_can_be_changed_until_the_date(): void
@@ -205,7 +190,7 @@ class RegistrationAnswersTest extends TestCase
         $texts = ['price_reason', 'cancel_reason', 'offer_reason', 'reserve_reason', 'waitlist_note', 'skip_reason'];
         Participation::query()->update(array_fill_keys($texts, 'private'));
         app(Privacy::class)->anonymise($this->ann, 'request');
-        $this->assertSame(0, RegistrationAnswer::query()->count(), 'also the family answers: no other child of the family takes part');
+        $this->assertSame(0, RegistrationAnswer::query()->count(), 'all answers of the person');
         $this->assertSame(array_fill_keys($texts, null), Participation::query()->sole()->only($texts), 'nothing somebody wrote about the person stays');
     }
 }

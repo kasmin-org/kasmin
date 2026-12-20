@@ -540,7 +540,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $rank = $this->field('Rank', 'text');
         $number = $this->field('Member number', 'auto_number');
         $badge = $this->field('Badge', 'date', ['view_area' => 'health']);
-        $definition = fn (string $kind, string $key) => ['format' => FormDefinitions::FORMAT, 'kind' => $kind, 'name' => 'Q '.$kind.$key, 'fields' => [['type' => 'person_field', 'label' => 'Rank', 'sensitivity' => 'normal', 'options' => ['person_field' => $key]]]];
+        $definition = fn (string $kind, string $key) => ['format' => FormDefinitions::FORMAT, 'kind' => $kind, 'name' => 'Q '.$kind.$key, 'fields' => [['type' => 'person_field', 'label' => 'Rank', 'confidential' => false, 'options' => ['person_field' => $key]]]];
         $token = $this->token(['people:read', 'people:write', 'settings:write']);
         $this->withToken($token)->putJson('/api/v1/forms/Q/definition', $definition('registration', $rank->key))->assertOk()->assertJsonPath('data.fields.0.options.person_field', 'rank');
         $this->withToken($token)->putJson('/api/v1/forms/Q2/definition', $definition('person', $rank->key))->assertUnprocessable();

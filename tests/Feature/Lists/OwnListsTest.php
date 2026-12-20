@@ -274,7 +274,7 @@ class OwnListsTest extends TestCase
         $this->get(route('admin.lists.export', [$this->event, $list->id, 'csv']))->assertOk()->assertSee('after the stroke');
         $this->assertSame([0, 1], [$logged('list.viewed'), $logged('list.exported')]);
 
-        $this->field('licence')->update(['sensitivity' => 'health']);
+        $this->field('licence')->update(['confidential' => true]);
         $page->call('$refresh')->assertSet('list', 'participants')->assertDontSee('after the stroke')->assertDontSee('Licences');
         $this->get(route('admin.lists.export', [$this->event, $list->id, 'csv']))->assertForbidden();
 
@@ -369,8 +369,8 @@ class OwnListsTest extends TestCase
     public function test_a_list_never_opens_by_itself(): void
     {
         $this->form->update(['health_data' => true]);
-        $allergies = $this->form->fields()->create(['key' => 'allergies', 'label' => 'Allergies', 'type' => 'text', 'sensitivity' => 'health', 'sort' => 9]);
-        $helper = Form::query()->create(['name' => 'Helper'])->fields()->create(['key' => 'x', 'label' => 'x', 'type' => 'text', 'sensitivity' => 'health', 'sort' => 1]);
+        $allergies = $this->form->fields()->create(['key' => 'allergies', 'label' => 'Allergies', 'type' => 'text', 'confidential' => true, 'sort' => 9]);
+        $helper = Form::query()->create(['name' => 'Helper'])->fields()->create(['key' => 'x', 'label' => 'x', 'type' => 'text', 'confidential' => true, 'sort' => 1]);
 
         // The board may not open them, also not with a confidential column of its own that goes again.
         $this->actAs('board');
@@ -380,7 +380,7 @@ class OwnListsTest extends TestCase
         $alone = $this->list('Allergies', ['first_name', $allergies]);
         $this->assertSame([true, true, false], [$board->confidential, $safety->confidential, $alone->confidential], 'ticked where an ordinary answer stands beside a confidential one');
         $helper->delete();
-        $allergies->update(['sensitivity' => 'normal']); // no longer confidential itself, but an answer of a form with health data
+        $allergies->update(['confidential' => false]); // no longer confidential itself, but an answer of a form with health data
         $closed = fn (OwnList $list): bool => OwnList::query()->findOrFail($list->id)->isConfidential();
         $this->assertSame([true, true, true], [$closed($board), $closed($safety), $closed($alone)]);
 
@@ -408,7 +408,7 @@ class OwnListsTest extends TestCase
     public function test_who_was_never_asked_at_the_registration_is_still_missing(): void
     {
         $food = $this->questions->fields()->create(['key' => 'food', 'label' => 'Allergies', 'type' => 'text', 'sort' => 2]);
-        $seats = $this->questions->fields()->create(['key' => 'seats', 'label' => 'Seats in the car', 'type' => 'text', 'scope' => 'family', 'sort' => 3]);
+        $seats = $this->questions->fields()->create(['key' => 'seats', 'label' => 'Seats in the car', 'type' => 'text', 'sort' => 3]);
         $list = $this->list('Food and seats', ['first_name', $food, $seats], ['only_filled' => true]);
         $this->assertEqualsCanonicalizing([['Änne', 'Still missing', 'Still missing'], ['Ben', 'Still missing', 'Still missing'], ['Cem', 'Still missing', 'Still missing']], $this->build($list)->rows);
 

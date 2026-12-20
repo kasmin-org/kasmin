@@ -51,7 +51,7 @@ class OwnListsApiTest extends TestCase
         $this->event->roles()->create(['role_key' => 'guest', 'name' => 'Guest']);
         $form = Form::query()->create(['name' => 'Skills']);
         $this->licence = $form->fields()->create(['key' => 'licence', 'label' => 'Driving licence', 'type' => 'text', 'sort' => 1]);
-        $this->allergies = $form->fields()->create(['key' => 'allergies', 'label' => 'Allergies', 'type' => 'text', 'sensitivity' => 'health', 'sort' => 2]);
+        $this->allergies = $form->fields()->create(['key' => 'allergies', 'label' => 'Allergies', 'type' => 'text', 'confidential' => true, 'sort' => 2]);
         $ann = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '1990-01-01']);
         Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $ann->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         app(Forms::class)->save($form->load('fields'), $ann, ['licence' => 'C1', 'allergies' => 'Nuts'], null);
@@ -163,7 +163,7 @@ class OwnListsApiTest extends TestCase
         $id = OwnList::query()->where('name', 'Licences')->sole()->id;
         $events = $this->token(['events:read']);
         $this->withToken($events)->getJson($this->url('/'.$id))->assertOk();
-        $this->licence->update(['sensitivity' => 'identity']);
+        $this->licence->update(['confidential' => true]);
         $this->withToken($events)->getJson($this->url('/'.$id))->assertForbidden();
         $this->withToken($events)->getJson($this->url('/'.$id.'/export?format=xlsx'))->assertForbidden();
         $this->assertNotContains('Licences', (array) $this->withToken($events)->getJson($this->url())->json('data.*.title'));

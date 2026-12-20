@@ -144,7 +144,7 @@ class EventLists
     /** Whether anybody is asked something that is on the list of answers: with the registration, or in a form without health data. */
     private static function asks(Event $event): bool
     {
-        return FormField::query()->whereNotIn('sensitivity', FormField::CONFIDENTIAL)->whereHas('form', fn (Builder $form) => $form->where('active', true)
+        return FormField::query()->where('confidential', false)->whereHas('form', fn (Builder $form) => $form->where('active', true)
             ->where(fn (Builder $either) => $either->where(fn (Builder $person) => $person->where('kind', 'person')->where('health_data', false))
                 ->orWhereIn('id', $event->roles->pluck('registration_form_id')->filter()->all())))->exists();
     }

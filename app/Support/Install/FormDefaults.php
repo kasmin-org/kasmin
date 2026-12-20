@@ -69,37 +69,37 @@ class FormDefaults
         $format = self::NUMBERS[$country] ?? null;
         $other = ['de' => 'Andere, und zwar:', 'en' => 'Other, namely:', 'with_text' => true];
         $fields = [
-            ['insurance_carrier', $format === null ? 'text' : 'choice', ['de' => 'Krankenversicherung', 'en' => 'Health insurance'], ['de' => 'Name der Krankenkasse oder Versicherung.', 'en' => 'Name of the health insurance.'], 'health', $format === null ? null : ['choices' => [...ReadyChoices::insurances($country), $other]]],
-            ['insurance_number', 'text', ['de' => 'Versicherungsnummer des Kindes', 'en' => 'Insurance number of the child'], ['de' => 'Wird nur im Notfall für Ärztin oder Arzt bzw. Krankenhaus verwendet.', 'en' => 'Only used in an emergency for a doctor or hospital.'], 'identity', $format === null ? null : ['format' => $format]],
-            ['co_insured_with', 'person', ['de' => 'Mitversichert bei', 'en' => 'Co-insured with'], ['de' => 'Eine erziehungsberechtigte oder andere Person und ihre Versicherungsnummer.', 'en' => 'A legal guardian or another person, and their insurance number.'], 'identity', ['number' => true] + ($format === null ? [] : ['format' => $format])],
-            ['diet', 'choice', ['de' => 'Ernährung', 'en' => 'Diet'], ['de' => 'Für die Küche.', 'en' => 'For the kitchen.'], 'health', ['choices' => [
+            ['insurance_carrier', $format === null ? 'text' : 'choice', ['de' => 'Krankenversicherung', 'en' => 'Health insurance'], ['de' => 'Name der Krankenkasse oder Versicherung.', 'en' => 'Name of the health insurance.'], true, $format === null ? null : ['choices' => [...ReadyChoices::insurances($country), $other]]],
+            ['insurance_number', 'text', ['de' => 'Versicherungsnummer des Kindes', 'en' => 'Insurance number of the child'], ['de' => 'Wird nur im Notfall für Ärztin oder Arzt bzw. Krankenhaus verwendet.', 'en' => 'Only used in an emergency for a doctor or hospital.'], true, $format === null ? null : ['format' => $format]],
+            ['co_insured_with', 'person', ['de' => 'Mitversichert bei', 'en' => 'Co-insured with'], ['de' => 'Eine erziehungsberechtigte oder andere Person und ihre Versicherungsnummer.', 'en' => 'A legal guardian or another person, and their insurance number.'], true, ['number' => true] + ($format === null ? [] : ['format' => $format])],
+            ['diet', 'choice', ['de' => 'Ernährung', 'en' => 'Diet'], ['de' => 'Für die Küche.', 'en' => 'For the kitchen.'], true, ['choices' => [
                 ['de' => 'Keine Einschränkung', 'en' => 'No restrictions', 'means_none' => true],
                 ['de' => 'Vegetarisch', 'en' => 'Vegetarian'],
                 ['de' => 'Vegan', 'en' => 'Vegan'],
                 ['de' => 'Kein Schweinefleisch', 'en' => 'No pork'],
                 $other,
             ]], true],
-            ['intolerances', 'choice', ['de' => 'Nahrungsmittel-Unverträglichkeiten', 'en' => 'Food intolerances'], ['de' => 'Wählen Sie „Keine“, wenn es keine gibt.', 'en' => 'Choose "None" if there are none.'], 'health', ['choices' => self::NONE_OR_WHICH], true],
-            ['allergies', 'choice', ['de' => 'Bekannte Allergien', 'en' => 'Known allergies'], ['de' => 'Auch Insektenstiche, Pollen, Medikamente.', 'en' => 'Also insect stings, pollen, medication.'], 'health', ['choices' => self::NONE_OR_WHICH], true],
+            ['intolerances', 'choice', ['de' => 'Nahrungsmittel-Unverträglichkeiten', 'en' => 'Food intolerances'], ['de' => 'Wählen Sie „Keine“, wenn es keine gibt.', 'en' => 'Choose "None" if there are none.'], true, ['choices' => self::NONE_OR_WHICH], true],
+            ['allergies', 'choice', ['de' => 'Bekannte Allergien', 'en' => 'Known allergies'], ['de' => 'Auch Insektenstiche, Pollen, Medikamente.', 'en' => 'Also insect stings, pollen, medication.'], true, ['choices' => self::NONE_OR_WHICH], true],
             // One free text instead of rows; the own list "Medication" shows it (OwnListDefaults).
-            ['medication', 'text', ['de' => 'Dauerhafte Medikation', 'en' => 'Permanent medication'], ['de' => 'Medikament, Dosis, Zeitpunkt und wer es gibt, z. B. „Asthmaspray, 2 Hübe, morgens, selbst“. Leer lassen, wenn keine.', 'en' => 'Medication, dose, time and who gives it, e.g. "asthma spray, 2 puffs, mornings, self". Leave empty if none.'], 'health', ['multiline' => true]],
-            ['medical_needs', 'choice', ['de' => 'Besondere medizinische Bedürfnisse', 'en' => 'Special medical needs'], ['de' => 'Z. B. Epilepsie, Asthma, Diabetes.', 'en' => 'E.g. epilepsy, asthma, diabetes.'], 'health', ['choices' => self::NONE_OR_WHICH], true],
+            ['medication', 'text', ['de' => 'Dauerhafte Medikation', 'en' => 'Permanent medication'], ['de' => 'Medikament, Dosis, Zeitpunkt und wer es gibt, z. B. „Asthmaspray, 2 Hübe, morgens, selbst“. Leer lassen, wenn keine.', 'en' => 'Medication, dose, time and who gives it, e.g. "asthma spray, 2 puffs, mornings, self". Leave empty if none.'], true, ['multiline' => true]],
+            ['medical_needs', 'choice', ['de' => 'Besondere medizinische Bedürfnisse', 'en' => 'Special medical needs'], ['de' => 'Z. B. Epilepsie, Asthma, Diabetes.', 'en' => 'E.g. epilepsy, asthma, diabetes.'], true, ['choices' => self::NONE_OR_WHICH], true],
             // A choice of the years since the birth of the child, with its age then.
-            ['tetanus', 'year_since_birth', ['de' => 'Tetanus-Impfung', 'en' => 'Tetanus vaccination'], ['de' => 'Jahr der letzten Impfung, „Nein“ oder „Unbekannt“.', 'en' => 'Year of the last vaccination, "No" or "Unknown".'], 'health', ['choices' => ReadyChoices::besidesYears()], true],
-            ['tbe', 'year_since_birth', ['de' => 'FSME-Impfung (Zecken)', 'en' => 'Tick-borne encephalitis vaccination'], ['de' => 'Jahr der letzten Impfung, „Nein“ oder „Unbekannt“.', 'en' => 'Year of the last vaccination, "No" or "Unknown".'], 'health', ['choices' => ReadyChoices::besidesYears()], true],
+            ['tetanus', 'year_since_birth', ['de' => 'Tetanus-Impfung', 'en' => 'Tetanus vaccination'], ['de' => 'Jahr der letzten Impfung, „Nein“ oder „Unbekannt“.', 'en' => 'Year of the last vaccination, "No" or "Unknown".'], true, ['choices' => ReadyChoices::besidesYears()], true],
+            ['tbe', 'year_since_birth', ['de' => 'FSME-Impfung (Zecken)', 'en' => 'Tick-borne encephalitis vaccination'], ['de' => 'Jahr der letzten Impfung, „Nein“ oder „Unbekannt“.', 'en' => 'Year of the last vaccination, "No" or "Unknown".'], true, ['choices' => ReadyChoices::besidesYears()], true],
             // "No" does have something to report here: a child that cannot swim has to stand out.
-            ['swimmer', 'choice', ['de' => 'Mein Kind kann schwimmen', 'en' => 'My child can swim'], ['de' => 'Wichtig für Ausflüge ans Wasser.', 'en' => 'Important for trips to the water.'], 'normal', ['choices' => self::YES_NO], true],
-            ['photos_internal', 'consent', ['de' => 'Fotos und Videos für interne Zwecke', 'en' => 'Photos and videos for internal use'], ['de' => 'Z. B. Fotoalbum für Teilnehmende und Erziehungsberechtigte.', 'en' => 'E.g. a photo album for participants and legal guardians.'], 'normal', null, true],
-            ['photos_public', 'consent', ['de' => 'Veröffentlichung von Fotos', 'en' => 'Publishing photos'], ['de' => 'Auf der Website und in sozialen Medien.', 'en' => 'On the website and in social media.'], 'normal', null, true],
-            // Carried over and prefilled next time; before, a note "for this year only".
-            ['notes', 'text', ['de' => 'Sonstige wichtige Informationen, die Sie uns mitteilen möchten', 'en' => 'Other important information you would like to tell us'], ['de' => 'Wird beim nächsten Mal wieder vorausgefüllt – bitte dann prüfen, ob es noch stimmt.', 'en' => 'Prefilled again next time – please check then whether it is still right.'], 'health', ['multiline' => true]],
+            ['swimmer', 'choice', ['de' => 'Mein Kind kann schwimmen', 'en' => 'My child can swim'], ['de' => 'Wichtig für Ausflüge ans Wasser.', 'en' => 'Important for trips to the water.'], false, ['choices' => self::YES_NO], true],
+            ['photos_internal', 'consent', ['de' => 'Fotos und Videos für interne Zwecke', 'en' => 'Photos and videos for internal use'], ['de' => 'Z. B. Fotoalbum für Teilnehmende und Erziehungsberechtigte.', 'en' => 'E.g. a photo album for participants and legal guardians.'], false, null, true],
+            ['photos_public', 'consent', ['de' => 'Veröffentlichung von Fotos', 'en' => 'Publishing photos'], ['de' => 'Auf der Website und in sozialen Medien.', 'en' => 'On the website and in social media.'], false, null, true],
+            // Prefilled again next time.
+            ['notes', 'text', ['de' => 'Sonstige wichtige Informationen, die Sie uns mitteilen möchten', 'en' => 'Other important information you would like to tell us'], ['de' => 'Wird beim nächsten Mal wieder vorausgefüllt – bitte dann prüfen, ob es noch stimmt.', 'en' => 'Prefilled again next time – please check then whether it is still right.'], true, ['multiline' => true]],
         ];
 
         return array_map(function (array $f, int $i): array {
             $options = array_diff_key($f[5] ?? [], ['choices' => true]);
 
             return [
-                'key' => $f[0], 'type' => $f[1], 'label' => Language::text($f[2]), 'help' => Language::text($f[3]), 'sensitivity' => $f[4],
+                'key' => $f[0], 'type' => $f[1], 'label' => Language::text($f[2]), 'help' => Language::text($f[3]), 'confidential' => $f[4],
                 'options' => $options === [] ? null : $options, 'required' => $f[6] ?? false, 'sort' => ($i + 1) * 10,
             ] + (isset($f[5]['choices']) ? ['choices' => array_map(self::choice(...), $f[5]['choices'])] : []);
         }, $fields, array_keys($fields));

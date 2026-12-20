@@ -77,6 +77,9 @@ class InstallationTemplatesTest extends TestCase
         $sheet = Form::query()->sole();
         $this->assertSame(['safety_sheet', 'all', 15], [$sheet->key, $sheet->applies_to, $sheet->max_age]);
         $this->assertSame(['insurance_carrier', 'insurance_number', 'co_insured_with', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'tetanus', 'tbe', 'swimmer', 'photos_internal', 'photos_public', 'notes'], $sheet->fields()->orderBy('sort')->pluck('key')->all());
+        // What was confidential before (health, insurance and identity numbers) is confidential with the one tick; the rest was and is open.
+        $this->assertSame(['swimmer', 'photos_internal', 'photos_public'], $sheet->fields()->where('confidential', false)->orderBy('sort')->pluck('key')->all());
+        $this->assertCount(11, $sheet->fields()->where('confidential', true)->get());
         $this->assertSame(['form_reminder'], MailTemplate::query()->where('group', 'form')->pluck('key')->all(), 'one mail template for every form');
         $this->assertSame('guardians', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null, 'the texts of a camp');
         // The base for adults, what every club with children has, and the camp.

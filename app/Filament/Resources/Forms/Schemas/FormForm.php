@@ -34,7 +34,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
 /**
- * Form builder: fields with type, label and help text, sensitivity and carry-over; the lists of events choose the fields they show
+ * Form builder: fields with type, label and help text and whether they are confidential; the lists of events choose the fields they show
  * (own lists). A
  * field gets its internal key from the label when it is added; answers and placeholders refer to it, so it does
  * not change when the label changes. The same holds for the columns of a repeatable group (Columns); the choices of a field are records of their own
@@ -104,11 +104,8 @@ class FormForm
                                 ? $set('choices', ChoicesEditor::added([], ReadyChoices::besidesYears(), fn (): string => (string) Str::uuid())) : null),
                         TextInput::make('label')->label(__('admin.form.label'))->required(),
                         TextInput::make('help')->label(__('admin.form.help')),
-                        Select::make('sensitivity')->label(__('admin.form.sensitivity'))->options(__('admin.form.sensitivities'))->default('normal')->required()
-                            ->hintIcon(...$hint('sensitivity')),
-                        Select::make('scope')->label(__('admin.form.scope'))->options(__('admin.form.scopes'))->default('participant')->required()->visible(fn ($get) => $get('../../kind') === 'registration'),
+                        Checkbox::make('confidential')->label(__('admin.form.confidential'))->hintIcon(...$hint('confidential')),
                         Checkbox::make('required')->label(__('admin.form.required')),
-                        Checkbox::make('carry_over')->label(__('admin.form.carry_over'))->default(true)->hintIcon(...$hint('carry_over')),
                         ...self::options(),
                     ]),
             ]),

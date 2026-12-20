@@ -18,8 +18,7 @@ funktionieren gleich.
      Rechnung;
    - die **Stornobedingungen**, z. B. *Teilnahmebeitrag: erstattbar bis 1. Juni 2027.* und *Stornogebühr: 30,00.*
 5. Beantworten Sie die **Fragen** der Veranstaltung. Fragen mit `*` sind Pflicht, zum Beispiel die Zustimmung zu den
-   Stornobedingungen. Fragen, die *einmal pro Familie* gestellt werden, erscheinen nur bei Ihrem ersten Kind in dieser
-   Veranstaltung.
+   Stornobedingungen.
 6. Macht die Veranstaltung Teilnehmende für ihre Dauer zu Mitgliedern, setzen Sie das Häkchen bei der Zustimmung zu
    dieser Mitgliedschaft.
 7. Tippen Sie auf **Anmelden** (oder **Auf die Warteliste setzen**).

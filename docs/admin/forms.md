@@ -4,8 +4,7 @@ Kasmin has configurable **person forms**. Every label and text is entered once, 
 With [children](../operations/installation.md#templates) one form is created, the **safety sheet**:
 
 - **Club with children:** emergency contacts, health insurance, diet, intolerances, allergies, permanent medication (one free text),
-  special medical needs, photo consents (internal and publication separately) and *Other important information you would like to tell us*
-  (carried over). It is for children.
+  special medical needs, photo consents (internal and publication separately) and *Other important information you would like to tell us*. It is for children.
 - **Camp:** also co-insurance, vaccinations against tetanus and TBE (a [year since birth](#year-since-birth), "No" or "Unknown") and
   swimming. It is for everybody **up to the age of 15** (*maximum age*, configurable).
 
@@ -104,7 +103,7 @@ installations; every group must exist in the installation that imports it.
 ## Form builder
 
 Administrators edit forms under *Forms*. Every field has a type, a label, a **help text (tooltip)**, *Required*, a
-**confidentiality** (normal, health, ID/insurance number) and the carry-over to the next year. On which lists a field stands is
+a tick **Confidential** (health data, insurance and ID numbers). On which lists a field stands is
 chosen at an event ([Own lists](lists.md#own-lists)). The fields start **collapsed**; their title shows label and type. Every change creates a new
 **form version**; existing answers keep theirs – the version is shown in the history of the person, not in the editor.
 
@@ -352,19 +351,7 @@ Every save or confirmation is a new version with date and person; the history sh
 prefilled form unchanged is recorded as *confirmed unchanged*. An answer to a question that was removed from the form
 since does not count as a change. The portal confirms that the form is saved; no mail follows.
 
-**Carried over** fields are prefilled in the next period; a field without *Carry over* is empty again once the
-confirmation is due. *Other important information you would like to tell us* is carried over.
-
-Whether the new period has begun follows the **last confirmed version**. A change without a confirmation – on the person page
-or through REST/MCP – does not bring last year's note back; a value of such a field that was changed after the last
-confirmation is new and stays prefilled:
-
-```
-  confirmed 03/2026            changed 04/2027, not confirmed      prefilled in 2027
-  ───────────────────────      ──────────────────────────────      ─────────────────────────────────
-  note: "Broken arm"           allergies: "Pollen"                 allergies: "Pollen", note: empty
-  note: "Broken arm"           note: "Afraid of the dark"          note: "Afraid of the dark"
-```
+All answers are prefilled again in the next period; a note that is no longer true has to be changed when the form is confirmed.
 
 An event can ask for a **newer confirmation** (*Events → edit → More details → Health data not older than … days*, there with an active
 form with health data): from that number of days before the start, forms asked for for events that were confirmed earlier count as not
@@ -393,7 +380,7 @@ Webhook `form.confirmed`: form, person and time, never values or field names.
 ## Confidentiality
 
 - Values are **encrypted** in the database.
-- Health and ID fields are **confidential**: they never appear in mails, notifications or the audit log (the log
+- Fields ticked **Confidential** (health, insurance and ID numbers in the standard form) never appear in mails, notifications or the audit log (the log
   records *which* fields changed, never the values).
 - In the admin interface only the **health officer** and **administrators** see the health data; every view is logged.
 - Children with their own login see their safety sheet read-only; adults fill in their own.

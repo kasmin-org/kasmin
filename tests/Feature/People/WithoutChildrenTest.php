@@ -74,7 +74,7 @@ class WithoutChildrenTest extends TestCase
         app(Registrations::class)->register($this->event, $this->admin, 'participant', $this->admin);
         app(Invoices::class)->issue(app(Invoices::class)->single($this->admin, [['description' => 'Noten', 'amount_cents' => 1500]]));
         Group::query()->create(['name' => 'Alt', 'kind' => 'manual'])->people()->attach($this->admin->id, ['starts_on' => '2027-01-01', 'source' => 'manual']);
-        Form::query()->create(['key' => 'travel', 'name' => 'Anreise'])->fields()->create(['key' => 'how', 'type' => 'text', 'label' => 'Wie reisen Sie an?', 'sensitivity' => 'normal', 'sort' => 10]);
+        Form::query()->create(['key' => 'travel', 'name' => 'Anreise'])->fields()->create(['key' => 'how', 'type' => 'text', 'label' => 'Wie reisen Sie an?', 'confidential' => false, 'sort' => 10]);
         PublicForm::query()->create(['slug' => 'mitsingen', 'kind' => 'application', 'title' => 'Mitsingen', 'active' => true, 'needs_approval' => true]);
     }
 
@@ -144,7 +144,7 @@ class WithoutChildrenTest extends TestCase
         $this->event->roles()->update(['event_membership_type_id' => $type->id]);
         app(Divisions::class)->create($this->event, 'Zimmer', 'rooms', 2);
         Form::query()->update(['track_missing' => true]);
-        Form::query()->create(['name' => 'Gesundheit', 'health_data' => true, 'family_emergency_contacts' => true])->fields()->create(['label' => 'Allergien', 'type' => 'text', 'sensitivity' => 'health', 'sort' => 1]);
+        Form::query()->create(['name' => 'Gesundheit', 'health_data' => true, 'family_emergency_contacts' => true])->fields()->create(['label' => 'Allergien', 'type' => 'text', 'confidential' => true, 'sort' => 1]);
         $earlier = Event::query()->create(['title' => 'Voriges Jahr', 'starts_at' => '2026-06-01 09:00', 'ends_at' => '2026-06-03 16:00', 'status' => 'finished']);
         Participation::query()->create(['event_id' => $earlier->id, 'person_id' => $this->admin->id, 'role_key' => 'participant', 'status' => 'attended', 'registered_at' => now()]);
         $found = [];

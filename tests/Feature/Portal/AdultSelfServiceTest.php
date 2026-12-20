@@ -250,8 +250,8 @@ class AdultSelfServiceTest extends TestCase
         [, $adult] = $this->adult();
         $event = Event::query()->create(['title' => 'Retreat', 'starts_at' => '2027-06-01 09:00', 'ends_at' => '2027-06-04 16:00', 'status' => 'open']);
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Retreat questions']);
-        $food = $questions->fields()->create(['key' => 'food', 'type' => 'choice', 'label' => 'Food', 'sensitivity' => 'health', 'choices' => [['label' => 'Anything', 'means_none' => true], 'Vegetarian'], 'sort' => 10]);
-        $notes = $questions->fields()->create(['key' => 'meds', 'type' => 'text', 'label' => 'Medical notes', 'sensitivity' => 'health', 'sort' => 20]);
+        $food = $questions->fields()->create(['key' => 'food', 'type' => 'choice', 'label' => 'Food', 'confidential' => true, 'choices' => [['label' => 'Anything', 'means_none' => true], 'Vegetarian'], 'sort' => 10]);
+        $notes = $questions->fields()->create(['key' => 'meds', 'type' => 'text', 'label' => 'Medical notes', 'confidential' => true, 'sort' => 20]);
         self::addColumn('Kitchen', $food);
         self::addColumn('Medical needs', $notes);
         $questions->fields()->create(['key' => 'arrival', 'type' => 'text', 'label' => 'Arrival', 'sort' => 30]);

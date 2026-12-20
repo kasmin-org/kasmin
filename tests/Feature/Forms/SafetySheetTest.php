@@ -75,7 +75,7 @@ class SafetySheetTest extends TestCase
         $this->assertFalse(validator(['values' => array_diff_key($this->answers(), ['allergies' => 1])], $rules)->passes());
     }
 
-    public function test_versions_status_carry_over_and_confidential_audit(): void
+    public function test_versions_status_prefill_and_confidential_audit(): void
     {
         [, $child] = $this->family();
         $forms = app(Forms::class);
@@ -94,7 +94,7 @@ class SafetySheetTest extends TestCase
         $prefill = $forms->prefill($this->sheet, $child);
         $allergies = $this->sheet->fields()->where('key', 'allergies')->sole();
         $this->assertSame(self::chosen($allergies, 'Yes, namely:', 'Peanuts'), $prefill['allergies']);
-        // "Other important information" is carried over.
+        // "Other important information" is prefilled as well.
         $this->assertSame('Afraid of the dark', $prefill['notes']);
 
         $forms->save($this->sheet, $child, ['allergies' => self::yes('Peanuts, bee stings')] + $prefill, null);
@@ -104,37 +104,24 @@ class SafetySheetTest extends TestCase
         $this->assertSame(2, DB::table('form_responses')->count());
     }
 
-    /**
-     * Whether a note "only for this year" is prefilled follows the last confirmed version – a change without a
-     * confirmation (administration, REST/MCP) neither brings it back nor removes a note changed since.
-     */
-    public function test_a_note_for_this_year_follows_the_last_confirmed_version(): void
+    /** Every answer is prefilled again, also a year later and also when it was changed without a confirmation. */
+    public function test_every_answer_is_prefilled_again_in_the_next_year(): void
     {
         [, $child] = $this->family();
-        $this->sheet->fields()->where('key', 'notes')->update(['carry_over' => false]);
-        $sheet = $this->sheet->fresh(['fields']) ?? $this->sheet;
         $forms = app(Forms::class);
-        $forms->save($sheet, $child, $this->answers(), null);
+        $forms->save($this->sheet, $child, $this->answers(), null);
 
-        // Within the period an unconfirmed change keeps the note.
-        $this->travel(10)->days();
-        $forms->save($sheet, $child, ['allergies' => self::yes('Pollen')] + $forms->prefill($sheet, $child), null, false);
-        $this->assertSame('missing', $forms->status($sheet, $child));
-        $this->assertSame('Afraid of the dark', $forms->prefill($sheet, $child)['notes'] ?? null);
-
-        // A year later, a change without a confirmation does not bring last year's note back.
         $this->travel(366)->days();
-        $current = $forms->current($sheet, $child);
-        $this->assertNotNull($current);
-        $forms->save($sheet, $child, ['allergies' => self::yes('Pollen, dust')] + $current->values, null, false);
-        $this->assertSame('missing', $forms->status($sheet, $child));
-        $prefill = $forms->prefill($sheet, $child);
-        $this->assertArrayNotHasKey('notes', $prefill);
-        $this->assertSame('Pollen, dust', data_get($prefill, 'allergies.text'));
+        $this->assertSame('expired', $forms->status($this->sheet, $child));
+        $this->assertSame('Afraid of the dark', $forms->prefill($this->sheet, $child)['notes'] ?? null);
 
-        // A note changed after the last confirmation is new and stays.
-        $forms->save($sheet, $child, ['notes' => 'Broken arm'] + $prefill, null, false);
-        $this->assertSame('Broken arm', $forms->prefill($sheet, $child)['notes']);
+        // A change without a confirmation (administration, REST/MCP) keeps the note as well.
+        $current = $forms->current($this->sheet, $child);
+        $this->assertNotNull($current);
+        $forms->save($this->sheet, $child, ['allergies' => self::yes('Pollen, dust')] + $current->values, null, false);
+        $prefill = $forms->prefill($this->sheet, $child);
+        $this->assertSame('Afraid of the dark', $prefill['notes'] ?? null);
+        $this->assertSame('Pollen, dust', data_get($prefill, 'allergies.text'));
     }
 
     public function test_safety_sheet_does_not_apply_from_the_age_limit(): void

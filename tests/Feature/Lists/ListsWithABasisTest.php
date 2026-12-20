@@ -87,10 +87,10 @@ class ListsWithABasisTest extends TestCase
 
         // Answers: questions of the registration, or a form without health data – confidential questions alone are no basis.
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Questions']);
-        $diet = $questions->fields()->create(['label' => 'Diet', 'type' => 'text', 'sensitivity' => 'health', 'sort' => 1]);
+        $diet = $questions->fields()->create(['label' => 'Diet', 'type' => 'text', 'confidential' => true, 'sort' => 1]);
         $this->event->roles()->where('role_key', 'guest')->update(['registration_form_id' => $questions->id]);
         $this->assertSame([], $this->more());
-        $diet->update(['sensitivity' => 'normal']);
+        $diet->update(['confidential' => false]);
         $this->assertSame(['answers'], $this->more());
         $questions->update(['active' => false]);
         $this->assertSame([], $this->more());

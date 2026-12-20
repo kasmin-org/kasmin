@@ -56,7 +56,7 @@ class AttendanceListTest extends TestCase
         $form = Form::query()->create(['kind' => 'registration', 'name' => 'General meeting']);
         $form->fields()->create(['key' => 'proxy', 'type' => 'text', 'label' => 'I authorise … to vote for me', 'sort' => 10]);
         $form->fields()->create(['key' => 'meal', 'type' => 'text', 'label' => 'Meal', 'sort' => 20]);
-        $form->fields()->create(['key' => 'health', 'type' => 'text', 'label' => 'Health notes', 'sensitivity' => 'health', 'sort' => 30]);
+        $form->fields()->create(['key' => 'health', 'type' => 'text', 'label' => 'Health notes', 'confidential' => true, 'sort' => 30]);
         $this->meeting = Event::query()->create(['title' => 'General meeting 2027', 'status' => 'open', 'starts_at' => '2027-03-20 18:00', 'ends_at' => '2027-03-20 21:00', 'location' => 'Club house']);
         $this->meeting->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self', 'registration_form_id' => $form->id]);
         $this->number = PersonField::query()->create(['name' => 'Member number', 'type' => 'text']);

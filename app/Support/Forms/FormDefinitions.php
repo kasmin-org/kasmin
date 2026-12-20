@@ -36,7 +36,7 @@ class FormDefinitions
 
     private const string KEY = '/^[A-Za-z0-9_-]+$/';
 
-    private const array FIELD = ['key', 'type', 'label', 'help', 'options', 'required', 'scope', 'sensitivity', 'carry_over'];
+    private const array FIELD = ['key', 'type', 'label', 'help', 'options', 'required', 'confidential'];
 
     /**
      * @param  bool  $ids  with the ids of the choices (REST, MCP) – not for a file, which may go to another installation
@@ -72,6 +72,13 @@ class FormDefinitions
         $groups = $this->groups($data);
         $form = $into ?? (isset($data['key']) ? Form::query()->where('key', $data['key'])->first() : null)
             ?? Records::findByName(Form::query()->where('kind', $data['kind']), (string) $data['name'], 'name');
+        // "Sensitivity" is a tick now. An old definition that called a field confidential by the old word is refused – ignoring it would
+        // show the answers to more people.
+        foreach (array_values((array) ($definition['fields'] ?? [])) as $i => $old) {
+            if (is_array($old) && in_array($old['sensitivity'] ?? null, ['health', 'identity'], true) && ! filter_var($old['confidential'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                throw ValidationException::withMessages(["fields.{$i}.sensitivity" => [__('admin.form.sensitivity_gone')]]);
+            }
+        }
         // "Send reminders" is gone: reminders go for every form that is asked for for events. An old definition that switches
         // reminders off for such a form is refused – ignoring it would send mails the caller did not want.
         $reminders = array_key_exists('send_reminders', $definition) ? filter_var($definition['send_reminders'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null;
@@ -245,9 +252,7 @@ class FormDefinitions
             'fields.*.options.multiline' => ['nullable', 'boolean'], 'fields.*.options.multiple' => ['nullable', 'boolean'], 'fields.*.options.number' => ['nullable', 'boolean'],
             'fields.*.options.format' => ['nullable', 'string', 'max:64'],
             'fields.*.options.min' => ['nullable', 'regex:/^-?\d+(\.\d+)?$|^\d{4}-\d{2}-\d{2}$/'], 'fields.*.options.max' => ['nullable', 'regex:/^-?\d+(\.\d+)?$|^\d{4}-\d{2}-\d{2}$/'],
-            'fields.*.required' => ['boolean'], 'fields.*.carry_over' => ['boolean'],
-            'fields.*.scope' => ['string', Rule::in(array_keys((array) __('admin.form.scopes')))],
-            'fields.*.sensitivity' => ['required', Rule::in(['normal', 'health', 'identity'])],
+            'fields.*.required' => ['boolean'], 'fields.*.confidential' => ['boolean'],
         ];
     }
 }

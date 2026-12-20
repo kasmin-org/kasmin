@@ -33,7 +33,7 @@ use Tests\TestCase;
 
 /**
  * Every list of an event asks the database as often for fifty people as for five – with everything filled in that a list looks at: forms for
- * groups, earlier events and answers, questions answered by a person and by a family, own fields, contacts, memberships.
+ * groups, earlier events and answers, questions answered by a person, own fields, contacts, memberships.
  */
 class ListQueriesTest extends TestCase
 {
@@ -61,7 +61,7 @@ class ListQueriesTest extends TestCase
         $type = MembershipType::query()->create(['name' => 'Guest member', 'pays_fee' => false]);
         $this->questions = Form::query()->create(['kind' => 'registration', 'name' => 'Questions']);
         $this->questions->fields()->create(['key' => 'arrival', 'label' => 'Arrival', 'type' => 'text', 'sort' => 1]);
-        $this->questions->fields()->create(['key' => 'fetch', 'label' => 'Who fetches the child', 'type' => 'person', 'scope' => 'family', 'sort' => 2]);
+        $this->questions->fields()->create(['key' => 'fetch', 'label' => 'Who fetches the child', 'type' => 'person', 'sort' => 2]);
         $this->earlier = $this->event('Camp 2026', '2026-08-01', '2026-08-08');
         $this->event = $this->event('Camp 2027', '2027-08-01', '2027-08-08', ['bus_seats' => 60]);
         $this->event->roles()->update(['registration_form_id' => $this->questions->id, 'event_membership_type_id' => $type->id]);
@@ -112,10 +112,8 @@ class ListQueriesTest extends TestCase
             $participation = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $person->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'bus' => $i % 2 === 0]);
             $this->answer($person, self::yes('Nuts'), $guardian);
             $answer = ['event_id' => $this->event->id, 'form_id' => $this->questions->id, 'form_version' => 1];
-            RegistrationAnswer::query()->create($answer + ['participation_id' => $participation->id, 'values' => ['arrival' => 'Train']]);
-            if ($guardian !== null) {
-                RegistrationAnswer::query()->create($answer + ['person_id' => $person->id, 'values' => ['fetch' => ['person' => $guardian->public_id, 'name' => 'old name']]]);
-            } else {
+            RegistrationAnswer::query()->create($answer + ['participation_id' => $participation->id, 'values' => ['arrival' => 'Train'] + ($guardian !== null ? ['fetch' => ['person' => $guardian->public_id, 'name' => 'old name']] : [])]);
+            if ($guardian === null) {
                 Membership::query()->create(['person_id' => $person->id, 'membership_type_id' => $regular->id, 'starts_on' => '2026-01-01']);
             }
         }

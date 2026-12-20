@@ -5,7 +5,7 @@ Mit [Kindern](../operations/installation.md#vorlagen) wird ein Formular angelegt
 
 - **Verein mit Kindern:** Notfallkontakte, Krankenversicherung, Ernährung, Unverträglichkeiten, Allergien, dauerhafte Medikation (ein
   Freitext), besondere medizinische Bedürfnisse, Einwilligungen zu Fotos (intern und Veröffentlichung getrennt) und *Sonstige wichtige
-  Informationen, die Sie uns mitteilen möchten* (wird übernommen). Gilt für Kinder.
+  Informationen, die Sie uns mitteilen möchten*. Gilt für Kinder.
 - **Ferienlager:** dazu Mitversicherung, Impfungen gegen Tetanus und FSME (ein [Jahr seit Geburt](#jahr-seit-geburt), „Nein“ oder
   „Unbekannt“) und Schwimmen. Gilt für alle **bis zum Alter von 15 Jahren** (*Höchstalter*, einstellbar).
 
@@ -110,8 +110,7 @@ Frühling"]`), weil IDs in jeder Installation andere sind; jede Gruppe muss in d
 ## Formulare bearbeiten
 
 Administratorinnen und Administratoren bearbeiten Formulare unter *Formulare*. Jedes Feld hat einen Typ, eine Bezeichnung, einen
-**Hilfetext (Tooltip)**, *Pflichtfeld*, eine **Vertraulichkeit** (normal, Gesundheit, Ausweis-/Versicherungsnummer) und die Übernahme ins
-nächste Jahr. Auf welchen Listen ein Feld steht, wählen Sie bei einer Veranstaltung ([Eigene Listen](lists.md#eigene-listen)). Die Felder sind anfangs **eingeklappt**; ihr Titel zeigt Bezeichnung und Typ. Jede Änderung
+**Hilfetext (Tooltip)**, *Pflichtfeld*, ein Häkchen **Vertraulich** (Gesundheitsdaten, Versicherungs- und Ausweisnummern). Auf welchen Listen ein Feld steht, wählen Sie bei einer Veranstaltung ([Eigene Listen](lists.md#eigene-listen)). Die Felder sind anfangs **eingeklappt**; ihr Titel zeigt Bezeichnung und Typ. Jede Änderung
 erzeugt eine neue **Version des Formulars**; bestehende Antworten behalten ihre – die Version steht im Verlauf der Person, nicht im Editor.
 
 Es gibt elf Typen:
@@ -356,19 +355,7 @@ Jedes Speichern und jede Bestätigung ist eine neue Version mit Datum und Person
 Wird das vorausgefüllte Formular unverändert abgeschickt, gilt es als *unverändert bestätigt*. Eine Antwort auf eine Frage, die
 inzwischen aus dem Formular entfernt wurde, zählt nicht als Änderung. Das Portal bestätigt, dass das Formular gespeichert ist; eine Mail folgt nicht.
 
-Felder mit **Übernahme** sind in der nächsten Periode vorausgefüllt; ein Feld ohne *Übernahme* ist leer, sobald die Bestätigung fällig
-ist. *Sonstige wichtige Informationen, die Sie uns mitteilen möchten* wird übernommen.
-
-Ob die neue Periode begonnen hat, richtet sich nach der **letzten bestätigten Version**. Eine Änderung ohne Bestätigung – auf der
-Personenseite oder über REST/MCP – holt die Notiz des Vorjahres nicht zurück; ein Wert eines solchen Felds, der nach der letzten
-Bestätigung geändert wurde, ist neu und bleibt vorausgefüllt:
-
-```
-  bestätigt 03/2026            geändert 04/2027, nicht bestätigt   vorausgefüllt 2027
-  ───────────────────────      ──────────────────────────────      ─────────────────────────────────
-  Notiz: „Gips am Arm“         Allergien: „Pollen“                 Allergien: „Pollen“, Notiz: leer
-  Notiz: „Gips am Arm“         Notiz: „Angst im Dunkeln“           Notiz: „Angst im Dunkeln“
-```
+Alle Antworten sind in der nächsten Periode wieder vorausgefüllt; eine Notiz, die nicht mehr stimmt, ändern Sie beim Bestätigen des Formulars.
 
 Eine Veranstaltung kann eine **neuere Bestätigung** verlangen (*Veranstaltungen → bearbeiten → Weitere Angaben → Gesundheitsdaten nicht
 älter als … Tage*, vorhanden mit einem aktiven Formular mit Gesundheitsdaten): Ab dieser Zahl von Tagen vor dem Beginn zählen früher
@@ -398,7 +385,7 @@ Webhook `form.confirmed`: Formular, Person und Zeit, nie Werte oder Feldnamen.
 ## Vertraulichkeit
 
 - Werte werden in der Datenbank **verschlüsselt**.
-- Felder zu Gesundheit und Ausweis sind **vertraulich**: Sie erscheinen nie in Mails, Benachrichtigungen oder im Audit-Protokoll (das Protokoll
+- Felder mit dem Häkchen **Vertraulich** (im Standardformular Gesundheit, Versicherungs- und Ausweisnummern) erscheinen nie in Mails, Benachrichtigungen oder im Audit-Protokoll (das Protokoll
   hält fest, *welche* Felder sich geändert haben, nie die Werte).
 - In der Verwaltung sehen nur die **Rolle Gesundheitsdaten** und **Administratorinnen und Administratoren** die Gesundheitsdaten; jede Ansicht wird protokolliert.
 - Kinder mit eigenem Zugang sehen ihr Sicherheitsblatt, können es aber nicht ändern; Erwachsene füllen ihr eigenes aus.

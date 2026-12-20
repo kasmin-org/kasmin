@@ -45,7 +45,7 @@ class FieldLabelsTest extends TestCase
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         $before = Form::query()->count();
-        $field = fn (string $label) => ['type' => 'text', 'label' => $label, 'sensitivity' => 'normal', 'scope' => 'participant', 'required' => false, 'carry_over' => true];
+        $field = fn (string $label) => ['type' => 'text', 'label' => $label, 'confidential' => false, 'required' => false];
         Livewire::test(CreateForm::class)->fillForm(['name' => 'Kitchen', 'kind' => 'person', 'active' => true, 'fields' => [$field('Diet'), $field('diet ')]])
             ->call('create')->assertHasFormErrors(['fields']);
         $this->assertSame($before, Form::query()->count(), 'nothing created');
@@ -61,7 +61,7 @@ class FieldLabelsTest extends TestCase
         $definition = $this->withToken($token)->getJson('/api/v1/forms/Safety%20sheet/definition')->assertOk()->json('data');
         $this->assertIsArray($definition);
         $fields = $definition['fields'];
-        $fields[] = ['type' => 'text', 'label' => '  '.mb_strtoupper((string) $fields[0]['label']), 'sensitivity' => 'normal'];
+        $fields[] = ['type' => 'text', 'label' => '  '.mb_strtoupper((string) $fields[0]['label']), 'confidential' => false];
         $this->withToken($token)->putJson('/api/v1/forms/Safety%20sheet/definition', ['fields' => $fields] + $definition)->assertUnprocessable()->assertJsonValidationErrors('fields');
     }
 

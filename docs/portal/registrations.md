@@ -16,7 +16,7 @@ their own page, your own registrations are under **My registrations** on the ove
      membership fee if the event needs one; discounts such as a sibling discount are on the invoice;
    - the **cancellation conditions**, e.g. *Participation fee: refundable until 1 June 2027.* and *Cancellation fee: 30.00.*
 5. Answer the **questions** of the event. Questions marked `*` are required, for example the consent to the
-   cancellation conditions. Questions that are asked *once per family* appear only for your first child in this event.
+   cancellation conditions.
 6. If the event makes participants members for its duration, tick the consent to that membership.
 7. Press **Register** (or **Join the waitlist**).
 

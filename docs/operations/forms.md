@@ -22,7 +22,7 @@ differently; the safety sheet simply has all of these settings switched on.
 | **Minimum / maximum age** | the status of the form: younger or older → *does not apply* / *no longer needed* |
 | **Emergency contacts on top** | unchanged: the contacts in the form and on the person page |
 
-Confidentiality does **not** depend on *Contains health data*: every field keeps its own sensitivity (*health*, *identity*),
+Confidentiality does **not** depend on *Contains health data*: every field keeps its own tick *Confidential*,
 is stored encrypted and shown only to people with the right *Health data* – in every form, with or without
 the setting. Switching the setting off once there are answers needs that right too (REST and MCP: scope `health:write`), so
 moving a form out of the confidential lists never opens anything.

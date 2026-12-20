@@ -53,7 +53,7 @@ Regeln, die immer gelten (Portal, Verwaltung, Import, REST und MCP):
   zuerst eine Erziehungsberechtigung beenden oder wechseln.
 
 **Warum nur eine?** In der Praxis meldet eine Person an und zahlt, und alles andere folgt daraus: wer die Rechnung bekommt,
-wessen Kinder als Geschwister zählen, wer die Fragen „einmal pro Familie“ beantworten darf, wer zuerst angerufen wird. Zwei
+wessen Kinder als Geschwister zählen, wer zuerst angerufen wird. Zwei
 gleichberechtigte Erziehungsberechtigte bräuchten für all das Regeln. Die andere erziehungsberechtigte Person steht auf dem
 Sicherheitsblatt, wo es im Notfall zählt.
 
@@ -81,7 +81,6 @@ Wofür die Familie verwendet wird:
 | Geschwisterrabatt | es zählen die Kinder derselben erziehungsberechtigten Person, die an der Veranstaltung teilnehmen – so, wie die Familie am ersten Tag der Veranstaltung war (eine Erziehungsberechtigung, die später endet oder wechselt, ändert keine Rechnung mehr) |
 | Warteliste | zeigt *Geschwister nimmt teil*, wenn ein Geschwister (gleiche erziehungsberechtigte Person) teilnimmt; ob das Vorrang gibt, entscheidet das Team |
 | Gruppeneinteilung | „Geschwister trennen / zusammen“ behandelt die Kinder derselben erziehungsberechtigten Person als Geschwister |
-| Fragen „einmal pro Familie“ | für das erste Kind einer erziehungsberechtigten Person beantwortet, für ihre weiteren Kinder in der Veranstaltung nicht noch einmal gefragt |
 | Mails an Familien | eine Mail je Empfänger:in mit ihren Kindern (siehe [Aussendungen](mail.md#aussendungen)) |
 
 ## Wer zahlt

@@ -64,12 +64,10 @@ Das Sicherheitsblatt enthält Gesundheitsdaten. Darum:
 
 Ein Kind mit eigenem Zugang sieht sein Sicherheitsblatt, kann es aber nicht ändern.
 
-## Fragen einer Veranstaltung und „einmal pro Familie“
+## Fragen einer Veranstaltung
 
 Fragen, die zu einer Veranstaltung gehören (z. B. „Anreise mit dem Bus?“, die Zustimmung zu den Stornobedingungen), sind
 kein Formular auf der Seite des Kindes: Sie werden bei der Anmeldung gestellt, und Sie ändern sie unter der Anmeldung mit
 **Antworten** (siehe [Anmeldungen](registrations.md#antworten-ändern)).
 
-Manche dieser Fragen werden **einmal pro Familie** gestellt: Sie werden beim ersten Kind beantwortet, das Sie zur
-Veranstaltung anmelden, und bei seinen Geschwistern mit derselben erziehungsberechtigten Person nicht noch einmal gefragt.
-Antworten zur Familie (z. B. wer die Kinder abholt) gelten darum für alle Ihre Kinder in dieser Veranstaltung.
+Jedes Kind bekommt die Fragen für sich: Bei zwei Kindern beantworten Sie sie zweimal oder schreiben „siehe Geschwister“.

@@ -144,7 +144,7 @@ class YearSinceBirthTest extends TestCase
         $this->assertSame('Year since birth (e.g. vaccinations)', __('admin.form.types.year_since_birth'));
 
         $definition = ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Vaccinations', 'fields' => [
-            ['type' => YearSinceBirth::TYPE, 'label' => 'Measles', 'sensitivity' => 'health'],
+            ['type' => YearSinceBirth::TYPE, 'label' => 'Measles', 'confidential' => true],
         ]];
         $form = app(FormDefinitions::class)->import($definition);
         $this->assertSame(YearSinceBirth::TYPE, $form->fields->first()?->type);
@@ -178,7 +178,7 @@ class YearSinceBirthTest extends TestCase
         // The kind of an existing form never changes: a definition that claims "person" does not bring the type into it.
         $questions = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => 'Camp questions', 'sort' => 90]);
         $definition = ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Camp questions', 'fields' => [
-            ['type' => YearSinceBirth::TYPE, 'label' => 'Measles', 'sensitivity' => 'health'],
+            ['type' => YearSinceBirth::TYPE, 'label' => 'Measles', 'confidential' => true],
         ]];
         try {
             app(FormDefinitions::class)->import($definition, $questions);

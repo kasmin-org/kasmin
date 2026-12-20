@@ -139,13 +139,13 @@ class ChoicesApiTest extends TestCase
         data_set($definition, $diet.'options', ['choices' => ['a' => 'A']]); // the old format
         $this->withToken($token)->putJson($url, (array) $definition)->assertUnprocessable();
         foreach (['select', 'multiselect', 'textarea', 'yes_no', 'year_or_no', 'none_or_text'] as $gone) {
-            $this->withToken($token)->putJson('/api/v1/forms/Gone/definition', ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Gone', 'fields' => [['type' => $gone, 'label' => 'A', 'sensitivity' => 'normal']]])->assertUnprocessable()->assertJsonValidationErrors('fields.0.type');
+            $this->withToken($token)->putJson('/api/v1/forms/Gone/definition', ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Gone', 'fields' => [['type' => $gone, 'label' => 'A', 'confidential' => false]]])->assertUnprocessable()->assertJsonValidationErrors('fields.0.type');
         }
         $this->assertSame($version, $this->sheet->refresh()->version);
         // A field without "choices" in the definition keeps them; a new choice needs some.
         data_set($definition, $diet.'options', null);
         $this->withToken($token)->putJson($url, (array) $definition)->assertOk()->assertJsonCount(6, 'data.'.$diet.'choices');
-        $this->withToken($token)->putJson('/api/v1/forms/New/definition', ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'New', 'fields' => [['type' => 'choice', 'label' => 'A', 'sensitivity' => 'normal']]])->assertUnprocessable()->assertJsonValidationErrors('fields.0.choices');
+        $this->withToken($token)->putJson('/api/v1/forms/New/definition', ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'New', 'fields' => [['type' => 'choice', 'label' => 'A', 'confidential' => false]]])->assertUnprocessable()->assertJsonValidationErrors('fields.0.choices');
     }
 
     public function test_a_file_for_another_installation_has_no_ids(): void
@@ -171,7 +171,7 @@ class ChoicesApiTest extends TestCase
     public function test_columns_of_a_repeatable_group_are_given_by_their_labels(): void
     {
         $token = $this->token(['people:read', 'settings:write']);
-        $definition = fn (array $columns): array => ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Medicines', 'fields' => [['key' => 'medicines', 'type' => 'repeater', 'label' => 'Medicines', 'sensitivity' => 'health', 'options' => ['fields' => $columns]]]];
+        $definition = fn (array $columns): array => ['format' => FormDefinitions::FORMAT, 'kind' => 'person', 'name' => 'Medicines', 'fields' => [['key' => 'medicines', 'type' => 'repeater', 'label' => 'Medicines', 'confidential' => true, 'options' => ['fields' => $columns]]]];
         $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['Name', 'Dose', 'name']))->assertOk()->assertJsonPath('data.fields.0.options.fields', ['name' => 'Name', 'dose' => 'Dose', 'name_2' => 'name']);
         $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['dose', 'When']))->assertOk()->assertJsonPath('data.fields.0.options.fields', ['dose' => 'dose', 'when' => 'When']);
         $this->withToken($token)->putJson('/api/v1/forms/Medicines/definition', $definition(['dose' => 'Amount']))->assertOk()->assertJsonPath('data.fields.0.options.fields', ['dose' => 'Amount']);
@@ -254,7 +254,7 @@ class ChoicesApiTest extends TestCase
     {
         Mail::fake();
         $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Questions']);
-        $diet = $questions->fields()->create(['key' => 'diet', 'label' => 'Diet', 'type' => 'choice', 'sensitivity' => 'health', 'required' => true, 'sort' => 1, 'choices' => [['label' => 'None', 'means_none' => true], ['label' => 'Yes, namely:', 'with_text' => true]]]);
+        $diet = $questions->fields()->create(['key' => 'diet', 'label' => 'Diet', 'type' => 'choice', 'confidential' => true, 'required' => true, 'sort' => 1, 'choices' => [['label' => 'None', 'means_none' => true], ['label' => 'Yes, namely:', 'with_text' => true]]]);
         PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join', 'active' => true, 'needs_approval' => true, 'form_id' => $questions->id, 'min_age' => 0]);
         $yes = self::chosen($diet, 'Yes, namely:')['option'];
         $this->getJson('/api/v1/public/forms/join')->assertOk()->assertJsonPath('data.fields.0.type', 'choice')->assertJsonPath('data.fields.0.multiple', false)

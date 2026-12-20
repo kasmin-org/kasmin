@@ -83,24 +83,24 @@ final class ListPeople
         return $this->questions[$role];
     }
 
-    /** @return array<string, mixed> the answers of the participant to the questions of its role, those of the family included */
+    /** @return array<string, mixed> the answers of the participant to the questions of its role */
     public function answers(Participation $participation): array
     {
         return $this->answer($participation)['values'] ?? [];
     }
 
     /**
-     * Whether anybody has answered this question for the participant at all, also with nothing – not for who was registered by the team or came along from an
-     * earlier event: nobody has asked them yet. A question for the family counts as answered with the brother or sister.
+     * Whether anybody has answered the questions of the event for the participant at all, also with nothing – not for who was registered by the team or came along from an
+     * earlier event: nobody has asked them yet.
      */
-    public function answered(Participation $participation, FormField $question): bool
+    public function answered(Participation $participation): bool
     {
         $answer = $this->answer($participation);
 
-        return $answer !== null && ($answer['own'] || ($question->scope === 'family' && $answer['family']));
+        return $answer !== null && $answer['own'];
     }
 
-    /** @return array{values: array<string, mixed>, own: bool, family: bool}|null */
+    /** @return array{values: array<string, mixed>, own: bool}|null */
     private function answer(Participation $participation): ?array
     {
         if ($this->answers === null) {

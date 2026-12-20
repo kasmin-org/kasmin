@@ -100,7 +100,6 @@ The questions that are asked when somebody registers are a form of the kind *Que
    - **Type** *Consent*,
    - **Label** `I accept the cancellation conditions.`,
    - **Help text (tooltip)** a short summary, e.g. `Free cancellation until 1 June; after that the deposit is not refunded.`,
-   - **Asked** *per participant* (or *once per family*),
    - **Required** on – a required consent must be answered with *yes*, otherwise the registration is not sent.
 3. Further questions as you like, e.g. *Arrives by bus?* (*Yes / No*).
 4. **Create form**.

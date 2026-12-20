@@ -2,14 +2,13 @@
 
 ## Questions of an event
 
-1. *People → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family* (shared by the children of the same legal guardian, see [families.md](families.md)); consents that
-   are marked required must be given.
+1. *People → Forms → New*: kind **Questions of an event**. Every question is asked at each participant; consents that are marked required must be given.
 2. *Events → edit → Roles*: choose the form under **Questions when registering**. Every role can have its own form.
 
 Answers can be changed until **Answers can be changed until** (default: start of the event). They appear on the list
 *Answers*, at the participant (*Answers*) and in mails: *Insert placeholder* in the template editor lists every question
-by its label (*Answer: …*) and inserts it in the right form. Fields with the sensitivity
-*health* or *identity* are encrypted, visible only to the health officer and never part of mails or of that list. The text of
+by its label (*Answer: …*) and inserts it in the right form. Fields ticked
+*Confidential* are encrypted, visible only to the health officer and never part of mails or of that list. The text of
 a consent is stored as it was shown.
 
 Before registering, legal guardians see places, price, instalments and cancellation conditions.

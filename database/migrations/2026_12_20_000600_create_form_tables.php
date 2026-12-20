@@ -28,15 +28,14 @@ return new class extends Migration
             $table->id();
             $table->foreignId('event_id')->constrained()->cascadeOnDelete();
             $table->foreignId('form_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('participation_id')->nullable()->constrained()->cascadeOnDelete(); // per participant
+            $table->foreignId('participation_id')->constrained()->cascadeOnDelete(); // per participant
             $table->unsignedInteger('form_version');
             $table->json('values'); // not confidential
             $table->longText('confidential')->nullable(); // encrypted
             $table->json('consents')->nullable(); // text of the consents as it was shown
             $table->foreignId('answered_by_id')->nullable()->constrained('people')->nullOnDelete();
-            $table->foreignId('person_id')->nullable()->constrained()->cascadeOnDelete();
             $table->datetimes();
-            $table->index(['event_id', 'form_id', 'person_id']);
+            $table->index(['event_id', 'form_id']);
             $table->unique(['participation_id', 'form_id']);
         });
 

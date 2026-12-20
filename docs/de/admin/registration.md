@@ -2,15 +2,14 @@
 
 ## Fragen einer Veranstaltung
 
-1. *Personen → Formulare → Neu*: Art **Fragen einer Veranstaltung**. Jede Frage wird *pro teilnehmender Person* oder *einmal pro Familie*
-   (geteilt von den Kindern derselben erziehungsberechtigten Person, siehe [families.md](families.md)) gestellt; Einwilligungen, die als Pflicht markiert sind, müssen gegeben werden.
+1. *Personen → Formulare → Neu*: Art **Fragen einer Veranstaltung**. Jede Frage wird bei jeder teilnehmenden Person gestellt; Einwilligungen, die als Pflicht markiert sind, müssen gegeben werden.
 2. *Veranstaltungen → Bearbeiten → Rollen, Plätze und Altersgrenzen*: Wählen Sie das Formular unter **Fragen bei der Anmeldung**.
    Jede Rolle kann ihr eigenes Formular haben.
 
 Antworten können bis **Antworten änderbar bis** geändert werden (Voreinstellung: Beginn der Veranstaltung). Sie erscheinen auf der Liste
 *Antworten*, bei der teilnehmenden Person (*Antworten*) und in Mails: *Platzhalter einfügen* im Editor der Vorlagen führt jede Frage mit
-ihrer Bezeichnung an (*Antwort: …*) und fügt sie richtig geschrieben ein. Felder mit der
-Vertraulichkeit *Gesundheit* oder *Ausweis-/Versicherungsnummer* werden verschlüsselt. Nur die Rolle Gesundheitsdaten sieht sie, und
+ihrer Bezeichnung an (*Antwort: …*) und fügt sie richtig geschrieben ein. Felder mit dem Häkchen
+*Vertraulich* werden verschlüsselt. Nur die Rolle Gesundheitsdaten sieht sie, und
 sie kommen nie in Mails oder auf diese Liste. Der Text einer Einwilligung wird so gespeichert, wie er angezeigt wurde.
 
 Vor der Anmeldung sehen Erziehungsberechtigte Plätze, Preis, Raten und Stornobedingungen.

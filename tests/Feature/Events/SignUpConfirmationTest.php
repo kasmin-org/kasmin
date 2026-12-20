@@ -133,11 +133,11 @@ class SignUpConfirmationTest extends TestCase
     /** Review before 0.52: the confirmation link is on the address of the installation, whatever host the form was sent to. */
     public function test_the_confirmation_link_is_on_the_address_of_the_installation(): void
     {
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         Mail::fake();
         $this->post('http://evil.example'.parse_url($this->formUrl, PHP_URL_PATH), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertRedirect();
-        Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => str_starts_with($mail->url, 'https://camp.example.org/') && str_ends_with((string) $mail->envelope()->subject, 'camp.example.org'));
+        Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => str_starts_with($mail->url, 'https://club.example.org/') && str_ends_with((string) $mail->envelope()->subject, 'club.example.org'));
     }
 
     /**
@@ -146,12 +146,12 @@ class SignUpConfirmationTest extends TestCase
      */
     public function test_the_notification_of_the_administrators_is_on_the_address_of_the_installation(): void
     {
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         $mail = $this->signUp();
         $this->otherBrowser();
         $this->post('http://evil.example'.parse_url($mail->url, PHP_URL_PATH))->assertRedirect();
         $event = NotificationEvent::query()->where('topic', 'registrations')->sole();
-        $this->assertStringStartsWith('https://camp.example.org/admin/people/', (string) $event->url);
+        $this->assertStringStartsWith('https://club.example.org/admin/people/', (string) $event->url);
         $this->assertSame('https://elsewhere.example/x', MailLinks::absolute('https://elsewhere.example/x'), 'other addresses stay');
     }
 

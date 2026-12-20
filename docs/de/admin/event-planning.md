@@ -80,7 +80,7 @@ Um die Seite oder ein öffentliches Formular auf Ihrer Website zu zeigen, hänge
 nichts einzurichten:
 
 ```html
-<iframe src="https://camp.example.org/f/alumni?embed=1" style="width:100%;height:900px;border:0"></iframe>
+<iframe src="https://club.example.org/f/alumni?embed=1" style="width:100%;height:900px;border:0"></iframe>
 ```
 
 **Welche Seiten eingebettet werden dürfen** (vorher nur auf den Websites der Einstellung *Websites,

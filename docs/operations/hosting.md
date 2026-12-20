@@ -435,7 +435,7 @@ RequestHeader set X-Forwarded-Proto "https"
 
 ```
 # Caddy (Caddyfile)
-camp.example.org {
+club.example.org {
     reverse_proxy 127.0.0.1:8080
 }
 ```
@@ -551,7 +551,7 @@ next to the compiled settings, touched at most once an hour:
   loopback (`127.0.0.1`, `::1`), not a private network (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), not
   link-local, not the shared space of providers (`100.64.0.0/10`), not the address of the server itself. Behind a proxy of
   `KASMIN_TRUSTED_PROXIES` the address that proxy saw counts (the last one it added to `X-Forwarded-For`). And the request must
-  name the **host of the installation** (of the public address or of `APP_URL`, e.g. `camp.example.org`; behind a proxy of
+  name the **host of the installation** (of the public address or of `APP_URL`, e.g. `club.example.org`; behind a proxy of
   `KASMIN_TRUSTED_PROXIES` also its last `X-Forwarded-Host`): robots that scan the internet call every address of a server and
   name that address (`198.51.100.7`) or another name as the host – they would warn an installation that nobody uses every
   night, although nothing is wrong. Kasmin's own check of its address (*Files outside public/*, user agent
@@ -573,7 +573,7 @@ the server past Cloudflare on purpose (for the [longer budget](#behind-cloudflar
                                  is the website no longer behind Cloudflare?"
 ```
 
-Example: the DNS record of `camp.example.org` was switched from *proxied* (orange cloud) to *DNS only* (grey cloud). From then
+Example: the DNS record of `club.example.org` was switched from *proxied* (orange cloud) to *DNS only* (grey cloud). From then
 on browsers connect to the server directly, from their own addresses (e.g. `198.51.100.23`); no request comes through
 Cloudflare. The next night Kasmin warns. Either switch the record back to *proxied*, or – if the site is meant to run without
 Cloudflare now – switch the proxy setting off: otherwise Kasmin would believe `CF-Connecting-IP` from anybody who sends it from

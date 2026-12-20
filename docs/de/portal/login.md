@@ -5,7 +5,7 @@ Code, und jedes der beiden meldet Sie an.
 
 ## Anmelden mit Link oder Code
 
-1. Öffnen Sie die Adresse des Kasmin Ihrer Organisation, zum Beispiel `https://ferienlager.example.org`, und wählen Sie
+1. Öffnen Sie die Adresse des Kasmin Ihrer Organisation, zum Beispiel `https://verein.example.org`, und wählen Sie
    **Anmelden** (oder gehen Sie direkt auf `…/login`).
 2. Geben Sie Ihre **E-Mail-Adresse** ein und tippen Sie auf **Anmeldelink senden**.
 3. Die Seite sagt: *Wenn diese Adresse bei uns bekannt ist, haben wir Ihnen einen Anmeldelink und einen Code geschickt.*

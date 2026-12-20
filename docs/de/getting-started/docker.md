@@ -50,7 +50,7 @@ services:
 
 ```yaml
     environment:
-      KASMIN_PUBLIC_URL: https://camp.example.org            # ← change: the address of your Kasmin
+      KASMIN_PUBLIC_URL: https://club.example.org            # ← change: the address of your Kasmin
       KASMIN_TLS: letsencrypt
       KASMIN_LETSENCRYPT_EMAIL: office@example.org           # ← change: Let's Encrypt writes here about the certificate
 ```
@@ -156,7 +156,7 @@ Der erste Start legt die Datenbank, den Anwendungsschlüssel und das Zertifikat 
 endet mit einer Zeile wie
 
 ```
-[kasmin] Not installed yet: open https://camp.example.org/install?token=3f9c0a… in the browser, or set KASMIN_ORGANISATION and KASMIN_ADMIN_EMAIL.
+[kasmin] Not installed yet: open https://club.example.org/install?token=3f9c0a… in the browser, or set KASMIN_ORGANISATION and KASMIN_ADMIN_EMAIL.
 ```
 
 Mit `Strg+C` verlassen Sie das Protokoll (der Container läuft weiter).

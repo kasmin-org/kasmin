@@ -148,7 +148,7 @@ class GlobalSettingsPage extends SettingsPage
             Section::make(__('admin.settings.system'))->visible(fn () => Permissions::administrator())->columns(3)->schema([
                 Select::make('default_locale')->label(__('admin.settings.language'))->options(['de' => 'Deutsch', 'en' => 'English'])->required()->selectablePlaceholder(false)->hintIcon(...$hint('language')),
                 // 02e: required – every link of a mail depends on it; without one so far, the proposal is filled in for confirmation.
-                TextInput::make('public_url')->label(__('admin.settings.public_url'))->required()->maxLength(200)->placeholder('https://camp.example.org')->hintIcon(...$hint('public_url'))
+                TextInput::make('public_url')->label(__('admin.settings.public_url'))->required()->maxLength(200)->placeholder('https://club.example.org')->hintIcon(...$hint('public_url'))
                     ->helperText(fn () => PublicUrl::missing() ? __('system.public_url.proposed') : null)
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                         if (($problem = PublicUrl::problem((string) $value)) !== null) {

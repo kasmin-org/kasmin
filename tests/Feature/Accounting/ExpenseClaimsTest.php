@@ -129,7 +129,7 @@ class ExpenseClaimsTest extends TestCase
         $this->assertFalse($claim->enteredCentrally());
 
         // Review after 0.52: the link in the mail is on the address of the installation, whatever host the request named.
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         app('url')->setRequest(Request::create('http://server.internal/admin'));
         $this->claims->approve($claim, $this->treasurer);
         $this->assertSame('approved', $claim->refresh()->status);
@@ -144,7 +144,7 @@ class ExpenseClaimsTest extends TestCase
         $mail = OutgoingMail::query()->where('to_address', 'kim@example.org')->sole();
         $this->assertStringContainsString('approved', $mail->subject);
         $this->assertStringContainsString('61,70', (string) $mail->html);
-        $this->assertStringContainsString('href="https://camp.example.org/portal/expenses"', (string) $mail->html);
+        $this->assertStringContainsString('href="https://club.example.org/portal/expenses"', (string) $mail->html);
 
         // Approved only once.
         $this->expectException(AccountingException::class);

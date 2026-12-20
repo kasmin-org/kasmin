@@ -41,7 +41,7 @@ class EnvConfigTest extends TestCase
 
     private function variables(): void
     {
-        $this->env('KASMIN_PUBLIC_URL', 'https://camp.example.org/');
+        $this->env('KASMIN_PUBLIC_URL', 'https://club.example.org/');
         $this->env('KASMIN_ORGANISATION', 'Example Camp');
         $this->env('KASMIN_ORGANISATION_IBAN', 'at61 1904 3002 3457 3201');
         $this->env('KASMIN_INVOICE_DUE_DAYS', '21');
@@ -68,7 +68,7 @@ class EnvConfigTest extends TestCase
     {
         $this->variables();
         $this->store();
-        $this->assertSame('https://camp.example.org', Settings::get('public_url'));
+        $this->assertSame('https://club.example.org', Settings::get('public_url'));
         $this->assertSame('AT611904300234573201', Settings::get('organisation_iban'));
         $this->assertSame('21', Settings::get('invoice_due_days'));
         $account = MailAccount::query()->firstOrFail();
@@ -99,7 +99,7 @@ class EnvConfigTest extends TestCase
         $this->env('KASMIN_MAIL_PASSWORD_FILE', $file);
         $this->assertSame('from-file', EnvConfig::value('KASMIN_MAIL_PASSWORD'));
         unlink($file);
-        $this->env('KASMIN_PUBLIC_URL', 'camp.example.org');
+        $this->env('KASMIN_PUBLIC_URL', 'club.example.org');
         $this->env('KASMIN_MAIL_ENCRYPTION', 'plain');
         $this->env('KASMIN_DIGEST_TIME', '25:00');
         $problems = implode("\n", EnvConfig::problems());
@@ -115,7 +115,7 @@ class EnvConfigTest extends TestCase
         Settings::set('digest_time', '06:30');
         RuntimeSettings::apply();
         $this->assertSame('06:30', config('kasmin.digest_time'));
-        $this->assertSame('https://camp.example.org', config('app.url'));
+        $this->assertSame('https://club.example.org', config('app.url'));
         $this->assertSame('mail.example.org', config('mail.mailers.smtp.host'));
         $this->assertTrue(config('mail.mailers.smtp.require_tls'));
         $this->assertSame('office@example.org', config('mail.from.address'));

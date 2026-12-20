@@ -13,12 +13,12 @@ Es bleibt genau so, wie es ist, wenn die Sprache geändert wird.
 ## Öffentliche Adresse
 
 *Administration → Globale Einstellungen → System → Öffentliche Adresse* ist die Adresse der Installation, z. B.
-`https://ferienlager.example.org`. **Jeder Link in einer E-Mail** führt dorthin – Anmeldelinks und -codes, das Portal, Freigaben,
+`https://verein.example.org`. **Jeder Link in einer E-Mail** führt dorthin – Anmeldelinks und -codes, das Portal, Freigaben,
 Abmelden, die Einstellungen für E-Mails –, ebenso die Links des Cronjobs und von Befehlen. Sie ist
 **Pflicht**:
 
 - Sie muss mit `https://` beginnen; `http://` nur für `localhost`, `127.x.x.x`, `[::1]` und `*.localhost` (Entwicklung auf dem
-  eigenen Computer). Ein Port ist erlaubt (`https://ferienlager.example.org:8443`), ein Ordner auch (`https://example.org/ferienlager`,
+  eigenen Computer). Ein Port ist erlaubt (`https://verein.example.org:8443`), ein Ordner auch (`https://example.org/verein`,
   für Docker hinter einem Proxy); ein Schrägstrich am Ende wird entfernt.
 - Nicht erlaubt: Benutzer oder Passwort, `?…`, `#…`, Leerzeichen und die Adresse einer Seite oder des Ordners `public/` statt
   der Installation (`…/admin`, `…/install`, `…/login`, `…/portal`, `…/public`, `…/index.php`) – das Feld sagt, warum.
@@ -48,10 +48,10 @@ Vorschlag = Adresse, mit der eine Administratorin oder ein Administrator die Ver
 
 Bis zur Bestätigung verwenden die Links der E-Mails den Vorschlag (Befehle und der Web-Cronjob) – E-Mails gehen also nie still
 mit einer Adresse hinaus, die niemand geprüft hat: Der Systemstatus ist rot, und die Administration wurde benachrichtigt.
-Beispiel: Die Administration öffnet die Installation unter `https://ferienlager.example.org`, in `.env` steht noch
-`APP_URL=http://localhost`: Der Vorschlag ist `https://ferienlager.example.org`; Speichern der globalen Einstellungen bestätigt ihn.
+Beispiel: Die Administration öffnet die Installation unter `https://verein.example.org`, in `.env` steht noch
+`APP_URL=http://localhost`: Der Vorschlag ist `https://verein.example.org`; Speichern der globalen Einstellungen bestätigt ihn.
 
-Eine Adresse, die die Regeln ablehnen (z. B. `http://ferienlager.example.org`, von Hand in `.env` gesetzt), wird verwendet, wie sie ist, aber der
+Eine Adresse, die die Regeln ablehnen (z. B. `http://verein.example.org`, von Hand in `.env` gesetzt), wird verwendet, wie sie ist, aber der
 Systemstatus ist rot, bis sie korrigiert ist. Seiten der Verwaltung verwenden immer die Adresse, mit der sie geöffnet wurden;
 der Web-Cronjob (`/system/cron`) bildet seine Links mit der öffentlichen Adresse, nicht mit der Adresse, die der Cron-Dienst
 aufgerufen hat.
@@ -567,7 +567,7 @@ der Seite und sucht darin, ohne den Server zu fragen.
 ## Hilfe
 
 *Hilfe zu dieser Seite* unter dem Titel jeder Seite der Verwaltung öffnet die passende Seite dieser Dokumentation, in der
-Version, die installiert ist, und in der Sprache der Oberfläche. Die Seiten des Bereichs Buchhaltung haben stattdessen oben
+Version, die installiert ist, und in der Sprache der Oberfläche. Die Seiten des Bereichs Finanzen haben stattdessen oben
 rechts den Knopf **Anleitung**, der den passenden Abschnitt öffnet ([Buchhaltung](accounting.md)).
 
 Jede Seite der Navigation erklärt sich außerdem selbst: Zwischen ihrem Titel und *Hilfe zu dieser Seite* steht in ein bis drei

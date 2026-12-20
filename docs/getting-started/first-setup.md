@@ -140,8 +140,8 @@ How people register depends on who registers:
 
 | Who registers | Way | Link to send |
 |---|---|---|
-| **adults themselves** (members, team, a club without children) | a **public form** *Register for an event* – no login needed | `https://camp.example.org/f/summer-camp-2027` |
-| **children, by their legal guardian** | the **portal**: the legal guardian logs in, adds the child and registers it (public forms do not take children) | `https://camp.example.org/` (start page with *Log in* and *Sign up for the first time*) |
+| **adults themselves** (members, team, a club without children) | a **public form** *Register for an event* – no login needed | `https://club.example.org/f/summer-camp-2027` |
+| **children, by their legal guardian** | the **portal**: the legal guardian logs in, adds the child and registers it (public forms do not take children) | `https://club.example.org/` (start page with *Log in* and *Sign up for the first time*) |
 
 **Public form** – *People → Forms → Public forms → New public form*:
 

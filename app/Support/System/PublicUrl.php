@@ -44,7 +44,7 @@ final class PublicUrl
         return self::get() === null;
     }
 
-    /** Without spaces and the slash at the end: https://camp.example.org/ → https://camp.example.org. */
+    /** Without spaces and the slash at the end: https://club.example.org/ → https://club.example.org. */
     public static function normalize(string $url): string
     {
         return rtrim(trim($url), '/');

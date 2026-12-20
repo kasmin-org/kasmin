@@ -64,7 +64,7 @@ class InstallerTest extends TestCase
 
     public function test_one_request_with_every_field_installs_nothing(): void
     {
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp', 'locale' => 'en', 'public_url' => 'https://camp.example.org', 'mail' => 'later',
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'organisation' => 'Example Camp', 'locale' => 'en', 'public_url' => 'https://club.example.org', 'mail' => 'later',
             'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'template' => 'camp', 'accounting' => 'no', 'disclaimer' => '1'])->assertRedirect('/install?step=4');
         $this->assertFalse(Schema::hasTable('migrations'));
     }

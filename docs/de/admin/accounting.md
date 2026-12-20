@@ -2,15 +2,15 @@
 
 Kasmin führt eine doppelte Buchhaltung: Jede Buchung hat Zeilen mit Soll und Haben, und beide Seiten ergeben denselben Betrag.
 Rechnungen, Zahlungen, Rückzahlungen und Auslagen werden automatisch gebucht; alles andere geben Sie unter *Finanzen →
-Buchungen → Buchung erfassen* ein. Alles finden Sie im Bereich **Buchhaltung** – sein Menü erklärt
-[Das Menü der Buchhaltung](#menu).
+Buchungen → Buchung erfassen* ein. Alles finden Sie im Bereich **Finanzen** – sein Menü erklärt
+[Das Menü der Finanzen](#menu).
 
 Auslagen des Teams: siehe [Auslagen](expenses.md). Rechnungen von Lieferant:innen (Unterkünfte,
 Busunternehmen, Geschäfte): siehe [Eingangsrechnungen](supplier-invoices.md). Zelte, ein Beamer, ein Anhänger: siehe [Anlagen und
 Abschreibungen](fixed-assets.md). Zahlungsausgänge des Kontoauszugs zuordnen: siehe [Bankabgleich](bank-reconciliation.md). Eine Buchung, eine Rechnung oder eine
 Rückzahlung war falsch: siehe [Fehler korrigieren](correcting-mistakes.md).
 
-**Der Knopf *Anleitung*.** Jede Seite des Bereichs Buchhaltung – Rechnungen, Zahlungen, Rückzahlungen, das
+**Der Knopf *Anleitung*.** Jede Seite des Bereichs Finanzen – Rechnungen, Zahlungen, Rückzahlungen, das
 Rechnungsarchiv, Buchungen, Auslagen, Eingangsrechnungen, das Adressbuch, Anlagen,
 Anzahlungen, Berichte, der Kontenplan, die Eröffnungsbilanz, Kostenstellen, Fonds, Perioden (mit dem Budget) und die Rechnungs- und
 Buchhaltungseinstellungen – hat oben rechts einen Knopf **Anleitung**. Er öffnet den passenden Abschnitt dieser Dokumentation in

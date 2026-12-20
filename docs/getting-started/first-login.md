@@ -4,10 +4,10 @@ Kasmin has two doors, both at the address of your installation:
 
 | Address | For | What it is |
 |---|---|---|
-| `https://camp.example.org/admin` | the office: administrators, board, leaders, team with rights | the **administration**: people, events, mails, invoices, settings |
-| `https://camp.example.org/portal` | legal guardians, participants, members, team | the **portal**: everybody's own data, children, registrations, invoices ([portal handbook](../portal/overview.md)) |
+| `https://club.example.org/admin` | the office: administrators, board, leaders, team with rights | the **administration**: people, events, mails, invoices, settings |
+| `https://club.example.org/portal` | legal guardians, participants, members, team | the **portal**: everybody's own data, children, registrations, invoices ([portal handbook](../portal/overview.md)) |
 
-The start page `https://camp.example.org/` leads everybody who is logged in to the right door: people with a role in
+The start page `https://club.example.org/` leads everybody who is logged in to the right door: people with a role in
 the administration go to `/admin`, everybody else to `/portal`. There is one login for both.
 
 ## 1. Log in
@@ -18,7 +18,7 @@ that Kasmin sends you – that confirms your address, and the yellow note goes. 
 
 Later, and with Docker:
 
-1. Open `https://camp.example.org/admin`. You land on the page **Log in**.
+1. Open `https://club.example.org/admin`. You land on the page **Log in**.
 2. Enter the **e-mail address of the first administrator** that you gave in the installation, and press **Send login
    link**.
 3. Kasmin sends a mail *Your login link for …* with a link and a code of six characters, e.g. `K7M-2QX`. Open the link
@@ -35,10 +35,10 @@ what went wrong.
 
 ## 2. Find your way in the administration
 
-The bar at the top has the areas **People**, **Events**, **Communication**, **Accounting** and **Administration**; the
+The bar at the top has the areas **People**, **Events**, **Communication**, **Finance** and **Administration**; the
 navigation on the left shows the pages of the area that is open. Every page has a link **Help for this page** below its
-title that opens the matching page of this documentation; the pages of the area **Accounting** have a button **Guide** at the
-top right instead. The area **Accounting** has a menu of its own with ten entries – pages that belong together are tabs – and the
+title that opens the matching page of this documentation; the pages of the area **Finance** have a button **Guide** at the
+top right instead. The area **Finance** has a menu of its own with ten entries – pages that belong together are tabs – and the
 booking period you work in at its top ([The menu of the accounting](../admin/accounting.md#menu)).
 
 ## 3. Check that mails arrive
@@ -80,7 +80,7 @@ by mail (*Send the code by mail*), and keep the file **apart from the backups**,
 
 ## 6. The portal
 
-Open `https://camp.example.org/portal`. As the first administrator you have no children, so the portal says that your
+Open `https://club.example.org/portal`. As the first administrator you have no children, so the portal says that your
 account is for the administration and offers **To the admin interface**. To see the portal as a family sees it, open a
 person in the administration (*People → People*) and press **View the portal of this person**: the portal opens read-only,
 exactly as this person sees it, and the preview is recorded in the audit log.

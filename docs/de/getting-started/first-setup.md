@@ -149,8 +149,8 @@ Wie angemeldet wird, hängt davon ab, wer anmeldet:
 
 | Wer anmeldet | Weg | Link zum Verschicken |
 |---|---|---|
-| **Erwachsene selbst** (Mitglieder, Team, ein Verein ohne Kinder) | ein **öffentliches Formular** *Anmeldung zu einer Veranstaltung* – ohne Anmeldung im Portal | `https://ferienlager.example.org/f/sommerlager-2027` |
-| **Kinder, durch ihre erziehungsberechtigte Person** | das **Portal**: Die erziehungsberechtigte Person meldet sich an, fügt das Kind hinzu und meldet es an (öffentliche Formulare nehmen keine Kinder) | `https://ferienlager.example.org/` (Startseite mit *Anmelden* und *Zum ersten Mal registrieren*) |
+| **Erwachsene selbst** (Mitglieder, Team, ein Verein ohne Kinder) | ein **öffentliches Formular** *Anmeldung zu einer Veranstaltung* – ohne Anmeldung im Portal | `https://verein.example.org/f/sommerlager-2027` |
+| **Kinder, durch ihre erziehungsberechtigte Person** | das **Portal**: Die erziehungsberechtigte Person meldet sich an, fügt das Kind hinzu und meldet es an (öffentliche Formulare nehmen keine Kinder) | `https://verein.example.org/` (Startseite mit *Anmelden* und *Zum ersten Mal registrieren*) |
 
 **Öffentliches Formular** – *Personen → Formulare → Öffentliche Formulare → Öffentliches Formular anlegen*:
 

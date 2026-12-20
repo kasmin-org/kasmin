@@ -43,15 +43,15 @@ signature under the name of the hoster; the three ways above cover what Kasmin s
   Direct delivery:   Kasmin ──signs (s=kasmin202612)──────────────────── port 25 ──► recipient
 ```
 
-**Setting up the relay or direct delivery**, e.g. for the sender `office@camp.example`:
+**Setting up the relay or direct delivery**, e.g. for the sender `office@club.example`:
 
 1. *Send through: SMTP relay without signature* (or *direct delivery*), save.
 2. *Generate DKIM key* (top of the page) makes a 2048-bit RSA key, sets the selector to `kasmin` plus year and month
    (e.g. `kasmin202612`) if the field is empty, and shows the record:
-   `kasmin202612._domainkey.camp.example TXT "v=DKIM1; k=rsa; p=MIIBIjAN…"`. The private key is stored encrypted with
+   `kasmin202612._domainkey.club.example TXT "v=DKIM1; k=rsa; p=MIIBIjAN…"`. The private key is stored encrypted with
    the key of the installation.
 3. Publish the record at your domain. The field *DKIM domain* is only needed when it differs from the domain of the
-   sender address (e.g. `mail.camp.example`).
+   sender address (e.g. `mail.club.example`).
 4. *System → System status → Mail: DNS records* shows the DKIM line green once the record holds exactly this key. A new
    key replaces the old one at once: the line is red until the new record is published.
 

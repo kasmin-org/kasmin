@@ -84,7 +84,7 @@ class InstallWizardTest extends TestCase
         // Forward only with valid fields.
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 4, 'action' => 'next', 'locale' => 'en', 'organisation' => '', 'public_url' => 'ftp://x'])
             ->assertSessionHasErrors(['organisation', 'public_url']);
-        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 4, 'action' => 'next', 'locale' => 'en', 'organisation' => 'Example Club', 'public_url' => 'https://camp.example.org'])
+        $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 4, 'action' => 'next', 'locale' => 'en', 'organisation' => 'Example Club', 'public_url' => 'https://club.example.org'])
             ->assertRedirect('/install?step=5');
         // Back without valid fields; the steps 1–3 of the set-up script are done and no links.
         $this->post('/install', ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'back', 'smtp_host' => 'https://wrong'])->assertRedirect('/install?step=4');
@@ -99,7 +99,7 @@ class InstallWizardTest extends TestCase
         // Step 5 (N10, 13): "Check" logs in (or sends a test mail to an address) and stays on the step; the password is kept
         // encrypted until step 7.
         $smtp = ['token' => self::INSTALL_TOKEN, 'step' => 5, 'action' => 'check', 'mail' => 'smtp', 'smtp_host' => 'w0123.webhost.example', 'smtp_port' => '25',
-            'smtp_encryption' => 'none', 'smtp_username' => 'kasmin@camp.example.org', 'smtp_password' => 'pw-Secret#1', 'mail_from_address' => 'kasmin@example.org', 'mail_from_name' => ''];
+            'smtp_encryption' => 'none', 'smtp_username' => 'kasmin@club.example.org', 'smtp_password' => 'pw-Secret#1', 'mail_from_address' => 'kasmin@example.org', 'mail_from_name' => ''];
         self::$failure = new SmtpCheckFailed('login', '535 Authentication failed');
         $this->post('/install', $smtp)->assertRedirect('/install?step=5#mail-result')->assertSessionHas('mail_problem');
         $this->assertStringNotContainsString('pw-Secret#1', (string) json_encode(session()->all()), 'never the password in the session in plain text');
@@ -185,7 +185,7 @@ class InstallWizardTest extends TestCase
 
     public function test_the_mail_step_proposes_server_sender_and_warns_without_encryption(): void
     {
-        // N10 (9): the MX of the domain (camp.example.org has none, example.org has one) is the value the field starts with.
+        // N10 (9): the MX of the domain (club.example.org has none, example.org has one) is the value the field starts with.
         $this->app->instance(NetworkLookup::class, new FakeNetwork(a: ['mx.example.org' => ['203.0.113.25'], 'mail.example.org' => ['203.0.113.26']], mx: ['example.org' => ['mx.example.org']]));
         $page = $this->wizardStep(5)->assertOk();
         // N10 (12): the sender starts empty, with proposals of the domain of this installation.
@@ -216,7 +216,7 @@ class InstallWizardTest extends TestCase
         $this->assertSame(['kasmin@verein.or.at', 'no-reply@verein.or.at'], MailSuggestions::senderAddresses('https://lager.verein.or.at'));
         $this->assertSame([], MailSuggestions::senderAddresses('https://192.0.2.10'), 'never another domain');
         $this->assertSame('Example Club via Kasmin', MailSuggestions::senderName(' Example Club '));
-        $this->assertSame(['a.camp.example.org', 'camp.example.org', 'example.org'], MailSuggestions::mailDomains('https://a.camp.example.org/x'));
+        $this->assertSame(['a.club.example.org', 'club.example.org', 'example.org'], MailSuggestions::mailDomains('https://a.club.example.org/x'));
 
         // The case of demo-dev (16.12.2026): the site behind Cloudflare, the MX of the parent domain is the web server itself.
         $server = ['SERVER_ADDR' => '85.13.157.89'];

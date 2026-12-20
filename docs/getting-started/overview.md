@@ -28,7 +28,7 @@ Kasmin runs on ordinary web hosting without a command line, or in Docker. It is 
   (256 MB recommended) and 30 seconds per request – most hosting packages offer this. The full list with the reasons:
   [Hosting → What the server must offer](../admin/hosting.md#what-the-server-must-offer).
   **Or** a server with **Docker**.
-- **A domain or subdomain** for Kasmin, e.g. `camp.example.org`, with HTTPS.
+- **A domain or subdomain** for Kasmin, e.g. `club.example.org`, with HTTPS.
 - **A mailbox** that Kasmin sends from (SMTP access: server, user name, password). Kasmin has no passwords: everybody
   logs in with a link or code sent by mail, so mail must work before the first login.
 - On web hosting: **FTP access** (or the file manager of your hoster) and the **cron job** function of the hosting panel.

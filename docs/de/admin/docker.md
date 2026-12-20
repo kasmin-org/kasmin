@@ -39,7 +39,7 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 
 | Variable | Bedeutung |
 |---|---|
-| `KASMIN_PUBLIC_URL` | Adresse der Installation, z. B. `https://camp.example.org`: Links in Mails, Weiterleitung, Zertifikat |
+| `KASMIN_PUBLIC_URL` | Adresse der Installation, z. B. `https://club.example.org`: Links in Mails, Weiterleitung, Zertifikat |
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | Name der Organisation, erste Person mit Administrationsrechten |
 | `KASMIN_LOCALE` (`de`/`en`) | die Sprache der Installation und der Standardinhalte |
 | `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | die [Vorlage](../operations/installation.md#vorlagen), mit der die Installation beginnt: Verein, Verein mit Kindern, Ferienlager (Voreinstellung) oder ohne Standardinhalte |

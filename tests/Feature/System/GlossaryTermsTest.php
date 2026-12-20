@@ -11,6 +11,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -56,6 +57,35 @@ class GlossaryTermsTest extends TestCase
         foreach (['accounting', 'chart', 'calendar', 'install'] as $file) {
             foreach (['de' => 'Buchhaltung →', 'en' => 'Accounting →'] as $locale => $old) {
                 $this->assertStringNotContainsString($old, (string) json_encode(require lang_path($locale.'/'.$file.'.php'), JSON_UNESCAPED_UNICODE), $locale.'/'.$file);
+            }
+        }
+    }
+
+    /**
+     * Kasmin is for any club: the example address is club.example.org, in German verein.example.org – in the texts, the documentation,
+     * the set-up script and compose.yaml. And the documentation calls the area in the bar at the top what the bar calls it.
+     */
+    public function test_example_addresses_and_the_name_of_the_area_finance_fit_everywhere(): void
+    {
+        $files = [base_path('compose.yaml'), base_path('installer/kasmin-setup.php'), ...File::allFiles(lang_path()), ...File::allFiles(base_path('docs')), ...File::allFiles(app_path())];
+        foreach ($files as $file) {
+            $text = (string) file_get_contents((string) $file);
+            foreach (['camp.example.org', 'ferienlager.example.org'] as $old) {
+                $this->assertStringNotContainsString($old, $text, (string) $file);
+            }
+        }
+        $this->assertStringContainsString('https://club.example.org', (string) __('system.public_url.invalid', [], 'en'));
+        $this->assertStringContainsString('https://verein.example.org', (string) __('system.public_url.invalid', [], 'de'));
+
+        foreach (['de' => ['Bereich **Buchhaltung**', 'Bereichs **Buchhaltung**', 'Bereichs Buchhaltung'], 'en' => ['area **Accounting**', 'area Accounting']] as $locale => $wrong) {
+            $this->assertSame($locale === 'de' ? 'Finanzen' : 'Finance', (string) __('admin.areas.finance', [], $locale));
+            foreach (File::allFiles(base_path($locale === 'de' ? 'docs/de' : 'docs')) as $file) {
+                if ($locale === 'en' && str_contains($file->getPathname(), '/docs/de/')) {
+                    continue;
+                }
+                foreach ($wrong as $name) {
+                    $this->assertStringNotContainsString($name, (string) preg_replace('/\s+/', ' ', $file->getContents()), $file->getPathname());
+                }
             }
         }
     }

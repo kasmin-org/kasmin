@@ -44,7 +44,7 @@ class CountryAndCurrencyTest extends TestCase
         $this->wizardStep(4, 'de')->assertOk()->assertSee('Land der Organisation')->assertSeeHtml('<option value="CH" selected>')->assertSeeHtml('<option value="CHF" selected>');
         $this->withHeader('Accept-Language', 'de');
         $this->wizardStep(4, 'de')->assertOk()->assertDontSeeHtml('<option value="CH" selected>')->assertSeeHtml('<option value="EUR" selected>');
-        $this->post('/install', ['step' => 4, 'action' => 'next', 'locale' => 'de', 'organisation' => 'X', 'public_url' => 'https://camp.example.org', 'country' => 'XX', 'currency' => 'USD'])
+        $this->post('/install', ['step' => 4, 'action' => 'next', 'locale' => 'de', 'organisation' => 'X', 'public_url' => 'https://club.example.org', 'country' => 'XX', 'currency' => 'USD'])
             ->assertSessionHasErrors(['country', 'currency']);
 
         $this->assertInstalled($this->installInSteps(['country' => 'CH']));

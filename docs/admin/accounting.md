@@ -2,15 +2,15 @@
 
 Kasmin keeps a double-entry bookkeeping: every booking has lines with debit and credit, and both sides add up to the
 same amount. Invoices, payments, refunds and expenses are booked automatically; everything else is typed in under
-*Finance → Bookings → Record a booking*. You find everything in the area **Accounting** – its menu is explained in
-[The menu of the accounting](#menu).
+*Finance → Bookings → Record a booking*. You find everything in the area **Finance** – its menu is explained in
+[The menu of the area Finance](#menu).
 
 Expense claims of the team: see [Expense claims](expenses.md). Invoices of suppliers (accommodation,
 bus companies, shops): see [Supplier invoices](supplier-invoices.md). Tents, a projector, a trailer: see [Fixed assets and
 depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md). A booking, an invoice or a
 return that was wrong: see [Correcting mistakes](correcting-mistakes.md).
 
-**The button *Guide*.** Every page of the area Accounting – invoices, payments, refunds, the invoice
+**The button *Guide*.** Every page of the area Finance – invoices, payments, refunds, the invoice
 archive, bookings, expense claims, supplier invoices, the address book, fixed assets,
 deposits, reports, the chart of accounts, the opening balance sheet, cost centres, funds, periods (with the budget) and the invoice
 and accounting settings – has a button **Guide** at the top right. It opens the matching section of this documentation in a new

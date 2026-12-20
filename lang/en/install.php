@@ -7,7 +7,7 @@ return [
     'locale' => 'Language',
     'locale_hint' => 'Kasmin works in one language: interface, mails and documents. Administrators can change it later in the settings; what was entered until then stays as it is.',
     'public_url' => 'Public URL of this installation',
-    'public_url_hint' => 'Every link in a mail (login, portal, approvals) leads here. Filled in with the address of this page – check it and change it only if people reach Kasmin at another address (e.g. https://camp.example.org). Later: Global settings → System.',
+    'public_url_hint' => 'Every link in a mail (login, portal, approvals) leads here. Filled in with the address of this page – check it and change it only if people reach Kasmin at another address (e.g. https://club.example.org). Later: Global settings → System.',
     // N11 (S20): what the installation begins with
     'templates' => [
         'title' => 'What would you like to begin with?',

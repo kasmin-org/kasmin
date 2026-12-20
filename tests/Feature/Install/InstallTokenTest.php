@@ -35,7 +35,7 @@ class InstallTokenTest extends TestCase
         parent::tearDown();
     }
 
-    private const array FIRST_STEP = ['step' => 4, 'locale' => 'en', 'organisation' => 'Example Camp', 'public_url' => 'https://camp.example.org'];
+    private const array FIRST_STEP = ['step' => 4, 'locale' => 'en', 'organisation' => 'Example Camp', 'public_url' => 'https://club.example.org'];
 
     public function test_without_the_token_nothing_is_installed(): void
     {

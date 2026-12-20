@@ -451,7 +451,7 @@ RequestHeader set X-Forwarded-Proto "https"
 
 ```
 # Caddy (Caddyfile)
-camp.example.org {
+club.example.org {
     reverse_proxy 127.0.0.1:8080
 }
 ```
@@ -575,7 +575,7 @@ als Uhrzeit einer kleinen Datei neben den kompilierten Einstellungen, höchstens
   nicht Link-Local, nicht der gemeinsame Bereich der Provider (`100.64.0.0/10`), nicht die Adresse des Servers selbst. Hinter
   einem Proxy aus `KASMIN_TRUSTED_PROXIES` zählt die Adresse, die dieser Proxy gesehen hat (die letzte, die er an
   `X-Forwarded-For` angehängt hat). Und die Anfrage muss den **Host der Installation** nennen (der öffentlichen Adresse oder von
-  `APP_URL`, z. B. `ferienlager.example.org`; hinter einem Proxy aus `KASMIN_TRUSTED_PROXIES` auch dessen letzten `X-Forwarded-Host`):
+  `APP_URL`, z. B. `verein.example.org`; hinter einem Proxy aus `KASMIN_TRUSTED_PROXIES` auch dessen letzten `X-Forwarded-Host`):
   Roboter, die das Internet absuchen, rufen jede Adresse eines Servers auf und nennen diese Adresse (`198.51.100.7`) oder einen
   anderen Namen als Host – sie würden eine Installation, die niemand nutzt, jede Nacht warnen, obwohl nichts falsch ist. Auch
   Kasmins eigene Prüfung seiner Adresse (*Dateien außerhalb von public/*, User-Agent `kasmin-self-check`) zählt nie als direkt: Bei
@@ -598,7 +598,7 @@ Cloudflare vorbei aufruft (für das [längere Budget](#hinter-cloudflare-100-sek
                             liegt die Website nicht mehr hinter Cloudflare?“
 ```
 
-Beispiel: Der DNS-Eintrag von `ferienlager.example.org` wurde von *Proxied* (orange Wolke) auf *Nur DNS* (graue Wolke) umgestellt. Ab
+Beispiel: Der DNS-Eintrag von `verein.example.org` wurde von *Proxied* (orange Wolke) auf *Nur DNS* (graue Wolke) umgestellt. Ab
 dann verbinden sich die Browser direkt mit dem Server, von ihren eigenen Adressen (z. B. `198.51.100.23`); keine Anfrage kommt
 über Cloudflare. In der nächsten Nacht warnt Kasmin. Stellen Sie den Eintrag entweder zurück auf *Proxied*, oder – wenn die
 Website jetzt ohne Cloudflare laufen soll – schalten Sie die Proxy-Einstellung aus: Sonst glaubt Kasmin `CF-Connecting-IP`

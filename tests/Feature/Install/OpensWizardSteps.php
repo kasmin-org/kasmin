@@ -29,7 +29,7 @@ trait OpensWizardSteps
             app()->instance(NetworkLookup::class, new FakeNetwork); // N10: the proposals of step 5 without the DNS
         }
         $answers = [
-            4 => ['locale' => $lang, 'organisation' => 'Example Camp', 'public_url' => 'https://camp.example.org'],
+            4 => ['locale' => $lang, 'organisation' => 'Example Camp', 'public_url' => 'https://club.example.org'],
             5 => ['mail' => 'later'],
             6 => ['admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org'],
         ];

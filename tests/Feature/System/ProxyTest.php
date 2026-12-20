@@ -253,7 +253,7 @@ class ProxyTest extends TestCase
     private function nginx(string $connection, array $sent): array
     {
         return array_merge($sent, ['X-Forwarded-For' => isset($sent['X-Forwarded-For']) ? $sent['X-Forwarded-For'].', '.$connection : $connection,
-            'X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'camp.example.org', 'Host' => 'camp.example.org']);
+            'X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'club.example.org', 'Host' => 'club.example.org']);
     }
 
     public function test_the_nginx_configuration_of_the_documentation_behind_cloudflare(): void
@@ -512,7 +512,7 @@ class ProxyTest extends TestCase
         $this->travelTo('2027-03-01 10:00');
         $this->storeCloudflareList();
         $this->proxy('cloudflare');
-        config(['app.url' => 'https://camp.example.org', 'kasmin.app_url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org', 'kasmin.app_url' => 'https://club.example.org']);
         $from = fn (string $address, string $url, array $server = [], array $headers = []) => $this->flushHeaders()
             ->withServerVariables(['REMOTE_ADDR' => $address, ...$server])->withHeaders($headers)->get($url)->assertOk();
 
@@ -525,12 +525,12 @@ class ProxyTest extends TestCase
         $this->assertSame(0, SystemNotification::query()->where('key', ProxyMonitor::DIRECT)->count(), 'no warning for scanners');
 
         // The server itself, its address mapped to IPv6.
-        $from('192.0.2.80', 'https://camp.example.org/proxy-probe', ['SERVER_ADDR' => '::ffff:192.0.2.80']);
-        $from('::ffff:192.0.2.80', 'https://camp.example.org/proxy-probe', ['SERVER_ADDR' => '192.0.2.80']);
+        $from('192.0.2.80', 'https://club.example.org/proxy-probe', ['SERVER_ADDR' => '::ffff:192.0.2.80']);
+        $from('::ffff:192.0.2.80', 'https://club.example.org/proxy-probe', ['SERVER_ADDR' => '192.0.2.80']);
         $this->assertFileDoesNotExist($cache.'.direct');
 
         // Kasmin's own check of its address (WebProtection), back from another address of a webhoster: not directly from outside.
-        $from('192.0.2.81', 'https://camp.example.org/proxy-probe', [], ['User-Agent' => Proxy::SELF_CHECK]);
+        $from('192.0.2.81', 'https://club.example.org/proxy-probe', [], ['User-Agent' => Proxy::SELF_CHECK]);
         $this->assertFileDoesNotExist($cache.'.direct');
 
         // A browser past Cloudflare names the host of the website (any case, a port, a dot at the end).
@@ -542,7 +542,7 @@ class ProxyTest extends TestCase
         config(['kasmin.trusted_proxies' => '10.0.0.9']);
         $from('10.0.0.9', 'http://app:8000/proxy-probe', [], ['X-Forwarded-For' => '192.0.2.50']);
         $this->assertFileDoesNotExist($cache.'.direct');
-        $from('10.0.0.9', 'http://app:8000/proxy-probe', [], ['X-Forwarded-For' => '192.0.2.50', 'X-Forwarded-Host' => 'camp.example.org']);
+        $from('10.0.0.9', 'http://app:8000/proxy-probe', [], ['X-Forwarded-For' => '192.0.2.50', 'X-Forwarded-Host' => 'club.example.org']);
         $this->assertFileExists($cache.'.direct');
     }
 

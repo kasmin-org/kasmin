@@ -43,7 +43,7 @@ class MailLinks
     /**
      * Every address built from now on is on the address of the installation, with its scheme (review after 0.52): for the command
      * line and the web cron, whose own host and scheme are not the public ones. useOrigin() alone keeps the scheme of the request,
-     * so "https://camp.example.org" became "http://camp.example.org" when APP_URL or the cron service said http.
+     * so "https://club.example.org" became "http://club.example.org" when APP_URL or the cron service said http.
      */
     public static function useInstallationAddress(): void
     {

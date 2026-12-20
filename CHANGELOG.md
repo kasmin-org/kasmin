@@ -352,6 +352,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   alone never started.
 - **The help of *Scope* of a role names where the days after the end of an own event are set**, instead of a fixed 180 that may have been changed.
 - **The public page of an event shows a contact telephone number also when neither a name nor an e-mail address is entered.**
+- **Example addresses fit any club**: `club.example.org`, in German `verein.example.org` (before `camp.…` and `ferienlager.…`), in the field
+  *Public address*, the set-up script, `compose.yaml` and the documentation. The documentation calls the area *Finance*, as the menu does,
+  where it said *Accounting*.
 - `php artisan kasmin:invoices:remind` describes itself correctly: nothing calls it, and it queues the reminders without an approval.
 
 ### Removed (N11)
@@ -437,8 +440,8 @@ request after 100 seconds): the page shows *Setting up the database 4/9*, then *
   (*Lagerhaus*), *Teilnahmebeitrag* (*Lagerbeitrag*), *Rechnung der Veranstaltung* (*Lagerrechnung*); the example *Sommerlager
   2027* is *Ferienlager 2027*. In English: *event folder* (before *camp folder*), *leader* (*camp leader*), *accommodation*
   (*camp house*), *participation fee* (*camp fee*), *Holiday camp 2027* (*Summer camp 2027*). The event type *Lager (Kinder,
-mit Übernachtung)* is *Ferienlager (Kinder, mit Übernachtung)*. The German example addresses are `ferienlager.example.org`
-  and `ferienlager@example.org` (before `lager.…`). Keys, addresses and the API (`camp_leader`, `camp-folder`,
+mit Übernachtung)* is *Ferienlager (Kinder, mit Übernachtung)*. The German example mail address is
+  `ferienlager@example.org` (before `lager@…`). Keys, addresses and the API (`camp_leader`, `camp-folder`,
   `start_camp_folder`) stay
   ([glossary](docs/development/guidelines.md#terms-glossary)).
 

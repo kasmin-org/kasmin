@@ -70,11 +70,11 @@ class MailLinkValidityTest extends TestCase
      */
     public function test_the_link_is_on_the_address_of_the_installation_whatever_host_the_request_named(): void
     {
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         app('url')->setRequest(Request::create('http://server.internal/system/cron'));
         [$html, $token] = $this->send(null);
         $this->assertNotSame('', $token);
-        $this->assertStringContainsString('https://camp.example.org/login/link/'.$token, $html);
+        $this->assertStringContainsString('https://club.example.org/login/link/'.$token, $html);
         $this->assertStringNotContainsString('server.internal', $html);
     }
 

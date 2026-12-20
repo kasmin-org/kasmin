@@ -161,7 +161,7 @@ final class MailSuggestions
 
     /**
      * The domains whose MX are asked, in this order: the host of the public address and each domain above it down to the
-     * registrable domain (demo.camp.example.org, camp.example.org, example.org). Empty for an IP address or localhost.
+     * registrable domain (demo.club.example.org, club.example.org, example.org). Empty for an IP address or localhost.
      *
      * @return list<string>
      */

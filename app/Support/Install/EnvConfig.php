@@ -143,7 +143,7 @@ class EnvConfig
         };
         $oneOf = fn (array $values) => fn (string $v) => in_array($v, $values, true);
         $number = fn (string $v) => ctype_digit($v);
-        $check('KASMIN_PUBLIC_URL', fn (string $v) => preg_match('#^https?://[A-Za-z0-9.-]+(:\d+)?$#', $v) === 1, 'must be like https://camp.example.org');
+        $check('KASMIN_PUBLIC_URL', fn (string $v) => preg_match('#^https?://[A-Za-z0-9.-]+(:\d+)?$#', $v) === 1, 'must be like https://club.example.org');
         $check('KASMIN_TIMEZONE', fn (string $v) => in_array($v, timezone_identifiers_list(), true), 'must be a time zone such as Europe/Vienna');
         $check('KASMIN_LOCALE', $oneOf(['de', 'en']), 'must be de or en');
         $check('KASMIN_ORGANISATION_COUNTRY', fn (string $v) => Countries::valid(Countries::normalise($v)), 'must be the code of a country such as AT');

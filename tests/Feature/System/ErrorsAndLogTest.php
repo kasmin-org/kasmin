@@ -273,7 +273,7 @@ class ErrorsAndLogTest extends TestCase
         config(['app.debug' => true, 'app.url' => 'http://localhost']);
         $this->assertArrayNotHasKey('debug', $keys(), 'on this computer, not in production');
 
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         $this->assertSame('error', $keys()['debug'] ?? null, 'reachable from outside: a copied .env.example says local (an error since 0.47.1)');
 
         $this->app['env'] = 'production';

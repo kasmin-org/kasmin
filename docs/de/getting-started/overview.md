@@ -28,7 +28,7 @@ Kasmin läuft auf gewöhnlichem Webhosting ohne Kommandozeile oder in Docker. Es
   PHP-Speicher (256 MB empfohlen) und 30 Sekunden je Aufruf – das bieten die meisten Hosting-Pakete. Die ganze Liste mit
   den Gründen: [Hosting → Was der Server bieten muss](../admin/hosting.md#was-der-server-bieten-muss).
   **Oder** einen Server mit **Docker**.
-- **Eine Domain oder Subdomain** für Kasmin, z. B. `ferienlager.example.org`, mit HTTPS.
+- **Eine Domain oder Subdomain** für Kasmin, z. B. `verein.example.org`, mit HTTPS.
 - **Ein Postfach**, über das Kasmin sendet (SMTP-Zugang: Server, Benutzername, Passwort). Kasmin hat keine Passwörter:
   Alle melden sich mit einem Link oder Code per Mail an, darum muss der Mailversand vor der ersten Anmeldung
   funktionieren.

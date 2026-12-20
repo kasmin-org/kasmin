@@ -306,7 +306,7 @@ Scope `finance:read` (as the invoices); templates are changed in the editor.
 Example:
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" "https://camp.example.org/api/v1/document-templates/3/preview?variant=open" -o preview.pdf
+curl -H "Authorization: Bearer $TOKEN" "https://club.example.org/api/v1/document-templates/3/preview?variant=open" -o preview.pdf
 ```
 
 ## 11. Limits

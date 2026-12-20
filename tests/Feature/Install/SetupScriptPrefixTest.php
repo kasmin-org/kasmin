@@ -57,20 +57,20 @@ class SetupScriptPrefixTest extends TestCase
 
     public function test_the_prefix_is_written_to_env_also_when_it_is_empty(): void
     {
-        \ks_write_env($this->dir, self::db(['prefix' => 'kasmin_']), 'https://camp.example.org');
+        \ks_write_env($this->dir, self::db(['prefix' => 'kasmin_']), 'https://club.example.org');
         $this->assertMatchesRegularExpression('/^DB_PREFIX=kasmin_$/m', (string) file_get_contents($this->dir.'/.env'));
 
-        \ks_write_env($this->dir, self::db(['prefix' => '']), 'https://camp.example.org');
+        \ks_write_env($this->dir, self::db(['prefix' => '']), 'https://club.example.org');
         $this->assertMatchesRegularExpression('/^DB_PREFIX=$/m', (string) file_get_contents($this->dir.'/.env'), 'given, so /install does not propose one');
 
         // The commented line of .env.example is replaced, not doubled.
         file_put_contents($this->dir.'/.env.example', "APP_KEY=\n# DB_PREFIX=\n");
-        \ks_write_env($this->dir, self::db(['prefix' => 'camp_']), 'https://camp.example.org');
+        \ks_write_env($this->dir, self::db(['prefix' => 'camp_']), 'https://club.example.org');
         $this->assertSame(1, preg_match_all('/DB_PREFIX=/', (string) file_get_contents($this->dir.'/.env')));
         $this->assertStringContainsString("\nDB_PREFIX=camp_\n", (string) file_get_contents($this->dir.'/.env'));
 
         try {
-            \ks_write_env($this->dir, self::db(['prefix' => 'camp_; DROP']), 'https://camp.example.org');
+            \ks_write_env($this->dir, self::db(['prefix' => 'camp_; DROP']), 'https://club.example.org');
             $this->fail('an invalid prefix must be refused');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('prefix of the tables', $e->getMessage());
@@ -80,7 +80,7 @@ class SetupScriptPrefixTest extends TestCase
     public function test_an_invalid_prefix_is_refused_before_anything_is_downloaded(): void
     {
         try {
-            \ks_install('https://github.com/kasmin-org/kasmin/releases/download/v1.0.0/kasmin-v1.0.0.zip', null, $this->dir.'/target', self::db(['prefix' => 'Kasmin-']), 'https://camp.example.org');
+            \ks_install('https://github.com/kasmin-org/kasmin/releases/download/v1.0.0/kasmin-v1.0.0.zip', null, $this->dir.'/target', self::db(['prefix' => 'Kasmin-']), 'https://club.example.org');
             $this->fail('refused');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('Der Präfix der Tabellen darf nur a–z', $e->getMessage());

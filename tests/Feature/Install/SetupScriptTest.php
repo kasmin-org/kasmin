@@ -59,17 +59,17 @@ class SetupScriptTest extends TestCase
     public function test_the_public_address_is_detected_from_the_page_and_checked(): void
     {
         // 02e: filled in with the address of the page, only to be confirmed; https behind a proxy as well.
-        $this->assertSame('https://camp.example.org', \ks_detected_url(['HTTPS' => 'on', 'HTTP_HOST' => 'camp.example.org']));
-        $this->assertSame('https://camp.example.org', \ks_detected_url(['HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_HOST' => 'camp.example.org']));
+        $this->assertSame('https://club.example.org', \ks_detected_url(['HTTPS' => 'on', 'HTTP_HOST' => 'club.example.org']));
+        $this->assertSame('https://club.example.org', \ks_detected_url(['HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_HOST' => 'club.example.org']));
         $this->assertSame('http://localhost:8080', \ks_detected_url(['HTTP_HOST' => 'localhost:8080']));
         $this->assertMatchesRegularExpression('#^http://[A-Za-z0-9.:-]+$#', \ks_detected_url(['HTTP_HOST' => 'evil.example/"><script>']), 'nothing but a host');
 
-        $this->assertNull(\ks_public_url_problem('https://camp.example.org/', 'en'));
-        $this->assertNull(\ks_public_url_problem('https://camp.example.org:8443', 'en'));
+        $this->assertNull(\ks_public_url_problem('https://club.example.org/', 'en'));
+        $this->assertNull(\ks_public_url_problem('https://club.example.org:8443', 'en'));
         $this->assertNull(\ks_public_url_problem('http://localhost:8080', 'en'));
-        $this->assertStringContainsString('https://', (string) \ks_public_url_problem('http://camp.example.org', 'en'));
-        $this->assertStringContainsString('https://', (string) \ks_public_url_problem('http://camp.example.org', 'de'));
-        foreach (['', 'camp.example.org', 'https://camp.example.org/public', 'https://camp.example.org/?a=1', 'https://u:p@camp.example.org'] as $wrong) {
+        $this->assertStringContainsString('https://', (string) \ks_public_url_problem('http://club.example.org', 'en'));
+        $this->assertStringContainsString('https://', (string) \ks_public_url_problem('http://club.example.org', 'de'));
+        foreach (['', 'club.example.org', 'https://club.example.org/public', 'https://club.example.org/?a=1', 'https://u:p@club.example.org'] as $wrong) {
             $this->assertNotNull(\ks_public_url_problem($wrong, 'en'), $wrong);
         }
     }
@@ -404,7 +404,7 @@ class SetupScriptTest extends TestCase
     public function test_the_configuration_gets_a_one_time_token_for_install_and_a_daily_log(): void
     {
         copy(base_path('.env.example'), $this->dir.'/.env.example');
-        $token = \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'p#ss'], 'https://camp.example.org');
+        $token = \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'p#ss'], 'https://club.example.org');
 
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $token);
         $env = (string) file_get_contents($this->dir.'/.env');
@@ -424,7 +424,7 @@ class SetupScriptTest extends TestCase
         // and "$1" mean something – "a\\b" became "a\b" in quotes, which phpdotenv refuses: Kasmin did not start.
         file_put_contents($this->dir.'/.env.example', "APP_KEY=\nDB_PASSWORD=\nDB_USERNAME=\n");
         foreach (['a\\b', 'x\\1y', 'p$1q\\', 'pw${HOME}', 'q"r # s', "tab\tend"] as $password) {
-            \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'kasmin', 'user' => 'u\\$0', 'password' => $password], 'https://camp.example.org');
+            \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'kasmin', 'user' => 'u\\$0', 'password' => $password], 'https://club.example.org');
             $values = Dotenv::parse((string) file_get_contents($this->dir.'/.env'));
             $this->assertSame($password, $values['DB_PASSWORD'] ?? null, $password);
             $this->assertSame('u\\$0', $values['DB_USERNAME'] ?? null);
@@ -441,7 +441,7 @@ class SetupScriptTest extends TestCase
         $db = ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin'];
         $accepted = ['a\\b', 'p$1q\\', '${HOME}', '\\${HOME}', '$', "it's", 'q"r # s', ' lead', 'trail ', "tab\tend", 'a=b', 'ünï€', '', '\\n', '\\', '"', 'nullable', 'x"y"'];
         foreach ($accepted as $i => $password) {
-            \ks_write_env($this->dir, $db + ['password' => $password], 'https://camp.example.org');
+            \ks_write_env($this->dir, $db + ['password' => $password], 'https://club.example.org');
             $parsed = Dotenv::parse((string) file_get_contents($this->dir.'/.env'))['DB_PASSWORD'] ?? null;
             $this->assertSame($password, $parsed, 'phpdotenv: '.json_encode($password));
             // What config/database.php gets: env() of Laravel.
@@ -456,7 +456,7 @@ class SetupScriptTest extends TestCase
             @unlink($this->dir.'/.env');
             $message = null;
             try {
-                \ks_write_env($this->dir, $db + ['password' => $password], 'https://camp.example.org');
+                \ks_write_env($this->dir, $db + ['password' => $password], 'https://club.example.org');
             } catch (RuntimeException $e) {
                 $message = $e->getMessage();
             }
@@ -482,14 +482,14 @@ class SetupScriptTest extends TestCase
         foreach (['password' => 'null', 'user' => "a\nb", 'name' => "'k'", 'host' => "h\r"] as $field => $value) {
             $message = null;
             try {
-                \ks_install('https://example.org/never.zip', null, $this->dir.'/target', array_replace($db + ['password' => 'pw'], [$field => $value]), 'https://camp.example.org');
+                \ks_install('https://example.org/never.zip', null, $this->dir.'/target', array_replace($db + ['password' => 'pw'], [$field => $value]), 'https://club.example.org');
             } catch (RuntimeException $e) {
                 $message = $e->getMessage();
             }
             $this->assertMatchesRegularExpression('/^DB_[A-Z]+: /', (string) $message, $field.' (not the database check: '.$message.')');
         }
         $this->expectExceptionMessage('APP_URL: ');
-        \ks_install('https://example.org/never.zip', null, $this->dir.'/target', $db + ['password' => 'pw'], "https://camp.example.org\nX=1");
+        \ks_install('https://example.org/never.zip', null, $this->dir.'/target', $db + ['password' => 'pw'], "https://club.example.org\nX=1");
     }
 
     public function test_the_version_of_the_database_server_is_read(): void

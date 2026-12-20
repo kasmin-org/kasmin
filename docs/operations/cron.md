@@ -12,7 +12,7 @@ Kasmin shows the commands of **this** installation with a copy button – on the
   folder of the installation and the PHP program of the server. A web request runs in PHP-FPM, CGI or LiteSpeed, whose program
   cannot run `artisan`; Kasmin then names the `php` of the same version next to it (`php8.4` before `php`, `PHP_BINDIR` –
   on a server with several PHP versions plain `php` is often an older one), else plain `php` (`App\Support\System\CronCommands`).
-- **web cron:** `https://camp.example.org/system/cron?token=…` – the address with the token of the web cron `KASMIN_CRON_TOKEN`.
+- **web cron:** `https://club.example.org/system/cron?token=…` – the address with the token of the web cron `KASMIN_CRON_TOKEN`.
   The installer writes a random token of 48 characters to `.env` on web hosting when none is set. It opens **only** the web
   cron: the address goes to a cron service, so it must not be able to start updates (`KASMIN_HOOK_TOKEN`, which the web cron
   accepts as well, opens the hooks for updates; the installer never writes it). The address is a secret: the
@@ -172,7 +172,7 @@ mails, imports and PDFs only go on in very small steps. The system status then s
 calls too early**, and every administrator gets a system notification (bell and mail). Both contain a text to forward to the
 hoster, for example:
 
-> Hello, our web application Kasmin calls the address https://camp.example.org/system/cron every 5 minutes as a cron job (HTTP
+> Hello, our web application Kasmin calls the address https://club.example.org/system/cron every 5 minutes as a cron job (HTTP
 > GET). The server stops these requests after about 14 seconds. The application requires at least 30 seconds per request
 > (max_execution_time of PHP and the time limit of the web server or of PHP-FPM, e.g. request_terminate_timeout). Could you
 > please raise the limit for this address to at least 30 seconds, or tell us which package offers it? Thank you.

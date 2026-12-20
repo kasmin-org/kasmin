@@ -49,7 +49,7 @@ services:
 
 ```yaml
     environment:
-      KASMIN_PUBLIC_URL: https://camp.example.org            # ← change: the address of your Kasmin
+      KASMIN_PUBLIC_URL: https://club.example.org            # ← change: the address of your Kasmin
       KASMIN_TLS: letsencrypt
       KASMIN_LETSENCRYPT_EMAIL: office@example.org           # ← change: Let's Encrypt writes here about the certificate
 ```
@@ -155,7 +155,7 @@ The first start creates the database, the application key and the certificate (a
 line like
 
 ```
-[kasmin] Not installed yet: open https://camp.example.org/install?token=3f9c0a… in the browser, or set KASMIN_ORGANISATION and KASMIN_ADMIN_EMAIL.
+[kasmin] Not installed yet: open https://club.example.org/install?token=3f9c0a… in the browser, or set KASMIN_ORGANISATION and KASMIN_ADMIN_EMAIL.
 ```
 
 Press `Ctrl+C` to leave the log (the container keeps running).

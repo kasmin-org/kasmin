@@ -5,7 +5,7 @@ logs you in.
 
 ## Logging in with a link or a code
 
-1. Open the address of your organisation's Kasmin, for example `https://camp.example.org`, and choose **Log in** (or go
+1. Open the address of your organisation's Kasmin, for example `https://club.example.org`, and choose **Log in** (or go
    straight to `…/login`).
 2. Enter your **e-mail address** and press **Send login link**.
 3. The page says: *If we know this address, we have sent you a login link and a code.* Look into your mailbox (also into

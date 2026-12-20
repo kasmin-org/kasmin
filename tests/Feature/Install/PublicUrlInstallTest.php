@@ -41,7 +41,7 @@ class PublicUrlInstallTest extends TestCase
 
     public function test_the_form_shows_the_address_it_was_opened_with_for_confirmation(): void
     {
-        $this->get('https://camp.example.org/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('name="public_url"')->assertSeeHtml('value="https://camp.example.org"')->assertSeeHtml('data-detect="1"')->assertSee(__('install.public_url_hint', [], 'en'));
+        $this->get('https://club.example.org/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('name="public_url"')->assertSeeHtml('value="https://club.example.org"')->assertSeeHtml('data-detect="1"')->assertSee(__('install.public_url_hint', [], 'en'));
         $this->get('http://localhost:8080/install?lang=de&token='.self::INSTALL_TOKEN)->assertOk()->assertSeeHtml('value="http://localhost:8080"')
             ->assertSee(__('install.public_url', [], 'de'));
     }
@@ -49,19 +49,19 @@ class PublicUrlInstallTest extends TestCase
     public function test_the_confirmed_address_is_stored_and_wins_over_app_url(): void
     {
         config(['app.url' => 'http://localhost']);
-        $this->assertInstalled($this->installInSteps(['public_url' => 'https://ferienlager.example.org/']));
+        $this->assertInstalled($this->installInSteps(['public_url' => 'https://verein.example.org/']));
         Settings::flush();
-        $this->assertSame('https://ferienlager.example.org', Settings::get('public_url'));
-        $this->assertSame('https://ferienlager.example.org', PublicUrl::get());
+        $this->assertSame('https://verein.example.org', Settings::get('public_url'));
+        $this->assertSame('https://verein.example.org', PublicUrl::get());
         $this->assertSame('ok', PublicUrl::check()['status']);
     }
 
     public function test_an_address_that_cannot_be_used_is_refused(): void
     {
-        $this->get('https://camp.example.org/install?lang=en&token='.self::INSTALL_TOKEN);
+        $this->get('https://club.example.org/install?lang=en&token='.self::INSTALL_TOKEN);
         $step = ['step' => 4, 'locale' => 'en', 'organisation' => 'Example Camp'];
-        $this->post('https://camp.example.org/install', $step + ['public_url' => 'http://camp.example.org'])->assertSessionHasErrors('public_url');
-        $this->post('https://camp.example.org/install', $step + ['public_url' => 'https://camp.example.org/admin'])->assertSessionHasErrors('public_url');
-        $this->post('https://camp.example.org/install', $step + ['public_url' => 'https://camp.example.org'])->assertRedirectContains('/install?step=5');
+        $this->post('https://club.example.org/install', $step + ['public_url' => 'http://club.example.org'])->assertSessionHasErrors('public_url');
+        $this->post('https://club.example.org/install', $step + ['public_url' => 'https://club.example.org/admin'])->assertSessionHasErrors('public_url');
+        $this->post('https://club.example.org/install', $step + ['public_url' => 'https://club.example.org'])->assertRedirectContains('/install?step=5');
     }
 }

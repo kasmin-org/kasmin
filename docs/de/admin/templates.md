@@ -313,7 +313,7 @@ Scope `finance:read` (wie die Rechnungen); geändert werden Vorlagen im Editor.
 Beispiel:
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" "https://ferienlager.example.org/api/v1/document-templates/3/preview?variant=open" -o vorschau.pdf
+curl -H "Authorization: Bearer $TOKEN" "https://verein.example.org/api/v1/document-templates/3/preview?variant=open" -o vorschau.pdf
 ```
 
 ## 11. Grenzen

@@ -258,7 +258,7 @@ class SetupStagesTest extends TestCase
         $this->assertSame(['tls', ''], array_values(array_intersect_key(\ks_database_input(['db_tls' => 'tls', 'db_ca' => '']), ['tls' => 1, 'ca' => 1])));
         $this->assertSame(['none', ''], array_values(array_intersect_key(\ks_database_input(['db_tls' => 'none', 'db_ca' => '/x']), ['tls' => 1, 'ca' => 1])));
         copy(base_path('.env.example'), $this->dir.'/.env.example');
-        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'db.example.net', 'port' => '3306', 'name' => 'k', 'user' => 'k', 'password' => 'p', 'tls' => 'tls', 'ca' => $this->dir.'/ca.pem'], 'https://camp.example.org', true);
+        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'db.example.net', 'port' => '3306', 'name' => 'k', 'user' => 'k', 'password' => 'p', 'tls' => 'tls', 'ca' => $this->dir.'/ca.pem'], 'https://club.example.org', true);
         $env = (string) file_get_contents($this->dir.'/.env');
         $this->assertMatchesRegularExpression('/^DB_SSL=tls$/m', $env);
         $this->assertMatchesRegularExpression('#^MYSQL_ATTR_SSL_CA=.*/ca\.pem$#m', $env);
@@ -360,7 +360,7 @@ class SetupStagesTest extends TestCase
         $this->assertFalse(\ks_setup_locked($this->dir, ''));
         $this->assertTrue(\ks_setup_locked($this->dir, 'docker'));
         copy(base_path('.env.example'), $this->dir.'/.env.example');
-        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'k', 'user' => 'k', 'password' => 'p'], 'https://camp.example.org');
+        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'k', 'user' => 'k', 'password' => 'p'], 'https://club.example.org');
         $this->assertTrue(\ks_setup_locked($this->dir, ''));
         unlink($this->dir.'/.env');
         $this->assertFileExists($this->dir.'/'.\KASMIN_CONFIGURED_MARKER);

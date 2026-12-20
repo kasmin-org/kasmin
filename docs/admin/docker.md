@@ -39,7 +39,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 
 | Variable | Meaning |
 |---|---|
-| `KASMIN_PUBLIC_URL` | address of the installation, e.g. `https://camp.example.org`: links in mails, redirect, certificate |
+| `KASMIN_PUBLIC_URL` | address of the installation, e.g. `https://club.example.org`: links in mails, redirect, certificate |
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | name of the organisation, first administrator |
 | `KASMIN_LOCALE` (`de`/`en`) | the language of the installation and of the standard content |
 | `KASMIN_TEMPLATE` (`club`/`children`/`camp`/`none`) | the [template](../operations/installation.md#templates) the installation begins with: club, club with children, camp (default) or no standard content |

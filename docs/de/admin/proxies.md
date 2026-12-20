@@ -31,7 +31,7 @@ Zwei Stellen, die zusammenwirken ([Einzelheiten](../operations/hosting.md#kasmin
 | **Cloudflare → nginx → Kasmin** | **Cloudflare** | – | **die Adresse von nginx**, z. B. `127.0.0.1` |
 
 Eine Zeile in `.env` zählt ab der nächsten Anfrage. In allen Beispielen lauscht Kasmin auf `127.0.0.1:8080` (sein eigener Webserver
-oder der Container), und der Proxy stellt HTTPS für `ferienlager.example.org` bereit.
+oder der Container), und der Proxy stellt HTTPS für `verein.example.org` bereit.
 
 ## Cloudflare direkt vor Kasmin
 
@@ -55,9 +55,9 @@ server {
     listen 443 ssl;
     listen [::]:443 ssl;
     http2 on;
-    server_name ferienlager.example.org;
-    ssl_certificate     /etc/letsencrypt/live/ferienlager.example.org/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/ferienlager.example.org/privkey.pem;
+    server_name verein.example.org;
+    ssl_certificate     /etc/letsencrypt/live/verein.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/verein.example.org/privkey.pem;
 
     client_max_body_size 20m;     # Uploads (Belege, Importe): mindestens die Grenze von PHP
     proxy_read_timeout   300s;    # der Cronjob über seine Webadresse darf bis zu 240 Sekunden laufen
@@ -97,7 +97,7 @@ nimmt von jeder den letzten Wert – den, den Apache dazugeschrieben hat.
 `reverse_proxy` sendet `X-Forwarded-For`, `X-Forwarded-Proto` und `X-Forwarded-Host` von selbst und holt sich das Zertifikat selbst:
 
 ```text
-ferienlager.example.org {
+verein.example.org {
     reverse_proxy 127.0.0.1:8080
 }
 ```
@@ -118,7 +118,7 @@ services:
       KASMIN_TRUSTED_PROXIES: "172.30.0.0/24"    # wirkt schon vor der ersten Anmeldung
     labels:
       traefik.enable: "true"
-      traefik.http.routers.kasmin.rule: Host(`ferienlager.example.org`)
+      traefik.http.routers.kasmin.rule: Host(`verein.example.org`)
       traefik.http.routers.kasmin.tls.certresolver: letsencrypt
       traefik.http.services.kasmin.loadbalancer.server.port: "80"
     networks: [proxy]
@@ -143,7 +143,7 @@ unterstützt.
 
 ```text
 frontend web
-    bind :443 ssl crt /etc/haproxy/ferienlager.example.org.pem
+    bind :443 ssl crt /etc/haproxy/verein.example.org.pem
     timeout client 300s
     default_backend kasmin
 backend kasmin
@@ -176,7 +176,7 @@ dem erfahren, was Cloudflare gesagt hat, und nie von jemandem, der nginx an Clou
                                                              X-Forwarded-For: 203.0.113.7,       ist Cloudflare → Besucher 203.0.113.7,
                                                                               173.245.48.10      https, „über Cloudflare“
                                                              X-Forwarded-Proto: https
-                                                             X-Forwarded-Host / Host: ferienlager.example.org
+                                                             X-Forwarded-Host / Host: verein.example.org
 
  Angreifer 198.51.100.9 ────────────────────────────────► nginx (443)  sendet CF-Connecting-IP: 10.0.0.1
                                                              real_ip: nicht von Cloudflare → bleibt 198.51.100.9
@@ -230,7 +230,7 @@ real_ip_header    CF-Connecting-IP;
 real_ip_recursive off;
 ```
 
-Die Seite (`http`-Kontext von nginx, z. B. `/etc/nginx/conf.d/ferienlager.example.org.conf`):
+Die Seite (`http`-Kontext von nginx, z. B. `/etc/nginx/conf.d/verein.example.org.conf`):
 
 ```nginx
 # X-Forwarded-For für Kasmin: was Cloudflare gesendet hat, dann die Adresse, von der nginx die Anfrage bekommen hat – der
@@ -244,10 +244,10 @@ server {
     listen 443 ssl;
     listen [::]:443 ssl;
     http2 on;
-    server_name ferienlager.example.org;
+    server_name verein.example.org;
     # Cloudflare „Full (strict)“: ein Origin-Zertifikat von Cloudflare oder Let's Encrypt.
-    ssl_certificate     /etc/nginx/tls/ferienlager.example.org.pem;
-    ssl_certificate_key /etc/nginx/tls/ferienlager.example.org.key;
+    ssl_certificate     /etc/nginx/tls/verein.example.org.pem;
+    ssl_certificate_key /etc/nginx/tls/verein.example.org.key;
 
     include /etc/nginx/snippets/cloudflare-real-ip.conf;   # $remote_addr = Besucher, nur für die Bereiche von Cloudflare
 
@@ -267,7 +267,7 @@ server {
 server {   # einfaches HTTP leitet nur um (Cloudflare „Always use HTTPS“ tut dasselbe)
     listen 80;
     listen [::]:80;
-    server_name ferienlager.example.org;
+    server_name verein.example.org;
     return 301 https://$host$request_uri;
 }
 ```
@@ -279,7 +279,7 @@ Was die Zeilen tun:
 - `X-Forwarded-For` endet mit `$realip_remote_addr`, dem Server von Cloudflare. Das ist die Adresse, die Kasmin mit der Liste von
   Cloudflare vergleicht; `$proxy_add_x_forwarded_for` würde stattdessen den Besucher anhängen, und Kasmin würde dann
   `CF-Connecting-IP` ignorieren.
-- `X-Forwarded-Proto $scheme` ergibt `https` (nginx stellt es bereit); `Host` und `X-Forwarded-Host` behalten `ferienlager.example.org`. Bei
+- `X-Forwarded-Proto $scheme` ergibt `https` (nginx stellt es bereit); `Host` und `X-Forwarded-Host` behalten `verein.example.org`. Bei
   der Art Cloudflare liest Kasmin den Host aus `Host`.
 - `proxy_read_timeout 120s`: Der Standard von nginx (60 s) würde einen Aufruf des Cronjobs über seine Webadresse beenden, dem Kasmin
   über Cloudflare 90 Sekunden gibt.

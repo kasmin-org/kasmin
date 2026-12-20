@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment:
-      KASMIN_PUBLIC_URL: https://camp.example.org            # ← change: the address of your Kasmin
+      KASMIN_PUBLIC_URL: https://club.example.org            # ← change: the address of your Kasmin
       KASMIN_TLS: letsencrypt
       KASMIN_LETSENCRYPT_EMAIL: office@example.org           # ← change: Let's Encrypt writes here about the certificate
       KASMIN_MAIL_HOST: mail.example.org                     # ← change: SMTP server of the mailbox Kasmin sends from

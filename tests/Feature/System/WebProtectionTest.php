@@ -33,7 +33,7 @@ class WebProtectionTest extends TestCase
         app()->setLocale('en');
         app(Defaults::class)->install('en');
         Cache::flush();
-        config(['app.url' => 'https://camp.example.org', 'kasmin.runtime' => null]);
+        config(['app.url' => 'https://club.example.org', 'kasmin.runtime' => null]);
     }
 
     protected function tearDown(): void
@@ -182,7 +182,7 @@ class WebProtectionTest extends TestCase
      */
     public function test_a_redirect_to_https_is_followed(): void
     {
-        config(['app.url' => 'http://camp.example.org']);
+        config(['app.url' => 'http://club.example.org']);
         $requests = [];
         Http::fake(function (Request $request) use (&$requests) {
             $requests[] = $request->url();
@@ -190,14 +190,14 @@ class WebProtectionTest extends TestCase
             $path = (string) parse_url($url, PHP_URL_PATH);
 
             return match (true) {
-                str_starts_with($url, 'http://camp.example.org/') => Http::response('', 301, ['Location' => 'https://www.camp.example.org'.$path]),
-                $url === 'https://www.camp.example.org/.env' => Http::response("APP_KEY=base64:xxx\n"),
-                $url === 'https://www.camp.example.org/composer.json' => Http::response('', 302, ['Location' => 'https://elsewhere.example.net/composer.json']),
+                str_starts_with($url, 'http://club.example.org/') => Http::response('', 301, ['Location' => 'https://www.club.example.org'.$path]),
+                $url === 'https://www.club.example.org/.env' => Http::response("APP_KEY=base64:xxx\n"),
+                $url === 'https://www.club.example.org/composer.json' => Http::response('', 302, ['Location' => 'https://elsewhere.example.net/composer.json']),
                 default => Http::response('Not found', 404),
             };
         });
         $this->assertSame(['/.env'], app(WebProtection::class)->exposed(fresh: true));
-        $this->assertContains('https://www.camp.example.org/.env', $requests);
+        $this->assertContains('https://www.club.example.org/.env', $requests);
         $this->assertNotContains('https://elsewhere.example.net/composer.json', $requests, 'no other host');
         $this->assertSame('error', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'web_protection')['status'] ?? null);
 

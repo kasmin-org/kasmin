@@ -4,10 +4,10 @@ Kasmin hat zwei Türen, beide unter der Adresse Ihrer Installation:
 
 | Adresse | Für | Was es ist |
 |---|---|---|
-| `https://ferienlager.example.org/admin` | die Verwaltung: Administration, Vorstand, Leitung, Team mit Rechten | die **Verwaltung**: Personen, Veranstaltungen, Mails, Rechnungen, Einstellungen |
-| `https://ferienlager.example.org/portal` | Erziehungsberechtigte, Teilnehmende, Mitglieder, Team | das **Portal**: die eigenen Daten, Kinder, Anmeldungen, Rechnungen ([Portal-Handbuch](../portal/overview.md)) |
+| `https://verein.example.org/admin` | die Verwaltung: Administration, Vorstand, Leitung, Team mit Rechten | die **Verwaltung**: Personen, Veranstaltungen, Mails, Rechnungen, Einstellungen |
+| `https://verein.example.org/portal` | Erziehungsberechtigte, Teilnehmende, Mitglieder, Team | das **Portal**: die eigenen Daten, Kinder, Anmeldungen, Rechnungen ([Portal-Handbuch](../portal/overview.md)) |
 
-Die Startseite `https://ferienlager.example.org/` führt alle, die angemeldet sind, zur richtigen Tür: Personen mit einer Rolle
+Die Startseite `https://verein.example.org/` führt alle, die angemeldet sind, zur richtigen Tür: Personen mit einer Rolle
 in der Verwaltung nach `/admin`, alle anderen nach `/portal`. Für beides gibt es eine Anmeldung.
 
 ## 1. Anmelden
@@ -18,7 +18,7 @@ keine Mail an, korrigieren Sie den Mailserver unter *Administration → E-Mail-V
 
 Später und bei Docker:
 
-1. Öffnen Sie `https://ferienlager.example.org/admin`. Sie landen auf der Seite **Anmelden**.
+1. Öffnen Sie `https://verein.example.org/admin`. Sie landen auf der Seite **Anmelden**.
 2. Geben Sie die **E-Mail-Adresse der ersten Person mit Administrationsrechten** ein, die Sie bei der Installation
    angegeben haben, und tippen Sie auf **Anmeldelink senden**.
 3. Kasmin schickt eine Mail *Ihr Anmeldelink für …* mit einem Link und einem Code aus sechs Zeichen, z. B. `K7M-2QX`.
@@ -37,10 +37,10 @@ gleich, darum kann sie nicht sagen, was schiefging.
 
 ## 2. Sich in der Verwaltung zurechtfinden
 
-Die Leiste oben hat die Bereiche **Personen**, **Veranstaltungen**, **Kommunikation**, **Buchhaltung** und
+Die Leiste oben hat die Bereiche **Personen**, **Veranstaltungen**, **Kommunikation**, **Finanzen** und
 **Administration**; die Navigation links zeigt die Seiten des offenen Bereichs. Jede Seite hat unter ihrem Titel einen
-Link **Hilfe zu dieser Seite**, der die passende Seite dieser Dokumentation öffnet; die Seiten des Bereichs **Buchhaltung**
-haben stattdessen oben rechts einen Knopf **Anleitung**. Der Bereich **Buchhaltung** hat ein eigenes Menü mit zehn Einträgen –
+Link **Hilfe zu dieser Seite**, der die passende Seite dieser Dokumentation öffnet; die Seiten des Bereichs **Finanzen**
+haben stattdessen oben rechts einen Knopf **Anleitung**. Der Bereich **Finanzen** hat ein eigenes Menü mit zehn Einträgen –
 Seiten, die zusammengehören, sind Tabs – und oben die Buchungsperiode, in der Sie arbeiten
 ([Das Menü der Buchhaltung](../admin/accounting.md#menu)).
 
@@ -86,7 +86,7 @@ Administrierenden, bis das erledigt ist. Einzelheiten: [System → Schlüssel si
 
 ## 6. Das Portal
 
-Öffnen Sie `https://ferienlager.example.org/portal`. Als erste Person mit Administrationsrechten haben Sie keine Kinder, darum
+Öffnen Sie `https://verein.example.org/portal`. Als erste Person mit Administrationsrechten haben Sie keine Kinder, darum
 sagt das Portal, dass Ihr Konto für die Verwaltung ist, und bietet **Zur Verwaltungsoberfläche** an. Um das Portal so zu
 sehen, wie eine Familie es sieht, öffnen Sie eine Person in der Verwaltung (*Personen → Personen*) und tippen auf **Als
 Erziehungsberechtigte anzeigen**: Das Portal öffnet sich nur lesend, genau so, wie diese Person es sieht, und die Vorschau

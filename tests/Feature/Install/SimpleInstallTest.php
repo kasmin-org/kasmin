@@ -31,7 +31,7 @@ class SimpleInstallTest extends TestCase
         'w0123.webhost.example' => ['198.51.100.20'],
         'w0123.webhost.example.both' => ['198.51.100.20', '2001:db8::77'],
         'webserver.local' => ['198.51.100.20'],
-        'camp.example.org' => ['198.51.100.20', '2001:db8::77'],
+        'club.example.org' => ['198.51.100.20', '2001:db8::77'],
         'evil.example' => ['203.0.113.66'],
         'evil-mixed.example' => ['198.51.100.20', '203.0.113.66'],
     ];
@@ -177,7 +177,7 @@ class SimpleInstallTest extends TestCase
         $this->assertSame(['10.1.1.1', '198.51.100.20'], \ks_own_addresses(['LOCAL_ADDR' => '10.1.1.1'], $resolve, 'webserver.local', fn () => []));
         // The Host header proves nothing (review before 0.52): whoever calls the page chooses it, also a name of their own.
         $this->assertSame(['198.51.100.20'], \ks_own_addresses(['SERVER_ADDR' => '198.51.100.20', 'HTTP_HOST' => 'Camp.Example.org:443'], $resolve, '', fn () => []));
-        $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'camp.example.org'], $resolve, '', fn () => []), 'without an address of the server itself, the Host header proves nothing');
+        $this->assertSame([], \ks_own_addresses(['HTTP_HOST' => 'club.example.org'], $resolve, '', fn () => []), 'without an address of the server itself, the Host header proves nothing');
         $this->assertSame(['2001:db8::77'], \ks_own_addresses(['SERVER_ADDR' => '2001:0DB8:0:0::77'], $resolve, '', fn () => []), 'one spelling of IPv6');
 
         // The attack: a name of the caller that leads to this server AND to their database, sent as Host header to a server that
@@ -307,7 +307,7 @@ class SimpleInstallTest extends TestCase
         touch($target.'/.kasmin-setup-0123456789abcdef', time() - 3600);
         try {
             \ks_install('https://example.org/never.zip', 'x', $target, ['driver' => 'mariadb', 'host' => '127.0.0.1', 'port' => '1', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'],
-                'https://camp.example.org', ['kasmin-setup.php']);
+                'https://club.example.org', ['kasmin-setup.php']);
             $this->fail('installed without a database');
         } catch (\Throwable) {
             // expected: no database on port 1
@@ -326,15 +326,15 @@ class SimpleInstallTest extends TestCase
         $this->assertSame([], \ks_cleanup($this->dir, $this->dir.'/kasmin-setup.php'), 'nothing left, nothing to report');
 
         $token = str_repeat('ab', 16);
-        $form = \ks_handover_form('https://camp.example.org/', $token, 'en');
-        $this->assertStringContainsString('<form method="post" action="https://camp.example.org/install/handover" id="handover">', $form);
+        $form = \ks_handover_form('https://club.example.org/', $token, 'en');
+        $this->assertStringContainsString('<form method="post" action="https://club.example.org/install/handover" id="handover">', $form);
         $this->assertStringContainsString('<input type="hidden" name="token" value="'.$token.'">', $form);
         $this->assertSame(1, substr_count($form, $token), 'the token only in the body of the request, never in an address');
         $this->assertStringContainsString('name="lang" value="en"', $form);
         $this->assertStringContainsString('document.getElementById("handover").submit();', $form, 'sent at once');
         $this->assertStringContainsString('<button type="submit">Continue to the installation</button>', $form, 'and without JavaScript by the button');
-        $this->assertStringContainsString('Weiter zur Installation', \ks_handover_form('https://camp.example.org', $token, 'de'));
-        $this->assertStringContainsString('&quot;', \ks_handover_form('https://camp.example.org/"x', $token, 'de'), 'escaped');
+        $this->assertStringContainsString('Weiter zur Installation', \ks_handover_form('https://club.example.org', $token, 'de'));
+        $this->assertStringContainsString('&quot;', \ks_handover_form('https://club.example.org/"x', $token, 'de'), 'escaped');
     }
 
     public function test_the_web_page_installs_into_its_folder_checks_the_database_first_and_cleans_up(): void
@@ -384,7 +384,7 @@ class SimpleInstallTest extends TestCase
     public function test_a_unix_socket_is_written_as_db_socket(): void
     {
         copy(base_path('.env.example'), $this->dir.'/.env.example');
-        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => '/var/run/mysqld/mysqld.sock', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'], 'https://camp.example.org');
+        \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => '/var/run/mysqld/mysqld.sock', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin', 'password' => 'pw'], 'https://club.example.org');
         $env = (string) file_get_contents($this->dir.'/.env');
         $this->assertStringContainsString("\nDB_HOST=localhost\n", $env);
         $this->assertMatchesRegularExpression('#^DB_SOCKET=/var/run/mysqld/mysqld\.sock$#m', $env);

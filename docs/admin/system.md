@@ -13,12 +13,12 @@ it stays exactly as it is when the language is changed.
 ## Public address
 
 *Administration → Global settings → System → Public URL* is the address of the installation, e.g.
-`https://camp.example.org`. **Every link in a mail** leads there – login links and codes, the portal, approvals,
+`https://club.example.org`. **Every link in a mail** leads there – login links and codes, the portal, approvals,
 unsubscribing, the preferences –, and so do the links of the cron job and of commands. It is
 **required**:
 
 - It must start with `https://`; `http://` only for `localhost`, `127.x.x.x`, `[::1]` and `*.localhost` (development on
-  your own computer). A port is allowed (`https://camp.example.org:8443`), a folder too (`https://example.org/camp`, for
+  your own computer). A port is allowed (`https://club.example.org:8443`), a folder too (`https://example.org/club`, for
   Docker behind a proxy); a slash at the end is removed.
 - Not allowed: a user or password, `?…`, `#…`, spaces, and the address of a page or of the folder `public/` instead of the
   installation (`…/admin`, `…/install`, `…/login`, `…/portal`, `…/public`, `…/index.php`) – the field says why.
@@ -48,10 +48,10 @@ proposal = address an administrator opened the admin interface with last (rememb
 
 Until it is confirmed, the links of mails use the proposal (commands and the web cron job) – so mails never silently go
 out with an address nobody checked: the system status is red and the administrators were told. Example: the installation
-was opened by its administrators at `https://camp.example.org`, `.env` still has `APP_URL=http://localhost`: the proposal
-is `https://camp.example.org`; saving the global settings confirms it.
+was opened by its administrators at `https://club.example.org`, `.env` still has `APP_URL=http://localhost`: the proposal
+is `https://club.example.org`; saving the global settings confirms it.
 
-An address the rules refuse (e.g. `http://camp.example.org`, set by hand in `.env`) is used as it is, but the system status
+An address the rules refuse (e.g. `http://club.example.org`, set by hand in `.env`) is used as it is, but the system status
 is red until it is corrected. Pages of the admin interface always use the address they were opened with; the web cron job
 (`/system/cron`) makes its links with the public address, not with the address the cron service called.
 
@@ -549,7 +549,7 @@ browser gets the index of the pages the person may open with the page and search
 ## Help
 
 *Help for this page* under the title of every page of the admin interface opens the matching page of this documentation, in the
-version that is installed and in the language of the interface. The pages of the area Accounting have the button **Guide** at
+version that is installed and in the language of the interface. The pages of the area Finance have the button **Guide** at
 the top right instead, which opens the matching section ([Accounting](accounting.md)).
 
 Every page of the navigation also explains itself: between its title and *Help for this page* stand one to three sentences on

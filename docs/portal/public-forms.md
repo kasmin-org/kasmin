@@ -1,7 +1,7 @@
 # Public forms
 
 Some things work **without a login**: your organisation publishes forms with an address such as
-`https://camp.example.org/f/summer-camp`, links them on its website or sends the link by mail. The start page of Kasmin
+`https://club.example.org/f/summer-camp`, links them on its website or sends the link by mail. The start page of Kasmin
 also lists the forms your organisation chose to show there.
 
 ## The kinds of forms

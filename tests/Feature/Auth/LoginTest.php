@@ -63,13 +63,13 @@ class LoginTest extends TestCase
      */
     public function test_the_link_of_a_login_mail_is_on_the_address_of_the_installation_not_on_the_host_of_the_request(): void
     {
-        config(['app.url' => 'https://camp.example.org']);
+        config(['app.url' => 'https://club.example.org']);
         $this->guardian();
         Mail::fake();
         $this->post('http://evil.example/login', ['email' => 'guardian@example.org'])->assertRedirect();
         Mail::assertSent(LoginLinkMail::class, function (LoginLinkMail $mail) {
-            $this->assertStringStartsWith('https://camp.example.org/login/link/', $mail->url);
-            $this->assertStringEndsWith('login link for camp.example.org', (string) $mail->envelope()->subject);
+            $this->assertStringStartsWith('https://club.example.org/login/link/', $mail->url);
+            $this->assertStringEndsWith('login link for club.example.org', (string) $mail->envelope()->subject);
 
             return true;
         });

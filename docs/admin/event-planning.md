@@ -77,7 +77,7 @@ archived events are never shown.
 To show the page or a public form on your website, add `?embed=1` to its address – nothing has to be set up in Kasmin:
 
 ```html
-<iframe src="https://camp.example.org/f/alumni?embed=1" style="width:100%;height:900px;border:0"></iframe>
+<iframe src="https://club.example.org/f/alumni?embed=1" style="width:100%;height:900px;border:0"></iframe>
 ```
 
 **Which pages may be embedded** (before, only the websites of the setting *Websites that may

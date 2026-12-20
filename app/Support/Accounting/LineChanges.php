@@ -319,7 +319,7 @@ class LineChanges
             $source instanceof Invoice => ['invoice_lines', 'invoice_id', 'revenue_account_id', 'cost_center_id'],
             default => null,
         };
-        if ($where === null || $source === null) {
+        if ($where === null) {
             return;
         }
         [$table, $id, $accountColumn, $centerColumn] = $where;

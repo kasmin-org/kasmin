@@ -94,7 +94,7 @@ class SupplierInvoices
         }
         $account = $this->account($data['account_id'] ?? null);
         $event = filled($data['event_id'] ?? null) ? (Event::query()->find((int) $data['event_id']) ?? throw AccountingException::because('event')) : null;
-        $center = app(ExpenseClaims::class)->costCenterFor($event, $data['cost_center_id'] ?? null, $account);
+        $center = app(ExpenseClaims::class)->costCenterFor($event, $data['cost_center_id'] ?? null);
         $path = $this->storeReceipt($data['receipt'] ?? null);
 
         try {

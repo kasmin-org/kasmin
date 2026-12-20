@@ -295,8 +295,8 @@ ihre Gruppen mit ihren Konten:
   schalten Sie es stattdessen inaktiv; den Mistkübel gibt es nur, wo Löschen geht.
 - **Konto anlegen** am Ende einer Gruppe fragt nur den **Namen** (und die Nummer, wenn Nummern verwendet werden): Die Art ist die
   der Gruppe, das Konto steht am Ende der Gruppe und ist aktiv. **+ Gruppe** fügt einer Art eine Gruppe hinzu, an ihrem Ende.
-- **✎** bei einem Konto ändert Namen, Nummer, Gruppe (eine Gruppe einer anderen Art ändert die Art), Geldkonto und IBAN (Vermögen),
-  die Standard-Kostenstelle (Erträge und Aufwände) und aktiv. ✎ bei einer Gruppe benennt sie um; gelöscht wird eine Gruppe nur, solange
+- **✎** bei einem Konto ändert Namen, Nummer, Gruppe (eine Gruppe einer anderen Art ändert die Art), Geldkonto und IBAN (Vermögen)
+  und aktiv. ✎ bei einer Gruppe benennt sie um; gelöscht wird eine Gruppe nur, solange
   sie leer und nicht die letzte ihrer Art ist.
 
 **Die Art eines Kontos bleibt**, solange es ein Systemkonto ist, Buchungen hat, oder eine Mitgliedsart, eine Rate einer
@@ -705,8 +705,7 @@ Einkauf für Verpflegung und Material, bar bezahlt:
 | Material | 12,50 | |
 | Kasse | | 42,50 |
 
-Erträge und Aufwände bekommen immer eine Kostenstelle; ohne Angabe die Standard-Kostenstelle des Kontos oder die
-Standard-Kostenstelle. Die Nummern laufen über alle Jahre. Eine Buchung wird nie geändert oder gelöscht: **Stornieren** bucht dieselben
+Erträge und Aufwände bekommen immer eine Kostenstelle; ohne Angabe die Standard-Kostenstelle. Die Nummern laufen über alle Jahre. Eine Buchung wird nie geändert oder gelöscht: **Stornieren** bucht dieselben
 Beträge auf den Gegenseiten, so bleibt alles nachvollziehbar – am Tag im Feld *Datum*, ohne Änderung der Tag der Buchung, solange ihre
 Periode offen ist, sonst heute (er braucht wie jede Buchung eine offene Periode). Hier storniert werden eingegebene Buchungen,
 Umbuchungen zwischen Fonds und eingegebene Eröffnungen; Buchungen aus Belegen und die Eröffnung der offenen Posten werden über die Belege
@@ -768,33 +767,31 @@ Einschalten und Ausschalten fragen einmal nach und gelten sofort; später einges
 Standard-Kostenstelle, *Allgemein*. Ausgeschaltet wird alles auf sie gebucht, und das Feld ist ausgeblendet. Wieder ausschalten geht
 nur, solange es genau eine Kostenstelle gibt und sie ihr Ergebnis trägt.
 
-Eine Kostenstelle ist **eine über alle Jahre** und **je Periode aktiv oder nicht**: Eine neue Periode übernimmt die aktiven, inaktive
-verschwinden aus der Auswahl, behalten aber ihre Buchungen in früheren Perioden, und ein Projekt, das wiederkommt, wird einfach wieder
-aktiviert – sein Fonds läuft weiter. Jede Kostenstelle hat eine Art:
+Eine Kostenstelle ist **eine über alle Jahre** und **aktiv** oder nicht (✎ *Aktiv*, wie bei einem Konto): Eine inaktive wird für neue
+Buchungen und Belege nicht mehr angeboten, behält ihre Buchungen, und was sie schon nennt (eine noch nicht freigegebene Auslage, eine
+Anlage), bucht weiter auf sie. Ein Projekt, das wiederkommt, wird einfach wieder aktiviert – sein Fonds läuft weiter. Die
+Standard-Kostenstelle ist immer aktiv und lässt sich nicht löschen; benennen Sie sie um, wenn *Allgemein* nicht passt. Jede
+Kostenstelle hat eine Art:
 
 - **Trägt ihr Ergebnis**: Beim Abschluss geht ihr Ergebnis in ihren Fonds.
 - **Wird umgelegt**: Sie hat keinen Fonds; beim Abschluss werden ihre Kosten nach dem Umlageschlüssel der Periode auf Kostenstellen
   verteilt, die ihr Ergebnis tragen. Umlagen gehen nie an eine Kostenstelle, die selbst umgelegt wird.
 
 **Löschen** geht nicht bei der Standard-Kostenstelle, solange ein Schlüssel einer offenen Periode ihr eine Umlage gibt, und solange sie
-Buchungen in abgeschlossenen Perioden hat (diese wiedereröffnen oder die Kostenstelle stattdessen inaktiv schalten). Ihre Buchungen werden in
-eine andere Kostenstelle verschoben; eingegebene Buchungen in offenen Perioden lassen sich stattdessen endgültig löschen, nachdem Sie den
-angezeigten Satz eingetippt haben, z. B. *3 Buchungen sollen endgültig gelöscht werden.* Vorher wird eine Sicherung erstellt.
+Buchungen in abgeschlossenen Perioden hat (diese wiedereröffnen oder die Kostenstelle stattdessen inaktiv schalten). **Buchungen werden
+nie gelöscht:** Solange etwas die Kostenstelle nennt, fragt *Löschen* nach der Kostenstelle, auf die alles kommt – Buchungen, Budgets,
+Veranstaltungsreihen, Mitgliedsarten, Zeilen von Einzelrechnungen, die Startstände der Eröffnung, woanders gebuchte Zahlungen und die
+Belege, die später auf sie buchen (Auslagen, Eingangsrechnungen, Anlagen). Vorher wird eine Sicherung erstellt. Eine Kostenstelle, die
+nichts nennt, wird sofort gelöscht.
 
-Alles, was die Kostenstelle nennt, zieht mit den Buchungen um: Veranstaltungsreihen, Raten, Mitgliedsarten, Zeilen von
-Einzelrechnungen, die Startstände der Eröffnung, Budgets, die Standard-Kostenstelle von Konten – und die Belege, die später auf sie
-buchen: Auslagen, Eingangsrechnungen (ihre Zahlungen und eine Stornierung buchen auf die Kostenstelle der Rechnung) und Anlagen
-(Abschreibung und Ausscheiden). Löschen *mit* den Buchungen wird abgelehnt, solange offene Belege sie nennen, z. B.
-*Belege, die noch buchen, nennen diese Kostenstelle (1 offene Auslage, 1 Anlage)*: Sie würden später sonst auf die
-Standard-Kostenstelle buchen. Verschieben Sie sie mit den Buchungen, oder schließen Sie sie zuerst ab (Auslage entscheiden, Anlage
-ausscheiden); erledigte Belege verlieren nur die Kostenstelle.
+Beispiel: *Wanderung 2026* hat 12 Buchungen und ein Budget. *Löschen* → *Verschieben nach: Wandern* → die 12 Buchungen und das Budget
+stehen auf *Wandern*, *Wanderung 2026* ist weg. Wer sie nur aus der Auswahl haben will, schaltet sie stattdessen inaktiv.
 
 ### Eine Kostenstelle je Veranstaltungsreihe
 
 Jede **Veranstaltungsreihe** bucht auf eine Kostenstelle, und jede Veranstaltung der Reihe bucht darauf – eine **Kostenstelle je
 Veranstaltung gibt es nicht**. *Veranstaltungen → Veranstaltungsreihen → Neu*: Das Feld *Kostenstelle* schlägt **Neue Kostenstelle
-mit dem Namen der Reihe** vor; beim Speichern wird sie angelegt (sie trägt ihr Ergebnis in den Allgemeinen Fonds und ist in jeder
-offenen Periode aktiv), oder die Kostenstelle, die schon so heißt, wird verwendet. Wählen Sie stattdessen eine bestehende, wenn zwei
+mit dem Namen der Reihe** vor; beim Speichern wird sie angelegt (sie trägt ihr Ergebnis in den Allgemeinen Fonds), oder die Kostenstelle, die schon so heißt, wird verwendet. Wählen Sie stattdessen eine bestehende, wenn zwei
 Reihen zum selben Projekt gehören.
 
 ```text
@@ -803,11 +800,12 @@ Reihen zum selben Projekt gehören.
    ├─ Ferienlager 2028  ─┼── Rechnungen, Auslagen und Eingangsrechnungen der Veranstaltung
    └─ Ferienlager 2029  ─┘
  Reihe „Alumni-Wochenende" ──────────► Kostenstelle „Alumni-Wochenende"
- eine Veranstaltung ohne Reihe ──────► die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle
+ eine Veranstaltung ohne Reihe ──────► die Standard-Kostenstelle
 ```
 
-Worauf eine Buchung einer Veranstaltung kommt, in dieser Reihenfolge: die Kostenstelle der Rate oder der Mitgliedschaftsart (bei
-Beiträgen), dann die der **Reihe** der Veranstaltung, dann die Standard-Kostenstelle des Kontos, dann die Standard-Kostenstelle.
+**Eine Regel entscheidet die Kostenstelle** einer Buchung aus einem Beleg, in dieser Reihenfolge: die an der Zeile gewählte
+(Einzelrechnungen, Auslagen, Eingangsrechnungen, Anlagen, eingegebene Buchungen), sonst die der Mitgliedsart (Mitgliedsbeiträge),
+sonst die der **Reihe** der Veranstaltung, sonst die Standard-Kostenstelle. Eine Kostenstelle je Rate oder je Konto gibt es nicht.
 
 **Warum eine je Reihe:** Die Jahre eines Projekts werden auf einer Kostenstelle verglichen, und ihr Fonds sammelt sie über die Jahre;
 eine Kostenstelle je Veranstaltung ergäbe jedes Jahr eine neue. Die Statistik je Veranstaltung und das Feld *Veranstaltung* in den
@@ -884,7 +882,7 @@ Tests von Kasmin.
 
 Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts und lässt sich jederzeit
 ändern, solange die Periode offen ist. Budgets sind optional: Es gibt sie nur, solange *Budgets verwenden* eingeschaltet ist
-([unten](#budgets-verwenden)). *Buchungsperioden → Budget* plant jede Kostenstelle, die in der Periode aktiv ist, auf
+([unten](#budgets-verwenden)). *Buchungsperioden → Budget* plant jede Kostenstelle, die aktiv ist oder in der Periode Buchungen oder ein Budget hat, auf
 **eine von zwei Arten**:
 
 1. **Geplantes Ergebnis** – ein Betrag: Erträge minus Kosten, ein geplanter Verlust also mit Minus. Beispiel: Die Verwaltung plant
@@ -949,7 +947,7 @@ ist. Wenn er als Ausgangspunkt passt, übernehmen Sie ihn und ändern, was ander
   als *Kostenstelle / Konto: alt → neu* da (*entfällt* für einen Wert, den die vorige Periode nicht geplant hat); bei mehr die ersten fünf
   und eine Zeile *… und N weitere*, die die übrigen mit einem Tippen aufklappt (kein Darüberfahren – das geht auch am Handy).
 
-Übernommen werden die geplanten Ergebnisse und die Budgets je Konto jeder Kostenstelle, die **in der neuen Periode aktiv ist**, so wie
+Übernommen werden die geplanten Ergebnisse und die Budgets je Konto jeder **aktiven** Kostenstelle, so wie
 sie geplant waren – je Konto bleibt je Konto. Das Übernehmen **ersetzt das ganze Budget** der Periode: Auch Werte, die die vorige Periode
 nicht geplant hat, fallen weg. Die vorige Periode bleibt, wie sie ist. **Abgeschlossene Perioden** können kein Budget übernehmen (der
 Knopf fehlt, REST und MCP antworten 422); öffnen Sie die Periode vorher wieder. Jeder Wert, der geht und kommt, steht im

@@ -118,7 +118,7 @@ pay back** of the person.
 1. a claim **of an event** whose series has a cost centre: that cost centre **as it is at the moment of the booking** – also
    when the claim was entered while the series still booked on another one
    ([Accounting → A new cost centre counts from now on](accounting.md#a-new-cost-centre-counts-from-now-on));
-2. else the one the claim was entered on, else the standard cost centre of the account, else the standard cost centre.
+2. else the one the claim was entered on, else the standard cost centre.
 
 Left as proposed, Kasmin reads it **again when booking**: if somebody changes the cost centre of the series while the form is
 open, the expense follows the change. Another cost centre chosen in the form is booked as chosen. Via REST and MCP the same: without `cost_center` the

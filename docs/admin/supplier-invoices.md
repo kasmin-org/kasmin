@@ -48,7 +48,7 @@ from the people: see [Address book](organisations.md#1-an-entry-of-the-address-b
 | Due on | the day it has to be paid (default: in 14 days; empty = due at once) |
 | Amount | the total of the invoice |
 | Account | the expense account (default *Other expenses*) – or an **asset account** for something used for several years (a tent, a projector): the form then asks for the useful life and registers a [fixed asset](fixed-assets.md) with the invoice |
-| Cost centre | what it was for (shown while cost centres are used); empty: the standard cost centre of the account, else the standard cost centre |
+| Cost centre | what it was for (shown while cost centres are used); empty: the standard cost centre |
 | Event | optional: the event the invoice is for (e.g. the accommodation of *Holiday camp 2029*). Every line of the booking, of its payments and of its cancellation names it; the expense books on the **cost centre of the series** of the event (it wins over the field *Cost centre*), the statistics of the event count it, and for an event in a **later period** the expense is deferred until that period starts – see [Accounting → Deposits for later events](accounting.md#deposits-for-later-events) |
 | What for | a short text, e.g. *Accommodation holiday camp*; it goes into the booking |
 | Invoice (PDF or photo) | the receipt, up to 10 MB; *Receipt* in the list opens it |

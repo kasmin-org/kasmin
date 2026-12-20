@@ -97,10 +97,10 @@ description and amount. Like every line of a single invoice ([Invoices](invoices
 | Field | Suggested (and when empty) | Shown |
 |---|---|---|
 | *Income account* | *Other income* | while the accounting is used |
-| *Cost centre* | the standard cost centre of the income account, otherwise the standard cost centre; it follows the account until another one is chosen | while cost centres are used |
+| *Cost centre* | the standard cost centre | while cost centres are used |
 
 Only active income accounts can be chosen, not *Discounts given*. What the form does not show is not in effect: without the accounting
-the draft is booked on *Other income*, without cost centres on the standard cost centre of the account. The dry run names both, e.g.
+the draft is booked on *Other income*, without cost centres on the standard cost centre. The dry run names both, e.g.
 `Create invoice draft: Songbook 15 € (Club articles · Holiday camp)`.
 
 Example: the automation *Songbooks* (participants of an event, by button) creates for 12 participants a draft of 15.00 each on the own

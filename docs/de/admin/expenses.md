@@ -123,7 +123,7 @@ gegen **Offene Auslagen** der Person.
 1. eine Auslage **einer Veranstaltung**, deren Reihe eine Kostenstelle hat: diese Kostenstelle, **wie sie im Moment der Buchung
    ist** – auch wenn die Auslage eingereicht wurde, als die Reihe noch auf eine andere buchte
    ([Buchhaltung → Eine neue Kostenstelle gilt ab jetzt](accounting.md#eine-neue-kostenstelle-gilt-ab-jetzt));
-2. sonst die, mit der die Auslage eingereicht wurde, sonst die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle.
+2. sonst die, mit der die Auslage eingereicht wurde, sonst die Standard-Kostenstelle.
 
 Bleibt der Vorschlag stehen, liest Kasmin sie **beim Buchen neu**: Ändert jemand die Kostenstelle der Reihe, während das Formular
 offen ist, folgt der Aufwand dem Wechsel. Eine andere im Formular gewählte Kostenstelle wird so gebucht, wie gewählt. Über REST und MCP genauso:

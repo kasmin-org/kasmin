@@ -237,8 +237,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/cost-centers', [CostCentersController::class, 'store']);
         Route::patch('/cost-centers/{center}', [CostCentersController::class, 'update']);
         Route::post('/cost-centers/{center}/kind', [CostCentersController::class, 'kind']);
-        Route::put('/cost-centers/{center}/periods/{period}', [CostCentersController::class, 'active']);
-        Route::post('/cost-centers/{center}/default', [CostCentersController::class, 'makeDefault']);
         Route::delete('/cost-centers/{center}', [CostCentersController::class, 'destroy']);
         Route::get('/funds', [FundsController::class, 'index']);
         Route::post('/funds', [FundsController::class, 'store']);

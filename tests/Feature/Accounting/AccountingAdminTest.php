@@ -11,9 +11,11 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\Journal;
@@ -85,24 +87,41 @@ class AccountingAdminTest extends TestCase
         $this->assertFalse($period->refresh()->isClosed());
     }
 
-    public function test_deleting_a_cost_centre_needs_the_sentence_and_only_manual_bookings(): void
+    public function test_a_cost_centre_with_bookings_is_only_deleted_by_moving_them(): void
     {
         Settings::set('use_cost_centers', '1'); // The page is there only while cost centres are on
-        $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $camp = CostCenter::query()->create(['name' => 'Camp']);
-        $period->costCenters()->attach($camp->id);
+        $tours = CostCenter::query()->create(['name' => 'Tours']);
         app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Gift'], [['account' => 'bank', 'debit' => 500], ['account' => 'donations', 'credit' => 500, 'cost_center' => $camp]]);
-        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['mode' => 'delete', 'typed' => 'wrong']);
+        Livewire::test(ManageCostCenters::class)->mountTableAction('delete', $camp)->assertMountedActionModalSee('It has one booking.')
+            ->assertMountedActionModalDontSee('[2,*]');
+        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['target' => null])->assertHasTableActionErrors(['target' => 'required']);
         $this->assertTrue(CostCenter::query()->whereKey($camp->id)->exists());
-        // The sentence as the page shows it: the singular or the plural, never the choice syntax of the translation.
-        Livewire::test(ManageCostCenters::class)->mountTableAction('delete', $camp)->setTableActionData(['mode' => 'delete'])
-            ->assertMountedActionModalSee('To confirm, type: 1 booking shall be deleted for good.')->assertMountedActionModalDontSee('[2,*]');
-        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['mode' => 'delete', 'typed' => '1 booking shall be deleted for good.']);
+        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['target' => $tours->id])->assertHasNoTableActionErrors();
         $this->assertFalse(CostCenter::query()->whereKey($camp->id)->exists());
-        $this->assertSame(0, JournalEntry::query()->count());
-        $this->assertSame('3 bookings shall be deleted for good.', CostCenters::confirmation(3));
-        app()->setLocale('de');
-        $this->assertSame(['1 Buchung soll endgültig gelöscht werden.', '2 Buchungen sollen endgültig gelöscht werden.'], [CostCenters::confirmation(1), CostCenters::confirmation(2)]);
+        $this->assertSame(1, JournalEntry::query()->count(), 'bookings are never deleted');
+        $this->assertSame($tours->id, JournalLine::query()->where('credit_cents', 500)->value('cost_center_id'));
+    }
+
+    public function test_a_cost_centre_is_active_or_not(): void
+    {
+        Settings::set('use_cost_centers', '1');
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $camp = CostCenter::query()->create(['name' => 'Camp']);
+        Livewire::test(ManageCostCenters::class)->callTableAction('edit', $camp, ['name' => 'Camp', 'active' => false])->assertHasNoTableActionErrors();
+        $this->assertFalse($camp->refresh()->active);
+        $this->assertArrayNotHasKey($camp->id, CostCenter::options(), 'not offered any more');
+        $this->assertArrayHasKey($camp->id, CostCenter::options($camp->id), 'unless already chosen');
+        // Typed in: refused; a document that already names it still books on it.
+        try {
+            app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Gift'], [['account' => 'bank', 'debit' => 500], ['account' => 'donations', 'credit' => 500, 'cost_center' => $camp]]);
+            $this->fail('booked on an inactive cost centre');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('Camp is not active', $e->getMessage());
+        }
+        $this->expectException(AccountingException::class); // the standard one is always active
+        app(CostCenters::class)->setActive(CostCenter::default(), false);
     }
 
     public function test_switches_follow_the_rules(): void

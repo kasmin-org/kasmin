@@ -35,7 +35,6 @@ class ClosingLockTest extends TestCase
         $year = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $admin = CostCenter::query()->create(['name' => 'Administration', 'carries' => false]);
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $year->costCenters()->syncWithoutDetaching([$admin->id, $camp->id]);
         AllocationRule::query()->create(['period_id' => $year->id, 'source_cost_center_id' => $admin->id, 'target_cost_center_id' => $camp->id, 'kind' => 'rest', 'value' => 0]);
         $postage = Account::query()->where('name', 'Postage')->value('id');
         app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Stamps'], [['account' => $postage, 'debit' => 6000, 'cost_center' => $admin->id], ['account' => 'cash', 'credit' => 6000]]);

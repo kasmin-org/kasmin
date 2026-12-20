@@ -215,7 +215,6 @@ class AnnualReportsTest extends TestCase
         $period = $this->year();
         Settings::set('use_cost_centers', '1');
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $period->costCenters()->attach($camp->id);
         $this->book('2027-01-01', ['bank' => 100000, 'cash' => 50000, 'funds' => -150000], 'opening');
         Account::system('bank')->update(['iban' => 'AT483200000012345864']);
         $claims = app(ExpenseClaims::class);
@@ -382,7 +381,6 @@ class AnnualReportsTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $period = $this->year();
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $period->costCenters()->attach($camp->id);
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $camp->id]);
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open', 'event_series_id' => $series->id]);
         app(Payments::class)->record($this->invoice([['description' => 'Camp', 'amount_cents' => 40000]], null, $event), 40000, Carbon::now());

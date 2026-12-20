@@ -49,7 +49,7 @@ class PortalExpensesController extends Controller
             'accounts' => ExpenseClaims::expenseAccounts(),
             'defaultAccount' => ExpenseClaims::defaultAccount()?->id,
             'events' => self::events(),
-            'costCenters' => Accounting::costCenters() ? CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id') : collect(),
+            'costCenters' => Accounting::costCenters() ? collect(CostCenter::options()) : collect(),
         ]);
     }
 

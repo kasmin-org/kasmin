@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -41,12 +40,6 @@ class Period extends BaseModel
         $day = Carbon::parse($date)->toDateString();
 
         return self::query()->whereDate('starts_on', '<=', $day)->whereDate('ends_on', '>=', $day)->first();
-    }
-
-    /** @return BelongsToMany<CostCenter, $this> active cost centres */
-    public function costCenters(): BelongsToMany
-    {
-        return $this->belongsToMany(CostCenter::class);
     }
 
     /** @return HasMany<AllocationRule, $this> */

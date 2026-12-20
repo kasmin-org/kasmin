@@ -6,9 +6,7 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
 use App\Models\FixedAsset;
-use App\Models\Period;
 use App\Models\Person;
-use App\Models\Role;
 use App\Models\SupplierInvoice;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\CostCenters;
@@ -46,9 +44,6 @@ class CostCenterDeleteTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->old = CostCenter::query()->create(['name' => 'Old tours', 'carries' => true]);
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        foreach ([$this->old, $this->camp] as $center) {
-            $center->periods()->syncWithoutDetaching(Period::query()->pluck('id')->all());
-        }
     }
 
     /** @return array{claim: ExpenseClaim, asset: FixedAsset} documents on the old cost centre without a booking yet */
@@ -61,28 +56,24 @@ class CostCenterDeleteTest extends TestCase
         return ['claim' => $claim, 'asset' => $asset];
     }
 
-    public function test_without_a_target_open_documents_keep_the_cost_centre(): void
+    public function test_without_a_target_documents_keep_the_cost_centre(): void
     {
         $docs = $this->documents();
-        $this->assertSame(['1 open expense claim', '1 fixed asset'], app(CostCenters::class)->openDocuments($this->old));
+        $this->assertTrue(app(CostCenters::class)->needsTarget($this->old));
         try {
-            app(CostCenters::class)->delete($this->old, null, true, CostCenters::confirmation(0));
-            $this->fail('deleted with open documents');
+            app(CostCenters::class)->delete($this->old, null);
+            $this->fail('deleted with documents');
         } catch (AccountingException $e) {
-            $this->assertStringContainsString('1 open expense claim, 1 fixed asset', $e->getMessage());
+            $this->assertStringContainsString('choose a cost centre', $e->getMessage());
         }
         $this->assertTrue($this->old->exists());
         $this->assertSame($this->old->id, $docs['claim']->refresh()->cost_center_id);
 
-        // Finished documents do not keep it: a rejected claim and an asset disposed of are left without one.
-        $person = Person::factory()->create();
-        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $treasurer = self::loginAddress($person->id, 'toni@example.org');
-        app(ExpenseClaims::class)->reject($docs['claim'], $treasurer, 'Twice');
-        FixedAsset::query()->whereKey($docs['asset']->id)->update(['disposed_on' => '2027-02-15']);
-        app(CostCenters::class)->delete($this->old, null);
-        $this->assertNull(CostCenter::query()->find($this->old->id));
-        $this->assertNull($docs['claim']->refresh()->cost_center_id);
+        // Without anything on it, it goes at once.
+        $empty = CostCenter::query()->create(['name' => 'Empty', 'carries' => true]);
+        $this->assertFalse(app(CostCenters::class)->needsTarget($empty));
+        app(CostCenters::class)->delete($empty, null);
+        $this->assertNull(CostCenter::query()->find($empty->id));
     }
 
     public function test_with_a_target_every_document_moves(): void
@@ -97,6 +88,6 @@ class CostCenterDeleteTest extends TestCase
             $docs['claim']->refresh()->cost_center_id, $docs['asset']->refresh()->cost_center_id,
             SupplierInvoice::query()->findOrFail($invoice->id)->cost_center_id,
         ]);
-        $this->assertSame([], app(CostCenters::class)->openDocuments($this->old));
+        $this->assertNull(CostCenter::query()->find($this->old->id));
     }
 }

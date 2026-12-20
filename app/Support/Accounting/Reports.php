@@ -150,7 +150,7 @@ class Reports
         $withBudgets = Accounting::budgets();
         $budgets = $withBudgets ? $this->budgets->of($period) : [];
         $rows = [];
-        foreach (CostCenter::query()->orderBy('sort')->orderBy('name')->get() as $center) {
+        foreach (CostCenter::query()->orderBy('name')->get() as $center) {
             $in = $income[$center->id] ?? 0;
             $result = $without[$center->id] ?? 0;
             $allocation = ($withAllocation[$center->id] ?? 0) - $result;
@@ -183,7 +183,7 @@ class Reports
             $actual[$line['cost_center_id']][$line['account_id']] = $line['balance'];
         }
         $groups = Chart::groups();
-        $centers = CostCenter::query()->when($only !== null, fn ($query) => $query->whereKey($only?->id))->orderBy('sort')->orderBy('name')->get();
+        $centers = CostCenter::query()->when($only !== null, fn ($query) => $query->whereKey($only?->id))->orderBy('name')->get();
         // Without cost centres there is only the standard one: no heading of its own.
         $indent = Accounting::costCenters() ? '  ' : '';
         $rows = [];

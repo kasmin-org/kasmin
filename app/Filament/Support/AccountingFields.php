@@ -60,7 +60,7 @@ class AccountingFields
     public static function costCenter(string $hint): Select
     {
         return Select::make('cost_center_id')->label(__('accounting.fields.cost_center'))
-            ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+            ->options(fn (?string $state) => CostCenter::options(filled($state) ? (int) $state : null))
             ->searchable()->visible(fn () => Accounting::used() && Settings::bool('use_cost_centers'))->hintIcon('heroicon-m-question-mark-circle', tooltip: $hint);
     }
 }

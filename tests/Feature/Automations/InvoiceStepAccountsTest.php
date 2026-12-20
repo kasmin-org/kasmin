@@ -15,7 +15,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Automations\Engine;
-use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -98,13 +97,12 @@ class InvoiceStepAccountsTest extends TestCase
         $kim = $this->participant('Kim');
         $this->start($this->own([]));
         $line = $this->line($kim);
-        $this->assertSame([Account::system('other_income')->id, Invoices::defaultCostCenter(null)], [$line->revenue_account_id, $line->cost_center_id]);
+        $this->assertSame([Account::system('other_income')->id, CostCenter::default()->id], [$line->revenue_account_id, $line->cost_center_id]);
 
-        // The cost centre follows the account: its standard cost centre.
-        $this->shirts->update(['default_cost_center_id' => $this->camp->id]);
+        // The cost centre does not follow the account: the standard one.
         $sam = $this->participant('Sam');
         $this->start($this->own(['revenue_account_id' => $this->shirts->id]));
-        $this->assertSame([$this->shirts->id, $this->camp->id], [$this->line($sam)->revenue_account_id, $this->line($sam)->cost_center_id]);
+        $this->assertSame([$this->shirts->id, CostCenter::default()->id], [$this->line($sam)->revenue_account_id, $this->line($sam)->cost_center_id]);
     }
 
     /** 0.34.1: the draft goes to the one who pays for the child – since 0.44 its legal guardian, also after a change. */
@@ -124,11 +122,11 @@ class InvoiceStepAccountsTest extends TestCase
     public function test_what_the_form_hides_is_not_in_effect(): void
     {
         $own = $this->own(['revenue_account_id' => $this->shirts->id, 'cost_center_id' => $this->camp->id]);
-        // Without cost centres: the standard cost centre of the account (here none: the standard cost centre).
+        // Without cost centres: the standard cost centre.
         Settings::set('use_cost_centers', '0');
         $kim = $this->participant('Kim');
         $this->start($own);
-        $this->assertSame([$this->shirts->id, Invoices::defaultCostCenter($this->shirts->id)], [$this->line($kim)->revenue_account_id, $this->line($kim)->cost_center_id]);
+        $this->assertSame([$this->shirts->id, CostCenter::default()->id], [$this->line($kim)->revenue_account_id, $this->line($kim)->cost_center_id]);
         // Without the accounting: Other income.
         Settings::set('use_accounting', '0');
         $sam = $this->participant('Sam');

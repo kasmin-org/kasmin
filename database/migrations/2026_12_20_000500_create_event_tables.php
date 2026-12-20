@@ -292,7 +292,6 @@ return new class extends Migration
                 $table->foreignId('paid_add_group_id')->nullable()->constrained('groups')->nullOnDelete();
                 $table->foreignId('paid_remove_group_id')->nullable()->constrained('groups')->nullOnDelete();
                 $table->unsignedBigInteger('revenue_account_id')->nullable()->index();
-                $table->unsignedBigInteger('cost_center_id')->nullable()->index();
                 $table->datetimes();
                 $table->unique(['event_id', 'key']);
             });

@@ -141,7 +141,6 @@ class FixedAssetsTest extends TestCase
         $this->years(2027, 2027);
         $year = $this->period(2027);
         $admin = CostCenter::query()->create(['name' => 'Administration', 'carries' => false]);
-        $year->costCenters()->syncWithoutDetaching([$admin->id, $this->camp->id]);
         AllocationRule::query()->create(['period_id' => $year->id, 'source_cost_center_id' => $admin->id, 'target_cost_center_id' => $this->camp->id, 'kind' => 'rest', 'value' => 0]);
         $this->asset('Tent', '2027-03-15', 120000, 5, ['acquisition' => 'booking', 'paid_from_account_id' => Account::system('bank')->id]);
         $this->asset('Projector', '2027-01-01', 100000, 3, ['cost_center_id' => $admin->id, 'acquisition' => 'booking', 'paid_from_account_id' => Account::system('bank')->id]);

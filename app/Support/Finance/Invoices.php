@@ -215,17 +215,9 @@ class Invoices
             throw new RuntimeException('Unknown cost centre.');
         }
         $line['revenue_account_id'] = $account->id;
-        $line['cost_center_id'] = $centerId !== null ? (int) $centerId : self::defaultCostCenter($account->id);
+        $line['cost_center_id'] = $centerId !== null ? (int) $centerId : CostCenter::default()->id;
 
         return $line;
-    }
-
-    /** The cost centre of a line of a single invoice that names none: the standard one of the account, else the standard cost centre. */
-    public static function defaultCostCenter(?int $accountId): int
-    {
-        $account = $accountId !== null ? Account::query()->find($accountId) : Account::query()->where('system_key', 'other_income')->first();
-
-        return $account->default_cost_center_id ?? CostCenter::default()->id;
     }
 
     /** @throws NoDraft */

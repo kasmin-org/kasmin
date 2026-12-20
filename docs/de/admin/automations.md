@@ -100,10 +100,10 @@ ein **Ertragskonto** und eine **Kostenstelle** des Schritts gebucht:
 | Feld | Vorgeschlagen (und wenn leer) | Sichtbar |
 |---|---|---|
 | *Ertragskonto* | *Sonstige Einnahmen* | solange die Buchhaltung verwendet wird |
-| *Kostenstelle* | die Standard-Kostenstelle des Ertragskontos, sonst die Standard-Kostenstelle; sie folgt dem Konto, bis eine andere gewählt ist | solange Kostenstellen verwendet werden |
+| *Kostenstelle* | die Standard-Kostenstelle | solange Kostenstellen verwendet werden |
 
 Wählbar sind nur aktive Ertragskonten, nicht *Gewährte Ermäßigungen*. Was das Formular nicht zeigt, gilt nicht: Ohne Buchhaltung wird der
-Entwurf auf *Sonstige Einnahmen* gebucht, ohne Kostenstellen auf die Standard-Kostenstelle des Kontos. Der Probelauf nennt beides, z. B.
+Entwurf auf *Sonstige Einnahmen* gebucht, ohne Kostenstellen auf die Standard-Kostenstelle. Der Probelauf nennt beides, z. B.
 `Rechnungsentwurf erstellen: Liederbuch 15 € (Vereinsartikel · Ferienlager)`.
 
 Beispiel: Die Automatisierung *Liederbücher* (Teilnehmende einer Veranstaltung, per Knopf) erstellt für 12 Teilnehmende je einen Entwurf über

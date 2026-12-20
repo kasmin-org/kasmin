@@ -11,6 +11,7 @@ use App\Filament\Support\ListTools;
 use App\Filament\Support\Money;
 use App\Filament\Support\PersonPicker;
 use App\Models\Account;
+use App\Models\CostCenter;
 use App\Models\ArchivedInvoice;
 use App\Models\Event;
 use App\Models\EventInstallment;
@@ -59,17 +60,11 @@ class ListInvoices extends ListRecords
                     Repeater::make('lines')->label(__('admin.finance.lines'))->minItems(1)->columns(['md' => 2])->addActionLabel(__('admin.finance.add_line'))->schema([
                         TextInput::make('description')->label(__('finance.description'))->required()->maxLength(250),
                         TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule())->required(),
-                        // What the line is booked on, suggested; empty means the same. The cost centre follows the account
-                        // until another one is chosen.
-                        AccountingFields::revenueAccount(__('accounting.fields.line_revenue_hint'))->live()
-                            ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id'))
-                            ->afterStateUpdated(function ($state, $old, $get, $set) {
-                                if (blank($get('cost_center_id')) || (int) $get('cost_center_id') === Invoices::defaultCostCenter(filled($old) ? (int) $old : null)) {
-                                    $set('cost_center_id', Invoices::defaultCostCenter(filled($state) ? (int) $state : null));
-                                }
-                            }),
+                        // What the line is booked on, suggested; empty means the same.
+                        AccountingFields::revenueAccount(__('accounting.fields.line_revenue_hint'))
+                            ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id')),
                         AccountingFields::costCenter(__('accounting.fields.line_cost_center_hint'))
-                            ->default(fn () => Invoices::defaultCostCenter(null)),
+                            ->default(fn () => CostCenter::default()->id),
                     ]),
                 ])
                 ->action(function (array $data) {

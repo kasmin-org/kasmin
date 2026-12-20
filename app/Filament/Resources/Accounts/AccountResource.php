@@ -9,8 +9,6 @@ use App\Filament\Support\Areas;
 use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\AccountGroup;
-use App\Models\CostCenter;
-use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Chart;
 use App\Support\Auth\Permissions;
@@ -95,15 +93,13 @@ class AccountResource extends Resource
                 ->visible(fn (Get $get) => $typeOf($get('account_group_id')) === 'asset')->live(),
             TextInput::make('iban')->label('IBAN')->maxLength(42)->visible(fn (Get $get) => $typeOf($get('account_group_id')) === 'asset' && $get('money') === 'bank')
                 ->dehydrateStateUsing(fn (?string $state) => $state !== null ? strtoupper(str_replace(' ', '', $state)) : null),
-            Select::make('default_cost_center_id')->searchable()->label(__('accounting.default_cost_center'))->options(fn () => CostCenter::query()->orderBy('name')->pluck('name', 'id')->all())
-                ->visible(fn (Get $get) => Accounting::costCenters() && in_array($typeOf($get('account_group_id')), ['income', 'expense'], true))->helperText(__('accounting.default_cost_center_hint')),
             Checkbox::make('active')->label(__('admin.form.active'))->default(true),
         ];
     }
 
     /**
      * What the form gives, made consistent: the type of the group (refused when it cannot change), money and IBAN only for
-     * assets, a standard cost centre only for income and expenses.
+     * assets.
      *
      * @param  array<mixed>  $data
      * @return array<string, mixed>
@@ -120,9 +116,6 @@ class AccountResource extends Resource
         }
         if (($data['money'] ?? null) !== 'bank') {
             $data['iban'] = null;
-        }
-        if (! in_array($group->type, ['income', 'expense'], true)) {
-            $data['default_cost_center_id'] = null;
         }
         $fields = [];
         foreach ($data as $key => $value) {

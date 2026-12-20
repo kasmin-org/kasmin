@@ -115,7 +115,7 @@ class EditChartOfAccounts extends Page
     {
         return Action::make('editAccount')->label(__('chart.edit.edit_account'))->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))->icon('heroicon-o-pencil-square')->iconButton()->color('gray')
             ->modalHeading(fn (array $arguments) => $this->account($arguments)->name)
-            ->fillForm(fn (array $arguments) => $this->account($arguments)->only(['name', 'number', 'account_group_id', 'money', 'iban', 'default_cost_center_id', 'active']))
+            ->fillForm(fn (array $arguments) => $this->account($arguments)->only(['name', 'number', 'account_group_id', 'money', 'iban', 'active']))
             ->schema(fn (array $arguments) => AccountResource::fields($this->account($arguments)))
             ->action(function (array $data, array $arguments) {
                 $this->authorizeEdit();

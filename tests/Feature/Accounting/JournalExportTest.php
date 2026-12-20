@@ -44,7 +44,6 @@ class JournalExportTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $this->period->costCenters()->attach($camp->id);
         $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
         foreach (['bank' => '2800', 'cash' => '2700', 'receivables' => '2000', 'event_income' => '4000', 'discounts' => '4090'] as $key => $number) {
             Account::system($key)->update(['number' => $number]);

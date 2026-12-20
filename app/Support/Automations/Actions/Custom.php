@@ -271,7 +271,7 @@ class Custom implements Action
         $account = $accountId !== null ? Account::query()->find($accountId) : Account::query()->where('system_key', 'other_income')->first();
         $parts = [$account?->label() ?? '?'];
         if (Accounting::costCenters()) {
-            $center = filled($step['cost_center_id'] ?? null) ? (int) $step['cost_center_id'] : Invoices::defaultCostCenter($account?->id);
+            $center = filled($step['cost_center_id'] ?? null) ? (int) $step['cost_center_id'] : CostCenter::default()->id;
             $parts[] = (string) CostCenter::query()->whereKey($center)->value('name');
         }
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Account;
 use App\Models\AccountGroup;
-use App\Models\CostCenter;
 use App\Support\Accounting\Chart;
 use App\Support\Api\AccountingPresenter;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -23,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 class AccountsController extends AccountingController
 {
     /**
-     * All accounts in the order of the chart with type, money account (bank, cash), standard cost centre and the
+     * All accounts in the order of the chart with type, money account (bank, cash) and the
      * balance today; bank and cash accounts also with the funds on them. Filter by type, money (bank, cash, any) and
      * active.
      */
@@ -34,7 +33,7 @@ class AccountsController extends AccountingController
             'type' => ['sometimes', 'nullable', Rule::in(Account::TYPES)], 'money' => ['sometimes', 'nullable', Rule::in(['bank', 'cash', 'any'])],
             'active' => ['sometimes', 'nullable', Rule::in(['0', '1', 'true', 'false'])],
         ]);
-        $accounts = Account::query()->with('defaultCostCenter', 'group')
+        $accounts = Account::query()->with('group')
             ->when($data['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
             ->when($data['money'] ?? null, fn ($q, $money) => $money === 'any' ? $q->whereNotNull('money') : $q->where('money', $money))
             ->when(isset($data['active']), fn ($q) => $q->where('active', in_array($data['active'], ['1', 'true'], true)))
@@ -92,7 +91,6 @@ class AccountsController extends AccountingController
             'group' => ['sometimes', 'nullable'],
             'money' => ['sometimes', 'nullable', Rule::in(['bank', 'cash'])],
             'iban' => ['sometimes', 'nullable', 'string', 'max:42'],
-            'default_cost_center' => ['sometimes', 'nullable'],
             'active' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);
@@ -118,7 +116,7 @@ class AccountsController extends AccountingController
             throw new HttpResponseException(response()->json(['message' => $message, 'errors' => ['group' => [$message]],
                 'groups' => $groups->map(fn (AccountGroup $g) => ['id' => $g->id, 'name' => $g->name])->values()], 422));
         }
-        // Only assets are money accounts, only bank accounts have an IBAN, only income and expenses a standard cost centre.
+        // Only assets are money accounts, only bank accounts have an IBAN.
         $money = array_key_exists('money', $data) ? $data['money'] : $account?->money;
         if ($type !== 'asset' && $money !== null) {
             abort_if(($data['money'] ?? null) !== null, 422, 'Only asset accounts can be bank or cash accounts.');
@@ -128,15 +126,6 @@ class AccountsController extends AccountingController
             $data['iban'] = $data['iban'] !== null ? strtoupper(str_replace(' ', '', (string) $data['iban'])) : null;
             abort_if($data['iban'] !== null && $money !== 'bank', 422, 'Only bank accounts have an IBAN.');
         }
-        if (array_key_exists('default_cost_center', $data)) {
-            $center = $this->findOptional(CostCenter::class, $data['default_cost_center'], 'default_cost_center');
-            abort_if($center !== null && ! in_array($type, ['income', 'expense'], true), 422, 'Only income and expense accounts have a standard cost centre.');
-            $data['default_cost_center_id'] = $center?->id;
-            unset($data['default_cost_center']);
-        } elseif (! in_array($type, ['income', 'expense'], true) && $account?->default_cost_center_id !== null) {
-            $data['default_cost_center_id'] = null;
-        }
-
         return $data;
     }
 

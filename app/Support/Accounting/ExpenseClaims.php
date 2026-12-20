@@ -93,7 +93,7 @@ class ExpenseClaims
 
         $claim = ExpenseClaim::query()->create([
             'person_id' => $person->id, 'submitted_by_id' => $by?->id, 'date' => $date->toDateString(), 'amount_cents' => $cents,
-            'purpose' => $purpose, 'account_id' => $account?->id, 'cost_center_id' => $this->costCenterFor($event, $data['cost_center_id'] ?? null, $account),
+            'purpose' => $purpose, 'account_id' => $account?->id, 'cost_center_id' => $this->costCenterFor($event, $data['cost_center_id'] ?? null),
             'event_id' => $event?->id, 'receipt_path' => $path, 'waived' => (bool) ($data['waived'] ?? false), 'status' => 'submitted',
         ]);
         app(Notifier::class)->event('expense_claims', self::text('notify_submitted', ['name' => $person->fullName(), 'amount' => $claim->amount(), 'purpose' => $claim->purpose]), url('/admin/expense-claims'));
@@ -137,12 +137,11 @@ class ExpenseClaims
         return self::expenseAccounts()->firstWhere('id', (int) $id) ?? throw AccountingException::because('expense_account');
     }
 
-    /** The cost centre of the event (the one of its series), else the chosen one, else the account's, else the standard one. */
-    public function costCenterFor(?Event $event, mixed $chosen, ?Account $account = null): int
+    /** The cost centre of the event (the one of its series), else the chosen one, else the standard one. */
+    public function costCenterFor(?Event $event, mixed $chosen): int
     {
         $id = $event?->costCenterId();
         $id ??= $chosen !== null && $chosen !== '' ? (int) $chosen : null;
-        $id ??= $account?->default_cost_center_id;
 
         return $id !== null && CostCenter::query()->whereKey((int) $id)->exists() ? (int) $id : CostCenter::default()->id;
     }
@@ -150,12 +149,11 @@ class ExpenseClaims
     /**
      * The cost centre an approval books on when none is chosen in it: the one of the series of the event as
      * it is now – a claim entered before its series changed its cost centre follows the series; else the cost centre the
-     * claim was entered on, else the account's, else the standard one. The form of the approval proposes it.
+     * claim was entered on, else the standard one. The form of the approval proposes it.
      */
-    public function approvalCostCenter(ExpenseClaim $claim, ?Account $account = null): int
+    public function approvalCostCenter(ExpenseClaim $claim): int
     {
-        $id = $this->seriesCenter($claim);
-        $id ??= $claim->cost_center_id ?? $account?->default_cost_center_id;
+        $id = $this->seriesCenter($claim) ?? $claim->cost_center_id;
 
         return $id !== null && CostCenter::query()->whereKey($id)->exists() ? $id : CostCenter::default()->id;
     }
@@ -222,7 +220,7 @@ class ExpenseClaims
 
         DB::transaction(function () use ($claim, $by, $account, $chosen, $day, $opening) {
             $this->lockAndExpect($claim, ['submitted']);
-            $center = $chosen ?? $this->approvalCostCenter($claim, $account);
+            $center = $chosen ?? $this->approvalCostCenter($claim);
             $claim->forceFill(['account_id' => $account->id, 'cost_center_id' => $center, 'status' => 'approved', 'decided_by_id' => $by->id, 'decided_at' => now()])->save();
             if (! $opening) {
                 $this->postExpense($claim, $day, $by);

@@ -203,13 +203,11 @@ Every line also says **what it is booked on** in the accounting (section 7):
 | Field | Suggested | Meaning |
 |---|---|---|
 | **Income account** | *Other income* | the income account of the line: every active income account except *Discounts given* (e.g. *Donations*, or an own account *Sales*) |
-| **Cost centre** – only while *Use cost centres* is on | the standard cost centre of the income account, else the standard cost centre | what the line is booked for |
+| **Cost centre** – only while *Use cost centres* is on | the standard cost centre | what the line is booked for |
 
 A field left empty means the suggestion.
 
-The suggested cost centre **follows the income account** as long as you have not chosen another one: choose an income
-account that has a standard cost centre of its own, and that cost centre is suggested; a cost centre you chose stays when
-you change the account. The draft shows below every line what it is booked on (*Booked on Sales · Holiday camp*); the PDF
+The draft shows below every line what it is booked on (*Booked on Sales · Holiday camp*); the PDF
 for the payer does not.
 
 ```text
@@ -217,16 +215,15 @@ Line of a single invoice
   income account:  chosen ──────────────────────────────► that account
                    empty ───────────────────────────────► Other income
   cost centre:     chosen ──────────────────────────────► that cost centre
-                   empty ──► standard cost centre of the income account
-                                  └── it has none ──────► the standard cost centre
+                   empty ───────────────────────────────► the standard cost centre
 ```
 
-Example (invented numbers): Alex Ash buys a songbook and pays for a lost key. *Sales* is an own income account
-whose standard cost centre is *Holiday camp*.
+Example (invented numbers): Alex Ash buys a songbook and pays for a lost key. *Sales* is an own income account;
+the songbook line gets the cost centre *Holiday camp*.
 
 | Line | Amount | Income account | Cost centre |
 |---|---|---|---|
-| Songbook | 15.00 | Sales | Holiday camp (the one of the account) |
+| Songbook | 15.00 | Sales | Holiday camp (chosen) |
 | Replacement for a lost key | 20.00 | Other income (suggested) | General (the standard cost centre) |
 
 Issued, the invoice is booked:
@@ -469,10 +466,9 @@ of the kind *Membership fee* or the yearly membership fee invoice – go to the 
 Membership types*; required, *Membership fees* is preselected); other lines of an event to *Income from
 events*; other invoices without an event to *Other income*.
 
-**Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of a line of a single invoice, the
-one of the instalment, for membership fees the one of the membership type (e.g. the camp, if the fee is a fixed part of
-its costs), the one of the series of the event (an event has none of its own); without any of these the standard cost
-centre of the account, else the standard cost centre.
+**Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of a line of a single invoice, for
+membership fees the one of the membership type (e.g. the camp, if the fee is a fixed part of its costs), the one of the series
+of the event (an event and an instalment have none of their own); without any of these the standard cost centre.
 
 Good to know:
 

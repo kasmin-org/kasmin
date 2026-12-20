@@ -136,7 +136,7 @@ final class Budgets
         $from ??= self::previous($to);
         $incoming = [];
         if ($from !== null) {
-            foreach ($this->rows($from->id)->whereIn('cost_center_id', $to->costCenters()->pluck('cost_centers.id'))->where('amount_cents', '!=', 0)->get() as $row) {
+            foreach ($this->rows($from->id)->whereIn('cost_center_id', CostCenter::query()->where('active', true)->pluck('id'))->where('amount_cents', '!=', 0)->get() as $row) {
                 $incoming[$row->cost_center_id.':'.($row->account_id ?? 0)] = $row->amount_cents;
             }
         }
@@ -148,7 +148,7 @@ final class Budgets
             }
             $shown = fn (int $cents) => $row->account !== null ? self::shown($row->account, $cents) : $cents;
             $changes[] = ['cost_center' => (string) $row->costCenter?->name, 'account' => $row->account?->name, 'old' => $shown($row->amount_cents),
-                'new' => $new !== null ? $shown($new) : null, 'sort' => [(int) $row->costCenter?->sort, mb_strtolower((string) $row->costCenter?->name), $row->account === null ? 0 : 1,
+                'new' => $new !== null ? $shown($new) : null, 'sort' => [mb_strtolower((string) $row->costCenter?->name), $row->account === null ? 0 : 1,
                     (int) $row->account?->sort, mb_strtolower((string) $row->account?->name)]];
         }
         usort($changes, fn (array $a, array $b) => $a['sort'] <=> $b['sort']);
@@ -198,7 +198,7 @@ final class Budgets
      */
     public function copy(Period $from, Period $to): int
     {
-        $rows = $this->rows($from->id)->whereIn('cost_center_id', $to->costCenters()->pluck('cost_centers.id'))->where('amount_cents', '!=', 0)->orderBy('id')->get();
+        $rows = $this->rows($from->id)->whereIn('cost_center_id', CostCenter::query()->where('active', true)->pluck('id'))->where('amount_cents', '!=', 0)->orderBy('id')->get();
         if ($rows->isEmpty()) {
             return 0;
         }

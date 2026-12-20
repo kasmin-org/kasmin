@@ -54,7 +54,6 @@ class BudgetCopyTest extends TestCase
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $this->office = CostCenter::query()->create(['name' => 'Administration', 'carries' => true]);
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->period->costCenters()->syncWithoutDetaching([$this->camp->id, $this->office->id]);
         // 2027: the summer camp per account (income 9,000.00, food 2,000.00, travel 1,800.00), the administration −300.00.
         app(Budgets::class)->save($this->period, [$this->office->id => -30000], [$this->camp->id => [
             $this->account('Income from events')->id => 900000, $this->account('Food')->id => 200000, $this->account('Travel')->id => 180000,
@@ -136,7 +135,6 @@ class BudgetCopyTest extends TestCase
     {
         $next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
         $other = CostCenter::query()->create(['name' => 'Youth group', 'carries' => true]);
-        $next->costCenters()->syncWithoutDetaching([$other->id]);
         app(Budgets::class)->save($next, [$this->office->id => -40000, $other->id => 10000], []);
         $this->actAsAdmin();
         // The dialog lists the values that change and asks for the box; without it nothing changes.
@@ -191,17 +189,17 @@ class BudgetCopyTest extends TestCase
         $this->assertSame($this->plan2027(), $this->budget($next));
     }
 
-    public function test_only_cost_centres_active_in_the_period_and_never_into_a_closed_one(): void
+    public function test_only_active_cost_centres_and_never_into_a_closed_period(): void
     {
         $next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
-        $next->costCenters()->detach($this->office->id);
+        $this->office->update(['active' => false]);
         $copy = app(Budgets::class)->copyFromPrevious($next);
         $this->assertSame([3, 0, '2027'], [$copy['copied'], $copy['replaced'], $copy['from']->name]);
         $this->assertArrayNotHasKey('Administration / result', $this->budget($next));
 
         // Nothing for the active cost centres: refused.
         Budget::query()->where('period_id', $next->id)->delete();
-        $next->costCenters()->detach($this->camp->id);
+        $this->camp->update(['active' => false]);
         try {
             app(Budgets::class)->copyFromPrevious($next);
             $this->fail('nothing to take over');
@@ -209,7 +207,7 @@ class BudgetCopyTest extends TestCase
             $this->assertStringContainsString('has no budget', $e->getMessage());
         }
 
-        $next->costCenters()->syncWithoutDetaching([$this->camp->id]);
+        $this->camp->update(['active' => true]);
         $next->update(['status' => 'closed']);
         $this->actAsAdmin();
         Livewire::test(ManagePeriods::class)->assertTableActionHidden('copy_budget', $next);

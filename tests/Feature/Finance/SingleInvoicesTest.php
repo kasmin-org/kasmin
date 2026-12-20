@@ -56,7 +56,7 @@ class SingleInvoicesTest extends TestCase
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         // The example of docs/admin/invoices.md: an own income account "Sales" that belongs to the summer camp.
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        $this->sales = Account::query()->create(['name' => 'Sales', 'type' => 'income', 'default_cost_center_id' => $this->camp->id, 'sort' => 125]);
+        $this->sales = Account::query()->create(['name' => 'Sales', 'type' => 'income', 'sort' => 125]);
     }
 
     private function actAsAdmin(): void
@@ -96,15 +96,12 @@ class SingleInvoicesTest extends TestCase
         $first = (string) array_key_first((array) $page->get('mountedActions.0.data.lines'));
         $page->assertSchemaStateSet(["lines.{$first}.revenue_account_id" => $other->id, "lines.{$first}.cost_center_id" => $general->id]);
 
-        // Choosing "Sales" brings its cost centre; a cost centre chosen by hand stays when the account changes.
+        // The cost centre does not follow the account: it stays the standard one until another one is chosen.
         $page->fillForm(['payer_id' => $this->payer->id, 'lines' => [
             $first => ['description' => 'Camp T-shirt', 'amount' => '15.00', 'revenue_account_id' => $this->sales->id],
             'key' => ['description' => 'Replacement for a lost key', 'amount' => '20', 'revenue_account_id' => $other->id, 'cost_center_id' => $general->id],
-        ]])->assertSchemaStateSet(["lines.{$first}.cost_center_id" => $this->camp->id]);
-        $page->fillForm(["lines.{$first}.cost_center_id" => $general->id])->fillForm(["lines.{$first}.revenue_account_id" => $other->id])
-            ->assertSchemaStateSet(["lines.{$first}.cost_center_id" => $general->id])
-            ->fillForm(["lines.{$first}.revenue_account_id" => $this->sales->id, "lines.{$first}.cost_center_id" => $this->camp->id])
-            ->callMountedAction()->assertHasNoActionErrors();
+        ]])->assertSchemaStateSet(["lines.{$first}.cost_center_id" => $general->id]);
+        $page->fillForm(["lines.{$first}.cost_center_id" => $this->camp->id])->callMountedAction()->assertHasNoActionErrors();
 
         $invoice = Invoice::query()->sole();
         $this->assertSame(['draft', 3500, null], [$invoice->status, $invoice->total_cents, $invoice->event_id]);
@@ -144,7 +141,7 @@ class SingleInvoicesTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $invoices = app(Invoices::class);
         $invoice = $invoices->issue($invoices->single($this->payer, [
-            ['description' => 'Camp T-shirt', 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id],
+            ['description' => 'Camp T-shirt', 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id, 'cost_center_id' => $this->camp->id],
             ['description' => 'Replacement for a lost key', 'amount_cents' => 2000],
         ]));
         $this->assertSame([['Camp T-shirt', 1500, $this->sales->id, $this->camp->id], ['Replacement for a lost key', 2000, Account::system('other_income')->id, CostCenter::default()->id]], $this->stored($invoice));
@@ -160,7 +157,7 @@ class SingleInvoicesTest extends TestCase
     public function test_an_invoice_from_before_the_accounting_is_cancelled_with_the_accounts_of_its_lines(): void
     {
         $invoices = app(Invoices::class);
-        $invoice = $invoices->issue($invoices->single($this->payer, [['description' => 'Camp T-shirt', 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id]]));
+        $invoice = $invoices->issue($invoices->single($this->payer, [['description' => 'Camp T-shirt', 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id, 'cost_center_id' => $this->camp->id]]));
         app(Periods::class)->create('2027', '2027-03-11', '2027-12-31'); // the accounting starts after the invoice
         $this->travelTo(Carbon::parse('2027-03-12 12:00'));
         $credit = $invoices->cancel($invoice, 'Returned');
@@ -186,7 +183,7 @@ class SingleInvoicesTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $invoices = app(Invoices::class);
         $long = str_repeat('Camp T-shirt in size M, ', 10);
-        $invoice = $invoices->issue($invoices->single($this->payer, [['description' => mb_substr($long, 0, 250), 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id]]));
+        $invoice = $invoices->issue($invoices->single($this->payer, [['description' => mb_substr($long, 0, 250), 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id, 'cost_center_id' => $this->camp->id]]));
 
         // The reminder fee of a single invoice is booked on the cost centre of its line, not the standard one.
         $fee = Invoice::query()->create(['payer_id' => $this->payer->id, 'payer_name' => 'Alex Ash', 'total_cents' => 500, 'fee_for_id' => $invoice->id]);
@@ -204,13 +201,11 @@ class SingleInvoicesTest extends TestCase
 
     public function test_deleting_a_cost_centre_moves_the_lines_of_single_invoices(): void
     {
-        $invoice = app(Invoices::class)->single($this->payer, [['description' => 'Camp T-shirt', 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id]]);
+        $invoice = app(Invoices::class)->single($this->payer, [['description' => 'Camp T-shirt', 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id, 'cost_center_id' => $this->camp->id]]);
         $other = CostCenter::query()->create(['name' => 'Weekend', 'carries' => true]);
-        $this->sales->update(['default_cost_center_id' => null]);
         app(CostCenters::class)->delete($this->camp, $other);
         $this->assertSame($other->id, $invoice->lines()->value('cost_center_id'));
-        app(CostCenters::class)->delete($other, null);
-        $this->assertNull($invoice->lines()->value('cost_center_id'), 'without a target: the standard rule');
+        $this->assertTrue(app(CostCenters::class)->needsTarget($other), 'the line keeps it: only deleted by moving');
     }
 
     public function test_single_invoices_via_rest_and_mcp(): void
@@ -218,7 +213,7 @@ class SingleInvoicesTest extends TestCase
         $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
         $read = ApiToken::issue($this->admin, 'read', ['finance:read'])['plain'];
         $body = ['payer' => $this->payer->public_id, 'lines' => [
-            ['description' => 'Camp T-shirt', 'amount' => 15, 'revenue_account' => 'Sales'],
+            ['description' => 'Camp T-shirt', 'amount' => 15, 'revenue_account' => 'Sales', 'cost_center' => 'Summer camp'],
             ['description' => 'Replacement for a lost key', 'amount' => 20.5],
         ]];
 

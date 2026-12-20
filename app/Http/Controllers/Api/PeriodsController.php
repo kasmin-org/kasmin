@@ -137,7 +137,7 @@ class PeriodsController extends AccountingController
         $this->scope('finance:read');
         $model = $this->find(Period::class, $period, 'period', true);
 
-        return response()->json(['data' => CostCenter::query()->where('carries', false)->orderBy('sort')->orderBy('name')->get()
+        return response()->json(['data' => CostCenter::query()->where('carries', false)->orderBy('name')->get()
             ->map(fn (CostCenter $source) => $this->key($model, $source))->values()]);
     }
 
@@ -235,9 +235,9 @@ class PeriodsController extends AccountingController
         $accounts = [];
         foreach (array_values($data['budgets']) as $i => $item) {
             $center = $this->find(CostCenter::class, $item['cost_center'], "budgets.{$i}.cost_center");
-            if (! $model->costCenters()->whereKey($center->getKey())->exists()) {
-                // As in the admin interface: only cost centres active in the period have a budget there.
-                throw ValidationException::withMessages(["budgets.{$i}.cost_center" => ["The cost centre {$center->getAttribute('name')} is not active in the period {$model->name}."]]);
+            if (! CostCenter::inPeriod($model)->whereKey($center->getKey())->exists()) {
+                // As in the admin interface: only cost centres that are active or have bookings or a budget in the period.
+                throw ValidationException::withMessages(["budgets.{$i}.cost_center" => ["The cost centre {$center->getAttribute('name')} is not active."]]);
             }
             $account = $this->findOptional(Account::class, $item['account'] ?? null, "budgets.{$i}.account");
             $cents = $this->cents($item['amount']);
@@ -306,7 +306,7 @@ class PeriodsController extends AccountingController
         $perAccount = $budgets->accounts($period);
         $names = Account::query()->whereIn('id', array_merge([], ...array_map(array_keys(...), array_values($perAccount))))->orderBy('sort')->orderBy('name')->get();
         $list = [];
-        foreach (CostCenter::query()->whereIn('id', array_keys($planned))->orderBy('sort')->orderBy('name')->get() as $center) {
+        foreach (CostCenter::query()->whereIn('id', array_keys($planned))->orderBy('name')->get() as $center) {
             $accounts = [];
             foreach ($names as $account) {
                 if (isset($perAccount[$center->id][$account->id])) {

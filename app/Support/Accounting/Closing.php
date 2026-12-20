@@ -68,7 +68,7 @@ class Closing
             }
         }
         $warnings = [...$warnings, ...$deferrals['warnings']];
-        $centers = CostCenter::query()->orderBy('sort')->orderBy('name')->get()->keyBy('id');
+        $centers = CostCenter::query()->orderBy('name')->get()->keyBy('id');
         $allocated = array_fill_keys($centers->keys()->all(), 0);
         $allocations = [];
         $inKeys = [];

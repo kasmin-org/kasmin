@@ -261,7 +261,6 @@ class EventForm
                     Checkbox::make('discounts_apply')->label(__('admin.finance.discounts_apply'))->default(true)->inline(false)
                         ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.discounts_apply_hint')),
                     AccountingFields::revenueAccount(__('accounting.fields.installment_revenue_hint')),
-                    AccountingFields::costCenter(__('accounting.fields.installment_cost_center_hint')),
                 ]),
             // Nothing to remind of without an instalment.
             TagsInput::make('reminder_days_before')->label(__('admin.finance.reminder_days'))->placeholder('3')->visible(fn (Get $get) => (array) $get('installments') !== [])

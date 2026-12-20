@@ -51,7 +51,7 @@ class ManageExpenseClaims extends ManageRecords
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('event_id')->label(__('accounting.expenses.admin.event'))->searchable()->options(fn () => AccountingFields::events()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
-                    ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn (?string $state) => CostCenter::options(filled($state) ? (int) $state : null)),
                 FileUpload::make('receipt')->label(__('accounting.expenses.admin.receipt'))->disk('local')->directory(ExpenseClaims::RECEIPTS)->visibility('private')
                     ->acceptedFileTypes(ExpenseClaims::RECEIPT_TYPES)->maxSize(ExpenseClaims::RECEIPT_MAX_KB),
                 Checkbox::make('waived')->label(__('accounting.expenses.admin.waived')),

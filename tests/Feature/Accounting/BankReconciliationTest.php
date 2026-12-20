@@ -6,9 +6,9 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\OutgoingPayment;
 use App\Models\Payment;
-use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
@@ -536,15 +536,16 @@ class BankReconciliationTest extends TestCase
         $this->assertSame([0, 'unmatched', 5000], [$balance('other_receivables'), $second->refresh()->status, $balance('suspense')]);
     }
 
-    public function test_a_booking_deleted_with_its_cost_centre_no_longer_confirms_the_line(): void
+    public function test_a_booking_moved_with_its_cost_centre_still_confirms_the_line(): void
     {
         $camp = CostCenter::query()->create(['name' => 'Camp']);
-        Period::of('2027-07-10')?->costCenters()->attach($camp->id);
         $this->import([['10.07.2027', '-30,00', 'Shop', 'Market', '']]);
         $this->bank->book($this->line('30,00'), ['account_id' => Account::query()->where('name', 'Food')->value('id'), 'cost_center_id' => $camp->id], $this->treasurer);
         $this->assertSame('matched', $this->line('30,00')->status);
-        app(CostCenters::class)->delete($camp, null, true, CostCenters::confirmation(1));
-        $this->assertSame(['unmatched', []], [$this->line('30,00')->status, $this->numbers($this->line('30,00'))]);
+        $this->refused(fn () => app(CostCenters::class)->delete($camp, null), 'choose a cost centre'); // bookings are never deleted
+        app(CostCenters::class)->delete($camp, CostCenter::default());
+        $this->assertSame('matched', $this->line('30,00')->status);
+        $this->assertSame(CostCenter::default()->id, JournalLine::query()->where('account_id', Account::query()->where('name', 'Food')->value('id'))->value('cost_center_id'));
     }
 
     public function test_typed_bookings_on_the_bank_that_no_statement_shows_are_listed(): void

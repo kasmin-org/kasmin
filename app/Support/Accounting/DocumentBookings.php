@@ -470,7 +470,7 @@ class DocumentBookings
     /**
      * What an invoice stands for in the income statement, as its booking would book it (for the income and expenditure
      * account of an invoice from before the start): per income account and cost centre ("account:cost centre") its income,
-     * discounts negative. The cost centre is resolved as the journal does it (line, event series, account, standard).
+     * discounts negative. The cost centre is resolved as the journal does it (line, event series, standard).
      *
      * @return array<string, int>
      */
@@ -486,7 +486,7 @@ class DocumentBookings
                 continue;
             }
             $center = isset($row['cost_center']) ? (int) $row['cost_center'] : null;
-            $center ??= $invoice->event?->costCenterId() ?? $account->default_cost_center_id ?? $default;
+            $center ??= $invoice->event?->costCenterId() ?? $default;
             $key = $account->id.':'.$center;
             $result[$key] = ($result[$key] ?? 0) + (int) ($row['credit'] ?? 0) - (int) ($row['debit'] ?? 0);
         }
@@ -506,7 +506,7 @@ class DocumentBookings
         // The fee of a membership for the duration of an event: on the account and cost centre of its type, not of the instalment.
         $member = $line->kind === 'event_membership';
         // Membership fees can belong to a project, e.g. as a fixed part of the costs of the camp.
-        $center = $line->cost_center_id ?? ($member ? null : $installment?->cost_center_id) ?? $type->cost_center_id ?? $event?->costCenterId()
+        $center = $line->cost_center_id ?? $type?->cost_center_id ?? $event?->costCenterId()
             ?? $feeFor?->lines->first()?->cost_center_id;
         $configured = $line->revenue_account_id ?? ($member ? null : $installment?->revenue_account_id) ?? $type?->revenue_account_id;
         $configured = $configured !== null ? Account::query()->find($configured) : null; // an account deleted since: by the rules below
@@ -610,7 +610,7 @@ class DocumentBookings
         if ($account === null) {
             return self::key(Account::system('suspense')->id);
         }
-        $center = $account->isResult() ? ($row->booked_cost_center_id ?? $account->default_cost_center_id ?? CostCenter::default()->id) : null;
+        $center = $account->isResult() ? ($row->booked_cost_center_id ?? CostCenter::default()->id) : null;
 
         return self::key($account->id, null, $center);
     }

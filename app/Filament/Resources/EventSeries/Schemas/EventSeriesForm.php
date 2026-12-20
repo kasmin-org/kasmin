@@ -27,7 +27,7 @@ class EventSeriesForm
                     ->required()
                     ->maxLength(200),
                 Select::make('cost_center_id')->label(__('accounting.fields.cost_center'))
-                    ->options(fn () => [self::NEW => (string) __('accounting.fields.series_new_cost_center')] + CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn (?string $state) => [self::NEW => (string) __('accounting.fields.series_new_cost_center')] + CostCenter::options(is_numeric($state) ? (int) $state : null))
                     ->default(self::NEW)->required(fn () => self::shown())->searchable()->visible(fn () => self::shown())
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.fields.series_cost_center_hint')),
             ]);

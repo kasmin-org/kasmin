@@ -58,7 +58,6 @@ class BudgetsOptionalTest extends TestCase
         $this->admin = self::loginAddress($person->id, 'admin@example.org');
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->period->costCenters()->syncWithoutDetaching([$this->camp->id]);
         $this->next = app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
         // Planned while budgets were used: the summer camp 1,500.00, food 2,000.00 per account on the general cost centre.
         Budget::query()->create(['period_id' => $this->period->id, 'cost_center_id' => $this->camp->id, 'account_id' => null, 'amount_cents' => 150000]);

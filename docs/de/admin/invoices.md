@@ -210,29 +210,26 @@ Jede Position sagt außerdem, **worauf sie gebucht wird** (Abschnitt 7):
 | Feld | Vorgeschlagen | Bedeutung |
 |---|---|---|
 | **Ertragskonto** | *Sonstige Einnahmen* | das Ertragskonto der Position: jedes aktive Ertragskonto außer *Gewährte Ermäßigungen* (z. B. *Spenden* oder ein eigenes Konto *Verkauf*) |
-| **Kostenstelle** – nur solange *Kostenstellen verwenden* eingeschaltet ist | die Standard-Kostenstelle des Ertragskontos, sonst die Standard-Kostenstelle | wofür die Position gebucht wird |
+| **Kostenstelle** – nur solange *Kostenstellen verwenden* eingeschaltet ist | die Standard-Kostenstelle | wofür die Position gebucht wird |
 
 Ein leer gelassenes Feld bedeutet den Vorschlag.
 
-Die vorgeschlagene Kostenstelle **folgt dem Ertragskonto**, solange Sie keine andere gewählt haben: Wählen Sie ein Ertragskonto mit
-eigener Standard-Kostenstelle, wird diese vorgeschlagen; eine selbst gewählte Kostenstelle bleibt, wenn Sie das Konto ändern. Der
-Entwurf zeigt unter jeder Position, worauf sie gebucht wird (*Gebucht auf Verkauf · Ferienlager*); das PDF für die zahlende Person nicht.
+Der Entwurf zeigt unter jeder Position, worauf sie gebucht wird (*Gebucht auf Verkauf · Ferienlager*); das PDF für die zahlende Person nicht.
 
 ```text
 Position einer Einzelrechnung
   Ertragskonto:  gewählt ───────────────────────────────► dieses Konto
                  leer ──────────────────────────────────► Sonstige Einnahmen
   Kostenstelle:  gewählt ───────────────────────────────► diese Kostenstelle
-                 leer ──► Standard-Kostenstelle des Ertragskontos
-                                   └── es hat keine ────► die Standard-Kostenstelle
+                 leer ──────────────────────────────────► die Standard-Kostenstelle
 ```
 
 Beispiel (erfundene Zahlen): Alex Ash kauft ein Liederbuch und bezahlt einen verlorenen Schlüssel. *Verkauf* ist ein eigenes
-Ertragskonto mit der Standard-Kostenstelle *Ferienlager*.
+Ertragskonto; die Position Liederbuch bekommt die Kostenstelle *Ferienlager*.
 
 | Position | Betrag | Ertragskonto | Kostenstelle |
 |---|---|---|---|
-| Liederbuch | 15,00 | Verkauf | Ferienlager (die des Kontos) |
+| Liederbuch | 15,00 | Verkauf | Ferienlager (gewählt) |
 | Ersatz für einen verlorenen Schlüssel | 20,00 | Sonstige Einnahmen (vorgeschlagen) | Allgemein (die Standard-Kostenstelle) |
 
 Ausgestellt wird die Rechnung so gebucht:
@@ -479,9 +476,8 @@ Mitgliedsarten*; Pflicht, vorausgewählt ist *Mitgliedsbeiträge*); andere Zeile
 *Einnahmen aus Veranstaltungen*; andere Rechnungen ohne Veranstaltung auf *Sonstige Einnahmen*.
 
 **Kostenstelle einer Zeile** (das Feld erscheint, solange *Kostenstellen verwenden* eingeschaltet ist): die einer Position einer
-Einzelrechnung, die der Rate, bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Ferienlager, wenn der Beitrag ein fixer Teil seiner
-Kosten ist), die der Reihe der Veranstaltung (eine Veranstaltung hat keine eigene); ohne all das die Standard-Kostenstelle des
-Kontos, sonst die Standard-Kostenstelle.
+Einzelrechnung, bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Ferienlager, wenn der Beitrag ein fixer Teil seiner Kosten
+ist), die der Reihe der Veranstaltung (eine Veranstaltung und eine Rate haben keine eigene); ohne all das die Standard-Kostenstelle.
 
 Gut zu wissen:
 

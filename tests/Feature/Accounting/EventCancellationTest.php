@@ -65,7 +65,6 @@ class EventCancellationTest extends TestCase
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->center = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        Period::query()->each(fn (Period $p) => $p->costCenters()->syncWithoutDetaching([$this->center->id]));
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $this->center->id]);
         $this->camp = Event::query()->create(['title' => 'Summer camp 2028', 'starts_at' => '2028-07-17 10:00', 'ends_at' => '2028-07-24 16:00', 'event_series_id' => $series->id, 'status' => 'open']);
         // A deposit of 1,000.00 for the camp house and 400.00 invoiced to a payer – both for the camp of 2028.

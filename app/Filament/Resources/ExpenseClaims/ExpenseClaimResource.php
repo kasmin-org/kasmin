@@ -202,7 +202,7 @@ class ExpenseClaimResource extends Resource
             // the series while the form is open is followed. Another one chosen is booked as chosen.
             ->fillForm(function (ExpenseClaim $record): array {
                 $account = $record->account ?? ExpenseClaims::defaultAccount();
-                $center = app(ExpenseClaims::class)->approvalCostCenter($record, $account);
+                $center = app(ExpenseClaims::class)->approvalCostCenter($record);
 
                 return ['account_id' => $account?->id, 'cost_center_id' => $center, 'cost_center_proposed' => $center,
                     'date' => app(ExpenseClaims::class)->bookingDay($record)->toDateString()];
@@ -212,7 +212,7 @@ class ExpenseClaimResource extends Resource
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->required()
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
-                    ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn (?string $state) => CostCenter::options(filled($state) ? (int) $state : null)),
                 // The day of the receipt, or today when its period is closed (the period shows next to it).
                 BookingDate::make('date', __('accounting.expenses.admin.booked_on'))->required()
                     ->visible(fn (ExpenseClaim $record) => ! app(ExpenseClaims::class)->fromBeforeStart($record)),

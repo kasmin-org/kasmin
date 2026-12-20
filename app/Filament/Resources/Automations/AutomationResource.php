@@ -13,6 +13,7 @@ use App\Filament\Support\RuleEditor;
 use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Account;
 use App\Models\Automation;
+use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\EventSeries;
@@ -28,7 +29,6 @@ use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
 use App\Support\Automations\Triggers;
 use App\Support\Finance\Currency;
-use App\Support\Finance\Invoices;
 use App\Support\LocalTime;
 use App\Support\People\Children;
 use App\Support\People\GroupTree;
@@ -234,19 +234,14 @@ class AutomationResource extends Resource
                 TextInput::make('name')->label(__('automations.webhook_name'))->visible($is('webhook'))->required($is('webhook'))->alphaDash()->maxLength(60),
                 TextInput::make('description')->label(__('finance.description'))->visible($is('invoice'))->required($is('invoice'))->maxLength(250),
                 TextInput::make('amount')->label(__('finance.amount'))->visible($is('invoice'))->required($is('invoice'))->numeric()->minValue(0.01)->suffix(fn (): string => Currency::symbol())->rule(Amount::rule()),
-                // What the draft is booked on, as a line of a single invoice: suggested Other income and its standard
-                // cost centre; empty means the suggestion. The cost centre follows the account until another one is chosen.
-                AccountingFields::revenueAccount(__('automations.invoice_account_hint'))->live()
+                // What the draft is booked on, as a line of a single invoice: suggested Other income and the standard
+                // cost centre; empty means the suggestion.
+                AccountingFields::revenueAccount(__('automations.invoice_account_hint'))
                     ->visible(fn (Get $get) => $get('type') === 'invoice' && Accounting::used())
-                    ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id'))
-                    ->afterStateUpdated(function ($state, $old, $get, $set) {
-                        if (blank($get('cost_center_id')) || (int) $get('cost_center_id') === Invoices::defaultCostCenter(filled($old) ? (int) $old : null)) {
-                            $set('cost_center_id', Invoices::defaultCostCenter(filled($state) ? (int) $state : null));
-                        }
-                    }),
+                    ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id')),
                 AccountingFields::costCenter(__('automations.invoice_cost_center_hint'))
                     ->visible(fn (Get $get) => $get('type') === 'invoice' && Accounting::used() && Accounting::costCenters())
-                    ->default(fn () => Invoices::defaultCostCenter(null)),
+                    ->default(fn () => CostCenter::default()->id),
             ]);
     }
 

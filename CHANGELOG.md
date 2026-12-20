@@ -71,6 +71,20 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   `cost_centers_switch_on_preview`, `switch_on_cost_centers` and `preview_event_series_deletion`; `PATCH /event-series/{id}` has no
   `confirm` and answers without `moved`; `DELETE /event-series/{id}` answers with `events` only; `PATCH /settings` switches
   `use_cost_centers` on without conditions. The kind of booking `cost_center_move` no longer exists.
+- **BREAKING: a cost centre is active or not, no longer per period.** One tick *Active*, like an account: an inactive one is not
+  offered for new bookings and documents, what already names it still books on it, and the standard one is always active. The
+  action *Active in periods*, *Make standard* and the field *Order* are gone (cost centres are listed by name; rename the standard
+  one if *General* does not fit). Budgets and the period details show the active cost centres and those with bookings or a budget
+  in the period.
+- **BREAKING: bookings are never deleted with a cost centre.** A cost centre that bookings, budgets or documents name is deleted only
+  by moving all of it to another one; *Delete for good* with a typed sentence is gone. One that nothing names goes at once.
+- **BREAKING: one rule decides the cost centre.** The line (single invoices, expense claims, supplier invoices, fixed assets, typed
+  in), else the membership type, else the series of the event, else the standard cost centre. The cost centre per instalment and the
+  standard cost centre per account are gone, and the cost centre of a single invoice line no longer follows the income account.
+- REST and MCP: `PUT /accounting/cost-centers/{id}/periods/{period}` and `POST /accounting/cost-centers/{id}/default` are gone, with
+  `set_cost_center_active` and `make_default_cost_center`; `PATCH /accounting/cost-centers/{id}` takes `active` and answers with
+  `warnings`; `sort` and `active_periods` give way to `active`; `DELETE` takes `move_to` only (no `delete_bookings`, `confirm_count`);
+  `default_cost_center` of accounts and `installments[].cost_center` of events are gone.
 
 ### Changed (N11)
 

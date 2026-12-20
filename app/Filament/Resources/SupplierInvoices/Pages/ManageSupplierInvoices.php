@@ -63,7 +63,7 @@ class ManageSupplierInvoices extends ManageRecords
                         ->default(fn () => Account::query()->where('system_key', 'depreciation')->value('id')),
                 ]),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.suppliers.cost_center'))->visible(fn () => Accounting::costCenters())
-                    ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn (?string $state) => CostCenter::options(filled($state) ? (int) $state : null)),
                 Select::make('event_id')->label(__('accounting.suppliers.event'))->searchable()->options(fn () => AccountingFields::events())
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.suppliers.event_hint')),
                 TextInput::make('text')->label(__('accounting.suppliers.text'))->required()->maxLength(250),

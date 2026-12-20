@@ -3,19 +3,19 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * A cost centre (Kostenstelle): what a booking was for. One over all years, active or not per period. It
- * either carries its result into a fund or is allocated to others at the end of a period.
+ * A cost centre (Kostenstelle): what a booking was for. One over all years; an inactive one is no longer offered for
+ * new bookings and documents. It either carries its result into a fund or is allocated to others at the end of a period.
  *
  * @property int $id
  * @property string $name
  * @property bool $is_default
  * @property bool $carries
  * @property int|null $fund_id
- * @property int $sort
+ * @property bool $active
  */
 class CostCenter extends BaseModel
 {
@@ -23,9 +23,12 @@ class CostCenter extends BaseModel
 
     protected $guarded = ['id'];
 
+    /** @var array<string, mixed> */
+    protected $attributes = ['active' => true];
+
     protected function casts(): array
     {
-        return ['is_default' => 'boolean', 'carries' => 'boolean'];
+        return ['is_default' => 'boolean', 'carries' => 'boolean', 'active' => 'boolean'];
     }
 
     public static function default(): self
@@ -45,9 +48,28 @@ class CostCenter extends BaseModel
         return $this->carries ? ($this->fund ?? Fund::default()) : null;
     }
 
-    /** @return BelongsToMany<Period, $this> */
-    public function periods(): BelongsToMany
+    /**
+     * The cost centres that count in a period, by name: the active ones and those with a booking or a budget in it.
+     *
+     * @return Builder<self>
+     */
+    public static function inPeriod(Period $period): Builder
     {
-        return $this->belongsToMany(Period::class);
+        return self::query()->where(fn (Builder $q) => $q->where('active', true)
+            ->orWhereExists(fn ($l) => $l->from('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+                ->whereColumn('journal_lines.cost_center_id', 'cost_centers.id')->whereBetween('journal_entries.date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()]))
+            ->orWhereExists(fn ($b) => $b->from('budgets')->whereColumn('budgets.cost_center_id', 'cost_centers.id')->where('budgets.period_id', $period->id)))
+            ->orderBy('name');
+    }
+
+    /**
+     * The cost centres to offer in a choice: the active ones, by name, and the one already chosen even if inactive.
+     *
+     * @return array<int, string>
+     */
+    public static function options(?int $chosen = null): array
+    {
+        return self::query()->where(fn ($q) => $q->where('active', true)->when($chosen !== null, fn ($q) => $q->orWhere('id', $chosen)))
+            ->orderBy('name')->pluck('name', 'id')->all();
     }
 }

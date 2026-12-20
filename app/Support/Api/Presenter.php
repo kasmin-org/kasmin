@@ -98,7 +98,6 @@ class Presenter
                 'refund_until_days' => $i->refund_until_days, 'confirms_place' => $i->confirms_place, 'paid_add_group' => $i->paid_add_group_id, 'paid_remove_group' => $i->paid_remove_group_id,
                 'discounts_apply' => $i->discounts_apply,
                 'revenue_account' => $i->revenue_account_id !== null ? $accounts->get($i->revenue_account_id) : null, 'revenue_account_id' => $i->revenue_account_id,
-                'cost_center' => $i->cost_center_id !== null ? $centers->get($i->cost_center_id) : null, 'cost_center_id' => $i->cost_center_id,
             ])->values()->all();
             $data['prices'] = $e->prices->map(fn (EventPrice $p) => [
                 'role' => EventRole::nameIn($e, $p->role_key), 'role_id' => $e->roles->firstWhere('role_key', $p->role_key)?->id, 'min_age' => $p->min_age, 'max_age' => $p->max_age, 'from_date' => $p->from_date?->toDateString(), 'until_date' => $p->until_date?->toDateString(), 'price' => $p->price_cents / 100,

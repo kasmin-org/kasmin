@@ -114,8 +114,8 @@ class McpParityTest extends TestCase
         'finance:read' => ['list_accounts', 'list_account_groups', 'get_opening_balance', 'list_cost_centers', 'list_funds', 'list_periods', 'check_booking_date', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking',
             'get_report', 'get_report_pack', 'export_journal',
             'list_supplier_invoices', 'list_fixed_assets', 'list_deferrals', 'list_outgoing_payments', 'list_outgoing_payment_candidates', 'list_payouts_not_on_statement'],
-        'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_account_group', 'update_account_group', 'delete_account_group', 'set_opening_balance', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind', 'set_cost_center_active',
-            'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
+        'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_account_group', 'update_account_group', 'delete_account_group', 'set_opening_balance', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind',
+            'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
             'save_allocation_key', 'copy_budgets', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
             'create_supplier_invoice', 'cancel_supplier_invoice', 'reverse_supplier_payment',
             'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals',
@@ -885,13 +885,13 @@ class McpParityTest extends TestCase
         $this->assertSame(['Account', 'Amount'], $report['data']['headers'] ?? null, 'a tool answers with the table, never a file');
         $this->assertSame('Ledger Bank', $this->tool($reader, 'get_report', ['report' => 'ledger', 'account' => 'Bank'])['data']['title'] ?? null);
 
-        // Deleting a cost centre with bookings needs the number of the bookings.
-        $this->assertStringContainsString('HTTP 422', $this->refused($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'delete_bookings' => true], 'confirm_count is required'));
-        $this->assertStringContainsString('HTTP 422', $this->refused($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'delete_bookings' => true, 'confirm_count' => 2]));
+        // A cost centre with bookings is only deleted by moving them: bookings are never deleted.
+        $this->assertStringContainsString('HTTP 422', $this->refused($writer, 'delete_cost_center', ['cost_center' => 'Camp'], 'needs move_to'));
         $this->assertSame(1, CostCenter::query()->where('name', 'Camp')->count());
         $this->assertSame(1, $this->tool($reader, 'list_cost_centers')['data'][0]['bookings'] ?? null);
-        $this->tool($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'delete_bookings' => true, 'confirm_count' => 1]);
+        $this->tool($writer, 'delete_cost_center', ['cost_center' => 'Camp', 'move_to' => CostCenter::default()->id]);
         $this->assertSame(0, CostCenter::query()->where('name', 'Camp')->count());
+        $this->assertSame(1, $this->tool($reader, 'list_cost_centers')['data'][0]['bookings'] ?? null, 'the booking is on the standard one now');
     }
 
     public function test_own_automations_and_an_assistant_cannot_create_one_without_approval(): void

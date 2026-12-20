@@ -20,7 +20,7 @@ class UpdateAccount extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->argsWithClear($request, ['number', 'money', 'iban', 'default_cost_center']));
+        return $this->callEndpoint($this->argsWithClear($request, ['number', 'money', 'iban']));
     }
 
     /** @return array<string, Type> */
@@ -34,10 +34,9 @@ class UpdateAccount extends ApiTool
             'number' => $schema->string()->description('account number'),
             'money' => $schema->string()->description('bank or cash (asset accounts only)'),
             'iban' => $schema->string()->description('IBAN of a bank account'),
-            'default_cost_center' => $schema->string()->description('standard cost centre: id or exact name'),
             'active' => $schema->boolean()->description('active'),
             'sort' => $schema->integer()->description('place within its group (lower comes first)'),
-            'clear' => $schema->array()->items($schema->string())->description('optional fields to empty: number, money, iban, default_cost_center'),
+            'clear' => $schema->array()->items($schema->string())->description('optional fields to empty: number, money, iban'),
         ];
     }
 }

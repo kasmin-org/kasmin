@@ -56,7 +56,6 @@ class AccountBudgetsTest extends TestCase
         $this->user = self::loginAddress($person->id, 'admin@example.org');
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
-        $this->period->costCenters()->syncWithoutDetaching([$this->camp->id]);
     }
 
     private function account(string $name): Account
@@ -124,7 +123,6 @@ class AccountBudgetsTest extends TestCase
     public function test_a_planned_result_typed_in_is_compared_as_a_result_and_replaced_by_account_budgets(): void
     {
         $admin = CostCenter::query()->create(['name' => 'Administration', 'carries' => true]);
-        $this->period->costCenters()->syncWithoutDetaching([$admin->id]);
         app(Budgets::class)->save($this->period, [$admin->id => -30000, $this->camp->id => 150000]);
         $this->book('2027-03-01', ['Postage' => 28000, 'Bank' => -28000], $admin);
 
@@ -157,7 +155,6 @@ class AccountBudgetsTest extends TestCase
     public function test_the_allocation_is_planned_and_compared_on_internal_allocations(): void
     {
         $admin = CostCenter::query()->create(['name' => 'Administration', 'carries' => false]);
-        $this->period->costCenters()->syncWithoutDetaching([$admin->id]);
         AllocationRule::query()->create(['period_id' => $this->period->id, 'source_cost_center_id' => $admin->id, 'target_cost_center_id' => $this->camp->id, 'kind' => 'rest', 'value' => 0]);
         $this->plan($this->camp, ['Income from events' => 900000, 'Food' => 200000, 'Travel' => 180000, 'Internal allocations' => 30000]);
         $this->plan($admin, ['Postage' => 30000, 'Internal allocations' => -30000]);
@@ -180,7 +177,6 @@ class AccountBudgetsTest extends TestCase
     {
         $weekend = CostCenter::query()->create(['name' => 'Weekend', 'carries' => true]);
         $tours = CostCenter::query()->create(['name' => 'Tours', 'carries' => true]);
-        $this->period->costCenters()->syncWithoutDetaching([$weekend->id, $tours->id]);
         $this->plan($this->camp, ['Income from events' => 900000, 'Food' => 200000, 'Travel' => 180000]);
         $this->plan($tours, ['Food' => 50000]);
         app(Budgets::class)->save($this->period, [$weekend->id => -30000]);

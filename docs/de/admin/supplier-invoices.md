@@ -48,7 +48,7 @@ Warum Organisationen von den Personen getrennt sind: siehe [Adressbuch](organisa
 | Fällig am | bis wann gezahlt werden muss (Vorschlag: in 14 Tagen; leer = sofort fällig) |
 | Betrag | der Gesamtbetrag der Rechnung |
 | Konto | das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) – oder ein **Anlagenkonto** für etwas, das mehrere Jahre genutzt wird (ein Zelt, ein Beamer): Das Formular fragt dann nach der Nutzungsdauer und erfasst mit der Rechnung eine [Anlage](fixed-assets.md) |
-| Kostenstelle | wofür (sichtbar, solange Kostenstellen verwendet werden); leer: die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle |
+| Kostenstelle | wofür (sichtbar, solange Kostenstellen verwendet werden); leer: die Standard-Kostenstelle |
 | Veranstaltung | optional: die Veranstaltung, für die die Rechnung ist (z. B. die Unterkunft für *Ferienlager 2029*). Jede Zeile der Buchung, ihrer Zahlungen und ihrer Stornierung nennt sie; der Aufwand bucht auf die **Kostenstelle der Reihe** der Veranstaltung (sie geht dem Feld *Kostenstelle* vor), die Statistik der Veranstaltung zählt ihn, und für eine Veranstaltung in einer **späteren Periode** wird der Aufwand abgegrenzt, bis diese Periode beginnt – siehe [Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen) |
 | Wofür | ein kurzer Text, z. B. *Unterkunft Ferienlager*; er steht in der Buchung |
 | Rechnung (PDF oder Foto) | der Beleg, bis 10 MB; *Beleg* in der Liste öffnet ihn |

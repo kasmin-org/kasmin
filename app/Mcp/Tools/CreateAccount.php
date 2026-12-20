@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_account')]
-#[Description('Creates an account of the chart of accounts. The name is required, and the type or the group (the account gets the type of its group; without a group the answer is 422 with the groups of the type to choose from); only asset accounts can be bank or cash accounts, only bank accounts have an IBAN, only income and expense accounts a standard cost centre.')]
+#[Description('Creates an account of the chart of accounts. The name is required, and the type or the group (the account gets the type of its group; without a group the answer is 422 with the groups of the type to choose from); only asset accounts can be bank or cash accounts and only bank accounts have an IBAN.')]
 class CreateAccount extends ApiTool
 {
     public const ENDPOINT = ['POST', '/accounting/accounts'];
@@ -33,7 +33,6 @@ class CreateAccount extends ApiTool
             'number' => $schema->string()->description('account number (optional)'),
             'money' => $schema->string()->description('bank or cash (asset accounts only)'),
             'iban' => $schema->string()->description('IBAN of a bank account'),
-            'default_cost_center' => $schema->string()->description('standard cost centre (income and expense accounts): id or exact name'),
             'active' => $schema->boolean()->description('active (default true); inactive accounts cannot be booked on'),
             'sort' => $schema->integer()->description('place within its group (lower comes first); without it the account comes last'),
         ];

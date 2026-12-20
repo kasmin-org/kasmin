@@ -398,14 +398,14 @@ Scopes `events:read` / `events:write`.
   age or date: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – the list replaces the stored
   one) and `installments` (`id`, `label` = the name, unique within the event, `kind` = `fixed`, `rest` or `member`,
   `amount`, `due_date`, `due_days`, `membership_type` = id or name, `refundable`, `refund_until_days`,
-  `confirms_place`, `paid_add_group`, `paid_remove_group`, `discounts_apply` (on unless given), `revenue_account`, `cost_center`). Instalments go like roles: an entry
+  `confirms_place`, `paid_add_group`, `paid_remove_group`, `discounts_apply` (on unless given), `revenue_account`). Instalments go like roles: an entry
   with the `id` of an instalment changes it, an entry without `id` changes the instalment with the same name or
   creates a new one, and the instalments that are not listed are removed. As in the event form, prices can be changed while invoices exist: invoices
   that are issued stay as they are. An instalment that already has invoices cannot
   be removed (422). `currency` is the [currency](invoices.md#the-currency) of the installation; an event has none of its own.
-- Accounting: `revenue_account` / `cost_center` of an instalment say what its invoices are booked on (see
-  [Invoices – Bookings](invoices.md)). Send the id or the exact name; `null` empties the field. The answer has the name and
-  the id (`cost_center_id`, `revenue_account_id`). An unknown name is refused (422). The event itself books on the cost
+- Accounting: `revenue_account` of an instalment says which income account its invoices are booked on (see
+  [Invoices – Bookings](invoices.md)); an instalment has no cost centre of its own. Send the id or the exact name; `null`
+  empties the field. The answer has the name and the id (`revenue_account_id`). An unknown name is refused (422). The event itself books on the cost
   centre of its **series**: `cost_center` of an event is only in the answer (sending it is refused, 422).
 - Documents: `GET /events/{id}/documents`; `POST /events/{id}/documents` as `multipart/form-data` with `title`,
   `visibility` (`participants` or `public`) and `file` (PDF, JPEG or PNG, at most 10 MB, as in the form);
@@ -623,8 +623,7 @@ Scopes `finance:read` / `finance:write`.
 - `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person) –
   or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md);
   exactly one of the two) – and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
-  account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
-  else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
+  account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
   `create_invoice`.
 - `POST /invoices/{number}/issue` issues a draft (number, reference, due date) and sends it to the payer, as
   *Issue and send* does; with `send` `false` it is only issued. `POST /invoices/{number}/send` sends an issued
@@ -685,7 +684,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   currency of the installation. What the admin interface refuses (a closed period, debit and credit not equal, an
   inactive cost centre …) answers `422` with the same `message`.
 - **Chart of accounts:** `GET|POST /accounting/accounts` (filter `type`, `money` = `bank`, `cash` or `any`, `active`),
-  `PATCH|DELETE /accounting/accounts/{id}` with `name`, `number`, `type`, `group`, `money`, `iban`, `default_cost_center`, `active`
+  `PATCH|DELETE /accounting/accounts/{id}` with `name`, `number`, `type`, `group`, `money`, `iban`, `active`
   and `sort` (the place within its group: the chart is numbered again in steps of 10 afterwards). Every account is in a
 `group` of its type (`{id, name}` in the answer); `group` (id, or exact name – with `type` where two types have a
   group of that name) puts it there and gives it the type of the group, a `type` that does not match the group answers `422`; a new
@@ -708,14 +707,11 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   day and answers the opening balance sheet and `booking` (`id`, `number`; `null` when nothing changed); a difference between the
   sides goes to the general fund. With `preview` `true` nothing is booked (`finance:read` is enough). Refused with `422` once the
   first period is closed, for an `automatic` line with another amount and for an unknown key.
-- **Cost centres:** `GET|POST /accounting/cost-centers` (`name`, `kind` = `carries` or `allocated`, `fund`, `sort`; a new one
-  is active in all open periods), `PATCH /accounting/cost-centers/{id}` (`name`, `fund`, `sort`),
-  `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`), `PUT /accounting/cost-centers/{id}/periods/{period}` with
-  `active` `true` or `false` (the answer has `warnings`, e.g. money left in its fund), `POST /accounting/cost-centers/{id}/default`
-  makes it the standard one.
-  `DELETE /accounting/cost-centers/{id}` with `move_to` (the cost centre that gets the bookings) or
-  with `delete_bookings` `true` and `confirm_count` – the number of its bookings (`bookings` in the list) instead of the sentence
-  typed in the admin interface; only typed-in bookings in open periods can be deleted, and a backup is made before.
+- **Cost centres:** `GET|POST /accounting/cost-centers` (`name`, `kind` = `carries` or `allocated`, `fund`; a new one
+  is active), `PATCH /accounting/cost-centers/{id}` (`name`, `fund`, `active` – deactivating answers with `warnings`, e.g. money
+  left in its fund; the standard one is always active), `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`).
+  `DELETE /accounting/cost-centers/{id}` with `move_to` (the cost centre that gets the bookings, budgets and documents; needed as
+  soon as anything names it – bookings are never deleted); a backup is made before.
   `cannot_delete` in the list gives the reasons why a cost centre cannot be deleted.
 - **Funds:** `GET|POST /accounting/funds` (`name`, `account` = a bank or cash account, `note`, `sort`),
   `PATCH|DELETE /accounting/funds/{id}`; `POST /accounting/funds/{id}/transfers` (`to`, `amount`, `text` = the decision,
@@ -1405,7 +1401,7 @@ count only with the switch *Health data* of the token, and for a token for AI as
 With the switch and "All data" the scopes count, and every read of confidential data is recorded in the audit log.
 
 **The accounting asks twice.** `reopen_period` is refused without `confirm` `true` and names the periods that would be
-reopened with it; `delete_cost_center` deletes bookings only with `confirm_count`, the number of these bookings. The
+reopened with it; `delete_cost_center` needs `move_to` as soon as bookings or documents name the cost centre. The
 assistant is told to show the human `close_period_preview` before `close_period` and the lines before `create_booking`;
 `close_period`, `reopen_period`, `reverse_booking` and the deleting tools are marked destructive.
 

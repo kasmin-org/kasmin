@@ -12,7 +12,6 @@ use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\OutgoingPayment;
-use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\SupplierInvoice;
@@ -183,7 +182,7 @@ class OutgoingPaymentResource extends Resource
                 Select::make('account_id')->label(__('accounting.bank.book_account'))->required($isAccount)->visible($isAccount)->live()->searchable()
                     ->options(fn () => BankReconciliation::bookableAccounts($record->account_id)->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->searchable()->label(__('accounting.cost_center'))->visible(fn (Get $get) => $isAccount($get) && Accounting::costCenters() && $isResult($get))
-                    ->options(fn () => CostCenter::query()->whereHas('periods', fn ($query) => $query->whereKey(Period::of($record->booked_on)->id ?? 0))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn () => CostCenter::options())
                     ->placeholder(__('accounting.cost_centers.default_placeholder')),
                 TextInput::make('text')->label(__('accounting.bank.book_text'))->maxLength(250)->visible(fn (Get $get) => in_array($get('kind') ?? 'account', ['account', 'overpaid'], true)),
                 Select::make('supplier_invoice_id')->label(__('accounting.bank.supplier_invoice'))->searchable()

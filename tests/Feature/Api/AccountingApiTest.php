@@ -83,7 +83,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(68, $routes); // 0.42: switching cost centres on (preview and switch); Groups of the chart, opening balance sheet
+        $this->assertCount(64, $routes); // 0.66: switching cost centres on (preview and switch), active per period, make standard; Groups of the chart, opening balance sheet
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {
@@ -109,12 +109,10 @@ class AccountingApiTest extends TestCase
         $this->assertIsString($message = $missing->json('message'));
         $this->assertStringStartsWith('The group is missing', $message);
         $this->assertFalse(Account::query()->where('name', 'Camp shop')->exists());
-        $shop = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id, 'number' => '4900', 'default_cost_center' => 'General'])
-            ->assertCreated()->assertJsonPath('data.default_cost_center.name', 'General')->assertJsonPath('data.active', true)->assertJsonPath('data.deletable', true);
+        $shop = $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id, 'number' => '4900'])
+            ->assertCreated()->assertJsonMissingPath('data.default_cost_center')->assertJsonPath('data.active', true)->assertJsonPath('data.deletable', true);
         $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Camp shop', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id])->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'expense', 'group' => AccountGroup::firstOf('expense')->id, 'money' => 'cash'])->assertUnprocessable();
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'asset', 'group' => AccountGroup::firstOf('asset')->id, 'default_cost_center' => 'General'])->assertUnprocessable();
-        $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Petty', 'type' => 'income', 'group' => AccountGroup::firstOf('income')->id, 'default_cost_center' => 'Nowhere'])->assertJsonValidationErrors('default_cost_center');
         $this->withToken($token)->postJson($this->url('/accounts'), ['name' => 'Savings', 'type' => 'asset', 'group' => AccountGroup::firstOf('asset')->id, 'money' => 'bank', 'iban' => 'at61 1904 3002 3457 3201'])
             ->assertCreated()->assertJsonPath('data.iban', 'AT611904300234573201');
 
@@ -147,14 +145,14 @@ class AccountingApiTest extends TestCase
         $this->assertSame(12.5, collect((array) $this->withToken($token)->getJson($this->url('/accounts?type=income'))->json('data'))->firstWhere('name', 'Kiosk')['balance']);
     }
 
-    public function test_cost_centers_with_kind_periods_default_and_deleting(): void
+    public function test_cost_centers_with_kind_active_and_deleting(): void
     {
         $token = $this->token();
         $period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertStatus(409); // Switched off, not there
         Settings::set('use_cost_centers', '1');
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertCreated()
-            ->assertJsonPath('data.kind', 'carries')->assertJsonPath('data.fund.name', 'General fund')->assertJsonPath('data.active_periods.0.name', '2027');
+            ->assertJsonPath('data.kind', 'carries')->assertJsonPath('data.fund.name', 'General fund')->assertJsonPath('data.active', true);
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Administration', 'kind' => 'allocated'])->assertCreated()->assertJsonPath('data.fund', null);
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Office', 'kind' => 'allocated', 'fund' => 'General fund'])->assertUnprocessable();
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Camp'])->assertUnprocessable();
@@ -173,29 +171,21 @@ class AccountingApiTest extends TestCase
         $this->withToken($token)->postJson($this->url('/cost-centers/General/kind'), ['kind' => 'allocated'])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.one_must_carry'));
         $this->withToken($token)->postJson($this->url('/cost-centers/Summer%20camp/kind'), ['kind' => 'carries', 'fund' => 'General fund'])->assertOk();
 
-        // Active per period.
-        $this->withToken($token)->putJson($this->url('/cost-centers/Summer%20camp/periods/2027'), ['active' => false])->assertOk()
-            ->assertJsonPath('data.active_periods', [])->assertJsonPath('warnings', []);
+        // Active or not.
+        $this->withToken($token)->patchJson($this->url('/cost-centers/Summer%20camp'), ['active' => false])->assertOk()
+            ->assertJsonPath('data.active', false)->assertJsonPath('warnings', []);
         $this->book($token, '2027-03-01', [['account' => 'Bank', 'debit' => 10], ['account' => 'Donations', 'credit' => 10, 'cost_center' => 'Summer camp']])
-            ->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.inactive_cost_center', ['name' => 'Summer camp', 'period' => '2027']));
-        $this->withToken($token)->putJson($this->url('/cost-centers/Summer%20camp/periods/'.$period->id), ['active' => true])->assertOk()->assertJsonPath('data.active_periods.0.id', $period->id);
-        $this->withToken($token)->putJson($this->url('/cost-centers/General/periods/2027'), ['active' => false])->assertUnprocessable();
+            ->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.inactive_cost_center', ['name' => 'Summer camp']));
+        $this->withToken($token)->patchJson($this->url('/cost-centers/Summer%20camp'), ['active' => true])->assertOk()->assertJsonPath('data.active', true);
+        $this->withToken($token)->patchJson($this->url('/cost-centers/General'), ['active' => false])->assertUnprocessable();
+        $this->withToken($token)->postJson($this->url('/cost-centers/Summer%20camp/default'))->assertNotFound(); // the standard one stays; it can be renamed
 
-        // Standard.
-        $this->withToken($token)->postJson($this->url('/cost-centers/Summer%20camp/default'))->assertOk()->assertJsonPath('data.default', true);
-        $this->assertFalse(CostCenter::query()->where('name', 'General')->sole()->is_default);
-
-        // Deleting: bookings are moved, or – typed in only – deleted with the number as confirmation.
-        $this->book($token, '2027-03-01', [['account' => 'Bank', 'debit' => 10], ['account' => 'Donations', 'credit' => 10, 'cost_center' => 'General']])->assertCreated();
+        // Deleting: bookings are never deleted; with bookings only by moving them.
         $this->withToken($token)->postJson($this->url('/cost-centers'), ['name' => 'Hike'])->assertCreated();
         $this->book($token, '2027-04-01', [['account' => 'Food', 'debit' => 20, 'cost_center' => 'Hike'], ['account' => 'Cash', 'credit' => 20]])->assertCreated();
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'))->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.cost_center_bookings'));
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'), ['delete_bookings' => true])->assertUnprocessable()->assertJsonValidationErrors('confirm_count');
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'), ['delete_bookings' => true, 'confirm_count' => 2])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.confirmation'));
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'), ['delete_bookings' => true, 'confirm_count' => 1, 'move_to' => 'Hike'])->assertUnprocessable();
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/General'), ['delete_bookings' => true, 'confirm_count' => 1])->assertOk()->assertJsonPath('deleted_bookings', 1);
+        $this->withToken($token)->deleteJson($this->url('/cost-centers/Hike'))->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.cost_center_bookings'));
+        $this->withToken($token)->deleteJson($this->url('/cost-centers/Hike'), ['move_to' => 'Summer camp'])->assertOk()->assertJsonPath('moved_to.name', 'Summer camp')->assertJsonPath('bookings', 1);
         $this->assertSame(1, JournalEntry::query()->count());
-        $this->withToken($token)->deleteJson($this->url('/cost-centers/Hike'), ['move_to' => 'Summer camp'])->assertOk()->assertJsonPath('moved_to.name', 'Summer camp')->assertJsonPath('deleted_bookings', 0);
         $this->assertSame(CostCenter::query()->where('name', 'Summer camp')->value('id'), JournalEntry::query()->sole()->lines()->whereNotNull('cost_center_id')->value('cost_center_id'));
         $this->withToken($token)->deleteJson($this->url('/cost-centers/Summer%20camp'))->assertUnprocessable();
     }

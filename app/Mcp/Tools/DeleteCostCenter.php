@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_cost_center')]
-#[Description('Deletes a cost centre. Its bookings move to move_to, or - only typed-in bookings in open periods - are deleted for good with delete_bookings true and confirm_count, the number of bookings from list_cost_centers. Not possible for the standard one, while it receives an allocation in an open period or with bookings in closed periods. Show the human what happens and ask first.')]
+#[Description('Deletes a cost centre. Bookings are never deleted: whatever names it (bookings, budgets, documents) moves to move_to, needed as soon as anything does. Not possible for the standard one, while it receives an allocation in an open period or with bookings in closed periods. Show the human what happens and ask first.')]
 #[IsDestructive]
 class DeleteCostCenter extends ApiTool
 {
@@ -31,8 +31,6 @@ class DeleteCostCenter extends ApiTool
         return [
             'cost_center' => $schema->string()->description('the cost centre: id or exact name')->required(),
             'move_to' => $schema->string()->description('cost centre that gets the bookings: id or exact name'),
-            'delete_bookings' => $schema->boolean()->description('delete the bookings for good instead (only typed-in bookings)'),
-            'confirm_count' => $schema->integer()->description('with delete_bookings: the number of bookings that will be deleted, as confirmation'),
         ];
     }
 }

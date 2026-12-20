@@ -158,7 +158,7 @@ class AuditorTest extends TestCase
         $this->get('/admin/accounts/edit')->assertForbidden();
         $this->get('/admin/accounting/opening-balance')->assertOk()->assertDontSee('Book opening balance sheet');
         Livewire::test(ManageCostCenters::class)->assertActionHidden('create')->assertTableActionHidden('edit', $center)->assertTableActionHidden('kind', $center)
-            ->assertTableActionHidden('active', $center)->assertTableActionHidden('default', $center)->assertTableActionHidden('delete', $center);
+            ->assertTableActionHidden('delete', $center);
         Livewire::test(ManageFunds::class)->assertActionHidden('create')->assertTableActionHidden('edit', $fund)->assertTableActionHidden('transfer', $fund)->assertTableActionHidden('delete', $fund);
         Livewire::test(ManageExpenseClaims::class)->assertActionHidden('enter')->assertTableActionHidden('approve', $claim)->assertTableActionHidden('reject', $claim)
             ->assertTableActionHidden('pay', $claim)->assertTableActionHidden('donate', $claim);

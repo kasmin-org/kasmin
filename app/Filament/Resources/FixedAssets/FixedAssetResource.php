@@ -103,7 +103,7 @@ class FixedAssetResource extends Resource
                 ->options(fn () => FixedAssets::depreciationAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                 ->default(fn () => Account::query()->where('system_key', 'depreciation')->value('id')),
             Select::make('cost_center_id')->searchable()->label(__('accounting.assets.cost_center'))->visible(fn () => Accounting::costCenters())
-                ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                ->options(fn (?string $state) => CostCenter::options(filled($state) ? (int) $state : null)),
             ...($new ? [
                 Radio::make('acquisition')->label(__('accounting.assets.acquisition'))->options(__('accounting.assets.acquisitions'))->default('existing')->required()->live(),
                 Select::make('paid_from_account_id')->label(__('accounting.assets.paid_from'))->required()->visible(fn (Get $get) => $get('acquisition') === 'booking')

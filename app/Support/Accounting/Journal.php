@@ -303,7 +303,7 @@ class Journal
                     // Typed in: only an event of the cost centre of the line (the one of its series, else the standard one).
                     throw AccountingException::because('event_cost_center', ['event' => $event->title, 'name' => $costCenter->name]);
                 }
-                $costCenter ??= ($eventCenter !== null ? CostCenter::query()->find($eventCenter) : null) ?? $account->defaultCostCenter ?? CostCenter::default();
+                $costCenter ??= ($eventCenter !== null ? CostCenter::query()->find($eventCenter) : null) ?? CostCenter::default();
             }
             // A deposit: income or expenses for an event in a later period wait on the deferral account (0.33) and are moved
             // into the period of the event when it starts (Deferrals). The line keeps its real account and cost centre.
@@ -315,11 +315,9 @@ class Journal
                 $real = $account;
                 $account = Deferrals::accountFor($account);
             }
-            if ($costCenter !== null && $account->isResult() && ! $period->costCenters()->whereKey($costCenter->id)->exists()) {
-                if ($manual) {
-                    throw AccountingException::because('inactive_cost_center', ['name' => $costCenter->name, 'period' => $period->name]);
-                }
-                $period->costCenters()->syncWithoutDetaching([$costCenter->id]); // a document of a project brings it back into the period
+            // Typed in: only an active cost centre. A document that already names an inactive one still books on it.
+            if ($manual && $costCenter !== null && $account->isResult() && ! $costCenter->active) {
+                throw AccountingException::because('inactive_cost_center', ['name' => $costCenter->name]);
             }
             $fund = null;
             if ($account->system_key === 'funds') {

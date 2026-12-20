@@ -163,10 +163,9 @@ class Payments
             if (Period::query()->exists()) {
                 app(Periods::class)->open($day); // refused at once, with the period in the way
             }
-            // The cost centre as it is now (chosen, else the account's, else the standard one) is kept: a later change of
-            // a standard does not move what was booked.
+            // The cost centre chosen, else the standard one, is kept with the payment and booked.
             $chosen = $costCenterId !== null && $costCenterId !== '' && CostCenter::query()->whereKey((int) $costCenterId)->exists() ? (int) $costCenterId : null;
-            $center = $account->isResult() ? ($chosen ?? $account->default_cost_center_id ?? CostCenter::default()->id) : null;
+            $center = $account->isResult() ? ($chosen ?? CostCenter::default()->id) : null;
             $fresh->forceFill(['match' => 'other', 'suggested_invoice_id' => null, 'booked_account_id' => $account->id, 'booked_cost_center_id' => $center,
                 'booked_on' => $day->toDateString(), 'booked_text' => $text !== null && trim($text) !== '' ? mb_substr(trim($text), 0, 250) : null])->save();
             Audit::record('payment.booked_elsewhere', $fresh, null, ['account' => $account->id, 'cost_center' => $center, 'on' => $day->toDateString()]);

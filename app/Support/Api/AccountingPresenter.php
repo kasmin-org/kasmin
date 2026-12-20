@@ -46,7 +46,7 @@ final class AccountingPresenter
         $data = [
             'id' => $a->id, 'name' => $a->name, 'number' => $a->number, 'type' => $a->type, 'money' => $a->money, 'iban' => $a->iban,
             'group' => $a->group !== null ? ['id' => $a->group->id, 'name' => $a->group->name] : null,
-            'default_cost_center' => self::ref($a->defaultCostCenter), 'active' => $a->active, 'sort' => $a->sort,
+            'active' => $a->active, 'sort' => $a->sort,
             // Assets and expenses: debit minus credit; the others the other way round, as on the page.
             'balance' => self::amount(in_array($a->type, ['asset', 'expense'], true) ? $raw : -$raw),
             'system' => $a->system_key !== null, 'type_locked' => Chart::whyTypeLocked($a) !== null, 'deletable' => $a->system_key === null && ! $booked,
@@ -65,13 +65,9 @@ final class AccountingPresenter
     /** @return array<string, mixed> */
     public static function costCenter(CostCenter $c): array
     {
-        $entries = fn () => JournalEntry::query()->whereHas('lines', fn ($q) => $q->where('cost_center_id', $c->id));
-
         return [
             'id' => $c->id, 'name' => $c->name, 'default' => $c->is_default, 'kind' => $c->carries ? 'carries' : 'allocated',
-            'fund' => self::ref($c->resultFund()), 'sort' => $c->sort,
-            'active_periods' => $c->periods()->oldest('starts_on')->get()->map(fn (Period $p) => self::ref($p))->values()->all(),
-            'bookings' => $entries()->count(), 'bookings_manual_only' => ! $entries()->where('kind', '!=', 'manual')->exists(),
+            'fund' => self::ref($c->resultFund()), 'active' => $c->active, 'bookings' => app(CostCenters::class)->bookings($c),
             'cannot_delete' => app(CostCenters::class)->whyNotDelete($c),
         ];
     }
@@ -90,7 +86,7 @@ final class AccountingPresenter
         return [
             'id' => $f->id, 'name' => $f->name, 'default' => $f->is_default, 'balance' => self::amount($balances->fund($f, now())),
             'account' => self::ref($f->account), 'account_difference' => $difference, 'note' => $f->note, 'sort' => $f->sort,
-            'cost_centers' => $f->costCenters()->orderBy('sort')->orderBy('name')->get()->map(fn (CostCenter $c) => self::ref($c))->values()->all(),
+            'cost_centers' => $f->costCenters()->orderBy('name')->get()->map(fn (CostCenter $c) => self::ref($c))->values()->all(),
             'deletable' => ! $f->is_default && $balances->fund($f, '9999-12-31') === 0 && ! $f->costCenters()->exists(),
         ];
     }
@@ -101,7 +97,7 @@ final class AccountingPresenter
         return [
             'id' => $p->id, 'name' => $p->name, 'starts_on' => $p->starts_on->toDateString(), 'ends_on' => $p->ends_on->toDateString(), 'status' => $p->status,
             'closed_at' => $p->closed_at?->toIso8601String(), 'reopened_reason' => $p->reopened_reason,
-            'active_cost_centers' => $p->costCenters()->orderBy('sort')->orderBy('name')->get()->map(fn (CostCenter $c) => self::ref($c))->values()->all(),
+            'active_cost_centers' => CostCenter::inPeriod($p)->get()->map(fn (CostCenter $c) => self::ref($c))->values()->all(),
         ];
     }
 

@@ -60,7 +60,7 @@ class EventSeriesCostCentersTest extends TestCase
         $center = CostCenter::query()->where('name', 'Summer camp')->sole();
         $this->assertSame($center->id, $series->cost_center_id);
         $this->assertTrue($center->carries);
-        $this->assertTrue($period->costCenters()->whereKey($center->id)->exists(), 'active in the open periods');
+        $this->assertTrue($center->active);
 
         // An event of the series books on it: there is no cost centre per event.
         $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'event_series_id' => $series->id]);

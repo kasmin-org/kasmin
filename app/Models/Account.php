@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $type asset, liability, equity, income, expense
  * @property string|null $money bank, cash
  * @property string|null $iban
- * @property int|null $default_cost_center_id
  * @property string|null $system_key
  * @property bool $active
  * @property int $sort set from the order of the chart (never typed in)
@@ -86,12 +85,6 @@ class Account extends BaseModel
     public function group(): BelongsTo
     {
         return $this->belongsTo(AccountGroup::class, 'account_group_id');
-    }
-
-    /** @return BelongsTo<CostCenter, $this> */
-    public function defaultCostCenter(): BelongsTo
-    {
-        return $this->belongsTo(CostCenter::class, 'default_cost_center_id');
     }
 
     /** @return HasMany<JournalLine, $this> */

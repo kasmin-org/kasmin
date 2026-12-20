@@ -3,7 +3,6 @@
 namespace App\Support\Accounting;
 
 use App\Models\AllocationRule;
-use App\Models\CostCenter;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\Period;
@@ -112,9 +111,7 @@ class Periods
             }
             $period = Period::query()->create(['name' => trim($name), 'starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString(), 'status' => 'open']);
             $previous = $last !== null && $start->greaterThan($last->ends_on) ? $last : null;
-            // The active cost centres and the keys of the period before (as they were set, not as cut at the closing).
-            $active = $previous?->costCenters()->pluck('cost_centers.id')->all() ?? CostCenter::query()->pluck('id')->all();
-            $period->costCenters()->sync(array_values(array_unique([...$active, CostCenter::default()->id])));
+            // The keys of the period before (as they were set, not as cut at the closing).
             foreach ($previous === null ? [] : $previous->allocationRules as $rule) {
                 AllocationRule::query()->create(['period_id' => $period->id] + $rule->only(['source_cost_center_id', 'target_cost_center_id', 'kind', 'value']));
             }

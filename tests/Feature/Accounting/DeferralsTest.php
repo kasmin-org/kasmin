@@ -70,7 +70,6 @@ class DeferralsTest extends TestCase
         $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->center = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
-        Period::query()->each(fn (Period $p) => $p->costCenters()->syncWithoutDetaching([$this->center->id]));
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $this->center->id]);
         $this->camp = Event::query()->create(['title' => 'Summer camp 2029', 'starts_at' => '2029-07-22 10:00', 'ends_at' => '2029-07-29 16:00', 'event_series_id' => $series->id, 'status' => 'draft']);
         $this->lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);

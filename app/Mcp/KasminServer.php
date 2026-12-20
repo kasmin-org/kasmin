@@ -2,10 +2,10 @@
 
 namespace App\Mcp;
 
-use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server;
 
 /**
  * MCP endpoint for AI assistants, on top of the REST API v1 with the same token and scopes. The tools only pass the
@@ -72,8 +72,8 @@ class KasminServer extends Server
         Tools\ListAccounts::class, Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\DeleteAccount::class,
         Tools\ListAccountGroups::class, Tools\CreateAccountGroup::class, Tools\UpdateAccountGroup::class, Tools\DeleteAccountGroup::class,
         Tools\GetOpeningBalance::class, Tools\SetOpeningBalance::class,
-        Tools\ListCostCenters::class, Tools\CreateCostCenter::class, Tools\UpdateCostCenter::class, Tools\ChangeCostCenterKind::class, Tools\SetCostCenterActive::class,
-        Tools\MakeDefaultCostCenter::class, Tools\DeleteCostCenter::class,
+        Tools\ListCostCenters::class, Tools\CreateCostCenter::class, Tools\UpdateCostCenter::class, Tools\ChangeCostCenterKind::class,
+        Tools\DeleteCostCenter::class,
         Tools\ListFunds::class, Tools\CreateFund::class, Tools\UpdateFund::class, Tools\TransferBetweenFunds::class, Tools\DeleteFund::class,
         Tools\ListPeriods::class, Tools\CheckBookingDate::class, Tools\CreatePeriod::class, Tools\UpdatePeriod::class, Tools\GetAllocationKeys::class, Tools\SaveAllocationKey::class, Tools\GetBudgets::class, Tools\SaveBudgets::class, Tools\CopyBudgets::class, Tools\BookDocuments::class,
         Tools\ClosePeriodPreview::class, Tools\ClosePeriod::class, Tools\ReopenPeriod::class,

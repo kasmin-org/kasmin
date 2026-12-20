@@ -291,7 +291,7 @@ groups with their accounts:
 - **Create account** at the end of a group asks only for the **name** (and the number, while numbers are used): the type is that
   of the group, the account comes last in the group and is active. **+ Group** adds a group to a type, at its end.
 - **✎** of an account changes the name, the number, the group (a group of another type changes its type), money account and
-  IBAN (assets), the standard cost centre (income and expenses) and active. ✎ of a group renames it; a group is deleted only
+  IBAN (assets) and active. ✎ of a group renames it; a group is deleted only
   while it is empty and not the last of its type.
 
 **The type of an account stays** while it is a system account, has bookings, or a membership type, an instalment of
@@ -695,8 +695,7 @@ e.g. one shop receipt for food and material paid in cash:
 | Material | 12.50 | |
 | Cash | | 42.50 |
 
-Income and expenses always get a cost centre; without one, the standard cost centre of the account or the standard cost
-centre is taken. Numbers run over all years. A booking is never changed or deleted: **Reverse** books the same amounts on the
+Income and expenses always get a cost centre; without one, the standard cost centre is taken. Numbers run over all years. A booking is never changed or deleted: **Reverse** books the same amounts on the
 opposite sides, so everything stays traceable – on the day in the field *Date*, by default the day of the booking while its
 period is open, else today (it needs an open period, like every booking). Typed-in bookings, fund transfers and typed-in
 openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents. A reversal takes every line back on the account and the cost centre it is on now.
@@ -753,32 +752,29 @@ and takes effect at once; switched on later, everything booked stays where it is
 standard cost centre, *General*. Switched off, everything is booked on it and the field is hidden. It can be switched off again
 only while there is just one cost centre and it carries its result.
 
-A cost centre is **one over all years** and is **active or not per period**: a new period takes over the active ones, inactive
-ones disappear from the selection but keep their bookings in earlier periods, and a project that comes back is simply activated
-again – its fund carries on. Every cost centre is of one kind:
+A cost centre is **one over all years** and is **active** or not (✎ *Active*, like an account): an inactive one is no longer
+offered for new bookings and documents, keeps its bookings, and what already names it (an expense claim not approved yet, a fixed
+asset) still books on it. A project that comes back is simply activated again – its fund carries on. The standard cost centre is
+always active and cannot be deleted; rename it if *General* does not fit. Every cost centre is of one kind:
 
 - **Carries its result**: at the closing its result goes into its fund.
 - **Is allocated**: it has no fund; at the closing its costs are spread over cost centres that carry their result, by the
   allocation key of the period. Allocations never go to a cost centre that is allocated itself.
 
 **Deleting** is not possible for the standard cost centre, while a key of an open period gives it an allocation, or while it has
-bookings in closed periods (reopen them, or deactivate it instead). Its bookings are moved to another cost centre; typed-in bookings
-in open periods can instead be deleted for good after typing the sentence Kasmin shows, e.g. *3 bookings shall be deleted for good.*
-A backup is made before.
+bookings in closed periods (reopen them, or deactivate it instead). **Bookings are never deleted:** as long as anything names the
+cost centre, *Delete* asks for the cost centre everything moves to – bookings, budgets, event series, membership types, lines of
+single invoices, the start states of the opening, payments booked elsewhere and the documents that book on it later (expense
+claims, supplier invoices, fixed assets). A backup is made before. A cost centre nothing names is deleted at once.
 
-Everything that names the cost centre moves with the bookings: event series, instalments, membership types, lines of single
-invoices, the start states of the opening, budgets, the standard cost centre of accounts – and the documents that book on it later:
-expense claims, supplier invoices (their payments and a cancellation book the invoice's cost centre) and fixed assets (depreciation
-and disposal). Deleting *with* the bookings is refused while open documents still name it, e.g. *Documents that still book
-name this cost centre (1 open expense claim, 1 fixed asset)*: they would otherwise book on the standard cost centre later. Move them
-together with the bookings, or finish them first (decide the claim, dispose of the asset); finished documents
-just lose the cost centre.
+Example: *Hike 2026* has 12 bookings and a budget. *Delete* → *Move to: Hiking* → the 12 bookings and the budget are on *Hiking*,
+*Hike 2026* is gone. Whoever only wants it out of the selection sets it inactive instead.
 
 ### A cost centre per event series
 
 Every **event series** books on one cost centre, and every event of the series books on it – there is **no cost centre per
 event**. *Events → Event series → New*: the field *Cost centre* suggests **New cost centre with the name of the series**; saving
-creates it (it carries its result into the general fund and is active in every open period), or reuses the cost centre that
+creates it (it carries its result into the general fund), or reuses the cost centre that
 already has this name. Choose an existing one instead when two series belong to the same project.
 
 ```text
@@ -787,11 +783,13 @@ already has this name. Choose an existing one instead when two series belong to 
    ├─ Holiday camp 2028  ─┼── invoices, expense claims and supplier invoices of the event
    └─ Holiday camp 2029  ─┘
  series "Alumni weekend" ────────────► cost centre "Alumni weekend"
- an event without a series ──────────► the standard cost centre of the account, else the standard cost centre
+ an event without a series ──────────► the standard cost centre
 ```
 
-What a booking of an event lands on, in this order: the cost centre of the instalment or of the membership type (for fees),
-then the one of the **series** of the event, then the standard cost centre of the account, then the standard cost centre.
+**One rule decides the cost centre** of a booking that comes from a document, in this order: the one chosen on the line (single
+invoices, expense claims, supplier invoices, fixed assets, typed-in bookings), else the one of the membership type (membership
+fees), else the one of the **series** of the event, else the standard cost centre. There is no cost centre per instalment and
+none per account.
 
 **Why one per series:** the years of a project are compared on one cost centre and its fund collects them over the years; a
 cost centre per event would make a new one every year. The statistics per event and the field *Event* on the lines of a booking
@@ -864,7 +862,7 @@ tests of Kasmin.
 
 A budget is the plan of a period: what each cost centre should earn and spend. It books nothing and can be changed at any time
 while the period is open. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
-*Periods → Budget* plans every cost centre that is active in the period in **one of two ways**:
+*Periods → Budget* plans every cost centre that is active or has bookings or a budget in the period in **one of two ways**:
 
 1. **Planned result** – one amount: income minus costs, so a planned loss is negative. Example: the administration plans −300.00.
 2. **Budget per account** (*Add account*) – the planned amount of each income and expense account, as the income statement shows
@@ -924,7 +922,7 @@ Only the values that really change count: up to five are listed directly as *cos
   (*removed* for a value the previous period did not plan); with more, the first five and a line *… and N more* that opens the
   others on a tap (no hover – it works on the phone as well).
 
-What is taken over: the planned results and the budgets per account of every cost centre that is **active in the new period**, as they
+What is taken over: the planned results and the budgets per account of every **active** cost centre, as they
 were planned – per account stays per account. Taking over **replaces the whole budget** of the period: also values the previous period
 did not plan are removed. The previous period stays as it is. **Closed periods** cannot take over a budget (the button is not shown,
 REST and MCP answer 422); reopen the period first. Every value that goes and comes is in the audit log, and the take-over itself as

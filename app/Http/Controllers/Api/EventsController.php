@@ -581,7 +581,7 @@ class EventsController extends ApiController
             'installments.*.confirms_place' => ['sometimes', 'boolean'], 'installments.*.discounts_apply' => ['sometimes', 'boolean'],
             'installments.*.paid_add_group' => ['nullable', 'integer', Rule::exists('groups', 'id')->where('kind', 'manual')],
             'installments.*.paid_remove_group' => ['nullable', 'integer', Rule::exists('groups', 'id')->where('kind', 'manual')],
-            'installments.*.revenue_account' => ['sometimes', 'nullable'], 'installments.*.cost_center' => ['sometimes', 'nullable'],
+            'installments.*.revenue_account' => ['sometimes', 'nullable'],
         ]);
         if (Cancellation::statusRefused($event, $request->input('status'))) {
             throw ValidationException::withMessages(['status' => [$event?->status === 'cancelled'
@@ -722,7 +722,7 @@ class EventsController extends ApiController
     }
 
     /**
-     * What an instalment is booked on: income account and cost centre, each by id or exact name.
+     * What an instalment is booked on: the income account, by id or exact name.
      *
      * @param  array<string, mixed>  $item
      * @return array<string, mixed>
@@ -731,9 +731,6 @@ class EventsController extends ApiController
     {
         if (array_key_exists('revenue_account', $item)) {
             $item['revenue_account_id'] = $this->revenueAccountRef($item['revenue_account'], "installments.{$i}.revenue_account");
-        }
-        if (array_key_exists('cost_center', $item)) {
-            $item['cost_center_id'] = $this->costCenterRef($item['cost_center'], "installments.{$i}.cost_center");
         }
 
         return $item;
@@ -873,7 +870,7 @@ class EventsController extends ApiController
         foreach ($installments as $sort => $item) {
             /** @var EventInstallment $model */
             $model = isset($item['id']) ? $event->installments()->findOrFail($item['id']) : $event->installments()->make(isset($item['key']) ? ['key' => $item['key']] : []);
-            $values = ['sort' => $sort] + array_intersect_key($item, array_flip(['label', 'kind', 'due_date', 'due_days', 'refundable', 'refund_until_days', 'confirms_place', 'discounts_apply', 'revenue_account_id', 'cost_center_id']));
+            $values = ['sort' => $sort] + array_intersect_key($item, array_flip(['label', 'kind', 'due_date', 'due_days', 'refundable', 'refund_until_days', 'confirms_place', 'discounts_apply', 'revenue_account_id']));
             if (array_key_exists('amount', $item)) {
                 $values['amount_cents'] = $item['amount'] !== null ? Amount::cents($item['amount']) : null;
             }

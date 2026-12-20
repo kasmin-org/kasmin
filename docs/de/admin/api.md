@@ -412,14 +412,14 @@ Scopes `events:read` / `events:write`.
   Alter oder Datum: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – die Liste ersetzt die
   gespeicherte) und `installments` (`id`, `label` = der Name, eindeutig innerhalb der Veranstaltung, `kind` = `fixed`, `rest`
   oder `member`, `amount`, `due_date`, `due_days`, `membership_type` = ID oder Name, `refundable`, `refund_until_days`,
-  `confirms_place`, `paid_add_group`, `paid_remove_group`, `discounts_apply` (an, wenn nichts angegeben ist), `revenue_account`, `cost_center`). Raten werden wie Rollen geführt: Ein Eintrag mit
+  `confirms_place`, `paid_add_group`, `paid_remove_group`, `discounts_apply` (an, wenn nichts angegeben ist), `revenue_account`). Raten werden wie Rollen geführt: Ein Eintrag mit
   der `id` einer Rate ändert sie, ein Eintrag ohne `id` ändert die Rate mit demselben Namen oder legt eine neue an, und die Raten,
   die nicht angeführt sind, werden entfernt. Wie im Veranstaltungsformular können Preise geändert werden, während es Rechnungen gibt:
   Ausgestellte Rechnungen bleiben, wie sie sind. Eine Rate, zu der es schon Rechnungen gibt, kann nicht
   entfernt werden (422). `currency` ist die [Währung](invoices.md#die-währung) der Installation; eine Veranstaltung hat keine eigene.
-- Buchhaltung: `revenue_account` / `cost_center` einer Rate sagen, worauf ihre Rechnungen gebucht werden (siehe
-  [Rechnungen – Buchungen](invoices.md)). Senden Sie die ID oder den genauen Namen; `null` leert das Feld. Die Antwort hat den
-  Namen und die ID (`cost_center_id`, `revenue_account_id`). Ein unbekannter Name wird abgelehnt (422). Die Veranstaltung selbst
+- Buchhaltung: `revenue_account` einer Rate sagt, auf welches Ertragskonto ihre Rechnungen gebucht werden (siehe
+  [Rechnungen – Buchungen](invoices.md)); eine Rate hat keine eigene Kostenstelle. Senden Sie die ID oder den genauen Namen;
+  `null` leert das Feld. Die Antwort hat den Namen und die ID (`revenue_account_id`). Ein unbekannter Name wird abgelehnt (422). Die Veranstaltung selbst
   bucht auf die Kostenstelle ihrer **Reihe**: `cost_center` einer Veranstaltung steht nur in der Antwort (Senden wird
   abgelehnt, 422).
 - Dokumente: `GET /events/{id}/documents`; `POST /events/{id}/documents` als `multipart/form-data` mit `title`,
@@ -650,8 +650,7 @@ Scopes `finance:read` / `finance:write`.
 - `POST /invoices` schreibt eine **Einzelrechnung** als Entwurf, wie *Einzelrechnung*: `payer` (öffentliche ID der Person) –
   oder stattdessen `organisation` (Nummer oder genauer Name einer Organisation aus dem [Adressbuch](organisations.md);
   genau eines der beiden) – und `lines` (1 bis 50) mit `description`, `amount` und optional `revenue_account` (ID oder genauer Name eines Ertragskontos;
-  Vorgabe *Sonstige Einnahmen*) und `cost_center` (ID oder genauer Name; Vorgabe die Standard-Kostenstelle des Kontos, sonst die
-  Standard-Kostenstelle). Die Antwort ist der Entwurf; ausgestellt wird er mit `POST /invoices/{number}/issue`. MCP: `create_invoice`.
+  Vorgabe *Sonstige Einnahmen*) und `cost_center` (ID oder genauer Name; Vorgabe die Standard-Kostenstelle). Die Antwort ist der Entwurf; ausgestellt wird er mit `POST /invoices/{number}/issue`. MCP: `create_invoice`.
 - `POST /invoices/{number}/issue` stellt einen Entwurf aus (Nummer, Referenz, Fälligkeitsdatum) und sendet ihn an die zahlungspflichtige Person, wie
   *Ausstellen und senden*; mit `send` `false` wird er nur ausgestellt. `POST /invoices/{number}/send` sendet eine ausgestellte
   Rechnung noch einmal. Nur Entwürfe können ausgestellt werden, und Entwürfe können nicht gesendet werden.
@@ -712,7 +711,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   die ID. Beträge sind Dezimalzahlen in der Währung der Installation. Was die Verwaltung ablehnt (eine abgeschlossene Periode, Soll
   und Haben nicht gleich, eine inaktive Kostenstelle …), antwortet mit `422` und derselben `message`.
 - **Kontenplan:** `GET|POST /accounting/accounts` (Filter `type`, `money` = `bank`, `cash` oder `any`, `active`),
-  `PATCH|DELETE /accounting/accounts/{id}` mit `name`, `number`, `type`, `group`, `money`, `iban`, `default_cost_center`, `active` und
+  `PATCH|DELETE /accounting/accounts/{id}` mit `name`, `number`, `type`, `group`, `money`, `iban`, `active` und
   `sort` (der Platz in seiner Gruppe; der Kontenplan wird danach in Zehnerschritten neu nummeriert). Jedes Konto
   ist in einer `group` seiner Art (`{id, name}` in der Antwort); `group` (ID oder genauer Name – mit `type`, wo zwei Arten eine Gruppe
   dieses Namens haben) legt es dorthin und gibt ihm die Art der Gruppe, ein `type`, der nicht zur Gruppe passt, antwortet mit `422`;
@@ -737,14 +736,11 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   genügt). Abgelehnt mit `422`, sobald die erste Periode abgeschlossen ist, für eine `automatic`-Zeile mit anderem Betrag und für
   einen unbekannten Schlüssel.
 - **Kostenstellen:** `GET|POST /accounting/cost-centers` (`name`, `kind` = `carries` (trägt ihr Ergebnis) oder `allocated`
-  (wird umgelegt), `fund`, `sort`; eine neue ist in allen offenen Perioden aktiv), `PATCH /accounting/cost-centers/{id}` (`name`,
-  `fund`, `sort`), `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`), `PUT /accounting/cost-centers/{id}/periods/{period}`
-  mit `active` `true` oder `false` (die Antwort enthält `warnings`, z. B. Geld, das noch im Fonds liegt),
-  `POST /accounting/cost-centers/{id}/default` macht sie zur Standard-Kostenstelle.
-  `DELETE /accounting/cost-centers/{id}` mit
-  `move_to` (die Kostenstelle, die die Buchungen bekommt) oder mit `delete_bookings` `true` und `confirm_count` – der Zahl ihrer
-  Buchungen (`bookings` in der Liste) statt des Satzes, den man in der Verwaltung eintippt; löschen lassen sich nur eingegebene
-  Buchungen in offenen Perioden, und vorher wird eine Datensicherung erstellt. `cannot_delete` in der Liste nennt die Gründe, warum
+  (wird umgelegt), `fund`; eine neue ist aktiv), `PATCH /accounting/cost-centers/{id}` (`name`, `fund`, `active` – beim
+  Ausschalten enthält die Antwort `warnings`, z. B. Geld, das noch im Fonds liegt; die Standard-Kostenstelle ist immer aktiv),
+  `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`). `DELETE /accounting/cost-centers/{id}` mit `move_to` (die
+  Kostenstelle, die Buchungen, Budgets und Belege bekommt; nötig, sobald etwas sie nennt – Buchungen werden nie gelöscht); vorher
+  wird eine Datensicherung erstellt. `cannot_delete` in der Liste nennt die Gründe, warum
   eine Kostenstelle nicht gelöscht werden kann.
 - **Fonds:** `GET|POST /accounting/funds` (`name`, `account` = ein Bank- oder Kassakonto, `note`, `sort`),
   `PATCH|DELETE /accounting/funds/{id}`; `POST /accounting/funds/{id}/transfers` (`to`, `amount`, `text` = der Beschluss, `date`)
@@ -1452,7 +1448,7 @@ außerdem nur, solange die Einstellung auf „Alle Daten“ steht. Sonst
 Mit dem Schalter und „Alle Daten“ zählen die Scopes, und jeder Lesezugriff auf vertrauliche Daten steht im Audit-Protokoll.
 
 **Die Buchhaltung fragt zweimal.** `reopen_period` wird ohne `confirm` `true` abgelehnt und nennt die Perioden, die mitgeöffnet
-würden; `delete_cost_center` löscht Buchungen nur mit `confirm_count`, der Zahl dieser Buchungen. Der Assistent soll dem Menschen
+würden; `delete_cost_center` braucht `move_to`, sobald Buchungen oder Belege die Kostenstelle nennen. Der Assistent soll dem Menschen
 `close_period_preview` vor `close_period` und die Zeilen vor `create_booking` zeigen; `close_period`, `reopen_period`,
 `reverse_booking` und die Tools zum Löschen sind als destruktiv markiert.
 

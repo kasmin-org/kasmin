@@ -173,7 +173,7 @@ class PeriodResource extends Resource
      */
     private static function budgetAction(): Action
     {
-        $centers = fn (Period $record) => $record->costCenters()->orderBy('sort')->orderBy('name')->get();
+        $centers = fn (Period $record) => CostCenter::inPeriod($record)->get();
 
         return Action::make('budget')->label(__('accounting.periods.budget'))->icon('heroicon-o-chart-bar')->color('gray')
             ->modalWidth('3xl')
@@ -407,7 +407,7 @@ class PeriodResource extends Resource
 
                 return view('filament.accounting.period', [
                     'period' => $record, 'closedBy' => Person::query()->find($record->closed_by_id)?->fullName(), 'keys' => $keys,
-                    'centers' => Accounting::costCenters() ? $record->costCenters()->orderBy('sort')->orderBy('name')->pluck('name')->all() : [],
+                    'centers' => Accounting::costCenters() ? CostCenter::inPeriod($record)->pluck('name')->all() : [],
                     'preview' => $record->isClosed() ? null : app(Closing::class)->preview($record),
                 ]);
             });

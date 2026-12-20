@@ -29,7 +29,6 @@ return new class extends Migration
             $table->foreignId('account_group_id')->nullable()->constrained()->restrictOnDelete();
             $table->string('money', 8)->nullable(); // bank, cash
             $table->string('iban', 42)->nullable();
-            $table->unsignedBigInteger('default_cost_center_id')->nullable()->index();
             $table->string('system_key', 32)->nullable()->unique();
             $table->boolean('active')->default(true);
             $table->unsignedInteger('sort')->default(0);
@@ -52,7 +51,7 @@ return new class extends Migration
             $table->boolean('is_default')->default(false);
             $table->boolean('carries')->default(true); // carries its result into a fund, or is allocated
             $table->foreignId('fund_id')->nullable()->constrained()->nullOnDelete();
-            $table->unsignedInteger('sort')->default(0);
+            $table->boolean('active')->default(true); // inactive: not offered for new bookings and documents
             $table->datetimes();
         });
 
@@ -66,12 +65,6 @@ return new class extends Migration
             $table->foreignId('closed_by_id')->nullable()->constrained('people')->nullOnDelete();
             $table->text('reopened_reason')->nullable();
             $table->datetimes();
-        });
-
-        Schema::create('cost_center_period', function (Blueprint $table) {
-            $table->foreignId('cost_center_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('period_id')->constrained()->cascadeOnDelete();
-            $table->primary(['cost_center_id', 'period_id']);
         });
 
         Schema::create('allocation_rules', function (Blueprint $table) {

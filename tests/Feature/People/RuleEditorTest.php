@@ -14,7 +14,6 @@ use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
-use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
@@ -203,7 +202,7 @@ class RuleEditorTest extends TestCase
     public function test_rules_on_a_custom_field_fit_its_type_and_keep_its_secrets(): void
     {
         $badge = PersonField::query()->create(['name' => 'Kurs bis', 'type' => 'date']);
-        $secret = PersonField::query()->create(['name' => 'Allergie', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
+        $secret = PersonField::query()->create(['name' => 'Allergie', 'type' => 'text', 'view_area' => 'health']);
         app(PersonFields::class)->setMany($this->person('Anna', 30), [$badge->id => '2027-03-20']);
         $this->actingAs($this->admin());
         $page = Livewire::test(CreateGroup::class)->fillForm(['name' => 'Kurs läuft ab', 'kind' => 'dynamic']);
@@ -288,7 +287,7 @@ class RuleEditorTest extends TestCase
     /** A group and an automation that ask for an allergy, and somebody who may edit people but not see health data. */
     private function secretRules(): PersonField
     {
-        $secret = PersonField::query()->create(['name' => 'Allergie', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
+        $secret = PersonField::query()->create(['name' => 'Allergie', 'type' => 'text', 'view_area' => 'health']);
         app(PersonFields::class)->setMany($this->person('Anna', 30), [$secret->id => 'Nüsse']);
         $rules = ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18], ['field' => 'person_field', 'person_field' => $secret->id, 'op' => 'equals', 'field_value' => 'Nüsse']]];
         Group::query()->create(['name' => 'Eigene Küche', 'kind' => 'dynamic', 'filter' => $rules]);
@@ -332,7 +331,7 @@ class RuleEditorTest extends TestCase
         // And one that is deleted: nobody knows any more who might see it, so only who may see every field sees the rule.
         $secret->delete();
         $this->assertEquals($hidden, $with('people:read', 'health:read')->getJson("/api/v1/groups/{$group->id}")->json('data.filter.rules'));
-        $every = array_unique(array_map(PersonFields::apiScope(...), Permissions::AREAS));
+        $every = array_unique(array_map(PersonFields::apiScope(...), PersonField::AREAS));
         $this->assertSame('Nüsse', $with(...$every)->getJson("/api/v1/groups/{$group->id}")->assertOk()->json('data.filter.rules.1.field_value'));
     }
 

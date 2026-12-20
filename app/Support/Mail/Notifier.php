@@ -5,7 +5,6 @@ namespace App\Support\Mail;
 use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
 use App\Models\Person;
-use App\Support\Auth\Permissions;
 use App\Support\Language;
 use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,16 +16,15 @@ use Illuminate\Support\Str;
  */
 class Notifier
 {
-    /** @param  string|null  $area  a right the recipient needs besides the one of the topic (e.g. to see a field of people) */
-    public function event(string $topic, string $summary, ?string $url = null, ?string $area = null): void
+    public function event(string $topic, string $summary, ?string $url = null): void
     {
         // Mailed to the subscribers: on the address of the installation, not on the host of the request that caused it (since
         // 0.52 – e.g. a confirmed sign-up, a form sent from outside).
         $url = $url !== null ? MailLinks::absolute($url) : null;
-        $event = NotificationEvent::query()->create(['topic' => $topic, 'summary' => Str::limit($summary, 1000), 'url' => $url, 'area' => $area, 'created_at' => now()]);
+        $event = NotificationEvent::query()->create(['topic' => $topic, 'summary' => Str::limit($summary, 1000), 'url' => $url, 'created_at' => now()]);
         NotificationSubscription::ensureDefaults();
         foreach (NotificationSubscription::query()->where('topic', $topic)->where('frequency', 'immediate')->with('person')->get() as $sub) {
-            if ($sub->person instanceof Person && $sub->mayReceive() && self::mayRead($sub->person, $event)) {
+            if ($sub->person instanceof Person && $sub->mayReceive()) {
                 $this->mail($sub->person, [$event]);
             }
         }
@@ -70,8 +68,7 @@ class Notifier
                     continue;
                 }
                 $since = $sub->last_sent_at ?? now()->subDays($sub->frequency === 'weekly' ? 7 : 1);
-                array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->whereNull('person_id')->where('created_at', '>', $since)->oldest()->get()
-                    ->filter(fn (NotificationEvent $e) => self::mayRead($person, $e))->all());
+                array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->whereNull('person_id')->where('created_at', '>', $since)->oldest()->get()->all());
                 $sub->forceFill(['last_sent_at' => now()])->save();
             }
             if ($events !== []) {
@@ -81,14 +78,6 @@ class Notifier
         }
 
         return $sent;
-    }
-
-    /** Whether the person may read the event: the right of its own, if it has one. */
-    public static function mayRead(Person $person, NotificationEvent $event): bool
-    {
-        $area = $event->getAttribute('area');
-
-        return ! is_string($area) || $area === '' || Permissions::allows($person, $area);
     }
 
     /** @param list<NotificationEvent> $events */

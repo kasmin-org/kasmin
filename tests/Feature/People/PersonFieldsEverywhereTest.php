@@ -167,7 +167,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('visible', PersonField::query()->where('name', 'Kraft')->value('portal'));
 
         $this->actingAs($this->user('administrator', 'boss@example.org'));
-        Livewire::test(ManagePersonFields::class)->callAction('create', data: ['name' => 'Rank', 'type' => 'text', 'view_area' => 'people', 'edit_area' => 'people', 'portal' => 'editable', 'active' => true])->assertHasNoActionErrors();
+        Livewire::test(ManagePersonFields::class)->callAction('create', data: ['name' => 'Rank', 'type' => 'text', 'view_area' => 'people', 'portal' => 'editable', 'active' => true])->assertHasNoActionErrors();
         $this->assertSame('editable', PersonField::query()->where('name', 'Rank')->value('portal'));
     }
 
@@ -185,7 +185,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $event = $this->event();
         $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L']]);
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         [, $sam] = $this->member();
         [, $pat] = $this->member('Pat');
         foreach ([$sam, $pat] as $person) {
@@ -216,7 +216,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $mine = $this->event();
         $other = $this->event();
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         [, $sam] = $this->member();
         foreach ([$mine, $other] as $event) {
             Participation::query()->create(['event_id' => $event->id, 'person_id' => $sam->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
@@ -240,7 +240,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $event = $this->event();
         $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L']]);
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         [, $sam] = $this->member();
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $sam->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         app(PersonFields::class)->setMany($sam, [$size->id => 'S']);
@@ -312,7 +312,7 @@ class PersonFieldsEverywhereTest extends TestCase
     public function test_rules_on_custom_fields_via_rest_mcp_and_the_page(): void
     {
         $rank = $this->field('Rank', 'text');
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
         $fields = app(PersonFields::class);
         $fields->setMany(Person::factory()->create(['first_name' => 'Ann']), [$rank->id => 'Corporal']);
 
@@ -393,8 +393,8 @@ class PersonFieldsEverywhereTest extends TestCase
 
     public function test_the_import_takes_only_fields_the_user_or_token_may_change(): void
     {
-        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
-        $rank = $this->field('Rank', 'text', ['edit_area' => 'settings']);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'health']);
+        $rank = $this->field('Rank', 'text', ['view_area' => 'finance']);
         $rows = [['first_name' => 'Ann', 'last_name' => 'Doe', 'field:'.$badge->name => '2028-01-01', 'field:Rank' => 'Corporal']];
 
         $import = $this->token(['import:write', 'people:read', 'people:write']);
@@ -402,7 +402,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('error', $plan['action']);
         $this->assertContains('custom field Lifeguard badge until: no right to change it', $plan['messages']);
         $this->assertContains('custom field Rank: no right to change it', $plan['messages']);
-        $all = $this->token(['import:write', 'people:read', 'people:write', 'health:read', 'health:write', 'settings:write']);
+        $all = $this->token(['import:write', 'people:read', 'people:write', 'health:read', 'health:write', 'finance:read', 'finance:write']);
         $this->withToken($all)->postJson('/api/v1/imports/people', ['source' => 'api', 'rows' => $rows])->assertCreated()->assertJsonPath('data.stats.created', 1);
         $this->assertSame('Corporal', app(PersonFields::class)->values(Person::query()->where('first_name', 'Ann')->firstOrFail())[$rank->id]);
 
@@ -413,7 +413,7 @@ class PersonFieldsEverywhereTest extends TestCase
         Storage::fake('local');
         $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n"); // an upload: a stored path in the state is refused
         $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read');
-        $this->assertSame(['rank' => 'rank'], array_filter((array) $page->get('data.mapping.fields')), 'the board may change the rank (settings), not the badge (safety)');
+        $this->assertSame(['rank' => 'rank'], array_filter((array) $page->get('data.mapping.fields')), 'the board may change the rank (finance), not the badge (health data)');
         $this->actingAs($admin);
         $list = UploadedFile::fake()->createWithContent('list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n"); // an upload: a stored path in the state is refused
         Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => $list])->call('read')
@@ -471,7 +471,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         Mail::fake();
         $this->field('Spirit name', 'text');
-        $this->field('Member since', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
+        $this->field('Member since', 'date', ['view_area' => 'health']);
         $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
         PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => true, 'form_id' => $this->questions()->id]);
         $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1',
@@ -506,7 +506,7 @@ class PersonFieldsEverywhereTest extends TestCase
     public function test_questions_in_the_portal_replace_only_what_the_person_may_change(): void
     {
         $spirit = $this->field('Spirit name', 'text', ['portal' => 'editable']);
-        $since = $this->field('Member since', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
+        $since = $this->field('Member since', 'date', ['view_area' => 'health']);
         $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
         $event = $this->event();
         $questions = $this->questions();
@@ -539,7 +539,7 @@ class PersonFieldsEverywhereTest extends TestCase
     {
         $rank = $this->field('Rank', 'text');
         $number = $this->field('Member number', 'auto_number');
-        $badge = $this->field('Badge', 'date', ['view_area' => 'health', 'edit_area' => 'health']);
+        $badge = $this->field('Badge', 'date', ['view_area' => 'health']);
         $definition = fn (string $kind, string $key) => ['format' => FormDefinitions::FORMAT, 'kind' => $kind, 'name' => 'Q '.$kind.$key, 'fields' => [['type' => 'person_field', 'label' => 'Rank', 'sensitivity' => 'normal', 'options' => ['person_field' => $key]]]];
         $token = $this->token(['people:read', 'people:write', 'settings:write']);
         $this->withToken($token)->putJson('/api/v1/forms/Q/definition', $definition('registration', $rank->key))->assertOk()->assertJsonPath('data.fields.0.options.person_field', 'rank');

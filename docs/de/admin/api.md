@@ -296,8 +296,10 @@ Scopes `people:read` / `people:write`.
   Teil von `GET /people/{id}` als `fields`) und `PATCH /people/{id}/fields` mit `{"values": {"Mitgliedsnummer": "M-0042",
   "Dienste": ["Küche"], "Ausweis gültig bis": "2029-05-31"}}` – alle werden zuerst geprüft, nichts wird gespeichert,
   wenn einer falsch ist; `null` leert ein Feld, das kein Pflichtfeld ist. Eine Auswahl nennen Sie mit der ID oder der Bezeichnung der
-  Möglichkeit ([Auswahl: Möglichkeiten](#auswahl-möglichkeiten)). Ein Feld, dessen Bereich nicht *Personen* ist,
-  braucht zusätzlich dessen Scope (*Gesundheitsdaten* → `health:read` / `health:write`, *Finanzen* → `finance:…`).
+  Möglichkeit ([Auswahl: Möglichkeiten](#auswahl-möglichkeiten)). `view_area` eines Felds ist `people`
+  (Standard), `health` oder `finance`: Es regelt, wer das Feld sieht und bearbeitet. Ein Feld, dessen Bereich nicht `people` ist,
+  braucht zusätzlich dessen Scope (`health:read` / `health:write`, `finance:read` / `finance:write`); `edit_area` gibt es nicht
+  mehr, ein abweichender Wert wird mit `422` abgelehnt.
   `POST /person-fields/{field}/numbers` (`people:write`) vergibt die nächsten automatischen Nummern an `people` (IDs)
   oder an alle ohne Nummer; bei einem Datum, das sich mit der Mitgliedschaft einträgt, füllt es die leeren. `GET /people` filtert mit `field` (ID oder Name) und `field_value` (bei einer Auswahl die
   Bezeichnung oder ID einer Möglichkeit, auch einer nicht mehr angebotenen), oder `field_from` /

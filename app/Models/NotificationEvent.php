@@ -10,7 +10,6 @@ use Illuminate\Support\Carbon;
  * @property string $topic
  * @property string $summary
  * @property string|null $url
- * @property string|null $area a right the reader needs besides the one of the topic (0.34)
  * @property int|null $person_id only for this person (0.46: "your PDF is ready"), not for the subscribers of the topic
  * @property Carbon|null $read_at when that person saw it
  * @property string|null $ref what it belongs to while that is open (an incomplete bank import), removed with it

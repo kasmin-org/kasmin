@@ -222,8 +222,7 @@ the right to see people). The page also shows the latest notifications.
 
 Topics (new registrations, waitlist, changed information, health data, bounces, deletion requests …) can be
 received immediately or as a daily digest (07:00, last 24 hours) or weekly digest (Mondays, last 7 days). They never
-contain confidential values. *Expiring dates (custom fields)* announces dates of [custom fields](person-fields.md#5-reminders-before-a-date-expires)
-with a reminder; it only reaches people who may also see the field.
+contain confidential values.
 
 **The bell:** at the top right of the administration, next to the user menu, the bell shows the notifications
 for **you alone** – today when a letters PDF you started in the background is ready (with the link to the download) or could

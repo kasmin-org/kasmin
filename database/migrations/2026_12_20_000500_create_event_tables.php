@@ -101,8 +101,7 @@ return new class extends Migration
                 $table->string('text_value', 2000)->nullable(); // of a choice: only the text it asks for
                 $table->decimal('number_value', 18, 4)->nullable();
                 $table->date('date_value')->nullable();
-                $table->string('unique_value')->nullable();
-                $table->date('reminded_for')->nullable();
+                $table->string('unique_value')->nullable(); // automatic numbers: each once
                 $table->datetimes();
                 $table->index(['person_field_id', 'date_value']);
                 $table->index(['person_field_id', 'number_value']);

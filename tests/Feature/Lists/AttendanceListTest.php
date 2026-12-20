@@ -60,7 +60,7 @@ class AttendanceListTest extends TestCase
         $this->meeting = Event::query()->create(['title' => 'General meeting 2027', 'status' => 'open', 'starts_at' => '2027-03-20 18:00', 'ends_at' => '2027-03-20 21:00', 'location' => 'Club house']);
         $this->meeting->roles()->create(['role_key' => 'guest', 'name' => 'Guest', 'registered_by' => 'self', 'registration_form_id' => $form->id]);
         $this->number = PersonField::query()->create(['name' => 'Member number', 'type' => 'text']);
-        $this->badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
+        $this->badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'health']);
         $this->north = Group::query()->create(['name' => 'Group north', 'kind' => 'manual']);
         $this->south = Group::query()->create(['name' => 'Group south', 'kind' => 'manual']);
 

@@ -40,7 +40,7 @@ class ClubDefaults
             return;
         }
         (new PersonField)->fill(['name' => $de ? 'Mitgliedsnummer' : 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'year_membership',
-            'edit_area' => 'settings', 'portal' => 'visible', 'sort' => 10])->save();
+            'portal' => 'visible', 'sort' => 10])->save();
     }
 
     private function automations(bool $de, bool $children): void

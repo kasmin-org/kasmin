@@ -2,8 +2,6 @@
 
 namespace App\Support\People;
 
-use App\Models\Form;
-use App\Models\Group;
 use App\Models\Membership;
 use App\Models\Person;
 use App\Models\PersonField;
@@ -16,7 +14,6 @@ use App\Support\Fields\Choices;
 use App\Support\Input\TrimInput;
 use App\Support\Language;
 use App\Support\LocalTime;
-use App\Support\Mail\Notifier;
 use App\Support\System\TimeBudget;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,12 +29,13 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Own fields for people: the values of a person, checked and stored; who sees and edits them; automatic numbers;
- * reminders before a date expires; and what the fields give to mails, the data export, the API and the anonymisation.
+ * Own fields for people: the values of a person, checked and stored; who sees and edits them; automatic numbers; and
+ * what the fields give to mails, the data export, the API and the anonymisation.
  *
- * Values are unencrypted on purpose (they are filtered, listed, exported, put into mails). Who may see or edit a field
- * is an area of the permissions: "people" for everybody who sees people, or e.g. "health" or "finance" for a
- * field only these roles need. In the REST API and MCP the area becomes a scope (health → health:read …).
+ * Values are unencrypted on purpose (they are filtered, listed, exported, put into mails). Who may see a field is
+ * its area (PersonField::AREAS): "people" for everybody who sees people, "health" or "finance" for a field only these
+ * roles need; who may edit that area edits the field. In the REST API and MCP the area becomes a scope (health →
+ * health:read, health:write).
  *
  * @phpstan-type Value string|int|float|array{option: int, text?: string}|list<array{option: int, text?: string}>
  */
@@ -50,10 +48,7 @@ class PersonFields
     public const RELATION = 'fieldValues';
 
     /** Area of the permissions => scope of the API (base or exact). */
-    private const array SCOPES = [
-        'people' => 'people', 'events' => 'events', 'forms' => 'events', 'finance' => 'finance', 'mailings' => 'mail', 'mail_settings' => 'mail',
-        'automations' => 'automations', 'settings' => 'settings:write', 'privacy' => 'privacy:write', 'health' => 'health', 'audit' => 'audit:read',
-    ];
+    private const array SCOPES = ['people' => 'people', 'health' => 'health', 'finance' => 'finance'];
 
     public const MAX_NUMBER = 99999999999999;
 
@@ -161,12 +156,12 @@ class PersonFields
 
     public static function mayEdit(?Person $user, PersonField $field): bool
     {
-        return $user instanceof Person && self::mayView($user, $field) && Permissions::allows($user, $field->edit_area, 'edit');
+        return $user instanceof Person && self::mayView($user, $field) && Permissions::allows($user, $field->view_area, 'edit');
     }
 
     /**
-     * A field of another area than people (e.g. health): moving it to another area, changing what the portal shows or
-     * deleting it with its values needs the right to change the field (in the API the scopes of its areas), before and
+     * A field of another area than people (health, finance): moving it to another area, changing what the portal shows or
+     * deleting it with its values needs the right to change the field (in the API the scope of its area), before and
      * after. Fields of the area people stay with who edits the settings. Without a user or token (console, update) it is
      * allowed.
      *
@@ -175,7 +170,7 @@ class PersonFields
     public static function guardArea(PersonField $before, ?PersonField $after = null): void
     {
         foreach (array_filter([$before, $after]) as $field) {
-            if (($field->view_area !== 'people' || $field->edit_area !== 'people') && ! self::editableNow($field)) {
+            if ($field->view_area !== 'people' && ! self::editableNow($field)) {
                 throw new AuthorizationException((string) __('person_fields.area_protected'));
             }
         }
@@ -196,7 +191,7 @@ class PersonFields
 
     public static function apiMayEdit(PersonField $field): bool
     {
-        return self::apiMayView($field) && ApiContext::allows(self::apiScope($field->edit_area, 'edit'));
+        return self::apiMayView($field) && ApiContext::allows(self::apiScope($field->view_area, 'edit'));
     }
 
     /**
@@ -606,7 +601,7 @@ class PersonFields
         if (self::rowValue($field, $first) == $value) {
             return false;
         }
-        $first->forceFill($attributes + ($field->type === 'date' ? ['reminded_for' => null] : []))->save();
+        $first->forceFill($attributes)->save();
 
         return true;
     }
@@ -879,40 +874,6 @@ class PersonFields
 
             return $count;
         });
-    }
-
-    // --- Reminders ---------------------------------------------------------------------------------------------------
-
-    /**
-     * Reminds of dates that expire within the days of their field (daily): one notification per person and date, to
-     * the subscribers of "Expiring dates" who may see the field. A new date (renewed) is reminded of again.
-     */
-    public function remind(): int
-    {
-        $today = LocalTime::today();
-        $sent = 0;
-        $locale = Language::current();
-        foreach (PersonField::query()->where('type', 'date')->where('active', true)->whereNotNull('reminder_days')->get() as $field) {
-            $until = $today->copy()->addDays((int) $field->reminder_days);
-            $rows = PersonFieldValue::query()->where('person_field_id', $field->id)
-                ->whereDate('date_value', '>=', $today->toDateString())->whereDate('date_value', '<=', $until->toDateString())
-                ->where(fn ($q) => $q->whereNull('reminded_for')->orWhereColumn('reminded_for', '!=', 'date_value'))
-                ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->with('person')->orderBy('date_value')->get();
-            foreach ($rows as $row) {
-                $person = $row->person;
-                if ($person === null || $row->date_value === null) {
-                    continue;
-                }
-                $days = (int) $today->diffInDays($row->date_value);
-                app(Notifier::class)->event('field_reminders', (string) __('person_fields.reminder', [
-                    'field' => $field->name, 'name' => $person->fullName(), 'date' => self::display($field, $row->date_value->toDateString(), $locale), 'days' => $days,
-                ], $locale), url('/admin/people/'.$person->id), $field->view_area);
-                $row->forceFill(['reminded_for' => $row->date_value])->save();
-                $sent++;
-            }
-        }
-
-        return $sent;
     }
 
     // --- Mails, export, API, privacy ---------------------------------------------------------------------------------

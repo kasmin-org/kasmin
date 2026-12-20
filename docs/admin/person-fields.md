@@ -30,7 +30,7 @@ form, not into a custom field. Health data never go into a custom field.
 | Date of joining, date of leaving | **neither** | Kasmin works them out from the [memberships](memberships.md#member-date-of-joining-date-of-leaving); filter "member for at least 25 years", rule *Years of membership* |
 | Driving licence | **custom field** (choice) | one value, needed as a column of the list of the team and to plan the trips |
 | Car (number plate, seats) | **custom field** (text) | needed for the plan of the drives; not confidential |
-| First aid course valid until | **custom field** (date with reminder) | Kasmin reminds before it expires; filter and group "course runs out" |
+| First aid course valid until | **custom field** (date) | the filter and a group "course runs out" find who needs a new one |
 | Allergies | **form** (safety sheet) | health data: encrypted, confirmed before each camp, every version kept – who said what, when |
 | Medication | **form** (safety sheet) | health data that changes; the camp needs the confirmed, current version |
 | Consents for an emergency (treatment, transport) | **form** (safety sheet) | a consent needs the text it was given to, the version, the date and the confirmation of the legal guardians |
@@ -63,7 +63,7 @@ order** with the custom fields. Under each name it says what Kasmin needs the fi
 *People → Custom fields → New* (roles with the right to edit *Settings*: administrators and the board; the others do
 not see the page). A field of another area than *People* (e.g. *Health data*) is moved to another area, shown in the portal or
 deleted only by who may change the field itself – otherwise the board could open a field of the area *Health data* to itself
-(in the API the token needs the scopes of the area, e.g. `health:read` and `health:write`):
+(in the API the token needs the scopes of the area, `health:read` and `health:write`):
 
 | Setting | Meaning |
 |---|---|
@@ -73,9 +73,7 @@ deleted only by who may change the field itself – otherwise the board could op
 | Several possible | for *Choice*: to tick several instead of one. Back to one only while nobody has chosen several |
 | Help text | shown below the field when it is edited |
 | Required | the field cannot be left empty on the person page and in the API. Imports and the portal do not ask for it |
-| Unique | text and number: no two people have the same value (upper and lower case do not count) |
-| Who sees it / Who edits it | an area of the permissions of the roles (see below) |
-| Reminder before expiry | dates: a notification this many days before the date |
+| Who sees and edits it | everybody with access to people, only who may see health data, or only who may see finance (see below) |
 | Format, next number, given out | automatic numbers, see section 4 |
 | Section | the heading the field is shown under on the person page and in the portal, see section 16; empty: *More details* |
 | Active | switched off, the field disappears everywhere; its values stay (also in the copy of a person's data) |
@@ -86,7 +84,7 @@ The order of the fields is set by dragging the rows of the list; the person page
 |---|---|---|
 | Text | *Spirit name*: Swift Otter | up to 255 characters |
 | Number | *Shoe size*: 42.5, *Plot*: 17 | up to 14 digits and 4 decimals; `41,5` and `41.5` are both understood |
-| Date | *First aid course until*: 31.05.2029 | a day; optionally with a reminder, or from the first membership |
+| Date | *First aid course until*: 31.05.2029 | a day |
 | Choice | *Rank*: Private / Corporal / Sergeant; with *Several possible* e.g. *Duties*: Kitchen, Tents | which choice was taken, with its text – not its label |
 | Automatic number | *Member number*: M-0042 | given out by Kasmin, unique |
 
@@ -111,28 +109,27 @@ has chosen it at the moment: otherwise the old answers could not be read any mor
 When two people have the same field open at the same time, Kasmin saves only the first change of the choices. The second one
 is refused and says to open the field again – otherwise it would take out again what was added in the other window.
 
-### Who sees and who edits a field
+### Who sees and edits a field
 
-Both are an **area of the permissions** of the roles, the same as under *Administration → Roles*:
+One choice, *Who sees and edits it*, with three options. Who sees the field follows from the rights of the roles under
+*Administration → Roles*; who may also edit that area edits the field:
 
-| Area | Typical use |
+| Option | Typical use |
 |---|---|
-| People | everybody who sees people may see the field (default) |
-| Health data | only the health officer and administrators, e.g. *Lifeguard badge until*. The area only decides who sees the field: allergies, medication or diagnoses still belong into a form (fields are stored unencrypted) |
-| Finance | only the finance roles, e.g. *Direct debit mandate since* |
-| Settings | only administration, e.g. a member number that nobody else may change |
+| Everybody with access to people | the default, e.g. *Spirit name* or the member number |
+| Only who may see health data | e.g. *Lifeguard badge until*. Allergies, medication or diagnoses still belong into a form (fields are stored unencrypted) |
+| Only who may see finance | e.g. *Direct debit mandate since* |
 
 Administrators always see and edit every field. Example with three fields and four roles:
 
 ```
-                         Spirit name        Member number        Lifeguard badge until
-                         sees: People       sees: People         sees: Health data
-                         edits: People      edits: Settings      edits: Health data
-  ─────────────────────  ─────────────────  ───────────────────  ──────────────────────
-  Administrator          sees, edits        sees, edits          sees, edits
-  Board                  sees, edits        sees, edits          –
-  Health officer         sees               sees                 sees, edits
-  Treasurer              sees               sees                 –
+                         Spirit name        Lifeguard badge until    Direct debit mandate since
+                         everybody          health data              finance
+  ─────────────────────  ─────────────────  ───────────────────────  ──────────────────────────
+  Administrator          sees, edits        sees, edits              sees, edits
+  Board                  sees, edits        –                        sees, edits
+  Health officer         sees               sees, edits              –
+  Treasurer              sees               –                        sees, edits
 ```
 
 A field that a role does not see is missing for it everywhere: on the person page, in the columns and filters, in the
@@ -148,9 +145,7 @@ list of participants of the holiday camp, but not in the one of another camp.
 The person page shows a section **More details** with the fields the user may see, followed by one section per
 [section of fields](#16-sections-headings) (e.g. *For the camp*); *Edit* has the same sections with the fields to fill in. A new person gets its automatic numbers when it is saved (with the mode *to every new person*).
 
-Dates with a reminder are coloured: **orange** with *expires in 12 days* within the days of the reminder, **red** with
-*expired* when the date has passed, green otherwise. An automatic number that is still empty has a button *Give out the
-next number*.
+An automatic number that is still empty has a button *Give out the next number*.
 
 ## 3. In the list of people: columns, filter, export
 
@@ -240,31 +235,15 @@ No date field fills itself in. Since when somebody is a member – and until whe
 shows it on the person page, in lists, filters, rules and mails: see
 [Memberships](memberships.md#member-date-of-joining-date-of-leaving).
 
-## 5. Reminders before a date expires
+## 5. Dates that expire
 
-A date field with *Reminder before expiry: 30* sends **one notification** per person and date 30 days before the date,
-in the topic *Expiring dates (custom fields)* (*My notifications*: at once, daily or weekly digest). It only reaches
-people who may see people **and** the field – a lifeguard badge of the area *Health data* is not announced to the board.
-The check runs every morning (06:45, needs the cron job).
-
-```
-  First aid course until: 1 June 2027, reminder 30 days
-  ───────┬───────────────────────────┬─────────────────────────────►
-     2 May 2027                  1 June 2027
-     notification: "First aid    expired: red on the person page
-     course until of Kim Ash
-     expires on 1 June 2027
-     (in 30 days)."
-     orange from now on
-```
-
-A date that is changed (the course was renewed until 2029) is reminded of again when its time comes. A date entered
-when it is already within the days is reminded of the next morning; a date that has already passed is not reminded of
-(the filter *before today* finds it).
+Kasmin reminds nobody of a date that expires. To see whose first aid course runs out soon, filter the list of people by the
+field (*in the next 2 months*), or make a [group](groups.md#rules-on-custom-fields) with the rule *First aid course until* from `today` to
+`today+30` and send it a mailing.
 
 ## 6. In mails
 
-Every field of the area *People* (*Who sees it: People*, the default) is a placeholder: `{{ recipient.fields.member_number|default('') }}` for the recipient,
+Every field for everybody with access to people (the default) is a placeholder: `{{ recipient.fields.member_number|default('') }}` for the recipient,
 `{{ children[0].fields.spirit_name|default('') }}` for the first child. *Insert placeholder* in the editor lists them as
 *Field: Member number* – nobody has to know the internal key. With `|default('')` a template still works when the field
 is deleted later. Conditions work too: *Insert condition → Field: Rank equals Corporal*.
@@ -304,7 +283,7 @@ your member number is {{ recipient.fields.member_number|default('') }}.
 | **Import** (file, Webling, API) | columns `field:<field>` | who may change the field |
 | **Questions** of events and public forms | the answer goes into the field | who may change the field sets the question up |
 
-The area of a field (*Who sees it*, *Who edits it*) counts everywhere: a field of the area *Health data* is missing for the
+The area of a field (*Who sees and edits it*) counts everywhere: a field of the area *Health data* is missing for the
 board on the person page, in the list of participants, in the rules of groups, in the wizard of the import and in the
 form builder – and in the REST API and MCP the token needs the scope of the area.
 
@@ -366,7 +345,7 @@ assistants also the AI setting "All data" (REST and MCP alike).
 ## 15. For some people only: a form for a group
 
 A custom field is **for everybody**: where it does not concern somebody, it simply stays empty (*Driving licence* of a
-child). *Who sees it* and *Who edits it* decide who works with the field, not whom it is about.
+child). *Who sees and edits it* decides who works with the field, not whom it is about.
 
 For a question that only some people **must answer**, make a [form for their group](forms.md#only-for-members-of-some-groups)
 instead – it is asked only of the members, with status, reminders and a task in the portal. Example: the form *Team sheet*

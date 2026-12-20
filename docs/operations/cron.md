@@ -58,7 +58,6 @@ Every call runs Kasmin's own runner once. It looks at the clock and starts what 
 | `kasmin:continue` | long work in blocks: imports of people, numbers of automatic fields, letters PDFs, event folders and the bookings of existing documents; deletes their files after 24 hours | every call, within the budget (at least one block) |
 | `kasmin:privacy:retention` | deletes or anonymises data whose time of retention is up | daily from 3:30 |
 | `kasmin:accounting:retention` | retention of accounting data and receipts | daily from 3:40 |
-| `kasmin:person-fields:remind` | reminders of dates of custom fields (e.g. a certificate that expires) | daily from 6:45 |
 | `kasmin:proxy:check` | the address list of Cloudflare (once a day; after a failure again an hour later) and the compiled proxy settings; at night whether the [proxy setting](hosting.md#reverse-proxy) fits the requests of the last day | hourly; the check from 04:20 |
 
 Every call also notes its time (the **heartbeat**). A daily or hourly task runs once at the first call after its time, so a

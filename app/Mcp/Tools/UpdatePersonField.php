@@ -20,7 +20,7 @@ class UpdatePersonField extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->withRecord($this->argsWithClear($request, ['help', 'reminder_days', 'number_format', 'section']), 'field'));
+        return $this->callEndpoint($this->withRecord($this->argsWithClear($request, ['help', 'number_format', 'section']), 'field'));
     }
 
     /** @return array<string, Type> */
@@ -34,18 +34,15 @@ class UpdatePersonField extends ApiTool
             'choices' => $schema->array()->description('choice: the whole list in its order, each a label or an object {id, label, with_text (asks for a text, e.g. "Yes, namely:"), means_none (answered, but nothing to report, e.g. "None")}. Give the id to rename a choice: no value changes. What is left out is deleted, or only no longer offered while people have it'),
             'help' => $schema->string()->description('help text shown below the field'),
             'required' => $schema->boolean()->description('cannot be left empty on the person page and via the API'),
-            'unique' => $schema->boolean()->description('text and number: no two people have the same value'),
             'active' => $schema->boolean()->description('switched off, the field is hidden everywhere and its values are kept'),
             'sort' => $schema->integer()->description('order (lower first)'),
-            'view_area' => $schema->string()->description('area of the permissions that sees the field: people (default), health, finance, events …'),
-            'edit_area' => $schema->string()->description('area of the permissions that edits the field'),
-            'reminder_days' => $schema->integer()->description('date fields: a notification this many days before the date expires'),
+            'view_area' => $schema->string()->enum(['people', 'health', 'finance'])->description('who sees and edits the field: people (everybody with access to people, default), health or finance (only who may see health data or finance)'),
             'number_format' => $schema->string()->description('auto_number: e.g. M-{number:4} or {year}-{number}'),
             'next_number' => $schema->integer()->description('auto_number: the number the next person gets'),
             'auto_assign' => $schema->string()->enum(['new', 'year_membership', 'any_membership', 'manual'])->description('auto_number only: to every new person, with the first lasting membership (default), with the first membership of any kind (also one for the duration of an event), or only by hand'),
             'portal' => $schema->string()->enum(['hidden', 'visible', 'editable'])->description('in the portal: hidden (default), visible to the person and its legal guardians, or editable by them (never for auto_number)'),
             'section' => $schema->string()->description('the section (heading) the field is shown under: id or exact name, see list_person_field_sections'),
-            'clear' => $schema->array()->items($schema->string())->description('names of settings to empty: help, reminder_days, number_format, section (then shown under "More details")'),
+            'clear' => $schema->array()->items($schema->string())->description('names of settings to empty: help, number_format, section (then shown under "More details")'),
         ];
     }
 }

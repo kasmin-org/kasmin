@@ -91,7 +91,7 @@ class NotificationsPage extends Page
         $person = $this->user();
         $latest = NotificationEvent::query()->where(fn ($q) => $q->where(fn ($q) => $q->whereIn('topic', $topics)->whereNull('person_id'))->orWhere('person_id', $person->id));
 
-        return ['topics' => $topics, 'latest' => $latest->latest('id')->limit(50)->get()->filter(fn (NotificationEvent $e) => Notifier::mayRead($this->user(), $e))->values(),
+        return ['topics' => $topics, 'latest' => $latest->latest('id')->limit(50)->get(),
             'mayOpen' => fn (?string $url) => $url !== null && $url !== '' && self::mayOpen($url)];
     }
 

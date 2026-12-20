@@ -62,7 +62,6 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 | `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs, Mappen der Veranstaltung und die Buchungen vorhandener Belege; löscht ihre Dateien nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
 | `kasmin:privacy:retention` | löscht oder anonymisiert Daten, deren Aufbewahrungsfrist um ist | täglich ab 3:30 |
 | `kasmin:accounting:retention` | Aufbewahrung der Buchhaltungsdaten und Belege | täglich ab 3:40 |
-| `kasmin:person-fields:remind` | Erinnerungen an Daten von Stammdatenfeldern (z. B. ein Nachweis, der abläuft) | täglich ab 6:45 |
 | `kasmin:proxy:check` | die Adressliste von Cloudflare (einmal am Tag; nach einem Fehlschlag eine Stunde später wieder) und die kompilierten Proxy-Einstellungen; in der Nacht, ob die [Proxy-Einstellung](hosting.md#reverse-proxy) zu den Anfragen des letzten Tages passt | stündlich; die Prüfung ab 04:20 |
 
 Jeder Aufruf merkt sich außerdem seine Uhrzeit (das **Lebenszeichen**). Eine tägliche oder stündliche Aufgabe läuft einmal beim

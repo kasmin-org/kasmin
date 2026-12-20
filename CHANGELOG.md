@@ -449,6 +449,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   ([E-mail](docs/admin/mail.md#undeliverable-addresses)).
 - **BREAKING: emergency contacts are no longer linked to the person they name.** The copy of the data has no `emergency_contact_of`
   any more; anonymising a person deletes the contacts it entered, not those of other people.
+- **BREAKING: a custom field has one choice *Who sees and edits it*** instead of *Who sees it* and *Who edits it* with eleven areas each:
+  everybody with access to people (default), only who may see health data, or only who may see finance. Who may edit that area edits the
+  field. *Unique* is gone (an automatic number such as the member number stays unique), and so is *Reminder before expiry*: Kasmin reminds
+  nobody of expiring dates any more – the notification topic *Expiring dates*, the command `kasmin:person-fields:remind` and its cron task and
+  the colours *expires in … days* / *expired* on the person page are gone; a filter or a group with the rule `today` to `today+30` finds them
+  ([Custom fields](docs/admin/person-fields.md#who-sees-and-edits-a-field)). REST and MCP: `view_area` takes `people`, `health` or `finance`;
+  `edit_area` is gone and refused with `422` when it differs from `view_area`; `unique` and `reminder_days` are ignored; `reminder_days` is no longer returned, `unique` is true for automatic numbers only.
 - **BREAKING: no login before the minimum age for a single child.** *Allow the login before the minimum age* and *Withdraw the early login*
   on the person page are gone; a child logs in from the minimum age of the settings, without exceptions. Who wants younger children to log in
   lowers the minimum age (*Administration → Organisation*). REST: `POST /people/{id}/login/early` is gone (`404`) and

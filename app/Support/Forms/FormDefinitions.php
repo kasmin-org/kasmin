@@ -207,7 +207,7 @@ class FormDefinitions
                 throw ValidationException::withMessages(["fields.{$i}.options.person_field" => 'Name a custom field by its internal key (see GET /person-fields); automatic numbers cannot be asked.']);
             }
             if (! PersonFields::editableNow($custom)) {
-                throw new AuthorizationException('A question on the custom field '.$custom->name.' needs the right to change it ('.PersonFields::apiScope($custom->edit_area, 'edit').').');
+                throw new AuthorizationException('A question on the custom field '.$custom->name.' needs the right to change it ('.PersonFields::apiScope($custom->view_area, 'edit').').');
             }
         }
     }

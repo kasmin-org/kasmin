@@ -228,8 +228,7 @@ Rechnungen; das Thema braucht das Recht, Personen zu sehen). Die Seite zeigt auc
 
 Themen (neue Anmeldungen, Warteliste, geänderte Angaben, Gesundheitsdaten, unzustellbare Mails, Löschanträge …) können Sie
 sofort erhalten oder als tägliche Zusammenfassung (07:00, die letzten 24 Stunden) oder wöchentliche Zusammenfassung (montags, die letzten 7 Tage). Sie enthalten nie
-vertrauliche Werte. *Ablaufende Daten (Stammdatenfelder)* meldet Datumswerte von [Stammdatenfeldern](person-fields.md#5-erinnerung-vor-ablauf)
-mit Erinnerung; es erreicht nur, wer auch das Feld sehen darf.
+vertrauliche Werte.
 
 **Die Glocke:** Rechts oben in der Verwaltung, neben dem Benutzermenü, zeigt die Glocke die Benachrichtigungen **nur
 für Sie** – derzeit, wenn ein Briefe-PDF, das Sie im Hintergrund gestartet haben, fertig ist (mit dem Link zum Herunterladen)

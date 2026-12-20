@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  */
 class NotificationSubscription extends BaseModel
 {
-    public const TOPICS = ['registrations', 'profile_updates', 'health_updates', 'waitlist', 'payments', 'bounces', 'approvals', 'deletion_requests', 'automation_errors', 'tasks', 'expense_claims', 'field_reminders', 'membership_ends', 'held_mails'];
+    public const TOPICS = ['registrations', 'profile_updates', 'health_updates', 'waitlist', 'payments', 'bounces', 'approvals', 'deletion_requests', 'automation_errors', 'tasks', 'expense_claims', 'membership_ends', 'held_mails'];
 
     public const FREQUENCIES = ['immediate', 'daily', 'weekly', 'off'];
 
@@ -23,7 +23,6 @@ class NotificationSubscription extends BaseModel
     public const AREAS = [
         'registrations' => 'events', 'profile_updates' => 'people', 'health_updates' => 'health', 'waitlist' => 'events', 'payments' => 'finance',
         'bounces' => 'mailings', 'approvals' => 'automations', 'deletion_requests' => 'privacy', 'automation_errors' => 'automations', 'tasks' => 'automations', 'expense_claims' => 'finance',
-        'field_reminders' => 'people', // A date of an own field expires; also needs the right to see the field
         'membership_ends' => 'people', // Memberships ended on non-payment
         'held_mails' => 'mailings', // Mails of a token wait for an approval
     ];

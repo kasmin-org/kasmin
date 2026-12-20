@@ -289,7 +289,7 @@ class OwnListsTest extends TestCase
 
     public function test_a_column_is_left_out_for_who_may_not_see_it(): void
     {
-        $badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'health', 'edit_area' => 'health']);
+        $badge = PersonField::query()->create(['name' => 'Badge', 'type' => 'text', 'view_area' => 'health']);
         app(PersonFields::class)->setMany($this->people['Ben'], [$badge->id => 'B-7']);
         $this->people['Ben']->update(['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna']);
         $list = $this->list('Badges', ['first_name', 'address', $badge]);

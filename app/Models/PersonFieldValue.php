@@ -17,7 +17,6 @@ use Illuminate\Support\Carbon;
  * @property string|null $number_value
  * @property Carbon|null $date_value
  * @property string|null $unique_value
- * @property Carbon|null $reminded_for
  */
 class PersonFieldValue extends BaseModel
 {
@@ -25,7 +24,7 @@ class PersonFieldValue extends BaseModel
 
     protected function casts(): array
     {
-        return ['date_value' => 'date', 'reminded_for' => 'date'];
+        return ['date_value' => 'date'];
     }
 
     /** @return BelongsTo<Person, $this> */

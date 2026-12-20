@@ -97,8 +97,8 @@ final class CoreFields
     /** @return array<string, mixed> the columns of a new row */
     public static function defaults(string $key, int $index): array
     {
-        return ['key' => self::PREFIX.$key, 'name' => '', 'type' => self::TYPE, 'required' => in_array($key, self::ALWAYS_REQUIRED, true), 'is_unique' => false,
-            'active' => true, 'sort' => $index + 1, 'view_area' => 'people', 'edit_area' => 'people', 'portal' => 'visible', 'next_number' => 1];
+        return ['key' => self::PREFIX.$key, 'name' => '', 'type' => self::TYPE, 'required' => in_array($key, self::ALWAYS_REQUIRED, true),
+            'active' => true, 'sort' => $index + 1, 'view_area' => 'people', 'portal' => 'visible', 'next_number' => 1];
     }
 
     /** The name shown: the own one, or the standard name in the language of the installation. */
@@ -241,8 +241,8 @@ final class CoreFields
         if (! in_array($field->portal, ['visible', 'hidden'], true)) {
             $field->portal = 'visible';
         }
-        // Nothing of the own fields: the areas are those of people, for everybody, no numbers, no choices.
-        $field->forceFill(['view_area' => 'people', 'edit_area' => 'people', 'multiple' => false, 'is_unique' => false, 'reminder_days' => null, 'number_format' => null, 'auto_assign' => null]);
+        // Nothing of the own fields: the area of people, for everybody, no numbers, no choices.
+        $field->forceFill(['view_area' => 'people', 'multiple' => false, 'number_format' => null, 'auto_assign' => null]);
     }
 
     /**

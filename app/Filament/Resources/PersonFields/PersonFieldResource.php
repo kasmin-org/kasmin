@@ -69,12 +69,12 @@ class PersonFieldResource extends Resource
         return __('person_fields.plural');
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string> the three areas a field can have, with what they mean */
     public static function areas(): array
     {
-        $labels = (array) __('roles.areas');
+        $labels = (array) __('person_fields.areas');
 
-        return array_combine(Permissions::AREAS, array_map(fn (string $area) => (string) ($labels[$area] ?? $area), Permissions::AREAS));
+        return array_combine(PersonField::AREAS, array_map(fn (string $area) => (string) ($labels[$area] ?? $area), PersonField::AREAS));
     }
 
     /** The list holds the fixed fields as well (the model leaves them out everywhere else). */
@@ -119,16 +119,9 @@ class PersonFieldResource extends Resource
                 ->relationship('section', 'name', fn (Builder $query) => $query->orderBy('sort')->orderBy('id'))
                 ->createOptionForm([TextInput::make('name')->label(__('person_fields.section_name'))->required()->maxLength(150)->rule(new UniqueName(PersonFieldSection::query()))])
                 ->createOptionUsing(fn (array $data): int => (int) PersonFieldSection::query()->create(['name' => trim((string) $data['name']), 'sort' => (int) PersonFieldSection::query()->max('sort') + 10])->getKey()),
-            Grid::make(2)->schema([
-                Select::make('view_area')->label(__('person_fields.view_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.areas_hint'))->disabled(fn (?PersonField $record) => self::areaLocked($record))->helperText(fn (?PersonField $record) => self::areaLocked($record) ? __('person_fields.area_protected') : null),
-                Select::make('edit_area')->label(__('person_fields.edit_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record)),
-            ]),
-            Grid::make(2)->schema([
-                Checkbox::make('required')->label(__('person_fields.required'))->helperText(__('person_fields.required_hint'))->visible(fn ($get) => $get('type') !== 'auto_number'),
-                Checkbox::make('is_unique')->label(__('person_fields.is_unique'))->helperText(__('person_fields.is_unique_hint'))->visible($is('text', 'number')),
-            ]),
-            TextInput::make('reminder_days')->label(__('person_fields.reminder_days'))->helperText(__('person_fields.reminder_days_hint'))->integer()->minValue(1)->maxValue(3650)->visible($is('date')),
+            Select::make('view_area')->label(__('person_fields.area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)
+                ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.areas_hint'))->disabled(fn (?PersonField $record) => self::areaLocked($record))->helperText(fn (?PersonField $record) => self::areaLocked($record) ? __('person_fields.area_protected') : null),
+            Checkbox::make('required')->label(__('person_fields.required'))->helperText(__('person_fields.required_hint'))->visible(fn ($get) => $get('type') !== 'auto_number'),
             Grid::make(2)->visible($is('auto_number'))->schema([
                 TextInput::make('number_format')->label(__('person_fields.number_format'))->helperText(__('person_fields.number_format_hint'))->default(PersonField::DEFAULT_FORMAT)->maxLength(64)
                     ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
@@ -187,7 +180,7 @@ class PersonFieldResource extends Resource
     {
         $user = auth()->user();
 
-        return $record !== null && ($record->view_area !== 'people' || $record->edit_area !== 'people') && ! PersonFields::mayEdit($user instanceof Person ? $user : null, $record);
+        return $record !== null && $record->view_area !== 'people' && ! PersonFields::mayEdit($user instanceof Person ? $user : null, $record);
     }
 
     /**
@@ -249,18 +242,12 @@ class PersonFieldResource extends Resource
             $data['multiple'] = false;
             unset($data['choices']);
         }
-        if ($type !== 'date') {
-            $data['reminder_days'] = null;
-        }
         $data['auto_assign'] = PersonField::autoAssignOf($type, $data['auto_assign'] ?? null);
         if ($type !== 'auto_number') {
             $data['number_format'] = null;
         } else {
             $data['required'] = false;
             $data['number_format'] = trim((string) ($data['number_format'] ?? '')) ?: PersonField::DEFAULT_FORMAT;
-        }
-        if (! in_array($type, ['text', 'number'], true)) {
-            $data['is_unique'] = false;
         }
         // Kasmin gives out automatic numbers: nobody changes them in the portal.
         if (array_key_exists('portal', $data) || $record !== null) {
@@ -285,8 +272,7 @@ class PersonFieldResource extends Resource
             SwitchColumn::make('required', __('person_fields.required'), self::class, name: fn (PersonField $record) => $record->isCore() ? CoreFields::label(CoreFields::keyOf($record)) : $record->name, kind: 'required', allowed: fn (Model $record) => $record instanceof PersonField && self::whyLocked($record, 'required') === null)
                 ->state(fn (PersonField $record): bool => $record->isCore() ? CoreFields::required(CoreFields::keyOf($record)) : $record->required)
                 ->tooltip(fn (PersonField $record): ?string => self::whyLocked($record, 'required')),
-            TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
-            TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
+            TextColumn::make('view_area')->label(__('person_fields.area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
             TextColumn::make('portal')->label(__('person_fields.portal'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? __('person_fields.core.portal_options.'.($state === 'hidden' ? 'hidden' : 'visible')) : __('person_fields.portal_options.'.$state))->toggleable(),
             TextColumn::make('section.name')->label(__('person_fields.section_field'))->placeholder('–')->toggleable(),
             TextColumn::make('people_count')->label(__('person_fields.values_count'))->alignEnd()->placeholder('–')

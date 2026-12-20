@@ -120,12 +120,9 @@ return new class extends Migration
             $table->boolean('multiple')->default(false); // choice: several at once
             $table->string('help')->nullable();
             $table->boolean('required')->default(false);
-            $table->boolean('is_unique')->default(false);
             $table->boolean('active')->default(true);
             $table->unsignedInteger('sort')->default(0);
-            $table->string('view_area', 32)->default('people');
-            $table->string('edit_area', 32)->default('people');
-            $table->unsignedSmallInteger('reminder_days')->nullable(); // date fields: remind N days before
+            $table->string('view_area', 32)->default('people'); // people, health or finance: who sees and edits it
             $table->string('number_format', 64)->nullable(); // auto_number, e.g. M-{number:4}
             $table->unsignedBigInteger('next_number')->default(1);
             $table->json('numbers_pending')->nullable();

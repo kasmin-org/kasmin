@@ -30,7 +30,7 @@ Formular, nicht in ein Stammdatenfeld. Gesundheitsdaten kommen nie in ein Stammd
 | Eintrittsdatum, Austrittsdatum | **keines von beiden** | Kasmin berechnet sie aus den [Mitgliedschaften](memberships.md#mitglied-eintrittsdatum-austrittsdatum); Filter „Mitglied seit mindestens 25 Jahren“, Regel *Jahre der Mitgliedschaft* |
 | Führerschein | **Stammdatenfeld** (Auswahl) | ein Wert, gebraucht als Spalte der Teamliste und für den Fahrtenplan |
 | Auto (Kennzeichen, Sitzplätze) | **Stammdatenfeld** (Text) | gebraucht für den Fahrtenplan; nicht vertraulich |
-| Erste-Hilfe-Kurs gültig bis | **Stammdatenfeld** (Datum mit Erinnerung) | Kasmin erinnert vor Ablauf; Filter und Gruppe „Kurs läuft ab“ |
+| Erste-Hilfe-Kurs gültig bis | **Stammdatenfeld** (Datum) | der Filter und eine Gruppe „Kurs läuft ab“ finden, wer einen neuen braucht |
 | Allergien | **Formular** (Sicherheitsblatt) | Gesundheitsdaten: verschlüsselt, vor jedem Ferienlager bestätigt, jede Version bleibt – wer hat wann was angegeben |
 | Medikamente | **Formular** (Sicherheitsblatt) | Gesundheitsdaten, die sich ändern; das Ferienlager braucht die bestätigte, aktuelle Version |
 | Zustimmungen für den Notfall (Behandlung, Transport) | **Formular** (Sicherheitsblatt) | eine Zustimmung braucht den Text, dem zugestimmt wurde, die Version, das Datum und die Bestätigung der Erziehungsberechtigten |
@@ -65,7 +65,7 @@ Reihenfolge** mit den eigenen Feldern. Unter jedem Namen steht, wofür Kasmin da
 *Personen → Stammdatenfelder → Neu* (Rollen mit dem Recht, *Einstellungen* zu bearbeiten: Administrator:innen und
 Vorstand; die anderen sehen die Seite nicht). Ein Feld eines anderen Bereichs als *Personen* (z. B. *Gesundheitsdaten*) verschiebt in
 einen anderen Bereich, zeigt im Portal oder löscht nur, wer das Feld selbst ändern darf – sonst könnte sich der Vorstand ein Feld
-des Bereichs *Gesundheitsdaten* selbst öffnen (in der API braucht das Token die Scopes des Bereichs, z. B. `health:read` und
+des Bereichs *Gesundheitsdaten* selbst öffnen (in der API braucht das Token die Scopes des Bereichs, `health:read` und
 `health:write`):
 
 | Einstellung | Bedeutung |
@@ -76,9 +76,7 @@ des Bereichs *Gesundheitsdaten* selbst öffnen (in der API braucht das Token die
 | Mehrere möglich | bei *Auswahl*: zum Ankreuzen statt nur eine. Zurück auf eine geht nur, solange niemand mehrere gewählt hat |
 | Hilfetext | steht beim Bearbeiten unter dem Feld |
 | Pflichtfeld | das Feld kann auf der Personenseite und in der API nicht leer bleiben. Importe und das Portal verlangen es nicht |
-| Eindeutig | Text und Zahl: keine zwei Personen haben denselben Wert (Groß- und Kleinschreibung zählen nicht) |
-| Wer sieht es / Wer bearbeitet es | ein Bereich der Rechte der Rollen (siehe unten) |
-| Erinnerung vor Ablauf | Datumsfelder: eine Benachrichtigung so viele Tage vor dem Datum |
+| Wer sieht und bearbeitet es | alle mit Zugriff auf Personen, nur wer Gesundheitsdaten sehen darf, oder nur wer Finanzen sehen darf (siehe unten) |
 | Format, nächste Nummer, Nummer vergeben bei | automatische Nummern, siehe Abschnitt 4 |
 | Feldgruppe | die Überschrift, unter der das Feld auf der Personenseite und im Portal steht, siehe Abschnitt 16; leer: *Weitere Angaben* |
 | Aktiv | ausgeschaltet verschwindet das Feld überall; seine Werte bleiben (auch in der Datenauskunft) |
@@ -90,7 +88,7 @@ folgen ihr.
 |---|---|---|
 | Text | *Kraftname*: Flinker Otter | bis 255 Zeichen |
 | Zahl | *Schuhgröße*: 42,5, *Parzelle*: 17 | bis 14 Stellen und 4 Nachkommastellen; `41,5` und `41.5` werden beide verstanden |
-| Datum | *Erste-Hilfe-Kurs bis*: 31.05.2029 | ein Tag; auf Wunsch mit Erinnerung oder aus der ersten Mitgliedschaft |
+| Datum | *Erste-Hilfe-Kurs bis*: 31.05.2029 | ein Tag |
 | Auswahl | *Dienstgrad*: Gefreite:r / Korporal / Wachtmeister:in; mit *Mehrere möglich* z. B. *Dienste*: Küche, Zelte | welche Möglichkeit gewählt wurde, mit ihrem Text – nicht die Bezeichnung |
 | Automatische Nummer | *Mitgliedsnummer*: M-0042 | von Kasmin vergeben, eindeutig |
 
@@ -116,28 +114,27 @@ niemand sie gewählt hat: Sonst wären die alten Antworten nicht mehr lesbar.
 Haben zwei Personen dasselbe Feld gleichzeitig offen, speichert Kasmin nur die erste Änderung der Möglichkeiten. Die zweite wird abgelehnt, mit dem
 Hinweis, das Feld neu zu öffnen – sonst würde sie wieder entfernen, was im anderen Fenster dazugekommen ist.
 
-### Wer ein Feld sieht und wer es bearbeitet
+### Wer ein Feld sieht und bearbeitet
 
-Beides ist ein **Bereich der Rechte** der Rollen, dieselben wie unter *Administration → Rollen*:
+Eine Auswahl, *Wer sieht und bearbeitet es*, mit drei Möglichkeiten. Wer das Feld sieht, folgt aus den Rechten der Rollen
+unter *Administration → Rollen*; wer diesen Bereich auch bearbeiten darf, bearbeitet das Feld:
 
-| Bereich | Typische Verwendung |
+| Möglichkeit | Typische Verwendung |
 |---|---|
-| Personen | alle, die Personen sehen, sehen das Feld (Standard) |
-| Gesundheitsdaten | nur die Rolle Gesundheitsdaten und Administrator:innen, z. B. *Rettungsschwimmabzeichen bis*. Der Bereich regelt nur, wer das Feld sieht: Allergien, Medikamente oder Diagnosen gehören trotzdem in ein Formular (Felder sind unverschlüsselt) |
-| Finanzen | nur die Finanzrollen, z. B. *Lastschriftmandat seit* |
-| Einstellungen | nur die Verwaltung, z. B. eine Mitgliedsnummer, die sonst niemand ändern darf |
+| Alle mit Zugriff auf Personen | die Voreinstellung, z. B. *Kraftname* oder die Mitgliedsnummer |
+| Nur wer Gesundheitsdaten sehen darf | z. B. *Rettungsschwimmabzeichen bis*. Allergien, Medikamente oder Diagnosen gehören trotzdem in ein Formular (Felder sind unverschlüsselt) |
+| Nur wer Finanzen sehen darf | z. B. *Lastschriftmandat seit* |
 
 Administrator:innen sehen und bearbeiten immer jedes Feld. Beispiel mit drei Feldern und vier Rollen:
 
 ```
-                         Kraftname          Mitgliedsnummer      Rettungsschwimmabzeichen bis
-                         sieht: Personen    sieht: Personen      sieht: Gesundheitsdaten
-                         bearb.: Personen   bearb.: Einstellungen bearb.: Gesundheitsdaten
-  ─────────────────────  ─────────────────  ───────────────────  ────────────────────────────
-  Administrator:in       sieht, bearbeitet  sieht, bearbeitet    sieht, bearbeitet
-  Vorstand               sieht, bearbeitet  sieht, bearbeitet    –
-  Gesundheitsdaten       sieht              sieht                sieht, bearbeitet
-  Kassier:in             sieht              sieht                –
+                         Kraftname          Rettungsschwimmabzeichen bis   Lastschriftmandat seit
+                         alle               Gesundheitsdaten               Finanzen
+  ─────────────────────  ─────────────────  ─────────────────────────────  ──────────────────────
+  Administrator:in       sieht, bearbeitet  sieht, bearbeitet              sieht, bearbeitet
+  Vorstand               sieht, bearbeitet  –                              sieht, bearbeitet
+  Gesundheitsdaten       sieht              sieht, bearbeitet              –
+  Kassier:in             sieht              –                              sieht, bearbeitet
 ```
 
 Ein Feld, das eine Rolle nicht sieht, fehlt für sie überall: auf der Personenseite, in Spalten und Filtern, im Export
@@ -155,9 +152,7 @@ einen Abschnitt je [Feldgruppe](#16-feldgruppen-überschriften) (z. B. *Für das
 zum Ausfüllen. Eine neue Person bekommt ihre automatischen Nummern beim Speichern
 (bei *Nummer vergeben bei: jeder neuen Person*).
 
-Datumswerte mit Erinnerung sind eingefärbt: **orange** mit *läuft in 12 Tagen ab* innerhalb der Tage der Erinnerung,
-**rot** mit *abgelaufen*, wenn das Datum vorbei ist, sonst grün. Eine automatische Nummer, die noch leer ist, hat einen
-Knopf *Nächste Nummer vergeben*.
+Eine automatische Nummer, die noch leer ist, hat einen Knopf *Nächste Nummer vergeben*.
 
 ## 3. In der Personenliste: Spalten, Filter, Export
 
@@ -252,31 +247,15 @@ Kein Datumsfeld trägt sich selbst ein. Seit wann jemand Mitglied ist – und bi
 Mitgliedschaften und zeigt es auf der Personenseite, in Listen, Filtern, Regeln und Mails: siehe
 [Mitgliedschaften](memberships.md#mitglied-eintrittsdatum-austrittsdatum).
 
-## 5. Erinnerung vor Ablauf
+## 5. Daten, die ablaufen
 
-Ein Datumsfeld mit *Erinnerung vor Ablauf: 30* schickt je Person und Datum **eine Benachrichtigung** 30 Tage vor dem
-Datum, im Thema *Ablaufende Daten (Stammdatenfelder)* (*Meine Benachrichtigungen*: sofort, tägliche oder wöchentliche
-Zusammenfassung). Sie erreicht nur, wer Personen **und** das Feld sehen darf – ein Rettungsschwimmabzeichen des
-Bereichs *Gesundheitsdaten* wird dem Vorstand nicht gemeldet. Die Prüfung läuft jeden Morgen (06:45, braucht den Cronjob).
-
-```
-  Erste-Hilfe-Kurs bis: 1. Juni 2027, Erinnerung 30 Tage
-  ───────┬───────────────────────────┬─────────────────────────────►
-     2. Mai 2027                 1. Juni 2027
-     Benachrichtigung: „Erste-   abgelaufen: rot auf der Personenseite
-     Hilfe-Kurs bis von Kim Ash
-     läuft am 01.06.2027 ab
-     (in 30 Tagen).“
-     ab jetzt orange
-```
-
-Ein geändertes Datum (der Kurs wurde bis 2029 erneuert) wird wieder erinnert, wenn seine Zeit kommt. Ein Datum, das
-schon innerhalb der Tage eingetragen wird, wird am nächsten Morgen erinnert; ein Datum, das schon vorbei ist, nicht
-(der Filter *vor heute* findet es).
+Kasmin erinnert niemanden an ein Datum, das abläuft. Wessen Erste-Hilfe-Kurs bald endet, zeigt der Filter der Personenliste
+auf das Feld (*in den nächsten 2 Monaten*), oder eine [Gruppe](groups.md#regeln-auf-stammdatenfelder) mit der Regel *Erste-Hilfe-Kurs bis* von `today`
+bis `today+30`, an die Sie eine Aussendung schicken.
 
 ## 6. In Mails
 
-Jedes Feld des Bereichs *Personen* (*Wer sieht es: Personen*, die Voreinstellung) ist ein Platzhalter: `{{ recipient.fields.mitgliedsnummer|default('') }}` für die Empfänger:in,
+Jedes Feld für alle mit Zugriff auf Personen (die Voreinstellung) ist ein Platzhalter: `{{ recipient.fields.mitgliedsnummer|default('') }}` für die Empfänger:in,
 `{{ children[0].fields.kraftname|default('') }}` für das erste Kind. *Platzhalter einfügen* im Editor führt sie als
 *Feld: Mitgliedsnummer* an – niemand muss die interne Kennung kennen. Mit `|default('')` funktioniert eine Vorlage auch
 noch, wenn das Feld später gelöscht wird. Bedingungen gehen ebenso: *Bedingung einfügen → Feld: Dienstgrad ist gleich
@@ -318,7 +297,7 @@ Ihre Mitgliedsnummer ist {{ recipient.fields.mitgliedsnummer|default('') }}.
 | **Import** (Datei, Webling, API) | Spalten `field:<Feld>` | wer das Feld ändern darf |
 | **Fragen** von Veranstaltungen und öffentlichen Formularen | die Antwort kommt in das Feld | wer das Feld ändern darf, richtet die Frage ein |
 
-Der Bereich eines Felds (*Wer sieht es*, *Wer bearbeitet es*) gilt überall: Ein Feld des Bereichs *Gesundheitsdaten* fehlt für
+Der Bereich eines Felds (*Wer sieht und bearbeitet es*) gilt überall: Ein Feld des Bereichs *Gesundheitsdaten* fehlt für
 den Vorstand auf der Personenseite, in der Liste der Teilnehmenden, in den Regeln von Gruppen, im Assistenten des Imports und
 im Formular-Editor – und in der REST-API und über MCP braucht das Token den Scope des Bereichs.
 
@@ -380,7 +359,7 @@ Token für KI-Assistenten außerdem die KI-Einstellung „Alle Daten“ (in REST
 ## 15. Nur für manche Personen: ein Formular für eine Gruppe
 
 Ein Stammdatenfeld gilt **für alle**: Wo es jemanden nicht betrifft, bleibt es einfach leer (*Führerschein* bei einem
-Kind). *Wer sieht es* und *Wer bearbeitet es* regeln, wer mit dem Feld arbeitet, nicht, wen es betrifft.
+Kind). *Wer sieht und bearbeitet es* regelt, wer mit dem Feld arbeitet, nicht, wen es betrifft.
 
 Für eine Frage, die nur manche **beantworten müssen**, legen Sie stattdessen ein
 [Formular für ihre Gruppe](forms.md#nur-für-mitglieder-bestimmter-gruppen) an – gefragt werden nur die Mitglieder, mit Status,

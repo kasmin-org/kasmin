@@ -7,7 +7,6 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
-use App\Support\Auth\Permissions;
 use App\Support\Fields\ChoiceList;
 use App\Support\People\CoreFields;
 use App\Support\People\PersonFields;
@@ -85,12 +84,9 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('choices', 'Choice: the whole list (up to 200), each a label or {id, label, with_text, means_none}. An id renames that choice and changes no value; without an id the choice with this label is meant, else it is new; what is left out is deleted, or only no longer offered while people have it.', type: 'array')]
     #[BodyParameter('help', 'Help text below the field.', type: 'string')]
     #[BodyParameter('required', 'Required on the person page and in the API.', type: 'boolean')]
-    #[BodyParameter('unique', 'No two people have the same value.', type: 'boolean')]
     #[BodyParameter('active', 'Switched off, the field is hidden everywhere and keeps its values.', type: 'boolean')]
     #[BodyParameter('sort', 'Order of the fields.', type: 'integer')]
-    #[BodyParameter('view_area', 'Area of the permissions that sees the field (e.g. people, health); its scope is needed to read it.', type: 'string')]
-    #[BodyParameter('edit_area', 'Area of the permissions that changes the field.', type: 'string')]
-    #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
+    #[BodyParameter('view_area', 'Who sees and edits the field: people (everybody with access to people, default), health or finance (only who may see health data or finance). Its scope is needed to read it, the write scope of the area to change its values.', type: 'string')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
     #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first lasting membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual). Only for an automatic number.', type: 'string')]
@@ -112,12 +108,9 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('choices', 'Choice: the whole list (up to 200), each a label or {id, label, with_text, means_none}. An id renames that choice and changes no value; without an id the choice with this label is meant, else it is new; what is left out is deleted, or only no longer offered while people have it.', type: 'array')]
     #[BodyParameter('help', 'Help text below the field.', type: 'string')]
     #[BodyParameter('required', 'Required on the person page and in the API.', type: 'boolean')]
-    #[BodyParameter('unique', 'No two people have the same value.', type: 'boolean')]
     #[BodyParameter('active', 'Switched off, the field is hidden everywhere and keeps its values.', type: 'boolean')]
     #[BodyParameter('sort', 'Order of the fields.', type: 'integer')]
-    #[BodyParameter('view_area', 'Area of the permissions that sees the field (e.g. people, health); its scope is needed to read it.', type: 'string')]
-    #[BodyParameter('edit_area', 'Area of the permissions that changes the field.', type: 'string')]
-    #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
+    #[BodyParameter('view_area', 'Who sees and edits the field: people (everybody with access to people, default), health or finance (only who may see health data or finance). Its scope is needed to read it, the write scope of the area to change its values.', type: 'string')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
     #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first lasting membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual). Only for an automatic number.', type: 'string')]
@@ -157,7 +150,7 @@ class PersonFieldsController extends ApiController
         $this->scope('people:write');
         $model = $this->field($field);
         if (! PersonFields::apiMayEdit($model)) {
-            throw new AuthorizationException('The token lacks the scope '.PersonFields::apiScope($model->edit_area, 'edit').' for this field.');
+            throw new AuthorizationException('The token lacks the scope '.PersonFields::apiScope($model->view_area, 'edit').' for this field.');
         }
         if (! $model->fillsItself()) {
             throw ValidationException::withMessages(['field' => 'Only an automatic number can be given to everybody.']);
@@ -196,7 +189,7 @@ class PersonFieldsController extends ApiController
                 throw ValidationException::withMessages(['values.'.$ref => (string) __('person_fields.errors.unknown', ['field' => (string) $ref])]); // switched off: gone everywhere
             }
             if ($field !== null && ! PersonFields::apiMayEdit($field)) {
-                throw new AuthorizationException(__('person_fields.errors.not_allowed', ['field' => $field->name]).' Scope: '.PersonFields::apiScope($field->edit_area, 'edit'));
+                throw new AuthorizationException(__('person_fields.errors.not_allowed', ['field' => $field->name]).' Scope: '.PersonFields::apiScope($field->view_area, 'edit'));
             }
         }
         $this->fields->setMany($model, $data['values']);
@@ -283,10 +276,16 @@ class PersonFieldsController extends ApiController
             'type' => [$need, Rule::in(PersonField::TYPES)],
             'multiple' => ['sometimes', 'boolean'], 'choices' => ['sometimes', 'nullable', 'array'], // its entries: ChoiceList::errors()
             'help' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'required' => ['sometimes', 'boolean'], 'unique' => ['sometimes', 'boolean'], 'active' => ['sometimes', 'boolean'],
+            'required' => ['sometimes', 'boolean'], 'active' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:100000'],
-            'view_area' => ['sometimes', Rule::in(Permissions::AREAS)], 'edit_area' => ['sometimes', Rule::in(Permissions::AREAS)],
-            'reminder_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:3650'],
+            'view_area' => ['sometimes', Rule::in(PersonField::AREAS)],
+            // One area sees and edits a field. An older client that asks for another edit area would let more people change
+            // the field than it means: refused, not ignored. "unique" and "reminder_days" are gone and ignored.
+            'edit_area' => ['sometimes', function (string $attribute, mixed $value, Closure $fail) use ($request, $model): void {
+                if ($value !== $request->input('view_area', $model->view_area ?? 'people')) {
+                    $fail('edit_area is gone: the area of view_area decides who sees and edits the field.');
+                }
+            }],
             'number_format' => ['sometimes', 'nullable', 'string', 'max:64', function (string $attribute, mixed $value, Closure $fail): void {
                 if (! PersonField::validFormat(is_string($value) ? $value : null)) {
                     $fail('The format needs {number} (or {number:4}) exactly once; other braces are only {year}.');
@@ -302,22 +301,18 @@ class PersonFieldsController extends ApiController
                 : Records::require(PersonFieldSection::query(), $data['section'], 'section')->getKey();
             unset($data['section']);
         }
-        if (array_key_exists('unique', $data)) {
-            $data['is_unique'] = $data['unique'];
-            unset($data['unique']);
-        }
         if ($model !== null && array_key_exists('type', $data) && $data['type'] !== $model->type && $model->values()->exists()) {
             throw ValidationException::withMessages(['type' => (string) __('person_fields.type_locked')]);
         }
         $type = (string) ($data['type'] ?? $model?->type);
         // When the field gets its value by itself means something else for another type: it starts with the default there.
-        $merged = $data + ($model?->only(['multiple', 'number_format', 'required', 'is_unique', 'reminder_days', 'portal', ...($type === $model->type ? ['auto_assign'] : [])]) ?? []);
+        $merged = $data + ($model?->only(['multiple', 'number_format', 'required', 'portal', ...($type === $model->type ? ['auto_assign'] : [])]) ?? []);
         $clean = PersonFieldResource::clean(['type' => $type] + $merged, $model);
         if ($type === 'choice') {
             $this->checkChoices($clean, $model);
         }
 
-        return array_intersect_key($clean, array_flip(['name', 'type', 'multiple', 'choices', 'help', 'required', 'is_unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days', 'number_format', 'next_number', 'auto_assign', 'portal', 'section_id']));
+        return array_intersect_key($clean, array_flip(['name', 'type', 'multiple', 'choices', 'help', 'required', 'active', 'sort', 'view_area', 'number_format', 'next_number', 'auto_assign', 'portal', 'section_id']));
     }
 
     /**
@@ -347,10 +342,10 @@ class PersonFieldsController extends ApiController
         return [
             'id' => $f->id, 'name' => $f->name, 'type' => $f->type, 'multiple' => $f->isMultiple(), 'choices' => $f->takesChoices() ? ChoiceList::present($f->choices) : null, 'help' => $f->help,
             'required' => $f->required, 'unique' => $f->isUnique(), 'active' => $f->active, 'sort' => $f->sort,
-            'view_area' => $f->view_area, 'edit_area' => $f->edit_area,
-            'scopes' => ['read' => PersonFields::apiScope($f->view_area), 'write' => PersonFields::apiScope($f->edit_area, 'edit')],
+            'view_area' => $f->view_area,
+            'scopes' => ['read' => PersonFields::apiScope($f->view_area), 'write' => PersonFields::apiScope($f->view_area, 'edit')],
             'visible' => PersonFields::apiMayView($f), 'editable' => PersonFields::apiMayEdit($f),
-            'reminder_days' => $f->reminder_days, 'number_format' => $f->type === 'auto_number' ? $f->number_format : null,
+            'number_format' => $f->type === 'auto_number' ? $f->number_format : null,
             'next_number' => $f->type === 'auto_number' ? $f->next_number : null, 'auto_assign' => PersonField::autoAssignOf($f->type, $f->auto_assign), 'portal' => $f->portal,
             'section' => $f->section_id !== null ? ['id' => $f->section_id, 'name' => (string) PersonFieldSection::query()->whereKey($f->section_id)->value('name')] : null,
             'placeholder' => '{{ '.PersonFields::placeholder($f).' }}',

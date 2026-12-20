@@ -286,8 +286,9 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   `settings:write`. The values of a person: `GET /people/{id}/fields` (also part of `GET /people/{id}` as `fields`) and
   `PATCH /people/{id}/fields` with `{"values": {"Member number": "M-0042", "Duties": ["Kitchen"], "Passport until":
   "2029-05-31"}}` – all are checked first, nothing is stored when one is wrong; `null` empties a field that is not
-  required. A choice is named by its id or its label ([Choices](#choices)). A field whose area is not *People* needs its scope as well (*Health data* → `health:read` / `health:write`,
-  *Finance* → `finance:…`). `POST /person-fields/{field}/numbers` (`people:write`) gives out the next automatic
+  required. A choice is named by its id or its label ([Choices](#choices)). `view_area` of a field is `people` (default), `health` or `finance`: it
+  decides who sees and edits the field. A field whose area is not `people` needs its scope as well (`health:read` / `health:write`,
+  `finance:read` / `finance:write`); `edit_area` is gone and refused with `422` when it differs from `view_area`. `POST /person-fields/{field}/numbers` (`people:write`) gives out the next automatic
   numbers to `people` (ids) or to everybody without one; for a date that comes with the membership it fills in the empty ones. `GET /people` filters with `field` (id or name) and
   `field_value` (for a choice its label or id, also of one that is no longer offered), or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`;
   with `age_from`, `age_to` and `age_on` (default today); and with `events_min`, `events_max`, `events_series` (id) and

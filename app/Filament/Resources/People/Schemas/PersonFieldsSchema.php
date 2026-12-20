@@ -7,7 +7,6 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Support\Fields\Choices;
-use App\Support\LocalTime;
 use App\Support\People\PersonFields;
 use Closure;
 use Filament\Actions\Action;
@@ -23,7 +22,6 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use WeakMap;
@@ -230,10 +228,6 @@ class PersonFieldsSchema
     {
         $entry = TextEntry::make('person_field_'.$field->id)->label($field->name)->placeholder('–')
             ->state(fn (Person $record) => PersonFields::display($field, $load($record)[$field->id] ?? null) ?: null);
-        if ($field->type === 'date' && $field->reminder_days !== null) {
-            $entry->badge()->color(fn (Person $record) => self::expiry($field, $load($record)[$field->id] ?? null)[0])
-                ->helperText(fn (Person $record) => self::expiry($field, $load($record)[$field->id] ?? null)[1]);
-        }
         if ($field->type === 'auto_number') {
             $entry->copyable()->suffixAction(Action::make('assign_'.$field->id)->icon('heroicon-o-hashtag')->tooltip(__('person_fields.assign_number'))
                 ->visible(function (Person $record) use ($field, $load): bool {
@@ -251,23 +245,4 @@ class PersonFieldsSchema
         return $entry;
     }
 
-    /**
-     * Colour and hint of a date with a reminder: red when it has passed, orange within the days of the reminder.
-     *
-     * @return array{0: string, 1: string|null}
-     */
-    private static function expiry(PersonField $field, mixed $value): array
-    {
-        if (! is_string($value) || $value === '') {
-            return ['gray', null];
-        }
-        $date = Carbon::parse($value)->startOfDay();
-        $today = LocalTime::today();
-        if ($date->lt($today)) {
-            return ['danger', (string) __('person_fields.expired')];
-        }
-        $days = (int) $today->diffInDays($date);
-
-        return $days <= (int) $field->reminder_days ? ['warning', (string) __('person_fields.expires_in', ['days' => $days])] : ['success', null];
-    }
 }

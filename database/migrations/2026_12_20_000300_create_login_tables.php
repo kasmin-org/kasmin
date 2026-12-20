@@ -120,7 +120,6 @@ return new class extends Migration
             $table->text('summary');
             $table->string('url')->nullable();
             $table->dateTime('created_at')->useCurrent()->index();
-            $table->string('area', 32)->nullable();
             $table->foreignId('person_id')->nullable()->constrained()->cascadeOnDelete();
             $table->dateTime('read_at')->nullable();
             $table->string('ref', 80)->nullable()->index();

@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * An own field for people: text, number, date, a choice (of one or several) or an automatic number (auto_number, e.g. the
  * member number). Administration decides the name, whether it is required, the order and
- * who sees and edits it (an area of the permissions). Unencrypted: confidential data belong into forms.
+ * its area (AREAS): who may see people, health data or finance sees it, and edits it with the right to edit that area.
+ * Unencrypted: confidential data belong into forms.
  *
  * @property int $id
  * @property string $key
@@ -28,12 +29,9 @@ use Illuminate\Validation\ValidationException;
  * @property-read Collection<int, FieldChoice> $choices
  * @property string|null $help
  * @property bool $required
- * @property bool $is_unique
  * @property bool $active
  * @property int $sort
- * @property string $view_area
- * @property string $edit_area
- * @property int|null $reminder_days
+ * @property string $view_area the area (AREAS) whose rights see and edit the field
  * @property string|null $number_format
  * @property int $next_number
  * @property array{all?: bool, people?: list<int>}|null $numbers_pending whom numbers are still to be given (0.45, in blocks)
@@ -59,7 +57,12 @@ class PersonField extends BaseModel
 
     public const array DEFAULT_AUTO_ASSIGN = ['auto_number' => 'year_membership'];
 
-    /** For whom the field is (0.43): everybody, or only the members of the chosen groups. */
+    /**
+     * Who sees and edits the field: everybody with access to people, or only who may see health data or finance. One
+     * area for both: the right to edit that area edits the field.
+     */
+    public const array AREAS = ['people', 'health', 'finance'];
+
     public const DEFAULT_FORMAT = '{number}';
 
     /** In the portal: not shown, shown to the person (and its legal guardians), or changed by them (never automatic numbers). */
@@ -67,7 +70,7 @@ class PersonField extends BaseModel
 
     protected $guarded = ['id', 'key'];
 
-    protected $attributes = ['multiple' => false, 'view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden'];
+    protected $attributes = ['multiple' => false, 'view_area' => 'people', 'required' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden'];
 
     /** The global scope that leaves out the fixed fields (type "core", CoreFields) – everything else sees own fields only. */
     public const string CUSTOM = 'custom';
@@ -98,7 +101,7 @@ class PersonField extends BaseModel
         // Who may see a field is its area: only who may change the field itself moves it to another area, changes what the
         // portal shows, or deletes it with its values (otherwise the settings would open e.g. a field of the area health).
         static::updating(function (PersonField $field): void {
-            if ($field->isDirty(['view_area', 'edit_area', 'portal'])) {
+            if ($field->isDirty(['view_area', 'portal'])) {
                 PersonFields::guardArea((new PersonField)->setRawAttributes($field->getRawOriginal(), true), $field);
             }
         });
@@ -107,7 +110,7 @@ class PersonField extends BaseModel
 
     protected function casts(): array
     {
-        return ['multiple' => 'boolean', 'required' => 'boolean', 'is_unique' => 'boolean', 'active' => 'boolean', 'sort' => 'integer', 'reminder_days' => 'integer', 'next_number' => 'integer', 'numbers_pending' => 'array'];
+        return ['multiple' => 'boolean', 'required' => 'boolean', 'active' => 'boolean', 'sort' => 'integer', 'next_number' => 'integer', 'numbers_pending' => 'array'];
     }
 
     /** A fixed field of Kasmin (first name, …), not an own field. */
@@ -154,10 +157,10 @@ class PersonField extends BaseModel
         return $this->type === 'choice' && $this->multiple;
     }
 
-    /** Unique values: always for automatic numbers, for text and numbers when chosen. */
+    /** Only an automatic number is unique: Kasmin gives each number once. */
     public function isUnique(): bool
     {
-        return $this->type === 'auto_number' || ($this->is_unique && in_array($this->type, ['text', 'number'], true));
+        return $this->type === 'auto_number';
     }
 
     /** When a field of this type gets its value by itself: as given, else the default of the type; null: types without that. */

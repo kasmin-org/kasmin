@@ -185,7 +185,7 @@ Kasmin keeps no accounts next to the people. Every person can be the login, and 
 | Early login of a child | since when and by whom a child may log in before the minimum age |
 
 Sessions, login links and codes, remembered devices ([How long a login lasts](#how-long-a-login-lasts)), API tokens, approval
-links of automations, the columns *created by*, *changed by* and *decided by*, notifications, saved views of lists and the audit
+links of automations, the columns *created by*, *changed by* and *decided by*, notifications and the audit
 log (actor type `person`) all refer to the person. So there is one rule about who may log in, in one place, and it is checked on
 every request. There is **no password**, also no hidden one.
 

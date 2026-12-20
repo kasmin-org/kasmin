@@ -1,4 +1,4 @@
-# Lists, exports and saved views
+# Lists and exports
 
 ## Lists of an event
 
@@ -305,7 +305,7 @@ people*). Choose there:
 - **Change the status** (participants only) – e.g. mark several as *attended*. Cancellations are done one by one, because they need a
   reason and inform the family.
 
-## Saved views and filters
+## Filters
 
 - **Search, filters and sorting stay** while you are logged in: reload the page or open a person and come back – the list is as
   you left it. Every active filter is a chip above the list; its × removes it, *Remove all filters* removes all. The number at
@@ -314,8 +314,7 @@ people*). Choose there:
   row to open it. The other columns appear on a tablet or computer. Below a person the sections (memberships, roles, …) are a
   select list *Section*.
 
-- *Views → Save this view* keeps search, filters, sorting and columns under a name; *Visible to everyone* shares it with all
-  who can open the page.
+- For a lasting selection of people make a [group with rules](groups.md): it always holds who fits now.
 - People can be filtered by their **age on a day** (*Age on*, from, to; empty: today) and by their **participations**: past events
   of one series or all, as a participant or in the team, at least and at most. The column *Participations* (switch it on in the
   column menu) counts exactly what the filter counts. Registered, confirmed and attended registrations of events that are over

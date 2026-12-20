@@ -200,8 +200,7 @@ Knopf *Nächste Nummer vergeben*.
 
 *Personen* hat eine Spalte je Feld; sie sind ausgeblendet, bis sie über den Spalten-Knopf (rechts oben an der Tabelle)
 gewählt werden, und lassen sich sortieren – eine Auswahl in der Reihenfolge ihrer Möglichkeiten. Der **Export** (Excel, CSV, PDF) nimmt, was die Tabelle zeigt – mit den
-gewählten Spalten sind die Stammdatenfelder in der Datei. Gespeicherte Ansichten behalten die gewählten Spalten und
-Filter.
+gewählten Spalten sind die Stammdatenfelder in der Datei.
 
 Der Filter (*Filter → Regel hinzufügen*) hat eine Bedingung je Feld in der Gruppe *Stammdatenfelder*:
 

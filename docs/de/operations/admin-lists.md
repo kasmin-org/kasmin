@@ -20,8 +20,6 @@ $table->persistSearchInSession()->persistFiltersInSession()->persistSortInSessio
   neuen Sitzung beginnen die Listen wieder leer.
 - Eine Adresse mit eigener Suche oder eigenen Filtern (z. B. ein Link des Dashboards: *Mögliche doppelte Einträge*, *Zahlungen
   zuordnen*) hat Vorrang vor dem gespeicherten Stand und wird dann zum gespeicherten Stand.
-- Gespeicherte Ansichten (*Ansichten → Diese Ansicht speichern*) bleiben, wie sie sind: Sie behalten einen Stand unter einem
-  Namen für später und für andere.
 - Grenze: Die angezeigten Spalten gehören nicht dazu (sie bleiben, wie Filament sie behält); die mit Blade gebauten Listen
   (Reiter *Listen* einer Veranstaltung, Statistik) behalten ihre Auswahl wie bisher in der Adresse.
 

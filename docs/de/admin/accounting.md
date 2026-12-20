@@ -673,8 +673,7 @@ Ein Link erscheint nur, wenn man die Seite öffnen darf, zu der er führt; die R
   z. B. findet *Verpflegung* jede Buchung mit einer Zeile auf *Verpflegung*.
 - **Filter:** *Periode* (auf die Buchungsperiode des Menüs gesetzt – entfernen, um alle Jahre zu sehen), *Herkunft*, *Art*,
   *Veranstaltung*, *Konto*. **Sortieren** nach Nummer, Datum, Belegnummer oder Betrag.
-- **Spalten** ein- und ausblenden über den Spalten-Knopf; **Ansichten** speichert Filter, Sortierung, Suche und Spalten unter einem
-  Namen (auch für andere freigegeben).
+- **Spalten** ein- und ausblenden über den Spalten-Knopf.
 - **Export** (Excel, CSV, PDF) nimmt, was die Liste zeigt, alle passenden Zeilen (bis 5.000, PDF 1.000); *Soll* und *Haben* sind die
   Namen der Konten, durch Beistriche getrennt (*Verpflegung, Material*), *Herkunft* ihr Name.
 - **Drucken** druckt die Liste, wie sie zu sehen ist – ohne Menü, Knöpfe und Filter; aufgeklappte Konten bleiben aufgeklappt. Für

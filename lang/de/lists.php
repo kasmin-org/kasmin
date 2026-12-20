@@ -11,7 +11,7 @@ return [
         'as' => ['participant' => 'als Teilnahme', 'team' => 'im Team'], 'min' => 'Teilnahmen mindestens', 'max' => 'Teilnahmen höchstens', 'at_least' => 'mindestens :count', 'at_most' => 'höchstens :count',
         'counted' => 'Gezählt werden vergangene Veranstaltungen:',
     ],
-    'views' => 'Ansichten', 'view' => 'Ansicht', 'save_view' => 'Diese Ansicht speichern', 'share_view' => 'Für alle mit Zugriff auf diese Seite sichtbar', 'delete_view' => 'Ansicht löschen', 'view_saved' => 'Ansicht gespeichert.', 'export' => 'Export', 'too_many' => ':count Einträge sind für diesen Export zu viele (höchstens :limit). Bitte zuerst filtern.', 'age_at' => 'Alter am (leer: heute)', 'age_from' => 'Alter von', 'age_to' => 'Alter bis', 'age_on' => 'Alter am :date', 'event_status' => 'Status bei einer Veranstaltung',
+    'export' => 'Export', 'too_many' => ':count Einträge sind für diesen Export zu viele (höchstens :limit). Bitte zuerst filtern.', 'age_at' => 'Alter am (leer: heute)', 'age_from' => 'Alter von', 'age_to' => 'Alter bis', 'age_on' => 'Alter am :date', 'event_status' => 'Status bei einer Veranstaltung',
     // A list that is empty only because of its search or filters (ListTable)
     'nothing_fits' => 'Kein Eintrag passt zu Suche und Filtern', 'show_all' => 'Suche und Filter zurücksetzen',
     // The button of the bulk actions names the selection; :count is filled in by the browser.

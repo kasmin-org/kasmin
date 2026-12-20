@@ -1,4 +1,4 @@
-# Listen, Exporte und gespeicherte Ansichten
+# Listen und Exporte
 
 ## Listen einer Veranstaltung
 
@@ -318,7 +318,7 @@ Haken Sie Zeilen in *Personen* oder bei den Anmeldungen einer Veranstaltung an; 
 - **Status ändern** (nur Teilnehmende) – z. B. mehrere als *Teilgenommen* markieren. Stornierungen erfolgen einzeln, weil sie einen
   Grund brauchen und die Familie informieren.
 
-## Gespeicherte Ansichten und Filter
+## Filter
 
 - **Suche, Filter und Sortierung bleiben**, solange Sie angemeldet sind: Laden Sie die Seite neu oder öffnen Sie eine Person und
   kehren zurück – die Liste ist, wie Sie sie verlassen haben. Jeder aktive Filter ist ein Chip über der Liste; sein × entfernt
@@ -327,8 +327,7 @@ Haken Sie Zeilen in *Personen* oder bei den Anmeldungen einer Veranstaltung an; 
   tippen Sie auf die Zeile, um sie zu öffnen. Die übrigen Spalten erscheinen am Tablet oder Computer. Unter einer Person sind die
   Abschnitte (Mitgliedschaften, Rollen, …) eine Auswahlliste *Abschnitt*.
 
-- *Ansichten → Diese Ansicht speichern* behält Suche, Filter, Sortierung und Spalten unter einem Namen; *Für alle mit Zugriff auf diese Seite sichtbar* teilt sie mit allen,
-  die die Seite öffnen können.
+- Für eine dauerhafte Auswahl von Personen legen Sie eine [Gruppe mit Regeln](groups.md) an: Sie enthält immer, wer gerade passt.
 - Personen lassen sich nach dem **Alter an einem Tag** filtern (*Alter am*, von, bis; leer: heute) und nach ihren **Teilnahmen**:
   vergangene Veranstaltungen einer Reihe oder aller Reihen, als Teilnahme oder im Team, mindestens und höchstens. Die Spalte
   *Teilnahmen* (im Spaltenmenü einblenden) zählt genau, was der Filter zählt. Es zählen angemeldete, bestätigte und teilgenommene

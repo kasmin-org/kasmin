@@ -2,29 +2,22 @@
 
 namespace App\Filament\Support;
 
-use App\Models\Person;
-use App\Models\SavedView;
 use App\Support\Audit\Audit;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
-use App\Support\RequestMemo;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Export of what the table shows and saved views for list pages.
+ * Export of what the table shows, for list pages.
  */
 trait ListTools
 {
@@ -35,29 +28,7 @@ trait ListTools
     /** @return list<ActionGroup> */
     protected function listTools(): array
     {
-        $views = [];
-        foreach ($this->savedViews() as $view) {
-            $views[] = Action::make('view_'.$view->id)->label($view->name)->icon($view->shared ? 'heroicon-o-users' : 'heroicon-o-bookmark')
-                ->action(fn () => $this->applySavedView($view->id));
-        }
-
         return [
-            ActionGroup::make([
-                ...$views,
-                Action::make('save_view')->label(__('lists.save_view'))->icon('heroicon-o-plus')
-                    ->schema([
-                        TextInput::make('name')->label(__('lists.name'))->required()->maxLength(80),
-                        Checkbox::make('shared')->label(__('lists.share_view')),
-                    ])
-                    ->action(fn (array $data) => $this->saveView(is_scalar($data['name'] ?? null) ? (string) $data['name'] : '', (bool) ($data['shared'] ?? false))),
-                Action::make('delete_view')->label(__('lists.delete_view'))->icon('heroicon-o-trash')->color('danger')
-                    ->visible(fn () => $this->deletableViews() !== [])
-                    ->schema([Select::make('view')->label(__('lists.view'))->options(fn () => $this->deletableViews())->required()])
-                    ->action(function (array $data) {
-                        $id = is_numeric($data['view'] ?? null) ? (int) $data['view'] : 0;
-                        SavedView::query()->whereKey(array_key_exists($id, $this->deletableViews()) ? $id : 0)->delete();
-                    }),
-            ])->label(__('lists.views'))->icon('heroicon-o-bookmark')->color('gray')->button(),
             ActionGroup::make(array_map(
                 fn (string $format) => Action::make('export_'.$format)->label(strtoupper($format))->action(fn () => $this->exportTable($format)),
                 ['xlsx', 'csv', 'pdf'],
@@ -68,84 +39,6 @@ trait ListTools
     private function viewPage(): string
     {
         return class_basename(static::class);
-    }
-
-    private function viewUser(): Person
-    {
-        $person = auth()->user();
-
-        return $person instanceof Person ? $person : abort(403);
-    }
-
-    /** @return iterable<SavedView> */
-    private function savedViews(): iterable
-    {
-        return $this->allViews()->take(30);
-    }
-
-    /** @return Collection<int, SavedView> every view the person sees on this page; the buttons of the list ask several times */
-    private function allViews(): Collection
-    {
-        $person = $this->viewUser();
-
-        return RequestMemo::remember('saved_views|'.$person->id.'|'.$this->viewPage(), fn (): Collection => SavedView::visibleTo($person, $this->viewPage())->get());
-    }
-
-    /** @return array<int, string> own views; administrators may also delete shared ones */
-    private function deletableViews(): array
-    {
-        $person = $this->viewUser();
-        $admin = $person->isAdministrator();
-
-        $views = [];
-        foreach ($this->allViews() as $view) {
-            if ($view->person_id === $person->id || $admin) {
-                $views[$view->id] = $view->name;
-            }
-        }
-
-        return $views;
-    }
-
-    private function saveView(string $name, bool $shared): void
-    {
-        $columns = [];
-        foreach ($this->tableColumns as $column) {
-            $columns[$column['name']] = $column['isToggled'];
-        }
-        SavedView::query()->updateOrCreate(
-            ['person_id' => $this->viewUser()->id, 'page' => $this->viewPage(), 'name' => $name],
-            ['shared' => $shared, 'state' => ['filters' => $this->tableFilters, 'sort' => $this->tableSort, 'search' => $this->tableSearch, 'columns' => $columns]],
-        );
-        Notification::make()->title(__('lists.view_saved'))->success()->send();
-    }
-
-    private function applySavedView(int $id): void
-    {
-        $view = SavedView::visibleTo($this->viewUser(), $this->viewPage())->find($id);
-        if ($view === null) {
-            return;
-        }
-        $state = $view->state;
-        $filters = null;
-        if (is_array($state['filters'] ?? null)) {
-            $filters = [];
-            foreach ($state['filters'] as $key => $value) {
-                $filters[(string) $key] = $value;
-            }
-        }
-        $this->tableFilters = $filters;
-        $this->tableDeferredFilters = $filters;
-        $this->getTableFiltersForm()->fill($filters);
-        $this->tableSort = is_string($state['sort'] ?? null) ? $state['sort'] : null;
-        $this->tableSearch = is_string($state['search'] ?? null) ? $state['search'] : '';
-        $columns = is_array($state['columns'] ?? null) ? $state['columns'] : [];
-        foreach ($this->tableColumns as $i => $column) {
-            if ($column['isToggleable'] && array_key_exists($column['name'], $columns)) {
-                $this->tableColumns[$i]['isToggled'] = (bool) $columns[$column['name']];
-            }
-        }
-        $this->resetPage();
     }
 
     protected function exportTable(string $format): ?StreamedResponse

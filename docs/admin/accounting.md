@@ -663,8 +663,7 @@ A link is only shown to whom may open the page it leads to; an auditor sees all 
   the accounts – e.g. *Food* finds every booking with a line on *Food*.
 - **Filters:** *Period* (set to the booking period of the menu – remove it to see all years), *Origin*, *Kind*, *Event*,
   *Account*. **Sort** by number, date, receipt number or amount.
-- **Columns** to show or hide with the columns button; **Views** saves filters, sorting, search and columns under a name (also
-  shared with others).
+- **Columns** to show or hide with the columns button.
 - **Export** (Excel, CSV, PDF) takes what the list shows, all rows that match (up to 5,000; PDF 1,000); *Debit* and *Credit* are
   the names of the accounts, separated by commas (*Food, Material*), *Origin* its name.
 - **Print** prints the list as shown – without the menu, the buttons and the filters; unfolded accounts stay unfolded. For a

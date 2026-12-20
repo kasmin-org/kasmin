@@ -193,7 +193,7 @@ next number*.
 
 *People* has one column per field; they are hidden until they are chosen under the columns button (top right of the
 table) and can be sorted – a choice in the order of its choices. **Export** (Excel, CSV, PDF) takes what the table shows – with the chosen columns, the custom
-fields are in the file. Saved views keep the chosen columns and filters.
+fields are in the file.
 
 The filter (*Filter → Add rule*) has one condition per field in the group *Custom fields*:
 

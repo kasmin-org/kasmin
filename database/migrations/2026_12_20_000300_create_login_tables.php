@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /*
  * Logging in: a person is the login – links and codes by mail, remembered devices, a changed address; tokens of the API,
- * notifications for the team and saved views of lists.
+ * notifications for the team.
  */
 return new class extends Migration
 {
@@ -134,17 +134,6 @@ return new class extends Migration
             $table->dateTime('last_sent_at')->nullable();
             $table->datetimes();
             $table->unique(['person_id', 'topic']);
-        });
-
-        Schema::create('saved_views', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('person_id')->constrained()->cascadeOnDelete();
-            $table->string('page', 64);
-            $table->string('name', 80);
-            $table->boolean('shared')->default(false);
-            $table->json('state');
-            $table->datetimes();
-            $table->index(['page', 'person_id']);
         });
 
         Schema::create('calendar_links', function (Blueprint $table) {

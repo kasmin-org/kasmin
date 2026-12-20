@@ -193,8 +193,8 @@ Kasmin führt neben den Personen keine Konten. Jede Person kann der Zugang sein,
 | Frühe Anmeldung eines Kindes | seit wann und von wem ein Kind sich vor dem Mindestalter anmelden darf |
 
 Sitzungen, Anmeldelinks und Codes, gemerkte Geräte ([Wie lange eine Anmeldung gilt](#wie-lange-eine-anmeldung-gilt)), API-Tokens,
-Freigabe-Links von Automatisierungen, die Spalten *angelegt von*, *geändert von* und *entschieden von*, Benachrichtigungen,
-gespeicherte Ansichten von Listen und das Audit-Protokoll (Akteursart `person`) beziehen sich alle auf die Person. So gibt es
+Freigabe-Links von Automatisierungen, die Spalten *angelegt von*, *geändert von* und *entschieden von*, Benachrichtigungen
+und das Audit-Protokoll (Akteursart `person`) beziehen sich alle auf die Person. So gibt es
 eine Regel, wer sich anmelden darf, an einem Ort, und sie wird bei jeder Anfrage geprüft. Es gibt **kein Passwort**, auch kein
 verstecktes.
 

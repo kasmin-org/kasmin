@@ -72,6 +72,20 @@ class McpTest extends TestCase
         $this->assertCount((int) ceil(array_sum($pages) / 50), $pages, 'twenty requests with pages of 15');
     }
 
+    /** What an assistant reads first: Kasmin is for any club, everybody is addressed formally, and a field says what it really does. */
+    public function test_the_texts_for_assistants_describe_kasmin_as_it_is(): void
+    {
+        $token = $this->token(['events:read', 'events:write']);
+        $instructions = (string) $this->rpc($token, 'initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => [], 'clientInfo' => ['name' => 'test', 'version' => '1']])->assertOk()->json('result.instructions');
+        $this->assertStringContainsString('of a club or another organisation', $instructions);
+        $this->assertStringContainsString('Address everybody formally', $instructions);
+        $this->assertStringNotContainsString('holiday camp', $instructions);
+        $this->assertStringNotContainsString('children informally', $instructions);
+
+        $tools = array_column((array) $this->rpc($token, 'tools/list')->assertOk()->json('result.tools'), null, 'name');
+        $this->assertStringContainsString('before the due date of an invoice', (string) data_get($tools, 'update_event.inputSchema.properties.reminder_days_before.description'));
+    }
+
     public function test_tools_follow_the_scopes_and_call_the_api(): void
     {
         Settings::set('ai_processing', 'non_confidential');

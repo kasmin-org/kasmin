@@ -58,7 +58,7 @@ class EventSchema
             'sibling_amount' => $schema->number()->description('amount of the sibling discount'),
             'sibling_cap_position' => $schema->integer()->description('from this child on the discount does not grow any more'),
             'sibling_min_children' => $schema->integer()->description('number of children from which the discount applies'),
-            'reminder_days_before' => $schema->array()->items($schema->integer())->description('days before the start on which reminders are sent'),
+            'reminder_days_before' => $schema->array()->items($schema->integer())->description('days before the due date of an invoice of this event on which the payment reminder is sent, e.g. [14, 3]; without it the setting of the organisation counts (invoice_reminder_days_before)'),
             'cancellation_fee' => $schema->number()->description('fee for a cancellation'),
             'membership_fee' => $schema->string()->enum(['included', 'extra'])->description('fee of a membership for the duration of the event (V3): included in the price (rest = price − fee) or extra'),
             'cancellation_text' => $schema->string()->description('cancellation terms, shown before cancelling'),

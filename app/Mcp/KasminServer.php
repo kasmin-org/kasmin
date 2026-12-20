@@ -14,10 +14,10 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Kasmin')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TXT'
-Kasmin manages the members, legal guardians and children, events, waitlists, invoices and automations of an organisation (e.g. a holiday camp).
+Kasmin manages the members, legal guardians and children, events, waitlists, invoices and automations of a club or another organisation.
 Areas of the tools: people with contact data, address, the one legal guardian of a child (who also pays; the other legal guardian is an emergency contact), emergency contacts, memberships, custom fields (e.g. member number), roles, duplicates and groups; events with series, templates, recurring dates, organisers, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims of team members; the address book of organisations (suppliers and customers) and supplier invoices; fixed assets and their depreciation; deposits for later events (deferrals); the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings, the mail log and the letters to print for people without e-mail; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
 Rules:
-- Use the wording "legal guardians", never "parents". Address adults formally, children informally.
+- Use the wording "legal guardians", never "parents", and gender-neutral wording. Address everybody formally (German: "Sie"), also children, unless the mail templates of the organisation use another form of address.
 - Personal data: request only what the task needs. Health data are only available with the switch "Health data" of the token and while the organisation allows AI processing of all data.
 - Changes with effect on many people (imports, automation runs, mails, invoices) follow: dry run or preview → show the result to the human → act only after their approval. Never decide approvals on your own; pass on the human's decision.
 - Automations: show the human every change before update_automation. Never weaken an approval (mode, max_items, approvals_needed, approver_roles) on your own; without the permission approvals:decide these changes are refused.

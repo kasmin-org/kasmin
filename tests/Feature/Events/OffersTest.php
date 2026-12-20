@@ -26,6 +26,7 @@ use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -193,6 +194,20 @@ class OffersTest extends TestCase
         $this->assertSame('skipped', app(Engine::class)->action($automation)->execute($automation, ['key' => 'participation:'.$offer->id, 'label' => ''], $this->event));
         $this->artisan('kasmin:events:status')->expectsOutputToContain('Expired offers: 0')->assertSuccessful();
         $this->assertSame([1, 1], [$expired(), AuditEvent::query()->where('action', 'participation.offer_expired')->count()]);
+    }
+
+    public function test_an_offer_that_cannot_be_ended_does_not_keep_the_others_waiting(): void
+    {
+        $broken = $this->offer($this->child('Ann'));
+        $other = $this->offer($this->child('Ben'));
+        Participation::updating(function (Participation $participation) use ($broken): void {
+            if ($participation->is($broken) && $participation->status === 'declined') {
+                throw new RuntimeException('Cannot be ended.');
+            }
+        });
+        $this->travelTo(Carbon::parse('2027-01-18 08:00'));
+        $this->assertSame(1, app(Registrations::class)->expireOffers());
+        $this->assertSame(['offered', 'declined'], [$broken->refresh()->status, $other->refresh()->status]);
     }
 
     /** With the automation for free places on, the place goes on to who waits – whoever ended the offer. */

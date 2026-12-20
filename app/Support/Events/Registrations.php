@@ -14,6 +14,7 @@ use App\Support\Mail\Routing;
 use App\Support\Settings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Registers people for events: age rule, capacity, reserve places, waitlist (RG05, EE03, EE04, WL04–WL07).
@@ -197,7 +198,11 @@ class Registrations
         $ended = 0;
         $due = Participation::query()->where('status', 'offered')->whereNotNull('offer_expires_at')->where('offer_expires_at', '<', now())->with('event', 'person')->get();
         foreach ($due as $participation) {
-            $ended += $this->expireOffer($participation) ? 1 : 0;
+            try {
+                $ended += $this->expireOffer($participation) ? 1 : 0;
+            } catch (Throwable $e) {
+                report($e); // one offer that cannot be ended never keeps the others waiting
+            }
         }
 
         return $ended;

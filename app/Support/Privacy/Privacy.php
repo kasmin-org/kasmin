@@ -176,6 +176,11 @@ class Privacy
             }
         }
         $this->redactUpdateReports($person, $anonymous);
+        // Notes of changed bookings stay as long as the bookings; who changed them and a name in the reason become anonymous.
+        DB::table('journal_line_changes')->where('changed_by_id', $person->id)->update(['changed_by_name' => $anonymous]);
+        foreach (DB::table('journal_line_changes')->where('reason', 'like', '%'.addcslashes($name, '%_').'%')->get(['id', 'reason']) as $row) {
+            DB::table('journal_line_changes')->where('id', $row->id)->update(['reason' => str_replace($name, $anonymous, (string) $row->reason)]);
+        }
 
         // Invoices after the retention period: no name, address or bank data any more.
         $limit = LocalTime::today()->subYears((int) Settings::get('retention_invoice_years', '7'))->toDateString();

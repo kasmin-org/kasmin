@@ -224,6 +224,8 @@ return [
             'closed' => 'liegt im abgeschlossenen Zeitraum :period',
             'countered' => 'zum Beleg gibt es eine Gutschrift oder ein Storno',
             'no_result' => 'keine Ertrags- oder Aufwandszeile, die sich ändern lässt',
+            'event' => 'eine Zeile der Veranstaltung „:event“ bleibt auf der Kostenstelle ihrer Reihe',
+            'error' => 'Fehler beim Speichern (:error)',
             'no_account' => 'keine Zeile auf dem Konto :account',
         ],
     ],

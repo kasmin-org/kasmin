@@ -131,12 +131,12 @@ return new class extends Migration
             $table->string('field', 16); // account, cost_center
             $table->unsignedBigInteger('old_id')->nullable();
             $table->unsignedBigInteger('new_id');
-            $table->string('old_name', 140)->nullable();
-            $table->string('new_name', 140);
+            $table->string('old_name', 255)->nullable();
+            $table->string('new_name', 255);
             $table->string('reason', 250);
             $table->string('batch', 36)->index(); // the changes made together in one go
             $table->foreignId('changed_by_id')->nullable()->constrained('people')->nullOnDelete();
-            $table->string('changed_by_name', 200)->nullable();
+            $table->string('changed_by_name', 255)->nullable();
             $table->dateTime('changed_at');
         });
 

@@ -97,7 +97,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **Bookings get another cost centre or account afterwards**, with a reason and a note that stays at the booking (who, when, old and
   new). Only income and expense lines in open periods; amount, date, text, receipt and the money side never change, and the document
   behind the booking changes with it, so that a later reversal, credit note or cancellation lands where the line is now
-  ([Accounting](docs/admin/accounting.md#changing-several-bookings-at-once)). The list of bookings has a filter by cost centre.
+  ([Accounting](docs/admin/accounting.md#changing-several-bookings-at-once)). Credit notes and cancellations stay with their original,
+  a line of an event keeps the cost centre of its series, and the notes are anonymised with the person who made them. The list of
+  bookings has a filter by cost centre.
 - REST and MCP do not have this yet ([What is missing at present](docs/admin/api.md#what-is-missing-at-present)).
 
 ### Changed: registrations

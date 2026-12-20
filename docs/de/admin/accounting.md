@@ -858,11 +858,15 @@ Gutschrift, eine zurückgenommene Freigabe oder eine stornierte Eingangsrechnung
 7200 und *Ferienlager* stehen wieder auf 0,00.
 
 **Was sich nicht ändert:** Buchungen in abgeschlossenen Perioden (zuerst wiedereröffnen; der neue Abschluss rechnet neu), stornierte
-Buchungen und Stornos, Buchungen, zu deren Beleg es eine Gutschrift oder ein Storno gibt (das Paar muss sich aufheben), Buchungen,
+Buchungen und Stornos, Gutschriften und Stornos von Eingangsrechnungen sowie Buchungen, zu deren Beleg es so eine gibt (das Paar muss sich aufheben), Buchungen,
 die Kasmin nach eigenen Regeln macht (Abschluss, Umlage, Eröffnung, Abschreibung, Ausscheiden von Anlagen, Abgrenzungen), und Zeilen
 auf Konten mit eigener Bedeutung (Ermäßigungen, Mahn- und Stornogebühren, Abschreibung, Umlagen, Anlagenverkäufe). Ein Konto wird nur
 durch ein aktives derselben Art ersetzt (Aufwand durch Aufwand, Ertrag durch Ertrag); die neue Kostenstelle ist aktiv. Alle Buchungen
-desselben Belegs ändern sich gemeinsam. Höchstens 500 auf einmal; nur wer die Finanzen bearbeiten darf. Ein schon für die
+desselben Belegs ändern sich gemeinsam, und vom Beleg ändert sich nur, worauf die geänderten Zeilen standen (eine Position einer
+Einzelrechnung auf einem anderen Konto behält ihre Werte). **Eine Zeile einer Veranstaltung bleibt auf der Kostenstelle der Reihe der
+Veranstaltung** (ohne Reihe auf der Standard-Kostenstelle) – dieselbe Regel wie bei einer eingegebenen Buchung; ihr Konto darf sich
+ändern. Um solche Zeilen umzustellen, geben Sie zuerst der Reihe die Kostenstelle und wählen dann diese. Eine Buchung, die sich nicht
+speichern lässt, wird mit dem Grund genannt; die übrigen werden geändert. Höchstens 500 auf einmal; nur wer die Finanzen bearbeiten darf. Ein schon für die
 Steuerberatung exportierter Zeitraum zeigt in dieser Datei die alten Werte – exportieren Sie ihn neu.
 
 ## Fonds

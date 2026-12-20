@@ -837,11 +837,14 @@ The note stays at the booking for good (in its own table, not deleted with the a
 cancelled approval or cancelled supplier invoice takes the line back where it is now: 7200 and *Holiday camp* are at 0.00 again.
 
 **What does not change:** bookings in closed periods (reopen first; the new closing counts anew), reversed bookings and reversals,
-bookings whose document has a credit note or a cancellation (the pair must cancel out), bookings Kasmin makes by its own rules
+credit notes and cancellations of supplier invoices, and bookings whose document has one (the pair must cancel out), bookings Kasmin makes by its own rules
 (closing, allocation, opening, depreciation, disposal of assets, deferrals) and lines on accounts with a meaning of their own
 (discounts, reminder and cancellation fees, depreciation, allocations, sales of assets). An account is only replaced by an active
 one of the same type (expense by expense, income by income); the new cost centre is active. All bookings of the same document
-change together. At most 500 at once; only who may edit the finances. A period exported for the tax adviser before shows the old
+change together, and only the parts of the document that the changed lines were on follow (a line of a single invoice on
+another account keeps its values). **A line of an event keeps the cost centre of the series of the event** (without a series the
+standard one) – the same rule as for a typed-in booking; its account may change. To move such lines, give the series the cost
+centre first, then choose that one. A booking that fails to save is named with the reason; the others are changed. At most 500 at once; only who may edit the finances. A period exported for the tax adviser before shows the old
 values in that file – export it again.
 
 ## Funds

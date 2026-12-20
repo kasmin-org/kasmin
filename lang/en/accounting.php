@@ -224,6 +224,8 @@ return [
             'closed' => 'lies in the closed period :period',
             'countered' => 'its document has a credit note or a cancellation',
             'no_result' => 'no income or expense line that can be changed',
+            'event' => 'a line of the event “:event” stays on the cost centre of its series',
+            'error' => 'error while saving (:error)',
             'no_account' => 'no line on the account :account',
         ],
     ],

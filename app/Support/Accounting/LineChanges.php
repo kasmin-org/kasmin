@@ -4,6 +4,7 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\Event;
 use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
@@ -15,9 +16,11 @@ use App\Models\Person;
 use App\Models\SupplierInvoice;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\System\DatabaseErrors;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Changes the cost centre or the account of bookings that are booked already (since 0.66), instead of a correcting booking.
@@ -26,8 +29,10 @@ use Illuminate\Support\Str;
  * behind the booking changes with it, so that a later counter-booking (reversal, credit note, cancelled approval, cancelled
  * supplier invoice) mirrors the lines as they are now and lands where they are.
  *
- * Rules per booking: its period is open; it is neither reversed nor a reversal, and its document has no counter-booking (a
- * credit note, a cancellation); Kasmin's own bookings of the closing, the opening, deferrals and fixed assets stay; lines on
+ * Rules per booking: its period is open; it is neither reversed nor a reversal, it is no counter-booking itself (credit note,
+ * cancellation of a supplier invoice) and its document has none – an original and its counter-booking cancel each other out and
+ * are never changed one without the other; a line of an event keeps the cost centre of the series of the event (as a typed-in
+ * booking must); Kasmin's own bookings of the closing, the opening, deferrals and fixed assets stay; lines on
  * accounts with a meaning of their own (discounts, fees, depreciation, allocations, asset sales) stay. All bookings of the
  * same document change together. An account is only replaced by one of the same type (expense by expense, income by income).
  */
@@ -38,6 +43,9 @@ class LineChanges
 
     /** Bookings Kasmin makes from rules of its own: changing a line would break the rule (they are redone by it). */
     public const FIXED_KINDS = ['closing', 'allocation', 'opening', 'depreciation', 'asset_disposal', 'deferral', 'deferral_manual', 'deferral_postponed'];
+
+    /** Counter-bookings of a document: they mirror the original and stay as they are, like the original. */
+    public const COUNTER_KINDS = ['credit_note', 'supplier_cancel'];
 
     /** Income and expense accounts with a meaning of their own: their lines stay, and nothing is moved onto them. */
     public const FIXED_ACCOUNTS = ['discounts', 'reminder_fees', 'cancellation_fees', 'depreciation', 'asset_disposals', 'allocations', 'asset_sales'];
@@ -108,10 +116,20 @@ class LineChanges
                 return (string) __('accounting.line_changes.why.closed', ['period' => $period->name ?? $member->date->isoFormat('L')]);
             }
         }
-        if ($this->countered($entry)) {
+        if (in_array($entry->kind, self::COUNTER_KINDS, true) || $this->countered($entry)) {
             return (string) __('accounting.line_changes.why.countered');
         }
         $lines = $this->group($entry)->flatMap(fn (JournalEntry $e) => $this->lines($e, $change));
+        if (($center = $change['cost_center'] ?? null) !== null) {
+            foreach ($lines as $line) {
+                // A line of an event stays on the cost centre of the series of the event (or the standard one without
+                // a series), as for a typed-in booking: the bookings of an event are compared on it.
+                $event = $line->event_id !== null ? Event::query()->withoutGlobalScopes()->with('series')->find($line->event_id) : null;
+                if ($event !== null && ($event->costCenterId() ?? CostCenter::default()->id) !== $center) {
+                    return (string) __('accounting.line_changes.why.event', ['event' => $event->title]);
+                }
+            }
+        }
         if ($lines->isEmpty()) {
             $name = Account::query()->whereKey($change['account_from'] ?? 0)->value('name');
 
@@ -173,28 +191,31 @@ class LineChanges
             if (isset($done[$id])) {
                 continue; // changed with another booking of its document
             }
-            $result = DB::transaction(function () use ($id, $change, $reason, $by, $batch) {
-                $entry = JournalEntry::query()->find($id);
-                if ($entry === null) {
-                    return null;
-                }
-                // The period first, read with a shared lock as a booking does: a closing at the same time waits, and this waits for it.
-                $period = Period::of($entry->date);
-                if ($period !== null) {
-                    Period::query()->whereKey($period->id)->sharedLock()->first();
-                }
-                $entry = JournalEntry::query()->whereKey($id)->lockForUpdate()->firstOrFail();
-                $why = $this->whyNot($entry, $change); // again, under the lock
-                if ($why !== null) {
-                    return [$entry->number, $why];
-                }
-                $group = $this->group($entry);
-                foreach ($group as $member) {
-                    $this->change($member, $change, $reason, $by, $batch);
-                }
+            try {
+                $result = DB::transaction(function () use ($id, $change, $reason, $by, $batch) {
+                    $entry = JournalEntry::query()->find($id);
+                    if ($entry === null) {
+                        return null;
+                    }
+                    $entry = $this->lock($entry);
+                    $why = $this->whyNot($entry, $change); // again, under the locks
+                    if ($why !== null) {
+                        return [$entry->number, $why];
+                    }
+                    $group = $this->group($entry);
+                    foreach ($group as $member) {
+                        $this->change($member, $change, $reason, $by, $batch);
+                    }
 
-                return $group->pluck('id')->all();
-            });
+                    return $group->pluck('id')->all();
+                });
+            } catch (AccountingException $e) {
+                $result = [JournalEntry::query()->whereKey($id)->value('number'), $e->getMessage()];
+            } catch (Throwable $e) {
+                // One booking that fails does not stop the others: it is named, without the values of the database.
+                report($e);
+                $result = [JournalEntry::query()->whereKey($id)->value('number'), (string) __('accounting.line_changes.why.error', ['error' => Str::before(DatabaseErrors::describe($e), ' in: ')])];
+            }
             if ($result === null) {
                 continue;
             }
@@ -212,11 +233,33 @@ class LineChanges
         return ['changed' => $changed, 'refused' => $refused];
     }
 
+    /**
+     * Locks in the order the other services use: the document first (a credit note, a cancellation, a cancelled approval or
+     * a payment lock it, then book), then the periods of all bookings of the document with a shared lock (a closing waits,
+     * as for a booking), then the bookings. Returns the booking read again.
+     */
+    private function lock(JournalEntry $entry): JournalEntry
+    {
+        $source = $entry->source_type !== null ? $entry->source()->getRelated()->newQuery()->whereKey($entry->source_id)->lockForUpdate()->first() : null;
+        if ($source instanceof Payment && $source->parent_id !== null) {
+            Payment::query()->whereKey($source->parent_id)->lockForUpdate()->first();
+        }
+        $group = $this->group($entry)->prepend($entry)->unique('id');
+        foreach ($group->map(fn (JournalEntry $e) => Period::of($e->date)?->id)->filter()->unique()->sort() as $periodId) {
+            Period::query()->whereKey($periodId)->sharedLock()->first();
+        }
+        JournalEntry::query()->whereKey($group->pluck('id')->all())->orderBy('id')->lockForUpdate()->get();
+
+        return JournalEntry::query()->whereKey($entry->id)->firstOrFail();
+    }
+
     /** @param  array{cost_center?: int|null, account_from?: int|null, account_to?: int|null}  $change */
     private function change(JournalEntry $entry, array $change, string $reason, Person $by, string $batch): void
     {
         $notes = [];
+        $changed = [];
         foreach ($this->lines($entry, $change) as $line) {
+            $was = [$line->account_id, $line->cost_center_id];
             $values = [];
             if (($center = $change['cost_center'] ?? null) !== null && $line->cost_center_id !== $center) {
                 $values['cost_center_id'] = $center;
@@ -228,12 +271,13 @@ class LineChanges
             }
             if ($values !== []) {
                 $line->forceFill($values)->save();
+                $changed[] = $was;
             }
         }
         if ($notes === []) {
             return;
         }
-        $this->follow($entry, $change);
+        $this->follow($entry, $change, $changed);
         Audit::record('journal.changed', $entry, null, ['number' => $entry->number, 'changes' => array_map(fn (JournalLineChange $n) => [$n->field, $n->old_name, $n->new_name], $notes),
             'reason' => $reason, 'batch' => $batch]);
     }
@@ -245,47 +289,45 @@ class LineChanges
 
         return JournalLineChange::query()->create([
             'journal_entry_id' => $line->journal_entry_id, 'journal_line_id' => $line->id, 'field' => $field, 'old_id' => $old, 'new_id' => $new,
-            'old_name' => $name($old), 'new_name' => $name($new) ?? '', 'reason' => mb_substr($reason, 0, 250), 'batch' => $batch,
-            'changed_by_id' => $by->id, 'changed_by_name' => $by->fullName(), 'changed_at' => now(),
+            'old_name' => ($old = $name($old)) !== null ? mb_substr($old, 0, 250) : null, 'new_name' => mb_substr($name($new) ?? '', 0, 250),
+            'reason' => mb_substr($reason, 0, 250), 'batch' => $batch, 'changed_by_id' => $by->id, 'changed_by_name' => mb_substr($by->fullName(), 0, 250), 'changed_at' => now(),
         ]);
     }
 
     /**
      * The document behind the booking keeps its account and cost centre itself and books with them later (a payment booked
      * elsewhere compares what is booked with them; a supplier invoice is cancelled on them; the form of an expense claim
-     * shows them): it changes with the lines.
+     * shows them): it changes with the lines – only where it named what the changed lines were on (account and cost centre),
+     * so that a line of a single invoice on another account keeps its values, as its booking does.
      *
      * @param  array{cost_center?: int|null, account_from?: int|null, account_to?: int|null}  $change
+     * @param  list<array{0: int, 1: int|null}>  $changed  account and cost centre of every changed line before the change
      */
-    private function follow(JournalEntry $entry, array $change): void
+    private function follow(JournalEntry $entry, array $change, array $changed): void
     {
         $center = $change['cost_center'] ?? null;
-        $from = $change['account_from'] ?? null;
         $to = $change['account_to'] ?? null;
         $source = $entry->source;
-        $set = function (string $table, int $id, string $accountColumn, string $centerColumn) use ($center, $from, $to): void {
-            $row = DB::table($table)->where('id', $id);
-            if ($center !== null) {
-                (clone $row)->whereNotNull($centerColumn)->update([$centerColumn => $center]);
-            }
-            if ($to !== null) {
-                (clone $row)->where($accountColumn, $from)->update([$accountColumn => $to]);
-            }
-        };
-        match (true) {
-            $source instanceof Payment => $set('payments', $source->id, 'booked_account_id', 'booked_cost_center_id'),
-            $source instanceof SupplierInvoice => $set('supplier_invoices', $source->id, 'account_id', 'cost_center_id'),
-            $source instanceof ExpenseClaim => $set('expense_claims', $source->id, 'account_id', 'cost_center_id'),
-            default => null,
-        };
-        if ($source instanceof Invoice) {
+        [$table, $id, $accountColumn, $centerColumn] = match (true) {
+            $source instanceof Payment => ['payments', 'id', 'booked_account_id', 'booked_cost_center_id'],
+            $source instanceof SupplierInvoice => ['supplier_invoices', 'id', 'account_id', 'cost_center_id'],
+            $source instanceof ExpenseClaim => ['expense_claims', 'id', 'account_id', 'cost_center_id'],
             // Only the lines of a single invoice name their account and cost centre; shown on the draft, never printed.
-            if ($center !== null) {
-                DB::table('invoice_lines')->where('invoice_id', $source->id)->whereNotNull('cost_center_id')->update(['cost_center_id' => $center]);
+            $source instanceof Invoice => ['invoice_lines', 'invoice_id', 'revenue_account_id', 'cost_center_id'],
+            default => [null, null, null, null],
+        };
+        if ($table === null || $source === null) {
+            return;
+        }
+        foreach (array_unique(array_map(fn (array $pair) => $pair[0].':'.($pair[1] ?? ''), $changed)) as $pair) {
+            [$account, $oldCenter] = explode(':', $pair);
+            $values = ($center !== null ? [$centerColumn => $center] : []) + ($to !== null && (int) $account === ($change['account_from'] ?? null) ? [$accountColumn => $to] : []);
+            if ($values === []) {
+                continue;
             }
-            if ($to !== null) {
-                DB::table('invoice_lines')->where('invoice_id', $source->id)->where('revenue_account_id', $from)->update(['revenue_account_id' => $to]);
-            }
+            DB::table($table)->where($id, $source->getKey())->where($accountColumn, (int) $account)
+                ->when($oldCenter === '', fn ($q) => $q->whereNull($centerColumn), fn ($q) => $q->where($centerColumn, (int) $oldCenter))
+                ->update($values);
         }
     }
 

@@ -33,6 +33,43 @@ class Balances
         return (int) $q->sum('debit_cents') - (int) $q->sum('credit_cents');
     }
 
+    /**
+     * The same for every account with bookings, in one query: a report shows them all.
+     *
+     * @return array<int, int> account id => debit minus credit; an account without bookings is missing (0)
+     */
+    public function accounts(\DateTimeInterface|string $upTo): array
+    {
+        return $this->perKey($this->lines(null, Carbon::parse($upTo)), 'account_id');
+    }
+
+    /**
+     * What every fund holds at the end of a day, in one query.
+     *
+     * @return array<int, int> fund id => credit minus debit; a fund without bookings is missing (0)
+     */
+    public function funds(\DateTimeInterface|string $upTo): array
+    {
+        $lines = $this->lines(null, Carbon::parse($upTo))->where('account_id', Account::system('funds')->id)->whereNotNull('fund_id');
+
+        return array_map(fn (int $cents): int => -$cents, $this->perKey($lines, 'fund_id'));
+    }
+
+    /**
+     * @param  Builder<JournalLine>  $lines
+     * @return array<int, int> debit minus credit per value of the column
+     */
+    private function perKey(Builder $lines, string $column): array
+    {
+        $balances = [];
+        foreach ($lines->groupBy($column)->select($column)->selectRaw('SUM(debit_cents) AS debit, SUM(credit_cents) AS credit')->toBase()->get() as $row) {
+            $row = (array) $row;
+            $balances[Chart::int($row[$column] ?? null)] = Chart::int($row['debit'] ?? null) - Chart::int($row['credit'] ?? null);
+        }
+
+        return $balances;
+    }
+
     /** What a fund holds at the end of a day: credits minus debits on the equity of the funds. */
     public function fund(Fund $fund, \DateTimeInterface|string $upTo): int
     {

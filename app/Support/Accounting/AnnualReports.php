@@ -150,11 +150,13 @@ class AnnualReports
         $zero = array_fill(0, count($days), 0);
         $rows = [];
         $accounts = Account::query()->orderBy('sort')->orderBy('name')->get();
+        $balances = array_map($this->balances->accounts(...), $days);
+        $held = array_map($this->balances->funds(...), $days);
         // Package 19: the assets and the debts by the groups of the chart, each group with its total.
         $sums = [];
         foreach (['asset' => 'assets', 'liability' => 'debts'] as $type => $section) {
             $rows[] = [(string) __('statements.assets.'.$section), ...array_fill(0, count($days), '')];
-            $grouped = Reports::grouped($type, fn (Account $account) => array_map(fn (Carbon $d) => $this->balances->account($account, $d) * ($type === 'asset' ? 1 : -1), $days), count($days));
+            $grouped = Reports::grouped($type, fn (Account $account) => array_map(fn (array $of) => ($of[$account->id] ?? 0) * ($type === 'asset' ? 1 : -1), $balances), count($days));
             array_push($rows, ...$grouped['rows']);
             $sums[$section] = $grouped['totals'];
             $this->add($rows, (string) __('statements.assets.total_'.$section), $sums[$section], $zero, true);
@@ -165,18 +167,10 @@ class AnnualReports
         $rows[] = [(string) __('statements.assets.funds'), ...array_fill(0, count($days), '')];
         $equity = $zero;
         foreach (Fund::query()->orderByDesc('is_default')->orderBy('sort')->orderBy('name')->get() as $fund) {
-            $amounts = [];
-            foreach ($days as $d) {
-                $amounts[] = $this->balances->fund($fund, $d);
-            }
-            $equity = $this->add($rows, '  '.$fund->name, $amounts, $equity);
+            $equity = $this->add($rows, '  '.$fund->name, array_map(fn (array $of): int => $of[$fund->id] ?? 0, $held), $equity);
         }
         foreach ($accounts->filter(fn (Account $a) => $a->type === 'equity' && $a->system_key !== 'funds') as $account) {
-            $amounts = [];
-            foreach ($days as $d) {
-                $amounts[] = -$this->balances->account($account, $d);
-            }
-            $equity = $this->add($rows, '  '.$account->label(), $amounts, $equity);
+            $equity = $this->add($rows, '  '.$account->label(), array_map(fn (array $of): int => -($of[$account->id] ?? 0), $balances), $equity);
         }
         $open = [];
         foreach ($days as $d) {

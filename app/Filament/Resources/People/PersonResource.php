@@ -42,7 +42,12 @@ class PersonResource extends Resource
 
     public static function canView(Model $record): bool
     {
-        return self::canViewAny() && self::getEloquentQuery()->whereKey($record->getKey())->exists();
+        if (! self::canViewAny()) {
+            return false;
+        }
+
+        // Who may see everybody needs no question per row of the list.
+        return Permissions::restriction('people') === null ? $record->exists : self::getEloquentQuery()->whereKey($record->getKey())->exists();
     }
 
     /**

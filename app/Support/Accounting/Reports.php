@@ -63,9 +63,11 @@ class Reports
     {
         $rows = [];
         $sum = ['asset' => 0, 'liability' => 0, 'equity' => 0];
+        $balances = $this->balances->accounts($day);
+        $held = $this->balances->funds($day);
         foreach (['asset', 'liability'] as $type) {
             $rows[] = [(string) __('accounting.types.'.$type), ''];
-            $grouped = self::grouped($type, fn (Account $account) => [$this->balances->account($account, $day) * ($type === 'asset' ? 1 : -1)]);
+            $grouped = self::grouped($type, fn (Account $account) => [($balances[$account->id] ?? 0) * ($type === 'asset' ? 1 : -1)]);
             array_push($rows, ...$grouped['rows']);
             $sum[$type] = $grouped['totals'][0];
             $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.types.'.$type)]), Money::format($sum[$type])];
@@ -77,8 +79,8 @@ class Reports
             $lines = [];
             $total = 0;
             foreach ($group->accounts as $account) {
-                $parts = $account->system_key === 'funds' ? $funds->map(fn (Fund $f) => [$f->name, $this->balances->fund($f, $day)])->all()
-                    : [[$account->label(), -$this->balances->account($account, $day)]];
+                $parts = $account->system_key === 'funds' ? $funds->map(fn (Fund $f) => [$f->name, $held[$f->id] ?? 0])->all()
+                    : [[$account->label(), -($balances[$account->id] ?? 0)]];
                 foreach ($parts as [$label, $balance]) {
                     if ($balance !== 0) {
                         $lines[] = ['    '.$label, Money::format($balance)];
@@ -244,8 +246,9 @@ class Reports
         $rows = [];
         $funds = Account::system('funds');
         $preview = $period->isClosed() ? null : collect(app(Closing::class)->preview($period)['funds']);
+        $before = $this->balances->funds($period->starts_on->copy()->subDay());
         foreach (Fund::query()->orderByDesc('is_default')->orderBy('sort')->get() as $fund) {
-            $opening = $this->balances->fund($fund, $period->starts_on->copy()->subDay());
+            $opening = $before[$fund->id] ?? 0;
             $lines = JournalLine::query()->where('account_id', $funds->id)->where('fund_id', $fund->id)
                 ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()]))->with('entry')->get();
             $result = (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind === 'closing')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);

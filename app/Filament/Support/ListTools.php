@@ -8,6 +8,7 @@ use App\Support\Audit\Audit;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
+use App\Support\RequestMemo;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Checkbox;
@@ -18,6 +19,7 @@ use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -78,7 +80,15 @@ trait ListTools
     /** @return iterable<SavedView> */
     private function savedViews(): iterable
     {
-        return SavedView::visibleTo($this->viewUser(), $this->viewPage())->limit(30)->get();
+        return $this->allViews()->take(30);
+    }
+
+    /** @return Collection<int, SavedView> every view the person sees on this page; the buttons of the list ask several times */
+    private function allViews(): Collection
+    {
+        $person = $this->viewUser();
+
+        return RequestMemo::remember('saved_views|'.$person->id.'|'.$this->viewPage(), fn (): Collection => SavedView::visibleTo($person, $this->viewPage())->get());
     }
 
     /** @return array<int, string> own views; administrators may also delete shared ones */
@@ -88,7 +98,7 @@ trait ListTools
         $admin = $person->isAdministrator();
 
         $views = [];
-        foreach (SavedView::visibleTo($person, $this->viewPage())->get() as $view) {
+        foreach ($this->allViews() as $view) {
             if ($view->person_id === $person->id || $admin) {
                 $views[$view->id] = $view->name;
             }

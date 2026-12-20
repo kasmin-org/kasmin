@@ -67,6 +67,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   of a role, a right or a setting counts at once. Assistants get the list of the MCP tools in pages of 50 instead of 15.
 - **BREAKING: the greeting of a mail is normal text of its template**, e.g. *Guten Tag {{ recipient.full_name }},*. The placeholder `{{ salutation }}`, which chose
   between two greetings by age, is gone.
+- **Reports, statistics and the list of people ask less:** the balance sheet and the statement of assets read the balances of all accounts
+  in one query, the statistics all years of a series in one, and the list of people checks once whether somebody may see everybody.
 - **REST and MCP pause for new functions.** New functions come to the user interface first, so that development is faster. What REST and MCP offer
   already keeps working; what is missing is listed in the [description](docs/admin/api.md#what-is-missing-at-present).
 - **Existing documents are booked in blocks.** The first period of an association with a few hundred invoices and payments took

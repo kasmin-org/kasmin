@@ -13,6 +13,7 @@ use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\Chart;
 use App\Support\Accounting\Deferrals;
 use App\Support\Lists\ListTable;
 use App\Support\LocalTime;
@@ -283,10 +284,16 @@ class Statistics
     public function years(): array
     {
         $rows = [];
+        $events = Event::query()->whereNotNull('event_series_id')->oldest('starts_at')->orderBy('id')->get()->groupBy('event_series_id');
+        $people = [];
+        foreach (Participation::query()->whereIn('event_id', Event::query()->whereNotNull('event_series_id')->select('id'))->whereIn('status', ['registered', 'confirmed', 'attended'])
+            ->distinct()->toBase()->get(['event_id', 'person_id']) as $row) {
+            $people[Chart::int($row->event_id)][] = Chart::int($row->person_id);
+        }
         foreach (EventSeries::query()->orderBy('name')->get() as $series) {
             $seen = [];
-            foreach (Event::query()->where('event_series_id', $series->id)->oldest('starts_at')->get() as $event) {
-                $ids = Participation::query()->where('event_id', $event->id)->whereIn('status', ['registered', 'confirmed', 'attended'])->pluck('person_id')->unique()->all();
+            foreach ($events[$series->id] ?? [] as $event) {
+                $ids = $people[$event->id] ?? [];
                 $returning = count(array_intersect($ids, $seen));
                 $rows[] = ['series' => $series->name, 'year' => (int) $event->starts_at->format('Y'), 'title' => $event->title, 'participants' => count($ids), 'returning' => $returning, 'new' => count($ids) - $returning];
                 $seen = array_values(array_unique(array_merge($seen, $ids)));

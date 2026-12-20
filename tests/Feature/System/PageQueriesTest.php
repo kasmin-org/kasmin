@@ -24,7 +24,7 @@ class PageQueriesTest extends TestCase
     /** @return array<string, array{0: string, 1: int}> the page and how often it may ask exactly the same */
     public static function pages(): array
     {
-        return ['dashboard' => ['/admin', 2], 'people' => ['/admin/people', 5], 'invoices' => ['/admin/invoices', 3], 'global settings' => ['/admin/settings/global', 2]];
+        return ['dashboard' => ['/admin', 2], 'people' => ['/admin/people', 5], 'invoices' => ['/admin/invoices', 2], 'global settings' => ['/admin/settings/global', 2]];
     }
 
     #[DataProvider('pages')]

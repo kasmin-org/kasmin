@@ -300,7 +300,7 @@ return new class extends Migration
                 $table->date('due_date')->nullable();
                 $table->unsignedSmallInteger('due_days')->nullable(); // days after issuing
                 $table->boolean('refundable')->default(true);
-                $table->boolean('discounts_apply')->default(false); // the discounts are taken off here (SD06)
+                $table->boolean('discounts_apply')->default(true); // the discounts are taken off here (SD06); on, as in the form of an event
                 $table->unsignedSmallInteger('sort')->default(0);
                 $table->unsignedSmallInteger('refund_until_days')->nullable(); // refundable until n days before the start; null = always
                 $table->foreignId('membership_type_id')->nullable()->constrained()->nullOnDelete(); // kind "member"

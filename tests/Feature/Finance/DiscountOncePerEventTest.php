@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Finance;
 
+use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\Invoice;
@@ -9,6 +10,7 @@ use App\Models\InvoiceLine;
 use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Models\Role;
 use App\Support\Accounting\Periods;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Billing;
@@ -168,6 +170,25 @@ class DiscountOncePerEventTest extends TestCase
         app(Corrections::class)->refreshDrafts($this->event());
         $this->assertSame(['Ann' => [0, 0], 'Ben' => [5000, 0], 'Cat' => [2500, 0]], $this->invoicedDiscounts(), 'the deposit is not paid back and keeps his line; Cat stays the second child');
         $this->assertSame(2 * 37000, (int) Invoice::query()->where('installment_key', 'balance')->value('total_cents'));
+    }
+
+    /** The tick is on wherever an instalment is created: in the form, in the database, and so through REST and MCP. */
+    public function test_a_new_instalment_takes_discounts_unless_it_says_otherwise(): void
+    {
+        $made = $this->event->installments()->create(['key' => 'extra', 'label' => 'Extra', 'kind' => 'fixed', 'amount_cents' => 1000, 'sort' => 5]);
+        $this->assertTrue($made->discounts_apply, 'known before it is read again');
+        $this->assertTrue($made->refresh()->discounts_apply);
+
+        $admin = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $token = ApiToken::issue(self::loginAddress($admin, 'admin@example.org'), 'test', ['events:read', 'events:write'])['plain'];
+        $this->withToken($token)->patchJson('/api/v1/events/'.$this->event->public_id, ['installments' => [
+            ['label' => 'Deposit', 'discounts_apply' => false], ['label' => 'Price', 'kind' => 'rest', 'due_days' => 14],
+        ]])->assertOk()->assertJsonPath('data.installments.0.discounts_apply', false)->assertJsonPath('data.installments.1.discounts_apply', true);
+
+        $this->join('Ann', '2014-01-01');
+        $this->join('Ben', '2016-01-01');
+        $this->assertSame(['deposit' => [5000, 0, 0], 'price' => [34500, 2500, 0]], $this->owed()['Ben'], 'the sibling discount that is set up is given');
     }
 
     private function previewTotal(string $key): int

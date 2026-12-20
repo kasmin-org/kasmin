@@ -336,6 +336,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **A sibling or member discount is taken off once per person**, also when several instalments have *Apply discounts*: the first such
   instalment takes it, a later one only what did not fit. Before, each of them took the whole discount. The statistics count a
   discount on two invoices as one person.
+- **BREAKING: *Apply discounts* is on for every new instalment, wherever it is created.** In the form it was on already; an instalment created
+  through REST or MCP without `discounts_apply` had it off and gave no sibling discount although one was set up. Send `discounts_apply: false`
+  for an instalment that is to stay the same for everybody.
 
 ### Removed (N11)
 

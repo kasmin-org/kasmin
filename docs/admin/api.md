@@ -405,7 +405,7 @@ Scopes `events:read` / `events:write`.
   age or date: `role`, `min_age`, `max_age`, `from_date`, `until_date`, `price` – the list replaces the stored
   one) and `installments` (`id`, `label` = the name, unique within the event, `kind` = `fixed`, `rest` or `member`,
   `amount`, `due_date`, `due_days`, `membership_type` = id or name, `refundable`, `refund_until_days`,
-  `confirms_place`, `paid_add_group`, `paid_remove_group`, `discounts_apply`, `revenue_account`, `cost_center`). Instalments go like roles: an entry
+  `confirms_place`, `paid_add_group`, `paid_remove_group`, `discounts_apply` (on unless given), `revenue_account`, `cost_center`). Instalments go like roles: an entry
   with the `id` of an instalment changes it, an entry without `id` changes the instalment with the same name or
   creates a new one, and the instalments that are not listed are removed. As in the event form, prices can be changed while invoices exist: invoices
   that are issued stay as they are. An instalment that already has invoices cannot

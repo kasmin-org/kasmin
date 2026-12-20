@@ -45,6 +45,9 @@ class EventInstallment extends BaseModel
 
     protected $guarded = ['id'];
 
+    /** As the database and the form of an event: a new instalment takes the discounts, also before it is read again. */
+    protected $attributes = ['discounts_apply' => true];
+
     protected function casts(): array
     {
         return ['due_date' => 'date', 'refundable' => 'boolean', 'discounts_apply' => 'boolean', 'confirms_place' => 'boolean'];

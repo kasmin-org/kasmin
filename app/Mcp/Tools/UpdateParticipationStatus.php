@@ -30,7 +30,7 @@ class UpdateParticipationStatus extends ApiTool
     {
         return [
             'id' => $schema->integer()->description('participation id from list_participants')->required(),
-            'status' => $schema->string()->description('requested, registered, confirmed, waitlist, offered, cancelled, declined, attended or no_show (not needed with membership_consent, priority or skip_reason)'),
+            'status' => $schema->string()->description('registered, confirmed, waitlist, offered, cancelled, declined, attended or no_show (not needed with membership_consent, priority or skip_reason)'),
             'reason' => $schema->string()->description('reason, only with the status cancelled'),
             'priority' => $schema->boolean()->description('only on the waitlist: true puts the person first, false takes that back'),
             'priority_reason' => $schema->string()->description('why the person has priority; needed with priority true, shown in the admin interface only'),

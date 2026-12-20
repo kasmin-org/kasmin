@@ -162,6 +162,11 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/events/$id")->assertOk()->assertJsonPath('data.bus.riders', 2)->assertJsonPath('data.bus.over', 1)->assertJsonPath('data.bus.free', 0);
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['bus_seats' => null])->assertOk()->assertJsonPath('data.bus', null);
 
+        // A registration is always binding (0.66): no event says otherwise, and nobody can be set to a request.
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['registration_binding' => false])->assertOk()->assertJsonMissingPath('data.registration_binding');
+        $this->withToken($token)->patchJson("/api/v1/participations/{$first->id}", ['status' => 'requested'])->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertSame('registered', $first->refresh()->status);
+
         // Cancel with a reason; a reason without cancelling and cancelling twice are refused.
         $this->withToken($token)->patchJson("/api/v1/participations/{$first->id}", ['status' => 'confirmed', 'reason' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->withToken($token)->patchJson("/api/v1/participations/{$first->id}", ['status' => 'cancelled', 'reason' => 'Moved away'])->assertOk()->assertJsonPath('data.status', 'cancelled');

@@ -36,7 +36,7 @@ final readonly class Cancellation
     public const string TEMPLATE = 'event_cancelled';
 
     /** Registrations that are told: everybody still in the event, also on the waitlist or with an open offer. */
-    public const array TOLD = ['requested', 'registered', 'confirmed', 'waitlist', 'offered'];
+    public const array TOLD = ['registered', 'confirmed', 'waitlist', 'offered'];
 
     public function __construct(private Deferrals $deferrals) {}
 

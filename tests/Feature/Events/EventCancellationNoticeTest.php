@@ -59,7 +59,7 @@ class EventCancellationNoticeTest extends TestCase
         $dale = $this->register('Dale', 'offered', []);
         $dale->guardians()->first()?->forceFill(['postal_mail' => true])->save();
         $this->register('Elm', 'cancelled', ['elm@example.org']);
-        $this->register('Fir', 'requested', []);
+        $this->register('Fir', 'registered', []);
     }
 
     /** @param  list<string>  $addresses  one legal guardian per address (one without an address if empty) */

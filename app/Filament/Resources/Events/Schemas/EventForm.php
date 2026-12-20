@@ -166,7 +166,6 @@ class EventForm
             // Only where a form with health data is asked for (what it checks: Forms::periodOver()), or where it is filled in.
             TextInput::make('forms_confirm_days')->label(__('admin.event.forms_confirm_days'))->numeric()->minValue(1)->maxValue(365)->helperText(__('admin.event.forms_confirm_hint'))
                 ->visible(fn (mixed $state) => filled($state) || self::healthDataAsked()),
-            Checkbox::make('registration_binding')->label(__('admin.event.binding'))->default(true)->helperText(__('admin.event.binding_hint'))->columnSpanFull(),
             FileUpload::make('image_path')->label(__('admin.event.image'))->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)->disk('local')->directory(Event::IMAGE_DIRECTORY)->visibility('private')->columnSpanFull(),
             Repeater::make('documents')->relationship()->hidden(fn (Get $get) => filled($get('template')))->label(__('admin.event.documents'))->columnSpanFull()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.event.add_document'))
                 ->schema([

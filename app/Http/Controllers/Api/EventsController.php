@@ -535,7 +535,7 @@ class EventsController extends ApiController
             'map_url' => ['sometimes', 'nullable', 'url', 'starts_with:https://', 'max:500'],
             'contact_name' => $text(150), 'contact_email' => ['sometimes', 'nullable', 'email', 'max:254'], 'contact_phone' => $text(40),
             'description' => $text(20000),
-            'registration_binding' => ['sometimes', 'boolean'], 'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'],
+            'public_page' => $template ? ['sometimes', 'declined'] : ['sometimes', 'boolean'],
             'bus_seats' => ['sometimes', 'nullable', 'integer', 'between:1,1000'],
             'forms_confirm_days' => ['sometimes', 'nullable', 'integer', 'between:1,365'],
             'age_reference_date' => ['sometimes', 'nullable', 'date'], 'answers_until' => ['sometimes', 'nullable', 'date'],

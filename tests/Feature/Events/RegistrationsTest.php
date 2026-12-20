@@ -100,10 +100,4 @@ class RegistrationsTest extends TestCase
         $this->expectException(RegistrationException::class);
         $this->registrations()->register($event, $child);
     }
-
-    public function test_non_binding_events_create_requests(): void
-    {
-        $event = $this->event(attributes: ['registration_binding' => false]);
-        $this->assertSame('requested', $this->registrations()->register($event, $this->child())->status);
-    }
 }

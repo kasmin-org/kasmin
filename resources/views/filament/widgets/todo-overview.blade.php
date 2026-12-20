@@ -5,7 +5,6 @@
     $links = [
         'approvals' => \App\Filament\Resources\AutomationRuns\AutomationRunResource::getUrl('index'),
         'held_mails' => \App\Filament\Resources\HeldMails\HeldMailResource::getUrl('index'),
-        'requests' => \App\Filament\Resources\Events\EventResource::getUrl('index'),
         'submissions' => \App\Filament\Resources\PublicSubmissions\PublicSubmissionResource::getUrl('index'),
         'duplicates' => \App\Filament\Pages\DuplicatesPage::getUrl(),
         'bad_addresses' => \App\Filament\Resources\BadAddresses\BadAddressResource::getUrl('index'),
@@ -17,7 +16,6 @@
     $open = [
         'approvals' => \App\Filament\Resources\AutomationRuns\AutomationRunResource::canAccess(),
         'held_mails' => \App\Filament\Resources\HeldMails\HeldMailResource::canAccess(),
-        'requests' => \App\Filament\Resources\Events\EventResource::canAccess(),
         'submissions' => \App\Filament\Resources\PublicSubmissions\PublicSubmissionResource::canAccess(),
         'duplicates' => \App\Filament\Pages\DuplicatesPage::canAccess(),
         'bad_addresses' => \App\Filament\Resources\BadAddresses\BadAddressResource::canAccess(),

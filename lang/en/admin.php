@@ -113,7 +113,6 @@ return [
         'cancel_participation' => 'Cancel registration', 'cancelled_hint' => 'Cancelled. Corrections of issued invoices are proposed under Automations.',
         'singular' => 'Event', 'plural' => 'Events', 'title' => 'Title', 'series' => 'Series', 'status' => 'Status',
         'starts_at' => 'Start', 'ends_at' => 'End', 'location' => 'Location', 'description' => 'Description',
-        'binding' => 'Registration binding immediately', 'binding_hint' => 'Off: registrations are requests that the team confirms.',
         'age_reference' => 'Reference date for ages', 'age_reference_hint' => 'Empty = start of the event.',
         'roles' => 'Roles, places and age limits', 'add_role' => 'Add role', 'role' => 'Role', 'capacity' => 'Places',
         'reserve_places' => 'Reserve places', 'reserve_hint' => 'Not given out; the waitlist starts earlier. Only the team assigns them by hand with a reason.',

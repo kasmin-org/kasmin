@@ -30,7 +30,7 @@ final class Feeds
 
     private const array TAKING_PART = ['registered', 'confirmed', 'attended'];
 
-    private const array TENTATIVE = ['requested', 'waitlist', 'offered'];
+    private const array TENTATIVE = ['waitlist', 'offered'];
 
     /**
      * @param  list<int>  $series

@@ -15,7 +15,7 @@ return [
         'no_reserve' => 'There is no reserve place left.',
     ],
     'status' => [
-        'requested' => 'Requested', 'registered' => 'Registered', 'confirmed' => 'Confirmed', 'waitlist' => 'Waitlist',
+        'registered' => 'Registered', 'confirmed' => 'Confirmed', 'waitlist' => 'Waitlist',
         'offered' => 'Place offered', 'cancelled' => 'Cancelled', 'declined' => 'Declined', 'attended' => 'Attended', 'no_show' => 'No-show',
     ],
     'event_status' => [

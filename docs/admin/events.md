@@ -21,8 +21,8 @@ seekers and supporters; see [Participant roles](participant-roles.md) for their 
 - **Who registers**: legal guardians, the person itself, or only the team (while *Use children and legal guardians* is off:
   the person itself or only the team)
 
-Registrations are **binding immediately** by default; switch this off to treat registrations as requests that the
-team confirms.
+A registration is always **binding**: who gets a place is registered. Where the team decides who takes part, tick
+[*New registrations go to the waitlist*](#waitlist) in the role and offer the places from there.
 
 ### The pages of an event
 

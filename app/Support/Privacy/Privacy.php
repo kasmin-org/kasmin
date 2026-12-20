@@ -307,7 +307,7 @@ class Privacy
             $lastEvent = Participation::query()->where('participations.person_id', $person->id)->join('events', 'events.id', '=', 'participations.event_id')->max('events.ends_at');
             $lastAnswer = FormResponse::query()->where('person_id', $person->id)->whereIn('form_id', $forms)->max('updated_at');
             $since = $lastEvent ?? $lastAnswer;
-            $active = Participation::query()->where('person_id', $person->id)->whereIn('status', ['registered', 'confirmed', 'offered', 'waitlist', 'requested'])
+            $active = Participation::query()->where('person_id', $person->id)->whereIn('status', ['registered', 'confirmed', 'offered', 'waitlist'])
                 ->whereHas('event', fn ($q) => $q->where('ends_at', '>=', now()))->exists();
             if ($since !== null && ! $active && Carbon::parse($since)->lt($limit)) {
                 $result[] = ['person' => $person, 'responses' => FormResponse::query()->where('person_id', $person->id)->whereIn('form_id', $forms)->count(), 'since' => (string) $since];

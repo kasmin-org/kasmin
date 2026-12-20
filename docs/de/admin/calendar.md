@@ -221,7 +221,7 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   entfernen);
 - anmelden ist nicht mehr möglich, und der Status nach Datum ändert sie nicht mehr;
 - **Anmeldungen bleiben, wie sie sind, und die Angemeldeten werden informiert**: Wer noch in der
-  Veranstaltung ist – angemeldet, angefragt, bestätigt, auf der Warteliste oder mit offenem Angebot –, bekommt die Nachricht
+  Veranstaltung ist – angemeldet, bestätigt, auf der Warteliste oder mit offenem Angebot –, bekommt die Nachricht
   **Absage der Veranstaltung** (gleichnamige Mailvorlage, Gruppe *Anmeldung*; wie jede Anmeldungs-Mail an die
   Erziehungsberechtigten einer minderjährigen Person und an die Person selbst bei der eigenen Anmeldung, per Post an
   Personen, die Briefe wollen). Stornieren oder erstatten Sie danach nach Bedarf – oder wählen Sie die Option darunter;
@@ -390,7 +390,7 @@ Website*.
 
 **Was ein Eintrag zeigt:** Titel, Ort und Adresse, die veranstaltende Person, die Beschreibung, den Link zur öffentlichen Seite
 (oder zum Portal), und im persönlichen Feed, was die Person damit zu tun hat (*Ihre Anmeldung: Angemeldet*, *Anmeldung von Kit:
-Bestätigt*, *Sie veranstalten diese Veranstaltung.*, *Ihre Rolle: Leitung*). Eine Anmeldung, die erst angefragt, angeboten
+Bestätigt*, *Sie veranstalten diese Veranstaltung.*, *Ihre Rolle: Leitung*). Eine Anmeldung, die erst angeboten
 oder auf der Warteliste ist, ist *vorläufig*. Veranstaltungen, die vor mehr als 90 Tagen endeten, fallen heraus; höchstens 500
 Veranstaltungen je Feed.
 

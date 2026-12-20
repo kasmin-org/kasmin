@@ -27,8 +27,7 @@ their own page, your own registrations are under **My registrations** on the ove
                                      └─ no ───► "The registration is now on the waitlist."
 ```
 
-You get a confirmation by mail. An event that registers **not bindingly** shows *Requested* first: the team confirms the
-registration later. An invoice comes with the next invoice run of your organisation (see [Invoices and
+You get a confirmation by mail. An invoice comes with the next invoice run of your organisation (see [Invoices and
 payments](invoices.md)).
 
 Each event appears only once under *Open events*: an event the child is already registered for is left out.
@@ -37,7 +36,6 @@ Each event appears only once under *Open events*: an event the child is already 
 
 | State | Meaning |
 |---|---|
-| Requested | you asked for a place, the team decides |
 | Registered | the place is yours |
 | Confirmed | the team has confirmed the registration |
 | Waitlist | no place yet: the event is full, others wait already, or the team gives the places; the page shows *Position 3 of 9 on the waitlist* and the order (e.g. *priority, then registration date*) |

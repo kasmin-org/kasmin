@@ -105,7 +105,7 @@ class ParticipationsRelationManager extends RelationManager
                 TextColumn::make('role_key')->label(__('admin.event.role'))->visibleFrom('md')->formatStateUsing(fn (string $state) => EventRole::nameIn($this->getOwnerRecord() instanceof Event ? $this->getOwnerRecord() : null, $state))->badge(),
                 TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn (string $state) => __('events.status.'.$state))->badge()
                     ->color(fn (string $state) => match ($state) {
-                        'registered', 'confirmed', 'attended' => 'success', 'waitlist', 'requested', 'offered' => 'warning', default => 'gray',
+                        'registered', 'confirmed', 'attended' => 'success', 'waitlist', 'offered' => 'warning', default => 'gray',
                     }),
                 // 45: everybody who takes part rides along until the tick is taken away; also on a phone, at the bus.
                 CheckboxColumn::make('bus')->label(__('events.bus.rides'))->visible(fn () => $this->hasBus())

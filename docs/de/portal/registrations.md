@@ -31,9 +31,8 @@ funktionieren gleich.
                                └─ nein ─► „Die Anmeldung steht jetzt auf der Warteliste.“
 ```
 
-Sie bekommen eine Bestätigung per Mail. Bei einer Veranstaltung mit **nicht sofort verbindlicher** Anmeldung steht
-zuerst *Anfrage gestellt*: Das Team bestätigt die Anmeldung später. Eine Rechnung kommt mit dem nächsten Rechnungslauf
-Ihrer Organisation (siehe [Rechnungen und Zahlungen](invoices.md)).
+Sie bekommen eine Bestätigung per Mail. Eine Rechnung kommt mit dem nächsten Rechnungslauf Ihrer Organisation (siehe
+[Rechnungen und Zahlungen](invoices.md)).
 
 Jede Veranstaltung erscheint unter *Offene Veranstaltungen* nur einmal: Eine Veranstaltung, zu der das Kind schon
 angemeldet ist, fehlt dort.
@@ -42,7 +41,6 @@ angemeldet ist, fehlt dort.
 
 | Stand | Bedeutung |
 |---|---|
-| Anfrage gestellt | Sie haben um einen Platz gebeten, das Team entscheidet |
 | Angemeldet | der Platz gehört Ihnen |
 | Bestätigt | das Team hat die Anmeldung bestätigt |
 | Warteliste | noch kein Platz: Die Veranstaltung ist voll, andere warten schon, oder das Team vergibt die Plätze; die Seite zeigt *Platz 3 von 9 auf der Warteliste* und die Reihung (z. B. *Vorrang, dann Anmeldedatum*) |

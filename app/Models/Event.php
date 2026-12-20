@@ -26,7 +26,6 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon $starts_at
  * @property Carbon $ends_at
  * @property string $status
- * @property bool $registration_binding
  * @property Carbon|null $age_reference_date
  * @property Carbon|null $answers_until
  * @property int|null $forms_confirm_days
@@ -68,7 +67,7 @@ class Event extends BaseModel
     private bool $closingEntered = false;
 
     /** Defaults like in the database, also before the model is reloaded. */
-    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'registration_binding' => true, 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'deferrals_held' => false, 'membership_fee' => 'included'];
+    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'deferrals_held' => false, 'membership_fee' => 'included'];
 
     protected static function booted(): void
     {
@@ -181,7 +180,7 @@ class Event extends BaseModel
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reminder_days_before' => 'array', 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reminder_days_before' => 'array', 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */

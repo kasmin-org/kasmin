@@ -74,7 +74,7 @@ class Presenter
                 $data[$key] = $e->getAttribute($key);
             }
             $data += [
-                'registration_binding' => $e->registration_binding, 'public_page' => $e->public_page,
+                'public_page' => $e->public_page,
                 'announce_at' => $e->announce_at?->toIso8601String(), 'registration_opens_at' => $e->registration_opens_at?->toIso8601String(),
                 'registration_closes_at' => $e->registration_closes_at?->toIso8601String(), 'age_reference_date' => $e->age_reference_date?->toDateString(),
                 'answers_until' => $e->answers_until?->toDateString(),

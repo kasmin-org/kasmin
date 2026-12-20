@@ -71,7 +71,7 @@ class DashboardTest extends TestCase
         // More roles with people, reserve places and a waitlist, and a bus: the same number of queries.
         $event = Event::query()->whereKey(data_get(collect($data->series(false))->firstWhere('series', 'Holiday camp'), 'id'))->firstOrFail();
         $event->update(['bus_seats' => 2]);
-        foreach (['cook' => ['registered', 'confirmed', 'waitlist'], 'driver' => ['requested', 'offered', 'cancelled'], 'guest' => []] as $key => $statuses) {
+        foreach (['cook' => ['registered', 'confirmed', 'waitlist'], 'driver' => ['attended', 'offered', 'cancelled'], 'guest' => []] as $key => $statuses) {
             $event->roles()->create(['role_key' => $key, 'name' => ucfirst($key), 'capacity' => 4, 'reserve_places' => 1]);
             foreach ($statuses as $i => $status) {
                 Participation::query()->create(['event_id' => $event->id, 'person_id' => Person::factory()->create()->id, 'role_key' => $key, 'status' => $status, 'reserve_place' => $i === 1, 'bus' => $i !== 0, 'registered_at' => now()]);

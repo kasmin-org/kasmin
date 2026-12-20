@@ -26,7 +26,7 @@ class PaymentFollowup implements Action
             ->whereDate('due_on', '<=', LocalTime::today()->subDays($days)->toDateString())->whereHas('event', fn ($q) => $q->where('starts_at', '>', now())->where('status', '!=', 'cancelled'))->with('lines.participation.person', 'event')->get();
         foreach ($invoices as $invoice) {
             foreach ($invoice->lines as $line) {
-                if ($line->participation !== null && in_array($line->participation->status, ['registered', 'offered', 'requested'], true)) {
+                if ($line->participation !== null && in_array($line->participation->status, ['registered', 'offered'], true)) {
                     $items[] = ['key' => 'line:'.$line->id, 'label' => (string) __('automations.items.release', ['name' => $line->participation->person?->fullName(), 'event' => $invoice->event?->title]),
                         'details' => $invoice->number.' · '.Invoice::money($invoice->openCents(), $invoice->currency)];
                 }
@@ -41,7 +41,7 @@ class PaymentFollowup implements Action
         $line = InvoiceLine::query()->with('invoice', 'participation.event')->find((int) substr($item['key'], 5));
         $participation = $line?->participation;
         // While the event is cancelled the reminders wait (0.36), and so does releasing the place after them.
-        if ($participation === null || ! in_array($line->invoice?->status, ['issued', 'partially_paid'], true) || ! in_array($participation->status, ['registered', 'offered', 'requested'], true)
+        if ($participation === null || ! in_array($line->invoice?->status, ['issued', 'partially_paid'], true) || ! in_array($participation->status, ['registered', 'offered'], true)
             || $participation->event?->status === 'cancelled') {
             return 'skipped';
         }

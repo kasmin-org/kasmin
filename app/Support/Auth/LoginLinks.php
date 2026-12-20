@@ -35,7 +35,7 @@ class LoginLinks
     public const MAIL_LINK_MAX_DAYS = 365;
 
     /** Statuses in which somebody counts as signed up for an event: registered, on the waitlist or with an open offer. */
-    public const SIGNED_UP = ['requested', 'registered', 'confirmed', 'waitlist', 'offered'];
+    public const SIGNED_UP = ['registered', 'confirmed', 'waitlist', 'offered'];
 
     public const CODE_LENGTH = 6;
 

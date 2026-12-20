@@ -68,7 +68,7 @@ class EventRecurrencePage extends Page
     protected function getViewData(): array
     {
         $recurrence = $this->recurrence();
-        $dates = $recurrence?->events()->withCount(['participations' => fn ($q) => $q->whereIn('status', ['requested', 'registered', 'confirmed', 'attended'])])->get() ?? collect();
+        $dates = $recurrence?->events()->withCount(['participations' => fn ($q) => $q->whereIn('status', ['registered', 'confirmed', 'attended'])])->get() ?? collect();
         $service = app(Recurrences::class);
 
         return [

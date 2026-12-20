@@ -165,7 +165,6 @@ return new class extends Migration
                 $table->string('location')->nullable();
                 $table->text('description')->nullable();
                 $table->string('status', 16)->default('draft'); // draft, announced, open, closed, running, finished, archived
-                $table->boolean('registration_binding')->default(true); // false: registrations are requests to be confirmed
                 $table->date('age_reference_date')->nullable(); // null = event start
                 $table->string('sibling_mode', 12)->default('none'); // none, staggered, all
                 $table->unsignedInteger('sibling_amount_cents')->default(0);
@@ -318,7 +317,7 @@ return new class extends Migration
                 $table->foreignId('event_id')->constrained()->cascadeOnDelete();
                 $table->foreignId('person_id')->constrained()->cascadeOnDelete();
                 $table->string('role_key', 32);
-                $table->string('status', 16); // requested, registered, confirmed, waitlist, offered, cancelled, declined, attended, no_show
+                $table->string('status', 16); // registered, confirmed, waitlist, offered, cancelled, declined, attended, no_show
                 $table->dateTime('registered_at');
                 $table->foreignId('registered_by_id')->nullable()->constrained('people')->nullOnDelete();
                 $table->boolean('reserve_place')->default(false);

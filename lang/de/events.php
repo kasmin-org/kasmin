@@ -15,7 +15,7 @@ return [
         'no_reserve' => 'Es ist kein Reserveplatz mehr frei.',
     ],
     'status' => [
-        'requested' => 'Anfrage gestellt', 'registered' => 'Angemeldet', 'confirmed' => 'Bestätigt', 'waitlist' => 'Warteliste',
+        'registered' => 'Angemeldet', 'confirmed' => 'Bestätigt', 'waitlist' => 'Warteliste',
         'offered' => 'Platz angeboten', 'cancelled' => 'Storniert', 'declined' => 'Abgesagt', 'attended' => 'Teilgenommen', 'no_show' => 'Nicht erschienen',
     ],
     'event_status' => [

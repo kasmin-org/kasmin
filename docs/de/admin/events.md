@@ -22,8 +22,8 @@ Visionssuchende und Unterstützende; ihre Arten, Vorlagen und was davon abhängt
 - **Anmeldung durch**: Erziehungsberechtigte, die Person selbst oder nur das Team (solange *Kinder und Erziehungsberechtigte
   verwenden* aus ist: die Person selbst oder nur das Team)
 
-Anmeldungen sind standardmäßig **sofort verbindlich**. Schalten Sie das aus, dann sind Anmeldungen Anfragen, die das Team
-bestätigt.
+Eine Anmeldung ist immer **verbindlich**: Wer einen Platz bekommt, ist angemeldet. Soll das Team entscheiden, wer teilnimmt,
+setzen Sie in der Rolle das Häkchen [*Neue Anmeldungen kommen auf die Warteliste*](#warteliste) und bieten die Plätze von dort an.
 
 ### Die Seiten einer Veranstaltung
 

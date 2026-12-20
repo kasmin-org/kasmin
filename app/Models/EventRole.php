@@ -61,7 +61,7 @@ class EventRole extends BaseModel
     ];
 
     /** Statuses that take a place. */
-    public const OCCUPYING = ['requested', 'registered', 'confirmed', 'offered', 'attended'];
+    public const OCCUPYING = ['registered', 'confirmed', 'offered', 'attended'];
 
     protected $guarded = ['id'];
 

@@ -61,7 +61,7 @@ class Registrations
                 throw RegistrationException::because('already');
             }
             $left = $team ? $role->bookableLeft() : $role->directLeft();
-            $status = $left === null || $left > 0 ? ($event->registration_binding ? 'registered' : 'requested') : 'waitlist';
+            $status = $left === null || $left > 0 ? 'registered' : 'waitlist';
 
             $participation = $existing ?? new Participation(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $role->role_key]);
             $participation->fill(['status' => $status, 'registered_at' => now(), 'registered_by_id' => $registeredBy?->id, 'reserve_place' => false, 'reserve_reason' => null, 'cancelled_at' => null, 'cancel_reason' => null])->save();
@@ -176,7 +176,7 @@ class Registrations
             if ($accept && $event->refresh()->status === 'cancelled') {
                 throw RegistrationException::because('not_open');
             }
-            $participation->fill(['status' => $accept ? ($event->registration_binding ? 'registered' : 'requested') : 'declined', 'offer_expires_at' => null])->save();
+            $participation->fill(['status' => $accept ? 'registered' : 'declined', 'offer_expires_at' => null])->save();
             Audit::record($accept ? 'participation.offer_accepted' : 'participation.offer_declined', $participation);
         });
         if ($accept) {

@@ -207,7 +207,7 @@ are for events that repeat within a season; both work together – create the fi
   and in the calendar feeds (`STATUS:CANCELLED`, so calendar programs mark or remove it);
 - registration is no longer possible, and the status by date no longer changes it;
 - **registrations stay as they are, and the people registered are told**: everybody still in the event
-  – registered, requested, confirmed, on the waitlist or with an open offer – gets the message **Event cancelled** (mail
+  – registered, confirmed, on the waitlist or with an open offer – gets the message **Event cancelled** (mail
   template of the same name, group *Registration*; as every registration mail it goes to the legal guardians of a minor and
   to the person itself for its own registration, by post to somebody who wants letters). Cancel registrations or refund as
   needed afterwards – or tick the option below;
@@ -366,7 +366,7 @@ The addresses of the public feed, for all events and per series, are on *Events 
 
 **What an entry shows:** title, place and address, the organiser, the description, the link to the public page (or to the
 portal), and for the personal feed what the person has to do with it (*Your registration: Registered*, *Registration of
-Kit: Confirmed*, *You organise this event.*, *Your role: Leader*). A registration that is only requested, offered or on
+Kit: Confirmed*, *You organise this event.*, *Your role: Leader*). A registration that is only offered or on
 the waitlist is *tentative*. Events that ended more than 90 days ago drop out; at most 500 events per feed.
 
 **Time zone:** Kasmin stores times in UTC and shows them in the time zone of the settings (*Administration → Global

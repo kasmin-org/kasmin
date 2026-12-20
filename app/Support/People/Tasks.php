@@ -34,7 +34,7 @@ class Tasks
             foreach ($active->where('status', 'offered') as $p) {
                 $tasks[] = ['text' => (string) __('portal.task_offer', ['name' => $member->first_name, 'event' => $p->event?->title, 'date' => $p->offer_expires_at?->isoFormat('LL') ?? '–']), 'url' => route('portal.child', $member->public_id), 'urgent' => true];
             }
-            $taking = $active->whereIn('status', ['registered', 'confirmed', 'requested']);
+            $taking = $active->whereIn('status', ['registered', 'confirmed']);
             foreach ($taking as $p) {
                 if ($p->event === null) {
                     continue;

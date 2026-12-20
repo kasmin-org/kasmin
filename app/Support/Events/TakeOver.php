@@ -140,7 +140,7 @@ final readonly class TakeOver
         $waited = $old->status === 'waitlist';
         $new = new Participation([
             'event_id' => $event->id, 'person_id' => $old->person_id, 'role_key' => $old->role_key,
-            'status' => $result === 'waitlist' ? 'waitlist' : ($event->registration_binding ? 'registered' : 'requested'),
+            'status' => $result === 'waitlist' ? 'waitlist' : 'registered',
             'registered_at' => $waited ? $old->registered_at : now(),
             'registered_by_id' => $old->isOwn() ? $old->person_id : null, // by the team; what somebody registered for itself stays its own
             'priority' => $waited && $old->priority, 'waitlist_note' => $waited ? $old->waitlist_note : null,

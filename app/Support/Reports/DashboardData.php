@@ -75,7 +75,7 @@ class DashboardData
     {
         $event->loadMissing('roles');
         $counts ??= EventRole::countsOf($event->roles);
-        $occupying = ['requested', 'registered', 'confirmed', 'offered', 'attended'];
+        $occupying = ['registered', 'confirmed', 'offered', 'attended'];
         $roles = $event->roles->map(fn (EventRole $r) => [
             'role' => $r->label(), 'role_id' => $r->id, 'capacity' => $r->capacity, 'occupied' => $r->occupied($counts[$r->id] ?? null), 'bookable_left' => $r->bookableLeft($counts[$r->id] ?? null),
             'reserve_left' => $r->reserveLeft($counts[$r->id] ?? null), 'waitlist' => $r->waitlistLength($counts[$r->id] ?? null),
@@ -157,7 +157,6 @@ class DashboardData
         return [
             'approvals' => AutomationRun::query()->where('status', 'pending_approval')->where('expires_at', '>', now())->count(),
             'held_mails' => HeldMails::waiting()->count(),
-            'requests' => Participation::query()->where('status', 'requested')->count(),
             'new_registrations' => Participation::query()->where('registered_at', '>=', now()->subDays(7))->count(),
             'submissions' => PublicSubmission::query()->where('status', 'pending')->count(),
             'duplicates' => count(app(Duplicates::class)->all()),

@@ -37,7 +37,6 @@ class EventSchema
             'announce_at' => $schema->string()->description('date and time from which the event is announced'),
             'registration_opens_at' => $schema->string()->description('date and time the registration opens'),
             'registration_closes_at' => $schema->string()->description('date and time the registration closes; without it the start of the event, also when the start moves. After the start is possible (late registrations): the answer then has a text in warnings – show it to the human'),
-            'registration_binding' => $schema->boolean()->description('registrations are binding'),
             'age_reference_date' => $schema->string()->description('date the age limits refer to'),
             'answers_until' => $schema->string()->description('date until which forms have to be answered'),
             'forms_confirm_days' => $schema->integer()->description('forms asked for for events (e.g. with health data) have to be confirmed at most this many days before the start'),

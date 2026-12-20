@@ -40,7 +40,7 @@ class Participation extends BaseModel
 {
     use Auditable;
 
-    public const STATUSES = ['requested', 'registered', 'confirmed', 'waitlist', 'offered', 'cancelled', 'declined', 'attended', 'no_show'];
+    public const STATUSES = ['registered', 'confirmed', 'waitlist', 'offered', 'cancelled', 'declined', 'attended', 'no_show'];
 
     protected $guarded = ['id'];
 

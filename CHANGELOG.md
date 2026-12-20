@@ -390,6 +390,12 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   with one click (RFC 8058). Mailings no longer leave out people per event series or group; mails about the own registrations and
   invoices still come to everybody. The consents have no columns `subject_type` and `subject_id` any more; a stored kind that
   Kasmin no longer knows is shown as it is stored ([Mail](docs/admin/mail.md#unsubscribing)).
+- **BREAKING: a registration is always binding.** The tick *Registration binding immediately* of an event and the state *Requested* are
+  gone: such a request was on no list, got no invoice, and nobody was told when the team confirmed it. Where the team decides who takes
+  part, tick *New registrations go to the waitlist* in the role and offer the places from the waitlist
+  ([Waitlist](docs/admin/events.md#waitlist)). The dashboard no longer counts *Registration requests to confirm*. REST and MCP:
+  `registration_binding` of an event is gone (a value sent is ignored), and `requested` is no status of a participation any more (refused
+  with 422).
 - **The tick *Edit single mails before sending* of a mailing**: it was saved and had no effect. A single mail is edited in the list of mails of its mailing, as before.
 - **BREAKING: a mailing has no second choice of sending times and no choice between groups and event.** *Send from* takes the date and
   time typed in; the *quick choice* next to it is gone. Groups and an event always add up, and the preview says so; the choice *Only who

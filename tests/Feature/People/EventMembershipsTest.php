@@ -113,20 +113,15 @@ class EventMembershipsTest extends TestCase
         $this->assertSame('future', Memberships::status($m), 'it applies only from the first day');
         $this->assertFalse(EventMemberships::isMember($robin, Carbon::parse('2027-06-11')), 'a membership for the duration does not make a member of a yearly type');
 
-        // Waitlist, offer and an open request make none; the confirmation of the request does.
+        // Waitlist and offer make none; the place given from the waitlist does.
         $this->register($this->adult('Sam'));
         $waiting = $this->register($this->adult('Wil'));
         $this->assertSame('waitlist', $waiting->status);
         $this->assertNull(EventMemberships::of($waiting));
         $waiting->update(['status' => 'offered']);
         $this->assertNull(EventMemberships::of($waiting));
-        $this->event->update(['registration_binding' => false]);
-        $this->event->roles()->where('role_key', 'vision_seekers')->update(['capacity' => null]);
-        $request = $this->register($this->adult('Ria'));
-        $this->assertSame('requested', $request->status);
-        $this->assertNull(EventMemberships::of($request));
-        $request->update(['status' => 'confirmed']);
-        $this->assertNotNull(EventMemberships::of($request));
+        $waiting->update(['status' => 'confirmed']);
+        $this->assertNotNull(EventMemberships::of($waiting));
         // The team role names no membership type.
         $this->assertNull(EventMemberships::of($this->register($this->adult('Tea'), 'staff')), 'the key of the template Team');
     }

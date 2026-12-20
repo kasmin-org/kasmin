@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  *   people ──► plan()      who would get an offer, who not and why, free places – nothing is changed
  *          ──► offerAll()  each person by itself: lock of the roles ─► check again ─► offer and mail in one transaction ─► result
  *
- * An offer takes the place until it is answered (Registrations::answerOffer()) or runs out (OfferExpiry).
+ * An offer takes the place until it is answered (Registrations::answerOffer()) or runs out (Registrations::expireOffers(), with the cron job).
  *
  * @phpstan-type Result array{person: Person, offer: Participation|null, reason: string|null, mails: int}
  */

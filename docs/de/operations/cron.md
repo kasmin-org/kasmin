@@ -55,7 +55,7 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 | `kasmin:system:check` | Systemprüfung: PHP-Version, die gespeicherte Versionsliste, Cronjob, Fehlerdetails, Datenbank-Version (Systembenachrichtigungen) | stündlich |
 | `kasmin:backup` | die tägliche Sicherung der Datenbank (und die Kopie außerhalb des Servers, wenn eingerichtet) | täglich ab 2:30 |
 | `kasmin:groups:update` | Gruppen mit Regeln: wer jetzt dazugehört (Änderungen zählen sofort; dieser Lauf ist für Daten und das Sicherheitsnetz) | stündlich; beim nächsten Aufruf, wenn eine Anfrage Personen übergeben hat ([Gruppen](../admin/groups.md#wann-regelgruppen-neu-berechnet-werden)) |
-| `kasmin:events:status` | Status der Veranstaltungen: Anmeldung öffnet, schließt, die Veranstaltung endet | bei jedem Aufruf |
+| `kasmin:events:status` | Status der Veranstaltungen: Anmeldung öffnet, schließt, die Veranstaltung endet; unbeantwortete Angebote auf einen Platz verfallen nach ihrer Frist | bei jedem Aufruf |
 | `kasmin:book-documents` | bucht fällige Belege (Buchhaltung); viele davon in Etappen, `kasmin:continue` macht weiter | täglich ab 3:15 |
 | `kasmin:automations:run` | Automatisierungen, deren Zeit gekommen ist (Erinnerungen vor einer Veranstaltung …) | stündlich |
 | `kasmin:webhooks:deliver` | stellt wartende Webhooks zu | bei jedem Aufruf |

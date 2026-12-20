@@ -151,7 +151,7 @@ selbst verrechnet, *Mitgliedschaften bei Nichtzahlung beenden* erst, wenn eine M
 |---|---|---|
 | Freie Plätze der Warteliste anbieten | die nächste Person auf der Warteliste bekommt ein Angebot mit Frist (Voreinstellung 7 Tage); Mail *Platzangebot von der Warteliste* | wenn ein Platz frei wird · Freigabe |
 | Warteliste täglich prüfen | dasselbe, z. B. nachdem die Zahl der Plätze erhöht wurde | täglich 08:00 · Freigabe |
-| Unbeantwortete Angebote verfallen lassen | nach der Frist gilt das Angebot als abgesagt, und der Platz geht an die nächste Person | täglich 07:30 · automatisch |
+| Unbeantwortete Angebote verfallen lassen | nach der Frist gilt das Angebot als abgesagt, und der Platz ist frei. Das macht Kasmin von selbst, auch wenn diese Automation aus ist; eingeschaltet listet sie die Angebote nur in ihren Läufen | täglich 07:30 · automatisch |
 | Anzahlungsrechnungen / Restzahlungsrechnungen | Rechnungen der ersten / letzten Rate des Ratenplans pro zahlender Person, ausgestellt und gesendet ([Rechnungen](invoices.md)) | per Schaltfläche / 90 Tage davor · Freigabe |
 | Zahlungserinnerungen | Erinnerungen vor und Mahnungen nach der Fälligkeit, wie unter *Rechnungseinstellungen* eingestellt ([Rechnungen](invoices.md)); **aktiv** | täglich · Freigabe |
 | Rechnungen korrigieren | Gutschrift und neue Rechnung, wo eine ausgestellte Rechnung nicht mehr passt; **aktiv** | täglich · Freigabe |

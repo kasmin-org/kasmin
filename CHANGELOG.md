@@ -339,6 +339,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **BREAKING: *Apply discounts* is on for every new instalment, wherever it is created.** In the form it was on already; an instalment created
   through REST or MCP without `discounts_apply` had it off and gave no sibling discount although one was set up. Send `discounts_apply: false`
   for an instalment that is to stay the same for everybody.
+- **An offer of a place ends after its deadline in every installation.** Before, it ended only with the automation *Expire unanswered offers*
+  switched on, which is off after the installation: the offer kept the place and could not be accepted any more. The cron job ends it now; with
+  the automation on as well nothing happens twice.
 
 ### Removed (N11)
 

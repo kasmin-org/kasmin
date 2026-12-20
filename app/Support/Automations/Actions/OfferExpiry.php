@@ -6,12 +6,11 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Participation;
 use App\Support\Automations\Action;
-use App\Support\Automations\Engine;
 use App\Support\Events\Registrations;
-use App\Support\Mail\Notifier;
 
 /**
- * A05: offers without an answer expire after their deadline; the place goes back to the waitlist automations.
+ * A05: offers without an answer expire after their deadline; the place goes back to the waitlist automations. The cron job
+ * does the same without this automation, so switching it on changes nothing but the list of its runs.
  */
 class OfferExpiry implements Action
 {
@@ -28,15 +27,8 @@ class OfferExpiry implements Action
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
         $p = Participation::query()->with('event', 'person')->find((int) substr($item['key'], 14));
-        if ($p === null || ! app(Registrations::class)->expireOffer($p)) {
-            return 'skipped';
-        }
-        app(Registrations::class)->tell('offer_expired', $p);
-        app(Notifier::class)->event('waitlist', __('automations.notify.offer_expired', ['name' => $p->person?->fullName(), 'event' => $p->event?->title]), url('/admin/events/'.$p->event_id.'/edit'));
-        if ($p->event !== null) {
-            app(Engine::class)->placeFreed($p->event);
-        }
 
-        return 'expired';
+        // The cron job ends these offers as well (Registrations::expireOffers()); one that is gone already is skipped here.
+        return $p !== null && app(Registrations::class)->expireOffer($p) ? 'expired' : 'skipped';
     }
 }

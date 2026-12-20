@@ -166,6 +166,47 @@ class OffersTest extends TestCase
         $this->assertSame('declined', $offer->refresh()->status);
     }
 
+    /** The deadline of an offer works in every installation: the cron job ends it, no automation has to be switched on for that. */
+    public function test_the_cron_job_ends_an_offer_after_its_day_without_any_automation_and_only_once(): void
+    {
+        $offer = $this->offer($this->child('Ann'));
+        $open = $this->offer($this->child('Cy'), 'No deadline');
+        $open->forceFill(['offer_expires_at' => null])->save();
+        $waiting = app(Registrations::class)->register($this->event, $this->child('Ben'));
+        $this->assertSame(0, Automation::query()->where('active', true)->whereIn('action', ['offer_expiry', 'waitlist_offer'])->count(), 'a new installation: the automations of the waitlist are off');
+        $expired = fn (): int => OutgoingMail::query()->where('subject', 'Offer expired: Camp 2027')->count();
+
+        $this->artisan('kasmin:events:status')->assertSuccessful();
+        $this->assertSame(['offered', 0], [$offer->refresh()->status, $expired()], 'in time: the offer stays');
+
+        $this->travelTo(Carbon::parse('2027-01-18 08:00'));
+        $this->artisan('kasmin:events:status')->expectsOutputToContain('Expired offers: 1')->assertSuccessful();
+        $this->assertSame(['declined', null], [$offer->refresh()->status, $offer->offer_expires_at]);
+        $this->assertSame(['waitlist', 'offered'], [$waiting->refresh()->status, $open->refresh()->status], 'nobody is offered the place by itself, and an offer without a deadline stays');
+        $this->assertSame(1, AuditEvent::query()->where('action', 'participation.offer_expired')->count());
+        $this->assertSame(1, $expired(), 'the family is told, with the mail there has always been for that');
+
+        // The automation is on as well, and the cron job comes by again: nothing happens twice.
+        $automation = Automation::query()->where('action', 'offer_expiry')->firstOrFail();
+        $automation->update(['active' => true]);
+        $this->assertSame([], app(Engine::class)->preview($automation, $this->event));
+        $this->assertSame('skipped', app(Engine::class)->action($automation)->execute($automation, ['key' => 'participation:'.$offer->id, 'label' => ''], $this->event));
+        $this->artisan('kasmin:events:status')->expectsOutputToContain('Expired offers: 0')->assertSuccessful();
+        $this->assertSame([1, 1], [$expired(), AuditEvent::query()->where('action', 'participation.offer_expired')->count()]);
+    }
+
+    /** With the automation for free places on, the place goes on to who waits – whoever ended the offer. */
+    public function test_a_place_freed_by_the_cron_job_goes_to_the_waitlist_when_that_automation_is_on(): void
+    {
+        $this->event->roles()->where('role_key', 'child')->update(['capacity' => 1]);
+        $offer = $this->offer($this->child('Ann'));
+        $waiting = app(Registrations::class)->register($this->event, $this->child('Ben'));
+        Automation::query()->where('key', 'waitlist_offers')->firstOrFail()->update(['active' => true, 'mode' => 'automatic']);
+        $this->travelTo(Carbon::parse('2027-01-18 08:00'));
+        $this->artisan('kasmin:events:status')->assertSuccessful();
+        $this->assertSame(['declined', 'offered'], [$offer->refresh()->status, $waiting->refresh()->status]);
+    }
+
     public function test_the_team_offers_out_of_turn_in_the_list_of_registrations(): void
     {
         $person = Person::factory()->create();

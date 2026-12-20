@@ -188,12 +188,30 @@ class Registrations
         return $participation;
     }
 
-    /** An offer nobody answered in time is gone (OfferExpiry); false when it was answered at the last moment. */
+    /**
+     * Ends the offers nobody answered in time, with every call of the cron job: the deadline of an offer works without any
+     * automation being switched on, and the place is free again. Returns how many ended.
+     */
+    public function expireOffers(): int
+    {
+        $ended = 0;
+        $due = Participation::query()->where('status', 'offered')->whereNotNull('offer_expires_at')->where('offer_expires_at', '<', now())->with('event', 'person')->get();
+        foreach ($due as $participation) {
+            $ended += $this->expireOffer($participation) ? 1 : 0;
+        }
+
+        return $ended;
+    }
+
+    /**
+     * An offer nobody answered in time is gone; false when it was answered at the last moment, or ended already. Whoever ends
+     * it – the cron job or the automation for it – the same happens, and once: the family is told, the team sees it among its
+     * notifications, and the place goes on to the automations that wait for a free one.
+     */
     public function expireOffer(Participation $participation): bool
     {
         $event = $participation->event;
-
-        return $event !== null && DB::transaction(function () use ($event, $participation): bool {
+        $ended = $event !== null && DB::transaction(function () use ($event, $participation): bool {
             self::lock($event);
             $participation->refresh();
             if ($participation->status !== 'offered' || $participation->offer_expires_at?->isPast() !== true) {
@@ -204,6 +222,13 @@ class Registrations
 
             return true;
         });
+        if ($ended && $event !== null) {
+            $this->tell('offer_expired', $participation);
+            app(Notifier::class)->event('waitlist', __('automations.notify.offer_expired', ['name' => $participation->person?->fullName(), 'event' => $event->title]), url('/admin/events/'.$event->id.'/edit'));
+            app(Engine::class)->placeFreed($event);
+        }
+
+        return $ended;
     }
 
     /**

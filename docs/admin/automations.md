@@ -148,7 +148,7 @@ once a membership type has days for it.
 |---|---|---|
 | Offer free places to the waitlist | the next person on the waitlist gets an offer with a deadline (default 7 days); mail *Place offered from the waitlist* | when a place becomes free · approval |
 | Check the waitlist daily | the same, e.g. after the capacity was raised | daily 08:00 · approval |
-| Expire unanswered offers | after the deadline the offer is declined and the place goes to the next person | daily 07:30 · automatic |
+| Expire unanswered offers | after the deadline the offer is declined and the place is free. Kasmin does this by itself, also while this automation is off; switched on, it only lists the offers in its runs | daily 07:30 · automatic |
 | Deposit invoices / Balance invoices | invoices of the first / last instalment of the payment plan per paying person, issued and sent ([Invoices](invoices.md)) | by button / 90 days before · approval |
 | Payment reminders | reminders before and after the due date as set under *Invoice settings* ([Invoices](invoices.md)); **active** | daily · approval |
 | Correct invoices | credit note and new invoice where an issued invoice no longer fits; **active** | daily · approval |

@@ -51,7 +51,7 @@ Every call runs Kasmin's own runner once. It looks at the clock and starts what 
 | `kasmin:system:check` | system check: PHP version, the stored list of versions, cron job, debug mode, database version (system notifications) | hourly |
 | `kasmin:backup` | the daily backup of the database (and the copy outside the server, if set up) | daily from 2:30 |
 | `kasmin:groups:update` | groups with rules: who belongs to them now (changes count at once; this run is for dates and the safety net) | hourly; at the next call when a request handed people over ([Groups](../admin/groups.md#when-groups-with-rules-are-recalculated)) |
-| `kasmin:events:status` | status of events: registration opens, closes, the event ends | every call |
+| `kasmin:events:status` | status of events: registration opens, closes, the event ends; offers of a place nobody answered in time end | every call |
 | `kasmin:book-documents` | books documents that are due (accounting); many of them in blocks, `kasmin:continue` goes on | daily from 3:15 |
 | `kasmin:automations:run` | automations whose time has come (reminders before an event, …) | hourly |
 | `kasmin:webhooks:deliver` | delivers the webhooks that wait | every call |

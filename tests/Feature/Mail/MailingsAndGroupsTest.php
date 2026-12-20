@@ -118,6 +118,31 @@ class MailingsAndGroupsTest extends TestCase
         $this->assertSame([], $this->addresses($mailing));
     }
 
+    /** "No further information" ends general mailings, not the information about an event somebody is signed up for. */
+    public function test_who_chose_no_further_information_still_gets_mailings_to_an_event_of_its_own(): void
+    {
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01', 'ends_at' => '2027-07-08', 'status' => 'open']);
+        $guardian = $this->person('Guardian');
+        $child = $this->person('Kid', '2015-01-01', mail: false);
+        $child->guardians()->attach($guardian->id);
+        $adult = $this->person('Adult');
+        $gone = $this->person('Gone');
+        foreach ([[$child, 'registered'], [$adult, 'waitlist'], [$gone, 'cancelled']] as [$person, $status]) {
+            Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => 'guest', 'status' => $status, 'registered_at' => now()]);
+        }
+        foreach ([$guardian, $adult, $gone] as $person) {
+            Consent::query()->create(['person_id' => $person->id, 'kind' => 'optout_all', 'granted' => false]);
+        }
+        $group = Group::query()->create(['name' => 'All', 'kind' => 'manual']);
+        foreach ([$guardian, $adult] as $person) {
+            GroupMembers::join($group, $person->id, 'manual');
+        }
+
+        $this->assertSame(['adult@example.org', 'guardian@example.org'], $this->addresses($this->mailing(['event_id' => $event->id], 'event_information')), 'the own event, also for a child or on the waitlist');
+        $this->assertSame([], $this->addresses($this->mailing(['event_id' => $event->id, 'statuses' => ['cancelled']], 'event_information')), 'a cancelled registration does not count');
+        $this->assertSame([], $this->addresses($this->mailing(['group_ids' => [$group->id]], 'event_information')), 'a general mailing does not come');
+    }
+
     public function test_ended_members_get_nothing_and_subgroups_count(): void
     {
         $parent = Group::query()->create(['name' => 'Parent', 'kind' => 'manual']);

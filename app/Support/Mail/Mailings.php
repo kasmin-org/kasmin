@@ -42,6 +42,9 @@ class Mailings
         return Str::lower(Str::random(6)).'-'.($name !== '' ? $name : 'file').'.'.$extension;
     }
 
+    /** Registrations whose people get mailings to their event although they chose "no further information". */
+    private const array SIGNED_UP = ['registered', 'confirmed', 'waitlist', 'offered', 'attended'];
+
     public function __construct(private readonly Composer $composer, private readonly GroupMembers $groups) {}
 
     /**
@@ -115,6 +118,10 @@ class Mailings
         if (! $mailing->is_newsletter && $template?->groupKey() === 'newsletter') {
             $optedOut = [...$optedOut, ...Optouts::people('newsletter')];
         }
+        // Who chose "no further information" still gets a mailing to an event it is signed up for – itself or a child of
+        // its: the meeting point of the own camp is not "further information". Cancelled and declined registrations do not count.
+        $signedUp = ! $mailing->is_newsletter && ! empty($mailing->recipients['event_id'])
+            ? Participation::query()->where('event_id', $mailing->recipients['event_id'])->whereIn('status', self::SIGNED_UP)->pluck('person_id')->map(fn ($id) => (int) $id)->all() : [];
         // A newsletter goes only to subscribed people, each to the person itself.
         $subscribed = $mailing->is_newsletter ? Newsletter::subscribers() : null;
         $private = $this->privateSubjects($mailing);
@@ -140,7 +147,7 @@ class Mailings
                 default => $subject->guardians->isNotEmpty() ? $subject->guardians->all() : [$subject],
             };
             foreach ($targets as $target) {
-                if (in_array($target->id, $optedOut, true)) {
+                if (in_array($target->id, $optedOut, true) && ! in_array($subject->id, $signedUp, true)) {
                     $excluded[] = ['person' => $target, 'reason' => 'opt_out'];
 
                     continue;

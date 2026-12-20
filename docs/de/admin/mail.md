@@ -306,4 +306,4 @@ erziehungsberechtigte Person (außer *Was ein Kind selbst anmeldet* steht auf �
 ## Abbestellen
 
 Der Link in der Fußzeile bietet an: Newsletter, alle Informationsmails (*Keine weiteren Informationen zu Veranstaltungen erhalten*), Löschung der Daten. Mailprogramme können
-mit einem Klick abbestellen. Die letzte Auswahl zählt. Rechnungen und Mails zu eigenen Anmeldungen werden immer gesendet.
+mit einem Klick abbestellen. Die letzte Auswahl zählt. Rechnungen und Mails zu eigenen Anmeldungen werden immer gesendet, ebenso Aussendungen an eine Veranstaltung, für die die Person oder ihr Kind angemeldet ist (auch auf der Warteliste; nicht nach einem Storno). Beispiel: Wer *Keine weiteren Informationen* gewählt hat, bekommt den Rundbrief an alle Mitglieder nicht mehr, die Mail mit dem Treffpunkt des eigenen Lagers aber schon.

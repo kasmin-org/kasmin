@@ -61,6 +61,9 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Changed (N11)
 
+- **A mailing to an event reaches who is signed up for it**, also a person who chose *Receive no more information* – itself or as the legal guardian of
+  a registered child, also on the waitlist; not after a cancellation. General mailings to groups or members still leave these people out
+  ([Mail](docs/admin/mail.md#unsubscribing)).
 - **Pages ask the database less.** The settings, the rights of the person, who gets the system notifications and the counters of the menu are
   asked once per page instead of up to forty times, and the dashboard counts the places of all roles at once: the dashboard needs 55 instead
   of 89 queries, the list of people 54 instead of 88, the global settings 23 instead of 86. Nothing is kept beyond one request, and a change

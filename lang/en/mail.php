@@ -6,7 +6,7 @@ return [
     'preferences_title' => 'E-mail settings',
     'preferences_intro' => 'Settings for :name. Choose what you would like to change.',
     'preferences_saved' => 'Your choice has been saved.',
-    'preferences_note' => 'You will still receive messages about your registrations and invoices.',
+    'preferences_note' => 'You still receive messages about your registrations and invoices, and information about events you or your child are registered for.',
     'confirm_deletion' => 'Do you really want to request the deletion of your data?',
     'choices' => ['optin_all' => 'Information mails again',
         'newsletter_off' => 'Unsubscribe from the newsletter',

@@ -6,7 +6,7 @@ return [
     'preferences_title' => 'E-Mail-Einstellungen',
     'preferences_intro' => 'Einstellungen für :name. Wählen Sie, was Sie ändern möchten.',
     'preferences_saved' => 'Ihre Auswahl wurde gespeichert.',
-    'preferences_note' => 'Mitteilungen zu Ihren Anmeldungen und Rechnungen erhalten Sie weiterhin.',
+    'preferences_note' => 'Mitteilungen zu Ihren Anmeldungen und Rechnungen erhalten Sie weiterhin, ebenso Informationen zu Veranstaltungen, für die Sie oder Ihr Kind angemeldet sind.',
     'confirm_deletion' => 'Wollen Sie wirklich die Löschung Ihrer Daten beantragen?',
     'choices' => ['optin_all' => 'Wieder Informationsmails erhalten',
         'newsletter_off' => 'Newsletter abbestellen',

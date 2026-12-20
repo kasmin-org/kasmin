@@ -298,4 +298,4 @@ guardian (unless *What a child registers itself* is set to "is visible for the l
 ## Unsubscribing
 
 The link in the footer offers: newsletter, all information mails (*Receive no more information about events*), deletion of the data. Mail programs can
-unsubscribe with one click. The latest choice counts. Invoices and mails about own registrations are always sent.
+unsubscribe with one click. The latest choice counts. Invoices and mails about own registrations are always sent, and so are mailings to an event the person or its child is signed up for (also on the waitlist; not after a cancellation). Example: whoever chose *Receive no more information* no longer gets the circular to all members, but does get the mail with the meeting point of the own camp.

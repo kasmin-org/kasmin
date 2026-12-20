@@ -56,9 +56,9 @@ class Billing
     }
 
     /**
-     * The participations of the event that count for the sibling discount of these participants: the minors registered by
-     * legal guardians in the same families (the children of one legal guardian). Without children and legal guardians
-     * There are no siblings.
+     * The participations of the event that count for the sibling discount of these participants: the minors (paid for by
+     * their legal guardian) in the same families – the children of one legal guardian. Without children and legal guardians
+     * there are no siblings.
      *
      * @param  Collection<int, Participation>  $participations
      * @param  Collection<int, Participation>|null  $all  the invoiced participations of the event, if already loaded
@@ -77,7 +77,7 @@ class Billing
         $keys ??= Families::keys([...$all->pluck('person_id')->all(), ...$mine->pluck('person_id')->all()], $event->starts_at);
         $wanted = array_unique(array_map(fn (Participation $p) => $keys[$p->person_id] ?? -$p->person_id, $mine->all()));
 
-        // The family first (a lookup), then who is registered by legal guardians (an age): a run asks this for every paying
+        // The family first (a lookup), then who is a minor (an age): a run asks this for every paying
         // person, so the age is worked out only for the own families, not for every participation of the event again.
         return $all->filter(fn (Participation $p) => in_array($keys[$p->person_id] ?? -$p->person_id, $wanted, true))
             ->filter(fn (Participation $p) => self::byGuardian($p))
@@ -206,7 +206,7 @@ class Billing
     }
 
     /**
-     * The sibling discounts: the children registered by legal guardians count with their whole family.
+     * The sibling discounts: the minors count with their whole family.
      *
      * @param  Collection<int, Participation>  $active
      * @param  Collection<int, Participation>|null  $all

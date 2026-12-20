@@ -98,8 +98,8 @@ class DemoData
                 if ($i % 2 === 0) {
                     $this->safetySheet($child, $guardians[0], $locale, $i * 10 + $c);
                 }
-                if (isset($types['child'])) {
-                    $child->memberships()->create(['membership_type_id' => $types['child'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 4))->startOfYear()]);
+                if (isset($types['associate'])) {
+                    $child->memberships()->create(['membership_type_id' => $types['associate'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 4))->startOfYear()]);
                 }
                 $people++;
             }

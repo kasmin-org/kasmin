@@ -12,8 +12,8 @@ return [
     'templates' => [
         'title' => 'Womit möchten Sie beginnen?',
         'hint' => 'Alles sind normale Einträge, die Sie später ändern oder löschen können. Immer angelegt werden die Rollen (z. B. Administration, Vorstand, Finanzen, Leitung), der Kontenplan und die Vorlagen für Rechnungen und Briefe.',
-        'club' => 'Verein', 'club_hint' => 'Mitgliedsarten (z. B. ordentliches Mitglied, Ehrenmitglied), Mitgliedsnummer und Eintrittsdatum, Mailvorlagen, Automationen (ausgeschaltet) und Veranstaltungsvorlagen.',
-        'children' => 'Verein mit Kindern', 'children_hint' => 'Zusätzlich: Erziehungsberechtigte melden ihre Kinder an und füllen ein kurzes Sicherheitsblatt aus (Krankenversicherung, Ernährung, Allergien, Medikamente, Fotos); dazu die Mitgliedsart „Kind“ und eine Vorlage für Veranstaltungen mit Kindern.',
+        'club' => 'Verein', 'club_hint' => 'Mitgliedsarten (ordentliches Mitglied, außerordentliches Mitglied, Ehrenmitglied), Mitgliedsnummer, Mailvorlagen, Automationen (ausgeschaltet) und Veranstaltungsvorlagen.',
+        'children' => 'Verein mit Kindern', 'children_hint' => 'Zusätzlich: Erziehungsberechtigte melden ihre Kinder an und füllen ein kurzes Sicherheitsblatt aus (Krankenversicherung, Ernährung, Allergien, Medikamente, Fotos); dazu eine Vorlage für Veranstaltungen mit Kindern.',
         'camp' => 'Ferienlager', 'camp_hint' => 'Zusätzlich: das ausführliche Sicherheitsblatt (auch Impfungen, Mitversicherung, Schwimmen), Nachwuchs-Betreuung und die Vorlage „Ferienlager“ mit Rollen nach Alter, Anzahlung und Geschwisterrabatt.',
         'none' => 'Ohne Standardinhalte', 'none_hint' => 'Nur das, was immer angelegt wird. Alles Weitere legen Sie selbst an (nicht empfohlen).',
     ],

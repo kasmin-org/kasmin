@@ -60,7 +60,8 @@ use RuntimeException;
  * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, email,
  * mobile (N3: the one e-mail address and mobile number of the person), street, postal_code, city, country, family (rows of one
  * family: recognises the same legal guardians without e-mail address; families are not stored, R2), groups (comma-separated),
- * membership_type, membership_start, membership_end, guardian1_first_name, guardian1_last_name, guardian1_email,
+ * membership_type, membership_start, membership_end (the days of joining and leaving; without a type: the first type of the
+ * list), guardian1_first_name, guardian1_last_name, guardian1_email,
  * guardian1_mobile (the legal guardian of the child, P38), guardian2_… (same; becomes an emergency contact of the child),
  * guardian1_name / guardian2_name (full name in one field), participations
  * ("Event title:role:status;…"), custom fields as "field:<internal key, id or exact name>" (V8; an empty cell
@@ -112,9 +113,6 @@ class PeopleImporter
 
     /** @var array<string, PersonField|null> custom fields of the columns, by the reference after the prefix */
     private array $customFields = [];
-
-    /** @var list<int>|null the dates that fill themselves in with a membership (the day of joining), once read */
-    private ?array $ownDates = null;
 
     /** @return list<string> */
     private function rowMessages(): array
@@ -758,7 +756,7 @@ class PeopleImporter
     private function membership(Person $person, array $row): void
     {
         try {
-            $type = self::membershipType($row['membership_type'] ?? null);
+            $type = self::membershipType($row['membership_type'] ?? null) ?? self::typeForDays($row);
         } catch (ValidationException) {
             return; // reported by the check of the row
         }
@@ -774,7 +772,6 @@ class PeopleImporter
             foreach (Memberships::plan($person, $type, $startsOn, $endsOn) as $ending) {
                 $this->recordUpdated($ending);
             }
-            $empty = $this->emptyDates($person);
             $membership = Memberships::add($person, $type, $startsOn, $endsOn, 0, 1); // imported members have joined before (V18)
         } catch (ValidationException $e) {
             $this->rowMessages[] = 'membership_type '.$type->label().': '.collect($e->errors())->flatten()->first();
@@ -782,19 +779,6 @@ class PeopleImporter
             return;
         }
         $this->recordCreated($membership);
-        // N11 (36): the day of joining it has filled in goes with it when the import is taken back, so that the next one fills it in.
-        $filled = array_values(array_diff($empty, $this->emptyDates($person)));
-        if ($filled !== []) {
-            $this->recordFields($person, $filled, []);
-        }
-    }
-
-    /** @return list<int> the dates that fill themselves in with a membership and are empty for the person */
-    private function emptyDates(Person $person): array
-    {
-        $this->ownDates ??= array_values(array_map(intval(...), PersonField::query()->where('type', 'date')->where('active', true)->get()->filter(fn (PersonField $f): bool => $f->fillsItself())->modelKeys()));
-
-        return $this->ownDates === [] ? [] : array_values(array_diff($this->ownDates, PersonFieldValue::query()->where('person_id', $person->id)->whereIn('person_field_id', $this->ownDates)->get()->map(fn (PersonFieldValue $value): int => $value->person_field_id)->all()));
     }
 
     /** Historical participations "Event title:role:status;…" (MI05); the event must exist. */
@@ -956,6 +940,8 @@ class PeopleImporter
             } catch (ValidationException) {
                 $messages[] = 'membership_type '.$row['membership_type'].' is the name of several membership types';
             }
+        } elseif ((! empty($row['membership_start']) || ! empty($row['membership_end'])) && self::typeForDays($row) === null) {
+            $messages[] = 'membership_start needs a membership type: create one first';
         }
 
         return $messages;
@@ -1203,7 +1189,17 @@ class PeopleImporter
      */
     private static function membershipType(mixed $value): ?MembershipType
     {
-        // Types for a calendar year only: memberships for the duration of an event come from registrations (V3).
         return is_scalar($value) && trim((string) $value) !== '' ? Records::find(MembershipType::query(), trim((string) $value), 'membership_type') : null;
+    }
+
+    /**
+     * A row with a day of joining or leaving but without a type: the days are a membership all the same – nothing else keeps them –, of
+     * the first membership type of the list (the standard content: regular member).
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private static function typeForDays(array $row): ?MembershipType
+    {
+        return empty($row['membership_start']) && empty($row['membership_end']) ? null : MembershipType::query()->orderBy('sort')->orderBy('id')->first();
     }
 }

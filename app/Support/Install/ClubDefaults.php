@@ -10,8 +10,8 @@ use App\Models\PersonField;
 
 /**
  * N10 (17): the base of the standard content, for adults – what every installation with standard content gets, with or without
- * children (before N10 the installation template "Club without children", V8): example custom fields (member number, member
- * since), membership types of a club, the standard automations and event types without
+ * children (before N10 the installation template "Club without children", V8): an example custom field (the member number),
+ * membership types of a club, the standard automations and event types without
  * children's roles. With children ChildrenDefaults adds what children need. Everything is an ordinary record afterwards and can
  * be changed or deleted. Texts in the language of the installation, never twice.
  */
@@ -30,18 +30,17 @@ class ClubDefaults
         $this->membershipTypes($de);
     }
 
-    /** Example custom fields: the member number and the date of joining, both with the first open-ended membership. */
+    /**
+     * An example custom field: the member number, given with the first lasting membership. The days of joining and leaving are no
+     * fields: they are worked out from the memberships (MemberDates).
+     */
     private function fields(bool $de): void
     {
         if (PersonField::query()->exists()) {
             return;
         }
-        foreach ([
-            ['name' => $de ? 'Mitgliedsnummer' : 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'year_membership', 'edit_area' => 'settings', 'portal' => 'visible', 'sort' => 10],
-            ['name' => $de ? 'Eintrittsdatum' : 'Member since', 'type' => 'date', 'auto_assign' => 'year_membership', 'help' => $de ? 'Tag des Eintritts in den Verein.' : 'Day of joining the club.', 'portal' => 'visible', 'sort' => 20],
-        ] as $attributes) {
-            (new PersonField)->fill($attributes)->save();
-        }
+        (new PersonField)->fill(['name' => $de ? 'Mitgliedsnummer' : 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'year_membership',
+            'edit_area' => 'settings', 'portal' => 'visible', 'sort' => 10])->save();
     }
 
     private function automations(bool $de, bool $children): void
@@ -86,14 +85,17 @@ class ClubDefaults
             ->roles()->create(['name' => $de ? 'Mitglied' : 'Member'] + $participant + ['capacity' => null]);
     }
 
+    /**
+     * The three types most statutes know. Who has left needs no type (the membership has a last day), and children none of their own:
+     * they are members of one of these, for good or for the duration of an event.
+     */
     private function membershipTypes(bool $de): void
     {
         $sort = 0;
         foreach ([
             'regular' => [$de ? 'Ordentliches Mitglied' : 'Regular member', true],
-            'supporting' => [$de ? 'Unterstützendes Mitglied' : 'Supporting member', true],
+            'associate' => [$de ? 'Außerordentliches Mitglied' : 'Associate member', true],
             'honorary' => [$de ? 'Ehrenmitglied' : 'Honorary member', false],
-            'former' => [$de ? 'Ehemaliges Mitglied' : 'Former member', false],
         ] as $key => [$name, $fee]) {
             MembershipType::query()->firstOrCreate(['key' => $key], ['name' => $name, 'pays_fee' => $fee, 'sort' => $sort += 10]);
         }

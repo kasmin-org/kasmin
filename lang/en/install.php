@@ -12,8 +12,8 @@ return [
     'templates' => [
         'title' => 'What would you like to begin with?',
         'hint' => 'Everything is an ordinary record that you can change or delete later. Always created: the roles (e.g. administrator, board, treasurer, leader), the chart of accounts and the templates of invoices and letters.',
-        'club' => 'Club', 'club_hint' => 'Membership types (e.g. regular member, honorary member), member number and date of joining, mail templates, automations (switched off) and event templates.',
-        'children' => 'Club with children', 'children_hint' => 'In addition: legal guardians register their children and fill in a short safety sheet (health insurance, food, allergies, medication, photos); also the membership type "Child" and a template for events with children.',
+        'club' => 'Club', 'club_hint' => 'Membership types (regular member, associate member, honorary member), member number, mail templates, automations (switched off) and event templates.',
+        'children' => 'Club with children', 'children_hint' => 'In addition: legal guardians register their children and fill in a short safety sheet (health insurance, food, allergies, medication, photos); also a template for events with children.',
         'camp' => 'Camp', 'camp_hint' => 'In addition: the full safety sheet (also vaccinations, co-insurance, swimming), junior counsellors and the template "Camp" with roles by age, a deposit and the discount for siblings.',
         'none' => 'No standard content', 'none_hint' => 'Only what is always created. You create everything else yourself (not recommended).',
     ],

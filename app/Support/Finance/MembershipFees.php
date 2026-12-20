@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Membership fees (PR04) of the open-ended types (types for the duration of an event never, V3), one invoice per paying person
+ * Membership fees (PR04) of the lasting memberships (one for the duration of an event never, V3), one invoice per paying person
  * (P38: a child's legal guardian, else the member), membership type (150B, package 17b: each with the payment term of its type)
  * and period. A fee that was already invoiced as the deposit of an event of the
  * same year is not invoiced again. In the year of joining the yearly fee follows the rule of the membership type; the later

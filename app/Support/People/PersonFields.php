@@ -672,7 +672,7 @@ class PersonFields
     }
 
     /**
-     * The person first, then the fields that fill themselves in, by their id: the order of fillDates() and assignNumber(). Who types in a value at the
+     * The person first, then the fields that fill themselves in, by their id: the order of assignNumber(). Who types in a value at the
      * moment Kasmin fills in the same one waits for it – else both would wait for each other, or the person would have two values.
      *
      * @param  array<array-key, PersonField>  $fields
@@ -803,9 +803,8 @@ class PersonFields
     // --- Automatic numbers -------------------------------------------------------------------------------------------
 
     /**
-     * What the active fields with one of these modes (new, year_membership, any_membership) fill in by themselves: the next
-     * number, or the first day of the first membership (N11, 36). The mode alone decides: "applies to" only decides who sees
-     * the value (P7/P8, 0.43).
+     * The next number of the active automatic numbers with one of these modes (new, year_membership, any_membership). The mode alone
+     * decides: "applies to" only decides who sees the value (P7/P8, 0.43).
      *
      * @param  list<string>  $modes
      */
@@ -814,65 +813,13 @@ class PersonFields
         if ($person->getAttribute('anonymised_at') !== null) {
             return;
         }
-        foreach (PersonField::query()->whereIn('type', array_keys(PersonField::AUTO_ASSIGN))->where('active', true)->whereIn('auto_assign', $modes)->orderBy('id')->get() as $field) {
-            if ($field->type === 'date') {
-                $this->fillDates($field, [$person->id]);
-            } elseif (! in_array($field->id, self::$withoutNumbers, true)) {
+        foreach (PersonField::query()->where('type', 'auto_number')->where('active', true)->whereIn('auto_assign', $modes)->orderBy('id')->get() as $field) {
+            if (! in_array($field->id, self::$withoutNumbers, true)) {
                 $this->assignNumber($person, $field);
             } else {
                 self::$heldBack[$person->id][] = $field->id;
             }
         }
-    }
-
-    /**
-     * N11 (36): a date that follows the memberships (the day of joining) gets the first day of the first one – for these people,
-     * where it is empty. Once there it stays, whatever happens to the memberships: who corrects one corrects the date by hand.
-     * The people are locked, then the field, and who has a date is read under these locks, as for the numbers: without the one
-     * of the field two new members at the same moment would wait for each other for ever (MariaDB, MySQL).
-     *
-     * @param  list<int>  $ids
-     */
-    private function fillDates(PersonField $field, array $ids): int
-    {
-        return DB::transaction(function () use ($field, $ids): int {
-            $people = Person::query()->whereKey($ids)->whereNull('anonymised_at')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            PersonField::query()->whereKey($field->id)->lockForUpdate()->value('id');
-            $have = PersonFieldValue::query()->where('person_field_id', $field->id)->whereIn('person_id', $people->keys())->lockForUpdate()->pluck('person_id')->all();
-            $days = self::countingFor($field, Membership::query())->whereIn('person_id', $people->keys())->whereNotIn('person_id', $have)->groupBy('person_id')->orderBy('person_id')
-                ->selectRaw('person_id, min(starts_on) as first_day')->pluck('first_day', 'person_id');
-            $count = 0;
-            foreach ($days as $id => $day) {
-                $person = $people->get($id);
-                if ($person instanceof Person && is_string($day)) {
-                    $this->store($person, $field, substr($day, 0, 10));
-                    $this->changed($person, [$field->key]);
-                    $count++;
-                }
-            }
-
-            return $count;
-        });
-    }
-
-    /**
-     * The memberships whose first day the date takes: those of a yearly type, or of any. One that never came into effect (it
-     * ended on the day before its first day) has none.
-     *
-     * @param  Builder<Membership>  $memberships
-     * @return Builder<Membership>
-     */
-    private static function countingFor(PersonField $field, Builder $memberships): Builder
-    {
-        return $memberships->when($field->auto_assign === 'year_membership', fn (Builder $q) => $q->whereNull('participation_id'))
-            ->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereRaw(Tables::sql('DATE({ends_on}) >= DATE({starts_on})')));
-    }
-
-    /** N11 (36): the first administrator of an installation has no membership: a day of joining is today. */
-    public function joinsToday(Person $person): void
-    {
-        $fields = PersonField::query()->where('type', 'date')->where('active', true)->whereIn('auto_assign', ['year_membership', 'any_membership'])->get();
-        $this->setMany($person, $fields->mapWithKeys(fn (PersonField $field): array => [$field->id => LocalTime::today()->toDateString()])->all());
     }
 
     /**
@@ -928,8 +875,7 @@ class PersonFields
 
     /**
      * Numbers for everybody (or the given people) without one, in the order they were added to Kasmin; with the mode
-     * "year_membership" only people with a yearly membership, with "any_membership" people with any membership. A date that
-     * follows the memberships (N11, 36) is filled in the same way for everybody without one. In blocks of
+     * "year_membership" only people with a lasting membership, with "any_membership" people with any membership. In blocks of
      * NUMBER_BLOCK people, each in one transaction (0.45: one transaction and two locks per person took 57 s for 4,000
      * people); with a time budget it stops after the block in which the time ran out.
      *
@@ -943,7 +889,7 @@ class PersonFields
         $count = 0;
         $this->missing($field, $personIds)->orderBy('id')->chunkById(self::NUMBER_BLOCK, function ($people) use ($field, $budget, &$count): bool {
             $ids = array_values(array_map(intval(...), $people->modelKeys()));
-            $count += $field->type === 'date' ? $this->fillDates($field, $ids) : $this->assignBlock($field, $ids);
+            $count += $this->assignBlock($field, $ids);
 
             return $budget?->over() !== true; // false stops after this block
         });
@@ -1022,8 +968,7 @@ class PersonFields
     }
 
     /**
-     * The people without a number of the field (of the given people, or by the mode of the field); for a date those with a
-     * membership whose first day it takes.
+     * The people without a number of the field (of the given people, or by the mode of the field).
      *
      * @param  list<int>|null  $personIds
      * @return Builder<Person>
@@ -1032,10 +977,9 @@ class PersonFields
     {
         return Person::query()->whereNull('anonymised_at')
             ->when($personIds !== null, fn (Builder $q) => $q->whereKey($personIds ?? []))
-            // Members of a yearly type: a membership for the duration of an event counts only with "any membership" (V3, P7).
+            // Members for good: a membership for the duration of an event counts only with "any membership" (V3, P7).
             ->when($personIds === null && $field->auto_assign === 'year_membership', fn (Builder $q) => $q->whereHas('memberships', fn ($m) => $m->whereNull('participation_id')))
             ->when($personIds === null && $field->auto_assign === 'any_membership', fn (Builder $q) => $q->whereHas('memberships'))
-            ->when($field->type === 'date', fn (Builder $q) => $q->whereIn('id', self::countingFor($field, Membership::query())->select('person_id')))
             ->whereNotIn('id', PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id));
     }
 

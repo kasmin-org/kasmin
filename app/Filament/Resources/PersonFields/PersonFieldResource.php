@@ -151,11 +151,8 @@ class PersonFieldResource extends Resource
                     }),
                 TextInput::make('next_number')->label(__('person_fields.next_number'))->helperText(__('person_fields.next_number_hint'))->integer()->minValue(1)->maxValue(PersonFields::MAX_NUMBER)->default(1),
             ]),
-            // A number, or a date that follows the memberships (N11, 36): each with its own words.
-            Select::make('auto_assign')->selectablePlaceholder(false)->visible($is('auto_number', 'date'))
-                ->label(fn (Get $get) => __($get('type') === 'date' ? 'person_fields.auto_date' : 'person_fields.auto_assign'))
-                ->options(fn (Get $get) => __($get('type') === 'date' ? 'person_fields.auto_date_choices' : 'person_fields.auto_assign_choices'))
-                ->hintIcon('heroicon-m-question-mark-circle', tooltip: fn (Get $get) => __($get('type') === 'date' ? 'person_fields.auto_date_help' : 'person_fields.auto_assign_help')),
+            Select::make('auto_assign')->selectablePlaceholder(false)->visible($is('auto_number'))->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_choices'))
+                ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.auto_assign_help')),
             Select::make('portal')->label(__('person_fields.portal'))->helperText(__('person_fields.portal_hint'))->default('hidden')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record))
                 ->options(fn ($get) => $get('type') === 'auto_number' ? array_diff_key((array) __('person_fields.portal_options'), ['editable' => 1]) : __('person_fields.portal_options')),
             Checkbox::make('active')->label(__('person_fields.active'))->helperText(__('person_fields.active_hint'))->default(true),
@@ -333,28 +330,26 @@ class PersonFieldResource extends Resource
                     return CoreFields::update(CoreFields::keyOf($record), ['name' => $data['name'] ?? '', 'help' => $data['help'] ?? '', 'section_id' => $data['section_id'] ?? null]
                         + array_filter(['shown_in_admin' => $data['active'] ?? null, 'portal' => $data['portal'] ?? null, 'required' => $data['required'] ?? null], fn ($v) => $v !== null));
                 }),
-            Action::make('assign_missing')->label(fn (PersonField $record) => __($record->type === 'date' ? 'person_fields.fill_missing' : 'person_fields.assign_missing'))
-                ->icon(fn (PersonField $record) => $record->type === 'date' ? 'heroicon-o-calendar-days' : 'heroicon-o-hashtag')->color('gray')->requiresConfirmation()
-                ->modalDescription(fn (PersonField $record) => $record->type === 'date' ? __('person_fields.fill_missing_hint') : null)
+            Action::make('assign_missing')->label(__('person_fields.assign_missing'))->icon('heroicon-o-hashtag')->color('gray')->requiresConfirmation()
                 ->visible(fn (PersonField $record) => $record->fillsItself() && $record->active && Permissions::current('people', 'edit') && ! self::areaLocked($record))
                 ->action(function (PersonField $record): void {
                     // Within the time limit of the request; the rest follows in blocks (0.45).
-                    self::numbersDone(app(PersonFields::class)->assignInTime($record), $record->type === 'date');
+                    self::numbersDone(app(PersonFields::class)->assignInTime($record));
                 }),
             DeleteAction::make()->visible(fn (PersonField $record) => ! $record->isCore() && ! self::areaLocked($record))->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
         ]);
     }
 
     /**
-     * The message after numbers (or dates) were given within the time of a request (0.45): how many, and how many follow.
+     * The message after numbers were given within the time of a request (0.45): how many, and how many follow.
      *
      * @param  array{assigned: int, remaining: int}  $result
      */
-    public static function numbersDone(array $result, bool $dates = false): void
+    public static function numbersDone(array $result): void
     {
-        $notification = Notification::make()->title(trans_choice($dates ? 'person_fields.filled' : 'person_fields.assigned', $result['assigned'], ['count' => $result['assigned'], 'number' => '']));
+        $notification = Notification::make()->title(trans_choice('person_fields.assigned', $result['assigned'], ['count' => $result['assigned'], 'number' => '']));
         if ($result['remaining'] > 0) {
-            $notification->body(__($dates ? 'person_fields.filled_rest' : 'person_fields.assigned_rest', ['count' => $result['remaining']]))->warning()->persistent();
+            $notification->body(__('person_fields.assigned_rest', ['count' => $result['remaining']]))->warning()->persistent();
         } else {
             $notification->success();
         }

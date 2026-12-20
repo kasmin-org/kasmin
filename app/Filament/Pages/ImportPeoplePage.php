@@ -71,7 +71,11 @@ class ImportPeoplePage extends Page
 
     /** Columns of a file that are recognised by another usual name than that of the field. */
     private const array COMMON_NAMES = ['mobile' => ['phone'], 'guardian1_mobile' => ['guardian1_phone'], 'guardian2_mobile' => ['guardian2_phone'],
-        'street' => ['straße und hausnummer', 'straße', 'strasse', 'anschrift', 'street and number', 'address']];
+        'street' => ['straße und hausnummer', 'straße', 'strasse', 'anschrift', 'street and number', 'address'],
+        // The days of joining and leaving are no fields of a person: they become a membership.
+        'membership_type' => ['mitgliedsart', 'mitgliedschaft', 'membership type', 'membership'],
+        'membership_start' => ['eintrittsdatum', 'eintritt', 'mitglied seit', 'date of joining', 'joining date', 'joined', 'member since'],
+        'membership_end' => ['austrittsdatum', 'austritt', 'date of leaving', 'leaving date', 'left']];
 
     /** How long the page waits before it asks again while another request imports the block (milliseconds). */
     public const WAIT_MS = 5000;

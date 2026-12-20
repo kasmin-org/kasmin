@@ -88,9 +88,6 @@ class PersonFieldsSchema
 
             $more = match (true) {
                 $f->takesChoices() => self::texts($f),
-                // Whether the date was empty when the page was opened (save()).
-                $f->type === 'date' && $f->fillsItself() => [Hidden::make('person_fields.o'.$f->id)->dehydrated(false)
-                    ->afterStateHydrated(fn (Hidden $component, ?Person $record) => $component->state(self::stored($record, $f) !== null))],
                 default => [],
             };
 
@@ -144,11 +141,6 @@ class PersonFieldsSchema
         return Hidden::make('person_fields_saver')->dehydrated(false)->visible($fields->isNotEmpty())
             ->saveRelationshipsUsing(function (Get $get, Set $set, Person $record) use ($fields): void {
                 self::save($record, (array) $get('person_fields'), $fields);
-                foreach ($fields as $field) { // the page stays open: what is there now may be emptied with the next "Save"
-                    if ($field->type === 'date' && $field->fillsItself()) {
-                        $set('person_fields.o'.$field->id, self::stored($record, $field) !== null);
-                    }
-                }
             });
     }
 
@@ -203,7 +195,7 @@ class PersonFieldsSchema
                 continue;
             }
             $value = $state['f'.$field->id];
-            if (blank($value) && $field->fillsItself() && ($field->type === 'auto_number' || ($state['o'.$field->id] ?? null) !== true)) {
+            if (blank($value) && $field->fillsItself()) {
                 continue;
             }
             $values[$field->id] = $field->takesChoices() ? self::answer($field, $value, $state['t'.$field->id] ?? null, $person) : $value;

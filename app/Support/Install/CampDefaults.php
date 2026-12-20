@@ -4,7 +4,7 @@ namespace App\Support\Install;
 
 /**
  * What a camp for children needs on top of a club with children (ChildrenDefaults; N11, S15 and S20): the whole safety sheet
- * (vaccinations, with whom a child is insured, swimming), the membership type and the event role of junior counsellors, and the event
+ * (vaccinations, with whom a child is insured, swimming), the event role of junior counsellors, and the event
  * type of a camp with roles by age, a deposit and the discount for siblings. Made by the template "camp", and by "Create camp content"
  * in the global settings.
  *
@@ -19,7 +19,6 @@ class CampDefaults
     {
         return Defaults::inLanguage($locale, function () use ($locale): array {
             $created = app(ChildrenDefaults::class)->install($locale, camp: true);
-            $created['membership_types'] += (int) ChildrenDefaults::membershipType('junior_counsellor', $locale === 'en' ? 'Junior counsellor' : 'Nachwuchs-Betreuung', 60);
             if (! ChildrenDefaults::hasTemplateWith('junior_counsellor')) {
                 app(EventTemplateDefaults::class)->installCamp($locale !== 'en');
                 $created['event_templates']++;

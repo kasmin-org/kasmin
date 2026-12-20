@@ -53,16 +53,13 @@ class PersonField extends BaseModel
     public const TYPES = ['text', 'number', 'date', 'choice', 'auto_number'];
 
     /**
-     * When a field gets its value by itself. An automatic number (P7, 0.43): for every new person, with the first yearly
-     * membership (default), with the first membership of any kind (also one for the duration of an event), or only by hand.
-     * A date (N11, 36), e.g. the day of joining: the first day of such a membership, while it is empty; only by hand by default.
+     * When an automatic number is given: to every new person, with the first lasting membership (default), with the first membership of
+     * any kind (also one for the duration of an event), or only by hand. No other type fills itself in – the days of joining and leaving
+     * are worked out from the memberships (MemberDates), not kept in a field.
      */
-    public const array AUTO_ASSIGN = [
-        'auto_number' => ['new', 'year_membership', 'any_membership', 'manual'],
-        'date' => ['year_membership', 'any_membership', 'manual'],
-    ];
+    public const array AUTO_ASSIGN = ['auto_number' => ['new', 'year_membership', 'any_membership', 'manual']];
 
-    public const array DEFAULT_AUTO_ASSIGN = ['auto_number' => 'year_membership', 'date' => 'manual'];
+    public const array DEFAULT_AUTO_ASSIGN = ['auto_number' => 'year_membership'];
 
     /** For whom the field is (P8, 0.43): everybody, or only the members of the chosen groups. */
     public const APPLIES_TO = ['all', 'groups'];
@@ -187,10 +184,10 @@ class PersonField extends BaseModel
         return is_string($given) && in_array($given, self::AUTO_ASSIGN[$type] ?? [], true) ? $given : $default;
     }
 
-    /** Whether Kasmin can fill the field in for everybody without a value: a number always, a date that follows the memberships. */
+    /** Whether Kasmin fills the field in by itself: an automatic number. */
     public function fillsItself(): bool
     {
-        return $this->type === 'auto_number' || ($this->type === 'date' && self::autoAssignOf($this->type, $this->auto_assign) !== 'manual');
+        return $this->type === 'auto_number';
     }
 
     /** The column of person_field_values that holds the value. */

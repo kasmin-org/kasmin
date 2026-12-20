@@ -210,7 +210,7 @@ class SignUps
             $groupId = isset($data['public_form_id']) ? PublicForm::query()->whereKey($data['public_form_id'])->value('group_id') : null;
             $group = $groupId !== null ? Group::query()->whereKey($groupId)->where('kind', 'manual')->first() : null;
             if ($group !== null) {
-                GroupMembers::join($group, $person->id, 'public_form', trigger: false); // never into a group with roles
+                GroupMembers::join($group, $person->id, 'public_form', trigger: false);
             }
             Audit::record('registration.guardian', $person, null, ['source' => 'public_form'], 'system');
             app(Notifier::class)->event('registrations', __('portal.notify_signup', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));

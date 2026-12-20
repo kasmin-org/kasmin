@@ -125,13 +125,12 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools of 0.34 for memberships, the newsletter and roles through groups, by the scopes they need via MCP.
+     * The tools of 0.34 for memberships and the newsletter, by the scopes they need via MCP.
      */
     private const array MEMBERSHIP_TOOLS = [
-        'people:read' => ['list_group_roles', 'get_newsletter', 'list_newsletter_subscribers', 'get_person_newsletter'],
+        'people:read' => ['get_newsletter', 'list_newsletter_subscribers', 'get_person_newsletter'],
         'people:write' => ['delete_membership', 'end_memberships', 'set_person_newsletter'],
         'settings:write' => ['update_newsletter'],
-        'roles:write,approvals:decide' => ['assign_group_role', 'remove_group_role'],
     ];
 
     /**
@@ -732,8 +731,8 @@ class McpParityTest extends TestCase
                 $this->refused($none, $name, ['group' => 1, 'id' => 1, 'person' => 'x', 'people' => ['x'], 'ends_on' => '2027-01-01', 'subscribed' => true, 'role' => 'x'], 'refused without its scope');
             }
         }
-        // Roles of groups also need approvals:decide via MCP.
-        $this->assertNotContains('assign_group_role', $this->listed($this->token(['people:read', 'roles:write'])));
+        // Roles also need approvals:decide via MCP.
+        $this->assertNotContains('assign_role', $this->listed($this->token(['people:read', 'roles:write'])));
     }
 
     public function test_tools_of_the_address_book_and_the_letters_are_listed_by_scope(): void

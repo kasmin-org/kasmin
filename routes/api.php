@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\FixedAssetsController;
 use App\Http\Controllers\Api\FormsController;
 use App\Http\Controllers\Api\FundsController;
-use App\Http\Controllers\Api\GroupRolesController;
 use App\Http\Controllers\Api\GroupsController;
 use App\Http\Controllers\Api\GuardiansController;
 use App\Http\Controllers\Api\HeldMailsController;
@@ -325,9 +324,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::delete('/groups/{group}', [GroupsController::class, 'destroy'])->whereNumber('group');
     Route::post('/groups/{group}/members', [GroupsController::class, 'addMember'])->whereNumber('group');
     Route::delete('/groups/{group}/members/{person}', [GroupsController::class, 'removeMember'])->whereNumber('group');
-    Route::get('/groups/{group}/roles', [GroupRolesController::class, 'index'])->whereNumber('group');
-    Route::post('/groups/{group}/roles', [GroupRolesController::class, 'store'])->whereNumber('group');
-    Route::delete('/groups/{group}/roles/{assignment}', [GroupRolesController::class, 'destroy'])->whereNumber(['group', 'assignment']);
 
     Route::get('/forms', [FormsController::class, 'index']);
     Route::get('/forms/{form}/definition', [FormsController::class, 'definition']);

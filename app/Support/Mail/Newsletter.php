@@ -116,7 +116,7 @@ final class Newsletter
             'not' => $people->whereNotIn($people->qualifyColumn('id'), $subscribed),
             'only' => $people->whereIn($people->qualifyColumn('id'), $subscribed)
                 ->whereDoesntHave('memberships')->whereDoesntHave('participations')->whereDoesntHave('guardians')->whereDoesntHave('wards')
-                ->whereDoesntHave('roleAssignments')->whereDoesntHave('groups', fn (Builder $group) => $group->whereHas('roleAssignments')),
+                ->whereDoesntHave('roleAssignments'),
             default => $people,
         };
     }

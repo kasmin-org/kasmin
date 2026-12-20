@@ -10,8 +10,6 @@ use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\ContactPoint;
-use App\Models\Group;
-use App\Models\GroupRoleAssignment;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -587,21 +585,15 @@ class PersonLoginTest extends TestCase
         // A confirmed address the token does not replace: Robin changes it in the portal.
         $this->withToken($token)->patchJson("/api/v1/people/{$robin->public_id}", ['email' => 'robin.new@example.org'])->assertUnprocessable();
         $this->assertNull(Logins::find('robin.new@example.org'));
-        // 0.34.1: neither for somebody whose role for the admin interface – directly or through a group – begins later.
+        // 0.34.1: neither for somebody whose role for the admin interface begins later.
         $soon = $this->person('Sol', 'sol@example.org', confirmed: false);
         $soon->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id'), 'starts_on' => now()->addMonth()->toDateString()]);
-        $later = $this->person('Lee');
-        $team = Group::query()->create(['name' => 'Board 2028', 'kind' => 'manual']);
-        GroupRoleAssignment::query()->create(['group_id' => $team->id, 'role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        DB::table('group_memberships')->insert(['group_id' => $team->id, 'person_id' => $later->id, 'starts_on' => now()->addMonth()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
-        foreach ([$soon, $later] as $future) {
-            $this->assertFalse(Permissions::administrative($future), 'not today');
-            $this->withToken($token)->patchJson("/api/v1/people/{$future->public_id}", ['email' => 'attacker.'.$future->first_name.'@example.org'])->assertForbidden();
-        }
+        $this->assertFalse(Permissions::administrative($soon), 'not today');
+        $this->withToken($token)->patchJson("/api/v1/people/{$soon->public_id}", ['email' => 'attacker.sol@example.org'])->assertForbidden();
         // In the admin interface an administrator may.
         $this->actingAs($ada);
-        $later->fill(['email' => 'lee@example.org'])->save();
-        $this->assertSame($later->id, Logins::find('lee@example.org')?->id);
+        $soon->fill(['email' => 'sol.new@example.org'])->save();
+        $this->assertSame($soon->id, Logins::find('sol.new@example.org')?->id);
     }
 
     public function test_a_session_from_before_the_lock_stays_ended_after_the_lock_is_lifted(): void

@@ -26,7 +26,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Mcp\Server\Attributes\Name;
 use ReflectionClass;
 use Tests\Support\WholeAccounting;
@@ -270,7 +269,7 @@ class RestMcpParityTest extends TestCase
         $limited = $this->token($this->allScopesBut('approvals:decide', 'finance:sepa'));
         $hidden = array_diff(array_keys($this->listed($this->token(ApiToken::SCOPES))), array_keys($this->listed($limited)));
         // The tools of the special right approvals:decide: deciding approvals, roles, locks, releasing money, mails that wait.
-        $this->assertEqualsCanonicalizing(['decide_approval', 'assign_role', 'remove_role', 'assign_group_role', 'remove_group_role', 'lock_login', 'unlock_login',
+        $this->assertEqualsCanonicalizing(['decide_approval', 'assign_role', 'remove_role', 'lock_login', 'unlock_login',
             'approve_expense_claim', 'cancel_expense_claim_approval', 'cancel_cash_payout', 'pay_expense_claims', 'mark_refund_done', 'pay_supplier_invoice', 'pay_supplier_invoices', 'write_off_deferrals', 'approve_held_mail', 'discard_held_mail'], array_values($hidden));
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1990-01-01']);
         $claim = app(ExpenseClaims::class)->submit($robin, ['date' => '2027-06-01', 'amount_cents' => 1250, 'purpose' => 'Paper']);

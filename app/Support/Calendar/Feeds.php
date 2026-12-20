@@ -3,11 +3,9 @@
 namespace App\Support\Calendar;
 
 use App\Models\Event;
-use App\Models\GroupRoleAssignment;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RoleAssignment;
-use App\Support\Auth\GroupRoles;
 use App\Support\LocalTime;
 use App\Support\People\Children;
 use Illuminate\Database\Eloquent\Builder;
@@ -88,9 +86,8 @@ final class Feeds
         $today = LocalTime::today()->toDateString();
         $assignments = RoleAssignment::query()->with('role')->where('person_id', $person->id)->whereNotNull('event_id')
             ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->get();
-        $roles = [...$assignments->all(), ...GroupRoles::assignmentsOf($person)->filter(fn (GroupRoleAssignment $a) => $a->event_id !== null)->all()];
-        $events = $this->events()->whereIn('id', array_map(fn (RoleAssignment|GroupRoleAssignment $a) => (int) $a->event_id, $roles))->get()->keyBy('id');
-        foreach ($roles as $assignment) {
+        $events = $this->events()->whereIn('id', $assignments->pluck('event_id'))->get()->keyBy('id');
+        foreach ($assignments as $assignment) {
             $event = $events->get((int) $assignment->event_id);
             if ($event !== null && $assignment->role !== null) {
                 $add($event, (string) __('calendar.feed.role', ['role' => $assignment->role->label()]));

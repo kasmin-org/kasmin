@@ -94,7 +94,7 @@ class Permissions
     }
 
     /**
-     * The roles a person has today, directly or through a group – once per request (or job), like the own events.
+     * The roles a person has today – once per request (or job), like the own events.
      *
      * @return list<Role>
      */
@@ -115,9 +115,8 @@ class Permissions
         $today = LocalTime::today()->toDateString();
         $ids = collect();
         $byRole = false;
-        // Roles of the person and of the groups it is a member of today, both with an optional event.
         $assignments = $person->roleAssignments()->with('role')->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->get();
-        foreach ([...$assignments->all(), ...GroupRoles::assignmentsOf($person)->all()] as $assignment) {
+        foreach ($assignments as $assignment) {
             $role = $assignment->role;
             if ($role === null || ! $role->ownEventsOnly() || ($admin && ! $role->is_admin)) {
                 continue;
@@ -145,7 +144,7 @@ class Permissions
 
     /**
      * Whether the person may enter events of its own: a role for the admin interface with the right "create own
-     * events", directly or through a group. It enters only itself as organiser and edits the events it organises.
+     * events". It enters only itself as organiser and edits the events it organises.
      */
     public static function createsOwnEvents(Person $person): bool
     {
@@ -250,8 +249,8 @@ class Permissions
     }
 
     /**
-     * Whether the person has a role for the admin interface today or will have one: a role given to it, or to a group of
-     * its, that has not ended (also one that begins later).
+     * Whether the person has a role for the admin interface today or will have one: a role given to it that has not
+     * ended (also one that begins later).
      */
     public static function administrativeNowOrLater(?Person $person): bool
     {
@@ -261,16 +260,25 @@ class Permissions
         if (self::administrative($person)) {
             return true;
         }
-        $today = LocalTime::today()->toDateString();
-        $admin = Role::query()->where('is_admin', true)->select('id');
-        $running = fn (string $table) => fn ($q) => $q->whereNull($table.'.ends_on')->orWhereDate($table.'.ends_on', '>=', $today);
-        if (DB::table('role_assignments')->where('person_id', $person->id)->whereIn('role_id', $admin)->where($running('role_assignments'))->exists()) {
-            return true;
-        }
-        $groups = DB::table('group_memberships')->where('person_id', $person->id)->where($running('group_memberships'))->select('group_id');
 
-        return DB::table('group_role_assignments')->join('groups', 'groups.id', '=', 'group_role_assignments.group_id')->where('groups.kind', 'manual')
-            ->whereIn('group_role_assignments.role_id', $admin)->whereIn('group_role_assignments.group_id', $groups)->exists();
+        return DB::table('role_assignments')->where('person_id', $person->id)->whereIn('role_id', Role::query()->where('is_admin', true)->select('id'))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))->exists();
+    }
+
+    /**
+     * People who have one of the roles today.
+     *
+     * @param  array<int|string>  $roleIds
+     * @return list<int>
+     */
+    public static function holders(array $roleIds): array
+    {
+        $today = LocalTime::today()->toDateString();
+
+        return array_values(RoleAssignment::query()->whereIn('role_id', $roleIds)
+            ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))
+            ->pluck('person_id')->map(fn ($id) => (int) $id)->unique()->all());
     }
 
     /** @return list<int> people who are administrators today and may log in (not locked, with a login address) */

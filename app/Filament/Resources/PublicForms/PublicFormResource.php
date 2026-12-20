@@ -9,7 +9,6 @@ use App\Filament\Support\Switches\SwitchColumn;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Form;
-use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
@@ -93,7 +92,7 @@ class PublicFormResource extends Resource
             Select::make('role_key')->label(__('admin.event.role'))->options(fn ($get) => EventRole::optionsOf(filled($get('event_id')) ? (int) $get('event_id') : null))->visible($is('event'))->required($is('event')),
             Select::make('form_id')->searchable()->label(__('public.questions'))->visible($is('application'))
                 ->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all()),
-            Select::make('group_id')->searchable()->label(__('public.group'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_group_hint') : null)->options(fn () => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->whereDoesntHave('roleAssignments'))), // never a group with roles
+            Select::make('group_id')->searchable()->label(__('public.group'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_group_hint') : null)->options(fn () => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual'))),
             Select::make('membership_type_id')->searchable()->label(__('admin.finance.membership_type'))->visible($is('application'))
                 ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
             Checkbox::make('needs_approval')->label(__('public.needs_approval'))->default(true)->visible($is('application')),

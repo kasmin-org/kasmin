@@ -256,7 +256,6 @@ class Payments
                     GroupMembers::leave($group, $person->id);
                 }
             }
-            // Never into a group with roles: GroupMembers::join refuses it.
             $group = $installment->paid_add_group_id !== null ? Group::query()->find($installment->paid_add_group_id) : null;
             if ($group !== null) {
                 GroupMembers::join($group, $person->id, 'payment', trigger: false);

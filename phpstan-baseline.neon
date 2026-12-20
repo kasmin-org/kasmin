@@ -915,24 +915,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 3
-			path: app/Filament/Resources/Groups/RelationManagers/RolesRelationManager.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/Groups/RelationManagers/RolesRelationManager.php
-
-		-
-			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
-			identifier: callable.nonCallable
-			count: 1
-			path: app/Filament/Resources/Groups/RelationManagers/RolesRelationManager.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
 			count: 1
 			path: app/Filament/Resources/Groups/RelationManagers/WaitlistRelationManager.php
 
@@ -2945,12 +2927,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/FundsController.php
-
-		-
-			message: '#^Parameter \#1 \$id of method App\\Http\\Controllers\\Api\\ApiController\:\:event\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/GroupRolesController.php
 
 		-
 			message: '#^Cannot access offset ''roles'' on mixed\.$#'
@@ -5167,12 +5143,6 @@ parameters:
 			path: app/Support/Accounting/FourEyes.php
 
 		-
-			message: '#^Parameter \#1 \$roleIds of static method App\\Support\\Auth\\GroupRoles\:\:holders\(\) expects iterable\<int\|string\>, Illuminate\\Support\\Collection\<\(int\|string\), mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Accounting/FourEyes.php
-
-		-
 			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
 			identifier: arrayFilter.strict
 			count: 1
@@ -5629,30 +5599,6 @@ parameters:
 			path: app/Support/Audit/AuditRetention.php
 
 		-
-			message: '#^Cannot call method orWhereDate\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 6
-			path: app/Support/Auth/GroupRoles.php
-
-		-
-			message: '#^Cannot call method whereNull\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 6
-			path: app/Support/Auth/GroupRoles.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: app/Support/Auth/GroupRoles.php
-
-		-
-			message: '#^Parameter \#1 \$value of function collect expects Illuminate\\Contracts\\Support\\Arrayable\<\(int\|string\), int\|string\>\|iterable\<\(int\|string\), int\|string\>\|null, iterable\<int\|string\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Auth/GroupRoles.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 3
@@ -5996,12 +5942,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,mixed\>\:\:map\(\) expects callable\(mixed, int\)\: array\{approval_run_id\: int\}, Closure\(App\\Models\\AutomationRun\)\: array\{approval_run_id\: int\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Support/Automations/Approvals.php
-
-		-
-			message: '#^Parameter \#1 \$roleIds of static method App\\Support\\Auth\\GroupRoles\:\:holders\(\) expects iterable\<int\|string\>, Illuminate\\Support\\Collection\<\(int\|string\), mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Support/Automations/Approvals.php
@@ -11261,18 +11201,6 @@ parameters:
 			identifier: ternary.shortNotAllowed
 			count: 1
 			path: tests/Feature/Audit/AuditCategoriesTest.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: tests/Feature/Auth/GroupRolesTest.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 1
-			path: tests/Feature/Auth/GroupRolesTest.php
 
 		-
 			message: '#^Cannot access offset ''reason'' on mixed\.$#'

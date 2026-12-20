@@ -8,7 +8,6 @@ use App\Models\ApiToken;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Group;
-use App\Models\GroupRoleAssignment;
 use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Participation;
@@ -228,7 +227,7 @@ class RuleGroupsNowTest extends TestCase
         $this->assertSame(['Alex', 'Gina'], $this->adults->people()->orderBy('first_name')->pluck('first_name')->all());
     }
 
-    public function test_a_mass_action_and_roles_through_a_group(): void
+    public function test_a_mass_action_and_roles_of_several_people(): void
     {
         $this->actingAs($this->admin());
         $team = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
@@ -238,10 +237,10 @@ class RuleGroupsNowTest extends TestCase
         Livewire::test(ListPeople::class)->callTableBulkAction('add_to_group', $people, ['group_id' => $team->id])->assertHasNoTableBulkActionErrors();
         $this->assertSame(3, $inTeam->people()->count());
 
-        // A role for everybody in the team: the rule "has role" fits all three at once.
+        // A role for each of them: the rule "has role" fits all three.
         $role = Role::query()->whereNotIn('key', ['administrator'])->orderBy('id')->firstOrFail();
         $withRole = $this->ruleGroup('With the role', [['field' => 'role', 'value' => $role->id]]);
-        GroupRoleAssignment::query()->create(['group_id' => $team->id, 'role_id' => $role->id]);
+        $people->each(fn (Person $person) => $person->roleAssignments()->create(['role_id' => $role->id]));
         app(RuleGroupRefresh::class)->flush();
         $this->assertSame(3, $withRole->people()->count());
     }

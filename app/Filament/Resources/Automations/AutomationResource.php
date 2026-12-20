@@ -17,7 +17,6 @@ use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Form;
-use App\Models\Group;
 use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Models\Role;
@@ -229,8 +228,7 @@ class AutomationResource extends Resource
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
                 Select::make('to')->label(__('automations.to'))->visible($is('send_mail'))->options(fn ($state) => self::recipients('automations.step_to', $state))->default('template'),
                 Select::make('group_id')->searchable()->label(__('admin.group.singular'))->visible($is('add_group', 'remove_group'))->required($is('add_group', 'remove_group'))
-                    // An automation never adds anybody to a group with roles; it may remove.
-                    ->options(fn ($get) => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->when($get('type') === 'add_group', fn (Builder $q) => $q->whereDoesntHave('roleAssignments')))),
+                    ->options(fn () => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual'))),
                 Select::make('status')->label(__('admin.event.status'))->visible($is('set_status'))->required($is('set_status'))->options(fn () => collect(__('events.status'))->only(Custom::STATUSES)->all()),
                 TextInput::make('text')->label(__('automations.task'))->visible($is('notify_team'))->required($is('notify_team'))->maxLength(250),
                 TextInput::make('name')->label(__('automations.webhook_name'))->visible($is('webhook'))->required($is('webhook'))->alphaDash()->maxLength(60),

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\FourEyes;
-use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
@@ -237,15 +236,14 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return $this->hasMany(LoginToken::class);
     }
 
-    /** A role that opens the admin interface, directly or through a group. */
+    /** A role that opens the admin interface. */
     public function isAdministrative(): bool
     {
         return Permissions::administrative($this);
     }
 
     /**
-     * The role administrator today. It is never given through a group, so the assignments of the person are enough;
-     * this also works while an upgrade of the database is pending (the login of administrators, who run it).
+     * The role administrator today. This also works while an upgrade of the database is pending (the login of administrators, who run it).
      */
     public function isAdministrator(): bool
     {
@@ -382,7 +380,7 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
         return $this->hasMany(RoleAssignment::class);
     }
 
-    /** @return list<string> keys of the roles active today: given to the person or to a group it is a member of today, one query */
+    /** @return list<string> keys of the roles active today, one query */
     public function activeRoleKeys(): array
     {
         $today = LocalTime::today()->toDateString();
@@ -393,13 +391,11 @@ class Person extends BaseModel implements AuthenticatableContract, AuthorizableC
     /** @return list<string> */
     private function readRoleKeys(string $today): array
     {
-        $direct = DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')->where('role_assignments.person_id', $this->id)
+        /** @var list<string> $keys */
+        $keys = DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')->where('role_assignments.person_id', $this->id)
             ->where(fn ($q) => $q->whereNull('role_assignments.starts_on')->orWhereDate('role_assignments.starts_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))
-            ->select('roles.key');
-
-        /** @var list<string> $keys */
-        $keys = array_values(array_unique($direct->union(GroupRoles::keysQuery($this->id))->pluck('key')->map(fn ($key) => (string) $key)->all()));
+            ->distinct()->pluck('roles.key')->all();
 
         return $keys;
     }

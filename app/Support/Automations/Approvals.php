@@ -7,8 +7,8 @@ use App\Models\AutomationRun;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Logins;
+use App\Support\Auth\Permissions;
 use App\Support\Language;
 use App\Support\LocalTime;
 use App\Support\Mail\Composer;
@@ -29,10 +29,10 @@ class Approvals
     public function approvers(AutomationRun $run): Collection
     {
         $roles = $run->automation?->approverRoles() ?? ['board', 'administrator'];
-        $roleIds = Role::query()->whereIn('key', $roles)->pluck('id');
+        $roleIds = Role::query()->whereIn('key', $roles)->get()->modelKeys();
 
-        // Directly or through a group; only people who may log in (not locked).
-        return Logins::scope(Person::query())->whereIn('id', GroupRoles::holders($roleIds))->orderBy('id')->get();
+        // Only people who may log in (not locked).
+        return Logins::scope(Person::query())->whereIn('id', Permissions::holders($roleIds))->orderBy('id')->get();
     }
 
     /**

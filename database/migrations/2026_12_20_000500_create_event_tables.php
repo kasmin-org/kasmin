@@ -404,15 +404,6 @@ return new class extends Migration
                 $table->foreignId('event_id')->nullable()->constrained()->cascadeOnDelete();
                 $table->datetimes();
             });
-
-            Schema::create('group_role_assignments', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('group_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('role_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('event_id')->nullable()->constrained()->cascadeOnDelete();
-                $table->datetimes();
-                $table->index(['group_id', 'role_id']);
-            });
         });
     }
 };

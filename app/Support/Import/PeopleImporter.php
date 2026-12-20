@@ -748,7 +748,7 @@ class PeopleImporter
             if ($group->wasRecentlyCreated) {
                 $this->recordCreated($group);
             }
-            GroupMembers::join($group, $person->id, 'import', trigger: false); // a group with roles: only an administrator's import
+            GroupMembers::join($group, $person->id, 'import', trigger: false);
         }
     }
 

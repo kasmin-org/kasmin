@@ -10,14 +10,11 @@ use App\Filament\Resources\Groups\Tables\GroupsTable;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Models\Group;
-use App\Support\Auth\GroupRoles;
-use App\Support\Auth\Permissions;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 
 class GroupResource extends Resource
 {
@@ -30,13 +27,6 @@ class GroupResource extends Resource
     }
 
     protected static ?string $model = Group::class;
-
-    /** A group with roles is deleted only by administrators: it takes the roles of its members. */
-    public static function canDelete(Model $record): bool
-    {
-        // A group that custom fields or forms are for may go as well: it drops out of their setting (0.50; the dialog says which).
-        return static::mayEdit() && (! $record instanceof Group || ! GroupRoles::grantsRoles($record) || Permissions::administrator());
-    }
 
     public static function getModelLabel(): string
     {
@@ -64,7 +54,6 @@ class GroupResource extends Resource
     {
         return [
             RelationManagers\PeopleRelationManager::class,
-            RelationManagers\RolesRelationManager::class,
             RelationManagers\WaitlistRelationManager::class,
         ];
     }

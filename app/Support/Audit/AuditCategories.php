@@ -55,7 +55,7 @@ final class AuditCategories
 
     /** Models whose changes are logged by themselves (Auditable: "Invoice.created", "Invoice.updated", "Invoice.deleted"). */
     private const array MODELS = [
-        'Role' => 'security', 'RoleAssignment' => 'security', 'GroupRoleAssignment' => 'security',
+        'Role' => 'security', 'RoleAssignment' => 'security',
         'Person' => 'people', 'ContactPoint' => 'people', 'Membership' => 'people', 'MembershipType' => 'people', 'Group' => 'people',
         'GroupWaitlistEntry' => 'people', 'PersonField' => 'people', 'PersonFieldSection' => 'people',
         'Event' => 'events', 'EventSeries' => 'events', 'EventRole' => 'events', 'EventPrice' => 'events', 'EventInstallment' => 'events',

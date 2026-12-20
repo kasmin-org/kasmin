@@ -9,7 +9,6 @@ use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
-use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\LocalTime;
 use App\Support\People\Children;
@@ -39,8 +38,7 @@ class PeopleBulkActions
     public static function make(?Closure $ids = null): array
     {
         $ids ??= fn (Collection $records) => array_values($records->modelKeys());
-        // Groups with roles take and lose members only by administrators.
-        $manual = fn (): array => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual')->unless(Permissions::administrator(), fn (Builder $q) => $q->whereDoesntHave('roleAssignments')));
+        $manual = fn (): array => GroupTree::options(fn (Builder $q) => $q->where('kind', 'manual'));
 
         return [
             BulkAction::make('add_to_group')->label(__('admin.bulk.add_to_group'))->icon('heroicon-o-user-plus')
@@ -80,7 +78,6 @@ class PeopleBulkActions
         $group = Group::query()->where('kind', 'manual')->findOrFail($groupId);
         $added = 0;
         foreach (Person::query()->whereKey($personIds)->whereNull('anonymised_at')->get() as $person) {
-            // A group with roles only takes members from administrators.
             if (GroupMembers::join($group, $person->id, 'bulk', trigger: false)) {
                 $added++;
             }
@@ -94,19 +91,13 @@ class PeopleBulkActions
     public static function removeFromGroup(int $groupId, array $personIds): int
     {
         $group = Group::query()->where('kind', 'manual')->findOrFail($groupId);
-        GroupRoles::mayChangeMembers($group, 'bulk', false); // a group with roles: administrators only
         $members = $group->people()->whereIn('people.id', $personIds)->pluck('people.id')->map(fn ($id) => (int) $id)->all();
         $removed = DB::table('group_memberships')->where('group_id', $group->id)->whereIn('person_id', $personIds)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', LocalTime::today()->toDateString()))
             ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (0.43)
         Audit::record('group.members_removed', $group, meta: ['count' => $removed]);
-        // Groups with the rule "is in group X" or "has role" (roles through the group) follow at once (0.50).
+        // Groups with the rule "is in group X" follow at once (0.50).
         app(RuleGroupRefresh::class)->mark($members);
-        if (GroupRoles::grantsRoles($group)) {
-            foreach ($members as $id) {
-                GroupRoles::membersChanged($group, $id, false, 'bulk');
-            }
-        }
 
         return $removed;
     }

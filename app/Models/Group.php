@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use App\Support\Auth\GroupRoles;
 use App\Support\LocalTime;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupTree;
@@ -34,15 +33,12 @@ class Group extends BaseModel
 
     protected static function booted(): void
     {
-        // A group with roles stays kept by hand and without waitlist; deleting it takes the roles, logged one by one.
         static::saving(function (Group $group): void {
-            GroupRoles::guardGroup($group);
             GroupTree::guard($group); // no circle of subgroups
         });
         // Custom fields and forms only for this group: it drops out of their setting, the last one makes them for everybody.
         // Nothing is returned: a "deleting" listener that returns something ends the listeners after it.
         static::deleting(function (Group $group): void {
-            $group->roleAssignments()->get()->each(fn (GroupRoleAssignment $assignment) => $assignment->delete());
             GroupDeletion::dropFromSettings($group);
         });
     }
@@ -51,12 +47,6 @@ class Group extends BaseModel
     public function auditShown(string $key, mixed $value): mixed
     {
         return $key === 'filter' && is_array($value) ? RuleInput::logged($value) : $value;
-    }
-
-    /** @return HasMany<GroupRoleAssignment, $this> roles everybody in the group has */
-    public function roleAssignments(): HasMany
-    {
-        return $this->hasMany(GroupRoleAssignment::class);
     }
 
     /** @return HasMany<GroupWaitlistEntry, $this> */

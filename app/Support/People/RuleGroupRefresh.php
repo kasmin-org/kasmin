@@ -5,7 +5,6 @@ namespace App\Support\People;
 use App\Models\ApiToken;
 use App\Models\Consent;
 use App\Models\Group;
-use App\Models\GroupRoleAssignment;
 use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
@@ -247,12 +246,6 @@ class RuleGroupRefresh
                 app(self::class)->mark((int) $person->id);
             }
         });
-        // Roles through a group: every member may now fit a rule "has role" or no longer.
-        $groupMembers = function (GroupRoleAssignment $assignment): void {
-            app(self::class)->mark(self::membersOf((int) $assignment->getAttribute('group_id')));
-        };
-        GroupRoleAssignment::saved($groupMembers);
-        GroupRoleAssignment::deleted($groupMembers);
         // A deleted group: its members leave it, groups with the rule "is in group X" follow.
         Group::deleting(function (Group $group): void {
             app(self::class)->mark(self::membersOf((int) $group->id));

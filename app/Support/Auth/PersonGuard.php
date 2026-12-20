@@ -69,7 +69,7 @@ class PersonGuard extends SessionGuard
 
     /**
      * Remembered devices are only for people without a role for the admin interface: every login of an administrative person
-     * is reported to the administrators. Somebody who got such a role (also through a group) after the device was
+     * is reported to the administrators. Somebody who got such a role after the device was
      * remembered logs in again with a link or code.
      *
      * @param  Recaller  $recaller

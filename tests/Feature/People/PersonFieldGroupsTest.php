@@ -393,7 +393,7 @@ class PersonFieldGroupsTest extends TestCase
         $form = Form::query()->create(['name' => 'Camp sheet', 'kind' => 'person', 'applies_to' => 'groups', 'active' => true]);
         Audience::setGroups($form, 'groups', [$this->team->id]);
         $left = $this->person('Mia', true);
-        GroupMembers::leave($this->team, $left->id, 'manual');
+        GroupMembers::leave($this->team, $left->id);
         $never = $this->person('Otto', false);
         $forms = app(Forms::class);
         $this->assertSame(['not_applicable', 'not_applicable'], [$forms->status($form, $left), $forms->status($form, $never)]);

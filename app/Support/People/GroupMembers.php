@@ -9,8 +9,6 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Support\Audit\Audit;
-use App\Support\Auth\GroupRoles;
-use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Fields\Choices;
 use App\Support\Lists\EventLists;
@@ -21,7 +19,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
-use Illuminate\Validation\Rule;
 
 /**
  * Members of groups. Dynamic and event groups are recalculated; memberships are ended, never deleted, so the
@@ -34,9 +31,6 @@ class GroupMembers
 
     /** @var array<string, PersonField|null> */
     private array $ruleFields = [];
-
-    /** @var array<int, list<int>> role ids through groups by person, while the rules of a group are checked */
-    private array $groupRoles = [];
 
     /** @var array<string, array<int, int>> who is subscribed to the newsletter or only gets it, by person, while rules are checked */
     private array $newsletter = [];
@@ -270,9 +264,6 @@ class GroupMembers
             }
         }
 
-        // Roles through groups count as well, read once for everybody.
-        $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson($only) : [];
-
         // In blocks of 500 people with only the relations the rules read (0.45): all people with all their memberships,
         // participations, groups and roles at once needed more than 128 MB from about 3,500 people on.
         $fields = array_column($rules, 'field');
@@ -309,8 +300,7 @@ class GroupMembers
             // Running today, and held for good: who is a member for the duration of an event only is not put into a group of the members.
             'membership' => $person->memberships->contains(fn ($m) => (int) $m->membership_type_id === (int) $value && ! $m->isForEvent() && self::today($m->starts_on, $m->ends_on)),
             'member_years' => $this->between(MemberDates::years($person), $rule),
-            'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && self::today($a->starts_on, $a->ends_on))
-                || in_array((int) $value, $this->groupRoles[$person->id] ?? [], true),
+            'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && self::today($a->starts_on, $a->ends_on)),
             'group' => (int) $value !== $group->id && $person->groups->contains('id', (int) $value),
             'newsletter' => is_string($value) && isset($this->newsletter[$value][$person->id]),
             'person_field' => $this->fieldFits($person, $rule),
@@ -449,8 +439,7 @@ class GroupMembers
     }
 
     /**
-     * Returns false if the person already was a member, or may not be added from this source: a group with roles takes new
-     * members only from administrators (GroupRoles). $trigger = false for the ways that never started automations.
+     * Returns false if the person already was a member. $trigger = false for the ways that never started automations.
      *
      * A person has at most one running membership of a group: the database refuses a second one (ended_id 0),
      * so two requests at the same moment (API and the hourly run, two API calls) add one row and run the automations
@@ -458,15 +447,13 @@ class GroupMembers
      */
     public static function join(Group $group, int $personId, string $source, bool $trigger = true): bool
     {
-        if ($group->people()->whereKey($personId)->exists() || ! GroupRoles::mayChangeMembers($group, $source, true)) {
+        if ($group->people()->whereKey($personId)->exists()) {
             return false;
         }
         $added = DB::table('group_memberships')->insertOrIgnore(['group_id' => $group->id, 'person_id' => $personId, 'ended_id' => 0, 'starts_on' => LocalTime::today()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
         if ($added === 0) {
             return false; // added at the same moment by another request
         }
-        Permissions::forget(); // roles through the group
-        GroupRoles::membersChanged($group, $personId, true, $source);
         self::changed($group, $personId);
         if ($trigger) {
             Triggers::group('on_group_joined', $group, $personId);
@@ -475,21 +462,13 @@ class GroupMembers
         return true;
     }
 
-    /**
-     * Ends the membership at the end of yesterday, so that roles of the group are gone at once. $source as for join; null for
-     * the system (automations, payments), which may always end a membership.
-     */
-    public static function leave(Group $group, int $personId, ?string $source = null): bool
+    /** Ends the membership at the end of yesterday: from now on the person is no member any more. */
+    public static function leave(Group $group, int $personId): bool
     {
-        if (! GroupRoles::mayChangeMembers($group, $source, false)) {
-            return false;
-        }
         $ended = DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', LocalTime::today()->toDateString()))
             ->update(['ends_on' => LocalTime::today()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one
         if ($ended > 0) {
-            Permissions::forget(); // roles through the group
-            GroupRoles::membersChanged($group, $personId, false, $source);
             self::changed($group, $personId);
             Triggers::group('on_group_left', $group, $personId);
         }
@@ -499,7 +478,7 @@ class GroupMembers
 
     /**
      * A person joined or left a group kept by hand (or by payments, forms, automations): groups with rules that read groups
-     * ("is in group X") or roles through groups are recalculated for the person at the end of the request (0.50). The
+     * ("is in group X") are recalculated for the person at the end of the request (0.50). The
      * groups with rules themselves are recalculated in their order by whoever changes them (updateAll, updateWithDependents,
      * RuleGroupRefresh), so their changes are not marked again.
      */

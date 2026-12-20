@@ -5,7 +5,6 @@ namespace App\Support\Accounting;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Audit\Audit;
-use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Settings;
@@ -53,13 +52,9 @@ final class FourEyes
      */
     public static function approvers(): Collection
     {
-        $roles = Role::query()->get()->filter(fn (Role $role) => ! $role->ownEventsOnly() && (Permissions::ofRole($role)['finance'] ?? null) === 'edit')->pluck('id');
-        if ($roles->isEmpty()) {
-            return collect();
-        }
+        $roles = Role::query()->get()->filter(fn (Role $role) => ! $role->ownEventsOnly() && (Permissions::ofRole($role)['finance'] ?? null) === 'edit')->modelKeys();
 
-        // Directly or through a group.
-        return Logins::scope(Person::query())->whereIn('id', GroupRoles::holders($roles))
+        return Logins::scope(Person::query())->whereIn('id', Permissions::holders($roles))
             ->orderBy('id')->get()->sortBy(fn (Person $person) => mb_strtolower($person->fullName()))->values();
     }
 

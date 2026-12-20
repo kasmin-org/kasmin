@@ -51,7 +51,6 @@ class KasminServer extends Server
         Tools\GetLogin::class, Tools\LockLogin::class, Tools\UnlockLogin::class, Tools\SetEarlyLogin::class,
         Tools\ListDuplicates::class, Tools\MergeDuplicates::class, Tools\DismissDuplicate::class,
         Tools\ListGroups::class, Tools\GetGroup::class, Tools\CreateGroup::class, Tools\UpdateGroup::class, Tools\DeleteGroup::class, Tools\AddGroupMember::class, Tools\RemoveGroupMember::class,
-        Tools\ListGroupRoles::class, Tools\AssignGroupRole::class, Tools\RemoveGroupRole::class, // roles through groups (0.34)
         // Events
         Tools\ListEvents::class, Tools\GetEvent::class, Tools\CreateEvent::class, Tools\UpdateEvent::class, Tools\CancelEvent::class, Tools\ReinstateEvent::class, Tools\GetEventSchedule::class,
         Tools\ListEventSeries::class, Tools\CreateEventSeries::class, Tools\UpdateEventSeries::class, Tools\PreviewEventSeriesDeletion::class, Tools\DeleteEventSeries::class, // deleting (0.42)

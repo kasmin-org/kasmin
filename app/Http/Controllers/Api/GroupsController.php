@@ -6,21 +6,18 @@ use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\Person;
-use App\Support\Auth\GroupRoles;
 use App\Support\People\GroupDeletion;
 use App\Support\People\GroupMembers;
 use App\Support\People\GroupTree;
 use App\Support\People\RuleInput;
 use App\Support\Records\Records;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Groups and their members. Scopes: people:read, people:write. The members of a group with roles are changed only
- * with a token of an administrator that also has roles:write (a token for AI assistants also approvals:decide), else 403.
+ * Groups and their members. Scopes: people:read, people:write.
  */
 class GroupsController extends ApiController
 {
@@ -29,7 +26,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:read');
 
-        return response()->json(['data' => Group::query()->withCount('people')->with('event', 'roleAssignments.role', 'roleAssignments.event')->orderBy('name')->get()->map(fn (Group $g) => $this->present($g))->values()]);
+        return response()->json(['data' => Group::query()->withCount('people')->with('event')->orderBy('name')->get()->map(fn (Group $g) => $this->present($g))->values()]);
     }
 
     /** One group with its members. */
@@ -64,8 +61,7 @@ class GroupsController extends ApiController
     }
 
     /**
-     * Deletes a group; its members leave it, groups with the rule "is in group X" follow at once. A group with roles
-     * only with a token of an administrator that also has roles:write (a token for AI assistants also approvals:decide).
+     * Deletes a group; its members leave it, groups with the rule "is in group X" follow at once.
      *
      * A group that custom fields or person forms are only for: 409 with these fields and forms – "last": the group is
      * their only one, so they apply to everybody afterwards – until the request is sent again with confirm=true; then the
@@ -75,9 +71,6 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $model = Group::query()->findOrFail($group);
-        if (GroupRoles::grantsRoles($model) && ! GroupRoles::decides()) {
-            throw new AuthorizationException('A group with roles is deleted only with a token of an administrator with roles:write (a token for AI assistants also approvals:decide).');
-        }
         $confirm = $request->boolean('confirm');
         $affected = GroupDeletion::affected($model);
         if (! $confirm && ($affected['fields'] !== [] || $affected['forms'] !== [])) {
@@ -106,7 +99,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $model = $this->manual($group);
-        GroupMembers::leave($model, $this->person($person)->id, 'api');
+        GroupMembers::leave($model, $this->person($person)->id);
 
         return response()->json(['data' => $this->present($model->loadCount('people'))]);
     }
@@ -180,7 +173,6 @@ class GroupsController extends ApiController
     private function present(Group $g): array
     {
         return ['id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'parent' => $g->parent_id, 'path' => GroupTree::path($g), 'event' => $g->event?->public_id,
-            'filter' => self::filterWithNames($g), 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count'),
-            'roles' => GroupRolesController::present($g)]; // Roles everybody in the group has
+            'filter' => self::filterWithNames($g), 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count')];
     }
 }

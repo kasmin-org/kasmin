@@ -2,8 +2,6 @@
 
 namespace Tests\Feature\People;
 
-use App\Filament\Resources\Groups\Pages\EditGroup;
-use App\Filament\Resources\Groups\RelationManagers\RolesRelationManager;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\RelationManagers\EmergencyContactsRelationManager;
@@ -99,14 +97,11 @@ class MembershipsTest extends TestCase
         $this->login('administrator');
         app()->setLocale('de');
         $ann = $this->person('Ann');
-        $group = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
 
         Livewire::test(MembershipsRelationManager::class, ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class])->assertOk()
             ->assertSee('Keine Mitgliedschaften')->assertDontSee('memberships');
         Livewire::test(EmergencyContactsRelationManager::class, ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class])->assertOk()
             ->assertDontSee('emergency contact');
-        Livewire::test(RolesRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditGroup::class])->assertOk()
-            ->assertSee('Keine Rollen der Gruppe')->assertDontSee('Group Role Assignment');
     }
 
     /** A membership that never came into effect (last day = day before the first) can be saved – nothing earlier. */

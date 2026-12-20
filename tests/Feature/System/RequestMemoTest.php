@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\System;
 
-use App\Models\Group;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Auth\Permissions;
@@ -189,14 +188,12 @@ class RequestMemoTest extends TestCase
         $this->assertSame([$admin->id], Permissions::administrators());
     }
 
-    public function test_a_role_through_a_group_ends_with_the_membership(): void
+    public function test_a_role_that_is_ended_past_the_models_counts_no_longer(): void
     {
         $person = $this->person(null, 'robin@example.org');
-        $group = Group::query()->create(['name' => 'Board', 'kind' => 'manual']);
-        DB::table('group_role_assignments')->insert(['group_id' => $group->id, 'role_id' => Role::query()->where('key', 'board')->value('id'), 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('group_memberships')->insert(['group_id' => $group->id, 'person_id' => $person->id, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('role_assignments')->insert(['person_id' => $person->id, 'role_id' => Role::query()->where('key', 'board')->value('id'), 'created_at' => now(), 'updated_at' => now()]);
         $this->assertTrue(Permissions::allows($person, 'people', 'edit'));
-        DB::table('group_memberships')->where('person_id', $person->id)->delete();
+        DB::table('role_assignments')->where('person_id', $person->id)->update(['ends_on' => now()->subDay()->toDateString()]);
         $this->assertFalse(Permissions::allows($person, 'people'));
     }
 

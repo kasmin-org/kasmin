@@ -10,8 +10,6 @@ use App\Filament\Resources\Roles\Pages\ManageRoles;
 use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\EventTemplate;
-use App\Models\Group;
-use App\Models\GroupRoleAssignment;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
@@ -28,7 +26,7 @@ use Tests\TestCase;
 /**
  * The organiser of an event and the right "create own events": who has it enters events with itself as organiser and
  * edits only these; administrators and whoever may edit all events enter any person. The same rules in the admin interface,
- * through roles of groups, the REST API and MCP.
+ * the REST API and MCP.
  */
 class OrganisersTest extends TestCase
 {
@@ -210,17 +208,16 @@ class OrganisersTest extends TestCase
         $foreign->update(['organiser_id' => $me->id]);
     }
 
-    public function test_the_right_through_a_group(): void
+    public function test_the_right_ends_with_the_role(): void
     {
-        $group = Group::query()->create(['name' => 'Organisers', 'kind' => 'manual']);
-        GroupRoleAssignment::query()->create(['group_id' => $group->id, 'role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
         $member = $this->person('Gil');
-        DB::table('group_memberships')->insert(['group_id' => $group->id, 'person_id' => $member->id, 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
+        $member->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
         $me = $this->login($member);
         $this->assertTrue(Permissions::createsOwnEvents($me));
         $this->get('/admin/events/create')->assertOk();
-        DB::table('group_memberships')->where('person_id', $member->id)->update(['ends_on' => now()->subDay()->toDateString()]);
-        $this->assertFalse(Permissions::createsOwnEvents($me), 'leaving the group ends it');
+        DB::table('role_assignments')->where('person_id', $member->id)->update(['ends_on' => now()->subDay()->toDateString()]);
+        $this->assertFalse(Permissions::createsOwnEvents($me));
+        $this->get('/admin/events/create')->assertForbidden();
     }
 
     public function test_the_right_in_the_role_form(): void

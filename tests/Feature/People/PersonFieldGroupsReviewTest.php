@@ -90,7 +90,7 @@ class PersonFieldGroupsReviewTest extends TestCase
 
     /**
      * Recalculating the groups by rules for one person (API, import) read the values of the rule's field and the roles
-     * through groups of everybody – for every person written, an import of many rows read the whole table each row.
+     * of everybody – for every person written, an import of many rows read the whole table each row.
      */
     public function test_recalculating_for_one_person_reads_only_that_person(): void
     {
@@ -103,9 +103,8 @@ class PersonFieldGroupsReviewTest extends TestCase
         foreach (range(1, 20) as $i) {
             $other = Person::factory()->create();
             app(PersonFields::class)->setMany($other, [$level->id => 5]);
-            GroupMembers::join($this->team, $other->id, 'manual');
+            $other->roleAssignments()->create(['role_id' => $role->id]);
         }
-        $this->team->roleAssignments()->create(['role_id' => $role->id]); // the others have the role through the team
         $gina = Person::factory()->create();
         app(PersonFields::class)->setMany($gina, [$level->id => 4]);
 
@@ -115,7 +114,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         });
         $roleQueries = [];
         DB::listen(function ($query) use (&$roleQueries): void {
-            if (str_contains($query->sql, 'group_role_assignments')) {
+            if (str_contains($query->sql, 'role_assignments')) {
                 $roleQueries[] = [$query->sql, $query->bindings];
             }
         });
@@ -270,7 +269,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertThrows(fn () => DB::table('group_memberships')->insert(['group_id' => $this->team->id, 'person_id' => $gina->id, 'created_at' => now(), 'updated_at' => now()]),
             UniqueConstraintViolationException::class);
         // History: leaving and joining again is allowed.
-        $this->assertTrue(GroupMembers::leave($this->team, $gina->id, 'manual'));
+        $this->assertTrue(GroupMembers::leave($this->team, $gina->id));
         $this->assertTrue(GroupMembers::join($this->team, $gina->id, 'manual'));
         $this->assertSame(2, DB::table('group_memberships')->where('group_id', $this->team->id)->where('person_id', $gina->id)->count());
         $this->assertSame(1, $this->team->people()->whereKey($gina->id)->count());

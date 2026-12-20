@@ -319,7 +319,6 @@ class PublicForms
         if (is_string($newsletter) && Newsletter::enabled()) {
             Newsletter::set($person, true, 'public_form', $newsletter);
         }
-        // Never into a group with roles: GroupMembers::join refuses it.
         $group = $form->group_id !== null ? Group::query()->whereKey($form->group_id)->where('kind', 'manual')->first() : null;
         if ($group !== null) {
             GroupMembers::join($group, $person->id, 'public_form', trigger: false);

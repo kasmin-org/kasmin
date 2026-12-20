@@ -319,7 +319,7 @@ class EventForm
     private static function eventMembership(): FormFunction
     {
         $fields = fn (string $key, string $name): Fieldset => Fieldset::make($name)->statePath('roles.'.$key)->columns(['md' => 2])->schema([
-            Select::make('event_membership_type_id')->label(__('admin.finance.membership_type'))->placeholder(__('admin.event.placeholders.membership'))->options(fn () => self::membershipTypes())
+            Select::make('event_membership_type_id')->label(__('admin.finance.membership_type'))->placeholder(__('admin.event.placeholders.membership'))->searchable()->options(fn () => self::membershipTypes())
                 ->live()->dehydrated(false),
             Money::typed('event_membership_fee_cents', __('event_memberships.fee'))->dehydrated(false)->visible(fn (Get $get) => filled($get('event_membership_type_id'))),
         ]);

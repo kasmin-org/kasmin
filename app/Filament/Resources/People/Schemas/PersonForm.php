@@ -84,7 +84,7 @@ class PersonForm
         return Section::make(__('memberships.singular'))->columnSpanFull()->columns(['default' => 1, 'md' => 2])
             ->visible(fn (string $operation): bool => $operation === 'create' && Permissions::current('people', 'edit') && MembershipType::query()->exists())
             ->schema([
-                Select::make('membership_type_id')->label(__('memberships.type'))->placeholder(__('memberships.no_membership'))->live()->dehydrated(false)
+                Select::make('membership_type_id')->label(__('memberships.type'))->placeholder(__('memberships.no_membership'))->searchable()->live()->dehydrated(false)
                     ->options(fn (): array => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $type): array => [$type->id => $type->label()])->all()),
                 DatePicker::make('membership_starts_on')->label(__('memberships.joined'))->default(fn (): string => LocalTime::today()->toDateString())->required()->dehydrated(false)
                     ->visible(fn (Get $get): bool => filled($get('membership_type_id'))),

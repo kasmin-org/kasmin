@@ -298,7 +298,7 @@ class PayersTest extends TestCase
 
     public function test_membership_fees_are_one_invoice_per_payer(): void
     {
-        $type = MembershipType::query()->where('key', 'child')->firstOrFail();
+        $type = MembershipType::query()->where('key', 'associate')->firstOrFail();
         $type->update(['fee_cents' => 5000]);
         $kim = $this->child('Kim', '2014-01-01', $this->alex, register: false);
         $sam = $this->child('Sam', '2016-01-01', $this->alex, register: false);

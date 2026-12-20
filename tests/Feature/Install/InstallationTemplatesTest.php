@@ -8,6 +8,7 @@ use App\Models\EventRole;
 use App\Models\EventTemplate;
 use App\Models\Form;
 use App\Models\MailTemplate;
+use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\OwnList;
 use App\Models\OwnListColumn;
@@ -27,6 +28,7 @@ use App\Support\Install\MailTemplateDefaults;
 use App\Support\Lists\ListColumns;
 use App\Support\Lists\OwnLists;
 use App\Support\People\Children;
+use App\Support\People\MemberDates;
 use App\Support\People\PersonFields;
 use App\Support\Settings;
 use Filament\Actions\Testing\TestAction;
@@ -78,11 +80,12 @@ class InstallationTemplatesTest extends TestCase
         $this->assertNotNull($sheet->reminder_template_id, 'the mails of the safety sheet are chosen in the form');
         $this->assertSame('guardians', Automation::query()->where('key', 'event_information')->firstOrFail()->config['to'] ?? null, 'the texts of a camp');
         // N10 (17), N11 (S20): the base for adults, what every club with children has, and the camp.
-        $this->assertSame(['regular', 'supporting', 'honorary', 'former', 'child', 'junior_counsellor'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
+        // The same three membership types everywhere: children and junior counsellors are members of one of them, for good or for a camp.
+        $this->assertSame(['regular', 'associate', 'honorary'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
         $this->assertSame(['Event with registration', 'Meeting (free)', 'General meeting', 'Event for children', 'Camp (children, overnight)'], EventTemplate::query()->orderBy('id')->pluck('title')->all());
         $camp = EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->sole();
         $this->assertSame('staggered', $camp->getAttribute('sibling_mode'), 'the discount for siblings');
-        $this->assertSame(2, PersonField::query()->count());
+        $this->assertSame(['Member number'], PersonField::query()->pluck('name')->all());
         $this->assertSame('Leader', Role::query()->where('key', 'leader')->firstOrFail()->label(), 'N10: a generic name');
         $this->assertSame('Team', Role::query()->where('key', 'team')->firstOrFail()->label(), 'N10 (17): as without children');
         $this->assertTrue(MailTemplate::query()->where('key', 'safety_sheet_request')->exists());
@@ -96,7 +99,7 @@ class InstallationTemplatesTest extends TestCase
         $sheet = Form::query()->sole();
         $this->assertSame(['safety_sheet', 'children', null, true], [$sheet->key, $sheet->applies_to, $sheet->max_age, $sheet->health_data]);
         $this->assertSame(['insurance_carrier', 'insurance_number', 'diet', 'intolerances', 'allergies', 'medication', 'medical_needs', 'photos_internal', 'photos_public', 'notes'], $sheet->fields()->orderBy('sort')->pluck('key')->all());
-        $this->assertSame(['regular', 'supporting', 'honorary', 'former', 'child'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
+        $this->assertSame(['regular', 'associate', 'honorary'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
         $event = EventTemplate::query()->where('title', 'Event for children')->with('roles')->sole();
         $this->assertSame([['child', null, null], ['staff', null, null]], $event->roles->sortBy('sort')->map(fn (EventRole $r): array => [$r->role_key, $r->min_age, $r->max_age])->values()->all());
         $this->assertFalse(EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->exists());
@@ -124,11 +127,9 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(0, Form::query()->count(), 'N10 (16): no form for adults');
         $this->assertFalse(MailTemplate::query()->whereIn('key', MailTemplateDefaults::CHILDREN)->exists());
 
-        $fields = PersonField::query()->orderBy('sort')->get();
-        $this->assertSame(['Mitgliedsnummer', 'Eintrittsdatum'], $fields->pluck('name')->all());
-        $number = $fields->firstOrFail();
-        $this->assertSame(['auto_number', 'year_membership', 'M-{number:4}', 'visible'], [$number->type, $number->auto_assign, $number->number_format, $number->portal]);
-        $this->assertSame(['date', 'year_membership'], [$fields->last()?->type, $fields->last()?->auto_assign]);
+        // The member number is the only field: the days of joining and leaving are worked out from the memberships.
+        $number = PersonField::query()->sole();
+        $this->assertSame(['Mitgliedsnummer', 'auto_number', 'year_membership', 'M-{number:4}', 'visible'], [$number->name, $number->type, $number->auto_assign, $number->number_format, $number->portal]);
 
         $this->assertEqualsCanonicalizing(array_keys(AutomationDefaults::definitions()), Automation::query()->pluck('key')->all(), 'the same automations as with children');
         $reminder = Automation::query()->where('key', 'form_reminders')->firstOrFail();
@@ -143,7 +144,9 @@ class InstallationTemplatesTest extends TestCase
         $this->assertTrue($templates->every(fn (EventTemplate $t) => $t->getAttribute('sibling_mode') === null || $t->getAttribute('sibling_mode') === 'none'));
         $this->assertSame([], $templates->flatMap(fn (EventTemplate $t) => $t->roles->pluck('role_key'))->intersect(['child', 'junior_counsellor'])->values()->all());
 
-        $this->assertSame(['regular', 'supporting', 'honorary', 'former'], MembershipType::query()->orderBy('sort')->pluck('key')->all());
+        $types = MembershipType::query()->orderBy('sort')->get();
+        $this->assertSame([['regular', 'Ordentliches Mitglied', true], ['associate', 'Außerordentliches Mitglied', true], ['honorary', 'Ehrenmitglied', false]],
+            $types->map(fn (MembershipType $type): array => [$type->key, $type->name, $type->pays_fee])->all());
         $this->assertSame('Leitung', Role::query()->where('key', 'leader')->firstOrFail()->label(), 'N10: a generic name');
         $this->assertSame('Team', Role::query()->where('key', 'team')->firstOrFail()->label());
         $this->assertTrue(MailTemplate::query()->where('key', 'invoice')->exists());
@@ -153,36 +156,35 @@ class InstallationTemplatesTest extends TestCase
         $this->assertTrue(Children::used());
     }
 
-    /** N11 (36): who installs Kasmin has no membership yet; the date of joining is the day of the installation, as its time zone has it. */
-    public function test_the_first_administrator_joins_on_the_day_of_the_installation(): void
+    /** Who installs Kasmin is no member by that: no membership is made, so no day of joining and no member number. */
+    public function test_the_first_administrator_gets_no_membership(): void
     {
         $this->travelTo('2027-06-30 22:30:00');
         $this->install('club', 'de');
-        $alex = Person::query()->sole();
-        $since = PersonField::query()->where('name', 'Eintrittsdatum')->sole();
-        $this->assertSame([$since->id => '2027-07-01'], app(PersonFields::class)->values($alex), 'the next day in Vienna, and no member number without a membership');
-        $this->assertTrue($alex->roleAssignments()->whereDate('starts_on', '2027-07-01')->exists());
+        $alex = Person::query()->with('memberships')->sole();
+        $this->assertSame([0, []], [Membership::query()->count(), app(PersonFields::class)->values($alex)]);
+        $this->assertSame(MemberDates::NEVER, MemberDates::of($alex));
+        $this->assertTrue($alex->roleAssignments()->whereDate('starts_on', '2027-07-01')->exists(), 'the next day in Vienna');
     }
 
-    public function test_without_standard_content_there_is_no_date_of_joining(): void
+    public function test_without_standard_content_there_are_no_fields_and_no_types(): void
     {
         $this->install('none', 'de');
-        $this->assertSame([0, 0], [PersonField::query()->count(), PersonFieldValue::query()->count()]);
+        $this->assertSame([0, 0, 0], [PersonField::query()->count(), PersonFieldValue::query()->count(), MembershipType::query()->count()]);
     }
 
     public function test_the_content_of_children_and_of_a_camp_can_be_created_later_once(): void
     {
-        $nothing = ['forms' => 0, 'form_fields' => 0, 'mail_templates' => 0, 'membership_types' => 0, 'event_templates' => 0, 'lists' => 0];
+        $nothing = ['forms' => 0, 'form_fields' => 0, 'mail_templates' => 0, 'event_templates' => 0, 'lists' => 0];
         $this->install('club', 'de');
         $this->assertSame(0, OwnList::query()->count(), 'no own lists without children');
-        $this->assertEquals(['forms' => 1, 'mail_templates' => 5, 'membership_types' => 1, 'event_templates' => 1, 'lists' => 4] + $nothing, app(ChildrenDefaults::class)->install('de'));
+        $this->assertEquals(['forms' => 1, 'mail_templates' => 5, 'event_templates' => 1, 'lists' => 4] + $nothing, app(ChildrenDefaults::class)->install('de'));
         $sheet = Form::query()->sole();
         $this->assertStringContainsString('Sicherheitsblatt', (string) $sheet->name);
         $this->assertNotNull($sheet->request_template_id);
-        $this->assertSame('Kind (außerordentliches Mitglied)', self::str(MembershipType::query()->where('key', 'child')->value('name')));
+        $this->assertSame(3, MembershipType::query()->count(), 'children need no membership type of their own');
 
         // Idempotent: nothing twice, and what was changed on purpose stays so.
-        MembershipType::query()->where('key', 'child')->firstOrFail()->update(['name' => 'Kind']);
         EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'child'))->sole()->forceFill(['title' => 'Unser Ausflug'])->save();
         $sheet->update(['applies_to' => 'all', 'name' => 'Unser Blatt']);
         $sheet->fields()->where('key', 'allergies')->update(['label' => 'Allergien aller Art']);
@@ -204,7 +206,7 @@ class InstallationTemplatesTest extends TestCase
         }
         $forms->save($sheet->load('fields'), $child, $answers + ['photos_internal' => true, 'photos_public' => false, 'notes' => 'Schläft gern lang.'], null);
         $this->assertSame('confirmed', $forms->status($sheet, $child));
-        $this->assertEquals(['form_fields' => 4, 'membership_types' => 1, 'event_templates' => 1, 'lists' => 2] + $nothing, app(CampDefaults::class)->install('de'));
+        $this->assertEquals(['form_fields' => 4, 'event_templates' => 1, 'lists' => 2] + $nothing, app(CampDefaults::class)->install('de'));
         // The lists of a camp, and its new questions on the list that shows such questions, at their places; the others stay as they are.
         $this->assertSame(['Einwilligungen', 'Küche', 'Medikamente', 'Medizinisches', 'Schwimmen', 'Versicherung'], OwnList::query()->orderBy('name')->pluck('name')->sort()->values()->all());
         $this->assertSame(['first_name', 'last_name', 'intolerances', 'allergies', 'medical_needs', 'tetanus', 'tbe', 'notes'], $columns('Medizinisches'));
@@ -220,7 +222,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertTrue(validator(['values' => $kept], $forms->rules($sheet, $child))->errors()->has('values.tetanus'));
 
         $this->assertEquals($nothing, app(CampDefaults::class)->install('de'));
-        $this->assertSame(['Kind', 1, 1], [MembershipType::query()->where('key', 'child')->firstOrFail()->name, Form::query()->count(), EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->count()]);
+        $this->assertSame([3, 1, 1], [MembershipType::query()->count(), Form::query()->count(), EventTemplate::query()->whereHas('roles', fn ($q) => $q->where('role_key', 'junior_counsellor'))->count()]);
     }
 
     public function test_the_global_settings_offer_both_while_children_are_used(): void
@@ -239,7 +241,7 @@ class InstallationTemplatesTest extends TestCase
         $this->assertSame(14, Form::query()->sole()->fields()->count());
         $press('camp_content')->assertNotified('Everything is there already; nothing was created.');
 
-        $this->assertSame('one form, 4 mail templates, one membership type.', GlobalSettingsPage::createdText(['forms' => 1, 'form_fields' => 0, 'mail_templates' => 4, 'membership_types' => 1]));
+        $this->assertSame('one form, 4 mail templates.', GlobalSettingsPage::createdText(['forms' => 1, 'form_fields' => 0, 'mail_templates' => 4]));
         $this->assertSame('4 questions of the safety sheet, one event template.', GlobalSettingsPage::createdText(['form_fields' => 4, 'forms' => 0, 'event_templates' => 1]));
         $this->assertNull(GlobalSettingsPage::createdText(['forms' => 0]));
     }

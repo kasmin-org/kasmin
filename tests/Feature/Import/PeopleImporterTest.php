@@ -39,7 +39,7 @@ class PeopleImporterTest extends TestCase
         return [
             ['source_id' => '101', 'first_name' => 'Ann', 'last_name' => 'Brook', 'birth_date' => '03.04.2015', 'groups' => 'Camp 2027',
                 'guardian1_first_name' => 'Chris', 'guardian1_last_name' => 'Brook', 'guardian1_email' => 'Chris.Brook@example.org', 'guardian1_mobile' => '+43 660 1234567',
-                'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'membership_type' => 'Child (associate member)', 'participations' => 'Summer camp 2026:Child:attended'],
+                'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'membership_type' => 'Associate member', 'participations' => 'Summer camp 2026:Child:attended'],
             ['source_id' => '102', 'first_name' => 'Ben', 'last_name' => 'Brook', 'birth_date' => '2017-08-01',
                 'guardian1_first_name' => 'Chris', 'guardian1_last_name' => 'Brook', 'guardian1_email' => 'chris.brook@example.org',
                 'guardian2_first_name' => 'Dana', 'guardian2_last_name' => 'Stone', 'guardian2_email' => 'dana@example.org', 'guardian2_mobile' => '+43 660 7654321'],

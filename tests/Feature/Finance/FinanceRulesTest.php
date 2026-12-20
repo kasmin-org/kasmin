@@ -289,7 +289,7 @@ class FinanceRulesTest extends TestCase
 
     public function test_membership_fee_once_per_year_also_as_deposit(): void
     {
-        $type = MembershipType::query()->where('key', 'child')->firstOrFail();
+        $type = MembershipType::query()->where('key', 'associate')->firstOrFail();
         $type->update(['fee_cents' => 5000]);
         $ann = $this->child('Ann', '2014-01-01');
         $ben = $this->child('Ben', '2016-01-01');
@@ -314,7 +314,7 @@ class FinanceRulesTest extends TestCase
     /** Review of package 18 (152B): a membership fee waived counts as paid – also for the instalment "membership fee" of an event. */
     public function test_review_p18_a_waived_membership_fee_is_not_charged_again_as_a_deposit(): void
     {
-        $type = MembershipType::query()->where('key', 'child')->firstOrFail();
+        $type = MembershipType::query()->where('key', 'associate')->firstOrFail();
         $type->update(['fee_cents' => 5000]);
         $ann = $this->child('Ann', '2014-01-01');
         Person::query()->findOrFail($ann->person_id)->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => '2027-01-01']);

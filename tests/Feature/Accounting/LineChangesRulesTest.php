@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventSeries;
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\JournalLineChange;
@@ -74,6 +75,7 @@ class LineChangesRulesTest extends TestCase
         return app(LineChanges::class)->apply(array_map(fn (JournalEntry $e) => $e->id, $entries), $change, 'wrong account', $this->treasurer);
     }
 
+    /** @param  list<array{description: string, amount_cents: int, revenue_account_id?: int|null}>  $lines */
     private function single(array $lines): JournalEntry
     {
         $payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
@@ -85,7 +87,7 @@ class LineChangesRulesTest extends TestCase
     public function test_a_credit_note_is_never_changed_without_its_invoice(): void
     {
         $entry = $this->single([['description' => 'Songbook', 'amount_cents' => 1500]]);
-        app(Invoices::class)->cancel($entry->source()->firstOrFail(), 'Ordered twice');
+        app(Invoices::class)->cancel(Invoice::query()->findOrFail($entry->source_id), 'Ordered twice');
         $credit = JournalEntry::query()->where('kind', 'credit_note')->sole();
 
         $result = $this->change([$credit, $entry], ['cost_center' => $this->camp->id]);
@@ -100,7 +102,7 @@ class LineChangesRulesTest extends TestCase
         $other = Account::system('other_income');
         $donations = Account::system('donations');
         $entry = $this->single([['description' => 'Songbook', 'amount_cents' => 1500], ['description' => 'Gift', 'amount_cents' => 700, 'revenue_account_id' => $donations->id]]);
-        $invoice = $entry->source()->firstOrFail();
+        $invoice = Invoice::query()->findOrFail($entry->source_id);
 
         $this->change([$entry], ['cost_center' => $this->camp->id, 'account_from' => $other->id, 'account_to' => $sales->id]);
         $lines = $invoice->lines()->orderBy('id')->get(['revenue_account_id', 'cost_center_id'])->map(fn ($l) => [$l->revenue_account_id, $l->cost_center_id])->all();
@@ -109,7 +111,7 @@ class LineChangesRulesTest extends TestCase
         // The credit note copies the lines and mirrors the booking: every account and cost centre is at 0 again.
         app(Invoices::class)->cancel($invoice->refresh(), 'Ordered twice');
         $this->assertSame([0, 0, 0], [$this->on($sales, $this->camp), $this->on($donations, $this->general), $this->on($other, $this->general)]);
-        $credit = JournalEntry::query()->where('kind', 'credit_note')->sole()->source()->firstOrFail();
+        $credit = Invoice::query()->findOrFail(JournalEntry::query()->where('kind', 'credit_note')->sole()->source_id);
         $this->assertSame([$donations->id, $this->general->id], [$credit->lines()->where('description', 'like', 'Gift%')->value('revenue_account_id'), $credit->lines()->where('description', 'like', 'Gift%')->value('cost_center_id')]);
     }
 
@@ -118,7 +120,7 @@ class LineChangesRulesTest extends TestCase
         $entry = $this->single([['description' => 'Songbook', 'amount_cents' => 1500]]);
         $this->assertSame([], app(LineChanges::class)->preview([$entry], ['cost_center' => $this->camp->id])['refused']);
         // Between the window and saving, the invoice gets a credit note: the change is refused.
-        app(Invoices::class)->cancel($entry->source()->firstOrFail(), 'Ordered twice');
+        app(Invoices::class)->cancel(Invoice::query()->findOrFail($entry->source_id), 'Ordered twice');
         $queries = [];
         DB::listen(function (QueryExecuted $q) use (&$queries) {
             $queries[] = $q->sql;
@@ -156,7 +158,7 @@ class LineChangesRulesTest extends TestCase
 
     public function test_the_notes_are_anonymised_with_the_person(): void
     {
-        $entry = app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Food'], [['account' => Account::query()->where('name', 'Food')->value('id'), 'debit' => 1000], ['account' => 'bank', 'credit' => 1000]]);
+        $entry = app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Food'], [['account' => Account::query()->where('name', 'Food')->firstOrFail()->id, 'debit' => 1000], ['account' => 'bank', 'credit' => 1000]]);
         app(LineChanges::class)->apply([$entry->id], ['cost_center' => $this->camp->id], 'asked by Toni Treasurer', $this->treasurer);
         $this->treasurer->roleAssignments()->delete();
         app(Privacy::class)->anonymise($this->treasurer->refresh(), 'Left the club');

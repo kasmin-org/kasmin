@@ -284,8 +284,11 @@ class LineChanges
 
     private function note(JournalLine $line, string $field, ?int $old, int $new, string $reason, Person $by, string $batch): JournalLineChange
     {
-        $name = fn (?int $id) => $id === null ? null : ($field === 'account'
-            ? Account::query()->find($id)?->label() : CostCenter::query()->whereKey($id)->value('name'));
+        $name = function (?int $id) use ($field): ?string {
+            $named = $id === null ? null : ($field === 'account' ? Account::query()->whereKey($id)->first()?->label() : CostCenter::query()->whereKey($id)->value('name'));
+
+            return is_string($named) ? $named : null;
+        };
 
         return JournalLineChange::query()->create([
             'journal_entry_id' => $line->journal_entry_id, 'journal_line_id' => $line->id, 'field' => $field, 'old_id' => $old, 'new_id' => $new,
@@ -308,17 +311,18 @@ class LineChanges
         $center = $change['cost_center'] ?? null;
         $to = $change['account_to'] ?? null;
         $source = $entry->source;
-        [$table, $id, $accountColumn, $centerColumn] = match (true) {
+        $where = match (true) {
             $source instanceof Payment => ['payments', 'id', 'booked_account_id', 'booked_cost_center_id'],
             $source instanceof SupplierInvoice => ['supplier_invoices', 'id', 'account_id', 'cost_center_id'],
             $source instanceof ExpenseClaim => ['expense_claims', 'id', 'account_id', 'cost_center_id'],
             // Only the lines of a single invoice name their account and cost centre; shown on the draft, never printed.
             $source instanceof Invoice => ['invoice_lines', 'invoice_id', 'revenue_account_id', 'cost_center_id'],
-            default => [null, null, null, null],
+            default => null,
         };
-        if ($table === null || $source === null) {
+        if ($where === null || $source === null) {
             return;
         }
+        [$table, $id, $accountColumn, $centerColumn] = $where;
         foreach (array_unique(array_map(fn (array $pair) => $pair[0].':'.($pair[1] ?? ''), $changed)) as $pair) {
             [$account, $oldCenter] = explode(':', $pair);
             $values = ($center !== null ? [$centerColumn => $center] : []) + ($to !== null && (int) $account === ($change['account_from'] ?? null) ? [$accountColumn => $to] : []);

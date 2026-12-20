@@ -311,9 +311,7 @@ Scopes `people:read` / `people:write`.
   Nummer ist nie `editable` (sie wird `visible`). `auto_assign` einer automatischen Nummer ist `new`, `year_membership`
   (Voreinstellung; mit der ersten Mitgliedschaft, die nicht für die Dauer einer Veranstaltung gilt), `any_membership` oder
   `manual`; keine andere Feldart trägt sich selbst ein.
-  `applies_to` (`all`, `groups`) mit `groups` (IDs oder Namen) macht ein Feld zu einem Feld nur für Mitglieder
-  bestimmter Gruppen: `PATCH /people/{id}/fields` lehnt einen Wert für alle anderen mit 422 ab (Leeren geht), und
-  `GET /people/{id}/fields` liefert ein solches Feld mit `"applies": false` und `value: null`. `section` (ID oder Name)
+  `section` (ID oder Name)
   stellt ein Feld unter eine Überschrift; die Feldgruppen: `GET /person-field-sections` (`people:read`),
   `POST /person-field-sections`, `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`). Die festen
   Felder: `GET /person-core-fields` (`people:read`), `PATCH /person-core-fields/{key}` (`settings:write`; `name`, `sort`,
@@ -611,16 +609,15 @@ Gruppe zur [Untergruppe](groups.md) einer anderen, `null` zu einer eigenständig
 Küche*). Ein Kreis antwortet mit `422`. Die Mitglieder von Regelgruppen folgen jeder Änderung sofort (auch über die API), siehe
 [Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden).
 
-`DELETE /groups/{number}` (MCP: `delete_group`): Eine Gruppe, für die Stammdatenfelder oder Personenformulare gelten,
-antwortet mit **409** und diesen Feldern und Formularen, gelöscht wird nichts; `last: true` heißt, die Gruppe ist ihre einzige –
+`DELETE /groups/{number}` (MCP: `delete_group`): Eine Gruppe, für die Personenformulare gelten,
+antwortet mit **409** und diesen Formularen, gelöscht wird nichts; `last: true` heißt, die Gruppe ist ihre einzige –
 sie gelten danach für alle. Mit `confirm=true` noch einmal gesendet, wird die Gruppe gelöscht, fällt aus deren Einstellung weg,
 und die Antwort (`200`) nennt sie genauso ([Gruppe löschen](groups.md#gruppe-löschen)):
 
 ```json
-{"message": "The group is used by custom fields or forms …",
- "data": {"affected": {"fields": [{"id": 4, "name": "Hoodie-Größe", "last": true},
-                                  {"id": 7, "name": "Messerkurs", "last": false}],
-                       "forms":  [{"id": 2, "name": "Infoblatt der Veranstaltung", "last": true}]},
+{"message": "The group is used by forms …",
+ "data": {"affected": {"forms": [{"id": 2, "name": "Infoblatt der Veranstaltung", "last": true},
+                                 {"id": 7, "name": "Messerkurs", "last": false}]},
           "documentation": "https://www.kasmin.org/de/docs/…/admin/groups/#gruppe-löschen"}}
 ```
 

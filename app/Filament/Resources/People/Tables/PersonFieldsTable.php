@@ -19,7 +19,6 @@ use Filament\Tables\Filters\QueryBuilder;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * The own fields of people in the list of people: a column per field (hidden until chosen under the columns, so
@@ -42,8 +41,7 @@ class PersonFieldsTable
         }
         $byId = $all->keyBy('id');
 
-        // Only values of fields that are for the person: the column of a field for some groups is empty for the others.
-        $table->modifyQueryUsing(fn (Builder $query) => $query->with([PersonFields::RELATION => fn (Relation $q) => PersonFieldValue::onlyApplying($q->getQuery())]))
+        $table->modifyQueryUsing(fn (Builder $query) => $query->with(PersonFields::RELATION))
             ->pushColumns($fields->map(fn (PersonField $f) => self::column($f, $byId))->all());
 
         $filter = $table->getFilters()['queryBuilder'] ?? null;
@@ -80,7 +78,7 @@ class PersonFieldsTable
                 $by = $field->takesChoices() ? 'field_choices.sort' : 'person_field_values.'.$field->column();
                 $query->orderBy(
                     PersonFieldValue::query()->select($by)->when($field->takesChoices(), fn (Builder $q) => $q->join('field_choices', 'field_choices.id', '=', 'person_field_values.choice_id'))
-                        ->whereColumn('person_field_values.person_id', 'people.id')->where('person_field_values.person_field_id', $field->id)->applying()->orderBy($by)->limit(1),
+                        ->whereColumn('person_field_values.person_id', 'people.id')->where('person_field_values.person_field_id', $field->id)->orderBy($by)->limit(1),
                     $direction === 'desc' ? 'desc' : 'asc',
                 );
             });
@@ -89,11 +87,7 @@ class PersonFieldsTable
     private static function constraint(PersonField $field): Constraint
     {
         $name = 'person_field_'.$field->id;
-        $scope = function (Builder $query) use ($field): Builder {
-            PersonFieldValue::onlyApplying($query->where('person_field_id', $field->id));
-
-            return $query;
-        };
+        $scope = fn (Builder $query): Builder => $query->where('person_field_id', $field->id);
         $choices = fn (): array => $field->choices->mapWithKeys(fn (FieldChoice $c): array => [$c->id => $c->active ? $c->label : (string) __('fields.retired_label', ['choice' => $c->label])])->all();
 
         return match ($field->type) {

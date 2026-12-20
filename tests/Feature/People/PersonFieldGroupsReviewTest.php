@@ -6,7 +6,6 @@ use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Support\PeopleBulkActions;
 use App\Http\Controllers\Api\PersonFieldsController;
 use App\Mcp\Tools\AssignPersonNumbers;
-use App\Models\ApiToken;
 use App\Models\Automation;
 use App\Models\Form;
 use App\Models\Group;
@@ -19,10 +18,8 @@ use App\Support\Forms\Audience;
 use App\Support\Forms\Forms;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
-use App\Support\People\Duplicates;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
-use App\Support\People\RuleGroupRefresh;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -51,40 +48,30 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->team = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     * @param  list<int>|null  $groups  null: for everybody
-     */
-    private function field(string $name, string $type, array $attributes = [], ?array $groups = null): PersonField
+    /** @param  array<string, mixed>  $attributes */
+    private function field(string $name, string $type, array $attributes = []): PersonField
     {
         $field = new PersonField;
         $field->fill(['name' => $name, 'type' => $type] + $attributes)->save();
-        if ($groups !== null) {
-            PersonFields::setAppliesTo($field, 'groups', $groups);
-        }
 
         return $field->refresh();
     }
 
-    /**
-     * An automatic number only for some groups with a number in the file – the membership of the row gave out the next
-     * automatic number first (and the counter moved on), as the fields for groups are set after the membership. A number from
-     * the file is taken as it is; a person the field is not for gets the number the membership gives, as without the file.
-     */
-    public function test_the_import_takes_the_number_of_the_file_for_a_number_field_for_groups(): void
+    /** A number from the file is taken as it is: the membership of the row gives out no automatic number before it. */
+    public function test_the_import_takes_the_number_of_the_file_before_the_membership_gives_one(): void
     {
         MembershipType::query()->create(['name' => 'Member']);
-        $number = $this->field('Member number', 'auto_number', ['number_format' => 'M-{number}', 'auto_assign' => 'year_membership'], [$this->team->id]);
+        $number = $this->field('Member number', 'auto_number', ['number_format' => 'M-{number}', 'auto_assign' => 'year_membership']);
 
         app(PeopleImporter::class)->import([
             ['source_id' => '1', 'first_name' => 'Mia', 'last_name' => 'Doe', 'groups' => 'Team', 'membership_type' => 'Member', 'field:Member number' => 'M-100'],
-            ['source_id' => '2', 'first_name' => 'Otto', 'last_name' => 'Doe', 'membership_type' => 'Member', 'field:Member number' => 'M-200'],
+            ['source_id' => '2', 'first_name' => 'Otto', 'last_name' => 'Doe', 'membership_type' => 'Member'],
         ], 'old');
         $mia = Person::query()->where('first_name', 'Mia')->sole();
         $otto = Person::query()->where('first_name', 'Otto')->sole();
 
-        $this->assertSame([$number->id => 'M-100'], app(PersonFields::class)->values($mia, all: true), 'the number of the file, no automatic one');
-        $this->assertSame([$number->id => 'M-1'], app(PersonFields::class)->values($otto, all: true), 'not for Otto: the number of his membership');
+        $this->assertSame([$number->id => 'M-100'], app(PersonFields::class)->values($mia), 'the number of the file, no automatic one');
+        $this->assertSame([$number->id => 'M-1'], app(PersonFields::class)->values($otto), 'none in the file: the number of his membership');
         $this->assertSame(2, (int) $number->refresh()->next_number, 'only one number was given out');
     }
 
@@ -124,32 +111,6 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertSame(0, $roleRows, 'only the roles of Gina (none)');
         app(GroupMembers::class)->refreshPerson($gina, [$group]);
         $this->assertTrue($group->people()->whereKey($gina->id)->exists());
-    }
-
-    /**
-     * Merging two people kept the value of the kept person also where it was hidden (the field is not for it) and the
-     * duplicate's value was the one shown – after the merge the person is in the group and showed the old, hidden value.
-     */
-    public function test_merging_keeps_the_value_that_was_shown(): void
-    {
-        $car = $this->field('Car', 'text', [], [$this->team->id]);
-        $keep = Person::factory()->create(['first_name' => 'Gina', 'last_name' => 'Doe']);
-        app(PersonFields::class)->setMany($keep, [$car->id => 'VW']); // from an earlier time in the team: hidden now
-        $duplicate = Person::factory()->create(['first_name' => 'Gina', 'last_name' => 'Doe']);
-        GroupMembers::join($this->team, $duplicate->id, 'manual');
-        app(PersonFields::class)->setMany($duplicate, [$car->id => 'Audi']);
-        $both = Person::factory()->create();
-        GroupMembers::join($this->team, $both->id, 'manual');
-        app(PersonFields::class)->setMany($both, [$car->id => 'Fiat']);
-        $other = Person::factory()->create();
-        GroupMembers::join($this->team, $other->id, 'manual');
-        app(PersonFields::class)->setMany($other, [$car->id => 'Opel']);
-
-        app(Duplicates::class)->merge($keep, $duplicate);
-        app(Duplicates::class)->merge($both, $other);
-
-        $this->assertSame([$car->id => 'Audi'], app(PersonFields::class)->values($keep->refresh()), 'the value that was shown');
-        $this->assertSame([$car->id => 'Fiat'], app(PersonFields::class)->values($both->refresh()), 'both shown: the kept person\'s, as before');
     }
 
     /**
@@ -196,52 +157,6 @@ class PersonFieldGroupsReviewTest extends TestCase
         return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => 'Own', 'action' => 'custom',
             'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'add_group', 'group_id' => $to->id]]],
             'trigger' => 'on_group_joined', 'trigger_config' => ['group' => $from->id], 'mode' => 'automatic', 'active' => true]);
-    }
-
-    /**
-     * The import runs without automations and only checks the rules row by row (the
-     * value is kept); at the end of its request the people are put into the groups with rules at once, and the automations
-     * of the groups run as for everybody.
-     */
-    public function test_the_import_checks_groups_by_rules_and_puts_people_in_at_the_end(): void
-    {
-        $adults = Group::query()->create(['name' => 'Adults', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18]]]]);
-        $welcomed = Group::query()->create(['name' => 'Welcomed', 'kind' => 'manual']);
-        $this->onJoined($adults, $welcomed);
-        $car = $this->field('Car', 'text', [], [$adults->id]);
-
-        $batch = app(PeopleImporter::class)->import([
-            ['source_id' => '1', 'first_name' => 'Gina', 'last_name' => 'Doe', 'birth_date' => '1990-01-01', 'field:Car' => 'VW'],
-            ['source_id' => '2', 'first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2017-01-01', 'field:Car' => 'Fiat'],
-        ], 'old');
-        $gina = Person::query()->where('first_name', 'Gina')->sole();
-        $kim = Person::query()->where('first_name', 'Kim')->sole();
-
-        $this->assertFalse($adults->people()->whereKey($gina->id)->exists(), 'not row by row');
-        $this->assertSame([$car->id => 'VW'], app(PersonFields::class)->values($gina, all: true), 'the value is kept');
-        $this->assertSame([], app(PersonFields::class)->values($kim, all: true), 'not for a child');
-        $this->assertCount(1, $batch->refresh()->stats['errors'] ?? []);
-
-        app(RuleGroupRefresh::class)->flush(); // the end of the request
-        $this->assertSame([$car->id => 'VW'], app(PersonFields::class)->values($gina));
-        $this->assertTrue($welcomed->people()->whereKey($gina->id)->exists(), 'the automation of the group ran');
-    }
-
-    /** Through REST/MCP the person is put into the group at once – and the automation of the group runs. */
-    public function test_the_api_puts_the_person_into_the_group_and_runs_its_automation(): void
-    {
-        $adults = Group::query()->create(['name' => 'Adults', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18]]]]);
-        $welcomed = Group::query()->create(['name' => 'Welcomed', 'kind' => 'manual']);
-        $this->onJoined($adults, $welcomed);
-        $this->field('Car', 'text', [], [$adults->id]);
-        $gina = Person::factory()->create(['birth_date' => '1990-01-01']);
-        $admin = Person::factory()->create();
-        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $token = ApiToken::issue(self::loginAddress($admin->id, 'admin@example.org'), 'test', ['people:read', 'people:write'], false)['plain'];
-
-        $this->withToken($token)->patchJson('/api/v1/people/'.$gina->public_id.'/fields', ['values' => ['Car' => 'VW']])->assertOk();
-        $this->assertTrue($adults->people()->whereKey($gina->id)->exists());
-        $this->assertTrue($welcomed->people()->whereKey($gina->id)->exists(), 'the automation of the group ran');
     }
 
     /**
@@ -311,24 +226,6 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertSame(1, DB::table('group_memberships')->where('person_id', $ann->id)->where('ended_id', 0)->count());
     }
 
-    /** The import read the groups of a field for groups again for every row and value (2,000 rows: 31,000 queries). */
-    public function test_the_import_reads_the_groups_of_a_field_once(): void
-    {
-        $fields = [$this->field('Car', 'text', [], [$this->team->id]), $this->field('Licence', 'text', [], [$this->team->id])];
-        $rows = [];
-        foreach (range(1, 10) as $i) {
-            $rows[] = ['source_id' => (string) $i, 'first_name' => 'P'.$i, 'last_name' => 'Doe', 'birth_date' => '1990-01-01', 'groups' => 'Team', 'field:Car' => 'VW', 'field:Licence' => 'B'];
-        }
-        $queries = [];
-        DB::listen(function ($query) use (&$queries) {
-            $queries[] = strtolower($query->sql);
-        });
-        app(PeopleImporter::class)->import($rows, 'old');
-        $reads = array_filter($queries, fn (string $sql) => str_starts_with($sql, 'select') && str_contains($sql, 'person_field_groups'));
-        $this->assertLessThanOrEqual(2 * count($fields), count($reads), 'the groups of each field read once, not per row: '.count($reads));
-        $this->assertSame([$fields[0]->id => 'VW', $fields[1]->id => 'B'], app(PersonFields::class)->values(Person::query()->where('first_name', 'P7')->sole()));
-    }
-
     /** The list of people worked out all values of a person for every column (all people, 40 fields: 252 s). */
     public function test_the_list_of_people_works_out_the_values_of_a_row_once(): void
     {
@@ -343,11 +240,11 @@ class PersonFieldGroupsReviewTest extends TestCase
         {
             public int $calls = 0;
 
-            public function values(Person $person, ?iterable $rows = null, ?Collection $fields = null, bool $all = false): array
+            public function values(Person $person, ?iterable $rows = null, ?Collection $fields = null): array
             {
                 $this->calls++;
 
-                return parent::values($person, $rows, $fields, $all);
+                return parent::values($person, $rows, $fields);
             }
         };
         $this->app->instance(PersonFields::class, $spy);

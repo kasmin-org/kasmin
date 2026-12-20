@@ -98,7 +98,7 @@ final class CoreFields
     public static function defaults(string $key, int $index): array
     {
         return ['key' => self::PREFIX.$key, 'name' => '', 'type' => self::TYPE, 'required' => in_array($key, self::ALWAYS_REQUIRED, true), 'is_unique' => false,
-            'active' => true, 'sort' => $index + 1, 'view_area' => 'people', 'edit_area' => 'people', 'portal' => 'visible', 'applies_to' => 'all', 'next_number' => 1];
+            'active' => true, 'sort' => $index + 1, 'view_area' => 'people', 'edit_area' => 'people', 'portal' => 'visible', 'next_number' => 1];
     }
 
     /** The name shown: the own one, or the standard name in the language of the installation. */
@@ -242,7 +242,7 @@ final class CoreFields
             $field->portal = 'visible';
         }
         // Nothing of the own fields: the areas are those of people, for everybody, no numbers, no choices.
-        $field->forceFill(['view_area' => 'people', 'edit_area' => 'people', 'applies_to' => 'all', 'multiple' => false, 'is_unique' => false, 'reminder_days' => null, 'number_format' => null, 'auto_assign' => null]);
+        $field->forceFill(['view_area' => 'people', 'edit_area' => 'people', 'multiple' => false, 'is_unique' => false, 'reminder_days' => null, 'number_format' => null, 'auto_assign' => null]);
     }
 
     /**

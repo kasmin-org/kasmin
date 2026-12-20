@@ -532,9 +532,8 @@ class PeopleImporter
         $fieldValues = $this->fieldValues($row);
         // A number from the file is taken as it is: no automatic number is given out for that field first.
         $numbered = array_values(array_filter(array_map(fn (int|string $id) => (int) $id, array_keys($fieldValues)), fn (int $id) => $this->customFields['#'.$id]?->type === 'auto_number'));
-        $heldBack = [];
         if ($person === null) {
-            $person = PersonFields::withoutNumbers($numbered, fn () => Person::query()->create($attributes), $heldBack);
+            $person = PersonFields::withoutNumbers($numbered, fn () => Person::query()->create($attributes));
             $this->recordCreated($person);
         } else {
             $this->recordUpdated($person);
@@ -543,10 +542,8 @@ class PeopleImporter
         if (! empty($row['source_id'])) {
             $this->externalId($source, (string) $row['source_id'], $person);
         }
-        // Fields for some groups come after the groups, memberships and participations of the row, which decide whether
-        // they are for the person; all others (automatic numbers among them) first, as a membership gives out numbers.
-        $forGroups = array_filter($fieldValues, fn (int|string $id) => (bool) ($this->customFields['#'.$id] ?? null)?->forGroups(), ARRAY_FILTER_USE_KEY);
-        $this->importFields($person, array_diff_key($fieldValues, $forGroups));
+        // Before the membership of the row, which gives out the automatic numbers the file does not bring.
+        $this->importFields($person, $fieldValues);
 
         // Exactly one legal guardian: the first one of the row; a further one becomes an emergency contact of the
         // child (name, phone, e-mail address), without access.
@@ -579,21 +576,9 @@ class PeopleImporter
         if (Letters::used() && (is_bool($post) || ($created && ! $isChild && empty($row['email'])))) {
             $person->forceFill(['postal_mail' => is_bool($post) ? $post : true])->save();
         }
-        // The membership of the row gives out no number of a field for groups that the file brings …
-        $numberedForGroups = array_values(array_intersect($numbered, array_map(intval(...), array_keys($forGroups))));
-        PersonFields::withoutNumbers($numberedForGroups, function () use ($person, $row): void {
-            $this->groups($person, (string) ($row['groups'] ?? ''));
-            $this->membership($person, $row);
-            $this->participations($person, (string) ($row['participations'] ?? ''));
-        }, $heldBack);
-        $this->importFields($person, $forGroups);
-        // … unless that number was left out (the field is not for the person): then the number is given out as without the file.
-        foreach (array_intersect($heldBack[$person->id] ?? [], $numberedForGroups) as $id) {
-            $field = $this->customFields['#'.$id] ?? null;
-            if ($field !== null && PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $id)->doesntExist()) {
-                app(PersonFields::class)->assignNumber($person, $field);
-            }
-        }
+        $this->groups($person, (string) ($row['groups'] ?? ''));
+        $this->membership($person, $row);
+        $this->participations($person, (string) ($row['participations'] ?? ''));
 
         return $created;
     }
@@ -1060,7 +1045,7 @@ class PeopleImporter
         $retired = $field->takesChoices() ? $field->choices->where('active', false)->whereIn('id', array_column(Choices::entries($cell), 'option')) : collect();
         $person = $retired->isEmpty() ? null : $this->find($row, $source);
 
-        return $person === null ? null : app(PersonFields::class)->values($person, all: true)[$field->id] ?? null;
+        return $person === null ? null : app(PersonFields::class)->values($person)[$field->id] ?? null;
     }
 
     /**
@@ -1090,27 +1075,12 @@ class PeopleImporter
 
     /**
      * Sets the custom fields of a row; what the person had before is kept in the batch, so a rollback restores it. A
-     * value that is taken by another person (unique fields), or of a field that is not for the person, is reported for
-     * the row and not set.
+     * value that is taken by another person (unique fields) is reported for the row and not set.
      *
      * @param  array<int, mixed>  $values
      */
     private function importFields(Person $person, array $values): void
     {
-        // A field only for some groups (0.43): the groups with rules are recalculated for the person first; a value for
-        // a person who is in none of the groups is not imported (reported for the row).
-        $restricted = array_values(array_filter(array_map(fn (int|string $id) => $this->customFields['#'.$id] ?? null, array_keys($values)), fn (?PersonField $f) => $f !== null && $f->forGroups()));
-        if ($restricted !== []) {
-            $service = app(PersonFields::class);
-            // Only checked, not joined: the hourly run puts the person in and runs the automations of the group.
-            $groups = $service->refreshGroups($person, $restricted, join: false);
-            foreach ($restricted as $field) {
-                if (! PersonFields::appliesTo($field, $person, $groups)) {
-                    unset($values[$field->id]);
-                    $this->rowMessages[] = (string) __('person_fields.errors.not_applying', ['field' => $field->name, 'groups' => PersonFields::groupNames($field)]);
-                }
-            }
-        }
         if ($values === []) {
             return;
         }

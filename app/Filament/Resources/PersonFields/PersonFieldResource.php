@@ -14,7 +14,6 @@ use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
 use App\Support\Fields\ChoiceList;
 use App\Support\People\CoreFields;
-use App\Support\People\GroupTree;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
 use BackedEnum;
@@ -120,17 +119,6 @@ class PersonFieldResource extends Resource
                 ->relationship('section', 'name', fn (Builder $query) => $query->orderBy('sort')->orderBy('id'))
                 ->createOptionForm([TextInput::make('name')->label(__('person_fields.section_name'))->required()->maxLength(150)->rule(new UniqueName(PersonFieldSection::query()))])
                 ->createOptionUsing(fn (array $data): int => (int) PersonFieldSection::query()->create(['name' => trim((string) $data['name']), 'sort' => (int) PersonFieldSection::query()->max('sort') + 10])->getKey()),
-            // For whom (0.43): everybody, or only the members of some groups (hand-kept groups and groups with rules).
-            Grid::make(2)->schema([
-                Select::make('applies_to')->label(__('person_fields.applies_to'))->helperText(__('person_fields.applies_to_hint'))->options(__('person_fields.applies_to_options'))
-                    ->default('all')->required()->live()->selectablePlaceholder(false)
-                    ->saveRelationshipsUsing(fn (PersonField $record, $get) => PersonFields::setAppliesTo($record, (string) $get('applies_to'), array_values(array_map(intval(...), (array) $get('groups'))), 'data.groups')),
-                Select::make('groups')->label(__('person_fields.groups'))->multiple()->searchable()->preload()
-                    ->options(fn () => GroupTree::options())
-                    ->visible(fn ($get) => $get('applies_to') === 'groups')->required(fn ($get) => $get('applies_to') === 'groups')
-                    ->dehydrated(false)
-                    ->loadStateFromRelationshipsUsing(fn (Select $component, ?PersonField $record) => $component->state($record !== null ? PersonFields::groupIds($record) : [])),
-            ]),
             Grid::make(2)->schema([
                 Select::make('view_area')->label(__('person_fields.view_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.areas_hint'))->disabled(fn (?PersonField $record) => self::areaLocked($record))->helperText(fn (?PersonField $record) => self::areaLocked($record) ? __('person_fields.area_protected') : null),
@@ -300,8 +288,6 @@ class PersonFieldResource extends Resource
             TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
             TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? '–' : (self::areas()[$state] ?? $state))->toggleable(),
             TextColumn::make('portal')->label(__('person_fields.portal'))->formatStateUsing(fn ($state, PersonField $record) => $record->isCore() ? __('person_fields.core.portal_options.'.($state === 'hidden' ? 'hidden' : 'visible')) : __('person_fields.portal_options.'.$state))->toggleable(),
-            TextColumn::make('applies_to')->label(__('person_fields.applies_to'))->wrap()
-                ->formatStateUsing(fn ($state, PersonField $record) => $record->forGroups() ? PersonFields::groupNames($record) : __('person_fields.applies_to_options.all')),
             TextColumn::make('section.name')->label(__('person_fields.section_field'))->placeholder('–')->toggleable(),
             TextColumn::make('people_count')->label(__('person_fields.values_count'))->alignEnd()->placeholder('–')
                 ->state(fn (PersonField $record) => $record->isCore() ? null : PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id'))

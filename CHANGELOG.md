@@ -390,6 +390,13 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   with one click (RFC 8058). Mailings no longer leave out people per event series or group; mails about the own registrations and
   invoices still come to everybody. The consents have no columns `subject_type` and `subject_id` any more; a stored kind that
   Kasmin no longer knows is shown as it is stored ([Mail](docs/admin/mail.md#unsubscribing)).
+- **BREAKING: a custom field is for everybody.** The setting *For whom: Only members of chosen groups* of a custom field is gone; every
+  place that read a value had to ask first whether the field "applies". A field that does not concern somebody stays empty; values that
+  were hidden are shown again. For a question only a group must answer, make a
+  [form for that group](docs/admin/person-fields.md#15-for-some-people-only-a-form-for-a-group) – forms for chosen groups stay, and so does
+  who may see and edit a field. The import no longer leaves out a value because of the groups of a person. REST and MCP: `applies_to` and
+  `groups` of a custom field are gone (values sent are ignored), `GET /people/{id}/fields` has no `applies`, `PATCH /people/{id}/fields`
+  no longer refuses a value because of groups, and `affected` of `DELETE /groups/{number}` names only `forms`.
 - **BREAKING: no mail after a form.** The *thank-you mail after filling in* of a form and the *summary by e-mail* are gone: the summary
   sent the health data of a child as a PDF by unencrypted mail, which Kasmin avoids everywhere else. The portal says that the form is
   saved, and the answers can be read there at any time. The mail templates *Thank you for a form* and *Thank you, safety sheet confirmed*

@@ -96,6 +96,7 @@ class Form extends BaseModel
         if ($own !== null) {
             return MailTemplate::query()->whereKey($own)->where('active', true)->first() ?? $fallback();
         }
+
         return MailTemplate::query()->where('key', self::MAILS[$kind])->where('active', true)->first() ?? $fallback();
     }
 

@@ -171,16 +171,6 @@ dieser Zeile bleiben, wie sie waren.
 Eine Zahl ist in einer Tabelle nie die ID einer Möglichkeit, sondern immer ihre Bezeichnung (z. B. die Schuhgröße `42`). Passt eine Zelle zu keiner
 Möglichkeit, wird die Zeile gemeldet. Eine nicht mehr angebotene Möglichkeit nimmt der Import nur bei Personen an, die sie schon haben.
 
-**Felder nur für bestimmte Gruppen** (siehe [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen))
-werden nach den Gruppen, der Mitgliedschaft und den Teilnahmen der Zeile gesetzt, und nur bei einer Person, die dann in einer
-der Gruppen des Felds ist. Bei Regelgruppen prüft der Import die Regeln für diese Person nur: Wer passt, bekommt den Wert. Am Ende der Anfrage (jedes
-Blocks von Zeilen) kommen die importierten Personen sofort in die Regelgruppen, und die Automationen *Person tritt Gruppe bei*
-dieser Gruppen laufen – der Import selbst läuft ohne Automationen (vorher mit dem nächsten stündlichen Lauf; siehe
-[Gruppen](groups.md#wann-regelgruppen-neu-berechnet-werden)). Für alle anderen wird der Wert
-**ausgelassen** und für die Zeile gemeldet (*Auto gilt nur für Mitglieder von Team – nicht für diese
-Person.*); die anderen Werte der Zeile werden importiert. Beispiel (*Auto* nur für die von Hand geführte Gruppe *Team*): Eine Zeile mit `groups` = *Team* und
-*Auto* = *VW* bekommt das Auto; die Zeile eines Kindes mit Auto nicht.
-
 Das Zurückrollen des Imports stellt die Werte wieder her, die die Personen vorher hatten. Ohne das Recht für ein Feld (z. B.
 *Gesundheitsdaten* für den Vorstand) wird seine Spalte nicht angeboten; in der API ist die Zeile ein Fehler. Webling: Ordnen Sie die
 Felder in Webling in Schritt 2 den Stammdatenfeldern zu; auf der Kommandozeile mit `"field:mitgliedsnummer": "Mitgliedsnummer"`

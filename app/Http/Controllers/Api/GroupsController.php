@@ -63,7 +63,7 @@ class GroupsController extends ApiController
     /**
      * Deletes a group; its members leave it, groups with the rule "is in group X" follow at once.
      *
-     * A group that custom fields or person forms are only for: 409 with these fields and forms – "last": the group is
+     * A group that person forms are only for: 409 with these forms – "last": the group is
      * their only one, so they apply to everybody afterwards – until the request is sent again with confirm=true; then the
      * group drops out of their setting and the answer names them the same way.
      */
@@ -73,9 +73,9 @@ class GroupsController extends ApiController
         $model = Group::query()->findOrFail($group);
         $confirm = $request->boolean('confirm');
         $affected = GroupDeletion::affected($model);
-        if (! $confirm && ($affected['fields'] !== [] || $affected['forms'] !== [])) {
+        if (! $confirm && $affected['forms'] !== []) {
             return response()->json([
-                'message' => 'The group is used by custom fields or forms (only for members of chosen groups). Send the request again with confirm=true to delete it: it drops out of their setting, and those without another group apply to everybody.',
+                'message' => 'The group is used by forms (only for members of chosen groups). Send the request again with confirm=true to delete it: it drops out of their setting, and those without another group apply to everybody.',
                 'data' => ['affected' => $affected, 'documentation' => GroupDeletion::docsUrl()],
             ], 409);
         }

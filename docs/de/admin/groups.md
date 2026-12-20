@@ -138,9 +138,7 @@ welcher Reihenfolge sie angelegt wurden; eine Änderung reicht für die ganze Ke
 ```
 
 Gruppen, die einander nennen (A braucht B, B braucht A), werden je einmal neu berechnet, in der Reihenfolge ihrer Nummern, nie im
-Kreis; die nächste Änderung oder der stündliche Lauf holt den Rest nach. Eine Regel auf ein [Stammdatenfeld](person-fields.md), das
-nur für einige Gruppen gilt, hängt ebenso von diesen Gruppen ab – nur die Werte ihrer Mitglieder zählen –, und kommt deshalb auch
-nach ihnen.
+Kreis; die nächste Änderung oder der stündliche Lauf holt den Rest nach.
 
 **Viele Änderungen auf einmal** – ein Import, ein Rechnungslauf, übernommene Teilnehmende, eine Massenaktion – werden **einmal am Ende**
 der Anfrage für alle geänderten Personen neu berechnet, nicht Zeile für Zeile. Der Import arbeitet in Blöcken von etwa 20 Sekunden;
@@ -177,7 +175,6 @@ für jedes ihrer Mitglieder, egal in welchen Gruppen es sonst noch ist:
 
 | Eine Gruppe entscheidet … | für eine Person in mehreren Gruppen | für Mitglieder einer Untergruppe |
 |---|---|---|
-| **Stammdatenfelder** für die Gruppe ([Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen)) | das Feld wird gezeigt, wenn die Person in **mindestens einer** Gruppe des Felds ist | nicht gezeigt, außer die Untergruppe ist mit ausgewählt |
 | **Personenformulare** für die Gruppe ([Formulare](forms.md#nur-für-mitglieder-bestimmter-gruppen)) | das Formular gilt, wenn die Person in mindestens einer seiner Gruppen ist | gilt nicht, außer die Untergruppe ist mit ausgewählt |
 | die Regel *Mitglied der Gruppe* einer anderen Gruppe oder einer Automation | passt, wenn die Person in dieser Gruppe ist | passt nicht |
 | **Aussendungen** an die Gruppe | eine Mail je Person, auch wenn sie in mehreren der Gruppen ist | **eingeschlossen** – eine Aussendung an eine Gruppe geht auch an ihre Untergruppen |
@@ -189,26 +186,23 @@ Eine Gruppe gibt **keine Rechte**: Rollen bekommt immer eine Person ([Rollen](ro
 *Löschen* auf der Seite einer Gruppe (oder mehrere auf einmal in der Liste). Ihre Mitglieder verlassen sie; Gruppen mit der Regel
 *Mitglied der Gruppe* folgen sofort.
 
-Auch eine Gruppe, für die [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen) oder
-[Personenformulare](forms.md#nur-für-mitglieder-bestimmter-gruppen) „nur gelten“, **lässt sich löschen**: Sie **fällt aus
-deren Einstellung weg**. Der Dialog nennt, welche Felder und Formulare, mit einem Link auf diese Seite. Ein Feld oder Formular, dessen
-**letzte** Gruppe sie war, **gilt dann für alle** – prüfen Sie es vorher, wenn es weiter nur für manche gelten soll:
+Auch eine Gruppe, für die [Personenformulare](forms.md#nur-für-mitglieder-bestimmter-gruppen) „nur gelten“, **lässt sich
+löschen**: Sie **fällt aus deren Einstellung weg**. Der Dialog nennt, welche Formulare, mit einem Link auf diese Seite. Ein
+Formular, dessen **letzte** Gruppe sie war, **gilt dann für alle** – prüfen Sie es vorher, wenn es weiter nur für manche gelten soll:
 
 ```
  Gruppe „Team“ löschen?
 
- Die Gruppe „Team“ wird von diesen Stammdatenfeldern und Formularen verwendet („nur für Mitglieder ausgewählter Gruppen“).
+ Die Gruppe „Team“ wird von diesen Formularen verwendet („nur für Mitglieder ausgewählter Gruppen“).
  Sie fällt aus deren Einstellung weg:
- - Stammdatenfeld „Hoodie-Größe“ – ihre letzte Gruppe: gilt dann für alle
- - Stammdatenfeld „Messerkurs“
  - Formular „Infoblatt der Veranstaltung“ – ihre letzte Gruppe: gilt dann für alle
+ - Formular „Messerkurs“
 ```
 
 | Vorher | Nach dem Löschen von „Team“ |
 |---|---|
-| *Hoodie-Größe* nur für Team | *Hoodie-Größe* für **alle** |
-| *Messerkurs* nur für Team, Küche | *Messerkurs* nur für Küche |
 | Formular *Infoblatt der Veranstaltung* nur für Team | *Infoblatt der Veranstaltung* für **alle** |
+| Formular *Messerkurs* nur für Team, Küche | *Messerkurs* nur für Küche |
 
 Die gespeicherten Werte bleiben; ein Feld für alle zeigt sie nun bei allen, und Regelgruppen auf das Feld berücksichtigen sie
 sofort. Jede Änderung steht im Änderungsprotokoll (das Feld, das

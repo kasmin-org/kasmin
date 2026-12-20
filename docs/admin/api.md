@@ -298,9 +298,7 @@ effect), `DELETE /people/{id}/memberships/{number}` deletes one entered by mista
   `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
   portal; an automatic number is never `editable` (it becomes `visible`). `auto_assign` of an automatic number is `new`,
   `year_membership` (the default; with the first membership that is not for the duration of an event), `any_membership` or `manual`; no other
-  type fills itself in. `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a
-  field one for the members of some groups only: `PATCH /people/{id}/fields` refuses a value for anybody else with 422 (emptying is allowed), and
-  `GET /people/{id}/fields` gives such a field with `"applies": false` and `value: null`. `section` (id or name) puts a
+  type fills itself in. `section` (id or name) puts a
   field under a heading; the sections: `GET /person-field-sections` (`people:read`), `POST /person-field-sections`,
   `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`). The fixed fields: `GET /person-core-fields`
   (`people:read`), `PATCH /person-core-fields/{key}` (`settings:write`; `name`, `sort`, `section`, `shown_in_admin`, `portal`
@@ -585,16 +583,15 @@ Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH|DELETE /gr
 [subgroup](groups.md) of another one, `null` a group of its own; the answer has its id and the `path` (*Team › Kitchen*). A circle
 answers `422`. Members of groups with rules follow every change at once (also through the API), see [Groups](groups.md#when-groups-with-rules-are-recalculated).
 
-`DELETE /groups/{number}` (MCP: `delete_group`): a group that custom fields or person forms are only for answers
-**409** with these fields and forms and nothing is deleted; `last: true` means the group is their only one – they apply to
+`DELETE /groups/{number}` (MCP: `delete_group`): a group that person forms are only for answers
+**409** with these forms and nothing is deleted; `last: true` means the group is their only one – they apply to
 everybody afterwards. Sent again with `confirm=true`, the group is deleted, drops out of their settings, and the answer
 (`200`) names them the same way ([Deleting a group](groups.md#deleting-a-group)):
 
 ```json
-{"message": "The group is used by custom fields or forms …",
- "data": {"affected": {"fields": [{"id": 4, "name": "Hoodie size", "last": true},
-                                  {"id": 7, "name": "Knife course", "last": false}],
-                       "forms":  [{"id": 2, "name": "Event info sheet", "last": true}]},
+{"message": "The group is used by forms …",
+ "data": {"affected": {"forms": [{"id": 2, "name": "Event info sheet", "last": true},
+                                 {"id": 7, "name": "Knife course", "last": false}]},
           "documentation": "https://www.kasmin.org/docs/…/admin/groups/#deleting-a-group"}}
 ```
 

@@ -60,7 +60,7 @@ class PersonForm
         $ids = array_values(array_unique(array_filter(array_map(fn (array $i) => $i['section'], $items), fn (?int $id) => $id !== null)));
         foreach (PersonFieldSection::query()->whereIn('id', $ids)->orderBy('sort')->orderBy('id')->get() as $section) {
             $sections[] = Section::make($section->name)->columnSpanFull()->columns(['default' => 1, 'md' => 2])->schema($in($section->id))
-                // an own field for some groups only is hidden for everybody else; a section with nothing left is hidden too
+                // a section with nothing the person may see is hidden
                 ->visible(fn (Section $component) => collect($component->getChildComponents())->contains(fn (mixed $c) => $c instanceof Component && $c->isVisible()));
         }
 

@@ -11,7 +11,6 @@ use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +39,6 @@ use Illuminate\Validation\ValidationException;
  * @property array{all?: bool, people?: list<int>}|null $numbers_pending whom numbers are still to be given (0.45, in blocks)
  * @property string|null $auto_assign when the field gets its value by itself (AUTO_ASSIGN)
  * @property string $portal hidden, visible or editable: what the person and its legal guardians do with it in the portal
- * @property string $applies_to all, or groups: only for the members of its groups (0.43)
  * @property int|null $section_id the section (heading) it is shown under, null: "More details"
  * @property Carbon|null $created_at
  */
@@ -62,8 +60,6 @@ class PersonField extends BaseModel
     public const array DEFAULT_AUTO_ASSIGN = ['auto_number' => 'year_membership'];
 
     /** For whom the field is (0.43): everybody, or only the members of the chosen groups. */
-    public const APPLIES_TO = ['all', 'groups'];
-
     public const DEFAULT_FORMAT = '{number}';
 
     /** In the portal: not shown, shown to the person (and its legal guardians), or changed by them (never automatic numbers). */
@@ -71,7 +67,7 @@ class PersonField extends BaseModel
 
     protected $guarded = ['id', 'key'];
 
-    protected $attributes = ['multiple' => false, 'view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden', 'applies_to' => 'all'];
+    protected $attributes = ['multiple' => false, 'view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden'];
 
     /** The global scope that leaves out the fixed fields (type "core", CoreFields) – everything else sees own fields only. */
     public const string CUSTOM = 'custom';
@@ -137,22 +133,10 @@ class PersonField extends BaseModel
         return $this->hasMany(PersonFieldValue::class);
     }
 
-    /** @return BelongsToMany<Group, $this> the groups whose members the field is for (with applies_to "groups") */
-    public function groups(): BelongsToMany
-    {
-        return $this->belongsToMany(Group::class, 'person_field_groups');
-    }
-
     /** @return BelongsTo<PersonFieldSection, $this> */
     public function section(): BelongsTo
     {
         return $this->belongsTo(PersonFieldSection::class, 'section_id');
-    }
-
-    /** Whether the field is only for the members of some groups. */
-    public function forGroups(): bool
-    {
-        return $this->applies_to === 'groups';
     }
 
     public function label(): string

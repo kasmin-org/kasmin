@@ -35,33 +35,12 @@ use WeakMap;
  */
 class PersonFieldsSchema
 {
-    /** @var WeakMap<Person, list<int>>|null the groups of the people shown, read once per page */
-    private static ?WeakMap $groups = null;
-
     /** @return Collection<int, PersonField> */
     private static function visible(): Collection
     {
         $user = auth()->user();
 
         return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($user instanceof Person ? $user : null, $f))->values();
-    }
-
-    /**
-     * Whether the field is for the person: fields for some groups are hidden for everybody else – also on a new
-     * person, which is in no group yet. The groups of a person are read once per page.
-     */
-    private static function applies(PersonField $field, ?Person $record): bool
-    {
-        if (! $field->forGroups()) {
-            return true;
-        }
-        if ($record === null || ! $record->exists) {
-            return false;
-        }
-        self::$groups ??= new WeakMap;
-        self::$groups[$record] ??= PersonFields::groupsOf($record);
-
-        return PersonFields::appliesTo($field, $record, self::$groups[$record]);
     }
 
     /** @var WeakMap<Person, array<int, mixed>>|null the values of the people shown, read once per page */
@@ -91,8 +70,7 @@ class PersonFieldsSchema
                 default => [],
             };
 
-            return ['field' => $f, 'input' => ($more !== [] ? Group::make([$input, ...$more]) : $input)
-                ->visible(fn (?Person $record) => self::applies($f, $record))];
+            return ['field' => $f, 'input' => $more !== [] ? Group::make([$input, ...$more]) : $input];
         })->all());
     }
 
@@ -188,10 +166,8 @@ class PersonFieldsSchema
     {
         $user = auth()->user();
         $values = [];
-        $groups = PersonFields::groupsOf($person);
         foreach ($fields as $field) {
-            // A field that is not for the person is not shown, and what it holds is kept as it is.
-            if (! PersonFields::mayEdit($user instanceof Person ? $user : null, $field) || ! array_key_exists('f'.$field->id, $state) || ! PersonFields::appliesTo($field, $person, $groups)) {
+            if (! PersonFields::mayEdit($user instanceof Person ? $user : null, $field) || ! array_key_exists('f'.$field->id, $state)) {
                 continue;
             }
             $value = $state['f'.$field->id];
@@ -246,8 +222,7 @@ class PersonFieldsSchema
         };
 
         return array_map(fn (array $part) => Section::make($part[0])->columns(3)->collapsible()
-            ->visible(fn (Person $record) => $part[1]->contains(fn (PersonField $f) => self::applies($f, $record)))
-            ->schema($part[1]->map(fn (PersonField $field) => self::entry($field, $load)->visible(fn (Person $record) => self::applies($field, $record)))->all()), PersonFields::bySection($fields));
+            ->schema($part[1]->map(fn (PersonField $field) => self::entry($field, $load))->all()), PersonFields::bySection($fields));
     }
 
     /** @param  Closure(Person): array<int, mixed>  $load */

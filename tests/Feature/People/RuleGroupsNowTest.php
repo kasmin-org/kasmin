@@ -13,12 +13,10 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
-use App\Models\PersonFieldValue;
 use App\Models\Role;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
-use App\Support\People\PersonFields;
 use App\Support\People\RuleGroupRefresh;
 use App\Support\System\DueOnce;
 use App\Support\System\TimeBudget;
@@ -353,39 +351,5 @@ class RuleGroupsNowTest extends TestCase
         $kim->update(['birth_date' => '1991-01-01']);
         TimeBudget::until(microtime(true) + 60.0, fn () => app(RuleGroupRefresh::class)->flush());
         $this->assertTrue($this->in($this->adults, $kim), 'time left');
-    }
-
-    public function test_values_for_fields_of_a_group_by_rules_are_accepted_after_the_change(): void
-    {
-        $car = PersonField::query()->create(['name' => 'Car', 'type' => 'text']);
-        PersonFields::setAppliesTo($car, 'groups', [$this->adults->id]);
-        $kim = $this->child('Kim');
-        $token = $this->token(['people:read', 'people:write']);
-
-        $this->withToken($token)->patchJson('/api/v1/people/'.$kim->public_id, ['birth_date' => '1990-01-01'])->assertOk();
-        $this->withToken($token)->patchJson('/api/v1/people/'.$kim->public_id.'/fields', ['values' => ['Car' => 'VW']])->assertOk();
-        $this->assertSame('VW', app(PersonFields::class)->values($kim)[$car->id] ?? null);
-    }
-
-    /**
-     * A rule on a custom field that is only for a group with rules reads the members of that group (a value
-     * counts only for them) – it comes after that group and follows it like a rule "is in group X".
-     */
-    public function test_a_rule_on_a_field_only_for_a_group_with_rules_follows_that_group(): void
-    {
-        $car = PersonField::query()->create(['name' => 'Car', 'type' => 'text']);
-        $drivers = $this->ruleGroup('VW drivers', [['field' => 'person_field', 'person_field' => $car->id, 'op' => 'equals', 'field_value' => 'VW']]);
-        PersonFields::setAppliesTo($car, 'groups', [$this->adults->id]);
-        $kim = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2010-06-01']); // 16
-        PersonFieldValue::query()->create(['person_id' => $kim->id, 'person_field_id' => $car->id, 'text_value' => 'vw']); // kept from earlier
-        app(RuleGroupRefresh::class)->flush();
-        $this->assertFalse($this->in($drivers, $kim), 'the field is not for her yet');
-        $this->assertSame([$this->adults->id, $drivers->id], GroupMembers::ordered(Group::query()->where('kind', 'dynamic')->get())->pluck('id')->all());
-
-        // From 16 on: she joins "Adults", and the value counts – "VW drivers" follows at once.
-        $this->adults->forceFill(['filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 16]]]])->save();
-        app(GroupMembers::class)->updateWithDependents($this->adults);
-        $this->assertTrue($this->in($this->adults, $kim));
-        $this->assertTrue($this->in($drivers, $kim), 'without waiting for the hourly run');
     }
 }

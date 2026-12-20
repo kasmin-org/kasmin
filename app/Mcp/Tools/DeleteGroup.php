@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('delete_group')]
-#[Description('Deletes a group; its members leave it and groups with the rule "is in group" follow at once. If custom fields or person forms are only for this group, the answer is an error 409 that names them ("last": they would apply to everybody afterwards) – show it to the human and call again with confirm=true only when the human agrees. Ask the human first.')]
+#[Description('Deletes a group; its members leave it and groups with the rule "is in group" follow at once. If person forms are only for this group, the answer is an error 409 that names them ("last": they would apply to everybody afterwards) – show it to the human and call again with confirm=true only when the human agrees. Ask the human first.')]
 #[IsDestructive]
 class DeleteGroup extends ApiTool
 {
@@ -30,7 +30,7 @@ class DeleteGroup extends ApiTool
     {
         return [
             'id' => $schema->integer()->description('group id')->required(),
-            'confirm' => $schema->boolean()->description('true: delete although custom fields or forms are only for this group (it drops out of their setting)'),
+            'confirm' => $schema->boolean()->description('true: delete although forms are only for this group (it drops out of their setting)'),
         ];
     }
 }

@@ -92,7 +92,7 @@ final class OwnLists
 
     public function build(Event $event, OwnList $list, ?string $role = null): ListTable
     {
-        $list->loadMissing('columns.formField.choices', 'columns.formField.form.fields', 'columns.personField.choices', 'columns.personField.groups');
+        $list->loadMissing('columns.formField.choices', 'columns.formField.form.fields', 'columns.personField.choices');
         $columns = $list->columns->filter(fn (OwnListColumn $column): bool => self::has($column, $event) && self::visible($column, $event))->values();
         $participants = app(EventLists::class)->participants($event, $role)
             ->filter(fn (Participation $participation): bool => $list->kind === 'all' || EventRole::kindIn($event, $participation->role_key) === $list->kind)->values();
@@ -156,9 +156,6 @@ final class OwnLists
         }
         $field = $column->personField;
         if ($field !== null) {
-            if (! PersonFields::appliesTo($field, $person, $people->groups($person))) {
-                return ListCell::notAsked();
-            }
             $value = $people->value($field, $person);
 
             return ListCell::answer(FormField::asking($field), $value, FormValue::cell(FormField::asking($field), $value));

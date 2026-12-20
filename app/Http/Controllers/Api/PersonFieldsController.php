@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Filament\Resources\PersonFields\PersonFieldResource;
-use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldSection;
@@ -19,7 +18,6 @@ use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -97,20 +95,12 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
     #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first lasting membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual). Only for an automatic number.', type: 'string')]
     #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
-    #[BodyParameter('applies_to', 'For whom the field is: all (default) or groups – only the members of the groups in "groups"; for everybody else it is hidden and not required.', type: 'string')]
-    #[BodyParameter('groups', 'With applies_to groups: the groups (ids or exact names, at least one); giving groups alone sets applies_to to groups.', type: 'array')]
     #[BodyParameter('section', 'The section (heading) the field is shown under: id or exact name, see GET /person-field-sections; null: none ("More details").', type: 'string')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('settings:write');
         $field = new PersonField;
-        [$data, $groups] = [$this->data($request, null), $this->groups($request, null)];
-        DB::transaction(function () use ($field, $data, $groups): void {
-            $field->fill($data)->save();
-            if ($groups !== null) {
-                PersonFields::setAppliesTo($field, ...$groups);
-            }
-        });
+        $field->fill($this->data($request, null))->save();
 
         return response()->json(['data' => $this->present($field->refresh())], 201);
     }
@@ -132,20 +122,12 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
     #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first lasting membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual). Only for an automatic number.', type: 'string')]
     #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
-    #[BodyParameter('applies_to', 'For whom the field is: all (default) or groups – only the members of the groups in "groups"; for everybody else it is hidden and not required.', type: 'string')]
-    #[BodyParameter('groups', 'With applies_to groups: the groups (ids or exact names, at least one); giving groups alone sets applies_to to groups.', type: 'array')]
     #[BodyParameter('section', 'The section (heading) the field is shown under: id or exact name, see GET /person-field-sections; null: none ("More details").', type: 'string')]
     public function update(Request $request, string $field): JsonResponse
     {
         $this->scope('settings:write');
         $model = $this->field($field);
-        [$data, $groups] = [$this->data($request, $model), $this->groups($request, $model)];
-        DB::transaction(function () use ($model, $data, $groups): void {
-            $model->fill($data)->save();
-            if ($groups !== null) {
-                PersonFields::setAppliesTo($model, ...$groups);
-            }
-        });
+        $model->fill($this->data($request, $model))->save();
 
         return response()->json(['data' => $this->present($model->refresh())]);
     }
@@ -201,8 +183,7 @@ class PersonFieldsController extends ApiController
     /**
      * Sets values: {"values": {"<id or name>": value}}; null or "" empties a field (not a required one). A choice is named by its
      * id (a number) or its exact label, with its text as {"option": …, "text": …}; several as a list. All values are checked first; nothing is
-     * stored when one is wrong. A field only for some groups refuses
-     * a value for a person who is in none of them (422); emptying it is allowed.
+     * stored when one is wrong.
      */
     public function setValues(Request $request, string $person): JsonResponse
     {
@@ -218,8 +199,6 @@ class PersonFieldsController extends ApiController
                 throw new AuthorizationException(__('person_fields.errors.not_allowed', ['field' => $field->name]).' Scope: '.PersonFields::apiScope($field->edit_area, 'edit'));
             }
         }
-        // A field only for some groups takes no value for anybody else: it would be hidden at once.
-        $this->fields->refuseNotApplying($model, $data['values']);
         $this->fields->setMany($model, $data['values']);
 
         return response()->json(['data' => $this->fields->forApi($model)]);
@@ -362,28 +341,6 @@ class PersonFieldsController extends ApiController
         }
     }
 
-    /**
-     * For whom the field is: [applies_to, group ids], or null when the request changes neither.
-     *
-     * @return array{0: string, 1: list<int>}|null
-     */
-    private function groups(Request $request, ?PersonField $model): ?array
-    {
-        $data = $request->validate([
-            'applies_to' => ['sometimes', Rule::in(PersonField::APPLIES_TO)],
-            'groups' => ['sometimes', 'nullable', 'array', 'max:100'], 'groups.*' => ['required'],
-        ]);
-        if (! array_key_exists('applies_to', $data) && ! array_key_exists('groups', $data)) {
-            return null;
-        }
-        $appliesTo = (string) ($data['applies_to'] ?? (($data['groups'] ?? []) !== [] ? 'groups' : ($model->applies_to ?? 'all')));
-        $ids = array_key_exists('groups', $data)
-            ? array_map(fn (mixed $ref, int|string $i) => (int) Records::require(Group::query(), $ref, 'groups.'.$i)->getKey(), array_values((array) $data['groups']), array_keys(array_values((array) $data['groups'])))
-            : ($model !== null ? PersonFields::groupIds($model) : []);
-
-        return [$appliesTo, $ids];
-    }
-
     /** @return array<string, mixed> */
     private function present(PersonField $f): array
     {
@@ -395,7 +352,6 @@ class PersonFieldsController extends ApiController
             'visible' => PersonFields::apiMayView($f), 'editable' => PersonFields::apiMayEdit($f),
             'reminder_days' => $f->reminder_days, 'number_format' => $f->type === 'auto_number' ? $f->number_format : null,
             'next_number' => $f->type === 'auto_number' ? $f->next_number : null, 'auto_assign' => PersonField::autoAssignOf($f->type, $f->auto_assign), 'portal' => $f->portal,
-            'applies_to' => $f->applies_to, 'groups' => $f->forGroups() ? $f->groups()->orderBy('name')->get(['groups.id', 'groups.name'])->map(fn (Group $g) => ['id' => $g->id, 'name' => $g->name])->values()->all() : [],
             'section' => $f->section_id !== null ? ['id' => $f->section_id, 'name' => (string) PersonFieldSection::query()->whereKey($f->section_id)->value('name')] : null,
             'placeholder' => '{{ '.PersonFields::placeholder($f).' }}',
         ];

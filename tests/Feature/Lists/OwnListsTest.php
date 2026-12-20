@@ -7,7 +7,6 @@ use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\FormField;
-use App\Models\Group;
 use App\Models\OwnList;
 use App\Models\OwnListColumn;
 use App\Models\Participation;
@@ -202,25 +201,18 @@ class OwnListsTest extends TestCase
         $this->assertSame(['0:2' => true], $table->marks);
     }
 
-    /** Own fields are judged like questions: "None" is nothing, an empty required one is missing, and a field for a group asks nobody else. */
+    /** Own fields are judged like questions: "None" is nothing, an empty one is missing. */
     public function test_own_fields_follow_the_same_rule(): void
     {
-        $group = Group::query()->create(['name' => 'Kitchen crew', 'kind' => 'manual']);
         $course = PersonField::query()->create(['name' => 'Hygiene course', 'type' => 'choice', 'choices' => [['label' => 'No', 'means_none' => true], 'Yes']]);
-        PersonFields::setAppliesTo($course, 'groups', [$group->id]);
         foreach (['Änne' => 'Yes', 'Ben' => null, 'Cem' => 'No'] as $name => $value) {
-            $group->people()->attach($this->people[$name]->id, ['starts_on' => '2027-01-01', 'source' => 'manual']);
             if ($value !== null) {
                 app(PersonFields::class)->setMany($this->people[$name], [$course->id => $value]);
             }
         }
-        $this->takesPart('Not', 'Asked');
         $list = $this->list('Kitchen crew', ['first_name', $course], ['only_filled' => true]);
         $this->assertSame([['Ben', 'Still missing'], ['Änne', 'Yes']], $this->build($list)->rows);
-        $this->assertSame(['One person has not answered everything yet (“Still missing”).', 'One person is not on the list: none of these questions is for them.'], $this->build($list)->notes);
-        // Together with something else the field is simply empty for who is not in the group.
-        $both = $this->list('Both', ['first_name', 'phone', $course, $this->field('how', $this->questions)]);
-        $this->assertSame(['Not', '–', '–', 'Still missing'], $this->build($both)->rows[1]);
+        $this->assertSame(['One person has not answered everything yet (“Still missing”).'], $this->build($list)->notes);
     }
 
     public function test_who_is_on_the_list(): void

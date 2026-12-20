@@ -36,7 +36,7 @@ class Group extends BaseModel
         static::saving(function (Group $group): void {
             GroupTree::guard($group); // no circle of subgroups
         });
-        // Custom fields and forms only for this group: it drops out of their setting, the last one makes them for everybody.
+        // Forms only for this group: it drops out of their setting, the last one makes them for everybody.
         // Nothing is returned: a "deleting" listener that returns something ends the listeners after it.
         static::deleting(function (Group $group): void {
             GroupDeletion::dropFromSettings($group);

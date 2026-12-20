@@ -238,13 +238,6 @@ return new class extends Migration
                 $table->index(['group_id', 'status']);
             });
 
-            Schema::create('person_field_groups', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('person_field_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('group_id')->constrained()->cascadeOnDelete();
-                $table->unique(['person_field_id', 'group_id']);
-            });
-
             Schema::create('form_groups', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('form_id')->constrained()->cascadeOnDelete();

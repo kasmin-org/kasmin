@@ -164,15 +164,6 @@ already is reported for the row, and the other fields of that row stay as they w
 In a table a number is never the id of a choice but always its label (e.g. the shoe size `42`). A cell that fits no choice is reported
 for its row. A choice that is no longer offered is imported only for people who have it already.
 
-**Fields only for some groups** (see [Custom fields](person-fields.md#15-for-some-people-only-fields-for-groups)) are set
-after the groups, the membership and the participations of the row, and only for a person who is then in one of the groups
-of the field. For groups by rules the import only checks the rules for that person: a person who fits keeps the value. At the end of
-the request (each block of rows) the imported people are put into the groups by rules at once and the automations *Person
-joins a group* of these groups run – the import itself runs without automations (before with the next hourly
-run; see [Groups](groups.md#when-groups-with-rules-are-recalculated)). For anybody else the value is **left out** and reported for the row (*Car is only for members of Team – not for this person.*); the other values
-of the row are imported. Example (*Car* only for the group *Team*, kept by hand): a row with `groups` = *Team* and *Car* = *VW* gets the car; a row of a child with a
-car does not.
-
 The rollback of the import restores the values the people had before. Without the right for a field (e.g. *Health data* for
 the board) its column is not offered; in the API the row is an error. Webling: assign the Webling fields to the custom
 fields in step 2; on the command line use `"field:member_number": "Mitgliedsnummer"` in `fields.json`.

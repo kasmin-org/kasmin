@@ -102,8 +102,7 @@ class GroupMembers
     }
 
     /**
-     * The groups the rules of this group read: those a rule "is in group X" names, and the groups a custom field of a rule
-     * is only for (a value counts only for the members of these groups, so the rule follows their members as well).
+     * The groups the rules of this group read: those a rule "is in group X" names.
      *
      * @return list<int>
      */
@@ -116,8 +115,6 @@ class GroupMembers
         foreach (RuleBlocks::rules($group->filter ?? []) as $rule) {
             if ($rule['field'] === 'group') {
                 $ids[] = (int) ($rule['value'] ?? 0);
-            } elseif ($rule['field'] === 'person_field' && ($field = app(self::class)->ruleField($rule)) !== null) {
-                array_push($ids, ...PersonFields::groupIds($field));
             }
         }
 
@@ -351,8 +348,7 @@ class GroupMembers
         if ($fields->isEmpty()) {
             return;
         }
-        // Only values of people the field is for: a hidden value does not put anybody into a group.
-        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->when($only !== null, fn ($q) => $q->whereIn('person_id', (array) $only))->applying()->get() as $row) {
+        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->when($only !== null, fn ($q) => $q->whereIn('person_id', (array) $only))->get() as $row) {
             $field = $fields->get($row->person_field_id);
             $value = match ($field?->type) {
                 'number' => $row->number_value === null ? null : (float) $row->number_value,

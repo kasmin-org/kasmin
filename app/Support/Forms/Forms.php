@@ -252,7 +252,7 @@ class Forms
         if ($custom !== null) {
             $value = $custom->type === 'date' && is_string($value) ? (DateText::parse($value) ?? $value) : $value; // as it is typed
             // A choice the person has already – in the field or as an answer – stays possible when it is no longer offered.
-            $current = $person?->exists === true && $custom->takesChoices() ? app(PersonFields::class)->values($person, all: true)[$custom->id] ?? null : null;
+            $current = $person?->exists === true && $custom->takesChoices() ? app(PersonFields::class)->values($person)[$custom->id] ?? null : null;
 
             return app(PersonFields::class)->normalise($custom, $value, [...Choices::entries($before), ...Choices::entries($current)]);
         }

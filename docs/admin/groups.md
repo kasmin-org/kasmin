@@ -137,8 +137,7 @@ were made in – one change is enough for the whole chain:
 ```
 
 Groups that name each other (A needs B, B needs A) are recalculated once each, in the order of their numbers, never in a
-circle; the next change or the hourly run catches up. A rule on a [custom field](person-fields.md) that is only for some groups
-depends on these groups in the same way – only the values of their members count –, so it comes after them as well.
+circle; the next change or the hourly run catches up.
 
 **Many changes at once** – an import, an invoice run, participants taken over, a mass action – are recalculated **once at the end**
 of the request for all the people they changed, not row by row. The import works in blocks of about 20 seconds; each block
@@ -175,7 +174,6 @@ members, whatever other groups they are in:
 
 | A group decides … | for a person in several groups | for members of a subgroup |
 |---|---|---|
-| **custom fields** for the group ([Custom fields](person-fields.md#15-for-some-people-only-fields-for-groups)) | the field is shown when the person is in **at least one** of the groups of the field | not shown, unless the subgroup is chosen as well |
 | **person forms** for the group ([Forms](forms.md#only-for-members-of-some-groups)) | the form applies when the person is in at least one of its groups | does not apply, unless the subgroup is chosen as well |
 | the rule *Member of group* of another group or of an automation | fits when the person is in that group | does not fit |
 | **mailings** to the group | one mail per person, even when it is in several of the groups | **included** – a mailing to a group also goes to its subgroups |
@@ -187,26 +185,23 @@ A group gives **no rights**: roles are given to a person ([Roles](roles.md#assig
 *Delete* on the page of a group (or several at once in the list). Its members leave it; groups with the rule *Member of group*
 follow at once.
 
-A group that [custom fields](person-fields.md#15-for-some-people-only-fields-for-groups) or
-[person forms](forms.md#only-for-members-of-some-groups) are "only for" **can be deleted as well**: it **drops out
-of their setting**. The dialog says which fields and forms, with a link to this page. A field or form whose **last** group it
+A group that [person forms](forms.md#only-for-members-of-some-groups) are "only for" **can be deleted as well**: it
+**drops out of their setting**. The dialog says which forms, with a link to this page. A form whose **last** group it
 was **applies to everybody** from then on – check it before, if it shall stay for some people only:
 
 ```
  Delete the group "Team"?
 
- The group "Team" is used by these custom fields and forms ("only for members of chosen groups").
+ The group "Team" is used by these forms ("only for members of chosen groups").
  It drops out of their setting:
- - Custom field "Hoodie size" – its last group: it then applies to everybody
- - Custom field "Knife course"
  - Form "Event info sheet" – its last group: it then applies to everybody
+ - Form "Knife course"
 ```
 
 | Before | After deleting "Team" |
 |---|---|
-| *Hoodie size* only for Team | *Hoodie size* for **everybody** |
-| *Knife course* only for Team, Kitchen | *Knife course* only for Kitchen |
 | form *Event info sheet* only for Team | *Event info sheet* for **everybody** |
+| form *Knife course* only for Team, Kitchen | *Knife course* only for Kitchen |
 
 The stored values stay; for everybody a field now shows them, and groups with rules on the field take them into account at
 once. Each change is in the audit log (the field, the form and the

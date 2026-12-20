@@ -125,13 +125,7 @@ final class ListPeople
         return $this->memberDates[$person->id] ?? MemberDates::NEVER;
     }
 
-    /** @return list<int> ids of the groups the person is a member of today */
-    public function groups(Person $person): array
-    {
-        return $this->read->groups($person);
-    }
-
-    /** The value of the person in an own field; null without one, also when the field is not for the person. */
+    /** The value of the person in an own field; null without one. */
     public function value(PersonField $field, Person $person): mixed
     {
         $this->values[$field->id] ??= array_map(fn (array $values): mixed => $values[$field->id] ?? null, app(PersonFields::class)->valuesOfMany(array_keys($this->people), collect([$field])));

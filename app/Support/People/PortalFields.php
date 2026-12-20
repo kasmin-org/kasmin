@@ -27,8 +27,6 @@ class PortalFields
     public function for(Person $person): array
     {
         $fields = $this->fields->fields()->filter(fn (PersonField $f) => in_array($f->portal, ['visible', 'editable'], true))->values();
-        // Only the fields that are for the person: a field for some groups is missing for everybody else.
-        $fields = $fields->isEmpty() ? $fields : $this->fields->applyingTo($person, $fields);
         if ($fields->isEmpty()) {
             return [];
         }
@@ -62,7 +60,7 @@ class PortalFields
     public function save(Person $person, array $values, array $texts = [], array $filled = []): array
     {
         $allowed = [];
-        foreach ($this->fields->applyingTo($person, $this->fields->fields()) as $field) {
+        foreach ($this->fields->fields() as $field) {
             if (self::editable($field) && array_key_exists((string) $field->id, $values)) {
                 $value = $values[(string) $field->id];
                 if (blank($value) && $field->fillsItself() && ! in_array((string) $field->id, $filled, true)) {

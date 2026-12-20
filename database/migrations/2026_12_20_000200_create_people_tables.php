@@ -133,7 +133,6 @@ return new class extends Migration
             $table->json('numbers_pending')->nullable();
             $table->string('auto_assign', 16)->nullable(); // when a number or a date fills itself in: PersonField::AUTO_ASSIGN
             $table->string('portal', 16)->default('hidden');
-            $table->string('applies_to', 8)->default('all');
             $table->foreignId('section_id')->nullable()->constrained('person_field_sections')->nullOnDelete();
             $table->datetimes();
         });

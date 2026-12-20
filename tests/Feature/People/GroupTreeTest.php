@@ -6,7 +6,6 @@ use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Groups\Pages\ListGroups;
 use App\Filament\Resources\Mailings\Pages\CreateMailing;
-use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Models\ApiToken;
 use App\Models\Group;
 use App\Models\Person;
@@ -161,7 +160,6 @@ class GroupTreeTest extends TestCase
         $this->actingAs($this->admin());
         $paths = fn (Select $select): bool => in_array('Team › Küche › Abwasch', $select->getOptions(), true);
         Livewire::test(CreateMailing::class)->assertFormFieldExists('recipients.group_ids', $paths);
-        Livewire::test(ManagePersonFields::class)->mountAction('create')->fillForm(['applies_to' => 'groups'])->assertFormFieldExists('groups', $paths);
     }
 
     public function test_deleting_says_what_happens_to_the_subgroups(): void

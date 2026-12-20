@@ -351,6 +351,7 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The trigger *A field of a person changes* no longer offers *Language***, which people have not had for a while: an automation with that field
   alone never started.
 - **The help of *Scope* of a role names where the days after the end of an own event are set**, instead of a fixed 180 that may have been changed.
+- **The public page of an event shows a contact telephone number also when neither a name nor an e-mail address is entered.**
 - `php artisan kasmin:invoices:remind` describes itself correctly: nothing calls it, and it queues the reminders without an approval.
 
 ### Removed (N11)

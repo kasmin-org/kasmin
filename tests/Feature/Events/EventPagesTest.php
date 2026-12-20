@@ -118,4 +118,21 @@ class EventPagesTest extends TestCase
         $this->assertArrayNotHasKey('gender', app(AttendanceList::class)->columns($this->event));
         $this->assertArrayNotHasKey('age', app(AttendanceList::class)->columns($this->event));
     }
+
+    /** The contact of an event on its public page: whatever is entered is shown, a telephone number alone too. */
+    public function test_the_public_page_shows_a_contact_telephone_number_by_itself(): void
+    {
+        auth()->logout();
+        $contact = function (array $details): string {
+            $this->event->forceFill(['contact_name' => null, 'contact_email' => null, 'contact_phone' => null] + $details)->save();
+            preg_match('/<p[^>]*data-contact[^>]*>(.*?)<\/p>/s', (string) $this->get('/events/'.$this->event->public_id)->assertOk()->getContent(), $found);
+
+            return trim(html_entity_decode(strip_tags($found[1] ?? '')));
+        };
+        $this->assertSame('', $contact([]));
+        $this->assertSame('Contact: +43 1 234', $contact(['contact_phone' => '+43 1 234']));
+        $this->assertSame('Contact: kim@example.org · +43 1 234', $contact(['contact_email' => 'kim@example.org', 'contact_phone' => '+43 1 234']));
+        $this->assertSame('Contact: Kim · kim@example.org · +43 1 234', $contact(['contact_name' => 'Kim', 'contact_email' => 'kim@example.org', 'contact_phone' => '+43 1 234']));
+        $this->assertSame('Contact: Kim', $contact(['contact_name' => 'Kim']));
+    }
 }

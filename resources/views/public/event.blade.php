@@ -27,5 +27,6 @@
             @unless ($event->status === 'cancelled')<p role="status">{{ __($event->status === 'announced' ? 'public.not_open' : 'public.closed_event') }}@if ($event->status === 'announced' && $event->registration_opens_at) {{ $event->registration_opens_at->isoFormat('LLL') }}@endif</p>@endunless
         @endif
     </div>
-    @if ($event->contact_name || $event->contact_email)<p class="mt-6 text-sm">{{ __('admin.event.contact') }}: {{ $event->contact_name }}@if ($event->contact_email) · <a class="underline" href="mailto:{{ $event->contact_email }}">{{ $event->contact_email }}</a>@endif@if ($event->contact_phone) · {{ $event->contact_phone }}@endif</p>@endif
+    {{-- Each of the three details is shown when it is there, also a telephone number alone; the dot only between two of them. --}}
+    @if ($event->contact_name || $event->contact_email || $event->contact_phone)<p class="mt-6 text-sm" data-contact>{{ __('admin.event.contact') }}: {{ $event->contact_name }}@if ($event->contact_email)@if ($event->contact_name) · @endif<a class="underline" href="mailto:{{ $event->contact_email }}">{{ $event->contact_email }}</a>@endif@if ($event->contact_phone)@if ($event->contact_name || $event->contact_email) · @endif{{ $event->contact_phone }}@endif</p>@endif
 @endsection

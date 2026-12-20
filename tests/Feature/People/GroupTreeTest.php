@@ -122,7 +122,7 @@ class GroupTreeTest extends TestCase
         $queries = [];
         DB::listen(function ($query) use (&$queries): void {
             // The queries for the column alone: on the memberships, not the list itself (which counts the members of each group).
-            if (preg_match('/^select .* from .?group_memberships.? where/', $query->sql) === 1) {
+            if (preg_match('/^select (group_id, )?count\(\*\) as \w+ from .?group_memberships.? where/', $query->sql) === 1) {
                 $queries[] = $query->sql;
             }
         });

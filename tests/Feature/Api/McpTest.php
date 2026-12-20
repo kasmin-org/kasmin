@@ -75,6 +75,7 @@ class McpTest extends TestCase
     /** What an assistant reads first: Kasmin is for any club, everybody is addressed formally, and a field says what it really does. */
     public function test_the_texts_for_assistants_describe_kasmin_as_it_is(): void
     {
+        Settings::set('ai_processing', 'non_confidential');
         $token = $this->token(['events:read', 'events:write']);
         $instructions = (string) $this->rpc($token, 'initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => [], 'clientInfo' => ['name' => 'test', 'version' => '1']])->assertOk()->json('result.instructions');
         $this->assertStringContainsString('of a club or another organisation', $instructions);

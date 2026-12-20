@@ -48,7 +48,7 @@ class Engine
     ];
 
     /**
-     * Actions that never run without the approvers, also in the mode "automatic" (package 18: ending memberships on non-payment
+     * Actions that never run without the approvers, also in the mode "automatic" (ending memberships on non-payment
      * is always decided by a human).
      */
     public const CONFIRM_ONLY = ['membership_nonpayment'];

@@ -300,8 +300,8 @@ class SupplierInvoices
 
     /**
      * Cancels what is still open of an invoice – a credit note or a cash discount of the supplier: payables of the
-     * supplier back to the account of the invoice, on the cost centre its expense is on now (94A, package 15: a series of the
-     * event that changed its cost centre since moved the expense, 73B; the series is locked first, 95A). Final: the invoice is
+     * supplier back to the account of the invoice, on the cost centre its expense is on now (a series of the
+     * event that changed its cost centre since moved the expense; the series is locked first). Final: the invoice is
      * settled afterwards.
      */
     public function cancel(SupplierInvoice $invoice, \DateTimeInterface|string $on, string $reason, ?Person $by = null): SupplierInvoice
@@ -415,7 +415,7 @@ class SupplierInvoices
             return null;
         }
 
-        // The series first, then the invoice (95A, the order of cancel()) – also when the backfill books it:
+        // The series first, then the invoice (the order of cancel()) – also when the backfill books it:
         // the cost centre the expense is on now is read and booked in one transaction, a move of the series waits or is seen.
         return DB::transaction(function () use ($invoice, $by) {
             CostCenterMoves::lockSeries([$invoice->event_id]);

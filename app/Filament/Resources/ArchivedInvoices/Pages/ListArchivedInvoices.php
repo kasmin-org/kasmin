@@ -35,7 +35,7 @@ class ListArchivedInvoices extends ListRecords
                     $disk = Storage::disk('local');
                     $table = (string) $data['table'];
                     $zip = filled($data['zip'] ?? null) ? (string) $data['zip'] : null;
-                    // Only the files uploaded here (security review of the uploads, 12/2026): never another file to read and delete.
+                    // Only the files uploaded here: never another file to read and delete.
                     abort_unless(StoredFiles::isIn($table, self::UPLOADS) && ($zip === null || StoredFiles::isIn($zip, self::UPLOADS)), 422);
                     $result = app(InvoiceArchive::class)->import($disk->path($table), (string) ($data['table_name'] ?? $table), $zip !== null ? $disk->path($zip) : null);
                     foreach (array_filter([$table, $zip]) as $upload) {

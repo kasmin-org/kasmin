@@ -1,7 +1,7 @@
 <?php
 
 /*
- * N2 (D): builds the set-up script of a release – installer/kasmin-setup.php with the requirements (requirements.json) and the
+ * Builds the set-up script of a release – installer/kasmin-setup.php with the requirements (requirements.json) and the
  * texts of the pages (lang/de/setup.php, lang/en/setup.php) of this version built in, so that the one file needs nothing else.
  * Used by the release workflow (.github/workflows/release.yml) before the script is signed, and by the tests.
  *

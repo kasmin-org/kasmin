@@ -17,10 +17,10 @@ use Filament\Schemas\Schema;
 use Livewire\Attributes\Locked;
 
 /**
- * A page of settings: fields stored in system_meta and a search over the fields. Since B11 the settings are on
+ * A page of settings: fields stored in system_meta and a search over the fields. The settings are on
  * several pages – organisation and global settings (Administration), invoices and accounting (Finance), newsletter.
  *
- * Package N5 – one rule for every settings page: at the top the switches, which take effect at once (HasInstantSwitches:
+ * One rule for every settings page: at the top the switches, which take effect at once (HasInstantSwitches:
  * "Saved" with "Undo", a dialog for consequences or values); below them sections of fields, each with its own "Save"
  * (Enter in a field saves all of them). Leaving the page with unsaved changes asks first.
  *

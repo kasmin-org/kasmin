@@ -291,7 +291,7 @@ class Reports
     /**
      * What people and organisations owe (receivables) and what the organisation owes people (open expenses, credits), per person or organisation; what
      * it owes suppliers (payables), per supplier; and the payments that came in but are not assigned yet (unclear
-     * payments, R18), which belong to nobody yet.
+     * payments), which belong to nobody yet.
      */
     public function openItems(Carbon $day): ListTable
     {

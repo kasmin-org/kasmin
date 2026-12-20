@@ -168,7 +168,7 @@ class Sender
             $file = isset($attachment['document_id']) ? $this->document((int) $attachment['document_id']) : $attachment;
             if (isset($file['file'])) {
                 // A mail never goes out without a file that was promised – nor with a file that is not an attachment or a document
-                // of an event (security review of the uploads, 12/2026: e.g. a backup named instead).
+                // of an event (e.g. a backup named instead).
                 $content = (StoredFiles::usable($file['file'], [Mailings::ATTACHMENTS, EventDocument::DIRECTORY]) ? Storage::disk('local')->get((string) $file['file']) : null)
                     ?? throw new MailException('Attachment missing: '.($file['name'] ?? ''));
                 $email->attach($content, (string) ($file['name'] ?? basename((string) $file['file'])));

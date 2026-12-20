@@ -111,8 +111,7 @@ class Mailings
     }
 
     /**
-     * Final recipients with what each mail is about and its way (mail or post); excluded people with the reason (MM04,
-     * MM05, package 21); the number of families with two or more children among the recipients.
+     * Final recipients with what each mail is about and its way (mail or post); excluded people with the reason; the number of families with two or more children among the recipients.
      *
      * @return array{mails: list<array{to: Person, children: list<Person>, subjects: list<int>, channel: 'mail'|'post'}>, excluded: list<array{person: Person, reason: string}>, families: int}
      */

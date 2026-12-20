@@ -83,11 +83,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Proxy::class);
         // What this request or job has asked the database about rights and counters, until something is written (RequestMemo).
         $this->app->scoped(RequestMemo::STORE, fn () => new \ArrayObject);
-        // G3 (0.50): the people whose groups with rules are recalculated at the end of this request or command.
+        // The people whose groups with rules are recalculated at the end of this request or command.
         $this->app->singleton(RuleGroupRefresh::class);
         // "Saved" for about five seconds, errors until they are closed (TimedNotification).
         $this->app->bind(Notification::class, TimedNotification::class);
-        // N10 (colours): filled primary buttons dark green with white text, darker on hover (PrimaryButtons).
+        // Filled primary buttons dark green with white text, darker on hover (PrimaryButtons).
         $this->app->bind(ButtonComponent::class, PrimaryButtons::class);
         // The pages of the API description are our own (ApiDescription): those of the package work it out anew for every visitor.
         Scramble::ignoreDefaultRoutes();
@@ -163,7 +163,7 @@ class AppServiceProvider extends ServiceProvider
         Person::created(fn (Person $p) => Triggers::personCreated($p));
         Person::created(fn (Person $p) => app(Webhooks::class)->emit('person.created', Presenter::person($p)));
         PersonFields::listen(); // own fields of people: values relation, automatic numbers
-        // G3 (0.50): groups with rules at once – changes mark people; after every action of a page (so the page shows the new
+        // Groups with rules at once – changes mark people; after every action of a page (so the page shows the new
         // groups) and at the end of every request and command their groups are recalculated, after the commit.
         RuleGroupRefresh::listen();
         \Livewire\on('call', fn () => fn () => app(RuleGroupRefresh::class)->flush());
@@ -192,7 +192,7 @@ class AppServiceProvider extends ServiceProvider
         // Filament's own actions (create, edit, delete …) bring their names along.
         Action::configureUsing(fn (Action $action): Action => in_array($action::class, [Action::class, BulkAction::class], true)
             ? $action->modalSubmitActionLabel(fn (Action $action): ?string => ($label = $action->getLabel()) instanceof Htmlable ? null : $label) : $action);
-        // N9c (G16-G18): every list keeps search, filters and sorting for the session; neutral reset; bulk actions name the count.
+        // Every list keeps search, filters and sorting for the session; neutral reset; bulk actions name the count.
         ListDefaults::configure();
         Schema::configureUsing($formats);
         // Dates of the administration are typed or picked, in the format of the language (31.12.2026).
@@ -201,7 +201,7 @@ class AppServiceProvider extends ServiceProvider
         FilamentTimezone::set(fn (): string => LocalTime::timezone());
         // Text fields hand over their value without spaces at its beginning and end (Livewire skips TrimStrings).
         TrimInput::configureAdmin();
-        // Security review of the uploads (12/2026): every upload field takes only a new upload or a file of its record.
+        // Every upload field takes only a new upload or a file of its record.
         Uploads::configure();
         // An empty cell of a clickable row is a link without text (axe-core link-name, WCAG 2.2 AA): show a dash instead.
         // A time of a model is in the local time zone already and stays in it, also where only its date is shown

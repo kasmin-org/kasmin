@@ -69,8 +69,8 @@ class DatabaseServer
     }
 
     /**
-     * Why a server is too old, as a message an administrator can forward to the hoster or show as a screenshot (0.47.1,
-     * review 0.46.2 / 6A): the server and its version, the minimum, why (no security updates; MariaDB before 10.10 also the
+     * Why a server is too old, as a message an administrator can forward to the hoster or show as a screenshot (0.47.1):
+     * the server and its version, the minimum, why (no security updates; MariaDB before 10.10 also the
      * known error with time stamps), and that only the hoster can solve it. The same text on the update page, in the
      * mail of a failed automatic update and in the system status. $minimums: what the version to install needs, if it says
      * so (requirements.json: mariadb, mysql); otherwise what this version needs.

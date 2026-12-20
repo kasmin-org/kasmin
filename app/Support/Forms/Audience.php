@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  * children and legal guardians are not used – fills in its own forms in the portal, the safety sheet included.
  *
  * Per form: "children" (only people with a running legal guardian), "adults" (only people without one), "all", or
- * "groups" (only the members of the groups of the form, today; P8, 0.43). The age limit of a form ("applies until age")
+ * "groups" (only the members of the groups of the form, today). The age limit of a form ("applies until age")
  * counts in addition. Who fills in a form for groups is decided as always: the legal guardians for a child.
  */
 final class Audience
@@ -48,7 +48,7 @@ final class Audience
         };
     }
 
-    /** @return list<int> the groups of a form for groups (read once per form: lists ask for every person, review 0.43 F5) */
+    /** @return list<int> the groups of a form for groups (read once per form: lists ask for every person) */
     public static function groupIds(Form $form): array
     {
         return array_values(array_map(intval(...), $form->loadMissing('groups')->groups->modelKeys()));

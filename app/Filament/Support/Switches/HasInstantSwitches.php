@@ -12,7 +12,7 @@ use Livewire\Attributes\On;
 use RuntimeException;
 
 /**
- * Package N5: switches that take effect at once on a page with a form in $data (settings pages, the mail page). A switch
+ * Switches that take effect at once on a page with a form in $data (settings pages, the mail page). A switch
  * is a Toggle given to {@see instantToggle()}; what it does is an {@see InstantSwitch} of {@see instantSwitches()}.
  *
  * Flipped, it is saved at once ("Saved" with "Undo" at the top right), after a dialog for consequences or values; refused
@@ -25,7 +25,7 @@ trait HasInstantSwitches
     #[Locked]
     public array $savedData = [];
 
-    /** @var list<string> G1: the fields that are switches – the floating "Save" leaves them out (they take effect at once) */
+    /** @var list<string> the fields that are switches – the floating "Save" leaves them out (they take effect at once) */
     #[Locked]
     public array $instantSwitchKeys = [];
 

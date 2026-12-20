@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end">
-        {{-- Feedback round 02e: searchable selects – typing filters, only existing entries can be chosen. --}}
+        {{-- Searchable selects – typing filters, only existing entries can be chosen. --}}
         <x-combobox wire:model.live="list" :options="$lists" :current="$key" :label="__('lists.list')" />
         <x-combobox wire:model.live="role" :options="['' => __('reports.all_roles')] + $roleOptions" :current="$this->role" :label="__('reports.role')" />
         @if ($attendance)

@@ -459,7 +459,7 @@ class DocumentBookings
     }
 
     /**
-     * What an invoice stands for in the income statement, as its booking would book it (Q9, for the income and expenditure
+     * What an invoice stands for in the income statement, as its booking would book it (for the income and expenditure
      * account of an invoice from before the start): per income account and cost centre ("account:cost centre") its income,
      * discounts negative. The cost centre is resolved as the journal does it (line, event series, account, standard).
      *

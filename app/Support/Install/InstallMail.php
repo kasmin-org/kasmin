@@ -37,7 +37,7 @@ final readonly class InstallMail
 
     /**
      * The fields of the web installer. "mail" is smtp (enter, test, store) or later (no mail server now); left out it is
-     * later, as before 02b.
+     * later.
      *
      * @return array<string, list<mixed>>
      */

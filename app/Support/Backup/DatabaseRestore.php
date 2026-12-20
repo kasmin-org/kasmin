@@ -14,7 +14,7 @@ use Throwable;
  * the database is replaced. Before that the current state is saved as a backup of its own, so a wrong click can be
  * undone. Only for MySQL and MariaDB – the databases Kasmin runs on in production.
  *
- * P10 (0.46.2): only the statements a backup of Kasmin consists of are run (allowed()), and the whole file is checked
+ * Since 0.46.2 only the statements a backup of Kasmin consists of are run (allowed()), and the whole file is checked
  * before anything is changed. A prepared file cannot run GRANT, CREATE TRIGGER, SELECT … INTO OUTFILE, a table of the
  * CONNECT engine that reads files, or anything else the database user may do.
  *
@@ -133,7 +133,7 @@ class DatabaseRestore
             foreach ($this->statements($gzFile) as $statement) {
                 $table = self::tableOf($statement);
                 if ($table !== null && ! in_array($table, $info['tables'], true)) {
-                    continue; // never reached (inspect() refuses such a backup, 107B) – a table of another application is never touched
+                    continue; // never reached (inspect() refuses such a backup) – a table of another application is never touched
                 }
                 $pdo->exec($statement);
             }
@@ -193,7 +193,7 @@ class DatabaseRestore
      * folders or connections) and INSERT INTO with quoted values or NULL. Table names are plain names in the database of
      * the installation (no "other_database.table").
      *
-     * The check must read a statement exactly as the server does, otherwise a text can hide SQL from it (0.46.2 review):
+     * The check must read a statement exactly as the server does, otherwise a text can hide SQL from it (since 0.46.2):
      * only the SQL mode Kasmin writes is accepted (NO_BACKSLASH_ESCAPES or ANSI_QUOTES would change where a text ends),
      * texts in double quotes are texts as on the server, and a double quote, a comment or a second ENGINE outside of
      * texts is refused – a backup of Kasmin contains none of them. The engine is named once (the server takes the last

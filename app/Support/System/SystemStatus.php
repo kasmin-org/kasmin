@@ -77,7 +77,7 @@ class SystemStatus
             'status' => $this->php->isUnsupported() ? 'error' : ($this->php->isLowestSupported() ? 'warning' : 'ok'),
             'detail' => $eol ? __('system.status.php_eol', ['date' => $eol->isoFormat('LL')]) : __('system.status.php_unknown'),
         ];
-        // P20 (0.46.2): error pages with details show data of people (and the SQL of database errors) to anybody. An error
+        // Since 0.46.2: error pages with details show data of people (and the SQL of database errors) to anybody. An error
         // since 0.47.1, with a system notification (notify()).
         if (self::debugExposed()) {
             $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'error', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
@@ -86,7 +86,7 @@ class SystemStatus
         $checks[] = PublicUrl::check();
         // The privacy policy, linked at the consent of the public forms – a warning while it is missing.
         $checks[] = self::privacyPolicyCheck();
-        // P08 (0.46.2): in production one log file per day and only warnings and errors.
+        // Since 0.46.2: in production one log file per day and only warnings and errors.
         if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
             $checks[] = ['key' => 'log', 'label' => __('system.log.label'), 'status' => 'warning', 'detail' => __('system.log.'.$problem), 'url' => self::docsUrl('admin/system')];
         }
@@ -110,7 +110,7 @@ class SystemStatus
                 // 0.49: no function needs more than 128 MB any more (the event folder is made in blocks); more is room only.
                 .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_kept'),
         ];
-        // P02 (0.46.2): files outside public/ must never be delivered (the domain points to the wrong folder).
+        // Since 0.46.2: files outside public/ must never be delivered (the domain points to the wrong folder).
         $exposed = app(WebProtection::class)->exposed();
         if ($exposed !== null) {
             $checks[] = [
@@ -120,7 +120,7 @@ class SystemStatus
                 'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.ignored', ['files' => implode(', ', $exposed)]),
             ];
         }
-        // P06 (0.46.2): OPcache, and whether the server notices changed files by itself (Kasmin empties it after an update).
+        // Since 0.46.2: OPcache, and whether the server notices changed files by itself (Kasmin empties it after an update).
         $opcache = Opcache::status();
         $checks[] = [
             'key' => 'opcache', 'label' => 'OPcache', 'status' => $opcache['enabled'] ? 'ok' : 'info', 'url' => self::docsUrl('admin/upgrading'),
@@ -168,8 +168,7 @@ class SystemStatus
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
         $checks[] = ['key' => 'database', 'label' => __('system.status.database'), 'status' => $this->schema->status(fresh: true) === SchemaStatus::Ok ? 'ok' : 'error', 'detail' => self::databaseVersion().' · '.__('system.schema.versions', ['code' => $this->schema->codeVersion(), 'database' => $this->schema->databaseVersion() ?? '–'])];
-        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer; an older server keeps working, but is no longer supported. 0.47.2 (review
-        // 0.47.1 / 4B): a red error – it gets no security updates, and the self-update installs nothing newer (also no
+        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer; an older server keeps working, but is no longer supported. 0.47.2: a red error – it gets no security updates, and the self-update installs nothing newer (also no
         // security patch of Kasmin) –, with a system notification (notify()).
         $server = app(DatabaseServer::class)->detect();
         if ($server !== null && ! DatabaseServer::isSupported($server)) {
@@ -317,7 +316,7 @@ class SystemStatus
                 ['de' => (string) __('system.key_backup.notification', [], 'de'), 'en' => (string) __('system.key_backup.notification', [], 'en')]);
         }
 
-        // P02 (0.46.2): files that the web server delivers although it must not.
+        // Since 0.46.2: files that the web server delivers although it must not.
         $exposed = app(WebProtection::class)->exposed();
         if ($exposed !== null && $exposed !== []) {
             $files = implode(', ', $exposed);
@@ -435,7 +434,7 @@ class SystemStatus
     }
 
     /**
-     * G38 (GUI review 12/2026): the public forms and the sign-up ask to confirm that the privacy policy was read – and link it
+     * The public forms and the sign-up ask to confirm that the privacy policy was read – and link it
      * from the setting "Address of the privacy policy" (Administration → Organisation). While it is missing, a warning.
      *
      * @return array<string, mixed>

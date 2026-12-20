@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * while they were off, and not ticked when they were switched on) books its events on the standard cost centre. When it
  * gets a cost centre, the booking lines with an event of the series in **open** periods move from the standard cost centre
  * onto it – as when switching cost centres on –, by bookings of the kind "cost_center_move" (CostCenterMoves); lines
- * without an event and closed periods stay as they are. Since package 12c the same when a series changes its cost
+ * without an event and closed periods stay as they are. The same when a series changes its cost
  * centre from A to B: its lines on A move onto B (lines it has on another cost centre stay). Because booking lines move, it
  * needs a confirmation after the preview ("N lines, sums"); without lines to move it happens at once. Written in the audit
  * log.
@@ -27,7 +27,7 @@ final readonly class SeriesCostCenter
     public function __construct(private CostCenterMoves $moves) {}
 
     /**
-     * Whether giving the series a(nother) cost centre moves lines at all: cost centres are used (73B: with or without a cost
+     * Whether giving the series a(nother) cost centre moves lines at all: cost centres are used (with or without a cost
      * centre of the series so far).
      */
     public static function applies(): bool

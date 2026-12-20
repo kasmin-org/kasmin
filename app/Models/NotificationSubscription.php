@@ -29,7 +29,7 @@ class NotificationSubscription extends BaseModel
     ];
 
     /**
-     * For administrators who have not chosen anything: nobody should miss a deletion request or a failed automation; package 18:
+     * For administrators who have not chosen anything: nobody should miss a deletion request or a failed automation;
      * the summary of memberships ended on non-payment comes at once.
      */
     public const ADMINISTRATOR_DEFAULTS = ['deletion_requests' => 'immediate', 'automation_errors' => 'daily', 'membership_ends' => 'immediate', 'held_mails' => 'immediate'];

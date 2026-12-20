@@ -8,7 +8,7 @@ use App\Support\System\Docs;
 use Filament\Resources\Pages\Page as ResourcePage;
 
 /**
- * Package 16 (4b): every page of the area Accounting has a button "Guide" at the top right that opens the matching section of
+ * Every page of the area Accounting has a button "Guide" at the top right that opens the matching section of
  * the documentation, in the language of the installation. The sections carry an anchor of their own (`<a id="…">`), the same
  * in the German and the English documentation, so the link works in both. Every page and resource of the area is listed;
  * a test makes sure that none is missing.

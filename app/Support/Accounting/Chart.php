@@ -238,7 +238,7 @@ final class Chart
     }
 
     /**
-     * 145B and the rules before: why the type of the account cannot change, or null. System accounts and accounts with bookings
+     * Why the type of the account cannot change, or null. System accounts and accounts with bookings
      * keep their type; so does an account that a membership type, an instalment of an event, a budget or a document
      * not booked yet names – they would book on an account of the wrong type.
      */

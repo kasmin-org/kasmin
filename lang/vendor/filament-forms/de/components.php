@@ -1,6 +1,6 @@
 <?php
 
-// G19 / B7: "Anlegen" instead of "Erstellen" also where a choice field creates a new option.
+// Glossary: "Anlegen" instead of "Erstellen" also where a choice field creates a new option.
 return [
     'select' => [
         'actions' => [

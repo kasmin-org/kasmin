@@ -24,11 +24,11 @@ use Throwable;
  * PHP's own `max_execution_time` cannot be lifted (set_time_limit() switched off), the budget stays below it as well.
  *
  * Measured again: every day (in the first quiet call), at once when a call ended without finishing (the hoster stopped it:
- * its mark was not removed, and it gave no sign of life for 90 s – review 0.48 / 8A: a call that is still busy with one long
+ * its mark was not removed, and it gave no sign of life for 90 s – a call that is still busy with one long
  * task is no stop) – unless the last measurement is less than an hour old –, and when an administrator asks for it on the
  * system page ("Measure now", with the next call). A change of the budget is written to the audit log.
  *
- * A single measurement below MIN_SECONDS is not trusted (decision 9B): something else may have ended the probe (a restart of
+ * A single measurement below MIN_SECONDS is not trusted: something else may have ended the probe (a restart of
  * PHP-FPM). Kasmin measures again an hour later (request "confirm"); only when that measurement is below MIN_SECONDS as well
  * does tooShort() report it – red on the system status and a mail to the administrators.
  */
@@ -38,7 +38,7 @@ final class CronBudget
     public const int START_SECONDS = 25;
 
     /**
-     * A measured budget is never smaller (seconds; review 0.48 / 5B, before: 10): a probe that something else than the limit of
+     * A measured budget is never smaller (seconds; before: 10): a probe that something else than the limit of
      * the hoster ended just after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a few
      * seconds, in which hardly a task can start – until the next measurement. A hoster that meets the minimum requirements
      * (MINIMUM_SECONDS) never stops a call that early; one that does gets a red notice in the system status (tooShort()).
@@ -259,7 +259,7 @@ final class CronBudget
             return Carbon::parse($state['confirm_at']);
         }
 
-        // A short measurement stored before 9B (an update from 0.60) has no confirm_at – an hour after it.
+        // A short measurement stored before 0.61 (an update from 0.60) has no confirm_at – an hour after it.
         return is_string($state['measured_at'] ?? null) ? Carbon::parse($state['measured_at'])->addSeconds(self::REMEASURE_AFTER) : now();
     }
 

@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
- * Settings of the organisation (part of S01): name, address, legal footer, look of the mails, families and how long data is kept.
+ * Settings of the organisation: name, address, legal footer, look of the mails, families and how long data is kept.
  */
 class OrganisationSettingsPage extends SettingsPage
 {
@@ -101,7 +101,7 @@ class OrganisationSettingsPage extends SettingsPage
                     ->hintIcon(...$hint('legal_footer')),
             ]),
             Section::make(__('admin.settings.mail_layout'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(['md' => 2])->schema([
-                // A setting has no record: besides a new upload only the logo saved (security review of the uploads, 12/2026).
+                // A setting has no record: besides a new upload only the logo saved.
                 Uploads::allowStored(FileUpload::make('mail_logo'), fn () => (string) Settings::get('mail_logo'))->label(__('admin.settings.mail_logo'))->disk('local')->directory(MailImages::DIRECTORY)->visibility('private')->acceptedFileTypes(MailImages::TYPES)->maxSize(1024)
                     ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::random(32).'.'.($file->getMimeType() === 'image/png' ? 'png' : ($file->getMimeType() === 'image/gif' ? 'gif' : 'jpg'))),
                 ColorPicker::make('mail_color')->label(__('admin.settings.mail_color'))->helperText(__('admin.settings.mail_color_hint'))->regex('/^#[0-9a-fA-F]{6}$/')->required(),

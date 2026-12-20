@@ -3,7 +3,7 @@
 namespace App\Filament\Support;
 
 /**
- * G23 (GUI review 12/2026): a number at a menu entry says what it counts – "1 refund is waiting" as its tooltip (and for
+ * A number at a menu entry says what it counts – "1 refund is waiting" as its tooltip (and for
  * screen readers), not only "1".
  */
 final class BadgeTooltip

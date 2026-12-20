@@ -308,7 +308,7 @@ class MembershipFees
     /**
      * The months of the period ("YYYY-MM") that are paid already, so that no day is paid twice:
      * - every valid invoice line of a membership fee of the person, whatever its type – of a period (from its first to its
-     *   last day), or of a whole year (lines from before package 17, and the fee as an instalment of an event);
+     *   last day), or of a whole year (lines from before fee periods, and the fee as an instalment of an event);
      * - every membership of the person with a fee that began before this one, for the periods of its own interval in which it
      *   runs: the membership that began first pays the period (as one yearly fee per person and year did before). Kim, *Member*
      *   yearly until 31 March, *Member monthly* from 1 April: *Member* pays the year, the months of *Member monthly* begin in
@@ -438,7 +438,7 @@ class MembershipFees
     }
 
     /**
-     * Invoices that count as invoiced: valid ones, and – 152B – cancelled ones whose fee was waived (the period counts
+     * Invoices that count as invoiced: valid ones, and cancelled ones whose fee was waived (the period counts
      * as paid, it is not invoiced again).
      *
      * @param  Builder<Invoice>  $query

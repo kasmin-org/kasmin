@@ -54,7 +54,7 @@ class Account extends BaseModel
                 Chart::renumber();
             }
         });
-        // Review of package 16 (5b): every membership type has an income account. A deleted account (only one without bookings
+        // Every membership type has an income account. A deleted account (only one without bookings
         // can be) hands its types back to Membership fees – where their fees were booked anyway (DocumentBookings).
         static::deleted(function (Account $account): void {
             $fees = MembershipType::defaultRevenueAccountId();

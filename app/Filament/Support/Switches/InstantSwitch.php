@@ -6,7 +6,7 @@ use Closure;
 use Filament\Schemas\Components\Component;
 
 /**
- * Package N5: a switch of a settings page that takes effect at once. It saves when it is flipped, shows "Saved" with
+ * A switch of a settings page that takes effect at once. It saves when it is flipped, shows "Saved" with
  * "Undo" and goes through the same service (checks, audit log) as the REST API. Three kinds:
  *
  * - plain: flipped = saved;

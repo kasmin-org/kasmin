@@ -11,12 +11,12 @@ use Illuminate\Support\Js;
 use function Filament\Support\get_model_label;
 
 /**
- * What every list of the administration does the same way (GUI review 12/2026, package N9c):
+ * What every list of the administration does the same way:
  *
- * - G16: search, filters and sorting stay for the session – after reloading the page or coming back to the list.
- * - G17: "Reset" of the filters is neutral grey, not red like a deletion; the number at the filter button only shows while
+ * - Search, filters and sorting stay for the session – after reloading the page or coming back to the list.
+ * - "Reset" of the filters is neutral grey, not red like a deletion; the number at the filter button only shows while
  *   filters are on (the theme hides it at 0, `data-active-filters`).
- * - G18: the button of the bulk actions names how many records are selected ("Actions for 3 people"), and its menu is wide
+ * - The button of the bulk actions names how many records are selected ("Actions for 3 people"), and its menu is wide
  *   enough for the longest entry (24 rem; the theme lets an entry wrap instead of cutting it off).
  */
 final class ListDefaults

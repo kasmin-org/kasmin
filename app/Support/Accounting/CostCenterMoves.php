@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Counter-bookings follow the moves: a reversal, a credit note, a cancelled approval or supplier invoice
  * takes a line back on the cost centre it is on **now** (now(), mirror()), so every cost centre ends at zero, and the
- * series of the events are locked first (lockSeries(), 95A) – a move of the series waits for the booking, or the booking
+ * series of the events are locked first (lockSeries()) – a move of the series waits for the booking, or the booking
  * for the move, never both half.
  */
 final readonly class CostCenterMoves
@@ -267,7 +267,7 @@ final readonly class CostCenterMoves
 
     /**
      * The cost centre a line of an event is on now. A series that gets (another) cost centre moves the lines of its events in
-     * open periods by bookings of the kind cost_center_move (PR2, 73B; also Q38 switching cost centres on, Q45 deleting a
+     * open periods by bookings of the kind cost_center_move (also when switching cost centres on or deleting a
      * series) – the line itself keeps the old one. A counter-booking on the old one would leave it below zero and the new one
      * with the amount (and, booked again there, twice):
      *
@@ -326,10 +326,10 @@ final readonly class CostCenterMoves
     }
 
     /**
-     * 95A on MariaDB/MySQL: a move and a counter-booking decide by the booking lines they read, and a read without a lock comes
+     * On MariaDB/MySQL: a move and a counter-booking decide by the booking lines they read, and a read without a lock comes
      * from the snapshot of the transaction (REPEATABLE READ: taken at its first read – before the lock of the series, which may
      * have waited for a move or a booking of the series). A move saved while waiting stayed unseen: the counter-booking went
-     * onto the old cost centre (as before 94A), a move left the booking just saved behind on the old one.
+     * onto the old cost centre, a move left the booking just saved behind on the old one.
      *
      * Locks the open periods (shared) and the numbering (for update) – the order of post(): no other booking is saved until this
      * transaction ends, and a closing in progress (period, then numbering) never waits in a circle with it. Then the lines of the

@@ -87,7 +87,7 @@ class ContainerSetupCommand extends Command
                 return self::SUCCESS;
             }
             $locale = EnvConfig::value('KASMIN_LOCALE') ?? 'en';
-            // N2 (B): the same service as the web installer and kasmin:install.
+            // The same service as the web installer and kasmin:install.
             try {
                 $installer->complete(new InstallationRequest($organisation, $locale, EnvConfig::value('KASMIN_ADMIN_NAME') ?? 'Administrator', $email,
                     EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp', EnvConfig::accounting(), publicUrl: EnvConfig::value('KASMIN_PUBLIC_URL'),

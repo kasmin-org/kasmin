@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $installment_key
  * @property int|null $installment_id
  * @property string $status
- * @property bool $fee_waived 152B: a cancelled invoice of membership fees whose fee was waived – its periods count as paid
+ * @property bool $fee_waived: a cancelled invoice of membership fees whose fee was waived – its periods count as paid
  * @property string $currency
  * @property int $total_cents
  * @property int $paid_cents

@@ -9,7 +9,7 @@ use App\Filament\Resources\Mailings\Pages\EditMailing;
 use Illuminate\Contracts\View\View;
 
 /**
- * G13 (GUI review 12/2026): the long forms keep a draft in the browser (filament/form-draft.blade.php) – events and
+ * The long forms keep a draft in the browser (filament/form-draft.blade.php) – events and
  * mailings, which take time to fill in. Fields with files are left out (a file chosen for upload cannot be kept).
  */
 final class FormDraft

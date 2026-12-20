@@ -15,7 +15,7 @@ use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 
 /**
- * Invoice PDF (since package 20 with the templates of App\Support\Documents) with an EPC QR code ("GiroCode", SEPA credit transfer) for open invoices in euro, and a
+ * Invoice PDF (made with the templates of App\Support\Documents) with an EPC QR code ("GiroCode", SEPA credit transfer) for open invoices in euro, and a
  * "paid" stamp for the payment confirmation.
  */
 class InvoicePdf

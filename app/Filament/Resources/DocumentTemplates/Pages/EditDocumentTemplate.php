@@ -16,7 +16,7 @@ use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Enums\Width;
 
 /**
- * Package 20, editor variant A: on the left the page settings and the blocks, on the right the real PDF made of what is in
+ * The editor: on the left the page settings and the blocks, on the right the real PDF made of what is in
  * the form (not yet saved) with sample data. The page asks for a new PDF a moment after the last change (Alpine watches the
  * form, debounced); making it takes a few hundred milliseconds of one request, as an invoice does.
  */

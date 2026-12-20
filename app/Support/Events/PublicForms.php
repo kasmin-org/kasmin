@@ -230,7 +230,7 @@ class PublicForms
 
     /**
      * The names of the fields of a public form in its messages – the names the form shows (the own names of the fixed
-     * fields, N8), not the technical ones ("last_name", "privacy").
+     * fields), not the technical ones ("last_name", "privacy").
      *
      * @return array<string, string>
      */
@@ -326,8 +326,8 @@ class PublicForms
         }
         if ($form->kind === 'application') {
             // A member whose lasting membership still runs or begins later (also one that ends later, e.g. after giving notice) –
-            // of any type since 02b – gets no second one and no second joining fee: a form never changes the type of a member,
-            // the office does. Otherwise a new one from today, checked like every other (V2, Memberships::add()).
+            // of any type – gets no second one and no second joining fee: a form never changes the type of a member,
+            // the office does. Otherwise a new one from today, checked like every other (Memberships::add()).
             $type = $form->membership_type_id !== null ? MembershipType::query()->find($form->membership_type_id) : null;
             if ($type !== null && ! Memberships::isMemberFrom($person, LocalTime::today()->toDateString())) {
                 try {

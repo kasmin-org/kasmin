@@ -297,7 +297,7 @@ class Billing
 
     private function feeAlreadyBilled(Event $event, EventInstallment $installment, Participation $p): bool
     {
-        // The yearly fee only: a joining fee is a line of its own. Review of package 18: a fee waived counts as paid.
+        // The yearly fee only: a joining fee is a line of its own. A fee waived counts as paid.
         return InvoiceLine::query()->where('person_id', $p->person_id)->where('membership_type_id', $installment->membership_type_id)
             ->where('period', (int) $event->starts_at->format('Y'))->whereNull('kind')
             ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->where(fn ($q) => $q->whereNotIn('status', ['cancelled', 'corrected'])->orWhere('fee_waived', true))

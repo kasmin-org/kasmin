@@ -3,7 +3,7 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
-// N2, review: with DB_SSL=tls PDO must get a CA file – asked only to verify the certificate, it connected unencrypted. The file of
+// With DB_SSL=tls PDO must get a CA file – asked only to verify the certificate, it connected unencrypted. The file of
 // MYSQL_ATTR_SSL_CA, else the one of the system (openssl.cafile, SSL_CERT_FILE, the file OpenSSL was built with – as
 // ks_default_ca() of the set-up script), else a file in storage that is not there: then the connection fails instead of running
 // unencrypted (docs/operations/hosting.md).
@@ -23,7 +23,7 @@ if (($kasminDatabaseCa === null || $kasminDatabaseCa === '') && env('DB_SSL') ==
 // - 0.46.2: TIMESTAMP columns as the migrations define them. Before MariaDB 10.10 (and where a hoster sets it)
 //   explicit_defaults_for_timestamp is off: the first NOT NULL TIMESTAMP of a table then silently gets DEFAULT CURRENT_TIMESTAMP ON
 //   UPDATE CURRENT_TIMESTAMP and changes on every update.
-// - N11: a read under a lock (lockForUpdate) gives the row as it is now. Kasmin counts on that wherever it gives out numbers and
+// - A read under a lock (lockForUpdate) gives the row as it is now. Kasmin counts on that wherever it gives out numbers and
 //   places or books money, and so it is on MySQL and MariaDB before 11.6.2. Since then innodb_snapshot_isolation is on by default:
 //   who had to wait for somebody else's lock gets error 1020 ("Record has changed since last read") instead of the row. Only these
 //   servers read what is in the comment.

@@ -27,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  * camp house that is lost). The others stay deferred and held, e.g. until the camp house pays them back. One transaction:
  * a deposit that cannot be booked (a day without an open period) leaves the event as it was.
  * "Take place after all" takes the hold back; what was booked into the result stays there.
- * Since the feedback round 02e the people registered (also on the waitlist or with an offer) get the mail "Event
+ * The people registered (also on the waitlist or with an offer) get the mail "Event
  * cancelled" in the same step, unless the caller says not to; the dialog and the API name the number before.
  */
 final readonly class Cancellation

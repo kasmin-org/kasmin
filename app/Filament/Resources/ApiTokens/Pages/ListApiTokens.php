@@ -45,7 +45,7 @@ class ListApiTokens extends ListRecords
                     Checkbox::make('hold_mails')->label(__('api.hold_mails'))
                         ->helperText(fn (Get $get): string => (string) __(in_array('approvals:decide', (array) $get('scopes'), true) ? 'api.hold_mails_decides' : 'api.hold_mails_hint')),
                     // The summary in plain words; health data count only when ticked in the grid (the switch "Health data"
-                    // of the token, Q41, follows the scopes health:read / health:write).
+                    // of the token, follows the scopes health:read / health:write).
                     Text::make(fn ($get) => TokenScopes::summary((array) ($get('scopes') ?? []), (bool) $get('mcp')))
                         ->extraAttributes(['style' => 'white-space: pre-line', 'data-token-summary' => '', 'aria-live' => 'polite']),
                     DatePicker::make('expires_at')->label(__('api.expires'))->minDate(LocalTime::today()->addDay())->default(LocalTime::today()->addYear()),

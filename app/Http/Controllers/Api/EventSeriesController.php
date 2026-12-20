@@ -55,7 +55,7 @@ class EventSeriesController extends ApiController
 
     /**
      * Changes the name or the cost centre; while cost centres are used, a series keeps one (as in the form). A series that gets
-     * another cost centre (PR2; since package 12c, 73B, also from one cost centre to another): its booking lines with an event in
+     * another cost centre (also from one cost centre to another): its booking lines with an event in
      * open periods move from the cost centre it booked on (its own, or the standard one) onto the new one – with lines to move
      * only with confirm true, otherwise 422 with the preview (moved: lines, income, expense, deferred) and nothing changes. The
      * answer names what moved (moved: bookings, lines).

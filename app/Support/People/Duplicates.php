@@ -22,7 +22,7 @@ use RuntimeException;
  */
 class Duplicates
 {
-    /** What the merge chooses per field; e-mail address and mobile number since N3 (one each per person). */
+    /** What the merge chooses per field; one e-mail address and one mobile number per person. */
     public const FIELDS = ['first_name', 'last_name', 'birth_date', 'gender', 'email', 'mobile'];
 
     /**
@@ -239,7 +239,7 @@ class Duplicates
         $mails = fn (Person $p) => $p->contactPoints->where('type', 'email')->map(fn ($c) => EmailAddress::normalise((string) $c->value))->all();
 
         // An address belongs to one person only: two people with the same address – in another spelling, left so by the
-        // update to N6 because it would otherwise have become the address of the other one – are always a pair to check,
+        // update because it would otherwise have become the address of the other one – are always a pair to check,
         // whatever their names and birth dates.
         return array_intersect($mails($a), $mails($b)) !== [] ? 'mail' : null;
     }

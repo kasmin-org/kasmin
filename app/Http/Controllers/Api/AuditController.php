@@ -50,7 +50,7 @@ class AuditController extends ApiController
     }
 
     /**
-     * The end of the range "to": 100B – a date without a time (2027-08-01) means the whole local day of the settings, as on the
+     * The end of the range "to": a date without a time (2027-08-01) means the whole local day of the settings, as on the
      * page of the admin interface (before the next local midnight); with a time or an offset the moment itself, included.
      *
      * @return array{0: '<'|'<=', 1: Carbon}|null

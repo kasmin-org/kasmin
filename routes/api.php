@@ -195,10 +195,10 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/invoices/{invoice}/send', [FinanceController::class, 'send'])->whereNumber('invoice');
     Route::post('/invoices/{invoice}/cancel', [FinanceController::class, 'cancel'])->whereNumber('invoice');
     Route::get('/payments', [FinanceController::class, 'payments']);
-    Route::post('/bank-statements', [BankStatementsController::class, 'store']); // N11, as "Import bank statement" in the admin interface
+    Route::post('/bank-statements', [BankStatementsController::class, 'store']); // Like "Import bank statement" in the admin interface
     Route::post('/payments/{payment}/assign', [FinanceController::class, 'assignPayment'])->whereNumber('payment');
     Route::post('/payments/{payment}/book-elsewhere', [UnclearPaymentsController::class, 'bookElsewhere'])->whereNumber('payment')->middleware(RequiresAccounting::class);
-    Route::post('/payments/{payment}/ignore', [UnclearPaymentsController::class, 'ignore'])->whereNumber('payment'); // Q27, as "Ignore" in the admin interface
+    Route::post('/payments/{payment}/ignore', [UnclearPaymentsController::class, 'ignore'])->whereNumber('payment'); // Like "Ignore" in the admin interface
     Route::get('/refunds', [FinanceController::class, 'refunds']);
     Route::post('/refunds/{refund}/done', [FinanceController::class, 'refundDone'])->whereNumber('refund');
     Route::post('/refunds/{refund}/keep', [FinanceController::class, 'refundKeep'])->whereNumber('refund');

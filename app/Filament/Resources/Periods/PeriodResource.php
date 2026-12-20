@@ -251,7 +251,7 @@ class PeriodResource extends Resource
 
     /**
      * Takes over the budget of the period before: at once while that overwrites no value; otherwise after the dialog
-     * that lists the values that change (P31: up to five directly, the others behind "… and N more", which opens on a tap
+     * that lists the values that change (up to five directly, the others behind "… and N more", which opens on a tap
      * – no hover, it works on the phone) and the box "Yes, I want to overwrite N values" (N = the values that change). Not
      * for a closed period.
      */

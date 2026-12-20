@@ -48,7 +48,7 @@
     --color-summer-500: #f5a524;
 }
 
-/* G33 (GUI review 12/2026): on a phone every control of the portal and the public forms is at least 44 px high (WCAG 2.5.5,
+/* On a phone every control of the portal and the public forms is at least 44 px high (WCAG 2.5.5,
    Apple/Google guidelines). Ticks and radio buttons are 20 px instead of the browser's 13 px, and their whole row (the label
    around them) can be tapped and is 44 px high. Buttons get the height from their padding (py-3 = 48 px); a link that stands
    on its own gets "inline-flex min-h-11 items-center" in the view. Fields marked wrong (aria-invalid) get a red frame. */
@@ -74,7 +74,7 @@
         box-shadow: 0 0 0 1px #b91c1c;
     }
 
-    /* N10 (colours): one focus ring for links, buttons and fields – 3 px in the focus colour with a gap of 2 px, only for the
+    /* One focus ring for links, buttons and fields – 3 px in the focus colour with a gap of 2 px, only for the
        keyboard (:focus-visible). Links get a thicker underline on hover. */
     :is(a, button, summary, input, select, textarea, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
         outline: 3px solid var(--color-kasmin-focus);
@@ -91,7 +91,7 @@
     }
 }
 
-/* N10 (colours): hints with a coloured edge on the left – class="notice-success" (also "done", "saved"), notice-info,
+/* Hints with a coloured edge on the left – class="notice-success" (also "done", "saved"), notice-info,
    notice-warning, notice-error; padding and rounding stay in the view. Links in a hint take its text colour. */
 @utility notice-success {
     background-color: var(--color-notice-success-bg);

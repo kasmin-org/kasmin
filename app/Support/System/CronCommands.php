@@ -20,7 +20,7 @@ final class CronCommands
 
     /**
      * The PHP program for the command line. A web request runs in PHP-FPM, CGI or LiteSpeed, whose program cannot run artisan:
-     * then the php of the same version next to it (review of N2: php8.4 before php – on a server with several versions plain
+     * then the php of the same version next to it (php8.4 before php – on a server with several versions plain
      * "php" is often another, older one), else plain "php".
      */
     public static function php(?string $binary = null, ?string $bindir = null, ?callable $exists = null, ?string $version = null): string

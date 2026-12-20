@@ -29,7 +29,7 @@ use RuntimeException;
  * "post" with the status "print": the page "To print" collects them. They are printed together as one PDF – every letter
  * on its own pages with the address in the window of a window envelope (DIN 5008 form B / ÖNORM A 1080: 20 mm from the
  * left, 45 mm from the top), its invoices behind it – and then marked as printed. The address is the one the person or
- * organisation has when the letter is printed, so a corrected address is on the letter. Since package 20 the letter and its
+ * organisation has when the letter is printed, so a corrected address is on the letter. The letter and its
  * invoices are printed with their templates (App\Support\Documents).
  *
  * @phpstan-import-type Context from DocumentContext

@@ -220,7 +220,7 @@ class EventListsController extends ApiController
 
     /**
      * The finished event folder (0.49): 409 while it is being made or when it failed, 410 after it was deleted (a day after
-     * it was finished). Every download is in the audit log; over MCP since package 05 (download_event_folder_job).
+     * it was finished). Every download is in the audit log (also over MCP: download_event_folder_job).
      */
     public function downloadEventFolder(int $job): Response
     {

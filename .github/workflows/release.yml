@@ -4,15 +4,15 @@ name: Release packages
 # release tag vMAJOR.MINOR.PATCH: a GitHub release with notes from CHANGELOG.md (a tag with a suffix, e.g. v1.0.0-rc.1,
 # becomes a pre-release). A stable tag must be on main and match VERSION and CHANGELOG.md (step "Check the release tag").
 # "Deploy demo instances" follows a stable release, "Update develop after a release" brings develop up to the release.
-# No branch gets a package (test review, December 2026): until then every push to develop replaced the development release
+# No branch gets a package: before, every push to develop replaced the development release
 # "dev-develop"; develop is now tried out on the instance demo-dev (deploy-demo.yml), which gets a package of its own.
-# Package 10: the package and its checksum are signed with minisign (Ed25519) – <zip>.minisig and <zip>.sha256.minisig
+# The package and its checksum are signed with minisign (Ed25519) – <zip>.minisig and <zip>.sha256.minisig
 # next to them. The secret key is the secret KASMIN_SIGNING_KEY of the environment "release"; the public key is in
 # config/kasmin.php and installer/kasmin-setup.php. docs/development/signing.md.
-# 97B: only a stable release (a tag vX.Y.Z, which "Check the release tag" requires to be on main) is signed, without a
+# Only a stable release (a tag vX.Y.Z, which "Check the release tag" requires to be on main) is signed, without a
 # click to approve it. Pre-releases (vX.Y.Z-suffix) are published unsigned by a job without the environment: code that no
-# pull request to main tested never gets a valid signature. 101B: the set-up script of the stable release is attached
-# with its own signature (kasmin-setup.php, kasmin-setup.php.minisig). N2: the set-up script is built with the requirements and
+# pull request to main tested never gets a valid signature. The set-up script of the stable release is attached
+# with its own signature (kasmin-setup.php, kasmin-setup.php.minisig). The set-up script is built with the requirements and
 # texts of the release (installer/build-setup.php), requirements.json is signed as well (requirements.json.minisig), and the
 # package holds installer/files.sha256 for the ZIP way. The newest stable script: releases/latest/download/kasmin-setup.php.
 # Jobs: "package" builds with third-party code (Composer, npm, Vite, artisan) and has neither the environment nor write
@@ -75,7 +75,7 @@ jobs:
             echo "release=${GITHUB_REF_NAME}"
             echo "prerelease=$([[ "$GITHUB_REF_NAME" == *-* ]] && echo true || echo false)"
           } >> "$GITHUB_OUTPUT"
-      # The outputs go into run blocks only through the environment, never as ${{ }} (review after 0.63: no expression is
+      # The outputs go into run blocks only through the environment, never as ${{ }} (no expression is
       # pasted into a script).
       - name: Build package
         env:
@@ -89,7 +89,7 @@ jobs:
           # JavaScript, styles and fonts of the admin interface (created by a Composer script that --no-scripts skips).
           php artisan filament:assets
           test -s public/js/filament/filament/app.js -a -s public/js/filament/support/support.js
-          # OpenAPI 3.1 spec of the REST API (X02): public/api/openapi.json. The generator reads the table structure,
+          # OpenAPI 3.1 spec of the REST API: public/api/openapi.json. The generator reads the table structure,
           # so it gets a temporary SQLite database with the migrations.
           touch /tmp/spec.sqlite
           DB_CONNECTION=sqlite DB_DATABASE=/tmp/spec.sqlite php artisan migrate --force -q
@@ -100,11 +100,11 @@ jobs:
             -x ".git/*" ".github/*" "tests/*" "docker/dev/*" "compose.dev.yaml" "playwright.config.ts" \
                ".env" "database/*.sqlite" "storage/logs/*.log" "storage/framework/cache/data/[!.]*" \
                "storage/framework/sessions/[!.]*" "storage/framework/views/*.php" "bootstrap/cache/*.php" "bootstrap/cache/release.txt"
-          # P02 (0.46.2): the .htaccess files that refuse every folder outside public/ (vendor/: written by BootCache).
+          # Since 0.46.2: the .htaccess files that refuse every folder outside public/ (vendor/: written by BootCache).
           for f in .htaccess app/.htaccess bootstrap/.htaccess config/.htaccess database/.htaccess storage/.htaccess vendor/.htaccess public/.user.ini; do
             unzip -l "/tmp/pkg/${name}.zip" "$f" > /dev/null || { echo "::error::$f is missing in the package"; exit 1; }
           done
-          # N2 (A): the list of checksums of every file, for the set-up script of the ZIP way (public/setup.php checks an
+          # The list of checksums of every file, for the set-up script of the ZIP way (public/setup.php checks an
           # unpacked package against it, 500 files per request).
           rm -rf /tmp/unpacked && mkdir /tmp/unpacked && unzip -q "/tmp/pkg/${name}.zip" -d /tmp/unpacked
           (cd /tmp/unpacked && find . -type f ! -path ./installer/files.sha256 -print0 | sort -z | xargs -0 sha256sum > installer/files.sha256 \
@@ -117,10 +117,10 @@ jobs:
 
   publish:
     needs: package
-    # 97B: only a stable release tag vX.Y.Z – decided from the ref of the run, never from what the job package hands over.
+    # Only a stable release tag vX.Y.Z – decided from the ref of the run, never from what the job package hands over.
     if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     runs-on: ubuntu-latest
-    # Package 10: the secrets of the release signatures belong to this environment; its deployment rules allow only the
+    # The secrets of the release signatures belong to this environment; its deployment rules allow only the
     # release tags v* (docs/development/signing.md), without required reviewers. Only this job has them.
     environment: release
     permissions:
@@ -130,8 +130,8 @@ jobs:
       PKG_VERSION: ${{ needs.package.outputs.version }}
       PRERELEASE: ${{ needs.package.outputs.prerelease }}
     steps:
-      # Review after 0.63: this job trusts nothing of the job "package" that it can check itself – the name of the release
-      # must be the one of the ref this run is for, the version and the pre-release flag must look like one. 97B: only a
+      # This job trusts nothing of the job "package" that it can check itself – the name of the release
+      # must be the one of the ref this run is for, the version and the pre-release flag must look like one. Only a
       # stable release comes here.
       - name: Check what the job package handed over
         run: |
@@ -139,7 +139,7 @@ jobs:
           [[ "$TAG" == "$GITHUB_REF_NAME" && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected release name."; exit 1; }
           [[ "$PKG_VERSION" == "${TAG#v}" ]] || { echo "::error::Unexpected version."; exit 1; }
           [[ "$PRERELEASE" == false ]] || { echo "::error::Unexpected pre-release flag."; exit 1; }
-      # 97B: the signature vouches for code a pull request to main tested – checked here once more, in the job with the key
+      # The signature vouches for code a pull request to main tested – checked here once more, in the job with the key
       # (the job package checks it as well, but this job does not rely on another one for it).
       - name: Check that the tag is on main
         env:
@@ -150,10 +150,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { name: package, path: /tmp/pkg }
-      # Package 10: minisign signs the package and its checksum; the trusted comment names the file, so the signature of one
-      # file is never valid for another. 101B: the set-up script of this release as well – taken from the checkout of the tag,
+      # Minisign signs the package and its checksum; the trusted comment names the file, so the signature of one
+      # file is never valid for another. The set-up script of this release as well – taken from the checkout of the tag,
       # never from the artifact. Only this step sees the secret key, written to a file of its own that is deleted at the end.
-      # Review before 0.65: a signature the artifact brings is removed first – only this step makes signatures (without the
+      # A signature the artifact brings is removed first – only this step makes signatures (without the
       # secret and without a public key in the code the release would otherwise publish one of the job package).
       - name: Sign the package
         env:
@@ -162,7 +162,7 @@ jobs:
         run: |
           name="kasmin-${TAG}"
           rm -f /tmp/pkg/*.minisig
-          # N2 (D): the set-up script with the requirements and the texts of this version built in, and requirements.json –
+          # The set-up script with the requirements and the texts of this version built in, and requirements.json –
           # both made here from the checkout of the tag (plain PHP of the repository, no dependency), never taken from the artifact.
           php installer/build-setup.php /tmp/pkg/kasmin-setup.php
           php -r '
@@ -205,7 +205,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Only the files of a release (review after 0.63): nothing else the job package may have put into the artifact.
+          # Only the files of a release: nothing else the job package may have put into the artifact.
           files=()
           for f in "kasmin-${TAG}.zip" "kasmin-${TAG}.zip.sha256" "kasmin-${TAG}.zip.minisig" "kasmin-${TAG}.zip.sha256.minisig" \
                    kasmin-setup.php kasmin-setup.php.minisig requirements.json requirements.json.minisig openapi.json; do
@@ -213,9 +213,8 @@ jobs:
           done
           gh release create "$TAG" "${files[@]}" --title "$TAG" --notes-file /tmp/notes.md --verify-tag
 
-  # 97B: pre-releases – published without the environment "release" and without a signature. The set-up script installs
-  # them only with --allow-unsigned (or the box in the form); the self-update never offers them. (Until the test review,
-  # December 2026, also the development release "dev-develop" of every push to develop.)
+  # Pre-releases – published without the environment "release" and without a signature. The set-up script installs
+  # them only with --allow-unsigned (or the box in the form); the self-update never offers them.
   publish-unsigned:
     needs: package
     if: ${{ !(startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')) }}

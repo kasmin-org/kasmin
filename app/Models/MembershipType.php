@@ -20,11 +20,11 @@ use App\Support\Settings;
  * @property string $fee_run manual (only yearly: the run of a year is started by hand), start (on the first day of the period) or before (fee_run_days before it)
  * @property int $fee_run_days with fee_run before: how many days before the first day of the period the invoices are made
  * @property int|null $fee_due_days days until the invoice of the membership fee is due; null: the setting of the invoices
- * @property int|null $nonpayment_end_days package 18: the membership ends this many days after the last reminder of an unpaid fee
+ * @property int|null $nonpayment_end_days the membership ends this many days after the last reminder of an unpaid fee
  *                                         invoice (with approval, NonPayment); null = off
  * @property string $first_period months or full: joining in the middle of a shorter period pays by months from the month of
  *                                joining, or the full first period
- * @property bool $fee_approval package 17b: the invoices Kasmin makes by itself for this type wait for the approvers
+ * @property bool $fee_approval the invoices Kasmin makes by itself for this type wait for the approvers
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
  * @property string|null $consent_text what people consent to when a registration makes them members of this type for the duration of
@@ -51,7 +51,7 @@ class MembershipType extends BaseModel
 
     protected static function booted(): void
     {
-        // Package 16 (5b): every type has an income account – Membership fees unless another one is chosen.
+        // Every type has an income account – Membership fees unless another one is chosen.
         static::creating(function (MembershipType $type): void {
             $type->revenue_account_id ??= self::defaultRevenueAccountId();
         });
@@ -75,7 +75,7 @@ class MembershipType extends BaseModel
         });
     }
 
-    /** Package 16 (5b): the income account a new type gets – the system account Membership fees (null before the installation). */
+    /** The income account a new type gets – the system account Membership fees (null before the installation). */
     public static function defaultRevenueAccountId(): ?int
     {
         $id = Account::query()->where('system_key', 'membership_fees')->value('id');

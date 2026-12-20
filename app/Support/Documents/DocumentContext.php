@@ -102,7 +102,7 @@ final class DocumentContext
         $credit = $variant === 'credit_note';
         $sign = $credit ? -1 : 1;
         $invoice = new Invoice;
-        // Never saved; an id above all real ones, so it looks like an invoice made now (own discount lines, R5 credit notes).
+        // Never saved; an id above all real ones, so it looks like an invoice made now (own discount lines, credit notes).
         $invoice->forceFill([
             'id' => PHP_INT_MAX, 'number' => $credit ? 'R1002' : 'R1001', 'type' => $credit ? 'credit_note' : 'invoice', 'status' => $variant === 'paid' ? 'paid' : 'issued',
             'currency' => $currency, 'total_cents' => $sign * 45000, 'paid_cents' => match ($variant) {

@@ -25,7 +25,7 @@ class BootCache
             }
         }
         @file_put_contents($marker, $current, LOCK_EX);
-        // P02 (0.46.2): a new version, uploaded or installed by Composer: the .htaccess files that refuse every folder
+        // Since 0.46.2: a new version, uploaded or installed by Composer: the .htaccess files that refuse every folder
         // outside public/ (vendor/ gets its own here).
         WebProtection::ensure($basePath);
 

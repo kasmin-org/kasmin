@@ -183,7 +183,7 @@ class Statistics
     {
         $invoices = Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected'])->get();
         $income = (int) $invoices->sum('total_cents');
-        $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->selectRaw('COALESCE(SUM(discount_cents + member_discount_cents), 0) AS cents')->value('cents'); // V5 too
+        $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->selectRaw('COALESCE(SUM(discount_cents + member_discount_cents), 0) AS cents')->value('cents');
         $participants = $this->participants($event)->count();
         $byAccount = Accounting::used() ? $this->costsByAccount($event) : null;
         $costs = $byAccount !== null ? (int) array_sum($byAccount) : null;

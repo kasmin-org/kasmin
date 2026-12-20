@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The e-mail address or the mobile number of a person (decision 200B): every person has at most one of each (type
+ * The e-mail address or the mobile number of a person: every person has at most one of each (type
  * "email" or "phone", unique per person in the database). The e-mail address is used for everything – login, information,
  * invoices – and is the login of this one person only (App\Support\Auth\Logins); verified_at says since when it is
  * confirmed. People write them through Person::$email and Person::$mobile (App\Support\People\ContactDetails).

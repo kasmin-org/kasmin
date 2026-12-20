@@ -1,6 +1,6 @@
 <?php
 
-// Paket N5: Schalter, die sofort wirken, und Aktiv-Schalter in Tabellen.
+// Schalter, die sofort wirken, und Aktiv-Schalter in Tabellen.
 return [
     'section' => 'Ein und aus',
     'section_hint' => 'Diese Schalter wirken sofort: beim Umlegen gespeichert, einige Sekunden lang mit „Rückgängig“.',

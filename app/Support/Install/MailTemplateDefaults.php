@@ -213,7 +213,7 @@ class MailTemplateDefaults
                 'Cancellation of {{ event.title }}: {{ registration.child }}',
                 '<p>Hello {{ recipient.full_name }},</p><p>{{ registration.child }} is no longer registered for <strong>{{ event.title }}</strong>; the place is passed on. Open invoices for it are corrected.</p><p>If this is a mistake, please answer this e-mail right away.</p><p>Kind regards<br>{{ organisation.name }}</p>',
             ]],
-            // Feedback round 02e: the notice when an event is cancelled, to everybody still registered (also the waitlist).
+            // The notice when an event is cancelled, to everybody still registered (also the waitlist).
             'event_cancelled' => ['guardians', ['de' => 'Absage der Veranstaltung', 'en' => 'Event cancelled'], [
                 'Abgesagt: {{ event.title }}',
                 '<p>Guten Tag {{ recipient.full_name }},</p><p>leider müssen wir <strong>{{ event.title }}</strong> ({{ event.starts_at }} – {{ event.ends_at }}) absagen: Die Veranstaltung findet nicht statt. Das betrifft die Anmeldung von {{ registration.child }}.</p><p>Was mit bereits bezahlten Beträgen geschieht, teilen wir Ihnen gesondert mit. Bei Fragen antworten Sie bitte auf diese E-Mail.</p><p>Mit freundlichen Grüßen<br>{{ organisation.name }}</p>',

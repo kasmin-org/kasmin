@@ -173,7 +173,7 @@ class ImportPeoplePage extends Page
                 Cache::put($this->cacheKey, $this->weblingRaw((string) $data['webling_url'], (string) $data['webling_key']), now()->addHour());
             } else {
                 $path = (string) ($data['file'] ?? '');
-                // Only the file uploaded here (security review of the uploads, 12/2026): never another file to read and delete.
+                // Only the file uploaded here: never another file to read and delete.
                 if (! StoredFiles::isIn($path, self::UPLOADS) || ($data['source'] ?? '') === '') {
                     Notification::make()->title(__('import.need_file'))->danger()->send();
 

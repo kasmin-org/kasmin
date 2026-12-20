@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Protection when the domain points to the folder of Kasmin instead of its folder public/ (0.46.2) – since 02f the normal
+ * Protection when the domain points to the folder of Kasmin instead of its folder public/ (0.46.2) – the normal
  * way on web hosting (the set-up script unpacks Kasmin into the folder of the domain), and some hosters cannot choose a
  * subfolder anyway. Without it .env (key and database password), the logs, the backups and the uploads in storage/ would be
  * delivered by the web server.

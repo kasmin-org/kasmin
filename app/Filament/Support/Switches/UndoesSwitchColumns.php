@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
 
 /**
- * Package N5: "Undo" of a switch in a column of this list (SwitchColumn). The token names what is undone, kept on the
+ * "Undo" of a switch in a column of this list (SwitchColumn). The token names what is undone, kept on the
  * server; undone through the same checks as a click (may edit the record, the rules of the model).
  */
 trait UndoesSwitchColumns

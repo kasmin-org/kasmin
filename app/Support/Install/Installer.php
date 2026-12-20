@@ -137,7 +137,7 @@ class Installer
     }
 
     /**
-     * N2 (B): an installation from start to end – the one service of the web installer, `kasmin:install` and the start of a
+     * An installation from start to end – the one service of the web installer, `kasmin:install` and the start of a
      * container (they only collect the answers): requirements and database server, the prefix of the tables (tables of other
      * applications are left alone, one in the way stops it before anything happens), the installation itself, the public
      * address, the disclaimer, and what is no longer needed afterwards (the one-time token, the lines of the set-up script in

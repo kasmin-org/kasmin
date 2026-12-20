@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Groups with rules at once (G3 / 3A, 0.50): every change that a rule can read – the person (birth date, anonymised), a
+ * Groups with rules at once (0.50): every change that a rule can read – the person (birth date, anonymised), a
  * membership, a registration, a role, a group kept by hand, a value of a custom field – marks the person. At the end of
  * the request (after the action of a page, after the response of REST and MCP, at the end of a command) the groups with
  * rules are recalculated for the marked people only, in the order of their dependencies (GroupMembers::ordered()), after
@@ -35,7 +35,7 @@ use Throwable;
  *                                                                          │ joins / leaves run their automations,
  *                                                                          ▼ which may mark more people
  *                                                   again for the newly marked (at most 3 rounds, then the
- *                                                   normal hourly run of the cron job – 14B)
+ *                                                   normal hourly run of the cron job)
  *
  * Within a request with a time limit the recalculation takes at most SECONDS (5 s: after an import block of 20 s the
  * request ends after 25 of the hoster's 30 s); what is left is handed over to the cron job: its hourly recalculation of all

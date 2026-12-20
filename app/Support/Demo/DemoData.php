@@ -126,7 +126,7 @@ class DemoData
         return ['families' => $families, 'people' => $people];
     }
 
-    /** A relation of an emergency contact as suggested in the language of the demo (0.44 item 11). */
+    /** A relation of an emergency contact as suggested in the language of the demo (0.44). */
     private function relation(string $key, string $locale): string
     {
         return (string) __('forms.relations.'.$key, [], $locale);

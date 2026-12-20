@@ -59,13 +59,13 @@ use RuntimeException;
  *
  * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, email,
  * mobile (the one e-mail address and mobile number of the person), street, postal_code, city, country, family (rows of one
- * family: recognises the same legal guardians without e-mail address; families are not stored, R2), groups (comma-separated),
+ * family: recognises the same legal guardians without e-mail address; families are not stored), groups (comma-separated),
  * membership_type, membership_start, membership_end (the days of joining and leaving; without a type: the first type of the
  * list), guardian1_first_name, guardian1_last_name, guardian1_email,
  * guardian1_mobile (the legal guardian of the child), guardian2_… (same; becomes an emergency contact of the child),
  * guardian1_name / guardian2_name (full name in one field), participations
- * ("Event title:role:status;…"), custom fields as "field:<internal key, id or exact name>" (V8; an empty cell
- * leaves the value as it is) and postal_mail (yes/no: letters instead of mails, V10; empty: a new person without e-mail
+ * ("Event title:role:status;…"), custom fields as "field:<internal key, id or exact name>" (an empty cell
+ * leaves the value as it is) and postal_mail (yes/no: letters instead of mails; empty: a new person without e-mail
  * address and without legal guardians gets letters, an existing one keeps what it has).
  */
 class PeopleImporter
@@ -128,7 +128,7 @@ class PeopleImporter
     /**
      * The rows come from the Webling connector. Its groups are the groups of the members in Webling, a column that cannot be
      * left out: a Webling group with the name of a group with rules (or of the participants of an event) in Kasmin is skipped
-     * with a note in the row, and the person is imported or updated all the same. Files, REST and MCP stay with 62B (the row is
+     * with a note in the row, and the person is imported or updated all the same. Files, REST and MCP stay with the first rule (the row is
      * refused – there the column can be corrected). Kept with the batch, for the blocks of the cron job.
      */
     private bool $fromWebling = false;
@@ -297,8 +297,8 @@ class PeopleImporter
     /**
      * One block in its own transaction. A deadlock or a lock wait timeout of the database (another request, the cron job or
      * a person changed the same rows at that moment) rolls the transaction back and does not end the import: the block is
-     * started again up to DEADLOCK_RETRIES times, a little later each time; only then the batch fails (0.48, review 0.45 /
-     * 11B). block() reads everything it needs from the batch again, so a repeated block starts from what is stored.
+     * started again up to DEADLOCK_RETRIES times, a little later each time; only then the batch fails (0.48).
+     * block() reads everything it needs from the batch again, so a repeated block starts from what is stored.
      */
     private function blockWithRetries(ImportBatch $batch): ImportBatch
     {
@@ -830,7 +830,7 @@ class PeopleImporter
         $row = [];
         foreach (self::FIELDS as $field) {
             $value = $raw[$field] ?? null;
-            // Every cell without spaces, line breaks and invisible characters at its ends (package 07: also no-break spaces
+            // Every cell without spaces, line breaks and invisible characters at its ends (also no-break spaces
             // and the byte order mark of a spreadsheet, which trim() keeps).
             $row[$field] = is_string($value) ? TrimInput::text($value) : $value;
         }

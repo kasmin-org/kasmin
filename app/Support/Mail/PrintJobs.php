@@ -613,7 +613,7 @@ class PrintJobs
     /**
      * Whether somebody may see the job and download its file: who sees every one of its letters – with the rights of the
      * mailings all letters, with the finance alone those about invoices and to organisations. A letter deleted since
-     * the job was started is still in its file: then only who sees all letters (review 0.46; before, the finance alone was
+     * the job was started is still in its file: then only who sees all letters (before, the finance alone was
      * enough when the letters of a mailing had been deleted).
      */
     public static function maySee(PrintJob $job, bool $everything): bool
@@ -798,7 +798,7 @@ class PrintJobs
 
     /**
      * What the API and the page show of a job: no addresses, no texts – the ids of the letters in the file (to mark them).
-     * $awaitsMarking: known already (awaitingMarking() for all lines of the page with one query, review before 0.47.2).
+     * $awaitsMarking: known already (awaitingMarking() for all lines of the page with one query).
      *
      * @return array<string, mixed>
      */

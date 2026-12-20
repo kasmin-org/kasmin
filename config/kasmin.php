@@ -17,7 +17,7 @@ return [
     'hook_token' => env('KASMIN_HOOK_TOKEN'),
 
     /*
-     * Token of the web cron only (review): /system/cron?token=… – the address that is given to a cron service. It opens no
+     * Token of the web cron only: /system/cron?token=… – the address that is given to a cron service. It opens no
      * other hook (update, upgrade), unlike KASMIN_HOOK_TOKEN, which the web cron accepts as well. Written by the installation on
      * web hosting (App\Support\System\CronCommands).
      */
@@ -69,7 +69,7 @@ return [
     'timezone' => 'UTC',
 
     /*
-     * Time of the daily notification digest (weekly digests go out on Mondays at the same time), NT04.
+     * Time of the daily notification digest (weekly digests go out on Mondays at the same time).
      */
     'digest_time' => env('KASMIN_DIGEST_TIME', '07:00'),
 

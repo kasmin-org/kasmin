@@ -255,7 +255,7 @@ class ExpenseClaims
                 ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first();
             if ($entry !== null) {
                 // A deferred line goes back to its real account: the rule of the deferral applies again today (as Journal::reverse).
-                // It is taken back on the cost centre it is on now: a series that got (another) cost centre since moved it (PR2/73B).
+                // It is taken back on the cost centre it is on now: a series that got (another) cost centre since moved it.
                 $lines = CostCenterMoves::mirror($entry);
                 $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
                     'text' => mb_substr(self::text('entry.approval_cancelled', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'number' => (string) $entry->number]), 0, 250)]
@@ -263,8 +263,8 @@ class ExpenseClaims
                 $reversal->forceFill(['reverses_id' => $entry->id])->save();
             }
             // A claim of an event forgets the cost centre of the first approval, so the new approval follows the
-            // series of the event as it is now (it may have got its own cost centre since, PR2/73B); the account stays. A series
-            // without a cost centre has nothing to follow: the claim keeps the one it was entered or approved on (review 12c).
+            // series of the event as it is now (it may have got its own cost centre since); the account stays. A series
+            // without a cost centre has nothing to follow: the claim keeps the one it was entered or approved on.
             $follow = $event !== null && $series !== null;
             $claim->forceFill(['status' => 'submitted', 'decided_by_id' => null, 'decided_at' => null] + ($follow ? ['cost_center_id' => null] : []))->save();
 
@@ -528,7 +528,7 @@ class ExpenseClaims
      * The payouts the lines of the statement confirm that confirm this one (BK6), this one included. Every booking of those
      * lines must be the payout of an expense claim: otherwise the money that came back is not the transfer of the claims
      * alone (refused). A transfer goes to one person: the payouts of other people in the line are transfers of their own (a
-     * SEPA file the bank books as one line with its total, Q30) and stay; those of the same person must be paid and not
+     * SEPA file the bank books as one line with its total) and stay; those of the same person must be paid and not
      * reversed.
      *
      * @return list<JournalEntry>

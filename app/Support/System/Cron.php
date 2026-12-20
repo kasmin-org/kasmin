@@ -35,7 +35,7 @@ use Throwable;
  *   3. measures, once a day in a quiet call (CronBudget::probe()).
  *
  * Each command runs as its own PHP command (fresh memory for each) where PHP may start one – proc_open() and a PHP for the
- * command line; otherwise in the call itself, one after the other (1A: before, the web cron then ran nothing but the
+ * command line; otherwise in the call itself, one after the other (before, the web cron then ran nothing but the
  * heartbeat). The system status says which way the last call took.
  */
 class Cron
@@ -234,7 +234,7 @@ class Cron
 
     /**
      * Runs one call. $probeNow false: a measurement that is due is left to the caller (the web cron answers first and measures
-     * after the answer, see HookController); the answer says so in "probe". $maxSeconds: the budget of this call at most (02g: a
+     * after the answer, see HookController); the answer says so in "probe". $maxSeconds: the budget of this call at most (a
      * call through Cloudflare; source "proxy").
      *
      * @return array{mode: string, budget: int, source: string, ran: list<string>, failed: list<string>, deferred: list<string>, probe: bool}

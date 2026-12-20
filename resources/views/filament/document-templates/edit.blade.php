@@ -1,5 +1,5 @@
 {{--
-    Package 20, editor variant A: the form on the left, the real PDF of the form with sample data on the right. Alpine watches
+    The form on the left, the real PDF of the form with sample data on the right. Alpine watches
     the data of the form and asks for a new PDF 800 ms after the last change; the frame shows it. On a phone the preview
     comes below the form.
 --}}

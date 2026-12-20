@@ -7,7 +7,7 @@ use Filament\Schemas\Contracts\HasSchemas;
 use Livewire\Component;
 
 /**
- * G12 (GUI review 12/2026): a field of the administration that is checked when it is left – e-mail address, mobile number,
+ * A field of the administration that is checked when it is left – e-mail address, mobile number,
  * postcode and dates. Its own rules run on the server for this field only; the message stands at the field at once, and
  * disappears as soon as the value is right. Saving checks every field again as before.
  */

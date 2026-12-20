@@ -7,7 +7,7 @@ namespace App\Support\System;
  * lists them with their purpose and rhythm – a test makes sure that every one is named there.
  *
  * The locks: the tasks of every call keep to the shared time budget of the call (at most 5 minutes): their lock ends after 10
- * minutes; the others after an hour, the nightly backup and booking after a day (review after 0.45: if the hoster stops a
+ * minutes; the others after an hour, the nightly backup and booking after a day (if the hoster stops a
  * call in the middle, nobody removes the lock of the task that was running).
  */
 final class CronTasks

@@ -404,12 +404,12 @@ class Updater
                     copy($staging.'/'.$path, $target);
                 }
             }
-            // P02 (0.46.2): the .htaccess of the folder of Kasmin – written when it is missing, replaced only when Kasmin wrote it.
+            // Since 0.46.2: the .htaccess of the folder of Kasmin – written when it is missing, replaced only when Kasmin wrote it.
             WebProtection::replaceRoot($staging.'/.htaccess', base_path('.htaccess'));
             foreach (glob(base_path('bootstrap/cache/*.php')) ?: [] as $cached) {
                 @unlink($cached);
             }
-            // P06 (0.46.2): no compiled code of the old version keeps running next to the new files.
+            // Since 0.46.2: no compiled code of the old version keeps running next to the new files.
             Opcache::reset();
         } catch (Throwable $e) {
             $this->restoreCode($backup);

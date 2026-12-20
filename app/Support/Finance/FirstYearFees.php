@@ -89,7 +89,7 @@ final class FirstYearFees
 
     /**
      * The next instalment of the joining fee of the membership in $year that is not on a valid invoice yet (kind joining_fee),
-     * at most one per year; null when none is owed. Independent of the membership fee (package 17: a joining fee has its own
+     * at most one per year; null when none is owed. Independent of the membership fee (a joining fee has its own
      * switch).
      *
      * @param  callable(int $personId, int $typeId, int $year, ?string $kind, ?int $fromYear): int  $billed  number of lines already invoiced

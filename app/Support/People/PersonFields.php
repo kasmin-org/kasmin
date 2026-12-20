@@ -1180,7 +1180,7 @@ class PersonFields
     /**
      * Before two people are merged: the values of the duplicate that the kept person has as well are dropped (the kept
      * person's value wins); the others move with everything else. Only a value that is shown wins over a hidden one (a
-     * field for groups, P8): the kept person's hidden value is dropped for the duplicate's shown one.
+     * field for groups): the kept person's hidden value is dropped for the duplicate's shown one.
      */
     public function beforeMerge(Person $keep, Person $duplicate): void
     {

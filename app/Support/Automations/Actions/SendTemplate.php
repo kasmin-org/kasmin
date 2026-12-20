@@ -12,7 +12,7 @@ use App\Support\Mail\Composer;
 use Illuminate\Support\Collection;
 
 /**
- * A09 and similar: a mail template to the participants of an event, one mail per family. Config: template,
+ * A mail template to the participants of an event, one mail per family. Config: template,
  * statuses (default registered/confirmed), roles (optional), to (guardians, person, both).
  */
 class SendTemplate implements Action

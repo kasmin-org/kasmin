@@ -94,7 +94,7 @@ class AccountingReportsPage extends Page
         }
         $this->account = request()->integer('account') ?: null;
         // The booking period chosen at the top of the menu; up to today while it runs, else (a period in the past, or
-        // one that has not begun yet – review of 19b: it ended before it began) up to its last day.
+        // one that has not begun yet: it ended before it began) up to its last day.
         $current = ActivePeriod::get();
         $this->period = $current?->id;
         $today = LocalTime::today()->toDateString();

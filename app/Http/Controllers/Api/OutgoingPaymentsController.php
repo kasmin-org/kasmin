@@ -72,7 +72,7 @@ class OutgoingPaymentsController extends AccountingController
      * Books a line Kasmin has no booking for, on its day and from its bank account: kind account (account, cost_center,
      * text), supplier_invoice (the id of an open supplier invoice, e.g. a direct debit), expense_claims (ids of approved
      * claims transferred in online banking, together the amount; no SEPA file), refund (the id of a proposed refund) or
-     * overpaid (Q15: more was transferred than is booked – bookings: ids of the bookings that are part of the line, e.g. the
+     * overpaid (more was transferred than is booked – bookings: ids of the bookings that are part of the line, e.g. the
      * payout, may be empty; the difference goes on "Other receivables" until it comes back, with text).
      * supplier_invoice and expense_claims mark money as paid out like the payments of supplier invoices and the payout of
      * expense claims: they also need approvals:decide, for every token; refund and overpaid as well (PA2).

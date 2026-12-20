@@ -41,7 +41,7 @@ use RuntimeException;
  * Global settings, for administrators only: at the top the switches that take effect at once – children and
  * legal guardians, automatic updates, the reverse proxy (a switch with values) –, below them language, public address,
  * times, approvals, backups and AI, each section with its own "Save". Cost centres, funds and budgets are switched in the
- * accounting settings since N5 (a hint with a link stays here).
+ * accounting settings (a hint with a link stays here).
  */
 class GlobalSettingsPage extends SettingsPage
 {

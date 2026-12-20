@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Package N5: a column "Active" (or "Required") of a list as a switch – one click, saved at once, "Saved" with "Undo".
+ * A column "Active" (or "Required") of a list as a switch – one click, saved at once, "Saved" with "Undo".
  * Only for those who may edit the record (the resource's canEdit(), asked again on the server for every click); the
  * change goes through the model like the form, so the audit log (Auditable) and the rules of the model (e.g. the
  * sign-up form of the newsletter stays active) hold as well. $confirm names a dialog before switching off (e.g. a public

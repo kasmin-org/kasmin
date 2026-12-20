@@ -56,7 +56,7 @@ class FinanceController extends ApiController
 
     /**
      * A single invoice, as "Single invoice" in the admin interface: a draft for one person (payer = public
-     * id) or for one organisation of the address book (organisation = id or exact name, V11; it becomes a customer),
+     * id) or for one organisation of the address book (organisation = id or exact name; it becomes a customer),
      * independent of events – exactly one of the two. Every line has a description, an amount and what it is booked on:
      * revenue_account (id or exact name of an income account; default "Other income") and cost_center (id or exact name;
      * default the standard cost centre of the account, else the standard cost centre). Check it, then

@@ -35,7 +35,7 @@ class MailAccountForm
                     ->default(fn () => MailSuggestions::senderAddress(self::publicUrl())),
                 TextInput::make('reply_to')->label(__('admin.mail.reply_to'))->email()->maxLength(254)->hintIcon(...$hint('reply_to')),
             ]),
-            // Feedback round 02e (before: global settings): the address only while it is on, then needed. Stored next to the
+            // The address only while it is on, then needed. Stored next to the
             // account (settings mail_test_address; empty = off). On the mail page a switch that takes effect at once, with
             // the address as its value (EditMailAccount); while the account is created, a check box of the form (SavesSender).
             $livewire instanceof EditMailAccount
@@ -60,7 +60,7 @@ class MailAccountForm
                     TextInput::make('dkim_domain')->label(__('admin.mail.dkim_domain'))->maxLength(253)->helperText(__('admin.mail.dkim_domain_hint')),
                     TextInput::make('dkim_selector')->label(__('admin.mail.dkim_selector'))->alphaDash()->maxLength(63)->helperText(__('admin.mail.dkim_selector_hint')),
                 ]),
-            // N2 (C): the same proposals, defaults and warning as step 5 of the web installer (MailSuggestions, MailEncryption).
+            // The same proposals, defaults and warning as step 5 of the web installer (MailSuggestions, MailEncryption).
             Section::make('SMTP')->columns(2)->visible(fn ($get) => $get('delivery') !== 'direct')->schema([
                 TextInput::make('smtp_host')->label(__('admin.mail.host'))->required()->live(onBlur: true)
                     ->datalist(fn () => MailSuggestions::hosts(self::publicUrl(), request()->server->all()))

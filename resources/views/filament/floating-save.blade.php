@@ -1,5 +1,5 @@
 {{--
-    N7 (229, supplement): the floating "Save" at the bottom right of forms and settings pages. It appears as soon as the form
+    The floating "Save" at the bottom right of forms and settings pages. It appears as soon as the form
     holds something unsaved (the same check as Filament's warning before leaving the page: the data against the hash of the
     saved data), moves along while scrolling and disappears once everything is saved. A click sends the form of the page,
     exactly as its own "Save" (settings pages: every section, as Enter in a field). Keyboard: a normal button in the tab order

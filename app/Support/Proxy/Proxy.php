@@ -85,7 +85,7 @@ final class Proxy
         'other' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT,
     ];
 
-    /** Only KASMIN_TRUSTED_PROXIES, no setting: the headers Laravel trusts by default, as before 02g. */
+    /** Only KASMIN_TRUSTED_PROXIES, no setting: the headers Laravel trusts by default. */
     private const ENV_HEADERS = Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT
         | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PREFIX | Request::HEADER_X_FORWARDED_AWS_ELB;
 
@@ -245,8 +245,8 @@ final class Proxy
      * The headers of a request from a trusted proxy. Cloudflare: X-Forwarded-For becomes CF-Connecting-IP (Cloudflare sets it,
      * whatever the browser sent; without it the address of the connection counts). A proxy of KASMIN_TRUSTED_PROXIES in front
      * of Kasmin passes CF-Connecting-IP on from anybody who reaches it: the header counts only when the address that proxy saw
-     * (the last one it added to X-Forwarded-For) is one of Cloudflare's – otherwise the address of the connection counts (review
-     * before 0.52). nginx: X-Real-IP when there is no X-Forwarded-For; both, and they disagree on the visitor (one of them came
+     * (the last one it added to X-Forwarded-For) is one of Cloudflare's – otherwise the address of the connection counts (before
+     * 0.52). nginx: X-Real-IP when there is no X-Forwarded-For; both, and they disagree on the visitor (one of them came
      * from the browser through a proxy that sets only the other) – the address of the connection. A forwarded scheme, host or
      * port with several values (a proxy that appends to what the browser sent, like Apache) counts with its last value – the
      * one the nearest proxy added.

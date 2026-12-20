@@ -43,7 +43,7 @@ abstract class ApiTool extends Tool
     protected array $alsoNeeds = [];
 
     /**
-     * Whether the endpoint answers with a file and the tool hands it over (package 05: every file of the REST API, decided by
+     * Whether the endpoint answers with a file and the tool hands it over (every file of the REST API, decided by
      * the product owner): such a tool calls callFileEndpoint(); every other tool refuses an answer that is a file.
      */
     protected bool $givesFile = false;

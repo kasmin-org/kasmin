@@ -5,7 +5,7 @@ namespace App\Filament\Support;
 use Filament\Actions\Action;
 
 /**
- * G35 (GUI review 12/2026): the button of a page that creates a record says what it creates – "Create person" / "Person
+ * The button of a page that creates a record says what it creates – "Create person" / "Person
  * anlegen" instead of "Create" / "Anlegen". For a page of a resource (CreateRecord).
  */
 trait NamedCreateButton

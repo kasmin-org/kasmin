@@ -61,7 +61,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            // The Kasmin palette of resources/css/app.css (N10 colours, variant 1), given shade by shade: a palette generated from
+            // The Kasmin palette of resources/css/app.css given shade by shade: a palette generated from
             // one colour puts the green at fixed lightness, so no shade carries white text at WCAG 2.2 AA (4.5:1) and Filament
             // falls back to pale buttons. Buttons are 600 = #187f22 (5.1:1), their hover 700 = #0e5216 (9.4:1, clearly darker:
             // 1.8:1 against 600); 500 is the logo green #1da029, never text or a button.
@@ -134,7 +134,7 @@ class AdminPanelProvider extends PanelProvider
                 'explanation' => PageExplanation::forScopes($scopes),
                 'url' => AccountingGuide::forScopes($scopes) === null ? Docs::forPage($scopes[0] ?? null) : null,
             ]))
-            // Package 16 (4b): the button "Guide" at the top right of every page of the area Accounting.
+            // The button "Guide" at the top right of every page of the area Accounting.
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (array $scopes) => ($guide = AccountingGuide::forScopes($scopes)) !== null
                 ? view('filament.guide-button', ['url' => $guide]) : '')
             // The floating "Save" on every page with a form and the warning about unsaved changes (forms, settings).

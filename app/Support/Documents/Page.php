@@ -16,7 +16,7 @@ final class Page
         'dejavu_mono' => 'DejaVu Sans Mono, monospace',
     ];
 
-    /** The settings of a new template: those of the invoices and letters before package 20. */
+    /** The settings of a new template: those of the invoices and letters from before the templates could be edited. */
     public const array DEFAULTS = [
         'font' => 'dejavu_sans', 'font_size' => 10, 'margin_top' => 22, 'margin_right' => 20, 'margin_bottom' => 28, 'margin_left' => 20,
         'header' => false, 'header_text' => '', 'header_logo' => false, 'header_align' => 'right',

@@ -1,6 +1,6 @@
 <?php
 
-// G19 / B7: "… anlegen" instead of "Erstellen" (title, breadcrumb and buttons of the page that creates a record).
+// Glossary: "… anlegen" instead of "Erstellen" (title, breadcrumb and buttons of the page that creates a record).
 return [
     'title' => ':label anlegen',
     'breadcrumb' => 'Anlegen',

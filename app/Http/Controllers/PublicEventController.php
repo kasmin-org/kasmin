@@ -40,7 +40,7 @@ class PublicEventController extends Controller
     public function image(string $publicId): Response
     {
         $event = $this->event($publicId);
-        // Only an image of the events (security review of the uploads, 12/2026): never another file of the private disk.
+        // Only an image of the events: never another file of the private disk.
         abort_unless(StoredFiles::usable($event->image_path, Event::IMAGE_DIRECTORY), 404);
 
         return Storage::disk('local')->response((string) $event->image_path, null, ['Cache-Control' => 'public, max-age=3600']);

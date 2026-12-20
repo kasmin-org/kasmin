@@ -36,7 +36,7 @@ class Settings
         'invoice_reminder_days_before' => '3',
         'invoice_overdue_days' => '7,21',
         'own_event_days' => '180',        // Roles for the own events count this long after the end
-        'use_children' => '1',             // V6 (0.34): off = no legal guardians, no children in the portal, no sibling discount
+        'use_children' => '1',             // Off = no legal guardians, no children in the portal, no sibling discount
         'use_letters' => '0',              // Letters by post for people without e-mail (Letters)
         'min_login_age' => '14',
         'guardian_until_age' => '18',
@@ -49,17 +49,17 @@ class Settings
         'backup_remote_url' => '',      // WebDAV folder (https)
         'backup_remote_user' => '',
         'mail_logo' => '',
-        'mail_color' => '#187f22',       // MT06; Darker than the logo green, white text 5.1:1 (WCAG AA)
+        'mail_color' => '#187f22',       // Darker than the logo green, white text 5.1:1 (WCAG AA)
         'mail_footer' => '',
-        'audit_ip_days' => '30',         // AU03; 0 = never shortened
-        'retention_audit_years' => '10', // AU05; 0 = kept for good
-        'retention_mail_years' => '0',   // ML05; 0 = as long as the person exists
+        'audit_ip_days' => '30',         // 0 = never shortened
+        'retention_audit_years' => '10', // 0 = kept for good
+        'retention_mail_years' => '0',   // 0 = as long as the person exists
         'auto_update' => '1',
         'auto_update_days' => '10',
         'auto_update_time' => '05:00',  // 0.47.2: the check of GitHub runs a few minutes before
         'mail_test_address' => '',       // All mails go here
         'mail_test_address_last' => '',  // The address of the test mode last used, offered when it is switched on again
-        'mailing_approval_above' => '50', // MM07; 0 = never
+        'mailing_approval_above' => '50', // 0 = never
         'timezone' => null, // UTC; times are shown and entered in this time zone and stored in UTC: it can be changed at any time
         'digest_time' => null,
         'approval_days' => null,

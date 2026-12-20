@@ -12,7 +12,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * G26 (GUI review 12/2026): the registrations of an event on a page of their own – the most frequent task (look at the
+ * The registrations of an event on a page of their own – the most frequent task (look at the
  * registrations, register somebody, the waiting list) one click from the list of events and the dashboard, no longer
  * below the whole form. Shows only the lists of registrations and of the waiting list; who may open the event sees it.
  */

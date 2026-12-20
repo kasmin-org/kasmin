@@ -84,7 +84,7 @@
 }
 
 /*
- * Feedback round 02e: the searchable select (resources/views/components/combobox.blade.php) of the filters on the admin
+ * The searchable select (resources/views/components/combobox.blade.php) of the filters on the admin
  * pages built with Blade. The list opens under the field, scrolls, and is as wide as the field on a phone.
  */
 .kasmin-combobox {
@@ -187,7 +187,7 @@
 }
 
 /*
- * Package N9c (GUI review 12/2026): lists, phones, accessibility. Explained in docs/operations/admin-lists.md.
+ * Lists, phones, accessibility. Explained in docs/operations/admin-lists.md.
  */
 
 /* The number at the filter button only while filters are on (ListDefaults sets data-active-filters). */
@@ -201,7 +201,7 @@
 }
 
 /*
- * N10 (colours, variant 1): the colours of the admin area that are not a shade of "primary" (AdminPanelProvider) – the same
+ * The colours of the admin area that are not a shade of "primary" (AdminPanelProvider) – the same
  * values as --color-kasmin-focus and --color-kasmin-field of resources/css/app.css. The focus ring #0b3d10 has 12.4:1 against
  * white; in the dark mode the ring is primary-400 (#4fae58, 7:1 on gray-900).
  */

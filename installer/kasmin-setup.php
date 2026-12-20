@@ -18,28 +18,28 @@
  *   A package without a SHA-256 checksum is never installed (--source: the file <zip>.sha256 next to it, or --sha256).
  *   Once KASMIN_RELEASE_KEYS holds a public key, a package needs a valid signature as well (--source: the file
  *   <zip>.minisig next to it, or --signature). Without one, --allow-unsigned installs a local package (--source, e.g. the
- *   CI), a release older than KASMIN_SIGNED_SINCE or a development build (97B: only stable releases are signed; pre-releases
+ *   CI), a release older than KASMIN_SIGNED_SINCE or a development build (only stable releases are signed; pre-releases
  *   are not in the list, a downloaded one is a local package) – with a warning; a stable release vX.Y.Z from KASMIN_SIGNED_SINCE
  *   on never.
  *
- * N2 (steps): in the browser the script is the first part of one wizard with a bar of seven steps – 1 requirements (and the
+ * In the browser the script is the first part of one wizard with a bar of seven steps – 1 requirements (and the
  * disclaimer), 2 database (checked with "Check and continue"; the access code where it is needed), 3 version (downloaded in pieces
  * of 5 MB, checked, unpacked in blocks of 500 entries, each a short request of its own with a progress bar; a stopped request or
  * a closed browser goes on where it stopped) – then .env and the one-time token for /install, which goes on with step 4. Forward
  * only after a valid step, back at any time. The package contains a copy, public/setup.php (the ZIP way): it finds Kasmin
  * unpacked, checks its files and goes on to /install as well.
  *
- * 02f (simple install): upload the script into the EMPTY folder the domain points to and open it there; Kasmin is unpacked into
+ * Simple install: upload the script into the EMPTY folder the domain points to and open it there; Kasmin is unpacked into
  * that same folder (its .htaccess passes every request to public/, so no address contains "/public"). Within 60 minutes after
  * the upload (the modification time of this file) and with a local database (ks_database_locality()) no access code is needed;
- * the page then checks the database first and loads the release list from GitHub only after it answered (5B: no request to
+ * the page then checks the database first and loads the release list from GitHub only after it answered (no request to
  * GitHub without valid database data, ks_database_checked()); at the end the script deletes itself and hands the one-time
  * token of /install over in a POST request (ks_handover_form()).
  *
  * Otherwise the script asks in the browser for an access code that only someone with access to the web space can read: it is in
  * the file kasmin-setup-code.php next to the script (a PHP file that shows nothing when it is called over HTTP). Every
  * wrong code is answered only after a delay (2 seconds, a little longer for every further wrong code from the same
- * address; behind Cloudflare the address of the visitor, 02g: ks_client_address()); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code. Only after
+ * address; behind Cloudflare the address of the visitor, ks_client_address()); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code. Only after
  * the right code does the script ask GitHub for the releases (0.47.2): a stranger who calls the page uses up none of the
  * 60 requests per hour that GitHub allows the IP address of the server, which other customers of the hoster share.
  *
@@ -113,7 +113,7 @@ const KASMIN_CLOUDFLARE_URL = 'https://api.cloudflare.com/client/v4/ips';
 const KASMIN_CLOUDFLARE_TTL = 86400;
 const KASMIN_CLOUDFLARE_RETRY = 600;
 const KASMIN_CLOUDFLARE_TIMEOUT = 5;
-// The PHP extensions of this version, should requirements.json be missing (N2: ks_requirements_spec()).
+// The PHP extensions of this version, should requirements.json be missing (ks_requirements_spec()).
 const KASMIN_EXTENSIONS = ['pdo_mysql', 'intl', 'mbstring', 'openssl', 'zip', 'gd', 'bcmath', 'fileinfo', 'tokenizer', 'xml', 'dom', 'xmlreader', 'ctype', 'json', 'iconv', 'zlib'];
 // The download in stages – pieces of 5 MB, 500 entries of the package unpacked (or 500 files checked) per request.
 const KASMIN_CHUNK_BYTES = 5242880;
@@ -125,7 +125,7 @@ const KASMIN_MANIFEST = 'installer/files.sha256';
 // Written with .env – while it is there the copy public/setup.php opens nothing, also when .env went missing later
 // (e.g. a move of the web space by FTP without hidden files): Kasmin is set up in this folder.
 const KASMIN_CONFIGURED_MARKER = 'storage/app/private/kasmin-configured.txt';
-// N2 (2, D): built into the script of a release by installer/build-setup.php from requirements.json and lang/*/setup.php; null in
+// Built into the script of a release by installer/build-setup.php from requirements.json and lang/*/setup.php; null in
 // the repository and in the package (public/setup.php reads the files of the code). Keep each on one line.
 const KASMIN_BUILT_REQUIREMENTS = null;
 const KASMIN_BUILT_TEXTS = null;
@@ -821,7 +821,7 @@ function ks_write_env(string $target, array $db, string $appUrl, bool $disclaime
 }
 
 /**
- * Returns the one-time token of the web installer. $keep: files that may be in $target (02f: the script itself, when it unpacks
+ * Returns the one-time token of the web installer. $keep: files that may be in $target (the script itself, when it unpacks
  * Kasmin into its own folder). Download and unpacking happen in a working folder in $target that is removed at the end, also
  * after an error – nothing is left in the temporary folder of the server. The same stages as the page (ks_job_step()), one
  * after the other; the mail server is asked by /install only.
@@ -829,7 +829,7 @@ function ks_write_env(string $target, array $db, string $appUrl, bool $disclaime
  * @param  array<string, string>  $db
  * @param  list<string>  $keep
  * @param  ?string  $address  the database server is tested at this address (ks_test_database())
- * @param  ?string  $signature  package 10: the .minisig of the package (ks_verify_package()); $name the file name it must name
+ * @param  ?string  $signature  the .minisig of the package (ks_verify_package()); $name the file name it must name
  */
 function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl, array $keep = [], ?string $address = null,
     ?string $signature = null, ?string $name = null, bool $allowUnsigned = false): string
@@ -1165,7 +1165,7 @@ function ks_mark_database_checked(array &$session, int $window, ?int $now = null
 }
 
 /**
- * The release to install: the one with the tag $tag, or the newest one with a package when $tag is empty (5B: the form in the
+ * The release to install: the one with the tag $tag, or the newest one with a package when $tag is empty (the form in the
  * 60 minutes after the upload offers "the newest version" until the database has been checked and the list is known).
  *
  * @param  list<array{tag: string, name: string, date: string, url: string, zip: ?string, sha: ?string, sig: ?string}>  $list
@@ -1684,7 +1684,7 @@ function ks_cleanup(string $dir, string $script): array
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * N2 (D): the texts of the pages, from lang/<de|en>/setup.php – built into the script of a release (installer/build-setup.php
+ * The texts of the pages, from lang/<de|en>/setup.php – built into the script of a release (installer/build-setup.php
  * writes them into KASMIN_BUILT_TEXTS), read from the files of the code otherwise (the copy public/setup.php in the package and
  * the repository). Without either the key is shown.
  *
@@ -1869,7 +1869,7 @@ function ks_release_problems(array $spec, ?array $server, string $lang, ?callabl
 
 /**
  * The requirements.json of a release (an asset of the release, as the package). Once KASMIN_RELEASE_KEYS
- * holds a key, the file counts only with a valid signature (requirements.json is signed from N2 on) – a file without one, or
+ * holds a key, the file counts only with a valid signature (requirements.json is signed) – a file without one, or
  * with one that does not verify, is ignored (fail closed), except for a development build or a pre-release, which are never
  * signed. A release without the file, or whose file is ignored or cannot be read, is checked with the requirements of this
  * script (null). $keys: the public keys (tests), KASMIN_RELEASE_KEYS by default.
@@ -1980,7 +1980,7 @@ function ks_step_bar(int $current, array $done, string $lang, bool $locked = fal
 }
 
 /**
- * N10 (colours, variant 1 "green stays, clean"): the palette of both parts of the installer – this script and the web
+ * The palette of both parts of the installer – this script and the web
  * installer (/install, resources/views/install/show.blade.php) – as CSS custom properties, one place for the values. The same
  * values as the tokens of the app (resources/css/app.css, --color-kasmin-*). Contrast (WCAG 2.2 AA) against white: text #18241a
  * 16.1:1, grey text #4d5a4f 7.3:1, borders of fields and open steps #6f7a70 4.5:1 (>= 3:1), white on the button #187f22 5.1:1
@@ -1999,7 +1999,7 @@ function ks_palette_css(): string
 }
 
 /**
- * N10 (5, 7; colours variant 1): the styles of the bar of the steps, with the palette of ks_palette_css(). A done step: a filled
+ * The styles of the bar of the steps, with the palette of ks_palette_css(). A done step: a filled
  * circle (#187f22, white number 5.1:1) and a green line; the current step: a darker filled circle with a ring (#0e5216, 9.4:1),
  * bold, on a light green underlay (text 14:1); a step not reached: a white circle with a border #6f7a70 (4.5:1) and grey text
  * #4d5a4f (7.3:1). A reached step that can be opened gets the underlay on hover. Focus: the shared ring (3 px, 2 px gap).
@@ -2174,7 +2174,7 @@ function ks_job_new(string $work, array $source): array
 }
 
 /**
- * A job that checks the files of a package unpacked by hand (N2 A: the ZIP way) against its list of checksums instead of
+ * A job that checks the files of a package unpacked by hand (the ZIP way) against its list of checksums instead of
  * downloading anything.
  *
  * @return array<string, mixed>
@@ -2416,7 +2416,7 @@ function ks_check_collisions(array $names, string $target, array $keep = []): vo
 }
 
 /**
- * N2 (A): Kasmin is unpacked already – the package was unpacked by hand (ZIP way) and this is its copy public/setup.php. The
+ * Kasmin is unpacked already – the package was unpacked by hand (ZIP way) and this is its copy public/setup.php. The
  * version (VERSION), or null when the folder holds no Kasmin.
  */
 function ks_unpacked_version(string $target): ?string
@@ -2430,7 +2430,7 @@ function ks_unpacked_version(string $target): ?string
 }
 
 /**
- * N2 (A), review: whether the copy public/setup.php in the folder $target must open nothing – Kasmin is set up there (.env, or the
+ * Whether the copy public/setup.php in the folder $target must open nothing – Kasmin is set up there (.env, or the
  * mark ks_write_env() leaves in storage/, which stays when .env goes missing), or it runs in a container.
  */
 function ks_setup_locked(string $target, ?string $runtime = null): bool
@@ -2667,7 +2667,7 @@ if (PHP_SAPI === 'cli' && ! defined('KASMIN_SETUP_TARGET')) {
 // Web
 // ---------------------------------------------------------------------------------------------------------------
 
-// N2 (A): the copy public/setup.php in the package (the ZIP way) sets KASMIN_SETUP_TARGET – Kasmin is unpacked in the folder
+// The copy public/setup.php in the package (the ZIP way) sets KASMIN_SETUP_TARGET – Kasmin is unpacked in the folder
 // above already; the script checks its files instead of downloading anything. Uploaded on its own, it unpacks Kasmin into
 // its own folder.
 $packaged = defined('KASMIN_SETUP_TARGET');
@@ -2690,7 +2690,7 @@ $docs = ks_docs_url('getting-started/web-hosting', $lang);
 // Every reference to the documentation is a link (new tab) to its section, in the language of the page.
 $docsAt = static fn (string $page, string $anchor, ?string $tag = null): string => ks_docs_url($page, $lang, $tag).'#'.ks_t('anchors.'.$anchor, $lang);
 
-// N2 (A): once Kasmin is configured (.env written, or the mark of ks_write_env() in storage/) the copy in the package opens nothing
+// Once Kasmin is configured (.env written, or the mark of ks_write_env() in storage/) the copy in the package opens nothing
 // any more – an installed Kasmin keeps public/setup.php (updates bring it back), so it must never set anything up again. In a
 // container it never runs.
 if (ks_setup_locked($target)) { // Also the script uploaded on its own, should it not have deleted itself
@@ -3061,7 +3061,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
     <noscript><meta http-equiv="refresh" content="1;url=?step=3&amp;work=<?= $h($newNonce) ?>"></noscript>
     <?php } ?>
     <style>
-        /* N10 (6, 7; colours variant 1): neutral background, dark text, the green of Kasmin for buttons, links and active elements
+        /* Neutral background, dark text, the green of Kasmin for buttons, links and active elements
            only; the values and their contrast in ks_palette_css(), the same in the web installer (/install). */
         <?= ks_palette_css() ?>
 
@@ -3166,7 +3166,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                     <input id="code" name="code" autocomplete="off" <?= $window === 0 ? 'required' : '' ?>>
                 </div>
             <?php } ?>
-            <?php if ($tablesNotice !== null) { // 83A?>
+            <?php if ($tablesNotice !== null) { ?>
                 <div class="notice" role="status" data-tables-notice><?= $paragraphs($tablesNotice) ?>
                     <p><strong><?= $tt('step2.tables_again') ?></strong></p>
                     <input type="hidden" name="tables_ack" value="<?= $h((string) $tablesAck) ?>">
@@ -3264,7 +3264,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
             <?php if ($unpacked !== null) { ?>
                 <p class="ok" data-unpacked><?= $tt('step3.found', ['version' => $unpacked]) ?></p>
             <?php } else { ?>
-                <?php // Test review (December 2026): development builds only while GitHub lists one (or the mode is switched on).
+                <?php // Development builds only while GitHub lists one (or the mode is switched on).
                 if ($development || ($githubReleases !== null && ks_release_list(true, null, $githubReleases) !== [])) { ?>
                 <div class="row" style="margin-top:1rem">
                     <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> aria-describedby="dev_hint" onchange="location.search='?step=3&development='+(this.checked?1:'')">
@@ -3284,7 +3284,7 @@ $newNonce = (string) ($_SESSION['kasmin_nonce'] ?? '');
                 <?php if ($releases !== []) { // A label in front of the links, in both modes?>
                     <p data-changes><small><?= $tt('step3.changes') ?> <?= implode(' · ', array_map(static fn (array $r): string => '<a href="'.$h($r['url']).'" target="_blank" rel="noopener">'.$h($r['name']).'</a>', array_slice($releases, 0, KASMIN_MAX_RELEASES))) ?></small></p>
                 <?php } ?>
-                <?php if ($current !== null && ks_needs_unsigned_confirmation($kind = ks_signature_kind($current)) && ks_unsigned_allowed($current['tag'])) { // package 10, N10 (3)?>
+                <?php if ($current !== null && ks_needs_unsigned_confirmation($kind = ks_signature_kind($current)) && ks_unsigned_allowed($current['tag'])) { ?>
                     <div class="notice" role="alert" data-allow-unsigned>
                         <p><strong><?= $tt('step3.unsigned_title') ?></strong></p>
                         <p><?= $tt('step3.unsigned_'.$kind, ['version' => (string) $current['name']]) ?></p>

@@ -24,7 +24,7 @@ class Membership extends BaseModel
     protected $guarded = ['id'];
 
     /**
-     * The memberships that a change of the type ended when this one was added (02b, Memberships::add()), for the message;
+     * The memberships that a change of the type ended when this one was added (Memberships::add()), for the message;
      * not stored.
      *
      * @var list<Membership>

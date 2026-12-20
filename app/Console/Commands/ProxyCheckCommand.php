@@ -9,7 +9,7 @@ use App\Support\System\DueOnce;
 use Illuminate\Console\Command;
 
 /**
- * 02g, every hour from the cron job: fetches the address list of Cloudflare when it is due (once a day; after a failure again an
+ * Every hour from the cron job: fetches the address list of Cloudflare when it is due (once a day; after a failure again an
  * hour later), writes the compiled proxy settings again (a restored backup brings other settings), and once a night at 04:20
  * compares the addresses of the last day with the setting (ProxyMonitor).
  */

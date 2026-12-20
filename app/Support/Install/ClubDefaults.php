@@ -10,7 +10,7 @@ use App\Models\PersonField;
 
 /**
  * The base of the standard content, for adults – what every installation with standard content gets, with or without
- * children (before N10 the installation template "Club without children"): an example custom field (the member number),
+ * children (earlier the installation template "Club without children"): an example custom field (the member number),
  * membership types of a club, the standard automations and event types without
  * children's roles. With children ChildrenDefaults adds what children need. Everything is an ordinary record afterwards and can
  * be changed or deleted. Texts in the language of the installation, never twice.
@@ -18,7 +18,7 @@ use App\Models\PersonField;
 class ClubDefaults
 {
     /**
-     * @param  bool  $children  N10: with children the automations get the texts of a camp (families, legal guardians) and
+     * @param  bool  $children  with children the automations get the texts of a camp (families, legal guardians) and
      *                          ChildrenDefaults adds the rest
      */
     public function install(string $locale, bool $children = false): void

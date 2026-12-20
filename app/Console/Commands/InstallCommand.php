@@ -144,7 +144,7 @@ class InstallCommand extends Command
             $accepted = true;
         }
 
-        // N2 (B): the same service as the web installer and the start of a container.
+        // The same service as the web installer and the start of a container.
         try {
             $installer->complete(new InstallationRequest($organisation, $locale, $adminName, $adminEmail, $template, $accounting, $mail === false ? null : $mail,
                 disclaimer: $accepted ? 'cli' : null, country: $country, currency: $currency));

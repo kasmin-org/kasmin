@@ -46,7 +46,7 @@ class Presenter
             $data['email_confirmed'] = $email?->verified_at !== null;
             $data['mobile'] = $p->contactPoints->firstWhere('type', 'phone')?->value;
             $data['notes'] = $p->notes;
-            // P38 (0.44): exactly one legal guardian, who also pays for the person; null: none (it pays for itself).
+            // Exactly one legal guardian, who also pays for the person; null: none (it pays for itself).
             $guardian = $p->guardians->isNotEmpty() ? Guardianships::guardianOf($p) : null;
             $data['legal_guardian'] = $guardian !== null ? ['id' => $guardian->public_id, 'name' => $guardian->fullName()] : null;
             $data['children'] = $p->wards->map(fn (Person $c) => ['id' => $c->public_id, 'name' => $c->fullName()])->values()->all();
@@ -166,7 +166,7 @@ class Presenter
             'config' => self::automationConfig($a->config), 'mode' => $a->mode, 'active' => $a->active, 'standard' => $a->is_standard, 'max_items' => $a->max_items,
             'approvals_needed' => max(1, (int) $a->approvals_needed), 'approver_roles' => array_values(array_filter(array_map(fn (string $key) => $roles->get($key), $a->approverRoles()))),
             'approver_roles_default' => ! $a->approver_roles, 'last_run_at' => $a->last_run_at?->toIso8601String(),
-            'left_out' => app(Engine::class)->leftOutCount($a), // follow-up N1
+            'left_out' => app(Engine::class)->leftOutCount($a),
         ];
     }
 

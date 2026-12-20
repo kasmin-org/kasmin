@@ -19,7 +19,7 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * System status for administrators: checks, PHP configuration, mail DNS records, system notifications.
- * Backups and the update have their own pages since B11; saving the key of the installation is on the backups page,
+ * Backups and the update have their own pages; saving the key of the installation is on the backups page,
  * next to what it is needed for.
  */
 class SystemStatusPage extends Page

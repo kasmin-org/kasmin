@@ -1,6 +1,6 @@
 <?php
 
-// G19 / B7: the search field is "Suchen" everywhere, like the global search at the top.
+// Glossary: the search field is "Suchen" everywhere, like the global search at the top.
 return [
     'fields' => [
         'search' => [

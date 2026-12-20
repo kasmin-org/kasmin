@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The contact data of a person (decision 200B): exactly one e-mail address and one mobile number, used for the login,
+ * The contact data of a person: exactly one e-mail address and one mobile number, used for the login,
  * information and invoices. Special cases need no second address: invoices go to the paying person or the legal guardian,
  * a child gets its own address, further numbers are emergency contacts.
  *

@@ -1,5 +1,5 @@
 {{--
-    G2 (GUI review 12/2026): the message of a field stands below it, not only in a box above the form. The field names this
+    The message of a field stands below it, not only in a box above the form. The field names this
     paragraph in aria-describedby and has aria-invalid="true" while there is a message. The paragraph is always there (empty
     and hidden without a message), so the check in the browser (x-public-form-check) can write into it when a field is left.
     An include, not a component: the embedded form (?embed=1) passes its messages to the view itself, and only includes see

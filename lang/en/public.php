@@ -34,7 +34,7 @@ return [
     // Without children and legal guardians: only the minimum age.
     'for_age' => 'This form is for people aged :age or older.',
     'min_age_help_adults' => 'Younger people are not taken. Forms without a date of birth (newsletter, sign-up) ask for a tick “I am at least … years old”. 0: everybody.',
-    // G2, G9, G12, G37 (GUI review 12/2026): messages at the field, required fields, check when a field is left.
+    // Messages at the field, required fields, check when a field is left.
     'age_confirmation_required' => 'Please confirm that you are at least :age years old.',
     'email_invalid' => 'Please enter a valid e-mail address, e.g. name@example.org.',
     'privacy_required' => 'Please confirm that you have read the privacy policy.',

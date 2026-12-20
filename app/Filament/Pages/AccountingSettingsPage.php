@@ -29,7 +29,7 @@ use RuntimeException;
 
 /**
  * Settings of the accounting (0.33) for the finance roles (Finance – edit): "Use accounting" and below it,
- * since N5, "Use cost centres", "Use funds" and "Use budgets" (before in the global settings), the account numbers, the
+ * "Use cost centres", "Use funds" and "Use budgets" (before in the global settings), the account numbers, the
  * four-eyes principle of expense claims and the retention of receipt files and IBAN copies. Every switch takes effect at
  * once; the retention periods are switches with a value (a dialog with the period).
  */
@@ -233,7 +233,7 @@ class AccountingSettingsPage extends SettingsPage
     /**
      * Switching cost centres on later (0.42): the series without a cost centre with a tick "create a cost centre" (all
      * ticked), the preview of the lines that move (number and sums per cost centre), then switching on. Opened by the switch
-     * "Use cost centres"; closed without finishing, the switch springs back (HasInstantSwitches::unmountAction). Since N5 on
+     * "Use cost centres"; closed without finishing, the switch springs back (HasInstantSwitches::unmountAction). On
      * this page, for those who may edit the accounting settings (before: administrators in the global settings).
      */
     public function switchOnCostCentersAction(): Action

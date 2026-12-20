@@ -7,7 +7,7 @@ use App\Support\LocalTime;
 
 /**
  * The booking period people work in, shown at the top of the menu of the area Accounting ("Booking period 2027").
- * By default the earliest period that is not closed (follow-up N1, answer 180: the year still being booked and closed comes first),
+ * By default the earliest period that is not closed (the year still being booked and closed comes first),
  * else – all closed – the latest one; a person can switch to another period for their session – the overview,
  * the reports and the list of the bookings then open with it. A period that lies in the past is marked with a warning, so nobody
  * types the bookings of this year into last year by mistake (bookings still go to the period of their date).

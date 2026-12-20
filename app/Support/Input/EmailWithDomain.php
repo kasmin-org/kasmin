@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * G2 (GUI review 12/2026): the e-mail address of a public form has a domain with a dot ("eva@x" is a typing error, not an
+ * The e-mail address of a public form has a domain with a dot ("eva@x" is a typing error, not an
  * address Kasmin could ever reach). Laravel's rule "email" (RFC) takes "eva@x"; this rule comes after it. The public form
  * checks the same when the field is left (PATTERN, in the browser). An object, not a closure: the documentation of the API
  * reads the rules of a request.

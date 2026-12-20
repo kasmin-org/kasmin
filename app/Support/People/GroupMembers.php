@@ -179,7 +179,7 @@ class GroupMembers
     /**
      * Recalculates the groups with rules (dynamic, event) for one person only, e.g. before a value of a custom field for
      * these groups is written (0.43). The same as the hourly run does, only earlier and for this person. Without $join
-     * the rules are only checked (the import, review 0.43 F2). Returns the ids of the groups the person fits now.
+     * the rules are only checked (the import). Returns the ids of the groups the person fits now.
      *
      * @param  iterable<Group>  $groups
      * @return list<int>
@@ -452,8 +452,8 @@ class GroupMembers
      * Returns false if the person already was a member, or may not be added from this source: a group with roles takes new
      * members only from administrators (GroupRoles). $trigger = false for the ways that never started automations.
      *
-     * A person has at most one running membership of a group: the database refuses a second one (ended_id 0, review 0.43
-     * F8), so two requests at the same moment (API and the hourly run, two API calls) add one row and run the automations
+     * A person has at most one running membership of a group: the database refuses a second one (ended_id 0),
+     * so two requests at the same moment (API and the hourly run, two API calls) add one row and run the automations
      * of the group once.
      */
     public static function join(Group $group, int $personId, string $source, bool $trigger = true): bool

@@ -47,7 +47,7 @@ use Throwable;
  * 5 mail server, 6 first person with administration rights, 7 standard content and accounting. Each step is checked when it is
  * left; forward only after a valid step, back at any time, a step whose steps before are not done cannot be opened. The answers
  * are kept in the session (the password of the mail server encrypted) until step 7 installs with all of them – through the
- * one installation service of kasmin:install and the start of a container (Installer), N10 (22) in stages (StagedInstallation).
+ * one installation service of kasmin:install and the start of a container (Installer), or in stages (StagedInstallation).
  */
 class InstallController extends Controller
 {
@@ -437,7 +437,7 @@ class InstallController extends Controller
     }
 
     /**
-     * Step 7: what the installation begins with (one question – club, club with children, camp or nothing), the accounting (N2:
+     * Step 7: what the installation begins with (one question – club, club with children, camp or nothing), the accounting (
      * "No, invoices only" is the answer to begin with; budgets, cost centres and funds only with "Yes"), the prefix of the tables
      * and – where the set-up script did not ask – the disclaimer.
      *
@@ -573,7 +573,7 @@ class InstallController extends Controller
     }
 
     /**
-     * The bar of all seven steps (N2: the one of the set-up script, ks_step_bar()): 1–3 are done in the set-up script and cannot
+     * The bar of all seven steps (the one of the set-up script, ks_step_bar()): 1–3 are done in the set-up script and cannot
      * be opened from here; of 4–7 the ones whose steps before are done are links.
      *
      * @param  list<int>  $done

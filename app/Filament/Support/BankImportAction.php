@@ -50,7 +50,7 @@ final class BankImportAction
                 // One bank account: as before, the standard bank. Several: the statement belongs to the one chosen.
                 $bank = Accounting::used() && filled($data['account_id'] ?? null) ? BankStatement::banks()->firstWhere('id', (int) $data['account_id']) : null;
                 $path = (string) $data['file'];
-                // Only the statement uploaded here (security review of the uploads, 12/2026): never another file to read and delete.
+                // Only the statement uploaded here: never another file to read and delete.
                 abort_unless(StoredFiles::isIn($path, BankStatement::UPLOADS), 422);
                 try {
                     $result = BankStatement::import(Storage::disk('local')->path($path), basename($path), $layout, $bank);

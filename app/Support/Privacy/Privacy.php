@@ -126,7 +126,7 @@ class Privacy
             Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_done', 'granted' => true, 'source' => 'admin']);
             Audit::record('privacy.anonymised', $person, null, ['reason' => $reason, 'deleted' => $plan['delete'], 'kept' => array_map(fn ($k) => $k['count'], $plan['keep'])]);
         });
-        // Letters PDFs in the background (0.46, review) with letters of the person: their files go now, not after a day.
+        // Letters PDFs in the background (0.46) with letters of the person: their files go now, not after a day.
         app(PrintJobs::class)->forgetLetters($letters);
         // The same for event folders in the background with the page of the person (0.49): name and health data – and with the
         // pages of their children, which name the legal guardian with phone and e-mail.
@@ -135,7 +135,7 @@ class Privacy
 
     /**
      * Why the person cannot be anonymised now – the same for the admin interface, REST and MCP: an active role, or children it
-     * is still the legal guardian of (review 0.44, 4B: they would be left without one; the administration first gives them
+     * is still the legal guardian of (they would be left without one; the administration first gives them
      * another legal guardian). The message names the children and the way.
      *
      * @return list<string>

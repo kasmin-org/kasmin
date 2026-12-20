@@ -5,7 +5,7 @@ namespace App\Support\Install;
 use App\Models\EventTemplate;
 
 /**
- * What every club with children needs on top of the base for adults (ClubDefaults; N10 17 and 18, N11 S15 and S20): a short form with
+ * What every club with children needs on top of the base for adults (ClubDefaults): a short form with
  * what one has to know of a child (insurance, food, allergies, medication, photos) and its mail templates, and an event type with the
  * role of children. Children need no membership type of their own: they are members of a type every club has, for good or for one event. Made by the template "children", and by "Create children content" in the
  * global settings when children are switched on later; the lists of events made from the form are own lists (OwnListDefaults). What only a camp needs:

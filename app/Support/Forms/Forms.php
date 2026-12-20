@@ -123,7 +123,7 @@ class Forms
     }
 
     /**
-     * not_applicable (not meant for children or adults like this person, V7, or younger or older than the form's ages), missing, expired
+     * not_applicable (not meant for children or adults like this person, or younger or older than the form's ages), missing, expired
      * (confirmation too old) or confirmed.
      */
     public function status(Form $form, Person $person): string

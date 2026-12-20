@@ -103,7 +103,7 @@ final class Logins
     }
 
     /**
-     * The administration lets a child log in before the minimum age (R26: in any age, with a warning that it differs from
+     * The administration lets a child log in before the minimum age (in any age, with a warning that it differs from
      * the settings). People (edit); in the audit log.
      */
     public static function allowEarly(Person $child, Person $by): void

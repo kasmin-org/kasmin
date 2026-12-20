@@ -1,5 +1,5 @@
 {{--
-    G2, G12 (GUI review 12/2026): the public forms check a field when it is left and all fields before sending, in the browser:
+    The public forms check a field when it is left and all fields before sending, in the browser:
     required fields, the e-mail address (with a dot in the domain, App\Support\Input\EmailWithDomain), the mobile number
     (App\Support\People\ContactDetails::MOBILE_PATTERN) and dates. The message stands below the field (its paragraph of
     public.field-error, or a new one), the field gets aria-invalid; sending a form with errors puts the focus on the first one.

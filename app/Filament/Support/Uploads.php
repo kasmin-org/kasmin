@@ -11,7 +11,7 @@ use Illuminate\Support\Arr;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
- * The one check of all upload fields of the admin interface (security review of the uploads, 12/2026).
+ * The one check of all upload fields of the admin interface.
  *
  * The state of an upload field holds the paths of its stored files, and the browser can change it. Without a check a changed
  * path (e.g. a backup on the same private disk) was offered as a preview with a signed address, saved, and then served,

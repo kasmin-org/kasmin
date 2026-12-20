@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * - It ends on the last day of the last period paid: the day before the first day of the unpaid period – 31 December for a yearly
  *   fee, the last day of the month for a monthly one; never paid at all: the day before its first day (it never was valid).
  * - Every unpaid invoice of its membership fee for a later period is cancelled with a credit note (Invoices::cancel(), which books
- *   it on the cost centres the lines are on now, package 15), with the reminder fees of these invoices; never paid at all also the
+ *   it on the cost centres the lines are on now), with the reminder fees of these invoices; never paid at all also the
  *   unpaid invoice of the joining fee.
  * - Not affected: an invoice with a payment (a partial payment, also on a later period – a human decides), a fee as an instalment
  *   of an event or of the joining fee (they never start it), an invoice whose due date was moved (it counts from the new one),
@@ -237,7 +237,7 @@ class NonPayment
 
     /**
      * The lines of the membership fee of the membership (not of an event, not the joining fee) whose period it runs in, with the
-     * first and last day of the period – lines from before package 17 have the whole year –, by the first day.
+     * first and last day of the period – lines from before fee periods have the whole year –, by the first day.
      *
      * @return list<array{0: InvoiceLine, 1: string, 2: string}>
      */

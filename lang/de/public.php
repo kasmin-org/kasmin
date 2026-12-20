@@ -34,7 +34,7 @@ return [
     // Without children and legal guardians: only the minimum age.
     'for_age' => 'Dieses Formular ist für Personen ab :age Jahren.',
     'min_age_help_adults' => 'Wer jünger ist, wird nicht angenommen. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
-    // G2, G9, G12, G37 (GUI-Review 12/2026): Meldungen am Feld, Pflichtfelder, Prüfung beim Verlassen, Anrede „Sie“.
+    // Meldungen am Feld, Pflichtfelder, Prüfung beim Verlassen, Anrede „Sie“.
     'age_confirmation_required' => 'Bitte bestätigen Sie, dass Sie mindestens :age Jahre alt sind.',
     'email_invalid' => 'Bitte geben Sie eine gültige E-Mail-Adresse an, z. B. name@example.org.',
     'privacy_required' => 'Bitte bestätigen Sie, dass Sie die Datenschutzerklärung gelesen haben.',

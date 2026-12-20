@@ -7,7 +7,7 @@ use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\EditRecord;
 
 /**
- * N7 (229, supplement): which pages get the floating "Save" (filament/floating-save.blade.php) – every page whose form is
+ * Which pages get the floating "Save" (filament/floating-save.blade.php) – every page whose form is
  * saved with "Save" and that knows what is saved (the hash of Filament's warning about unsaved changes): creating and
  * editing a record, and the settings pages (SettingsPage, sections with "Save"). Not the lists, whose dialogs have their
  * own buttons, and not the switches, which take effect at once.

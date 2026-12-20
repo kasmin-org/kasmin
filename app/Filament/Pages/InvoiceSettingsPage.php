@@ -24,7 +24,7 @@ use Filament\Support\Icons\Heroicon;
 use RuntimeException;
 
 /**
- * Settings of the invoices (part of S01): at the top the switches that take effect at once (N5: numbers per year – a switch with
+ * Settings of the invoices: at the top the switches that take effect at once (numbers per year – a switch with
  * the number format as its value – and the paid invoice attached to the confirmation); below them bank account for invoices
  * and the EPC QR code, numbering, due dates, reminders and fees, and which template prints what.
  */

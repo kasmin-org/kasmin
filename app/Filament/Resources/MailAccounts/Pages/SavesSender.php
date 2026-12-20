@@ -11,9 +11,9 @@ use App\Support\Settings;
 
 /**
  * The form shows the mail account and the sender together; the sender (name, address, reply-to) lives in its own
- * table. These helpers move the three fields between the form and that table – and, since the feedback round 02e, the
+ * table. These helpers move the three fields between the form and that table – and the
  * mail test mode (a toggle and the address, the setting mail_test_address: empty = off; mail_test_address_last keeps the
- * address when it is switched off, 46B).
+ * address when it is switched off).
  */
 trait SavesSender
 {

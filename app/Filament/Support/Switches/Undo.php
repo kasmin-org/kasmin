@@ -7,7 +7,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Package N5: "Saved" with "Undo" after a switch. What undo does is kept in the session under a random token; the button
+ * "Saved" with "Undo" after a switch. What undo does is kept in the session under a random token; the button
  * of the notification only sends the token (event kasmin-undo), so the browser can never choose what is undone. The page
  * that made the change takes the token back (once, within a few minutes) and switches back through the same checks as a
  * switch by hand – an undo never allows more than switching by hand.

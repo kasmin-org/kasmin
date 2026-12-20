@@ -193,7 +193,7 @@ class PdfJoin
 
     /**
      * One object at its offset: the part before its stream (or before "endobj") and the rest – the stream data unchanged,
-     * up to and with "endobj". The object there must be the one the cross-reference table names (review 0.46: a wrong
+     * up to and with "endobj". The object there must be the one the cross-reference table names (a wrong
      * offset copied another object and gave a broken file without an error).
      *
      * @return array{head: string, rest: string}

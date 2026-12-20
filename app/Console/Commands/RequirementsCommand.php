@@ -8,7 +8,7 @@ use App\Support\System\SetupFunctions;
 use Illuminate\Console\Command;
 
 /**
- * Prints the requirements of this version as JSON, as they are published with a release (N2: one source, requirements.json;
+ * Prints the requirements of this version as JSON, as they are published with a release (one source, requirements.json;
  * signed, for the set-up script and the self-updater; ks_published_requirements()). Fails (0.46.2) when the connected database
  * server is older than what requirements.json names.
  */

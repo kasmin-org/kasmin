@@ -113,7 +113,7 @@ final class Areas
     }
 
     /**
-     * Whether the page or resource is gone because its part of the accounting is switched off (N5: cost centres, funds; Expense
+     * Whether the page or resource is gone because its part of the accounting is switched off (cost centres, funds; Expense
      * claims, fixed assets and deferrals) – also when its address is typed in; the menu leaves it out anyway (FinanceMenu).
      */
     public static function switchedOff(string $class): bool

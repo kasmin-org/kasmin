@@ -9,7 +9,7 @@ use Filament\Schemas\Components\View;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * G34 (package N9c): on a phone the tabs below a record (e.g. memberships, roles, legal guardians, children and emergency
+ * On a phone the tabs below a record (e.g. memberships, roles, legal guardians, children and emergency
  * contacts of a person) are a select list – the row of tabs ran out of the screen without a hint that it scrolls. From a
  * tablet on (md, 768 px) the tabs stay; the theme hides the one or the other (`kasmin-relation-tabs`).
  *

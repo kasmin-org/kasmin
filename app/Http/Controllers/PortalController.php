@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
- * Portal for legal guardians and participants (mobile first): own things, the own children (V6: only while children and
+ * Portal for legal guardians and participants (mobile first): own things, the own children (only while children and
  * legal guardians are used), invoices the person pays.
  */
 class PortalController extends Controller

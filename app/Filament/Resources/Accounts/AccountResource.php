@@ -62,7 +62,7 @@ class AccountResource extends Resource
     }
 
     /**
-     * The fields of an account in the editing view. The type comes from the group: an account whose type cannot change (145B,
+     * The fields of an account in the editing view. The type comes from the group: an account whose type cannot change (
      * Chart::whyTypeLocked) is offered only the groups of its type.
      *
      * @return list<Field>

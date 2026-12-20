@@ -36,7 +36,7 @@ use function Illuminate\Support\defer;
  *
  * The code of a login mail only works in the browser that asked for it (LoginLinks). A link opened in a browser
  * where somebody else is logged in shows whose link it is, its code for the browser that asked, and – only when the link was
- * asked for in this very browser (19B, LoginLinks::requestedHere()) – a button to log in here instead (POST); otherwise the
+ * asked for in this very browser (LoginLinks::requestedHere()) – a button to log in here instead (POST); otherwise the
  * hint to log out first. Showing the page uses nothing. The same person already logged in simply goes on.
  */
 class LoginController extends Controller

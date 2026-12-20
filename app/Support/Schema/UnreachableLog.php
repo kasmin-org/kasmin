@@ -24,8 +24,8 @@ class UnreachableLog
     public const int SECONDS = 600;
 
     /**
-     * Writes the line unless one was written in the last 10 minutes; returns whether it did. Under a lock of the file (review
-     * before 0.65): of many requests at the same moment only one checks and writes, the others skip – without it each of them
+     * Writes the line unless one was written in the last 10 minutes; returns whether it did. Under a lock of the file:
+     * of many requests at the same moment only one checks and writes, the others skip – without it each of them
      * saw the old time and wrote its own line. The file holds the time of the last line (an empty file: none yet).
      */
     public static function report(Throwable $error): bool

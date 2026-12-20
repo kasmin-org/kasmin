@@ -6,7 +6,7 @@
 @endphp
 <x-filament-panels::page>
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end">
-        {{-- Feedback round 02e: searchable selects. --}}
+        {{-- Searchable selects. --}}
         <x-combobox wire:model.live="event" :options="$events" :current="$this->event" :label="__('reports.event')" />
         <x-combobox wire:model.live="role" :options="['participants' => __('participant_roles.participants'), '' => __('reports.all_roles')] + $roleOptions" :current="$this->role" :label="__('reports.role')" />
     </div>

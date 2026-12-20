@@ -9,9 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 
 /**
- * The public address of the installation (setting public_url, feedback round 02e, item 5): the address in every link of a
+ * The public address of the installation (setting public_url): the address in every link of a
  * mail (login, portal, approvals, unsubscribing) and of the cron job. It is required – the installation stores the address
- * it was opened with, confirmed by the person who installs – and it wins over APP_URL (DK02: the database wins over the
+ * it was opened with, confirmed by the person who installs – and it wins over APP_URL (the database wins over the
  * environment). An installation from before without it gets a proposal (the address an administrator used last, else
  * APP_URL), a red line in the system status and one notification until an administrator confirms it in the global settings.
  */
@@ -29,7 +29,7 @@ final class PublicUrl
     private const string NOT_ROOT = '#/(public|index\.php|install|admin|login|portal|kasmin-setup\.php|system|api)(/.*)?$#i';
 
     /**
-     * The stored public address, or null while none is set. An address stored before 02e that the rules of today refuse (e.g.
+     * The stored public address, or null while none is set. An address stored earlier that the rules of today refuse (e.g.
      * http://) is still used – the system status shows it red until it is corrected.
      */
     public static function get(): ?string

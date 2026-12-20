@@ -1,6 +1,6 @@
 name: CI
 
-# When which part runs (0.47; split of the test review, December 2026 – see docs/development/ci.md):
+# When which part runs (since 0.47, see docs/development/ci.md):
 # - pull_request to main or develop: all checks and tests, the pull request matrix (PHP 8.3, the oldest supported, and
 #   8.5, the PHP of the Docker image, each with MariaDB 11 and MySQL 8.4). Until 1.0 the maintainers release through a
 #   pull request develop -> main, so this run is the test of a release; it reports every required check of main.
@@ -107,7 +107,7 @@ jobs:
   docs:
     name: Documentation (Markdown lint, links, languages)
     # Every run that verifies, also when the code changed: about a minute. Locally: npx markdownlint-cli2@0.24.1 and
-    # php tests/ci/check-docs.php. A required check of the rule sets of main and develop (69A, docs/development/ci.md):
+    # php tests/ci/check-docs.php. A required check of the rule sets of main and develop (docs/development/ci.md):
     # keep the name, no matrix, no needs and no condition that skips it in a pull request – or change the rule sets with it.
     if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
@@ -225,7 +225,7 @@ jobs:
       DB_DATABASE: kasmin
       DB_USERNAME: kasmin
       DB_PASSWORD: kasmin
-      # 96A: the PHP 8.5 jobs (MariaDB and MySQL; the only test job of a push to develop) run the whole suite with a prefix
+      # The PHP 8.5 jobs (MariaDB and MySQL; the only test job of a push to develop) run the whole suite with a prefix
       # of the tables, the others without (docs/development/ci.md).
       DB_PREFIX: ${{ matrix.php == '8.5' && 'kasmin_' || '' }}
       TEST_PROCESSES: "4"
@@ -296,7 +296,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # The database of a web hoster (test review, December 2026; up to then a SQLite file): MariaDB with the prefix that new
+    # The database of a web hoster (before, a SQLite file): MariaDB with the prefix that new
     # installations get. Its data stay on the disk of the runner and keep their durability, as at a hoster – the times
     # measured here include the commits.
     services:
@@ -379,7 +379,7 @@ jobs:
           done
           cd /tmp/pkg && sha256sum kasmin.zip > kasmin.zip.sha256
       # The package of the CI is not signed (the secret key is only in the environment "release"): --allow-unsigned, which
-      # the set-up script accepts for a local package only (package 10; the signatures are tested by SetupScriptTest).
+      # the set-up script accepts for a local package only (the signatures are tested by SetupScriptTest).
       - name: Unpack with the bootstrap script
         run: php installer/kasmin-setup.php --source=/tmp/pkg/kasmin.zip --allow-unsigned --target=/tmp/kasmin --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin --app-url=http://127.0.0.1:8090
       - name: Web installer
@@ -416,7 +416,7 @@ jobs:
           # The package contains the assets of the admin interface.
           for f in js/filament/filament/app.js js/filament/support/support.js; do curl -sf -o /dev/null "http://127.0.0.1:8090/$f" || { echo "::error::$f is missing in the package"; exit 1; }; done
           php artisan kasmin:status
-          # 96A: the set-up script proposes the prefix kasmin_, and every table carries it.
+          # The set-up script proposes the prefix kasmin_, and every table carries it.
           grep -qx 'DB_PREFIX=kasmin_' .env
           # shellcheck disable=SC2016 # PHP variables, not shell ones
           php -r '$t = (new PDO("mysql:host=127.0.0.1;dbname=kasmin", "kasmin", "kasmin"))->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN); exit(in_array("kasmin_migrations", $t, true) && $t === array_values(array_filter($t, fn ($n) => str_starts_with($n, "kasmin_"))) ? 0 : 1);'
@@ -432,7 +432,7 @@ jobs:
           echo x >> /tmp/pkg/kasmin.zip
           php installer/kasmin-setup.php --source=/tmp/pkg/kasmin.zip --allow-unsigned --target=/tmp/kasmin2 --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin && exit 1
           true
-      # P01 (0.46.2): the access code of the set-up script is never delivered over HTTP.
+      # Since 0.46.2: the access code of the set-up script is never delivered over HTTP.
       - name: The access code of the set-up script cannot be downloaded
         run: |
           mkdir -p /tmp/setup && cp installer/kasmin-setup.php /tmp/setup/
@@ -451,7 +451,7 @@ jobs:
     strategy:
       fail-fast: false
       # From 0.66.0 on every release can be upgraded (SchemaGuard::BASELINE): tested from the oldest one and the latest one, on
-      # MariaDB; on SQLite (the default of the Docker image) from the latest one only (test review, December 2026). Until 0.66.0
+      # MariaDB; on SQLite (the default of the Docker image) from the latest one only. Until 0.66.0
       # is released there is none – these jobs say so and pass. v0.65.4 is the last version before: its database is refused.
       matrix:
         from: [v0.65.4, oldest, latest]
@@ -540,7 +540,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # The database type of a real installation (138B, December 2026; SQLite before): MariaDB 11 in memory, as in the job
+    # The database type of a real installation (SQLite before): MariaDB 11 in memory, as in the job
     # "Installer".
     services:
       db:
@@ -603,7 +603,7 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
-    # 98B: no id-token here – this job also runs for pull requests; the signature is the job "docker-sign".
+    # No id-token here – this job also runs for pull requests; the signature is the job "docker-sign".
     permissions:
       contents: read
       packages: write
@@ -617,7 +617,7 @@ jobs:
       # Every branch has its image (ghcr.io/...:<branch>): main and develop from the push, a feature branch from its pull
       # request (since branches are no longer built on push). Pull requests from forks and from Dependabot (its token
       # may not write packages) build without publishing.
-      # Review after 0.65: a branch named like a tag of the images of main, develop and the releases (latest, main, develop,
+      # A branch named like a tag of the images of main, develop and the releases (latest, main, develop,
       # 1.2.0, 1.2, 1, 1.3.0-rc.1, sha-…) gets "branch-" in front – its pull request would otherwise overwrite that image with
       # code no review accepted (unsigned, but pulled by whoever uses :latest without cosign).
       - name: Publish the image?
@@ -667,10 +667,10 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
         with: { name: image, path: /tmp/kasmin-image.tar, retention-days: 1 }
 
-  # Package 10: a keyless signature (Sigstore) of every image published from main, develop or a tag (also the weekly and the
+  # A keyless signature (Sigstore) of every image published from main, develop or a tag (also the weekly and the
   # manual run), by its digest: the certificate names this workflow and the ref, issued for the OIDC token of GitHub, and the
   # signature is recorded in the public transparency log Rekor. How to verify: docs/admin/docker.md.
-  # 98B: a job of its own after the build – only it has id-token: write, and it never runs for a pull request (its job-level
+  # A job of its own after the build – only it has id-token: write, and it never runs for a pull request (its job-level
   # condition is checked before the job gets any token). It runs no code of the repository: no checkout, only the digest.
   docker-sign:
     name: Sign the Docker image
@@ -713,7 +713,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { name: image, path: /tmp }
-      # MariaDB as in the example compose.yaml (test review, December 2026): with a SQLite file the browser and the server
+      # MariaDB as in the example compose.yaml: with a SQLite file the browser and the server
       # wrote to the same file, and a test failed now and then with "database is locked". SQLite, the default of the image,
       # stays tested by the job "Container".
       - name: Start Kasmin

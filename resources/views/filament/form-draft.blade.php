@@ -1,5 +1,5 @@
 {{--
-    G13 (GUI review 12/2026): a draft of a long form in this browser. While the form holds something unsaved, it is kept every
+    A draft of a long form in this browser. While the form holds something unsaved, it is kept every
     few seconds in localStorage (one entry per page, record and person); after saving it is removed. When the page is opened
     again with a draft that differs from the form – the session ran out, the browser crashed, the battery was empty – a bar
     offers "Restore" or "Discard". Files chosen for upload are not part of a draft. Only in this browser; nothing goes to the

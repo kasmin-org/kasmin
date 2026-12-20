@@ -17,9 +17,9 @@ use RuntimeException;
  * The legal guardian of a person (0.44: exactly one per child; it registers, pays and sees the child in the portal)
  * and the further emergency contacts of a person. Scopes: people:read, people:write; emergency contacts are health data
  * like the emergency list of an event and also need health:read (writing: health:write) and the switch "Health
- * data" of the token – a token for AI assistants only while the organisation allows the AI processing of all data (MI12,
- * Q41). The same rules as the admin interface (Guardianships); without children and legal guardians (setting
- * use_children, V6) no legal guardian can be added or changed.
+ * data" of the token – a token for AI assistants only while the organisation allows the AI processing of all data.
+ * The same rules as the admin interface (Guardianships); without children and legal guardians (setting
+ * use_children) no legal guardian can be added or changed.
  */
 class GuardiansController extends ApiController
 {
@@ -99,7 +99,7 @@ class GuardiansController extends ApiController
 
     /**
      * Replaces the further emergency contacts of a person (at most 10; they apply to the person and to its children – e.g.
-     * the other legal guardian of a child, P38). Every contact needs a name and a phone number (422 otherwise), the e-mail
+     * the other legal guardian of a child). Every contact needs a name and a phone number (422 otherwise), the e-mail
      * address is optional; an empty list removes them.
      */
     public function saveEmergencyContacts(Request $request, string $person): JsonResponse

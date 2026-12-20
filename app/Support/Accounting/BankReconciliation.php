@@ -913,7 +913,7 @@ class BankReconciliation
 
     /**
      * The day a booking made from a line gets: the day of the line – today when its period is closed (e.g. a line that waited
-     * on "Unclear payments" over the closing of its year, Q29), as when it is booked back from there. A day without a period
+     * on "Unclear payments" over the closing of its year), as when it is booked back from there. A day without a period
      * stays and is refused like every booking.
      */
     private static function bookingDay(OutgoingPayment $line): Carbon

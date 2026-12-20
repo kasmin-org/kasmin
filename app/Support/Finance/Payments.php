@@ -373,15 +373,15 @@ class Payments
             $reference = TrimInput::text($rawReference);
             $name = TrimInput::text($rawName);
             $iban = Str::upper(str_replace(' ', '', (string) ($row[(int) ($mapping['iban'] ?? -1)] ?? '')));
-            // … but the key that recognises a row imported before stays as it was (trim()): a file imported again before
-            // package 07 must not bring its payments a second time.
+            // … but the key that recognises a row imported before stays as it was (trim()): a file that was imported before the cells were
+            // trimmed must not bring its payments a second time.
             $key = implode('|', [$date?->toDateString(), $amount, trim($rawReference), trim($rawName), $iban]);
             $occurrence = $seen[$key] = ($seen[$key] ?? 0) + 1;
             if ($amount < 0 && ! $outgoing) {
                 continue; // only invoicing: no bank reconciliation
             }
             if ($amount < 0) {
-                // with the texts as before package 07: they make the key of the line; record() trims what it stores
+                // with the texts as they were before the cells were trimmed: they make the key of the line; record() trims what it stores
                 $line = $reconciliation->record($import, $date ?? LocalTime::today(), -$amount, trim($rawReference), trim($rawName), $iban, $occurrence);
                 $line === null ? $result['duplicates']++ : $result['outgoing']++;
                 $result['outgoing_matched'] += $line?->status === 'matched' ? 1 : 0;

@@ -8,12 +8,12 @@ use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Kasmin can only be shown in frames of other websites on the public pages meant for it: since the feedback
- * round 02e any website may embed them (frame-ancestors *, no list of websites in the settings any more), every other
+ * Kasmin can only be shown in frames of other websites on the public pages meant for it: any website may embed them
+ * (frame-ancestors *, no list of websites in the settings any more), every other
  * page only Kasmin itself. An embedded page always acts as a guest: the session cookie is SameSite=Lax (enforced in
  * AppServiceProvider), so browsers never send it into a frame of another website, and the public forms work without
  * it (no CSRF token: the route is excepted; proof of work, honeypot and rate limit protect them instead). Addresses with one-time links are never passed on as referrer. Pages load scripts, styles,
- * images and fonts only from Kasmin itself and send forms only to it; they are not kept by browsers or proxies (Q05,
+ * images and fonts only from Kasmin itself and send forms only to it; they are not kept by browsers or proxies (
  * checked by the CI job "dast", see tests/zap).
  */
 class SecurityHeaders

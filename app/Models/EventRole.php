@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * One participant role of an event: a free name, its kind, price, places, reserve places and age rule (EE03, EE04,
- * WL04). The internal key is never shown: participations and prices refer to it, and copies and templates keep it,
+ * One participant role of an event: a free name, its kind, price, places, reserve places and age rule.
+ * The internal key is never shown: participations and prices refer to it, and copies and templates keep it,
  * so the same role is recognised across the events of a series (returning participants, selection, statistics). A new
  * role takes the key of a role of the same name elsewhere, else one made from its name.
  *

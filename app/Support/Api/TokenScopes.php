@@ -5,7 +5,7 @@ namespace App\Support\Api;
 use App\Models\ApiToken;
 
 /**
- * The scopes of an API token by area (item 7): the grid of the dialog "Create token" shows them in rows
+ * The scopes of an API token by area: the grid of the dialog "Create token" shows them in rows
  * (areas) and columns (read, write, admin), with presets and a summary in plain words. Tokens still store single scopes
  * (ApiToken::SCOPES); every one of them belongs to exactly one cell (a test keeps it so).
  *

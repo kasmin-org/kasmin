@@ -108,7 +108,7 @@ return [
         'done_skipped' => 'The mail server was stored without the test. When you open Kasmin, a mail goes to :to. If it does not arrive, correct the mail server under “Administration → E-mail sending” before you log out.',
         'done_none' => 'No mail server is set up. Enter it under “Administration → E-mail sending” before you log out: without it, no login link arrives at :to.',
     ],
-    // 96A / 83A: the prefix of the tables and what the database holds already.
+    // The prefix of the tables and what the database holds already.
     'database' => 'Database',
     'prefix' => [
         'label' => 'Prefix of the tables',

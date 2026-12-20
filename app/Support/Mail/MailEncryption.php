@@ -14,7 +14,7 @@ final class MailEncryption
 {
     public const array VALUES = ['ssl', 'tls', 'none'];
 
-    /** A new mail server starts with STARTTLS on port 587 (Felix 16.12.2026; before: SSL/TLS and port 25). */
+    /** A new mail server starts with STARTTLS on port 587 (before: SSL/TLS and port 25). */
     public const string DEFAULT = 'tls';
 
     public const int DEFAULT_PORT = 587;

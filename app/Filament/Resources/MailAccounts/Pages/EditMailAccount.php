@@ -21,7 +21,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The mail page (account and sender); since N5 the mail test mode is a switch that takes effect at once.
+ * The mail page (account and sender): the mail test mode is a switch that takes effect at once.
  */
 class EditMailAccount extends EditRecord
 {

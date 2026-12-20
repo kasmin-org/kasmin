@@ -63,7 +63,7 @@ class HookController extends Controller
         if (! $updater->available()) {
             return response()->json(['ok' => false, 'message' => (string) __('system.update.docker')], 409);
         }
-        // A pipeline calls right after the release: GitHub is always asked (counted; 0.47.2, review 0.47.1 / 8B – before at
+        // A pipeline calls right after the release: GitHub is always asked (counted; since 0.47.2 – before at
         // most once a minute, so a check of the cron job in the minute before hid the new release). Only a reached limit of
         // GitHub stops it; then the list of the last check answers, and the answer says so.
         $asked = $releases->check(Releases::BY_HOOK);
@@ -164,7 +164,7 @@ class HookController extends Controller
             // its "ok" at once and does not report a timeout; the hoster's limit still counts for the process.
             app()->terminating(fn () => $cron->probe());
             // Apache with mod_php (and any server without fastcgi_finish_request()) only flushes the answer: without its length
-            // the cron service would wait for the end of the probe – minutes – and report a timeout every day (review before
+            // the cron service would wait for the end of the probe – minutes – and report a timeout every day (before
             // 0.48). With Content-Length and "Connection: close" it knows the answer is complete; mod_deflate would hold it
             // back, so it is switched off for this answer.
             $response->headers->set('Content-Length', (string) strlen((string) $response->getContent()));

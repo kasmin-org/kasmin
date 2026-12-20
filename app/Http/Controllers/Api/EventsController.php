@@ -138,7 +138,7 @@ class EventsController extends ApiController
      * taken as the real account too) – on date (default today, in an open
      * period) with reason. The others stay deferred and held. Booking deposits needs finance:write and approvals:decide as well. One step: a
      * deposit that cannot be booked leaves the event as it was (422). PATCH with status cancelled holds them too.
-     * Feedback round 02e (BREAKING): confirm true is required, the people registered get the message "Event
+     * confirm = true is required, the people registered get the message "Event
      * cancelled" unless notify is false, and the answer names mails_queued and letters_queued; dry_run answers with the
      * consequences (registrations, mails, letters, open invoices) and changes nothing – what the dialog of the admin shows.
      * Cancel_registrations true also cancels the registrations and the open invoices (credit notes; with open
@@ -198,7 +198,7 @@ class EventsController extends ApiController
         }
         if ($keys !== []) {
             $this->scope('finance:write');
-            // A decision about money (Felix, PA2): booking deposits into the result also needs approvals:decide, for every token.
+            // A decision about money: booking deposits into the result also needs approvals:decide, for every token.
             ApiContext::requireMoneyRelease('booking deposits into the result');
             if (trim((string) ($data['reason'] ?? '')) === '') {
                 throw ValidationException::withMessages(['reason' => ['A reason is needed to book deposits into the result.']]);

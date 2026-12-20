@@ -35,7 +35,7 @@ class MembershipInvoices implements Action
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
         $key = substr($item['key'], 6);
-        // Only the group of this item is computed again (not every member for every item): "type:3|payer:12" (150B, one invoice
+        // Only the group of this item is computed again (not every member for every item): "type:3|payer:12" (one invoice
         // per membership type).
         $payer = preg_match('/\|payer:(\d+)$/', $key, $m) === 1 ? (int) $m[1] : null;
         $groups = $this->fees->pending($this->year($automation), $payer)->only([$key]);

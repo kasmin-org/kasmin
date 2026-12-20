@@ -69,8 +69,8 @@ class SettingsController extends ApiController
 
     /**
      * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface: the
-     * switches of the page of the accounting settings – "Use accounting", "Use account numbers" and, since N5,
-     * "Use cost centres", "Use funds" and "Use budgets", since N11 "Use expense claims" and "Fixed assets and deferrals".
+     * switches of the page of the accounting settings – "Use accounting", "Use account numbers" and
+     * "Use cost centres", "Use funds", "Use budgets", "Use expense claims" and "Fixed assets and deferrals".
      */
     public const FINANCE = ['use_accounting', 'use_account_numbers', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Accounting::EXPENSES, Accounting::BALANCE_SHEET];
 
@@ -223,7 +223,7 @@ class SettingsController extends ApiController
         if (array_key_exists('use_cost_centers', $data) && ! $data['use_cost_centers'] && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
             throw ValidationException::withMessages(['use_cost_centers' => [$why]]);
         }
-        // Q38 (0.42): switched on later, cost centres are created for the series and booking lines moved – only with the preview
+        // Switched on later, cost centres are created for the series and booking lines moved – only with the preview
         // of POST /accounting/cost-centers/switch-on; here only when there is nothing to do.
         if (($data['use_cost_centers'] ?? false) && ! Accounting::costCenters() && Accounting::used() && app(CostCenterSwitch::class)->hasWork()) {
             throw ValidationException::withMessages(['use_cost_centers' => [(string) __('accounting.cost_center_switch.api_refused')]]);

@@ -1,7 +1,7 @@
 name: Nightly run of develop
 
 # A push to develop runs only the quick part of the CI (one test job, code style and static analysis, replay,
-# documentation; test review, December 2026). Every night this workflow starts the full CI on develop – the full matrix
+# documentation). Every night this workflow starts the full CI on develop – the full matrix
 # plus the oldest supported MariaDB, webhoster limits, installer, upgrade, Semgrep, OWASP ZAP, Docker image (:develop),
 # container and GUI tests, Trivy, npm audit and the badges of develop – as a manual run of ci.yml with the input
 # nightly, so that a failure opens (or comments on) the issue "Nightly run of develop failed", as the weekly run does.

@@ -62,7 +62,7 @@ final readonly class FeePeriod
         };
     }
 
-    /** The key of the invoices of the period: membership-2027 (as before package 17), membership-2027-03 … */
+    /** The key of the invoices of the period: membership-2027 (as before fee periods per type), membership-2027-03 … */
     public function invoiceKey(): string
     {
         return 'membership-'.$this->key();

@@ -1,6 +1,6 @@
 <?php
 
-// Package N5: switches that take effect at once, and active switches in tables.
+// Switches that take effect at once, and active switches in tables.
 return [
     'section' => 'On and off',
     'section_hint' => 'These switches take effect at once: saved when flipped, with “Undo” for a few seconds.',

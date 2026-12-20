@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
  *   days in the message. Exception: a membership for the duration of an event that has not begun, whose first day the new
  *   lasting membership covers – the person is a member then and needs none (EventMemberships deletes it, as before).
  * - Correcting the days (change()) ends nothing: an overlap is refused.
- * Overlaps from before 02b are reported on the system status page (MembershipOverlaps), never changed.
+ * Existing overlaps are reported on the system status page (MembershipOverlaps), never changed.
  */
 final class Memberships
 {
@@ -137,7 +137,7 @@ final class Memberships
     /**
      * A new lasting membership; $startsOn defaults to today. Memberships for the duration of an event only come from
      * registrations (EventMemberships), never by hand, from an application form or an import. A membership of another
-     * type that runs on the first day ends the day before (02b, plan()); the returned membership names them in "replaced", for
+     * type that runs on the first day ends the day before (plan()); the returned membership names them in "replaced", for
      * the message.
      *
      * A change of the type owes no joining fee: whoever has a lasting membership on the day before the new

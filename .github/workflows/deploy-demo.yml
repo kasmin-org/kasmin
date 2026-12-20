@@ -13,7 +13,7 @@ name: Deploy demo instances
 # Runs on demand and when "Release packages" has finished successfully for a pushed stable tag vX.Y.Z (a pre-release
 # tag is skipped by the condition of the first job). Requires valid HTTPS on the target – no unencrypted fallback.
 #
-# demo-dev (test review, December 2026; replaces the development release "dev-develop"): when the CI of a push to develop
+# demo-dev (replaces the development release "dev-develop"): when the CI of a push to develop
 # has passed, the jobs dev-package and dev-deploy build a package of that commit and upload it to the instance demo-dev by
 # FTPS, then let it set up its demo data (only when empty) and upgrade its database. Nothing happens until a maintainer
 # has set it up: the repository variable DEMO_DEV_HOST (e.g. demo-dev.kasmin.org; DEMO_DEV_LOCALE de or en, default de)

@@ -14,7 +14,7 @@
         $installDocs = \App\Support\System\Docs::url('operations/installation');
         $mailAnchor = app()->getLocale() === 'de' ? 'mailserver' : 'mail-server';
     @endphp
-    {{-- N10 (5, 6, 7; colours variant 1): the bar of the steps brings its styles (ks_step_bar_css()), the palette and its contrast
+    {{-- The bar of the steps brings its styles (ks_step_bar_css()), the palette and its contrast
          come from ks_palette_css() – both in kasmin-setup.php, so that both parts of the installer look the same. --}}
     <style>
         {{ \ks_palette_css() }}

@@ -27,7 +27,7 @@ class DueOnce
     }
 
     /**
-     * The job runs at the next call of the scheduler, whenever it ran last (G3, 0.50: groups with rules handed over by a
+     * The job runs at the next call of the scheduler, whenever it ran last (0.50: groups with rules handed over by a
      * request that ran out of time).
      */
     public static function soon(string $job): void

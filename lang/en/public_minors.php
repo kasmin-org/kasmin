@@ -1,6 +1,6 @@
 <?php
 
-// Public forms: the address. Minors no longer name a legal guardian (0.44, B1: minimum age per form).
+// Public forms: the address. Minors no longer name a legal guardian (0.44: minimum age per form).
 return [
     'ask_address' => 'Ask for the address',
     'ask_address_hint' => 'It becomes the address of the person (a new one, or one without an address).',

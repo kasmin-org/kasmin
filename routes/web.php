@@ -143,7 +143,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [BackupController::class, 'create'])->middleware('throttle:install')->name('admin.backups.create');
         Route::post('/decrypt', [BackupController::class, 'decrypt'])->name('admin.backups.decrypt');
         Route::post('/restore', [BackupController::class, 'restore'])->middleware('throttle:install')->name('admin.backups.restore');
-        // Save the key, on the backups page since 02e.
+        // Save the key, on the backups page.
         Route::post('/key/code', [KeyBackupController::class, 'code'])->middleware('throttle:login-send')->name('admin.backups.key.code');
         Route::post('/key', [KeyBackupController::class, 'store'])->middleware('throttle:two-factor')->name('admin.backups.key');
         Route::get('/{name}', [BackupController::class, 'download'])->where('name', '[A-Za-z0-9_.-]+')->name('admin.backups.download');

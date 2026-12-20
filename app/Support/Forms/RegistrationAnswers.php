@@ -31,7 +31,7 @@ class RegistrationAnswers
     }
 
     /**
-     * Family questions are asked once: not again for the next child of the same legal guardian (P38: the family is a legal
+     * Family questions are asked once: not again for the next child of the same legal guardian (the family is a legal
      * guardian and its children).
      */
     public function asksFamily(Event $event, Form $form, Person $person): bool

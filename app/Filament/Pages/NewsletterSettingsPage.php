@@ -18,7 +18,7 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * The newsletter: switched on for the installation with its sign-up form, and whether other public forms ask for it.
- * Since N5 both take effect at once; the sign-up form is the value of the switch (a dialog).
+ * Both take effect at once; the sign-up form is the value of the switch (a dialog).
  */
 class NewsletterSettingsPage extends SettingsPage
 {

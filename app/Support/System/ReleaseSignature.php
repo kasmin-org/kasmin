@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\System;
 
 /**
- * Signatures of the release packages (P05 of the review "PHP: The Right Way"): the release workflow signs every
+ * Signatures of the release packages: the release workflow signs every
  * package with minisign (Ed25519); the self-update installs a package only when its signature verifies with one of the public
  * keys in config/kasmin.php (release_keys). The checksum (.sha256) is checked as well; it only finds damaged downloads, while
  * the signature also refuses a package that somebody with access to the releases or the token of GitHub replaced.

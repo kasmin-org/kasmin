@@ -3,7 +3,7 @@
 namespace App\Support\Install;
 
 /**
- * N2 (B): what an installation needs, collected by one of its ways – the web installer (steps 4–7), `php artisan kasmin:install`
+ * What an installation needs, collected by one of its ways – the web installer (steps 4–7), `php artisan kasmin:install`
  * or the start of a container – and carried out by Installer::complete(), the same for all three.
  */
 final readonly class InstallationRequest

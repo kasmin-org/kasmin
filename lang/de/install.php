@@ -76,7 +76,7 @@ return [
         'username' => 'Benutzername (oft die Mailadresse)', 'password' => 'Passwort',
         'password_hint' => 'Wird verschlüsselt gespeichert.',
         'password_again' => 'Bitte noch einmal eingeben: Das Passwort wird nie zurückgeschickt.',
-        // N11 (26 bis 28): Prüfen ohne Neuladen und der Dialog bei „Weiter“.
+        // Prüfen ohne Neuladen und der Dialog bei „Weiter“.
         'check_worked' => 'Prüfung erfolgreich.', 'check_running' => 'Wird geprüft … (höchstens 25 Sekunden)', 'check_now' => 'Jetzt prüfen', 'cancel' => 'Abbrechen',
         'check_no_answer' => 'Die Prüfung hat keine Antwort bekommen. Bitte versuchen Sie es noch einmal.', 'check_reload' => 'Diese Seite ist zu lange offen. Bitte laden Sie sie neu.',
         'check_too_often' => 'Zu viele Prüfungen in kurzer Zeit. Bitte warten Sie eine Minute.',
@@ -108,7 +108,7 @@ return [
         'done_skipped' => 'Der Mailserver wurde ohne Prüfung gespeichert. Wenn Sie Kasmin öffnen, geht eine Mail an :to. Kommt sie nicht an, stellen Sie den Mailserver unter „Administration → E-Mail-Versand“ richtig, bevor Sie sich abmelden.',
         'done_none' => 'Es ist kein Mailserver eingerichtet. Tragen Sie ihn unter „Administration → E-Mail-Versand“ ein, bevor Sie sich abmelden: Ohne ihn kommt an :to kein Anmeldelink an.',
     ],
-    // 96A / 83A: der Präfix der Tabellen und was schon in der Datenbank ist.
+    // Der Präfix der Tabellen und was schon in der Datenbank ist.
     'database' => 'Datenbank',
     'prefix' => [
         'label' => 'Präfix der Tabellen',

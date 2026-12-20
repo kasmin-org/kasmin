@@ -4,7 +4,7 @@ namespace App\Support\Documents;
 
 /**
  * The designs a new template starts from. "invoice_girocode" and "letter_window_left" are the invoice and the
- * letter as Kasmin printed them before package 20 (the standard templates of an update); the others are starting points.
+ * letter as Kasmin printed them before the templates could be edited (the standard templates of an update); the others are starting points.
  * Texts of a design (labels, the text of a letter) are written in the language of the installation when it is made – an
  * installation has one language, a template one text.
  */
@@ -24,7 +24,7 @@ final class Designs
         'letter_window_right_sender_left' => 'letter',
     ];
 
-    /** The designs of the standard templates (the fixed PDFs before package 20). */
+    /** The designs of the standard templates (the fixed PDFs from before the templates could be edited). */
     public const array STANDARD = ['invoice' => 'invoice_girocode', 'letter' => 'letter_window_left'];
 
     /** @return array<string, string> design => its name, for a choice */

@@ -6,7 +6,7 @@ use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\HtmlString;
 
 /**
- * A yes/no column where "no" is the normal case (package N9c): "yes" is a neutral grey badge, "no" leaves the cell empty.
+ * A yes/no column where "no" is the normal case: "yes" is a neutral grey badge, "no" leaves the cell empty.
  * Filament's boolean icon column showed a red X in every row – the colour of an error for a normal state, and the meaning only
  * by colour and symbol. The empty cell still says "No" to screen readers (and to the export, which takes the text), so a
  * clickable row has no link without a name.

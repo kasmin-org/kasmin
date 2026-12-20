@@ -7,7 +7,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Symfony\Component\Intl\Countries as IntlCountries;
 
 /**
- * The countries of addresses (package N3): only valid ISO 3166-1 alpha-2 codes, shown as "AT – Österreich" (de) or
+ * The countries of addresses: only valid ISO 3166-1 alpha-2 codes, shown as "AT – Österreich" (de) or
  * "AT – Austria" (en). The names come from symfony/intl (the data of the Unicode CLDR, updated with the package), so they
  * are maintained without Kasmin and exist in both languages for every country. Every way in uses the same list: the admin
  * interface, the portal, the public forms, REST and MCP and the import.

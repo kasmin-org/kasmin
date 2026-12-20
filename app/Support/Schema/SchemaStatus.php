@@ -8,7 +8,7 @@ enum SchemaStatus: string
     case NotInstalled = 'not_installed';
 
     /**
-     * The database does not answer (no connection, wrong password, server down) – decision 26B: a page of its own (503), never
+     * The database does not answer (no connection, wrong password, server down): a page of its own (503), never
      * the installer; it is no empty database.
      */
     case Unreachable = 'unreachable';

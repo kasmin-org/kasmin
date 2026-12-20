@@ -18,7 +18,6 @@ use App\Support\Forms\RegistrationAnswers;
 use App\Support\People\PersonFields;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
 /**

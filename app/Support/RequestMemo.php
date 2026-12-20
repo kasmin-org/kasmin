@@ -30,11 +30,20 @@ class RequestMemo
     /** Counts the times everything was forgotten: an answer worked out while something was written is not kept. */
     private static int $forgotten = 0;
 
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
     public static function remember(string $key, Closure $work): mixed
     {
         $store = app(self::STORE);
         if ($store->offsetExists($key)) {
-            return $store[$key];
+            /** @var T $known what the same key has stored before */
+            $known = $store[$key];
+
+            return $known;
         }
         $before = self::$forgotten;
         $value = $work();
@@ -52,9 +61,7 @@ class RequestMemo
      */
     public static function count(string $key, Closure $count): int
     {
-        $value = self::remember($key, $count);
-
-        return is_int($value) ? $value : 0;
+        return self::remember($key, $count);
     }
 
     public static function forget(): void

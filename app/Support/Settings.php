@@ -100,7 +100,8 @@ class Settings
                 self::readShort();
             }
             if (isset(self::$long[$key])) {
-                self::$cache[$key] = DB::table('system_meta')->where('key', $key)->value('value');
+                $value = DB::table('system_meta')->where('key', $key)->value('value');
+                self::$cache[$key] = is_scalar($value) ? (string) $value : null;
                 unset(self::$long[$key]);
             }
         } catch (\Throwable) {
@@ -112,13 +113,14 @@ class Settings
 
     private static function readShort(): void
     {
-        $value = DB::connection()->getQueryGrammar()->wrap('value');
         $cache = $long = [];
-        foreach (DB::table('system_meta')->select('key')->selectRaw('case when length('.$value.') <= '.self::SHORT.' then '.$value.' end as short_value, length('.$value.') as value_length')->get() as $row) {
-            if ((int) $row->value_length > self::SHORT) {
-                $long[(string) $row->key] = true;
+        // "value" needs no quotes in SQLite, MariaDB and MySQL; "key" does, and the query builder quotes it.
+        foreach (DB::table('system_meta')->select('key')->selectRaw('case when length(value) <= ? then value end as short_value, length(value) as value_length', [self::SHORT])->get() as $row) {
+            $key = is_scalar($row->key) ? (string) $row->key : '';
+            if (is_numeric($row->value_length) && (int) $row->value_length > self::SHORT) {
+                $long[$key] = true;
             } else {
-                $cache[(string) $row->key] = $row->short_value === null ? null : (string) $row->short_value;
+                $cache[$key] = is_scalar($row->short_value) ? (string) $row->short_value : null;
             }
         }
         [self::$cache, self::$long] = [$cache, $long];

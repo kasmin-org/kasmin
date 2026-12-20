@@ -69,7 +69,7 @@ class DashboardTest extends TestCase
         };
         $before = $count(fn () => $data->series(true));
         // More roles with people, reserve places and a waitlist, and a bus: the same number of queries.
-        $event = Event::query()->findOrFail(collect($data->series(false))->firstWhere('series', 'Holiday camp')['id'] ?? 0);
+        $event = Event::query()->whereKey(data_get(collect($data->series(false))->firstWhere('series', 'Holiday camp'), 'id'))->firstOrFail();
         $event->update(['bus_seats' => 2]);
         foreach (['cook' => ['registered', 'confirmed', 'waitlist'], 'driver' => ['requested', 'offered', 'cancelled'], 'guest' => []] as $key => $statuses) {
             $event->roles()->create(['role_key' => $key, 'name' => ucfirst($key), 'capacity' => 4, 'reserve_places' => 1]);
@@ -81,21 +81,22 @@ class DashboardTest extends TestCase
 
         $blocks = $data->series(true);
         $this->assertNotEmpty($blocks);
+        $places = fn (mixed $row): array => [data_get($row, 'occupied'), data_get($row, 'bookable_left'), data_get($row, 'reserve_left'), data_get($row, 'waitlist')];
         foreach ($blocks as $block) {
-            $own = Event::query()->findOrFail($block['id']);
+            $own = Event::query()->whereKey($block['id'])->firstOrFail();
             $this->assertSame(Bus::status($own), $block['bus']);
             $this->assertSame(Bus::summary($own), $block['bus_summary']);
-            $this->assertCount($own->roles()->count(), $block['roles']);
-            foreach ($block['roles'] as $row) {
-                $role = EventRole::query()->findOrFail($row['role_id']);
-                $this->assertSame([$role->occupied(), $role->bookableLeft(), $role->reserveLeft(), $role->waitlistLength()], [$row['occupied'], $row['bookable_left'], $row['reserve_left'], $row['waitlist']], $role->role_key);
+            $rows = collect(is_array($block['roles']) ? $block['roles'] : []);
+            $this->assertSame($own->roles()->count(), $rows->count());
+            foreach ($rows as $row) {
+                $role = EventRole::query()->whereKey(data_get($row, 'role_id'))->firstOrFail();
+                $this->assertSame([$role->occupied(), $role->bookableLeft(), $role->reserveLeft(), $role->waitlistLength()], $places($row), $role->role_key);
             }
         }
         $camp = collect($blocks)->firstWhere('id', $event->id);
-        $cook = collect($camp['roles'])->firstWhere('role', 'Cook');
-        $this->assertSame([2, 2, 0, 1], [$cook['occupied'], $cook['bookable_left'], $cook['reserve_left'], $cook['waitlist']]);
+        $this->assertSame([2, 2, 0, 1], $places(collect((array) data_get($camp, 'roles'))->firstWhere('role', 'Cook')));
         $seated = fn (bool $bus): int => Participation::query()->where('event_id', $event->id)->whereIn('status', Bus::STATUSES)->where('bus', $bus)->count();
-        $this->assertSame([2, $seated(true), $seated(false), $seated(true) - 2], [$camp['bus']['seats'], $camp['bus']['riders'], $camp['bus']['not_on_bus'], $camp['bus']['over']]);
+        $this->assertSame([2, $seated(true), $seated(false), $seated(true) - 2], [data_get($camp, 'bus.seats'), data_get($camp, 'bus.riders'), data_get($camp, 'bus.not_on_bus'), data_get($camp, 'bus.over')]);
         $this->assertGreaterThan(0, $seated(true) * $seated(false));
         // One block alone (the API, own events) says the same.
         $this->assertEquals($camp, $data->eventBlock($event->refresh(), 'Holiday camp', true));
@@ -130,7 +131,7 @@ class DashboardTest extends TestCase
         $event('Fair', '2027-06-01', 3);
         $this->assertSame($one, $count());
 
-        app(Forms::class)->save($sheet, $first->participations()->firstOrFail()->person, [], null);
+        app(Forms::class)->save($sheet, Person::query()->whereKey($first->participations()->value('person_id'))->firstOrFail(), [], null);
         $rows = collect($data->forms())->where('form', $sheet->label())->values();
         $this->assertSame(['Hike', 'Camp', 'Fair'], $rows->pluck('event')->all());
         $this->assertSame([[1, 1], [0, 4], [0, 3]], $rows->map(fn (array $row) => [$row['confirmed'], $row['missing']])->all());

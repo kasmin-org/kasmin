@@ -325,9 +325,14 @@ class EventRole extends BaseModel
         $rows = Participation::query()->whereIn('event_id', array_values($events))->whereIn('status', [...self::OCCUPYING, 'waitlist'])
             ->toBase()->select('event_id', 'role_key', 'status', 'reserve_place')->selectRaw('count(*) as people')->groupBy('event_id', 'role_key', 'status', 'reserve_place')->get();
         foreach ($rows as $row) {
-            $id = $ids[$row->event_id.'|'.$row->role_key] ?? null;
+            $id = $ids[(is_scalar($row->event_id) ? $row->event_id : '').'|'.(is_scalar($row->role_key) ? $row->role_key : '')] ?? null;
             if ($id !== null) {
-                $counts[$id][$row->status === 'waitlist' ? 'waiting' : ((bool) $row->reserve_place ? 'reserve' : 'regular')] += is_numeric($row->people) ? (int) $row->people : 0;
+                $people = is_numeric($row->people) ? (int) $row->people : 0;
+                $counts[$id] = match (true) {
+                    $row->status === 'waitlist' => ['waiting' => $counts[$id]['waiting'] + $people] + $counts[$id],
+                    (bool) $row->reserve_place => ['reserve' => $counts[$id]['reserve'] + $people] + $counts[$id],
+                    default => ['regular' => $counts[$id]['regular'] + $people] + $counts[$id],
+                };
             }
         }
 

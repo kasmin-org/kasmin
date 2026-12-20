@@ -38,7 +38,7 @@ class ArchivedInvoice extends BaseModel
     /** Whether the archive holds anything: the menu and the list of invoices ask several times per page. */
     public static function any(): bool
     {
-        return RequestMemo::remember('archived_invoices', fn (): bool => self::query()->exists()) === true;
+        return RequestMemo::remember('archived_invoices', fn (): bool => self::query()->exists());
     }
 
     protected function casts(): array

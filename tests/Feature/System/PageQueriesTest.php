@@ -48,7 +48,7 @@ class PageQueriesTest extends TestCase
         // Without the quotes of the database (" or `), so the patterns fit SQLite, MariaDB and MySQL, with or without a prefix of the tables.
         $queries = array_map(fn (array $query): string => strtolower(str_replace(['"', '`'], '', $query['query'])).' '.json_encode($query['bindings']), DB::getQueryLog());
         $this->assertNotEmpty($queries);
-        $asking = fn (string $pattern): array => array_values(preg_grep($pattern, $queries) ?: []);
+        $asking = fn (string $pattern): array => array_values(array_filter($queries, fn (string $query): bool => preg_match($pattern, $query) === 1));
 
         $this->assertLessThanOrEqual(1, count($asking('/^select .* from \S*system_meta\b/')), 'settings: '.implode("\n", $asking('/^select .* from \S*system_meta\b/')));
         $this->assertLessThanOrEqual(3, count($asking('/\brole_assignments\b/')), 'roles of the person: '.implode("\n", $asking('/\brole_assignments\b/')));

@@ -196,13 +196,13 @@ class DashboardData
         $result = [];
         $events = Event::query()->where('starts_at', '>', now())->where('starts_at', '<=', now()->addDays(120))->whereNotIn('status', ['cancelled', 'draft'])->oldest('starts_at')->limit(4)->get();
         // The people of all these events and what they have filled in, read at once and not once per event.
-        $byEvent = [];
+        $byEvent = $all = [];
         foreach (Participation::query()->whereIn('event_id', $events->modelKeys())->whereIn('status', ['registered', 'confirmed', 'offered'])->with('person.guardians')->orderBy('id')->get() as $p) {
             if ($p->person !== null) {
-                $byEvent[$p->event_id][] = $p->person;
+                $byEvent[$p->event_id][] = $all[$p->person->id] = $p->person;
             }
         }
-        $status = app(Forms::class)->forPeople(collect($byEvent)->flatten(1)->unique('id')->values()->all());
+        $status = app(Forms::class)->forPeople(array_values($all));
         foreach ($events as $event) {
             $people = $byEvent[$event->id] ?? [];
             foreach ($forms as $form) {

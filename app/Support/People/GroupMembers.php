@@ -276,7 +276,7 @@ class GroupMembers
         // participations, groups and roles at once needed more than 128 MB from about 3,500 people on.
         $fields = array_column($rules, 'field');
         $relations = array_keys(array_filter([
-            'memberships' => in_array('membership', $fields, true), 'participations.event' => in_array('events', $fields, true),
+            'memberships' => in_array('membership', $fields, true) || in_array('member_years', $fields, true), 'participations.event' => in_array('events', $fields, true),
             'groups' => in_array('group', $fields, true), 'roleAssignments' => in_array('role', $fields, true),
         ]));
         $ids = [];
@@ -305,8 +305,9 @@ class GroupMembers
 
         return match ($rule['field']) {
             'age' => $this->between($person->ageAt($event?->ageReferenceDate()), $rule),
-            // Running today: begun and not ended (V2).
-            'membership' => $person->memberships->contains(fn ($m) => (int) $m->membership_type_id === (int) $value && self::today($m->starts_on, $m->ends_on)),
+            // Running today, and held for good: who is a member for the duration of an event only is not put into a group of the members.
+            'membership' => $person->memberships->contains(fn ($m) => (int) $m->membership_type_id === (int) $value && ! $m->isForEvent() && self::today($m->starts_on, $m->ends_on)),
+            'member_years' => $this->between(MemberDates::years($person), $rule),
             'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && self::today($a->starts_on, $a->ends_on))
                 || in_array((int) $value, $this->groupRoles[$person->id] ?? [], true),
             'group' => (int) $value !== $group->id && $person->groups->contains('id', (int) $value),

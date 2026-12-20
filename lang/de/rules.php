@@ -5,7 +5,7 @@ return [
     'title' => 'Regeln', 'match' => 'Personen müssen passen zu', 'matches' => ['all' => 'allen Regeln (UND)', 'any' => 'mindestens einer Regel (ODER)'],
     'add_rule' => 'Regel hinzufügen', 'block' => 'Block', 'add_block' => 'Block hinzufügen',
     'add_block_hint' => 'Ein Block fasst mehrere Regeln zusammen, wie eine Klammer: Alter ab 18 UND (Rolle Team ODER Gruppe Küche)',
-    'field' => 'Feld', 'fields' => ['age' => 'Alter', 'membership' => 'Mitgliedschaft', 'role' => 'Rolle', 'group' => 'Mitglied der Gruppe', 'events' => 'Bisherige Veranstaltungen', 'newsletter' => 'Newsletter', 'person_field' => 'Stammdatenfeld'],
+    'field' => 'Feld', 'fields' => ['age' => 'Alter', 'membership' => 'Mitgliedschaft', 'member_years' => 'Jahre der Mitgliedschaft', 'role' => 'Rolle', 'group' => 'Mitglied der Gruppe', 'events' => 'Bisherige Veranstaltungen', 'newsletter' => 'Newsletter', 'person_field' => 'Stammdatenfeld'],
     'value' => 'Wert', 'from' => 'Von', 'to' => 'Bis',
     'not' => 'Nicht', 'choose' => 'Bitte wählen', 'as_role' => 'Rolle', 'any_role' => 'Alle',
     'op' => 'Bedingung', 'ops' => ['filled' => 'hat einen Wert', 'equals' => 'ist', 'contains' => 'enthält', 'range' => 'von … bis'],
@@ -21,7 +21,7 @@ return [
     'says' => [
         'newsletter' => 'für den Newsletter eingetragen', 'newsletter_only' => 'nur Newsletter',
         'age' => 'Alter :range', 'events' => 'bisherige Veranstaltungen :range', 'events_role' => 'bisherige Veranstaltungen als :name :range',
-        'membership' => 'Mitgliedschaft :name', 'role' => 'Rolle :name', 'group' => 'Gruppe :name', 'field' => 'Stammdatenfeld :name',
+        'membership' => 'Mitgliedschaft :name', 'member_years' => 'seit :range Jahren Mitglied', 'role' => 'Rolle :name', 'group' => 'Gruppe :name', 'field' => 'Stammdatenfeld :name',
         'field_filled' => '„:name“ hat einen Wert', 'field_equals' => '„:name“ ist „:value“', 'field_contains' => '„:name“ enthält „:value“', 'field_range' => '„:name“ :range',
         'choice_gone' => '„:name“ ist eine Möglichkeit, die es nicht mehr gibt (passt zu niemandem)',
         'field_gone' => 'ein Stammdatenfeld, das gelöscht oder ausgeschaltet ist (passt zu niemandem)', 'field_hidden' => 'ein Stammdatenfeld, das Sie nicht sehen dürfen',

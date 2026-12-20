@@ -55,6 +55,20 @@ final class MemberDates
     }
 
     /**
+     * The full years somebody has been a member: since the day of joining, for who has a lasting membership that runs today – null
+     * for everybody else. For jubilees ("a member for 25 years"); a break in between is not taken off.
+     */
+    public static function years(Person $person): ?int
+    {
+        $today = LocalTime::today()->toDateString();
+        $runs = $person->memberships->contains(fn (Membership $m): bool => ($row = self::row($m))['lasting'] && $row['starts'] !== '' && $row['starts'] <= $today
+            && ($row['ends'] === null || ($row['ends'] >= $today && $row['ends'] >= $row['starts'])));
+        $joined = self::of($person)['joined'];
+
+        return $runs && $joined !== null ? (int) Carbon::parse($joined)->diffInYears(LocalTime::today()) : null;
+    }
+
+    /**
      * "running", "begins on 01/01/2027", "ended on 28/02/2023" or "never a member".
      *
      * @param  Dates  $dates

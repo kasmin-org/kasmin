@@ -33,6 +33,7 @@ final class RuleText
             'events' => blank($value) ? self::say('events', ['range' => self::range($rule['min'] ?? null, $rule['max'] ?? null)])
                 : self::say('events_role', ['name' => is_string($value) ? EventRole::catalogue()[$value] ?? null : null, 'range' => self::range($rule['min'] ?? null, $rule['max'] ?? null)]),
             'membership' => self::say('membership', ['name' => MembershipType::query()->find($id)?->label()]),
+            'member_years' => self::say('member_years', ['range' => self::range($rule['min'] ?? null, $rule['max'] ?? null)]),
             'role' => self::say('role', ['name' => Role::query()->find($id)?->label()]),
             'group' => self::say('group', ['name' => Group::query()->find($id)?->name]),
             'newsletter' => self::say($value === 'only' ? 'newsletter_only' : 'newsletter'),

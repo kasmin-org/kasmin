@@ -215,7 +215,7 @@ final class RuleEditor
                     }
                 }), ['from', 'to']),
             ...array_map(fn (string $name): TextInput => TextInput::make($name)->label(__($name === 'min' ? 'rules.from' : 'rules.to'))->integer()->minValue(0)->maxValue(100000)
-                ->live(onBlur: true)->visible($on('age', 'events'))->columnSpan(['md' => 2])
+                ->live(onBlur: true)->visible($on('age', 'events', 'member_years'))->columnSpan(['md' => 2])
                 ->requiredWithout($name === 'min' ? 'max' : 'min')->validationMessages(['required_without' => __('rules.limit_missing')])
                 ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $name): void {
                     if ($name === 'max' && is_numeric($value) && is_numeric($get('min')) && (int) $value < (int) $get('min')) {

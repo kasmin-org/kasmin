@@ -26,7 +26,7 @@ final class RuleInput
 
     /** What a rule on a field has besides "field" and "not". */
     private const array KEYS = [
-        'age' => ['min', 'max'], 'events' => ['value', 'min', 'max'], 'membership' => ['value'], 'role' => ['value'], 'group' => ['value'], 'newsletter' => ['value'],
+        'age' => ['min', 'max'], 'events' => ['value', 'min', 'max'], 'membership' => ['value'], 'member_years' => ['min', 'max'], 'role' => ['value'], 'group' => ['value'], 'newsletter' => ['value'],
         'person_field' => ['person_field', 'op', 'field_value', 'from', 'to'],
     ];
 
@@ -155,7 +155,7 @@ final class RuleInput
         $rule = self::values($rule);
 
         return match ($rule['field'] ?? '') {
-            'age', 'events' => isset($rule['min']) || isset($rule['max']),
+            'age', 'events', 'member_years' => isset($rule['min']) || isset($rule['max']),
             'person_field' => isset($rule['person_field']) && match ($rule['op'] ?? 'filled') {
                 'equals', 'contains' => isset($rule['field_value']),
                 'range' => isset($rule['from']) || isset($rule['to']),
@@ -252,8 +252,8 @@ final class RuleInput
         }
         if (! self::complete($rule)) {
             $fail(match ($rule['field']) {
-                'age', 'events' => 'min', 'person_field' => ($rule['op'] ?? '') === 'range' ? 'from' : 'field_value', default => 'value',
-            }, in_array($rule['field'], ['age', 'events'], true) ? 'Give min, max or both.' : 'The value is missing.');
+                'age', 'events', 'member_years' => 'min', 'person_field' => ($rule['op'] ?? '') === 'range' ? 'from' : 'field_value', default => 'value',
+            }, in_array($rule['field'], ['age', 'events', 'member_years'], true) ? 'Give min, max or both.' : 'The value is missing.');
         }
 
         return $rule;

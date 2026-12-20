@@ -358,6 +358,8 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 - **The list of groups reads the column *Last 30 days* with two queries for the whole list**, no longer with two for every group.
 - **The texts for AI assistants (MCP) fit**: Kasmin is described as software for any club, everybody is addressed formally, and `reminder_days_before`
   of an event is described as days before the due date of an invoice, not before the start.
+- **The `.env` of a new installation has no lines for Redis, Memcached, AWS, broadcasting or Vite any more**: Kasmin uses none of them, and the
+  set-up script copied them from `.env.example`. An existing `.env` stays as it is; the lines do no harm there.
 - `php artisan kasmin:invoices:remind` describes itself correctly: nothing calls it, and it queues the reminders without an approval.
 
 ### Removed (N11)

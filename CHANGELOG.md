@@ -77,13 +77,15 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
   and the cron job goes on when they are closed. The same holds for a period that is moved or reopened, for *Use accounting*, for
   *Book missing documents* and for the nightly run. Until all documents are booked, no period can be closed. A document that
   cannot be booked does not stop the others and is named with its reason on *Periods*; an error in one line of a bank statement
-  no longer stops the nightly run. **Reopening a period now books the documents that waited for it** – before, *Book missing
+  no longer stops the nightly run. A database that is busy for a moment is no such reason: the document is booked a moment later.
+  If the booking does not get further three times in a row, Kasmin gives up, tells the administrators and tries again at night.
+  What is booked this way names no person in the journal. **Reopening a period now books the documents that waited for it** – before, *Book missing
   documents* was needed. **BREAKING (REST, MCP):** `POST /accounting/book-documents` answers `202` with `pending: true`, `done`
   and `total` while documents are left – send it again, or leave the rest to the cron job; the answer has `failed` in addition
   ([Accounting](docs/admin/accounting.md#documents-wait-for-their-period)).
 - **The journal on the reports page comes in pages** of 100 bookings with *Back* and *Next* – a year at once was a megabyte and slow
   on a phone. Every page starts with what the pages before brought forward and ends with what it carries forward, the last one
-  with the total of the period. Excel, CSV and PDF contain the whole journal as before ([Accounting](docs/admin/accounting.md#reports)).
+  with the total of the period; a page is never cut, however many lines its bookings have. Excel, CSV and PDF contain the whole journal as before ([Accounting](docs/admin/accounting.md#reports)).
 - **BREAKING: the lists are a tab of the event.** The page *Events → Lists* is gone, and with it the choice of the event: *Lists* in each row of
   the list of events, or at the top of an event, opens them. Who may see only the health data of an event finds it in the list of events as well,
   with its lists and nothing else. The dashboard leads from the number of missing forms to the names. The actions of a row in the list of
@@ -261,6 +263,10 @@ create it in seconds, instead of 154 that repeated the whole history of Kasmin. 
 
 ### Fixed (N11)
 
+- **SQLite: two requests that write at the same time take turns.** With the database in a file (the Docker image without a database
+  server) one of them failed at once with *database is locked* – a click while another person saved, or while Kasmin worked in the
+  background. Now the second one waits for up to ten seconds until it is its turn. A failed booking names no values of its query in
+  the log or on *Periods* when the database was locked either ([Database](docs/admin/database.md#the-prefix-of-the-tables)).
 - **A second role and a price by age can be added again** in the form of an event; the buttons *Add role* and *Add price* did nothing. The dates of
   such a price are no longer cut off on a small laptop.
 - **An event from a template no longer gets a hundred times the sibling discount and the cancellation fee**, when the template was chosen in the form

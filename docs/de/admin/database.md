@@ -64,7 +64,9 @@ Windows nicht – eine Sicherung ließe sich dann auf dem anderen System nicht w
 - **Von Hand:** die Zeile `DB_PREFIX=kasmin_` in der `.env`, vor der Installation.
 
 SQLite (das Docker-Image ohne Datenbankserver und die Tests) verwendet nie einen Präfix: Seine Datenbank ist eine Datei, die
-Kasmin allein gehört. `DB_PREFIX` gilt nur für MariaDB und MySQL.
+Kasmin allein gehört. `DB_PREFIX` gilt nur für MariaDB und MySQL. In die Datei schreibt immer nur eine Anfrage; eine zweite
+wartet bis zu zehn Sekunden, bis sie an der Reihe ist, danach scheitert sie mit *database is locked* – arbeiten mehr als ein
+paar Personen gleichzeitig, verwenden Sie MariaDB oder MySQL.
 
 **Mehrere Installationen in einer Datenbank.** Jede Installation bekommt einen eigenen Präfix – etwa `kasmin_` für die
 echte und `test_` für eine Test-Installation. `kasmin_` neben `kasmin_test_` funktioniert (Kasmin erkennt seine Tabellen an

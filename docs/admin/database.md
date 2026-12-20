@@ -65,7 +65,9 @@ could then not be restored on the other system.
 - **By hand:** the line `DB_PREFIX=kasmin_` in `.env`, before the installation.
 
 SQLite (the Docker image without a database server, and the tests) never uses a prefix: its database is a file that belongs
-to Kasmin alone. `DB_PREFIX` is only read for MariaDB and MySQL.
+to Kasmin alone. `DB_PREFIX` is only read for MariaDB and MySQL. One request writes to the file at a time; another one waits
+for its turn for up to ten seconds, then it fails with *database is locked* – for more than a few people working at the same
+time, use MariaDB or MySQL.
 
 **Several installations in one database.** Each installation gets a prefix of its own – e.g. `kasmin_` for the real one and
 `test_` for a test installation. The prefixes must not start with each other only in part of a name that Kasmin uses:

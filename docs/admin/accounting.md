@@ -394,6 +394,11 @@ Every booking needs an **open period on its day**. What happens when there is no
   Until all are booked, the journal and the reports are incomplete and no period can be closed. A document that cannot be
   booked does not stop the others; *Periods* names it with the reason afterwards. Example: an association with 560 invoices
   and payments creates its first period – the page is back after two seconds, a minute or two later everything is booked.
+  What Kasmin books this way names no person in the journal (*Booked on …*): whoever had a page open did not book it.
+- **If the booking does not get further**, Kasmin does not try for ever: when three attempts in a row end with a technical
+  error or are stopped by the server before they get any further, it gives up, tells the administrators and tries again at
+  night, so that the periods can be closed again. This can happen with several thousand documents from before the start: the
+  opening is made in one piece. On the command line `php artisan kasmin:book-documents` has no time limit.
 
 Limitation: as long as a period is missing, the documents of its days are in no report – create the period in time.
 

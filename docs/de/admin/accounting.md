@@ -399,7 +399,13 @@ Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es
   Seiten, bucht der Cronjob weiter. Bis alle gebucht sind, sind Journal und Berichte unvollständig, und keine Periode kann
   abgeschlossen werden. Ein Beleg, der sich nicht buchen lässt, hält die anderen nicht auf; *Buchungsperioden* nennt ihn danach
   mit dem Grund. Beispiel: Ein Verein mit 560 Rechnungen und Zahlungen legt seine erste Periode an – die Seite ist nach zwei
-  Sekunden wieder da, ein bis zwei Minuten später ist alles gebucht.
+  Sekunden wieder da, ein bis zwei Minuten später ist alles gebucht. Was Kasmin so bucht, nennt im Journal keine Person
+  (*Gebucht am …*): Wer gerade eine Seite offen hatte, hat es nicht gebucht.
+- **Kommt das Buchen nicht weiter**, versucht Kasmin es nicht endlos: Enden drei Versuche hintereinander mit einem technischen
+  Fehler oder beendet sie der Server, bevor sie weiterkommen, bricht Kasmin ab, benachrichtigt die Administrator:innen und
+  versucht es in der Nacht erneut – die Perioden lassen sich dann wieder abschließen. Das kann bei mehreren tausend Belegen aus
+  der Zeit vor dem Start geschehen: Die Eröffnung entsteht in einem Stück. Auf der Kommandozeile hat
+  `php artisan kasmin:book-documents` keine Zeitgrenze.
 
 Grenze: Solange eine Periode fehlt, stehen die Belege ihrer Tage in keinem Bericht – legen Sie die Periode rechtzeitig an.
 
